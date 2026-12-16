@@ -153,6 +153,20 @@ def attempt_outcomes(row, config):
             for sample in valid_attempts(row, config)]
 
 
+_REFUSALS = {429: 'rate_limit', 502: 'http_502', 503: 'http_503', 504: 'http_504'}
+
+
+def _consistent_refusal(item, status, *, direct=False):
+    """All available fields must describe the same rejected HTTP response."""
+    stages = (None, 'target', 'rate_limit') if status == 429 else (None, 'target')
+    code = 'RATE_LIMITED' if status == 429 else ('TARGET_OUTAGE' if direct else 'HTTP_5XX')
+    return (item.get('proxy_status') is None and item.get('budget_limited', False) is False
+            and item.get('outcome') in (None, _http_reason(status))
+            and all(item.get(key) in stages for key in ('error_stage', 'stage'))
+            and all(item.get(key) in (None, '', f'HTTP_{status}', code)
+                    for key in ('error', 'error_code', 'code')))
+
+
 def _control_result(control, url, row, control_at, now):
     """Use only the original, matching HTTP probe and contemporaneous device checks."""
     if control is None:
@@ -185,22 +199,30 @@ def _control_result(control, url, row, control_at, now):
         return 'incomplete'
     if not all(p['ok'] for p in probes[:len(device_checks)]):
         return 'device_network' if control.get('state') == 'device_network' else 'invalid'
+    if (any(p.get(key) is not None for p in probes[:len(device_checks)]
+            for key in ('code', 'error', 'error_code', 'proxy_status', 'status'))
+            or any(p.get('kind') != 'http' for p in probes[len(device_checks):])):
+        return 'invalid'
     probe = matches[0]
     status = probe.get('status')
     if type(status) is not int or probe.get('proxy_status') is not None:
         return 'incomplete'
     if control.get('state') == 'ok' and probe['ok'] and 200 <= status < 400:
         return 'reachable'
-    if control.get('state') == 'target_outage' and not probe['ok']:
-        if status == 429 and probe.get('code') in (None, 'RATE_LIMITED', 'HTTP_429'):
-            return 'rate_limit'
-        if status == 503 and probe.get('code') in (None, 'TARGET_OUTAGE', 'HTTP_503'):
-            return 'http_503'
+    if (control.get('state') == 'target_outage' and not probe['ok'] and status in _REFUSALS
+            and _consistent_refusal(probe, status, direct=True)):
+        # ControlVerdict.code describes the first failed URL, which can differ
+        # from the one under review in a multi-service control.
+        if next(p for p in probes if not p['ok']) is probe and control.get('code') not in (
+                None, probe.get('code') or 'TARGET_OUTAGE', f'HTTP_{status}',
+                'RATE_LIMITED' if status == 429 else 'TARGET_OUTAGE'):
+            return 'inconclusive'
+        return _REFUSALS[status]
     return 'inconclusive'
 
 
-def _series_reason(sample):
-    """Do not infer a 429/503 rejection from a generic bucket or a partial body."""
+def _series_reason(sample, accepted):
+    """A generic bucket or a failed check of an accepted body cannot prove a refusal."""
     if sample['ok']:
         return 'passed'
     reason = _reason(sample)
@@ -209,16 +231,25 @@ def _series_reason(sample):
     status = sample.get('status')
     if status is None:
         status = _http_code(sample.get('error')) or _http_code(sample.get('error_code'))
-    if type(status) is not int or status not in (429, 503):
+    if type(status) is not int or status not in _REFUSALS:
         return 'other' if reason == 'rate_limit' else reason
-    code = 'RATE_LIMITED' if status == 429 else 'HTTP_5XX'
-    stages = (None, 'target', 'rate_limit') if status == 429 else (None, 'target')
-    if (sample.get('error_stage') not in stages
-            or sample.get('outcome') not in (None, reason)
-            or any(sample.get(key) not in (None, '', f'HTTP_{status}', code)
-                   for key in ('error', 'error_code'))):
+    if status in accepted or not _consistent_refusal(sample, status):
         return 'other'
-    return 'rate_limit' if status == 429 else 'http_503'
+    return _REFUSALS[status]
+
+
+def _summary_agrees(row, target, url, observed, finding):
+    """An optional engine summary can contradict the samples, never replace them."""
+    recorded = row.get('probe_targets')
+    if recorded is None:
+        return True
+    if type(recorded) is not list or target >= len(recorded) or type(recorded[target]) is not dict:
+        return False
+    item = recorded[target]
+    status = next(key for key, value in _REFUSALS.items() if value == finding)
+    return (item.get('url') == url and item.get('ok', False) is False and not item.get('skipped')
+            and item.get('successes', 0) == 0 and item.get('attempts', observed) == observed
+            and item.get('status') in (None, status) and _consistent_refusal(item, status))
 
 
 def assess_series(row, config, target, *, now, control=None, control_at=None):
@@ -243,6 +274,13 @@ def _series(row, config, target, direct):
     if type(planned) is not int or not 1 <= planned <= 100:
         planned = None
     counts = {}
+    profile = config['targets'][target]
+    accepted = profile.get('statuses', ())
+    if 'statuses' in profile:
+        if (type(accepted) not in (list, tuple) or not accepted
+                or any(type(s) is not int or not 100 <= s <= 599 for s in accepted)):
+            raise InvalidIssueQuery
+        accepted = frozenset(accepted)
     uncertain = row.get('last_observation_state', 'measured') != 'measured'
     for index, sample in enumerate(valid_attempts(row, config)):
         if sample is None:
@@ -257,7 +295,7 @@ def _series(row, config, target, direct):
         if 'attempt' not in sample or (planned is not None and sample['attempt'] > planned):
             uncertain = True
             continue
-        reason = _series_reason(sample)
+        reason = _series_reason(sample, accepted)
         counts[reason] = counts.get(reason, 0) + 1
     observed = sum(counts.values())
     complete = not uncertain and observed == planned
@@ -271,7 +309,8 @@ def _series(row, config, target, direct):
         finding = 'mixed'
     else:
         finding = next(iter(counts))
-        if finding in ('rate_limit', 'http_503') and observed >= 2 and direct == finding:
+        if (finding in _REFUSALS.values() and observed >= 2 and direct == finding
+                and _summary_agrees(row, target, profile['url'], observed, finding)):
             attribution = 'target'
     return dict(target=target, planned=planned, observed=observed, counts=counts, complete=complete,
                 finding=finding, control=direct, attribution=attribution)
@@ -460,7 +499,7 @@ def _review_row(row, config, now, control, control_at):
             value = sample.get(key)
             if value is not None and (type(value) is not int or not 100 <= value <= 599):
                 raise ValueError
-        for key in ('error', 'error_code', 'error_stage', 'outcome', 'mode', 'kind', 'evidence'):
+        for key in ('error', 'error_code', 'error_stage', 'code', 'stage', 'outcome', 'mode', 'kind', 'evidence'):
             if sample.get(key) is not None and type(sample[key]) is not str:
                 raise ValueError
     if recorded and any('attempts' in item and (type(item['attempts']) is not int or item['attempts'] != count)
