@@ -138,19 +138,23 @@ def resolve_token(bind, token=None):
     return (token or new_gateway_token()), ('explicit' if token else 'generated')
 
 
-def local_interface_addresses():
-    """Return routed IPv4 addresses without resolving this machine's hostname."""
+def local_interface_addresses(*, describe=False):
+    """Keep normal route lookups cheap. Enumerate adapters only for LAN consent."""
+    if describe:
+        from .gateway_lan import interfaces
+        return interfaces()
     from .local_network import route_addresses
     return {address for address in route_addresses() if ipaddress.ip_address(address).version == 4}
 
 
-def lan_interfaces():
+def lan_interfaces(*, describe=False):
     """Concrete addresses a phone on the same LAN could dial, best first.
 
     Local route metadata only: no DNS, packets, scan or third-party service.
     """
+    candidates = local_interface_addresses(describe=True) if describe else local_interface_addresses()
     found = []
-    for candidate in sorted(local_interface_addresses()):
+    for candidate in sorted(candidates):
         try:
             address = ipaddress.ip_address(candidate)
         except ValueError:
@@ -159,6 +163,9 @@ def lan_interfaces():
             continue
         if candidate not in found:
             found.append(candidate)
+    if describe:
+        from .gateway_lan import private_interfaces
+        return private_interfaces(found, candidates)
     return found
 
 
@@ -1405,15 +1412,19 @@ class Gateway:
         if asset_cache is not None and not isinstance(asset_cache, HttpAssetCache):
             raise TypeError('asset_cache must be an HttpAssetCache instance or None')
         self._asset_cache = asset_cache
-        self.token = token
+        self.bind = bind or Bind()
+        self.token, origin = resolve_token(self.bind, token)
+        self.lan_active = None
         self.auth_backoff = AuthBackoff('Gateway')
-        self.token_origin = token_origin or ('explicit' if token else 'none')
+        self.token_origin = token_origin or origin
         self.attempts = max(1, int(attempts))
         self.connect_timeout = connect_timeout
         # Seconds before the next proxy joins a connect attempt that has not answered.
         self.stagger = min(2.0, float(connect_timeout))
         self.idle_timeout = idle_timeout
-        self.allow_local_without_auth = allow_local_without_auth
+        # A connection to a shared address always requires the LAN password,
+        # even if the kernel reports a source address belonging to this host.
+        self.allow_local_without_auth = allow_local_without_auth and not self.bind.lan
         self.handshake_timeout = handshake_timeout
         self.response_timeout = response_timeout
         self.max_clients = max(1, int(max_clients))
@@ -1422,7 +1433,6 @@ class Gateway:
         #: in the snapshot.  Rounded to a whole number it would silently turn
         #: every sub-second cap into "no cap at all", so the fraction is kept.
         self.max_session = max(0.0, float(max_session))
-        self.bind = bind or Bind()
         if self._asset_cache is not None and self._asset_cache.enabled:
             if not self.bind.local or self.bind.lan:
                 raise ValueError('HTTP asset cache requires a loopback-only, non-LAN bind')
@@ -1684,10 +1694,10 @@ class Gateway:
             return False
 
     def password_ok(self, password, writer=None):
+        if self.lan_active is not None and not self.lan_active():
+            return False  # The handshake may have started before suspension.
         if not self.token:
-            return True
-        # A LAN bind is authenticated for phones and other machines, while a
-        # local browser/curl can keep the simple no-password loopback workflow.
+            return not self.bind.lan
         if self.allow_local_without_auth and self.local_client(writer):
             return True
         return hmac.compare_digest(password or b'', self.token.encode())
@@ -1931,7 +1941,7 @@ class Gateway:
     async def handle(self, reader, writer):
         self.pool.stats['connections'] += 1
         task = asyncio.current_task()
-        if self.shutting_down:
+        if self.shutting_down or (self.lan_active is not None and not self.lan_active()):
             _abort_writer(writer)
             return
         if len(self.tasks) >= self.max_clients:
@@ -2323,9 +2333,8 @@ class Gateway:
                 or self.auth_backoff.retry_after(peer)):
             writer.write(b'\x05\xff')
             return await writer.drain()
-        # User/password is required for a remote token client and preferred
-        # otherwise: the user name carries options. A loopback client may use
-        # the no-auth method even when the same listener is LAN-enabled.
+        # User/password is mandatory on LAN. Elsewhere the user name can
+        # also carry options when authentication is optional.
         wanted = 2 if (self.token and not (self.allow_local_without_auth and self.local_client(writer))) \
             or 2 in methods else 0
         if wanted not in methods:
@@ -2617,7 +2626,7 @@ async def start(data, host=DEFAULT_HOST, port=DEFAULT_PORT, token=None, filters=
                 handshake_timeout=30, max_clients=MAX_CLIENTS,
                 max_session=0, cache_limit=CACHE_LIMIT, attempts=4, connect_timeout=8,
                 idle_timeout=300, refresh_interval=2.0, response_timeout=15,
-                max_failures=2, cooldown=300, asset_cache=None):
+                max_failures=2, cooldown=300, asset_cache=None, lan_check=None):
     """Listen for proxy clients and spread their connections over the export.
 
     A non-loopback address needs ``lan=True`` (or ``bind=Bind(lan=True)``) and its
@@ -2631,8 +2640,6 @@ async def start(data, host=DEFAULT_HOST, port=DEFAULT_PORT, token=None, filters=
     bytes the upstream handshake needs (see :class:`AccessCredentials`).
     """
     bind = resolve_bind(host, port, lan, bind, interface)
-    origin = 'none'
-    token, origin = resolve_token(bind, token)
     default_binding = listener_binding(binding, default_binding)
     pool = (pool_factory or Pool)(
         data, filters, strategy, max_per_proxy=max_per_proxy, session_ttl=session_ttl,
@@ -2642,18 +2649,19 @@ async def start(data, host=DEFAULT_HOST, port=DEFAULT_PORT, token=None, filters=
         max_failures=max_failures, cooldown=cooldown)
     gateway = Gateway(pool, token, attempts=attempts, connect_timeout=connect_timeout,
                       idle_timeout=idle_timeout,
-                      # The no-password exception exists only where the listener
-                      # really is reachable from the network; on loopback a
-                      # configured password is required from every client.
-                      allow_local_without_auth=bind.lan and not bind.local,
                       handshake_timeout=handshake_timeout, max_clients=max_clients,
-                      max_session=max_session, bind=bind, token_origin=origin,
+                      max_session=max_session, bind=bind,
                       refresh_interval=refresh_interval, response_timeout=response_timeout,
                       credentials=credentials, traffic_budget=traffic_budget,
                       asset_cache=asset_cache)
     # The first read happens before the listener opens, off the loop, so the very
     # first client already sees a real generation.
     await pool.arefresh()
+    if lan_check is not None:
+        # A long export read may have outlived desktop approval. Recheck
+        # before creating the socket, then wait for the owner to publish it.
+        lan_check()
+        gateway.lan_active = lambda: False
     server = await asyncio.start_server(gateway.handle, bind.listen_host, bind.port, limit=MAX_HEAD)
     server.gateway = gateway
     server.bind = bind
@@ -2772,6 +2780,8 @@ class Background:
             self.server.close()
             for _ in range(2):
                 await asyncio.sleep(0)
+            if self.lan:
+                return await gateway.shutdown(grace=0)
             return await gateway.shutdown()
 
         stopped = False

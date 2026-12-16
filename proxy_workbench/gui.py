@@ -2169,24 +2169,35 @@ class App:
 
     @staticmethod
     def _gateway_addresses():
-        # Restrict the desktop toggle to a concrete, locally routed private
-        # address. Never silently fall back to binding every interface.
-        import ipaddress
-        networks = [ipaddress.ip_network(cidr) for cidr in ('10.0.0.0/8', '172.16.0.0/12', '192.168.0.0/16')]
-        return tuple(sorted(host for host in gateway.lan_interfaces()
-                            if any(ipaddress.ip_address(host) in network for network in networks)))
+        # Comparing the whole mapping also detects an adapter or subnet
+        # change that leaves the selected local IPv4 address untouched.
+        return gateway.lan_interfaces(describe=True)
 
     def preview_gateway_lan(self):
+        from .gateway_lan import Preview
         with self.mutex:
+            self._gateway_preview = None
             runner = getattr(self, 'gateway', None)
-            if runner is None or runner.lan or not getattr(self, 'gateway_bind', None):
+            if (runner is None or runner.lan or not getattr(self, 'gateway_bind', None)
+                    or getattr(runner, '_owner_stopping', False) or getattr(self, '_gateway_closing', False)):
                 raise ValueError(tr('Сначала запустите локальный шлюз.', 'Start the local gateway first.'))
             addresses = self._gateway_addresses()
             if not addresses:
                 raise ValueError(tr('Не найден адрес частной сети.', 'No private network address is available.'))
-            confirmation = secrets.token_urlsafe(24)
-            self._gateway_preview = (confirmation, time.monotonic() + 60, runner, addresses)
-            return dict(address=addresses[0], port=runner.port, confirmation=confirmation)
+            grants = {host: secrets.token_urlsafe(24) for host in addresses}
+            preview = Preview(grants, time.monotonic() + 60, runner, addresses, runner.port,
+                              time.time(), getattr(runner, '_lan_epoch', 0))
+            self._gateway_preview = preview
+            runner._lan_review = (preview.deadline, addresses, self._gateway_addresses)
+            choices = []
+            for host, confirmation in grants.items():
+                info = addresses.get(host) if isinstance(addresses, dict) else None
+                choices.append(dict(address=host, adapter=info.name if info else None,
+                                    network=info.network if info else None, confirmation=confirmation))
+            result = dict(interfaces=choices, port=runner.port)
+            if len(choices) == 1:  # Existing single-address clients.
+                result.update(address=choices[0]['address'], confirmation=choices[0]['confirmation'])
+            return result
 
     def toggle_gateway_lan(self, payload):
         if not isinstance(payload, dict) or type(payload.get('enabled')) is not bool:
@@ -2194,20 +2205,38 @@ class App:
         with self.mutex:
             runner = getattr(self, 'gateway', None)
             preview = getattr(self, '_gateway_preview', None)
+            if not payload['enabled'] and set(payload) == {'enabled', 'cancel'}:
+                # Dismissing an old dialog must never close another tab's listener.
+                if preview and payload['cancel'] in preview.grants.values():
+                    self._gateway_preview = None
+                    preview.runner._lan_review = None
+                return dict(cancelled=True)
             self._gateway_preview = None
+            if preview:
+                preview.runner._lan_review = None
             if payload['enabled']:
-                if (set(payload) != {'enabled', 'confirmation'} or not preview
-                        or payload['confirmation'] != preview[0] or time.monotonic() >= preview[1]
-                        or runner is not preview[2] or preview[3] != self._gateway_addresses()):
+                address = payload.get('address')
+                if preview and len(preview.grants) == 1 and 'address' not in payload:
+                    address = next(iter(preview.grants))
+                if (not preview or set(payload) - {'enabled', 'confirmation', 'address'}
+                        or not isinstance(address, str) or address not in preview.grants
+                        or payload.get('confirmation') != preview.grants[address]
+                        or runner is not preview.runner or runner.lan or runner.port != preview.port
+                        or self.gateway_bind.get('port') != preview.port
+                        or getattr(runner, '_owner_stopping', False) or getattr(self, '_gateway_closing', False)
+                        or preview.addresses != self._gateway_addresses()
+                        or not gateway_recovery.review_current(preview, time.monotonic())):
                     raise ValueError(tr('Подтвердите доступ к текущей сети ещё раз.',
                                         'Confirm access to the current network again.'))
                 self.stop_gateway()
                 try:
-                    self._open_gateway(preview[3])
+                    self._open_gateway(preview.addresses, interface=address, review=preview)
                 except (OSError, ValueError, RuntimeError):
                     if self.gateway is None:
                         self._open_gateway()
                     raise
+            elif set(payload) != {'enabled'}:
+                raise ValueError('enabled')
             elif runner is not None and runner.lan:
                 self.stop_gateway()
                 self._open_gateway()
@@ -2458,20 +2487,32 @@ class App:
                     disconnect_hint=tr('Отключение: уберите прокси в приложении или остановите ротирующий прокси.',
                                        'To disconnect: remove the proxy in your app, or stop the rotating proxy.'))
 
-    def _open_gateway(self, addresses=(), *, interface=None, password=None, free_port=False):
+    def _open_gateway(self, addresses=(), *, interface=None, password=None, free_port=False, review=None):
         """Caller holds the lifecycle lock. A normal start is always local."""
         bind = getattr(self, 'gateway_bind', None)
         if not bind or getattr(self, '_gateway_closing', False):
             raise ValueError('Ротирующий прокси отключён при запуске приложения (--no-gateway).')
+        options = {}
         if addresses:
-            interface = interface or addresses[0]
-            if interface not in addresses or addresses != self._gateway_addresses():
-                raise ValueError(tr('Адрес сети изменился.', 'The network address has changed.'))
+            if interface is None and len(addresses) == 1:
+                interface = next(iter(addresses))
+            if interface is None:
+                raise ValueError(tr('Укажите адрес адаптера через --gateway-interface.',
+                                    'Choose an adapter address with --gateway-interface.'))
+            def validate_scope():
+                if (interface not in addresses or addresses != self._gateway_addresses()
+                        or (review and not gateway_recovery.review_current(review))):
+                    raise ValueError(tr('Адрес сети изменился.', 'The network address has changed.'))
+
+            validate_scope()
+            if isinstance(addresses, dict):
+                options['lan_check'] = validate_scope
             password = password or gateway.new_gateway_token()
         try:
             runner = gateway.Background(self.data, bind['host'], 0 if free_port else bind['port'],
                                         token=password or self.gateway_token,
-                                        binding=self.gateway_binding(), lan=bool(addresses), interface=interface)
+                                        binding=self.gateway_binding(), lan=bool(addresses), interface=interface,
+                                        **options)
         except (OSError, ValueError, RuntimeError) as exc:
             port = bind['port']
             occupied = not free_port and gateway_recovery.port_busy(exc)
@@ -2490,8 +2531,19 @@ class App:
             self._gateway_network_reset = False
         self._gateway_watch = threading.Event()
         try:
+            # Pool loading and binding can take time. Revalidate before
+            # publishing the password, and retire a stale listener immediately.
+            if addresses:
+                try:
+                    validate_scope()
+                except (ValueError, OSError):
+                    self.stop_gateway()
+                    raise
             threading.Thread(target=self._watch_gateway, args=(runner, self._gateway_watch, addresses),
                              daemon=True, name='gateway-health').start()
+            if 'lan_check' in options:
+                runner._lan_tick = time.time()
+                runner.gateway.lan_active = lambda: gateway_recovery.lan_current(runner)
         except RuntimeError:
             self.stop_gateway()
             self._gateway_notice('failed', bind['port'])
