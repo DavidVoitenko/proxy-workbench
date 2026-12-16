@@ -348,6 +348,49 @@ policy does not provide the protections of a reversible partition.
 Keeping a separate unpruned copy is essential to recover those records.
 The next benchmark week always uses the unchanged database.
 
+### Protected retention trial
+
+Repeat the preceding experiment with `--protect-history` to test
+`db.RetentionPolicy(protect_history=True)`. The flag belongs to the
+benchmark. Existing explicit cleanup calls keep their ordinary policy.
+
+~~~sh
+python packaging/benchmark_retention.py --compare-completed-jobs \
+  --include-superseded-checks --compress-cold --weeks 52 \
+  --churn-per-week 1 --active-pool 4 --unreferenced-obs-per-endpoint 3 \
+  --payload-pad-bytes 512 --partition-every-weeks 13 \
+  --retention-keep 32 --retention-budget-bytes 16777216 --protect-history
+~~~
+
+The protected trial copies annotations and settings with each synthetic
+database. It intersects the row policy with the existing whole-job
+partition review and permits cleanup only of standalone public archive
+observations older than 90 days. Results, source history, job-linked
+observations, the latest measurement for each identity, active and
+private memberships, marked entries and references stay intact.
+Incomplete databases, invalid mark files and unverified personal stores
+block the operation. The policy checks eligibility again under the write
+lock and aborts if its sidecar inputs change.
+
+A qualifying deletion on a trial clone is still a deletion. Use the
+[offline partition and restore commands](orphans.md) to keep recoverable
+history. The benchmark reports all removed rows and fails if a protected
+control observation disappears.
+
+In the repeated 52-week test, all 52 protected trials ran and lost
+zero control observations. The unpruned timeline matched the earlier
+experiment. The week 52 clone kept all 718 observations, including
+656 referenced by jobs, and all 62 results. In 24 other weekly trials
+the policy removed 3–21 eligible standalone observations per clone.
+Consequently `lossless` was false even though no control records were lost.
+
+The 32-row target failed in week 2. At week 52 the peak reached
+18,279,397 bytes, exceeding the 16 MiB budget. Keeping the protected
+records cost 126,976 more bytes than ordinary cleanup at that point.
+The command returned 1 for the failed limits. The three gzip archives
+still passed both rounds of restoration and the three damaged copies
+were rejected.
+
 ## Local measurements for the default experiment
 
 Both runs moved 92 public memberships and ended with 25 in the public
