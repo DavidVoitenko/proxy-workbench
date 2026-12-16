@@ -104,12 +104,16 @@ include the policy document.
   revoked and stale grants cannot be renewed. Issue a new grant instead.
   Inactive grants are removed after 30 days. At most 32 grants can be active
   at once (`too_many_grants`).
-- **Clock.** The store keeps the latest time it has observed. Expiry is
-  checked against this saved value, so moving the clock back cannot reactivate
-  a grant, including after a restart. If the clock moves back by more than
-  5 seconds, `issue()` and `renew()` fail with `clock_rollback`. To recover
-  from a clock that was set too far ahead, call `reset_clock(confirm=True)`.
-  It revokes every grant and then accepts the current time.
+- **Clock.** The store saves the latest time seen during a write. If the
+  clock moves back by up to 5 seconds, the store uses that saved time for
+  expiry and usage, even after a restart. A larger rollback blocks both
+  new authorizations and delivery of profiles already in preparation. For
+  an otherwise active grant, `authorize()` raises `VpnError('denied')` and logs
+  `denied_unavailable` without counting a use or changing the expiry.
+  `issue()` and `renew()` fail with `clock_rollback`. You can still revoke
+  grants. Correct the clock or wait for it to catch up. If the saved time
+  is too far ahead, `reset_clock(confirm=True)` revokes every grant and
+  then accepts the current time.
 - **Refusals.** `authorize()` raises `VpnError('denied')` for every refusal.
   The reason appears only in the journal. The adapter must rate-limit
   repeated failures.

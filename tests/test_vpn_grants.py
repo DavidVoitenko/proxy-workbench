@@ -197,11 +197,49 @@ class GrantTests(unittest.TestCase):
     def test_rollback_in_the_active_window_uses_the_high_water_time(self):
         grant_id, token = self.issue(ttl=3600)
         self.clock.advance(3000)
-        self.store.authorize(token, available=LIVE)
+        grant = self.store.authorize(token, available=LIVE)
+        before = self.store.status()['grants'][0]
+        self.assertEqual((before['uses'], before['last_used_at']), (1, int(T0) + 3000))
         self.clock.set(T0 - 86400)
+        for store in (self.store, self.reopen()):
+            self.assertFalse(store._still_active(grant))
+            self.assertEqual(code(self, store.authorize, token, available=LIVE), 'denied')
+            self.assertEqual(store.journal(1)[0], dict(at=int(T0) + 3000, grant=grant_id,
+                                                       event='denied_unavailable', count=1))
+            self.assertEqual(code(self, store.renew, grant_id, available=LIVE), 'clock_rollback')
+            self.assertEqual(store.status()['grants'], [before])
+
+        # Once the clock catches up, the original lifetime still applies.
+        self.clock.set(T0 + 3000)
+        self.assertEqual(self.store.authorize(token, available=LIVE).grant_id, grant_id)
+        self.clock.set(T0 + 3600)
+        self.assertEqual(code(self, self.store.authorize, token, available=LIVE), 'denied')
+        self.assertEqual(self.store.journal(1)[0]['event'], 'denied_expired')
+
+    def test_authorization_at_clock_skew_boundary_uses_saved_time(self):
+        grant_id, token = self.issue()
+        self.clock.advance(3000)
         self.store.authorize(token, available=LIVE)
-        self.assertEqual(self.store.status()['grants'][0]['last_used_at'], int(T0) + 3000)
-        self.assertEqual(code(self, self.store.renew, grant_id, available=LIVE), 'clock_rollback')
+        self.clock.advance(-vpn_grants.CLOCK_SKEW)
+        store = self.reopen()
+        self.assertEqual(store.authorize(token, available=LIVE).grant_id, grant_id)
+        row = store.status()['grants'][0]
+        self.assertEqual((row['uses'], row['last_used_at']), (2, int(T0) + 3000))
+        self.clock.advance(-1)
+        self.assertEqual(code(self, store.authorize, token, available=LIVE), 'denied')
+        self.assertEqual(store.status()['grants'], [row])
+
+    def test_revocation_during_rollback_survives_clock_recovery(self):
+        grant_id, token = self.issue()
+        self.clock.advance(3000)
+        grant = self.store.authorize(token, available=LIVE)
+        self.clock.set(T0)
+        revoked = self.reopen().revoke(grant_id)
+        self.assertEqual((revoked['state'], revoked['ended_at']), ('revoked', int(T0) + 3000))
+        self.clock.set(T0 + 3001)
+        self.assertFalse(self.store._still_active(grant))
+        self.assertEqual(code(self, self.store.authorize, token, available=LIVE), 'denied')
+        self.assertEqual(self.store.journal(1)[0]['event'], 'denied_revoked')
 
     def test_reset_clock_revokes_everything_and_resumes(self):
         _, token = self.issue()
