@@ -21,6 +21,9 @@ The guides cover the current checkout. The downloadable 3.1.0 builds predate pri
 | Check an owned page after JavaScript runs | [Browser check](browser-check.md) · [Browser extension](browser-extension.md) · [Export local group ports](browser-groups.md) · [Regional site check and report viewer](region-report.md) |
 | Recover a local subscription after sleep | [Review interrupted subscriptions](vpn-wake.md) |
 | Track gateway use | [Active connections](gateway-stats.md) · [Provider usage and bills](provider-usage.md) |
+| Run a tunnel inside a disposable Linux guest | [Desktop controls](vpn-lab-desktop.md) · [Launcher](vm-launcher.md) |
+| Configure private connections | [ZeroOmega](omega-profile.md) · [Telegram SOCKS5](telegram-profile.md) · [Webshare allowlist](provider-allowlist.md) |
+| Review a candidate list | [Sample saved checks](source-assessment.md) · [Draft a suggestion](source-proposal.md) |
 | Migrate local tools | [proxy_pool HTTP API](proxy-pool.md) · [Redis snapshots](pool-redis.md) · [ProxyBroker queue](proxybroker.md) |
 | Monitor an owned service | [changedetection.io](change-monitor.md) · [Crawlee for Python and JavaScript](crawlee.md) · [n8n nodes](n8n.md) |
 | Prepare a device | [OpenWrt package](openwrt.md) · [Offline Android kit](mobile-kit.md) |

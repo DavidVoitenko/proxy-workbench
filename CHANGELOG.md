@@ -4,6 +4,14 @@ The format follows Keep a Changelog and semantic versioning.
 
 ## [Unreleased]
 
+### 3.2.0b5 local build
+
+- Operate a real guest TUN from the Gateway tab after preparing an isolated Linux VM on Apple Silicon. The host network stays unchanged.
+- Reuse the filtered order on repeated API requests for a collection and profile revision. Prepare a bounded sample of a local list, queue checks of existing private members, and add aggregate counts to an issue draft.
+- Export a ZeroOmega backup or a Telegram SOCKS5 QR code. Open a validated invitation in a compatible mobile client after a user action.
+- Review a Webshare IP authorization change with explicit confirmation. Add a packaged n8n workflow and an isolated read-only status tool.
+- Measure working and total storage separately across 52 weeks of archive migrations.
+
 ### 3.2.0b4 local build
 
 - Add a loopback proxy_pool API for an explicitly selected private collection and scheduled Redis snapshots over a Unix socket. Read saved Fresh JSON through a ProxyBroker-compatible Python queue.
