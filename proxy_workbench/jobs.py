@@ -751,6 +751,13 @@ class JobStore:
             raise JobNotFound(job_id)
         return self._job_from_row(row)
 
+    @staticmethod
+    def _require_job(conn: sqlite3.Connection, job_id: str) -> None:
+        """Check existence in this transaction without loading the input filters."""
+        _text(job_id, 'job_id', max_length=256)
+        if conn.execute('SELECT 1 FROM job WHERE id=?', (job_id,)).fetchone() is None:
+            raise JobNotFound(job_id)
+
     def _item(self, conn: sqlite3.Connection, job_id: str, item_id: str) -> JobItem:
         row = conn.execute(
             f'SELECT {", ".join(_ITEM_COLUMNS)} FROM job_item WHERE job_id=? AND item_id=?',
@@ -1588,7 +1595,7 @@ class JobStore:
     def items(self, job_id: str, *, state: str | None = None, limit: int | None = None) -> list[JobItem]:
         if state is not None and state not in ITEM_STATES:
             raise Validation(f'unknown item state {state}')
-        self.job(job_id)
+        self._require_job(self._conn, job_id)
         sql = f'SELECT {", ".join(_ITEM_COLUMNS)} FROM job_item WHERE job_id=?'
         params = [job_id]
         if state is not None:
@@ -1605,7 +1612,7 @@ class JobStore:
         return self._item(self._conn, job_id, item_id)
 
     def unfinished(self, job_id: str) -> int:
-        self.job(job_id)
+        self._require_job(self._conn, job_id)
         placeholders = ','.join('?' * len(UNFINISHED_ITEM_STATES))
         return int(self._conn.execute(
             f'SELECT count(*) FROM job_item WHERE job_id=? AND state IN ({placeholders})',
@@ -1623,7 +1630,7 @@ class JobStore:
         if not isinstance(state, Mapping):
             raise Validation('checkpoint state must be a mapping')
         with self._write() as conn:
-            self._job(conn, job_id)
+            self._require_job(conn, job_id)
             saved = self._put_checkpoint(conn, job_id, name, state)
             if emit:
                 counters = {key: value for key, value in state.items()
@@ -1647,7 +1654,7 @@ class JobStore:
             if row[0] is None:
                 return None
             return {'name': row[0], 'at': row[1], 'state': json.loads(row[2] or '{}')}
-        self.job(job_id)
+        self._require_job(self._conn, job_id)
         found = {}
         for row in self._conn.execute(
                 f'SELECT {", ".join(_CHECKPOINT_COLUMNS)} FROM checkpoint WHERE job_id=? ORDER BY name',
@@ -1894,7 +1901,7 @@ class JobStore:
     def events(self, job_id: str, *, after_seq: int = 0, limit: int = 500,
                types: Sequence[str] | None = None) -> list[JobEvent]:
         """Events of a job with ``seq > after_seq`` (§5.7 resume rule)."""
-        self.job(job_id)
+        self._require_job(self._conn, job_id)
         params: list[Any] = [job_id, int(after_seq)]
         sql = f'SELECT {", ".join(_EVENT_COLUMNS)} FROM job_event WHERE job_id=? AND seq>?'
         if types:
