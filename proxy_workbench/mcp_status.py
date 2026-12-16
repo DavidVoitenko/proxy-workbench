@@ -4,6 +4,7 @@ from __future__ import annotations
 import argparse
 from collections import deque
 from http.client import HTTPConnection, HTTPException
+import hmac
 import json
 import os
 import re
@@ -21,6 +22,8 @@ JOB_STATES = ('created', 'queued', 'running', 'paused', 'succeeded', 'partial',
 _ISSUES = ('blocked', 'failed', 'partial', 'unreachable')
 _FINISHED = ('done', *_ISSUES)
 _ITEM_STATES = ('pending', 'prefiltered', 'probing', *_FINISHED)
+_CHECK_KINDS = ('check', 'recheck', 'quick_test', 'run', 'scan')
+_EVENT_CURSOR = re.compile(r'([1-9][0-9]{0,15})\.([a-z_]{1,16})\.[0-9a-f]{64}')
 # Only the API's closed stop codes. Never infer a reason from costs,
 # item states or a retry deadline left by an earlier execution.
 _PARTIAL_STOPS = (
@@ -116,11 +119,69 @@ def _dashboard(value, now):
     return dict(snapshot=value['snapshot'], configured=len(groups), working_source=source, groups=groups)
 
 
+def _event_page(payload, job_id, after, state, limit):
+    """Validate the API's finite SSE page before publishing any aggregates."""
+    from .apiv1 import encode_cursor
+    from .jobs import JOB_TRANSITIONS
+    from .route_policy import unique_fields
+
+    stream = 'job:' + job_id
+    if not payload:
+        return ([], after, state) if after else None
+    if not payload.endswith(b'\n\n') or payload.count(b'\n\n') > limit:
+        return None
+    stages = []
+    for frame in payload[:-2].decode('utf-8').split('\n\n'):
+        after += 1
+        lines = frame.split('\n')
+        if (len(lines) != 3 or lines[0] != 'id: ' + encode_cursor(stream, after)
+                or not lines[2].startswith('data: ')):
+            return None
+        event = json.loads(lines[2][6:], object_pairs_hook=unique_fields)
+        if (not isinstance(event, dict) or event.get('stream') != stream or event.get('job_id') != job_id
+                or not _count(event.get('seq')) or event['seq'] != after):
+            return None
+        kind, data, at = event.get('type'), event.get('data'), event.get('at')
+        if (not isinstance(kind, str) or lines[1] != 'event: ' + kind or not isinstance(data, dict)
+                or type(at) not in (int, float) or not 0 < at < 253402300800):
+            return None
+        if after == 1 and (kind != 'job.state' or data.get('kind') not in _CHECK_KINDS):
+            return None
+        if kind == 'job.state':
+            target = data.get('to')
+            allowed = JOB_TRANSITIONS[state] if state else ('created',)
+            if ('from' not in data or data['from'] != state or target not in JOB_STATES or target not in allowed
+                    or data.get('action') not in (None, 'pause', 'resume', 'cancel', 'recover', 'retry')):
+                return None
+            state = target
+            stages.append(dict(at=int(at), state=state, counts={}))
+            continue
+        if kind == 'item.verdict':
+            counter = data.get('state')
+            if counter not in _FINISHED:
+                return None
+        elif kind == 'item.observation':
+            counter = 'observations'
+        elif kind == 'item.state' and event.get('code') == 'OBSOLETE_MEMBERSHIP':
+            counter = 'membership_changes'
+        elif kind == 'job.checkpoint':
+            counter = 'checkpoints'
+        elif kind == 'job.progress':
+            counter = 'progress'
+        else:
+            return None
+        if not stages:
+            stages.append(dict(at=int(at), state=state, counts={}))
+        counts = stages[-1]['counts']
+        counts[counter] = counts.get(counter, 0) + 1
+    return stages, after, state
+
+
 class Monitor:
     """Bounded access to fixed loopback listeners. No URL or port is a tool argument."""
 
     def __init__(self, *, api_port=8765, gateway_port=8899, group_metrics_port=None, queue_status=False,
-                 job_summary=False, per_minute=30, max_bytes=8_000_000, now=time.monotonic):
+                 job_summary=False, job_events=False, per_minute=30, max_bytes=8_000_000, now=time.monotonic):
         if (not all(type(n) is int and 1 <= n <= 65535 for n in (api_port, gateway_port))
                 or gateway_port == api_port or not 1 <= per_minute <= 600 or not 1 <= max_bytes <= 500_000_000):
             raise ValueError('invalid monitor limits or ports')
@@ -137,14 +198,18 @@ class Monitor:
         if type(job_summary) is not bool:
             raise ValueError('invalid job summary setting')
         self.job_summary = job_summary
+        if type(job_events) is not bool:
+            raise ValueError('invalid job events setting')
+        self.job_events = job_events
+        self._cursor_key = os.urandom(32) if job_events else None
         self._now = now
         self._minutes = deque()
         self._rate = per_minute
         self._remaining = max_bytes
         self._lock = threading.Lock()
 
-    def _read(self, path, *, gateway=False, key=False, dashboard=False, strict=False):
-        strict = strict or dashboard or path == '/v1/queue'
+    def _read(self, path, *, gateway=False, key=False, dashboard=False, strict=False, stream=None):
+        strict = strict or dashboard or path == '/v1/queue' or stream is not None
         deadline = time.monotonic() + _DASHBOARD_TIMEOUT if strict else None
         if not self._lock.acquire(timeout=_DASHBOARD_TIMEOUT if strict else -1):
             return {'error': 'unavailable'}
@@ -164,7 +229,8 @@ class Monitor:
             conn = HTTPConnection('127.0.0.1', port, timeout=timeout)
             watchdog = None
             try:
-                headers = {'Accept': 'application/json', 'Accept-Encoding': 'identity'}
+                media = 'text/event-stream' if stream is not None else 'application/json'
+                headers = {'Accept': media, 'Accept-Encoding': 'identity'}
                 if key and not dashboard:
                     token = os.environ.get('PROXY_WORKBENCH_MCP_KEY', '')
                     if not re.fullmatch(r'[!-~]{1,4096}', token):
@@ -185,14 +251,29 @@ class Monitor:
                         return {'error': 'access_denied'}
                     if response.status == 429:
                         return {'error': 'service_limit'}
+                    if stream is not None and response.status == 409:
+                        return {'error': 'invalid_cursor'}
                     if response.status != 200:
                         return {'error': 'service_unavailable'}
-                    if strict and (response.headers.get_content_type() != 'application/json'
+                    if strict and (response.headers.get_content_type() != media
                                       or response.getheader('Transfer-Encoding') is not None
                                       or response.getheader('Content-Encoding', 'identity').lower() != 'identity'):
                         return dict(_INVALID)
                     cap = min(self._remaining, 256 * 1024)
                     length = response.getheader('Content-Length')
+                    if stream is not None:
+                        # The local API ends finite SSE pages by closing the connection.
+                        if (length is not None or not response.will_close
+                                or response.getheader('X-Workbench-Stream') != stream):
+                            return dict(_INVALID)
+                        self._remaining -= cap
+                        payload = response.read(cap)
+                        self._remaining += cap - len(payload)
+                        if time.monotonic() >= deadline:
+                            return {'error': 'unavailable'}
+                        if len(payload) == cap:
+                            return {'error': 'response_limit'}
+                        return payload
                     if length is None or not length.isdecimal() or not 0 < int(length) <= cap:
                         return {'error': 'response_limit'}
                     self._remaining -= int(length)
@@ -314,7 +395,7 @@ class Monitor:
             return self._project(value, ())
         state, progress = value.get('state'), value.get('progress')
         if (value.get('id') != job_id or state not in JOB_STATES or not isinstance(progress, dict)
-                or value.get('kind') not in ('check', 'recheck', 'quick_test', 'run', 'scan')):
+                or value.get('kind') not in _CHECK_KINDS):
             return dict(_INVALID)
         counts = progress.get('by_state')
         totals = {field: progress.get(field) for field in ('total', 'finished', 'unfinished')}
@@ -346,6 +427,43 @@ class Monitor:
                 return dict(_INVALID)
             result['target_status'] = status
         return result
+
+    def _event_cursor(self, job_id, seq, state):
+        # Bind the verified check kind and current state to this process and job.
+        position = f'{seq}.{state}'
+        tag = hmac.digest(self._cursor_key, f'{job_id}:{position}'.encode(), 'sha256')
+        return position + '.' + tag.hex()
+
+    def events(self, job_id, cursor=None, limit=25):
+        if not self.job_events:
+            return {'error': 'disabled'}
+        if not isinstance(job_id, str) or not _JOB_ID.fullmatch(job_id):
+            return {'error': 'invalid_job'}
+        if type(limit) is not int or not 1 <= limit <= 50:
+            return {'error': 'invalid_limit'}
+        after, state = 0, None
+        stream = 'job:' + job_id
+        path = f'/v1/jobs/{job_id}/events?limit={limit}'
+        if cursor is not None:
+            from .apiv1 import encode_cursor
+            match = isinstance(cursor, str) and _EVENT_CURSOR.fullmatch(cursor)
+            if not match:
+                return {'error': 'invalid_cursor'}
+            after, state = int(match[1]), match[2]
+            if not hmac.compare_digest(cursor, self._event_cursor(job_id, after, state)):
+                return {'error': 'invalid_cursor'}
+            path += '&cursor=' + encode_cursor(stream, after)
+        payload = self._read(path, key=True, stream=stream)
+        if isinstance(payload, dict):
+            return payload
+        try:
+            page = _event_page(payload, job_id, after, state, limit)
+        except (ValueError, RecursionError):
+            return dict(_INVALID)
+        if page is None:
+            return dict(_INVALID)
+        stages, seq, state = page
+        return dict(stages=stages, count=seq - after, next_cursor=self._event_cursor(job_id, seq, state))
 
     def jobs(self, state=None, limit=20):
         """Newest visible job IDs and states from the compact listing, with per-state counts.
@@ -430,6 +548,12 @@ def build_server(monitor):
             """Read one check queue's progress, ranked item issues and reported stop reason, when known."""
             return monitor.summary(job_id)
 
+    if getattr(monitor, 'job_events', False):
+        @server.tool(annotations=policy)
+        def job_events(job_id: str, cursor: str | None = None, limit: int = 25) -> dict:
+            """Read up to 50 committed check events grouped by job state. Resume with next_cursor."""
+            return monitor.events(job_id, cursor, limit)
+
     if getattr(monitor, 'queue_status', False):
         @server.tool(annotations=policy)
         def queue_status() -> dict:
@@ -452,6 +576,8 @@ def main(argv=None):
     parser.add_argument('--group-metrics-port', type=int, help='enable group_dashboard for this local metrics port')
     parser.add_argument('--job-summary', action='store_true',
                         help='enable job_summary for a scoped local API key with jobs.read')
+    parser.add_argument('--job-events', action='store_true',
+                        help='enable job_events for a scoped local API key with jobs.read')
     parser.add_argument('--queue-status', action='store_true',
                         help='enable queue_status for a local API key with read.status')
     parser.add_argument('--per-minute', type=int, default=30)
