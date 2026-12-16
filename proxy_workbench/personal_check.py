@@ -98,7 +98,7 @@ def private_client(endpoint, address, auth, config, *, target_context=None, targ
                              trust_env=False, follow_redirects=False, event_hooks=hooks)
 
 
-def echo_facts(body, countries):
+def echo_facts(body, countries, *, observer=None):
     """Only an unambiguous HTTPS echo is evidence. Never persist its IP or body."""
     if len(body) > 4096:
         return None, None
@@ -116,6 +116,8 @@ def echo_facts(body, countries):
         if not engine._is_blocked_source_ip(ip):
             if isinstance(ip, ipaddress.IPv6Address) and ip.ipv4_mapped:
                 ip = ip.ipv4_mapped
+            if observer is not None:
+                observer(ip.packed)
             return (countries.lookup(str(ip)) if countries else None), ip.version
     except (ValueError, RecursionError, TypeError):
         pass
@@ -194,14 +196,15 @@ class _Measurement(tuple):
     country_evidence = None
 
 
-async def check_one(store, access, endpoint, config, limiter, rules, *, countries=None):
+async def check_one(store, access, endpoint, config, limiter, rules, *, countries=None, exit_observer=None):
     country = family = None
     target = config['targets'][0]
     observe_exit = config.get('exit_lookup') is True and target['url'].lower().startswith('https://')
 
     def observe(body):
         nonlocal country, family
-        country, family = echo_facts(body, countries)
+        notify = (lambda packed: exit_observer(access.id, packed)) if exit_observer is not None else None
+        country, family = echo_facts(body, countries, observer=notify)
 
     if rules.match(endpoint.canonical):
         return 'blocked', None, None, 'local_denied', 0, None

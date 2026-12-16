@@ -348,7 +348,7 @@ def _validate_trial(data):
 
     export_rates = []
     for idx, row in enumerate(providers):
-        _require(_fields(row, _PROVIDER_EXPORT_KEYS), 'invalid_trial')
+        _require(_fields(row, _PROVIDER_EXPORT_KEYS, ('exit_diversity',)), 'invalid_trial')
         _require(
             row['alias'] == f'provider-{idx + 1}' and type(row['order']) is int and row['order'] == idx + 1,
             'invalid_trial',
@@ -377,6 +377,13 @@ def _validate_trial(data):
             and row['checks'] + row['unknown'] == obs,
             'invalid_trial_counts',
         )
+        if 'exit_diversity' in row:
+            diversity = row['exit_diversity']
+            _require(_fields(diversity, trial.DIVERSITY_FIELDS)
+                     and all(_int(n, 0, row['passed']) for n in diversity.values())
+                     and diversity['unique_exits'] + diversity['repeated_assignments'] == diversity['observations']
+                     and bool(diversity['unique_exits']) == bool(diversity['observations']),
+                     'invalid_trial_counts')
         sr = row['success_rate']
         if row['checks'] == 0:
             _require(sr is None, 'invalid_trial_counts')
