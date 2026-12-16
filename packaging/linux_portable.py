@@ -111,9 +111,10 @@ def profile_base(root):
     image = os.environ.get('APPIMAGE')
     if appdir and image and root == Path(appdir) / 'usr/share/proxy-workbench':
         path = Path(image)
-        if not path.is_absolute() or path.is_symlink() or not path.is_file():
+        if (not path.is_absolute() or path.is_symlink() or not path.is_file()
+                or path.resolve().is_relative_to(Path(appdir).resolve())):
             raise ValueError('invalid outer AppImage path')
-        return path.with_name(path.name + '.profile')
+        return path.resolve().with_name(path.name + '.profile')
     return root / 'portable'
 
 
@@ -169,7 +170,39 @@ def portable_arguments(argv, root):
     return forwarded
 
 
+def frozen_main(argv):
+    """Run the self-contained Linux image and every worker through one guard."""
+    import sqlite3
+    from proxy_workbench import portable_profile
+
+    os.umask(0o077)
+    appdir = Path(sys.executable).resolve().parents[2]
+    base = appdir.with_name(appdir.name + '.profile')
+    try:
+        if os.geteuid() == 0:
+            raise ValueError('Run Proxy Workbench as your normal user.')
+        if (not os.environ.get('APPDIR') or Path(os.environ['APPDIR']).resolve() != appdir
+                or Path(sys.executable).resolve() != appdir / 'usr/bin/proxy-workbench'):
+            raise ValueError('Start the AppImage or its extracted AppRun.')
+        # A manually extracted AppRun has no APPIMAGE. Put its profile beside
+        # the extracted tree, even if the unpacked program itself is writable.
+        if os.environ.get('APPIMAGE'):
+            base = profile_base(Path(os.environ['APPDIR']) / 'usr/share/proxy-workbench')
+        if base.resolve().is_relative_to(appdir):
+            raise ValueError('The portable profile must be outside the AppDir.')
+        if '--portable' in argv:
+            raise ValueError('This AppImage is already portable.')
+        if portable_profile.prepare(base, argv, linux=True):
+            return 0
+    except (OSError, sqlite3.Error, ValueError, RuntimeError) as exc:
+        return portable_profile.failure(exc, base, linux=True)
+    from proxy_workbench.__main__ import main as launch
+    return launch(argv)
+
+
 def main(argv):
+    if getattr(sys, 'frozen', False):
+        return frozen_main(argv)
     if os.name != 'posix':
         print('Linux portable mode requires POSIX file permissions.', file=sys.stderr)
         return 2
