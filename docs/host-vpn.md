@@ -1,8 +1,37 @@
-# Control an existing Linux VPN with NetworkManager
+# Control a saved system VPN by UUID
+
+The `host-vpn` CLI supports macOS SystemConfiguration and Linux NetworkManager. Use an ordinary login and only a profile you control. Either system can apply the profile's existing DNS and routing policy to the whole computer. Workbench never asks for a password, edits a VPN profile or tests external traffic. Each change needs the complete UUID and `--confirm`.
+
+## macOS CLI
+
+Use two terminals in the same login. Run these commands in the first one, replacing `PROFILE_UUID` with the full identifier of your saved service.
+
+```sh
+proxy-workbench host-vpn list
+proxy-workbench host-vpn status --uuid PROFILE_UUID
+proxy-workbench host-vpn connect --uuid PROFILE_UUID --confirm
+```
+
+Wait for `activated` and **leave the command open**. This process holds the original non-lingering SystemConfiguration connection. It does not install a background service. In the second terminal, check the current status and end the session when you are ready.
+
+```sh
+proxy-workbench host-vpn status --uuid PROFILE_UUID
+proxy-workbench host-vpn disconnect --uuid PROFILE_UUID --confirm
+```
+
+The macOS list covers enabled VPN, IPSec and L2TP over PPP services in the current network set that SystemConfiguration exposes by UUID. VPNs managed only by another app or a Network Extension may be missing or return `unknown`. Workbench cannot count unrelated tunnels on this platform, so `other_tunnels` is null. A visible service may still require interaction in System Settings. Workbench passes no authentication options to the system.
+
+The holder requires an initially inactive service, a transition through connecting and one consistent integral `ConnectTime` in the activation window. It monitors the connection's events and polls the current state. The second terminal reads the service state independently and contacts the holder through a private Unix socket under `/private/tmp/proxy-workbench-vpn-<uid>`. Both peers check the login UID. Only the original holder can request a stop. A UUID or a leftover socket alone grants no control.
+
+If the service lacks a usable start time, skips the observed transition, changes its start time or reconnects, Workbench refuses an explicit stop. Releasing a non-lingering connection on exit can itself end that client's session. A non-forced stop may leave the VPN connected if another client still needs it. SystemConfiguration offers no atomic comparison of a session identifier with the stop call. Avoid switching the VPN in another app while using these commands. On any ambiguous outcome, interruption or loss of the holder, check System Settings. Workbench never retries with a forced disconnect.
+
+The macOS `--timeout` option bounds the wait for activation or disconnection, not the lifetime of the holder. With `--json`, the foreground command flushes the activation report as one line. A subsequent loss of ownership or failure can produce a further error line and a nonzero exit.
+
+## Linux NetworkManager
 
 Use `host-vpn` from your normal Linux login. Choose a saved VPN or WireGuard profile you control in NetworkManager. The profile must already have a working plugin, suitable base network and any credentials it needs. Workbench requires the system versions of `nmcli` and `busctl` with JSON support, the NetworkManager system service and permission to use the profile. It refuses root and elevated IDs.
 
-## Use the Desktop panel
+### Use the Linux Desktop panel
 
 On Linux, set `PROXY_WORKBENCH_HOST_VPN=1` in the environment of the Desktop process before starting it. The panel is off by default. It uses the authenticated local Desktop on 127.0.0.1. The gateway may be off or listening on loopback. Turn off gateway LAN access before using the panel.
 
@@ -15,7 +44,7 @@ Desktop and the CLI share the login's activation record. Either can stop a match
 
 If a request times out, refresh the snapshot and check NetworkManager before trying again. Enabling gateway LAN access blocks subsequent panel operations. It does not undo a change already submitted. The panel does not receive profile settings, credentials or raw tool errors.
 
-## Choose a profile and connect from the CLI
+### Choose a profile and connect from the Linux CLI
 
 ```sh
 proxy-workbench host-vpn list
@@ -35,7 +64,7 @@ Each change requires its own confirmation. NetworkManager applies the existing p
 
 `connect` refuses unsaved, generated, volatile and externally controlled profiles. It also refuses an existing activation of the chosen UUID and conflicts with a VPN, WireGuard, TUN or IP tunnel reported by NetworkManager, including transitions. It does not detect every tunnel created outside NetworkManager. Avoid parallel changes in other connection managers.
 
-## Interpret the result
+### Interpret the Linux result
 
 - `status` reads current NetworkManager activation objects. `activated` means the manager reports an active connection. It does not establish a recent WireGuard handshake, Internet reachability, DNS coverage or routing of particular applications. Workbench sends no external test traffic.
 - `--timeout` on either change sets a wait of 1–120 seconds after the request returns. The default is 30 seconds. Individual system tool calls have separate deadlines. A pending result can finish later. Run `status` before retrying.
@@ -44,7 +73,7 @@ Each change requires its own confirmation. NetworkManager applies the existing p
 
 Add `--json` to any command for a machine-readable report. The exit code is 0 for a completed command, 1 for an operation error and 2 for invalid CLI syntax. A successful status query can report an inactive profile. The `profiles` entries include `uuid`, `type`, `state` and `managed_by_workbench`. The counters `active_profiles` and `other_tunnels` cover all observed activations even with a UUID filter. Errors include a stable `code` and a short `message`. Keep UUIDs private when sharing diagnostics.
 
-## How Workbench remembers a session
+### How Workbench remembers a Linux session
 
 Workbench stores one activation record in the private login directory `$XDG_RUNTIME_DIR/proxy-workbench-host-vpn/activation.json` (default base `/run/user/<uid>`). Read-only commands create no files. The record binds the current UID, system bus instance, NetworkManager service owner, profile UUID, type and settings object to the active object returned by NetworkManager. A directory lock serializes changes within this login. The login account and its private runtime storage are trusted.
 
