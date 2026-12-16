@@ -1,13 +1,13 @@
 """Public corporate-setup CLI and a per-process client, entirely on loopback."""
 import json
 import os
-from pathlib import Path
 import shutil
 import ssl
 import subprocess
 import sys
 import threading
 import unittest
+from pathlib import Path
 
 from cryptography import x509
 from cryptography.hazmat.primitives import hashes
@@ -17,7 +17,6 @@ from tests import test_corporate_chain_live as live
 from tests.test_corporate_bundle import FILES
 from tests.test_corporate_ca import Handler, pem, private_key
 from tests.test_corporate_chain import cert_sha256, make_cert, sha256_bytes
-
 
 # Preserve the test runner's guard and replace only the external CA source.
 # If Python skips this hook, the CLI sees SSL_CERT_FILE and refuses to probe.
@@ -57,7 +56,7 @@ class _Service(Handler):
 
 @unittest.skipUnless(hasattr(ssl.SSLSocket, 'get_verified_chain'), 'requires Python 3.13+')
 class CorporateSetupTests(unittest.TestCase):
-    def setUp(self):
+    def start_service(self):
         live.LiveCorporateChainTests.setUp(self)
         self.other = make_cert('PrivateMarker Other')
         self.ca.write_bytes(pem(self.other) + pem(self.root))
@@ -83,6 +82,11 @@ class CorporateSetupTests(unittest.TestCase):
         ) if name in os.environ}
         self.env.update(HOME=str(self.home), USERPROFILE=str(self.home), PYTHONPATH=str(offline),
                         PYTHONNOUSERSITE='1', TMPDIR=str(self.home), TEMP=str(self.home), TMP=str(self.home))
+        self.cli_env = self.env
+
+    def setUp(self):
+        self.start_service()
+        offline = Path(self.env['PYTHONPATH'])
         hook = self.home / 'setup-hook'
         hook.mkdir()
         (hook / 'sitecustomize.py').write_text(_SETUP_HOOK, encoding='utf-8')
@@ -94,7 +98,7 @@ class CorporateSetupTests(unittest.TestCase):
             [sys.executable, '-B', '-m', 'proxy_workbench', 'corporate-setup',
              '--origin', f'https://127.0.0.1:{self.server.server_port}', '--confirm-owner', '127.0.0.1', *args],
             cwd=Path(__file__).resolve().parents[1], env={**self.cli_env, **env},
-            capture_output=True, text=True, timeout=15,
+            capture_output=True, text=True, timeout=15, check=False,
         )
         self.assertEqual(self.server.requests, [])
         self.assertEqual(proc.returncode, status, (proc.stdout, proc.stderr))
@@ -144,7 +148,7 @@ class CorporateSetupTests(unittest.TestCase):
                 if phase == 'scoped':
                     env['SSL_CERT_FILE'] = settings['SSL_CERT_FILE']
                 proc = subprocess.run([sys.executable, '-B', '-c', _CLIENT, str(self.server.server_port)],
-                                      cwd=bundle, env=env, capture_output=True, text=True, timeout=15)
+                                      cwd=bundle, env=env, capture_output=True, text=True, timeout=15, check=False)
                 self.assertEqual(proc.stderr, '')
                 expected = (0, '200 local-fixture') if phase == 'scoped' else (1, 'rejected')
                 self.assertEqual((proc.returncode, proc.stdout.strip()), expected)
