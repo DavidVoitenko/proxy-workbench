@@ -358,12 +358,44 @@ def managed(action, digest):
         candidate.unlink(missing_ok=True)
 
 
+def snapshot():
+    unit = unit_file(False)
+    digest = current_digest()
+    if not unit or not digest:
+        raise ValueError('deploy first')
+    state, _, pid = service_info(unit)
+    if state != 'active' or not ready(digest, pid):
+        raise ValueError('service unavailable')
+
+    def read(path):
+        client = http.client.HTTPConnection('127.0.0.1', 8765, timeout=3)
+        try:
+            client.request('GET', path, headers={'Connection': 'close'})
+            with client.getresponse() as response:
+                if response.status != 200 or not 1 <= int(response.getheader('Content-Length', '0')) <= 65536:
+                    raise ValueError('API unavailable')
+                return json.loads(response.read(65537))
+        finally:
+            client.close()
+
+    sampled = int(time.time())
+    health = read('/v1/health')
+    queue = read('/v1/queue')
+    if (health.get('state') != 'ok' or health.get('reader_state') not in ('ok', 'legacy')
+            or service_info(unit)[2] != pid or not owns_listener(pid)):
+        raise ValueError('no stable publication')
+    return dict(sampled_at=sampled, available=health['available'],
+                depth=queue['depth'], capacity=queue['capacity'])
+
+
 def dispatch(action, digest, source):
-    if action != 'status' and not DIGEST.fullmatch(digest):
+    if action not in ('status', 'snapshot') and not DIGEST.fullmatch(digest):
         raise ValueError('invalid digest')
     private(BASE)
     if action == 'status':
         return managed(action, digest)
+    if action == 'snapshot':
+        return snapshot()
     flags = os.O_CREAT | os.O_RDWR | os.O_NOFOLLOW
     with os.fdopen(os.open(BASE / '.management.lock', flags, 0o600), 'r+b') as handle:
         fcntl.flock(handle, fcntl.LOCK_EX | fcntl.LOCK_NB)

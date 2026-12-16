@@ -19,6 +19,30 @@ USER = 'proxy-workbench'
 BASE = '/var/lib/proxy-workbench'
 MANAGED = ('deploy', 'start', 'stop', 'restart', 'status', 'enable', 'disable')
 
+# Runs as root only inside the selected guest. No input from the archive.
+CREATE_USER = """
+import os, platform, pwd, subprocess, sys
+from pathlib import Path
+name = 'proxy-workbench'
+home = Path('/var/lib/proxy-workbench')
+if (sys.version_info < (3, 11) or platform.freedesktop_os_release().get('ID') != 'debian'
+        or os.path.lexists(home) or not Path('/run/systemd/system').is_dir()):
+    raise SystemExit(1)
+try:
+    pwd.getpwnam(name)
+except KeyError:
+    pass
+else:
+    raise SystemExit(1)
+subprocess.run(['/usr/sbin/useradd', '--system', '--user-group', '--no-create-home',
+                '--home-dir', str(home), '--shell', '/usr/sbin/nologin', name], check=True)
+account = pwd.getpwnam(name)
+if not account.pw_uid or not account.pw_gid or account.pw_dir != str(home):
+    raise SystemExit(1)
+home.mkdir(mode=0o700)
+os.chown(home, account.pw_uid, account.pw_gid, follow_symlinks=False)
+"""
+
 
 def checked(path, expected, limit):
     info = path.lstat()
@@ -77,12 +101,15 @@ def pct(*args, foreground=False):
 
 def deploy(args):
     if not re.fullmatch('[1-9][0-9]{2,8}', args.ctid) or (
-            args.action != 'status' and not HASH.fullmatch(args.sha256)):
+            args.action not in ('status', 'snapshot') and not HASH.fullmatch(args.sha256)):
         raise ValueError('invalid CT or hash')
     if args.action in ('install', 'deploy'):
         checked(args.bundle, args.sha256, MAX)
     if not args.apply:
-        return dict(status='preview', action=args.action, ctid=args.ctid, sha256=args.sha256)
+        plan = dict(status='preview', action=args.action, ctid=args.ctid, sha256=args.sha256)
+        if args.action == 'deploy' and args.create_user:
+            plan['create_user'] = USER
+        return plan
     ct = args.ctid
     config = pct('config', ct, '--current', '1').splitlines()
     if ('unprivileged: 1' not in config or 'ostype: debian' not in config
@@ -92,12 +119,22 @@ def deploy(args):
         raise ValueError('expected running unprivileged Debian CT without extra mounts')
     # Only the trusted local helper is code. The ZIP is transferred as data.
     helper = Path(__file__).with_name('guest.py').read_text(encoding='utf-8')
+    if args.action == 'deploy' and args.create_user:
+        pct('exec', ct, '--', '/usr/bin/python3', '-I', '-B', '-S', '-c', CREATE_USER)
     uploaded = '-'
     if args.action in ('install', 'deploy'):
         uploaded = BASE + '/.incoming-' + secrets.token_hex(16)
         pct('push', ct, str(args.bundle.absolute()), uploaded, '--user', USER, '--perms', '0600')
     guest = ('exec', ct, '--', '/usr/sbin/runuser', '-u', USER, '--',
              '/usr/bin/python3', '-I', '-B', '-c', helper)
+    if args.action == 'snapshot':
+        data = json.loads(pct(*guest, 'snapshot', '-', '-'))
+        fields = ('sampled_at', 'available', 'depth', 'capacity')
+        if (not isinstance(data, dict) or set(data) != set(fields)
+                or any(type(data[k]) is not int or not 0 <= data[k] <= 2**53 - 1 for k in fields)
+                or not data['capacity'] or data['depth'] > data['capacity']):
+            raise ValueError('invalid snapshot')
+        return dict(status='snapshot', **data)
     if args.action == 'deploy':
         # Install and validate in the guest without stopping a live version.
         staged = json.loads(pct(*guest, 'stage', args.sha256, uploaded))
@@ -137,14 +174,17 @@ def main(argv=None):
         pack.add_argument('--' + name, type=Path, required=True)
     for name in ('app-sha256', 'lock-sha256'):
         pack.add_argument('--' + name, required=True)
-    for action in ('install', 'rollback', 'serve', *MANAGED):
+    for action in ('install', 'rollback', 'serve', 'snapshot', *MANAGED):
         command = commands.add_parser(action, allow_abbrev=False)
         command.add_argument('--ctid', required=True)
-        if action == 'status':
+        if action in ('status', 'snapshot'):
             command.set_defaults(sha256=None)
         else:
             command.add_argument('--sha256', required=True)
         command.add_argument('--apply', action='store_true', help='contact the guest, otherwise preview locally')
+        if action == 'deploy':
+            command.add_argument('--create-user', action='store_true',
+                                 help='first install only: create a dedicated account in the guest')
         if action in ('install', 'deploy'):
             command.add_argument('--bundle', required=True, type=Path)
     args = parser.parse_args(argv)

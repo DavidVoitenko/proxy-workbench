@@ -1,7 +1,7 @@
 name: Proxy Workbench
 slug: proxy_workbench
 description: Private queue and pool monitoring with optional Home Assistant events
-version: "0.2.1"
+version: "0.3.1"
 arch:
   - amd64
   - aarch64
