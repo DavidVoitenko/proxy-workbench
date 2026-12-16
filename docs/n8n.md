@@ -63,8 +63,9 @@ explicit port, `country` (possibly null), `checked_at`, `valid_until` and
 **Take One** returns the first item with the search summary. If empty it
 raises `no_fresh_results` and includes the summary with **On Error → Continue**.
 The API rechecks eligibility at read time. Addresses expiring in transit
-are excluded. Reads do not reserve addresses. This new workflow and its
-import have not been tested.
+are excluded. Reads do not reserve addresses. Offline tests exercise the installed
+search and result actions against a temporary local API. Import in the n8n
+editor remains unverified.
 
 ## Read-only tool for an AI Agent
 
@@ -200,8 +201,9 @@ Never use an absent delay as permission for an automatic retry.
 | `control_unavailable` | Use a Workbench service supporting the batch endpoint. No alternate command is sent. |
 | `control_unknown` | The request may have committed. Inspect Run Progress. Keep the same request ID for any operator-approved replay of the exact command. |
 
-These controls have not been executed against n8n or a live Workbench
-service in this revision.
+Offline tests exercise pause, resume, cancellation and repeated requests
+against a temporary local API with no worker. Execution inside n8n remains
+unverified.
 
 ## Read fresh results with Private Find off
 
@@ -371,7 +373,7 @@ By default an error stops the workflow. With the node setting *On Error: Continu
 ## Limitations
 
 - The nodes were tested outside n8n. `tests/test_n8n_node.py` calls `execute` and `poll` in Node.js with stand-in contexts and serves replies on `127.0.0.1`, including the real API and gateway handlers in a temporary directory. Without a `node` binary those tests are skipped.
-- `tests/test_n8n_package139.py` compares two offline npm archives, installs one in a temporary directory and checks its manifest, example graph, tool declaration and installed node calls against a local API. Built-in n8n nodes, import in the editor and AI Agent discovery require a real n8n installation and remain unverified.
+- `tests/test_n8n_package139.py` compares two offline npm archives, installs one in a temporary directory and checks its manifest, both example graphs, tool declaration and installed node calls against a local API. Built-in n8n nodes, import in the editor and AI Agent discovery require a real n8n installation and remain unverified.
 - The credential has no test request, so saving it does not check the password.
 - Checks supports combined `run` jobs only. Other job kinds do not provide this ETA.
 - Counters above 2^53 − 1 are dropped because JavaScript numbers cannot represent them exactly.
