@@ -10,13 +10,24 @@ python -m proxy_workbench.workspace_plan apply --data /path/to/new-data examples
 # Safe offline upgrade/migration of an existing managed directory into a new directory:
 python -m proxy_workbench.workspace_plan plan  --data /path/to/current-data --to /path/to/upgraded-data updated-plan.json
 python -m proxy_workbench.workspace_plan apply --data /path/to/current-data --to /path/to/upgraded-data updated-plan.json --confirm PLAN_ID --approve-policy POLICY_ID
+
+# Restricted block-YAML input (requires explicit --yaml on each subcommand):
+python -m proxy_workbench.workspace_plan check --yaml examples/workspace-plan.yaml
+python -m proxy_workbench.workspace_plan plan  --data /path/to/new-data --yaml examples/workspace-plan.yaml
+python -m proxy_workbench.workspace_plan apply --data /path/to/new-data --yaml examples/workspace-plan.yaml --confirm PLAN_ID --approve-policy POLICY_ID
+python -m proxy_workbench.workspace_plan plan  --data /path/to/current-data --to /path/to/upgraded-data --yaml updated-plan.yaml
+python -m proxy_workbench.workspace_plan apply --data /path/to/current-data --to /path/to/upgraded-data --yaml updated-plan.yaml --confirm PLAN_ID --approve-policy POLICY_ID
 ```
 
 The shipped example includes ordered destination rules. Use the two IDs from the same preview. For a plan without rules, omit `--approve-policy`. Choose an existing private parent and a new directory name. Run the application with `--data` pointing to the new directory after verification.
 
 ## File format
 
-The plan file uses UTF-8 JSON, the dependency-free subset of YAML 1.2 (`.json`, `.yaml`, or `.yml` filenames are accepted). YAML-only syntax (comments, block lists, `---`), duplicate JSON keys, `NaN`/`Infinity`, BOM, symlinks, includes (`include`, `$ref`, `path`), environment variables (`${VAR}`), executable code, secrets, private links, and arbitrary client URLs are refused.
+By default (without `--yaml`), the plan file uses UTF-8 JSON, the dependency-free subset of YAML 1.2 (`.json`, `.yaml`, or `.yml` filenames are accepted). In default mode, YAML-only syntax (comments, block lists, `---`), duplicate JSON keys, `NaN`/`Infinity`, BOM, symlinks, includes (`include`, `$ref`, `path`), environment variables (`${VAR}`), executable code, secrets, private links, and arbitrary client URLs are refused.
+
+With `--yaml`, `check`, `plan`, and `apply` (including `--to`) accept an explicit, dependency-free restricted block-YAML subset (`proxy_workbench/workspace_yaml.py`) that normalizes identically to JSON (`examples/workspace-plan.yaml`):
+- **Allowed**: block mappings (root must be a mapping), block sequences of scalars or mappings (`- id: ...`), empty flow markers `[]`/`{}`, double/single-quoted strings, simple unquoted words, strict base-10 integers and finite decimals, `true`/`false`/`null`, and `#` comments (also screened for credentials/control chars).
+- **Refused**: third-party YAML parsers, tags (`!`/`!!`), directives (`%`), anchors/aliases (`&`/`*`), merge keys (`<<`), multi-document markers (`---`/`...`), block scalars (`|`/`>`), non-empty flow syntax, BOM, tabs or control characters, invalid indentation/nesting, depth > 16, size > 256 KiB, duplicate keys, silent coercions (`yes`/`no`/`on`/`off`/`010`/`0x10`/`1_000`/`08:00`/`NaN`/`.inf`), implicit dates (`2026-12-16`), and all standard security prohibitions (includes, `${VAR}`/`$(...)`, secrets, PII/credentials, arbitrary URLs, activation flags).
 
 ```json
 {
@@ -79,6 +90,13 @@ python -m proxy_workbench.workspace_plan apply --data /path/to/new-data examples
 # Безопасное офлайн-обновление и перенос уже инициализированного каталога в новый каталог:
 python -m proxy_workbench.workspace_plan plan  --data /path/to/current-data --to /path/to/upgraded-data updated-plan.json
 python -m proxy_workbench.workspace_plan apply --data /path/to/current-data --to /path/to/upgraded-data updated-plan.json --confirm PLAN_ID --approve-policy POLICY_ID
+
+# Читаемый блочный YAML (только с явным флагом --yaml на каждой подкоманде):
+python -m proxy_workbench.workspace_plan check --yaml examples/workspace-plan.yaml
+python -m proxy_workbench.workspace_plan plan  --data /path/to/new-data --yaml examples/workspace-plan.yaml
+python -m proxy_workbench.workspace_plan apply --data /path/to/new-data --yaml examples/workspace-plan.yaml --confirm PLAN_ID --approve-policy POLICY_ID
+python -m proxy_workbench.workspace_plan plan  --data /path/to/current-data --to /path/to/upgraded-data --yaml updated-plan.yaml
+python -m proxy_workbench.workspace_plan apply --data /path/to/current-data --to /path/to/upgraded-data --yaml updated-plan.yaml --confirm PLAN_ID --approve-policy POLICY_ID
 ```
 
 В примере используются два профиля штатного каталога. Проверяющий модуль должен уметь найти каждую цель по её идентификатору. Демонстрационные профили с отдельными описаниями запросов для этого режима не подходят. Коллекция расписания должна совпадать с коллекцией указанного пула.
@@ -99,5 +117,5 @@ python -m proxy_workbench.workspace_plan apply --data /path/to/current-data --to
 
 - **Режим без `--to` (новая инсталляция)**: `apply` никогда не изменяет и не перезаписывает существующие пользовательские директории и файлы. Повторный `plan`/`apply` для неизменённой конфигурации сообщает `noop`, а при ручных изменениях, следах работы приложения или чужой директории — `conflict`.
 - **Без активации и сети**: добавляемые и обновляемые расписания остаются с `"enabled": false` (`"enabled": true` в файле плана запрещён), группы остаются остановленными без запущенных сокетов, внешние каналы (`email`/`webhook`) и сетевые обращения не выполняются.
-- **Без секретов, произвольных URL и выполнения кода**: запрещены произвольные клиентские URL, учётные данные, приватные ключи/ссылки, файловые включения, чтение переменных окружения, синтаксис только YAML и дубликаты ключей.
+- **Без секретов, произвольных URL и выполнения кода**: запрещены произвольные клиентские URL, учётные данные, приватные ключи/ссылки, файловые включения, чтение переменных окружения, дубликаты ключей и неявные преобразования. Без `--yaml` принимается только UTF-8 JSON; с явным флагом `--yaml` разрешён ограниченный блочный YAML (`proxy_workbench/workspace_yaml.py`: блочные словари и списки `- id: ...`, списки строк, строки в кавычках и простые слова, `int`, `bool`, `null`, `#`-комментарии) без тегов, подстановок, anchors/aliases, `<<`, `---`/`...`, BOM, управляющих символов, неверной вложенности, неявных дат и сторонних библиотек, с тем же нормализованным представлением и проверками, что и для JSON (`examples/workspace-plan.yaml`).
 - **Отдельное подтверждение политик групп**: при добавлении или изменении `destinations` в группах требуется `--approve-policy POLICY_ID` из того же вывода `plan`, аналогично `group-plan`.
