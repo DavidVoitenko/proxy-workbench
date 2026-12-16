@@ -191,6 +191,108 @@ the saved default on the same origin, URL, access and synthetic JavaScript
 response. It checks every GET count and reports the median worker duration
 in milliseconds. The HTTPX mock makes no network requests.
 
+## Update several Desktop defaults from local files
+
+Use `reference-pack` when publishing a new version of your own pages.
+It merges selected paths into the same local store used by Desktop.
+Paths omitted from the pack keep their saved defaults. Workbench never
+contacts the site or runs the files. Confirm ownership and the contents
+of each trusted copy yourself.
+
+Put `pages.json`, `health.txt` and `current.js` in the same local directory.
+Use UTF-8 for the manifest and page copies. Each file name is a single
+name beside the manifest, without a drive, folder or parent traversal.
+Use ordinary files. Symbolic links, empty pages, NUL bytes and changes
+during a read are refused. Each page can contain up to 128 KiB. The
+manifest can contain up to 64 KiB, with 1–8 entries.
+
+~~~json
+{
+  "schema": 1,
+  "entries": [
+    {"url": "https://owned.example/health.txt", "file": "health.txt", "expected_sha256": null},
+    {"url": "https://owned.example/assets/current.js", "file": "current.js"}
+  ]
+}
+~~~
+
+The URL supplies the scheme, DNS name, effective port and exact path.
+Use one origin per pack. All the path restrictions above still apply.
+The first entry is add-only because its `expected_sha256` is null.
+To require a particular old version, set this field to its 64 lowercase
+hex digits from the previous report. Omit the field for an addition or
+replacement subject to review. A file's name never determines the URL.
+
+### Preview and save
+
+Point `--data` at the directory used by Desktop.
+
+~~~sh
+python -m proxy_workbench reference-pack preview --data ./data --manifest ./trusted/pages.json
+~~~
+
+Match each `rows[].index` to its entry in the manifest, starting at 1.
+Read `before` and `after` for the SHA-256 and exact size in bytes.
+The report counts `added`, `changed`, `unchanged` and `conflict` separately.
+It omits file names, URLs and contents. Keep the report private because
+hashes can identify predictable files.
+
+| Conflict | What to do |
+| --- | --- |
+| `duplicate_target` | Keep one entry per exact target. An explicit default port refers to the same origin. |
+| `invalid_target` / `other_origin` | Correct the URL or put a second site in its own pack. |
+| `invalid_reference` | Supply a readable, stable UTF-8 file beside the manifest within the size limit. |
+| `unexpected_previous` | Review the saved version before changing the precondition. |
+| `reference_limit` | The merged origin would exceed eight paths. Review existing defaults before freeing a slot. |
+
+A conflict blocks the entire save. An unchanged pack leaves the revision
+and any previous undo opportunity intact. Only `state: "ready"` has a
+`review` value. Substitute those 64 characters for `REVIEW_FROM_PREVIEW`.
+
+~~~sh
+python -m proxy_workbench reference-pack apply --data ./data --manifest ./trusted/pages.json \
+  --review REVIEW_FROM_PREVIEW --confirm
+~~~
+
+The command rereads the manifest, page files and current defaults under
+the shared writer lock. The review binds the operation, data and manifest
+locations, manifest bytes, page fingerprints and current origin state.
+After a change, preview again. A successful save increments the revision
+once and returns `applied`. The next eligible ordinary Desktop check uses
+the new defaults. An already started batch keeps its snapshot.
+
+### Undo the latest import for one origin
+
+You can undo without the original files. Preview first, then use the
+**new** review value for the undo command.
+
+~~~sh
+python -m proxy_workbench reference-pack undo-preview --data ./data --origin https://owned.example
+python -m proxy_workbench reference-pack undo --data ./data --origin https://owned.example \
+  --review REVIEW_FROM_UNDO_PREVIEW --confirm
+~~~
+
+`removed` undoes a new path and `restored` puts back a previous fingerprint.
+The indices refer to the imported manifest. The active fingerprints and
+the immediately preceding values of changed paths share one atomic record.
+Only one undo is retained per origin. A new pack replaces it. Any subsequent
+ordinary edit on the same origin, including an edit to another path, clears
+it to protect later work. Edits on other origins leave it intact. Undo
+increments the revision and consumes the rollback. No local page files,
+saved observations or profiles are changed.
+
+Older schema 1 records remain readable. An origin with pending undo uses
+schema 2, which requires a version of Workbench with pack support.
+The record digest detects accidental changes. It does not authenticate
+the person who wrote the file. Protect the data directory as usual.
+
+Exit 0 returns JSON for a successful preview, unchanged pack or completed
+write. Exit 1 returns the conflicting preview. Exit 2 reports a refusal
+on standard error. For `review_changed` or `revision_changed`, start a
+fresh preview. `undo_unavailable` means there is no pending rollback.
+Malformed manifests, duplicate JSON keys and a pack with no valid URL
+are refused before a plan can be built.
+
 ## Use saved defaults with test, scan and run
 
 The same `reference-store` rules apply to plain GET targets in `test`,

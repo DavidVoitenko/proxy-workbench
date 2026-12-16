@@ -69,30 +69,64 @@ def _valid_reference(ref):
             and type(ref['bytes']) is int and 1 <= ref['bytes'] <= _MAX_BYTES)
 
 
-def _load(path):
+def _pack_digest(origin, revision, refs, undo):
+    # Bind the rollback to exactly one state, including the unchanged paths.
+    return _digest(json.dumps(['reference-pack/1', origin, revision, refs, undo], sort_keys=True))
+
+
+def _valid_undo(undo, refs):
+    if type(undo) is not dict or not undo or not undo.keys() <= refs.keys():
+        return False
+    indices = set()
+    for key, entry in undo.items():
+        if type(entry) is not dict or entry.keys() != {'index', 'previous'}:
+            return False
+        index, previous = entry['index'], entry['previous']
+        if (type(index) is not int or not 1 <= index <= integrity.MAX_BUNDLE_FILES
+                or index in indices or previous == refs[key]
+                or previous is not None and not _valid_reference(previous)):
+            return False
+        indices.add(index)
+    return True
+
+
+def _load_record(path):
     if path is None:
-        return 0, {}
+        return 0, {}, None
     try:
         info = path.lstat()
     except FileNotFoundError:
-        return 0, {}
+        return 0, {}, None
     if (not stat.S_ISREG(info.st_mode) or info.st_nlink != 1
             or os.name == 'posix' and (info.st_uid != os.getuid() or info.st_mode & 0o077)):
         raise ReferenceError('unsafe_storage')
     try:
         raw = integrity.read_reference(path, 16384, stable=True)
         doc = json.loads(raw.decode('ascii'), object_pairs_hook=route_policy.unique_fields)
-        if (type(doc) is not dict or doc.keys() != {'schema', 'origin', 'revision', 'references'}
-                or type(doc['schema']) is not int or doc['schema'] != 1 or doc['origin'] != path.stem
+        if type(doc) is not dict or type(doc.get('schema')) is not int or doc['schema'] not in (1, 2):
+            raise ValueError
+        fields = {'schema', 'origin', 'revision', 'references'}
+        if doc['schema'] == 2:
+            fields.update(('undo', 'pack_digest'))
+        if (doc.keys() != fields or doc['origin'] != path.stem
                 or type(doc['revision']) is not int or not 1 <= doc['revision'] <= 2**53 - 1
                 or type(doc['references']) is not dict or len(doc['references']) > integrity.MAX_BUNDLE_FILES):
             raise ValueError
         for key, ref in doc['references'].items():
             if not _DIGEST.fullmatch(key) or not _valid_reference(ref):
                 raise ValueError
-        return doc['revision'], doc['references']
+        if doc['schema'] == 2:
+            if (not _valid_undo(doc['undo'], doc['references'])
+                    or doc['pack_digest'] != _pack_digest(path.stem, doc['revision'], doc['references'], doc['undo'])):
+                raise ValueError
+        return doc['revision'], doc['references'], doc.get('undo')
     except (ValueError, RecursionError):
         raise ReferenceError('invalid_store') from None
+
+
+def _load(path):
+    revision, refs, _ = _load_record(path)
+    return revision, refs
 
 
 def _lookup(data, url, snapshots):
@@ -146,8 +180,14 @@ def indexed(config):
     return result
 
 
-def _save(path, revision, refs):
+def _save(path, revision, refs, *, undo=None):
     body = dict(schema=1, origin=path.stem, revision=revision, references=refs)
+    # An ordinary edit or rollback consumes the undo opportunity. A new pack
+    # atomically replaces it, so there is never a separate stale backup file.
+    if undo is not None:
+        if not _valid_undo(undo, refs):
+            raise ReferenceError('invalid_store')
+        body.update(schema=2, undo=undo, pack_digest=_pack_digest(path.stem, revision, refs, undo))
     fd, pending = tempfile.mkstemp(dir=path.parent)
     try:
         with os.fdopen(fd, 'wb') as stream:
