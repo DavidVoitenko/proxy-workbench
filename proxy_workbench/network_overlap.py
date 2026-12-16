@@ -3,6 +3,7 @@ from collections import Counter, defaultdict
 from dataclasses import dataclass, field
 from datetime import date, datetime, timezone
 from itertools import combinations, islice
+import ipaddress
 import math
 import re
 import time
@@ -19,6 +20,9 @@ WINDOW_SECONDS = 7 * 86400
 OUTCOME_SCHEMA = 'network-outcomes/1'
 _MAX_TIMESTAMP = 253402300799
 _STALE_STATUSES = frozenset({'delete_pending', 'unavailable', 'expired'})
+_ACCESS_ID = re.compile(r'acc_[0-9a-f]{24}', re.ASCII)
+_STORAGES = frozenset(('session', 'system', 'file'))
+_END = object()
 
 _address = network_facts.endpoint_ip
 _PRIVATE = re.compile(r'[@:/\\?#%=<>]|\d+(?:\.\d+){3}|\bsec_[0-9a-f]{32}\b|\w\.[a-z]{2,}\b', re.IGNORECASE)
@@ -832,3 +836,145 @@ def report(items, asn_db=None, *, facts=None, outcomes=False, now=None):
     the current availability of a site establishes a weekly denominator.
     """
     return _analyze(items, asn_db, facts=facts, include_legacy=True, include_outcomes=bool(outcomes), now=now)
+
+
+@dataclass(slots=True)
+class _InventoryEntry:
+    item_id: str
+    storage: str
+    revision: int
+    prefix: str | None
+    asn: int | None
+    provider: str
+    ip: object
+    state: str
+    payload: tuple | None
+
+
+def _valid_identity(raw_item):
+    if not isinstance(raw_item, dict):
+        return None
+    item_id = raw_item.get('id')
+    storage = raw_item.get('storage')
+    revision = raw_item.get('revision')
+    if (type(item_id) is not str or not _ACCESS_ID.fullmatch(item_id)
+            or type(storage) is not str or storage not in _STORAGES
+            or type(revision) is not int or revision < 1):
+        return None
+    return item_id, storage, revision
+
+
+def inventory(items, asn_db=None, *, facts=None, now=None):
+    """Return private entry metadata in input order, without resolving hostnames.
+
+    A row belongs to an access revision within one store. Truncation,
+    malformed identities and conflicting revisions make the selection unsafe
+    to apply. Unlike the pairwise report, this uses linear space and never
+    builds a provider matrix.
+    """
+    now_ts, today = _validate_now(now)
+    facts, _ = network_facts.configured() if facts is None else (facts, None)
+    lookup = getattr(asn_db, 'lookup', None)
+    if not callable(lookup):
+        lookup = None
+
+    deadline = time.monotonic() + MAX_SECONDS
+    cache = {}
+    entries = []
+    groups = defaultdict(list)
+    truncated = False
+    processed = 0
+
+    it = iter(items)
+    for raw_item in islice(it, MAX_ITEMS):
+        if time.monotonic() >= deadline:
+            truncated = True
+            break
+        processed += 1
+        identity = _valid_identity(raw_item)
+        if identity is None:
+            truncated = True
+            entries.append(None)
+            continue
+        item_id, storage, revision = identity
+        provider = _label(raw_item.get('provider'), 80).casefold()
+        ip = _address(raw_item.get('proxy'))
+        if ip is not None:
+            if ip not in cache:
+                prefix = str(ipaddress.ip_network((ip, 24 if ip.version == 4 else 64), strict=False))
+                asn = _facts(lookup, facts, ip)[0]
+                cache[ip] = (prefix, asn if type(asn) is int and 0 < asn < 2**32 else None)
+            prefix, asn = cache[ip]
+        else:
+            prefix = asn = None
+
+        _, state, _, payload = _parse_outcome(raw_item, now_ts, today)
+        entry = _InventoryEntry(
+            item_id=item_id,
+            storage=storage,
+            revision=revision,
+            prefix=prefix,
+            asn=asn,
+            provider=provider,
+            ip=ip,
+            state=state,
+            payload=payload,
+        )
+        entries.append(entry)
+        groups[(storage, item_id)].append(entry)
+
+    if not truncated and processed == MAX_ITEMS and next(it, _END) is not _END:
+        truncated = True
+
+    first_provider = {}
+    shared_networks = set()
+    subnet_checks = defaultdict(int)
+    subnet_passed = defaultdict(int)
+
+    for group in groups.values():
+        if len(group) == 1:
+            winner = group[0]
+        else:
+            max_rev = max(e.revision for e in group)
+            remaining = [e for e in group if e.revision == max_rev]
+            signatures = {(e.provider, e.ip, e.state, e.payload) for e in remaining}
+            if len(signatures) == 1:
+                winner = remaining[0]
+            else:
+                truncated = True
+                continue
+        if winner.prefix is None:
+            continue
+        if winner.provider and winner.prefix not in shared_networks:
+            prev = first_provider.get(winner.prefix)
+            if prev is None:
+                first_provider[winner.prefix] = winner.provider
+            elif prev != winner.provider:
+                shared_networks.add(winner.prefix)
+        if winner.state == 'ok' and winner.payload is not None:
+            subnet_checks[winner.prefix] += winner.payload[0]
+            subnet_passed[winner.prefix] += winner.payload[1]
+
+    rows = []
+    for entry in entries:
+        if entry is None:
+            rows.append(dict(id=None, storage=None, revision=None, prefix=None,
+                             asn=None, shared=False, checks=0, passed=0))
+            continue
+        if entry.prefix is None:
+            shared, checks, passed = False, 0, 0
+        else:
+            shared = entry.prefix in shared_networks
+            checks = subnet_checks.get(entry.prefix, 0)
+            passed = subnet_passed.get(entry.prefix, 0)
+        rows.append(dict(
+            id=entry.item_id,
+            storage=entry.storage,
+            revision=entry.revision,
+            prefix=entry.prefix,
+            asn=entry.asn,
+            shared=shared,
+            checks=checks,
+            passed=passed,
+        ))
+    return dict(rows=rows, truncated=truncated)
