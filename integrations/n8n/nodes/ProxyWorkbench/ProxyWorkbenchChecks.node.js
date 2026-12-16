@@ -181,6 +181,21 @@ async function submit(context) {
 
 const start = { show: { operation: ['start'] } };
 class ProxyWorkbenchChecks {
+	// This entry point has no operation, caller-supplied job ID or output switch.
+	static async pinnedProgress(context) {
+		try {
+			const scope = await savedScope(context);
+			const id = scope.toolJobId;
+			if (!matches(id, JOB)) throw new CheckError('invalid_job');
+			const job = await ProxyWorkbench.jobRequest(scope, '/v1/jobs/' + id + '?progress=true&eta=true');
+			if (job.no_sources !== true) throw new CheckError('invalid_scope');
+			const { state, phase, total, finished, unfinished, eta } = progress(job, id, scope);
+			return { state, phase, total, finished, unfinished, eta };
+		} catch (error) {
+			throw new Error(error instanceof CheckError ? error.message : ProxyWorkbench.requestError(error));
+		}
+	}
+
 	constructor() {
 		this.description = {
 			displayName: 'Proxy Workbench Checks', name: 'proxyWorkbenchChecks', icon: 'fa:tasks',
