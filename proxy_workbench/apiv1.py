@@ -1233,6 +1233,18 @@ class Route:
                         }}},
                 })
         notes = []
+        if self.operation == 'collections.matches':
+            notes.append('Requires an API key with collections.read, read.results and read.results.detail. '
+                         'Current saved private results only. A shortfall never creates a job or makes a network request.')
+            count = {'type': 'integer', 'minimum': 0}
+            fields = dict(proxy={'type': 'string'}, country={'type': ['string', 'null']},
+                          checked_at={'type': 'number'}, valid_until={'type': 'number'}, reused={'const': True})
+            out['responses']['200']['content']['application/json']['schema'].update(
+                required=['cached_only', 'as_of', 'requested', 'found', 'missing', 'items'],
+                properties=dict(cached_only={'const': True}, as_of={'type': 'number'}, requested=count,
+                                found=count, missing=count, eligible=count, max_items=count, min_valid_seconds=count,
+                                items={'type': 'array', 'maxItems': 1000, 'items': {
+                                    'type': 'object', 'required': list(fields), 'properties': fields}}))
         if self.operation == 'checks.plan':
             notes.append('Requires jobs.submit and read.results. No probes or source requests. '
                          'Confirm within 60 seconds by adding plan_id and confirm_plan=true to the same body on checks.run.')
@@ -1255,6 +1267,8 @@ class Route:
     def responses(self):
         codes = ['400', '401', '403', '404', '429'] if not self.mutating else [
             '400', '401', '403', '404', '409', '413', '429']
+        if self.operation == 'collections.matches':
+            codes.append('503')
         if self.operation == 'checks.plan':
             codes = ['400', '401', '403', '404', '409', '413', '429', '503']
         if self.sse:
@@ -1495,6 +1509,15 @@ ROUTES = (
           'archive a collection without deleting its members', mutating=True, revisioned=True,
           scope=(('collection', 'id'),), body=(Field('revision', 'int', minimum=1),),
           tags=('collections',)),
+    Route('GET', '/v1/collections/{id}/matches', 'collections.matches', 'read.results.detail',
+          'fresh saved matches for one private collection without scheduling checks',
+          scope=(('collection', 'id'),), tags=('collections', 'results'),
+          query=(Field('profile_id', max_len=128, required=True),
+                 Field('profile_revision', 'int', minimum=1, maximum=2**31 - 1, required=True),
+                 Field('want', 'int', minimum=1, maximum=1000, required=True),
+                 Field('countries', max_len=512), Field('protocol', choices=canon_protocols()),
+                 Field('min_valid_seconds', 'int', minimum=0, maximum=86400, default=0),
+                 Field('max_items', 'int', minimum=1, maximum=5000, default=5000))),
     Route('GET', '/v1/collections/{id}/members', 'collections.members', 'collections.read',
           'members of one collection', paginated=True, query=PAGE_QUERY,
           scope=(('collection', 'id'),), tags=('collections',)),

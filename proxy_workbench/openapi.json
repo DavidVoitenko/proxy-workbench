@@ -2722,6 +2722,234 @@
         "description": "mutation: Idempotency-Key is required, If-Match or body revision guards concurrent changes"
       }
     },
+    "/v1/collections/{id}/matches": {
+      "get": {
+        "operationId": "collections.matches",
+        "summary": "fresh saved matches for one private collection without scheduling checks",
+        "tags": [
+          "collections",
+          "results"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "filter",
+            "in": "query",
+            "required": false,
+            "style": "form",
+            "explode": true,
+            "schema": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "profile_id": {
+                  "type": "string",
+                  "description": "required",
+                  "maxLength": 128
+                },
+                "profile_revision": {
+                  "type": "integer",
+                  "description": "required",
+                  "minimum": 1,
+                  "maximum": 2147483647
+                },
+                "want": {
+                  "type": "integer",
+                  "description": "required",
+                  "minimum": 1,
+                  "maximum": 1000
+                },
+                "countries": {
+                  "type": "string",
+                  "maxLength": 512
+                },
+                "protocol": {
+                  "type": "string",
+                  "enum": [
+                    "all",
+                    "http",
+                    "https",
+                    "socks4",
+                    "socks5"
+                  ],
+                  "maxLength": 4096
+                },
+                "min_valid_seconds": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 86400
+                },
+                "max_items": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 5000
+                }
+              }
+            },
+            "description": "unknown parameters are rejected"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "cached_only",
+                    "as_of",
+                    "requested",
+                    "found",
+                    "missing",
+                    "items"
+                  ],
+                  "properties": {
+                    "cached_only": {
+                      "const": true
+                    },
+                    "as_of": {
+                      "type": "number"
+                    },
+                    "requested": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "found": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "missing": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "eligible": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "max_items": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "min_valid_seconds": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "items": {
+                      "type": "array",
+                      "maxItems": 1000,
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "proxy",
+                          "country",
+                          "checked_at",
+                          "valid_until",
+                          "reused"
+                        ],
+                        "properties": {
+                          "proxy": {
+                            "type": "string"
+                          },
+                          "country": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "checked_at": {
+                            "type": "number"
+                          },
+                          "valid_until": {
+                            "type": "number"
+                          },
+                          "reused": {
+                            "const": true
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "documented error with a stable E_* code",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "documented error with a stable E_* code",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "documented error with a stable E_* code",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "documented error with a stable E_* code",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "documented error with a stable E_* code",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "documented error with a stable E_* code",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerKey": []
+          }
+        ],
+        "description": "Requires an API key with collections.read, read.results and read.results.detail. Current saved private results only. A shortfall never creates a job or makes a network request."
+      }
+    },
     "/v1/collections/{id}/members": {
       "get": {
         "operationId": "collections.members",

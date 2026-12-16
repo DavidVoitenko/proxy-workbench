@@ -104,6 +104,25 @@ checks must be accounted for. A cancelled list can still have work left
 even when the check queue is empty. Inspect the separate `collect`
 summary for collection limits. See [restart scenarios](run-stream-recovery.md).
 
+### Read saved private matches
+
+Use `GET /v1/collections/{id}/matches` for current results without a worker,
+job, or network check. Use a collection-scoped API key with `collections.read`,
+`read.results` and `read.results.detail`. The output contains private addresses.
+
+```sh
+workbench_api "$base/collections/$collection_id/matches?profile_id=$profile_id&profile_revision=1&want=5&countries=DE&min_valid_seconds=120"
+```
+
+Supply the exact active profile ID, revision and `want` (1–1000). The default
+`max_items` is 5000 and must cover `want`. Optional `countries` and `protocol`
+filter the endpoints. Only manual or imported, credential-free members of a
+private collection qualify. Results with a failed job verdict are excluded.
+The optional `min_valid_seconds` (0–86400) requires more than this many
+seconds left at `as_of`. Results use decreasing expiry, then address order.
+A 200 response with `missing > 0` is a short list. Use the explicit run below
+if you want to measure more endpoints. No job is scheduled by this read.
+
 ### Find matches in an approved private collection
 
 Use the helper shown above and set `COLLECTION_ID`, `PROFILE_ID` and

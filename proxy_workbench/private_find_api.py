@@ -1,11 +1,14 @@
 """Private collection search through the existing authenticated job API."""
 from __future__ import annotations
 
+from contextlib import closing
 import hashlib
 import json
+import sqlite3
 import time
 
 from . import apiv1, collection_find, geoip, jobrunner, jobs, quick_find
+from . import proxytool as engine
 from .source_assessment import Refusal
 
 
@@ -127,3 +130,47 @@ def matches(service, store, job):
         return collection_find._results(service, store._conn, job, now=service.clock())
     except (Refusal, jobs.Validation, ValueError):
         raise apiv1.ApiError('E_CONFLICT_REVISION', status=409) from None
+
+
+def cached(service, call):
+    """Only an authorized API key may receive saved, credential-free private results."""
+    collection = call.params['id']
+
+    def authorize():
+        if call.principal.kind != 'api_key':
+            raise apiv1.ApiError('E_AUTH_PERMISSION', status=403)
+        apiv1.require_scope(call.principal, 'collection', collection)
+        for permission in ('collections.read', 'read.results', 'read.results.detail'):
+            apiv1.require_permission(call.principal, permission, service.clock())
+
+    authorize()
+    options = dict(call.query)
+    cap = options.pop('max_items', 5000)
+    minimum = options.pop('min_valid_seconds', 0)
+    try:
+        args = collection_find._settings(dict(options, collection_id=collection, confirm=True))
+    except Refusal as exc:
+        field = 'countries' if str(exc) == 'countries' else 'profile_id'
+        raise apiv1.field_error(field, 'invalid private search filters') from None
+    if cap < args.want:
+        raise apiv1.field_error('max_items', 'must be at least want')
+    conn = service.connection()
+    if conn is None:
+        raise apiv1.ApiError('E_STATE_SNAPSHOT_STATIC', status=503)
+    try:
+        with closing(conn):
+            wb = engine.Workbench(service.data, db_path=service.db_path, clock=service.clock, conn=conn)
+            result = quick_find.cached(wb, args, args.countries, cap=cap,
+                                       min_valid_seconds=minimum, timeout=call.deadline_s or 15)
+    except Refusal as exc:
+        if str(exc) == 'unknown_collection':
+            raise apiv1.ApiError('E_STATE_NOT_FOUND', status=404) from None
+        if str(exc) == 'deadline':
+            raise apiv1.ApiError('E_SERVICE_UNAVAILABLE', status=503) from None
+        raise apiv1.field_error('profile_id', 'select an active saved profile revision') from None
+    except (jobs.Validation, ValueError):
+        raise apiv1.field_error('profile_revision', 'saved profile or measurements unavailable') from None
+    except (OSError, sqlite3.Error, engine.WorkbenchError):
+        raise apiv1.ApiError('E_STATE_SNAPSHOT_STATIC', status=503) from None
+    authorize()
+    return result

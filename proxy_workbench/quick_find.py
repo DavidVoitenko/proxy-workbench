@@ -1,6 +1,7 @@
 """Find usable endpoints in one existing collection without publishing an export."""
 from __future__ import annotations
 
+from contextlib import closing
 import heapq
 import json
 import math
@@ -22,6 +23,10 @@ def _parser(*, resume=False):
         parser.add_argument('--resume', required=True, metavar='FILE', help='continue the saved private queue')
         return parser
     parser.epilog = 'Continue with quick-find --data DIR --resume FILE [--json] [--output FILE].'
+    parser.add_argument('--cached-only', action='store_true',
+                        help='read current saved private matches without a job, worker or network request')
+    parser.add_argument('--min-valid-seconds', type=int, default=None,
+                        help='with --cached-only, require this much remaining validity')
     parser.add_argument('--plan', metavar='FILE', help='create a private resume file before checking')
     parser.add_argument('--plan-only', action='store_true', help='save the queue without starting checks')
     parser.add_argument('--collection', required=True, help='active collection ID')
@@ -161,16 +166,25 @@ def _queue(wb, args, countries, geo, started, *, desktop=False, planned=False,
 
 def _accepted(wb, job, selected, config, minimum, now):
     """Read only eligible, finished members of this job. Never expose raw payloads."""
+    identity = core.Scope(job.collection_id, job.profile_id, job.profile_revision, engine.snapshot_network(config))
+    window = ("SELECT endpoint_id FROM job_item WHERE job_id=? AND state IN ('done','partial')", (job.id,))
+    policy, denylist = _policy(wb, config, minimum)
+    yield from _matches(wb, identity, selected, policy, denylist, minimum, now, window, job.id)
+
+
+def _policy(wb, config, minimum):
     reputation = config.get('reputation') or {}
     denylist = engine.load_local_denylist(wb.data) if reputation.get('local_enabled', True) else None
     engine._require_readable_denylist(denylist)
     policy = core.Policy(min_success=engine.policy_min_success(minimum), strict=bool(reputation.get('strict')),
                          deny_match=denylist.match if denylist is not None else None)
-    identity = core.Scope(job.collection_id, job.profile_id, job.profile_revision, engine.snapshot_network(config))
-    window = ("SELECT endpoint_id FROM job_item WHERE job_id=? AND state IN ('done','partial')", (job.id,))
+    return policy, denylist
+
+
+def _matches(wb, identity, selected, policy, denylist, minimum, now, window, job_id=None):
     if not selected:
         return
-    rows = engine._scoped_measurements(wb.conn, job.profile_id, identity, engine.PUBLIC_ACCESS, policy,
+    rows = engine._scoped_measurements(wb.conn, identity.profile_id, identity, engine.PUBLIC_ACCESS, policy,
                                        frozen=selected, compact=True, window=window, fresh_at=now)
     for address, row, endpoint, _ in rows:
         if row.get('endpoint_id', endpoint) != endpoint:
@@ -179,7 +193,45 @@ def _accepted(wb, job, selected, config, minimum, now):
         if not verdict.admitted or not engine.result_allowed(row, minimum, denylist=denylist, strict=policy.strict):
             continue
         yield dict(proxy=address, country=selected[address], checked_at=verdict.checked_at,
-                   valid_until=verdict.valid_until, reused=row.get('job_id') != job.id)
+                   valid_until=verdict.valid_until, reused=job_id is None or row.get('job_id') != job_id)
+
+
+def cached(wb, args, countries, *, cap, min_valid_seconds=0, timeout=15):
+    """Read one private snapshot. No run, source fetch, measurement or cache write."""
+    started = time.monotonic()
+    if not 1 <= args.want <= min(cap, 1000) or not cap <= 5000 or not 0 <= min_valid_seconds <= 86400:
+        raise Refusal('invalid_limit')
+    wb.conn.execute('BEGIN')
+    try:
+        _, _, config, _, minimum = _search_profile(wb, args)
+        identity = core.Scope(args.collection, args.profile, args.profile_revision, engine.snapshot_network(config))
+        policy, denylist = _policy(wb, config, minimum)
+        geo = geoip.CountryDB.load_optional(geoip.default_path(wb.data)) if countries else None
+        _, candidates, selected = _selection(wb.conn, args.collection, args.protocol, countries, geo,
+                                              owned_only=True, max_items=cap)
+        now = wb.clock()
+        matches = []
+        # Bound each SQL window to stay below even older SQLite parameter limits.
+        for start in range(0, len(candidates), 400):
+            if time.monotonic() - started >= timeout:
+                raise Refusal('deadline')
+            ids = [row.endpoint_id for row in candidates[start:start + 400]]
+            window = (','.join('?' for _ in ids), ids)
+            matches.extend(_matches(wb, identity, selected, policy, denylist, minimum, now, window))
+        # A long read must not return an address already expired at delivery.
+        at = wb.clock()
+        if at < now or time.monotonic() - started >= timeout:
+            raise Refusal('deadline')
+        usable = (row for row in matches if row['valid_until'] > at + min_valid_seconds)
+        items = heapq.nsmallest(args.want, usable, key=lambda row: (-row['valid_until'], row['proxy']))
+        missing = args.want - len(items)
+        return dict(cached_only=True, collection_id=args.collection, profile_id=args.profile,
+                    profile_revision=args.profile_revision, requested=args.want, found=len(items),
+                    missing=missing, goal_met=not missing, eligible=len(candidates), max_items=cap,
+                    min_valid_seconds=min_valid_seconds, reused=len(items), requests=0, bytes=0,
+                    elapsed_s=round(time.monotonic() - started, 3), as_of=at, items=items)
+    finally:
+        wb.conn.rollback()
 
 
 def _hint(reason, eligible, countries):
@@ -265,6 +317,9 @@ def main(argv=None):
             countries = geoip.parse_countries(','.join(args.country))
             if args.country and not countries:
                 raise Refusal('invalid_country')
+            if (args.cached_only and (args.plan or args.plan_only)
+                    or not args.cached_only and args.min_valid_seconds is not None):
+                raise Refusal('invalid_options')
             if args.plan_only and not args.plan:
                 raise Refusal('plan_file_required')
         output = _local(args.output) if args.output is not None else None
@@ -275,7 +330,14 @@ def main(argv=None):
                 raise Refusal('output_exists')
             if not output.parent.is_dir():
                 raise Refusal('output_directory_missing')
-        if resume or args.plan is not None:
+        if not resume and args.cached_only:
+            with closing(db.connect(data / db.DB_FILENAME, read_only=True)) as conn:
+                result = cached(engine.Workbench(data, conn=conn), args, countries, cap=args.max_items or 5000,
+                                min_valid_seconds=args.min_valid_seconds or 0, timeout=args.deadline)
+            result['hint'] = None if result['goal_met'] else tr(
+                'Свежих результатов недостаточно. Для новой проверки уберите --cached-only и --min-valid-seconds.',
+                'Not enough fresh results. To run checks, omit --cached-only and --min-valid-seconds.')
+        elif resume or args.plan is not None:
             from . import quick_find_plan
             result = quick_find_plan.run(args, data, countries, output)
         else:

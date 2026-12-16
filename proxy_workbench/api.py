@@ -2618,6 +2618,10 @@ class WorkbenchService(apiv1.Service):
             _close(conn)
         return {'id': identifier, 'archived': True, 'revision': fresh['revision']}
 
+    def _op_collections_matches(self, call):
+        from . import private_find_api
+        return private_find_api.cached(self, call)
+
     def _op_collections_members(self, call):
         wanted = call.params.get('id')
         conn = self.connection()
