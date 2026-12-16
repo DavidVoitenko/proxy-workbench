@@ -227,6 +227,41 @@ class LoopbackRestoreTests(unittest.TestCase):
         report = self.post(dict(action='restore-status')).json()
         self.assertTrue(report['entries'][0]['can_resume'])
 
+    def test_wake_status_is_passive_and_late_review_preserves_the_new_window(self):
+        self._issue(include_credentials=False, confirm_credentials=False)
+        self.observer.native_event('network', dict(status='satisfied'))
+        self.observer.native_event('network', dict(status='unsatisfied'))
+        before = self.post(dict(action='wake-status')).json()
+        self.assertEqual(before['network_blockers'], ['network_offline'])
+        self.observer.native_event('network', dict(status='satisfied'))
+        review = self.post(dict(action='restore-status')).json()
+        entry, = review['entries']
+        revision = review['delivery']['revision']
+        for _ in range(3):
+            reply = self.post(dict(action='wake-status'))
+            self.assertIn('no-store', reply.headers['cache-control'])
+            self.assertEqual(reply.json(), dict(delivery=review['delivery'], network_blockers=[]))
+        self.post(dict(action='wake-status', confirm=True), expected=400)
+        late = self.post(dict(action='restore-status', delivery_revision=before['delivery']['revision']),
+                         expected=409)
+        self.assertEqual(late.json()['code'], 'preview_expired')
+        self.assertFalse(self.post(dict(action='status')).json()['devices']['listening'])
+        issued = self.post(dict(action='restore-issue', entry_id=entry['entry_id'],
+                                delivery_revision=revision, restore_revision=entry['restore_revision'],
+                                selection=self.selected, format='links', minutes=15, confirm=True,
+                                include_credentials=False, confirm_credentials=False)).json()
+        self.assertEqual(self.reader.get(issued['url']).status_code, 200)
+
+    def test_failed_tracker_clock_does_not_hide_status_or_report_ready(self):
+        self._issue(include_credentials=False, confirm_credentials=False)
+        self.observer.native_event('wake')
+        tracker = trusted_networks.NetworkTracker(trusted_networks.TrustPolicy.new())
+        self.app.vpn_preview.attach_network_tracker(tracker)
+        with patch.object(tracker, '_wall', return_value=float('nan')):
+            for action in ('status', 'wake-status'):
+                self.assertEqual(self.post(dict(action=action)).json()['network_blockers'],
+                                 ['clock_unavailable'])
+
     def test_restore_cannot_expand_credentials_format_or_lifetime(self):
         self._issue(include_credentials=False, confirm_credentials=False)
         self.observer.native_event('sleep')
