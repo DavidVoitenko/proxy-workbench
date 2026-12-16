@@ -112,6 +112,14 @@ class _Panel:
             if self.current is not None and self.current.ticket == ticket:
                 self._clear()
 
+    def pending_watch(self):
+        """Only an approved, completed baseline can follow a Desktop activation."""
+        with self.lock:
+            pair = self.current
+            if pair and pair.first is not None and not self.busy and not pair.ready and pair.active():
+                return pair.watch
+        return None
+
     def _review(self, app, payload):
         paired = payload['action'] == 'pair-review'
         fields = _REVIEW | {'uuid'} if paired else _REVIEW

@@ -258,6 +258,10 @@ class NetworkManager:
             raise VpnError('state_changed')
         return self._get(path, _SETTINGS, 'Flags', 'u')
 
+    def check_saved(self, profile):
+        if self._profile_flags(profile) != 0:
+            raise VpnError('temporary_profile')
+
     def check_registration(self, profile, version):
         # UNSAVED alone. Generated, volatile and external profiles are excluded.
         if (profile.kind != 'wireguard' or self._profile_flags(profile) != 1
@@ -273,8 +277,8 @@ class NetworkManager:
             for device in self._get(_ROOT, _NM, 'Devices', 'ao'):
                 if self._get(device, _NM + '.Device', 'Interface', 's') == name:
                     raise VpnError('tunnel_conflict')
-        elif self._profile_flags(profile) != 0:
-            raise VpnError('temporary_profile')
+        else:
+            self.check_saved(profile)
         previous = self._paths()
         active, other = self.active(paths=previous)
         if any(item.profile.uuid == profile.uuid for item in active):

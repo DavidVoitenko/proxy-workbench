@@ -8,7 +8,7 @@ from types import SimpleNamespace
 import unittest
 from unittest.mock import patch
 
-from proxy_workbench import host_vpn, host_vpn_macos, observe_panel as panel
+from proxy_workbench import host_vpn, host_vpn_macos, host_vpn_panel, observe_panel as panel, wireguard_register
 from proxy_workbench import vpn_leaks as leaks, vpn_observe as observer, vpn_observe_pair as paired
 from proxy_workbench.host_vpn_linux import Identity, Profile, Session
 from proxy_workbench.vpn_wake import DeliveryGuard
@@ -139,6 +139,99 @@ class ObservationPair(unittest.TestCase):
                 self.assertFalse(self.post('pair-ready')['ok'])
                 self.assertFalse(self.post('pair-after')['ok'])
                 self.assertEqual(self.resolve.call_count, 1)
+
+    def saved_wireguard(self):
+        profile = Profile(UUID, 'wireguard', self.activation.profile.path)
+        self.activation = Session(self.manager.identity, profile, self.activation.path)
+        self.manager.profiles.return_value = {UUID: profile}
+        self.manager.active.return_value = ({}, 0)
+        self.manager.profile_version.return_value = 1
+        self.saved.return_value = None
+        self.guard = self.app.vpn_preview.delivery = DeliveryGuard()
+        self.https.reset_mock()
+        self.https.return_value = ('192.0.2.1', [])
+        self.resolve.reset_mock()
+        self.baseline()
+
+    def apply_connection(self, settings, version=2):
+        def save(directory, session):
+            self.assertEqual(session, self.activation)
+            self.manager.profile_version.return_value = version
+            self.connected()
+
+        self.manager.activate.return_value = self.activation
+        self.manager.wait.return_value = 'activated'
+        with patch.object(host_vpn_panel, '_now', return_value=self.now), \
+                patch.object(host_vpn_panel, 'NetworkManager', return_value=self.manager), \
+                patch.object(host_vpn, '_save', side_effect=save), \
+                patch.object(wireguard_register, 'registration_settings', side_effect=settings) as read:
+            operation = dict(operation='connect', uuid=UUID)
+            preview = host_vpn_panel.handler(self.app, dict(action='preview', **operation))
+            self.assertTrue(preview['ok'], preview)
+            read.assert_not_called()
+            result = host_vpn_panel.handler(self.app, dict(action='apply', **operation, confirm=True,
+                                                          confirmation=preview['confirmation']))
+            self.assertTrue(result['ok'], result)
+            self.assertEqual(result['state'], 'activated')
+            self.manager.deactivate.assert_not_called()
+            return read
+
+    def test_saved_wireguard_revision_advances_only_during_confirmed_activation(self):
+        self.saved_wireguard()
+        data = {'wireguard': {'peer-routes': True}}
+        read = self.apply_connection([(data, None), (data, self.now)])
+        self.assertEqual(read.call_count, 2)
+        self.manager.activate.assert_called_once_with(self.activation.profile, version=1)
+        self.assertTrue(self.post('pair-ready')['ok'])
+        result = self.post('pair-after')
+        self.assertTrue(result['ok'], result)
+        self.assertEqual(self.https.call_count, 2)
+        self.assertNotIn('peer-routes', json.dumps(result))
+
+    def test_no_assumption_of_activation_from_a_revision_increment(self):
+        for case in ('no-panel', 'changed-before', 'changed-during', 'changed-after', 'jump',
+                     'no-time', 'stale-time', 'future-time', 'no-bindings', 'read-error',
+                     'new-receipt', 'new-network'):
+            with self.subTest(case=case):
+                self.saved_wireguard()
+                if case == 'no-panel':
+                    self.connected()
+                    self.manager.profile_version.return_value = 2
+                else:
+                    if case == 'changed-before':
+                        self.manager.profile_version.return_value = 2
+                    stamp = {'no-time': None, 'stale-time': self.now - 1, 'future-time': self.now + 1}.get(case, self.now)
+                    settings = [({'mtu': 1400}, None), ({'mtu': 1300 if case == 'changed-during' else 1400}, stamp)]
+                    if case in ('no-bindings', 'read-error'):
+                        settings[int(case == 'read-error')] = ValueError('unavailable')
+                    self.apply_connection(settings, 3 if case in ('jump', 'changed-before') else 2)
+                    if case == 'new-receipt':
+                        self.activation = Session(self.manager.identity, self.activation.profile, self.activation.path + '1')
+                        self.connected()
+                    if case == 'new-network':
+                        self.guard.interrupt('network', lambda **kwargs: None)
+                if case == 'changed-after':
+                    self.assertTrue(self.post('pair-ready')['ok'])
+                    self.manager.profile_version.return_value = 3
+                else:
+                    self.assertFalse(self.post('pair-ready')['ok'])
+                self.assertFalse(self.post('pair-after')['ok'])
+                self.assertEqual(self.https.call_count, 1)
+                self.assertEqual(self.saved.return_value, self.activation)
+
+    def test_revision_change_during_live_state_check_stops_capture(self):
+        self.saved_wireguard()
+        self.apply_connection([({}, None), ({}, self.now)])
+        self.manager.profile_version.side_effect = [2, 3]
+        self.assertFalse(self.post('pair-ready')['ok'])
+        self.assertFalse(self.post('pair-after')['ok'])
+        self.assertEqual(self.https.call_count, 1)
+
+    def test_unchanged_version_needs_no_optional_bindings(self):
+        self.saved_wireguard()
+        self.apply_connection(ImportError(), version=1)
+        self.assertTrue(self.post('pair-ready')['ok'])
+        self.assertTrue(self.post('pair-after')['ok'])
 
     def test_reset_after_dns_stops_https(self):
         self.baseline()

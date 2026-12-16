@@ -1,7 +1,7 @@
 """Owner-only Desktop controls for saved Linux and macOS VPN services."""
 from __future__ import annotations
 
-from contextlib import contextmanager
+from contextlib import contextmanager, nullcontext
 from dataclasses import dataclass
 import ipaddress
 import os
@@ -120,7 +120,10 @@ def _apply(app, review):
         if saved != review.saved:
             raise VpnError('stale_review')
         if review.operation == 'connect':
-            result = host_vpn._connect(manager, directory, uuid, 30, reviewed=(review.profile, review.version))
+            panel = getattr(app, '_vpn_observe_panel', None)
+            watch = panel.pending_watch() if panel else None
+            with watch.observe_activation(review, manager, directory) if watch else nullcontext():
+                result = host_vpn._connect(manager, directory, uuid, 30, reviewed=(review.profile, review.version))
         else:
             result = host_vpn._disconnect(manager, directory, saved, uuid, 30, expected_state=review.state)
     return dict(ok=True, operation=review.operation, **result)

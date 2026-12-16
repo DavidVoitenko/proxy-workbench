@@ -73,6 +73,15 @@ inside the observation panel for this run.
    input. That channel remains incomplete and the local browser comparison
    stays separate. Use manual capture to include independent WebRTC evidence.
 
+On Linux, use a saved NetworkManager profile. During a confirmed WireGuard
+connection, NetworkManager 1.52.1 can advance the profile's `VersionId` once.
+For this paired run, Workbench compares the non-secret settings in memory
+using PyGObject and libnm. It accepts that single increment only if the
+settings match apart from a last-used timestamp in the connection window.
+The settings stay out of the browser and report. Without these optional
+bindings the revision must stay unchanged. A later edit or a replacement
+activation cancels the second measurement.
+
 **Clear this run** cancels the pending measurement. Hiding or leaving the
 tab, closing the panel, locking the vault, a reported network or sleep
 transition, LAN exposure, an ambiguous or changed profile, a failed observer
