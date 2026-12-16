@@ -5,7 +5,9 @@ The panel lists running Workbench personal and group ports on 127.0.0.1.
 Select one to read its destination counters. Opening or refreshing the list
 makes no external request. The panel cannot start a listener, change proxy
 settings or route the current browser tab. A stopped or replaced listener
-requires a new selection, even if it uses the same port number.
+requires a new selection, even if it uses the same port number. If the check
+detects this change, the panel clears the selection and counters. Choose
+**Refresh ports** and select the running port again.
 
 ## Run one check
 
@@ -53,7 +55,9 @@ the exit unconfirmed.
   tab. The local process receives the tab zone, offset and timestamp.
   An opaque mDNS name is never resolved. Missing candidates, collection
   failure or missing Web Crypto leave the comparison inconclusive.
-  An extra address is a reason to investigate. This comparison cannot
+  If a visible public address matches the exit but another candidate cannot
+  be compared, the result stays inconclusive. The panel still reports any
+  visible public address that differs from the exit. This comparison cannot
   establish what a remote WebRTC peer sees.
 
 <a id="dns-and-ipv6"></a>
@@ -65,6 +69,10 @@ the panel, selecting a port and refreshing its counters stay local. Keep both
 boxes clear for the ordinary port echo and local WebRTC comparison. Changing
 the port, server or files clears both permissions. Running a check consumes
 them, including on failure. The selected port does not reconfigure the tab.
+
+Each run allows one GET through the port. DNS adds one GET from this tab.
+IPv6 adds one GET from this tab and one direct GET from Desktop. With both
+options selected, the observer can receive up to four GETs in total.
 
 ### Prepare your server
 
