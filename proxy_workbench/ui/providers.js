@@ -17,8 +17,14 @@
   };
   const names = {webshare:'Webshare', proxycheap:'Proxy-Cheap', proxyseller:'Proxy-Seller'};
   const providerText = (key, source) => uiLabel(key).replace('Webshare', names[source]);
-  const errorText = (code, source) => Object.hasOwn(errors, code) ? uiLabel(errors[code]) :
-    providerText('provider.couldNotUpdateWebshareCheckThe', source);
+  function errorText(code, source, retryAt) {
+    if (code === 'provider_rate' && Number.isFinite(retryAt) && retryAt > 0 && retryAt <= 253402300799) {
+      return uiLabel('attempt.kind.rate_limit') + ' · ' + uiLabel('pause.earliest') + ' ' +
+        new Date(retryAt * 1000).toLocaleString(lang);
+    }
+    return Object.hasOwn(errors, code) ? uiLabel(errors[code]) :
+      providerText('provider.couldNotUpdateWebshareCheckThe', source);
+  }
   function el(tag, text) {
     const n = document.createElement(tag);
     if (text !== undefined) n.textContent = text;
@@ -324,7 +330,7 @@
         status.textContent = '';
         done(data);
       } catch (e) {
-        if (current === turn) status.textContent = errorText(e?.code, source);
+        if (current === turn) status.textContent = errorText(e?.code, source, e?.retryAt);
       } finally { picker.disabled = select.disabled = area.inert = false; }
     }
     function changed(data) {
@@ -354,7 +360,7 @@
       if (data.connected) {
         area.append(hint((uiLabel('provider.managedEntries') + ' ') + data.count +
           (' ' + uiLabel('provider.lastSuccessfulSync') + ' ') + new Date(data.last_sync * 1000).toLocaleString(lang)));
-        if (data.error) area.append(hint(errorText(data.error, source)));
+        if (data.error) status.textContent = errorText(data.error, source, data.rate_limited_until);
         auto.addEventListener('change', () => {
           if (auto.checked && !confirm(guard)) { auto.checked = false; return; }
           const enabled = auto.checked;
@@ -403,6 +409,7 @@
         area.append(secretLabel);
       }
       function invalidate() {
+        status.textContent = '';
         preview.replaceChildren();
         discard();
       }

@@ -127,7 +127,7 @@ class WebshareAcceptance(unittest.TestCase):
 
         for pages, error, message in (
             ([httpx.Response(401, text=KEY)], 'provider_key', 'Check your API key and plan permissions.'),
-            ([httpx.Response(429, text=KEY)], 'provider_rate', 'Wait at least an hour or longer if requested by the provider.'),
+            ([httpx.Response(429, text=KEY)], 'provider_rate', 'Request limit reached · Earliest retry'),
             ([page(first, count=2, more='https://ignored.invalid/'), page(count=2)],
              'provider_format', 'The provider sent an incomplete or unexpected list.'),
             ([page(rotated)], 'provider_reduced', 'Review the changes before removing saved proxies.'),
@@ -140,6 +140,9 @@ class WebshareAcceptance(unittest.TestCase):
                 self.button(panel, 'Close').click()
                 open_providers.click()
                 expect(panel).to_contain_text(message)
+                if error == 'provider_rate':
+                    stamp = self.page.evaluate("at => new Date(at * 1000).toLocaleString('en')", now + 3600)
+                    expect(panel.get_by_role('status')).to_have_text(f'{message} {stamp}')
                 rows(8011, 8003)
 
         replies.append(page(rotated))
