@@ -601,6 +601,8 @@ def stage_and_publish(
             file_hashes = {name: _sha256_file(stage_path / name) for name in sorted(data_files)}
             receipt = {
                 'schema': STATE_SCHEMA,
+                **({'account_plans': plan_model.normalized_doc['account_plans']}
+                   if 'account_plans' in plan_model.normalized_doc else {}),
                 'normalized_sha256': plan_model.normalized_sha256,
                 'source_sha256': plan_model.source_sha256,
                 'catalog_revision': source_catalog_doc['revision'],
@@ -698,6 +700,13 @@ def _read_receipt(target: Path) -> dict[str, Any] | None:
         return None
     required = {'schema', 'normalized_sha256', 'source_sha256', 'catalog_revision',
                 'catalog_sha256', 'service_catalog_sha256', 'profile_refs', 'files', 'canonical_state_sha256'}
+    if 'account_plans' in doc:
+        from . import workspace_accounts
+        try:
+            workspace_accounts.validate(doc['account_plans'])
+        except WorkspaceStoreError:
+            return None
+        required.add('account_plans')
     if (set(doc) != required or type(doc['schema']) is not int or doc['schema'] != STATE_SCHEMA
             or type(doc['catalog_revision']) is not int):
         return None
@@ -747,6 +756,8 @@ def inspect_existing(
     conflicts: list[dict[str, Any]] = []
     if receipt.get('normalized_sha256') != plan_model.normalized_sha256:
         conflicts.append({'code': 'plan_mismatch'})
+    if receipt.get('account_plans') != plan_model.normalized_doc.get('account_plans'):
+        conflicts.append({'code': 'account_plan_mismatch', 'section': 'account_plans'})
     if receipt['source_sha256'] != plan_model.source_sha256:
         conflicts.append({'code': 'source_mismatch'})
     if (receipt['catalog_sha256'] != plan_model.catalog_sha256

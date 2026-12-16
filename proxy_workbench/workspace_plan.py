@@ -58,7 +58,7 @@ MAX_NAME_LEN = 120
 MAX_DESC_LEN = 400
 
 _TOP_ALLOWED = frozenset((
-    'schema', 'name', 'description', 'sources', 'profiles', 'pools', 'schedules', 'groups', 'runtime',
+    'schema', 'name', 'description', 'sources', 'profiles', 'pools', 'schedules', 'groups', 'runtime', 'account_plans',
 ))
 _SOURCE_ALLOWED = frozenset(('set', 'catalog_ids', 'disabled_ids', 'use_sources', 'catalog_revision'))
 _PROFILE_ALLOWED = frozenset(('id', 'gallery_id', 'entry', 'is_default'))
@@ -1231,6 +1231,13 @@ def _evaluate_document(
 
     planned_groups, group_errors = _validate_groups_section(doc.get('groups'), pool_ids)
     errors.extend(group_errors)
+    accounts = []
+    if 'account_plans' in doc:
+        from . import workspace_accounts
+        try:
+            accounts = workspace_accounts.validate(doc['account_plans'])
+        except workspace_plan_store.WorkspaceStoreError as exc:
+            errors.append(_finding(exc.code, section='account_plans'))
 
     if not any((
         sources_cfg.get('selected_ids'),
@@ -1238,6 +1245,7 @@ def _evaluate_document(
         planned_pools,
         planned_schedules,
         planned_groups,
+        accounts,
     )) and not errors:
         warnings.append(_finding('empty_workspace_plan'))
 
@@ -1257,6 +1265,8 @@ def _evaluate_document(
     )
     if 'runtime' in doc:
         normalized_doc['runtime'] = dict(doc['runtime'])
+    if accounts:
+        normalized_doc['account_plans'] = accounts
     model = WorkspacePlanModel(
         schema=SCHEMA,
         name=plan_name,
@@ -1385,6 +1395,8 @@ def _sections_summary(model: WorkspacePlanModel) -> dict[str, Any]:
 
     return {
         **({'runtime': dict(model.normalized_doc['runtime'])} if 'runtime' in model.normalized_doc else {}),
+        **({'account_plans': model.normalized_doc['account_plans'], 'automatic': False}
+           if 'account_plans' in model.normalized_doc else {}),
         'sources': {
             'use_sources': model.sources['use_sources'],
             'catalog_revision': model.catalog_revision,
@@ -1678,10 +1690,11 @@ def check_runtime(data: Any, path: Any, *, yaml: bool = False) -> dict[str, bool
     return {'ok': True}
 
 
-def export(data: Any, output: Any, *, yaml: bool = False, confirm: str | None = None) -> dict[str, Any]:
+def export(data: Any, output: Any, *, yaml: bool = False, confirm: str | None = None,
+           include_accounts: bool = False) -> dict[str, Any]:
     """Preview a portable configuration or exclusively create the confirmed file."""
     from .workspace_export import export_plan
-    return export_plan(data, output, yaml=yaml, confirm=confirm)
+    return export_plan(data, output, yaml=yaml, confirm=confirm, include_accounts=include_accounts)
 
 
 class _Parser(argparse.ArgumentParser):
@@ -1704,6 +1717,20 @@ def _parser() -> argparse.ArgumentParser:
     exporter.add_argument('--output', required=True, help='New configuration file outside the workspace')
     exporter.add_argument('--yaml', action='store_true', help='Write restricted block YAML instead of JSON')
     exporter.add_argument('--confirm', help='export_id printed by the preview')
+    exporter.add_argument('--include-accounts', action='store_true',
+                          help='Include inert schedules and caps for system-store linked logins')
+
+    accounts = commands.add_parser('accounts', allow_abbrev=False,
+                                   help='List local linked login codes and portable settings without secrets')
+    accounts.add_argument('--data', required=True, type=Path)
+    bind = commands.add_parser('bind-account', allow_abbrev=False,
+                               help='Preview or confirm a local login binding without enabling refresh')
+    bind.add_argument('--data', required=True, type=Path)
+    bind.add_argument('--template', required=True, help='Portable login alias')
+    bind.add_argument('--login', required=True, help='Local 12-character login code from accounts')
+    bind.add_argument('--confirm', help='bind_id from this exact binding preview')
+    bind.add_argument('--yaml', action='store_true')
+    bind.add_argument('file', type=Path)
 
     checker = commands.add_parser('check', allow_abbrev=False,
                                   help='Validate a workspace plan file offline without a data directory')
@@ -1743,8 +1770,19 @@ def main(argv: list[str] | None = None) -> int:
         print(json.dumps(report, ensure_ascii=False, indent=2))
         return 0 if report['ok'] and not (args.strict and report['warnings']) else 1
     try:
+        if args.command in ('accounts', 'bind-account'):
+            from . import workspace_accounts
+            if args.command == 'accounts':
+                templates, mapping = workspace_accounts.export_templates(workspace_upgrade.resolve_source_dir(args.data))
+                result = dict(status='available', account_plans=templates, local_logins=mapping)
+            else:
+                result = workspace_accounts.bind(args.data, load_plan(args.file, yaml=args.yaml),
+                                                  args.template, args.login, args.confirm)
+            print(json.dumps(result, indent=2))
+            return 0
         if args.command == 'export':
-            result = export(args.data, args.output, yaml=args.yaml, confirm=args.confirm)
+            result = export(args.data, args.output, yaml=args.yaml, confirm=args.confirm,
+                            include_accounts=args.include_accounts)
             print(json.dumps(result, ensure_ascii=False, indent=2))
             return 0
         if args.command == 'check-runtime':

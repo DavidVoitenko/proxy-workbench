@@ -47,7 +47,13 @@ def _ticket(app, request, binding):
 
 def _export(app, request):
     fmt = request['format']
-    raw, summary = workspace_export.desktop_declaration(app.data, yaml=fmt == 'yaml')
+    if request.get('include_accounts', False):
+        with app.personal.lock:
+            if app.personal.closed or app.personal.sync.busy or app.personal.running:
+                return _failure('busy')
+            raw, summary = workspace_export.desktop_declaration(app.data, yaml=fmt == 'yaml', include_accounts=True)
+    else:
+        raw, summary = workspace_export.desktop_declaration(app.data, yaml=fmt == 'yaml')
     digest = hashlib.sha256(raw).hexdigest()
     ticket = _ticket(app, request, ('export', fmt, digest, store.canonical_sha256(summary)))
     result = dict(ok=True, format=fmt, sha256=digest, summary=summary, bytes=len(raw))
@@ -92,6 +98,8 @@ def _restore(app, request):
                     ticket=ticket, sections=preview['sections'], sha256=model.source_sha256)
     if request['plan_id'] != plan_id or request['approve_policy'] != policy_id:
         return _failure('stale_plan')
+    if bool(model.normalized_doc.get('account_plans')) != request.get('approve_accounts', False):
+        return _failure('stale_plan')
     result = plans.apply(target, model, plan_id, approve_policy=policy_id,
                          yaml=fmt == 'yaml', expected_parent=parent_id)
     if result['status'] != 'created' or result['applied'] is not True:
@@ -102,8 +110,14 @@ def _restore(app, request):
 def handler(app, payload):
     """Return a JSON object for the authenticated desktop POST endpoint."""
     if (type(payload) is not dict or type(payload.get('action')) is not str
-            or payload['action'] not in _FIELDS or set(payload) != _FIELDS[payload['action']]
+            or payload['action'] not in _FIELDS
             or payload.get('format') not in ('json', 'yaml')):
+        return _failure('invalid_request')
+    action = payload['action']
+    optional = ({'include_accounts'} if action.startswith('export') else
+                {'approve_accounts'} if action == 'apply' else set())
+    if (set(payload) - optional != _FIELDS[action]
+            or any(type(payload.get(key, False)) is not bool for key in optional)):
         return _failure('invalid_request')
     lock = app.__dict__.setdefault('_workspace_panel_lock', threading.Lock())
     if not lock.acquire(blocking=False):

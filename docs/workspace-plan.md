@@ -46,6 +46,74 @@ Open the new directory separately with `--data`. Group listeners and
 schedules start disabled. No accounts, history, measurements or active jobs
 move with this plan.
 
+## Transfer linked account settings
+
+Choose **Include schedules and limits for linked logins in the system store**
+in the desktop export or pass `--include-accounts` to both CLI export commands.
+The preview links each portable alias to a short local code. Keep that mapping
+privately for reference. The file contains only aliases, adapter names,
+refresh intervals and individual limits. It carries no addresses, provider
+labels, login IDs, expiry dates, keys, vault references, spent balances or
+automatic activation. Previously imported templates stay in the declaration
+when the live account option is off.
+
+The `account_plans` list accepts up to 64 distinct `login-NNN` aliases. The
+supported adapters are `webshare`, `proxycheap` and `proxyseller`. One adapter
+has a single refresh interval per storage location, so all of its entries
+must agree on a value from 15 through 1440 minutes. Both examples below
+describe the same settings.
+
+```json
+{
+  "schema": 1,
+  "account_plans": [
+    {"id":"login-001","source":"webshare","interval_minutes":90,
+     "limit_mb":5000,"period":"month","limit_bytes":1000000000}
+  ]
+}
+```
+
+```yaml
+schema: 1
+account_plans:
+  - id: login-001
+    source: webshare
+    interval_minutes: 90
+    limit_mb: 5000
+    period: month
+    limit_bytes: 1000000000
+```
+
+`limit_mb` is the [lifetime allowance](traffic-budget.md), 0 through
+1,000,000,000,000 decimal MB. Zero leaves it unlimited. A periodic cap
+uses `day` or `month` in UTC and 0 through 9,007,199,254,740,991 bytes.
+Zero **blocks** transfers. Set both `period` and `limit_bytes` to JSON
+or YAML null for no periodic cap. An existing different cap prevents
+binding. The operation never resets measured usage.
+
+After applying the plan, keep the exact original file. Connect the intended
+provider in the destination's **system store** separately. Leave automatic
+refresh off, disconnect the private gateway and close the desktop. Identify
+the desired local login from its short code in the [account report](provider-budget.md)
+and `accounts`. Preview a single binding, then repeat with the returned
+`bind_id`. Replace the example code and digest. Omit `--yaml` for JSON.
+
+```sh
+python -m proxy_workbench workspace-plan accounts --data ./new-workspace
+python -m proxy_workbench workspace-plan bind-account --data ./new-workspace \
+  --template login-001 --login 0123456789ab --yaml ./portable.yaml
+python -m proxy_workbench workspace-plan bind-account --data ./new-workspace \
+  --template login-001 --login 0123456789ab --yaml ./portable.yaml --confirm BIND_ID
+```
+
+Inspect `changes` and `interval_applies_to` before confirming. The interval
+affects all linked logins of that local provider account. Limits apply only
+to the chosen login. A held budget, active automatic refresh, conflicting
+mapping, changed revision or changed plan prevents the write. A completed
+binding can be repeated as a no-op. Enable automatic refresh separately
+after review. Shared provider budgets, encrypted files and session stores
+stay outside this transfer. These new account actions are untested.
+
 ## Export the current settings
 
 Stop the app and its workers. Select the existing workspace explicitly
@@ -295,6 +363,21 @@ docker compose -f compose.workspace.yml --profile api-yaml up -d --build api-yam
 Сам токен считывает `serve` из окружения. При смене токена пересоздайте
 сервис. Повторно применять план не требуется. Не публикуйте вывод проверки
 окружения контейнера или развёрнутую конфигурацию Compose.
+
+### График обновления и лимиты личных записей
+
+Включите флажок **Включить график и лимиты связанных записей системного хранилища**. Для командной строки добавьте `--include-accounts` при предпросмотре и при подтверждении экспорта. В предпросмотре запомните соответствие шаблона `login-001` местному коду нужной записи. В файл войдут только псевдоним, адаптер, интервал и два числовых лимита. Если флажок снят, сохраняются уже перенесённые шаблоны без чтения действующих личных записей.
+
+При восстановлении проверьте список и отдельно согласитесь сохранить шаблоны. Они остаются в квитанции нового пространства. Аккаунты не подключаются. Для привязки нужен тот же файл плана, без изменений, включая комментарии.
+
+1. В новом пространстве отдельно подключите нужного провайдера в системном хранилище. Оставьте автоматическое обновление выключенным. Остановите личный шлюз и закройте приложение.
+2. Выполните `python -m proxy_workbench workspace-plan accounts --data ./new-workspace`. Найдите код по соответствующей записи в [отчёте по аккаунтам](provider-budget.md). Коды исходного и нового пространства могут различаться.
+3. Выполните `python -m proxy_workbench workspace-plan bind-account --data ./new-workspace --template login-001 --login 0123456789ab --yaml ./portable.yaml`, подставив местный код. Для JSON опустите `--yaml`. Сверьте изменения `changes` и число записей `interval_applies_to`, на которые распространяется интервал.
+4. Повторите эту команду с `--confirm BIND_ID` из предпросмотра. Сохранение лимитов и интервала проходит в одной транзакции. Автообновление включается отдельно самим владельцем.
+
+Интервал от 15 до 1440 минут общий для записей одного подключения. Лимиты применяются только к выбранной записи. Ноль в `limit_mb` означает отсутствие общего лимита за весь срок. Ноль в `limit_bytes` закрывает передачу. Если периодический лимит не нужен, укажите `null` в `period` и `limit_bytes`. Разные интервалы одного адаптера, незакрытый резерв, несовпадение провайдера или уже установленный другой лимит приводят к отказу. При изменении записи запросите новый предпросмотр.
+
+Временные записи, зашифрованные файлы, общие лимиты по названию провайдера, даты окончания и накопленные расходы не переносятся. Перед использованием сопоставьте оставшийся трафик с данными провайдера. Новые команды переноса аккаунтов пока не запускались.
 
 ### Обновление и миграция в новый каталог (`--to`)
 

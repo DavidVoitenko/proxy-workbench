@@ -695,6 +695,13 @@ def _compute_upgrade_diff(
     settings = source_state['settings']
     db_state = source_state['db']
     groups_state = source_state['groups']
+    existing_templates = {row['id']: row for row in receipt.get('account_plans', ())}
+    desired_templates = {row['id']: row for row in plan_model.normalized_doc.get('account_plans', ())}
+    if existing_templates.keys() - desired_templates.keys():
+        conflicts.append({'code': 'account_removal_refused', 'section': 'account_plans'})
+    if any(row['source'] != desired_templates[alias]['source'] for alias, row in existing_templates.items()
+           if alias in desired_templates):
+        conflicts.append({'code': 'account_adapter_conflict', 'section': 'account_plans'})
 
     # --- 1. Sources diff ---
     cur_sel = settings.get('source_selection', {})
@@ -1789,6 +1796,8 @@ def apply_upgrade(
 
                 receipt = {
                     'schema': store.STATE_SCHEMA,
+                    **({'account_plans': model.normalized_doc['account_plans']}
+                       if 'account_plans' in model.normalized_doc else {}),
                     'normalized_sha256': model.normalized_sha256,
                     'source_sha256': model.source_sha256,
                     'catalog_revision': catalog['revision'],
