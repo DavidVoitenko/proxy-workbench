@@ -301,11 +301,26 @@ def _item(number, access, conditions):
                     access['trimmed'] is not None and access['trimmed'] >= access['added']))
 
 
+def _renewal_window(now, days):
+    if type(days) is not int or not 1 <= days <= 366:
+        raise PurchaseError('invalid_interval')
+    try:
+        start = datetime.fromtimestamp(now, timezone.utc).date()
+        through = start + timedelta(days=days - 1)
+    except (OverflowError, OSError, ValueError):
+        raise PurchaseError('invalid_interval') from None
+    return start.isoformat(), through.isoformat(), max(0, now - history.DAY)
+
+
 def _renewal_state(access, since, now):
     # Use the current revision, independently of the older refund window.
-    rotated = access['rotated'] if access['revision'] > 1 else access['added']
-    if (rotated is None or not access['added'] <= rotated <= now
-            or (access['trimmed'] is not None and access['trimmed'] >= since)):
+    rev, added = access['revision'], access['added']
+    if type(rev) is not int or rev < 1 or not history._number(added):
+        return 'incomplete'
+    rotated = access['rotated'] if rev > 1 else added
+    trimmed = access['trimmed']
+    if (rotated is None or not history._number(rotated) or not added <= rotated <= now
+            or (trimmed is not None and (not history._number(trimmed) or trimmed >= since))):
         return 'incomplete'
     events = [e for e in access['events'] if e.at >= rotated]
     if not events:
@@ -332,13 +347,7 @@ def _renewal_state(access, since, now):
 
 
 def _renewal(items, accesses, now, days):
-    start = datetime.fromtimestamp(now, timezone.utc).date()
-    try:
-        through = start + timedelta(days=days - 1)
-    except OverflowError:
-        raise PurchaseError('invalid_interval') from None
-    since = max(0, now - history.DAY)
-    first_date, last_date = start.isoformat(), through.isoformat()
+    first_date, last_date, since = _renewal_window(now, days)
     counts = Counter()
     for item, (_, access) in zip(items, accesses):
         expires = item['expires']
