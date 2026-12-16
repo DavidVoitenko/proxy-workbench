@@ -1,4 +1,4 @@
-# Read-only status over MCP
+# Local status and an optional approved run over MCP
 
 An optional local process lets an MCP client read aggregate health and progress from a running Proxy Workbench instance. Nothing starts with the desktop app. Installing this extra does not configure any assistant or operating system service.
 
@@ -31,7 +31,7 @@ For a client supporting [standard input and output](https://modelcontextprotocol
 }
 ```
 
-The [Python SDK](https://github.com/modelcontextprotocol/python-sdk) handles the stdio transport. The server opens no listening socket. It only makes GET requests to distinct ports on `127.0.0.1`. Verify which programs own those ports before providing credentials.
+The [Python SDK](https://github.com/modelcontextprotocol/python-sdk) handles the stdio transport. The server opens no listening socket. By default it only makes GET requests to distinct ports on `127.0.0.1`. The optional `start_run` tool can also submit a fixed job to the same API port. Verify which programs own those ports before providing credentials.
 
 | Tool | Information returned | Authentication |
 | --- | --- | --- |
@@ -45,6 +45,62 @@ Keep keys out of command arguments, configuration files and prompts. Only set cr
 The defaults are 30 upstream requests per rolling minute and 8,000,000 bytes of response bodies per process. Adjust them with `--per-minute` and `--max-bytes`. Each JSON body needs a known length of at most 256 KiB. Redirects are refused. A missing job key returns `job_key_required`, denied credentials return `access_denied`, and unavailable services return a short error code.
 
 `job_list` reads `GET /v1/jobs?compact=true` in at most 4 pages of 250 rows, oldest first. Each page counts against the request and byte limits above. Up to `limit` (1 to 50) of the newest matching rows are returned, newest first, as `items` of `{"id", "state"}`. `state` keeps only one of `created`, `queued`, `running`, `paused`, `succeeded`, `partial`, `failed`, `cancelled` or `timed_out`. `total` is the number of visible jobs reported by the API, `scanned` the number read, and `states` the counts per state among them. When `complete` is `false`, newer jobs were not read, so `items` and `states` describe only the oldest 1000 jobs. Kinds, collections, profiles, filters, times and stream names are dropped. A malformed row, an unknown state, a duplicate ID or an unexpected cursor rejects the whole answer with `invalid_response`. Invalid arguments return `invalid_state` or `invalid_limit` without a request.
+
+## Optional launch of one approved run
+
+Use this option only with a trusted MCP client. The operator chooses an
+existing collection, a saved profile and its exact revision. Review the
+collection members and profile targets before enabling the tool. A worker
+can make network requests to check those members. The MCP process itself
+contacts only the configured loopback API.
+
+Give the process a dedicated `PROXY_WORKBENCH_MCP_KEY` with `jobs.read`
+and `jobs.submit` scoped to the approved collection. Keep that key out of
+the command line. Supply the collection and profile IDs, their approved
+revision and a nonsecret operation label through the launch arguments.
+
+```sh
+python -m proxy_workbench.mcp_status --api-port 8765 --allow-run \
+  --run-collection "$COLLECTION_ID" --run-profile "$PROFILE_ID" \
+  --run-revision 1 --run-id daily-example-001
+```
+
+All five run options are required together. The revision is a positive
+integer. The operation label accepts up to 64 ASCII letters, digits,
+underscores and hyphens, beginning with a letter or digit. The special
+`unprofiled` selector is refused. Other tools remain read-only.
+
+Call `start_run()` with no arguments. The tool rejects extra arguments,
+including targets, sources, addresses, tokens and overrides of the limits.
+It requests one successful endpoint and stops at that goal. The fixed caps
+are 20 queued members, 40 check requests, 1 MiB and 30 seconds. The worker
+may use two workers, two requests per second and one check per host.
+It can reuse fresh results. Every submission sends `no_sources=true` to
+check existing members only. A server that rejects this option must be
+upgraded before using the tool.
+
+Each explicit call makes at most three requests, sharing the monitor's
+request and byte budgets. It first verifies read access to the compact
+jobs list, then sends one `POST /v1/checks/run`. After acceptance it reads
+`GET /v1/jobs/{id}?progress=true&eta=true` for current progress. Each
+request has a three-second deadline. There are no automatic retries,
+redirects or attempts on another port.
+
+A successful answer contains `job_id`, `state`, queue counters in
+`progress`, the current phase when available, and `eta`. The estimates
+`eta_goal_s` and `eta_queue_s` use the same committed data as `run-eta`.
+A null estimate carries a reason such as `not_running` or
+`insufficient_samples`. Poll `job_status(job_id)` to read progress and
+ETA for that job from the same MCP process without submitting it again.
+
+Repeat a lost response with the same label, settings, API instance and
+API identity. The tool sends the same idempotency key and payload. The
+job store reuses the saved job even after the API restarts. A conflicting
+payload returns `run_conflict`. A timeout may happen after acceptance,
+and `accepted: true` with an error means the progress read failed after
+HTTP 202. Keep the same label when recovering. Use a new label only to
+authorize a new run. A different API identity has its own idempotency
+namespace.
 
 ## Optional summary for one check
 
@@ -220,4 +276,4 @@ Names, network destinations, tokens, rules, identifiers and exact timestamps
 are excluded. Stable pseudonyms still let the client correlate groups
 over time. Keep the local server and MCP client under your control.
 
-There are no operations to return proxy addresses or credentials, start jobs, change a route or modify settings. To stop the service, close the stdio connection. For the SDK integration test use `PWB_TEST_MCP=1 python -m unittest tests.test_mcp_status tests.test_mcp_jobs tests.test_mcp_group_dashboard` in the environment with the optional extra installed.
+There are no operations to return proxy addresses or credentials, change a route or modify settings. Job submission is disabled unless the operator enables the fixed run described above. To stop the service, close the stdio connection. For the SDK integration test use `PWB_TEST_MCP=1 python -m unittest tests.test_mcp_status tests.test_mcp_jobs tests.test_mcp_group_dashboard` in the environment with the optional extra installed.

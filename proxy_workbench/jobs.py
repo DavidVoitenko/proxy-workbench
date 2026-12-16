@@ -1631,7 +1631,16 @@ class JobStore:
                 if inserted.rowcount != len(chunk):
                     raise StateConflict('incomplete scan batch events')
 
-            if job.kind == 'run' and not job.cli_owned and job.scope.filters.get('reuse_fresh', True):
+            counts_job = job_id if job.kind == 'run' else None
+            if job.kind == 'check' and job.cli_owned and job.scope.filters.get('batch_of'):
+                # Only a child of this exact CLI invocation can advance its
+                # root's totals. Every observation still names its own batch.
+                root = self._job(conn, job.scope.filters['batch_of'])
+                if (root.kind == 'run' and root.cli_owned and root.collection_id == job.collection_id
+                        and root.profile_id == job.profile_id and root.profile_revision == job.profile_revision
+                        and root.scope.filters.get('cli_run') == job.scope.filters['cli_run']):
+                    counts_job = root.id
+            if counts_job and job.scope.filters.get('reuse_fresh', True):
                 # A reused verdict can point at an earlier job's observation.
                 # Classify only this bounded batch, in the verdict transaction.
                 # A standalone lifecycle store may have no observation table.
@@ -1639,8 +1648,8 @@ class JobStore:
                     observations = tuple(values[1] for values in batch.values())
                     new = conn.execute(f'SELECT count(*) FROM observations WHERE id IN ({marks}) AND job_id=?',
                                        (*observations, job_id)).fetchone()[0]
-                    previous = (self._get_checkpoint(conn, job_id, 'run_counts') or {}).get('state', {})
-                    self._put_checkpoint(conn, job_id, 'run_counts', {
+                    previous = (self._get_checkpoint(conn, counts_job, 'run_counts') or {}).get('state', {})
+                    self._put_checkpoint(conn, counts_job, 'run_counts', {
                         'new_checks': previous.get('new_checks', 0) + new,
                         'reused_checks': previous.get('reused_checks', 0) + len(batch) - new,
                     })
@@ -2032,6 +2041,8 @@ class JobStore:
             def read(name):
                 return (self._get_checkpoint(conn, job_id, name) or {}).get('state') or {}
 
+            if job.cli_owned:
+                return estimate(job, read('cli_progress'), {}, read('run_counts'), current=True)
             execution = read('execution')
             seq = execution.get('queue_seq')
             current = job.state != 'running' or (type(seq) is int and seq == self.last_seq(job_id))

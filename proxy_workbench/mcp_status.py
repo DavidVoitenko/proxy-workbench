@@ -1,4 +1,4 @@
-"""Opt-in, read-only MCP tools for local Workbench counters. No proxy or job issuance."""
+"""Local Workbench status over MCP. Job submission requires an explicit fixed run."""
 from __future__ import annotations
 
 import argparse
@@ -35,6 +35,12 @@ _SEARCH_STOPS = (
     'complete', 'want_reached', 'want_short_endpoint', 'want_short_ip', 'want_short_exit',
     'want_unreachable_endpoint', 'want_unreachable_ip', 'want_unreachable_exit',
 )
+_RUN_PATH = '/v1/checks/run'
+_RUN_NAME = re.compile(r'[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}')
+_RUN_ID = re.compile(r'[A-Za-z0-9][A-Za-z0-9_-]{0,63}')
+_RUN_JOB = re.compile(r'job-[0-9a-f]{16}')
+_ETA_REASONS = ('cli_batch_journal', 'paused', 'not_running', 'collecting', 'awaiting_checkpoint',
+                'insufficient_samples', 'no_goal', 'target_unreachable', 'no_matches')
 _JOB_ID = re.compile(r'[A-Za-z0-9_-]{1,128}')
 _CURSOR = re.compile(r'[A-Za-z0-9_-]{1,512}')
 LIST_PAGE = 250
@@ -182,6 +188,7 @@ class Monitor:
 
     def __init__(self, *, api_port=8765, gateway_port=8899, group_metrics_port=None, queue_status=False,
                  job_summary=False, job_events=False, country_status=False,
+                 allow_run=False, run_collection=None, run_profile=None, run_revision=None, run_id=None,
                  per_minute=30, max_bytes=8_000_000, now=time.monotonic):
         if (not all(type(n) is int and 1 <= n <= 65535 for n in (api_port, gateway_port))
                 or gateway_port == api_port or not 1 <= per_minute <= 600 or not 1 <= max_bytes <= 500_000_000):
@@ -205,6 +212,23 @@ class Monitor:
         if type(job_events) is not bool:
             raise ValueError('invalid job events setting')
         self.job_events = job_events
+        if type(allow_run) is not bool or (not allow_run and any(
+                x is not None for x in (run_collection, run_profile, run_revision, run_id))):
+            raise ValueError('run settings require --allow-run')
+        self.allow_run = allow_run
+        self._run_job = None
+        if allow_run:
+            if (not all(type(x) is str and _RUN_NAME.fullmatch(x) for x in (run_collection, run_profile))
+                    or run_profile == 'unprofiled' or type(run_revision) is not int or not 1 <= run_revision < 2**53
+                    or type(run_id) is not str or not _RUN_ID.fullmatch(run_id)):
+                raise ValueError('specify --run-collection, --run-profile, --run-revision and --run-id')
+            self._run_key = 'mcp-run:' + run_id
+            self._run_scope = dict(collection_id=run_collection, profile_id=run_profile, profile_revision=run_revision)
+            self._run_body = json.dumps(dict(
+                **self._run_scope, no_sources=True, want=1, cancel_on_goal=True, reuse_fresh=True,
+                max_seconds=30, workers=2, rate=2, max_per_host=1,
+                budget=dict(max_items=20, max_requests=40, max_bytes=1048576)),
+                separators=(',', ':'), sort_keys=True).encode('ascii')
         self._cursor_key = os.urandom(32) if job_events else None
         self._now = now
         self._minutes = deque()
@@ -212,7 +236,10 @@ class Monitor:
         self._remaining = max_bytes
         self._lock = threading.Lock()
 
-    def _read(self, path, *, gateway=False, key=False, dashboard=False, strict=False, stream=None):
+    def _read(self, path, *, gateway=False, key=False, dashboard=False, strict=False, stream=None, submit=False):
+        if submit and not (self.allow_run and path == _RUN_PATH and key and strict
+                           and not gateway and not dashboard and stream is None):
+            return {'error': 'disabled'}
         strict = strict or dashboard or path == '/v1/queue' or stream is not None
         deadline = time.monotonic() + _DASHBOARD_TIMEOUT if strict else None
         if not self._lock.acquire(timeout=_DASHBOARD_TIMEOUT if strict else -1):
@@ -249,7 +276,11 @@ class Monitor:
                     secret = os.environ.get('PROXY_WORKBENCH_MCP_GATEWAY_TOKEN')
                     if secret:
                         headers['Proxy-Authorization'] = proxy_authorization('workbench', secret)
-                conn.request('GET', path, headers=headers)
+                if submit:
+                    headers.update({'Content-Type': 'application/json', 'Idempotency-Key': self._run_key})
+                    conn.request('POST', _RUN_PATH, body=self._run_body, headers=headers)
+                else:
+                    conn.request('GET', path, headers=headers)
                 with conn.getresponse() as response:
                     if response.status in (401, 403, 407):
                         return {'error': 'access_denied'}
@@ -257,7 +288,11 @@ class Monitor:
                         return {'error': 'service_limit'}
                     if stream is not None and response.status == 409:
                         return {'error': 'invalid_cursor'}
-                    if response.status != 200:
+                    if submit and response.status == 409:
+                        return {'error': 'run_conflict'}
+                    if submit and response.status in (400, 404, 422):
+                        return {'error': 'run_refused'}
+                    if response.status != (202 if submit else 200):
                         return {'error': 'service_unavailable'}
                     if strict and (response.headers.get_content_type() != media
                                       or response.getheader('Transfer-Encoding') is not None
@@ -390,6 +425,8 @@ class Monitor:
     def job(self, job_id):
         if not isinstance(job_id, str) or not _JOB_ID.fullmatch(job_id):
             return {'error': 'invalid_job'}
+        if job_id == self._run_job:
+            return self._run_progress(job_id)
         value = self._read('/v1/jobs/' + job_id + '?progress=true', key=True)
         source_fields = ('sources_total', 'sources_done', 'sources_reused')
         counters = self._project(value, ('checked', 'pending', 'passed', 'requests', 'bytes', 'active_requests',
@@ -416,6 +453,72 @@ class Monitor:
                 if stop['next_attempt_at'] is not None:
                     counters['next_attempt_at'] = stop['next_attempt_at']
         return counters
+
+    def _run_progress(self, job_id):
+        # A replayed 202 can be older than the job, including its access scope.
+        value = self._read(f'/v1/jobs/{job_id}?progress=true&eta=true', key=True, strict=True)
+        if 'error' in value:
+            return self._project(value, ())
+        state, eta = value.get('state'), value.get('eta')
+        if (value.get('id') != job_id or value.get('kind') != 'run' or state not in JOB_STATES
+                or value.get('no_sources') is not True or type(value.get('profile_revision')) is not int
+                or any(value.get(k) != v for k, v in self._run_scope.items())
+                or not isinstance(eta, dict) or eta.get('state') != state):
+            return dict(_INVALID)
+        progress = value.get('progress')
+        if not isinstance(progress, dict):
+            return dict(_INVALID)
+        counts = {k: progress.get(k) for k in ('total', 'finished', 'unfinished')}
+        if (not all(map(_count, counts.values()))
+                or counts['finished'] + counts['unfinished'] != counts['total']):
+            return dict(_INVALID)
+        result = self._project(value, ('checked', 'pending', 'passed', 'requests', 'bytes'))
+        result.update(job_id=job_id, state=state, progress=counts)
+        if value.get('phase') in ('collect', 'check'):
+            result['phase'] = value['phase']
+        estimate = {}
+        for field in ('requested', 'found', 'remaining', 'new_checks', 'reused_checks'):
+            n = eta.get(field)
+            if n is not None and not _count(n):
+                return dict(_INVALID)
+            estimate[field] = n
+        for kind in ('eta_goal', 'eta_queue'):
+            seconds, reason = eta.get(kind + '_s'), eta.get(kind + '_reason')
+            if seconds is None:
+                if reason not in _ETA_REASONS:
+                    return dict(_INVALID)
+            elif type(seconds) not in (int, float) or not 0 <= seconds < 2**53 or reason is not None:
+                return dict(_INVALID)
+            estimate[kind + '_s'] = seconds
+            estimate[kind + '_reason'] = reason
+        result['eta'] = estimate
+        return result
+
+    def start_run(self):
+        """One operator-approved operation. Never retry a submission or follow a redirect."""
+        if not self.allow_run:
+            return {'error': 'disabled'}
+        # A submit-only key must not enqueue work the caller cannot monitor.
+        probe = self._read('/v1/jobs?compact=true&limit=1', key=True, strict=True)
+        if 'error' in probe:
+            return self._project(probe, ())
+        if (probe.get('stream_id') != 'jobs' or not _count(probe.get('total'))
+                or not isinstance(probe.get('items'), list) or len(probe['items']) != min(1, probe['total'])):
+            return dict(_INVALID)
+        reply = self._read(_RUN_PATH, key=True, strict=True, submit=True)
+        if 'error' in reply:
+            return reply if reply['error'] in ('run_conflict', 'run_refused') else self._project(reply, ())
+        job_id = reply.get('job_id')
+        if (not isinstance(job_id, str) or not _RUN_JOB.fullmatch(job_id)
+                or reply.get('kind') != 'run' or reply.get('state') not in JOB_STATES
+                or reply.get('collection_id') != self._run_scope['collection_id']
+                or reply.get('no_sources') is not True):
+            return dict(_INVALID)
+        report = self._run_progress(job_id)
+        if 'error' in report:
+            return dict(report, accepted=True)
+        self._run_job = job_id
+        return report
 
     def summary(self, job_id):
         """Report one check queue from a single scoped snapshot, even without a checkpoint."""
@@ -548,7 +651,17 @@ class Monitor:
 def build_server(monitor):
     from mcp.server import MCPServer
     from mcp.types import ToolAnnotations
-    server = MCPServer('Proxy Workbench status', version=PRODUCT_VERSION)
+    # The SDK normally drops unknown argument names. Reject them before
+    # a write so a mistaken request never submits the configured run.
+    class RunServer(MCPServer):
+        async def call_tool(self, name, arguments, context=None):
+            if name == 'start_run' and arguments:
+                from mcp.server.mcpserver.exceptions import ToolError
+                raise ToolError('start_run accepts no arguments')
+            return await super().call_tool(name, arguments, context)
+
+    server_type = RunServer if getattr(monitor, 'allow_run', False) else MCPServer
+    server = server_type('Proxy Workbench status', version=PRODUCT_VERSION)
     policy = ToolAnnotations(readOnlyHint=True, destructiveHint=False, openWorldHint=False)
 
     @server.tool(annotations=policy)
@@ -574,6 +687,15 @@ def build_server(monitor):
         succeeded, partial, failed, cancelled, timed_out. No job parameters are returned.
         """
         return monitor.jobs(state, limit)
+
+    if getattr(monitor, 'allow_run', False):
+        @server.tool(annotations=ToolAnnotations(readOnlyHint=False, destructiveHint=False,
+                                                idempotentHint=True, openWorldHint=True))
+        def start_run() -> dict:
+            """Submit the fixed operator-approved run. Uses existing members only. May start network checks.
+            Calling again reuses the same operation ID. Use job_status for subsequent progress and ETA.
+            """
+            return monitor.start_run()
 
     if getattr(monitor, 'job_summary', False):
         @server.tool(annotations=policy)
@@ -609,7 +731,7 @@ def build_server(monitor):
 
 
 def main(argv=None):
-    parser = argparse.ArgumentParser(description=__doc__)
+    parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
     parser.add_argument('--api-port', type=int, default=8765)
     parser.add_argument('--gateway-port', type=int, default=8899)
     parser.add_argument('--group-metrics-port', type=int, help='enable group_dashboard for this local metrics port')
@@ -621,6 +743,11 @@ def main(argv=None):
                         help='enable queue_status for a local API key with read.status')
     parser.add_argument('--country-status', action='store_true',
                         help='enable country_status for a scoped local API key with read.results')
+    parser.add_argument('--allow-run', action='store_true', help='enable one fixed start_run operation')
+    parser.add_argument('--run-collection', help='existing collection ID for start_run')
+    parser.add_argument('--run-profile', help='approved existing profile ID for start_run')
+    parser.add_argument('--run-revision', type=int, help='approved positive profile revision')
+    parser.add_argument('--run-id', help='nonsecret operation label, reused for identical submissions')
     parser.add_argument('--per-minute', type=int, default=30)
     parser.add_argument('--max-bytes', type=int, default=8_000_000)
     try:

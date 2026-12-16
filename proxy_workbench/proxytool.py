@@ -11659,7 +11659,7 @@ def main(argv=None):
                     state = await run_scan(batches=batches, limits={} if exhausted else limits, recheck=args.recheck,
                                            recheck_passing=args.recheck_passing, want=args.want,
                                            cancel_on_goal=args.cancel_on_goal, include_finished=True,
-                                           on_checkpoint=collection_run.save_checks if any(job_budgets.values()) else None,
+                                           on_checkpoint=collection_run.save_checks,
                                            _finished_only=finished or bool(exhausted))
                     if exhausted and not finished:
                         count = collection_run.store.unfinished(current_job_id[0])
@@ -11678,10 +11678,13 @@ def main(argv=None):
                 async def produce(active):
                     if args.check_as_collected:
                         try:
-                            return await collect_inputs(active)
+                            report = await collect_inputs(active)
                         finally:
                             active.collect_cost = None
-                    return collected
+                    else:
+                        report = collected
+                    collection_run.collection_done = True
+                    return report
 
                 report, summary = await batches.run(produce, collection_run.take_queue, check_batch, args.want)
                 collection_run.finish(summary)

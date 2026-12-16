@@ -112,6 +112,39 @@ These documentation addresses describe a synthetic test with IPv6 blocking and o
 
 The example returns `no_leak_observed` with `address_kind` set to `documentation_only`. This checks the example data and says nothing about a real device. Adding `"192.0.2.53"` to `after.dns` yields `leak_signal` with `outside_count: 1` for DNS. Removing `after.webrtc` from the original example yields `incomplete`.
 
+## Compare WebRTC host candidates in one tab
+
+Open **WebRTC in this tab** in VPN setup. Check the consent box, then
+choose **Capture before**. Once the first snapshot finishes, connect
+using the configuration you want to test. Return to the same tab and
+choose **Capture after** within five minutes. Each capture has a five-second
+deadline. To start over, choose **Clear snapshots**.
+
+This local check uses an empty ICE server list and a local offer only.
+It never requests camera or microphone access, sends the offer to a peer,
+or contacts STUN or TURN servers. The browser may use multicast DNS on
+the local network to mask host addresses. The panel never looks up those
+names. Use the offline file comparison above if local discovery is unwanted.
+
+The panel compares sets of distinct, visible public host candidates for
+IPv4 and IPv6 separately. Private, shared, documentation and reserved
+addresses do not count. IPv4-mapped IPv6 addresses count as IPv4. A
+change in candidate order or repeated entries makes no difference.
+An empty set in either phase leaves that family inconclusive. An opaque
+mDNS name or an unreadable host candidate prevents a reliable comparison
+for both families. The panel discards partial results on error or timeout.
+
+Only counts and comparison results are displayed. The first set stays
+in tab memory until comparison, reset, consent withdrawal, panel closure,
+navigation or expiry. No candidate addresses, names, session descriptions
+or identifiers are sent to Workbench, stored on disk or included in a
+report by this panel. Every new pair requires fresh consent.
+
+A visible host address identifies a potential interface, not the source
+observed by a remote service. Neither an unchanged set nor a changed set
+proves a leak or confirms the VPN exit. This local review leaves the four
+network evidence channels and their verdict unchanged.
+
 ## Optional tab time zone check
 
 After the user explicitly requests this check and consents, compare the

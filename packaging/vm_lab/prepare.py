@@ -602,10 +602,31 @@ def process_check_files(token, password):
     return files
 
 
+def service_files(token, password, core):
+    """Only these two private profiles can be selected in the guest."""
+    source = render_lab(token, password)
+    files = {'service-support': (HERE / 'auth-check-lab').read_bytes(),
+             'service-lab': (HERE / 'service-lab').read_bytes(),
+             'basic': base64.b64encode(('fixture:' + password).encode())}
+    revisions = []
+    for label, name in (('a', 'config.json'), ('b', 'switched.json')):
+        cfg = json.loads(source['config.json'])
+        del cfg['proxy-providers']
+        cfg['proxies'] = json.loads(source[f'provider-{label}.json'])['proxies']
+        cfg['proxy-groups'] = [dict(name='Personal', type='select', proxies=['lab-' + label])]
+        files[name] = json.dumps(cfg, sort_keys=True, separators=(',', ':')).encode('ascii')
+        revisions.append(hashlib.sha256(files[name]).hexdigest())
+    files['profile-revisions'] = ''.join(revisions).encode('ascii')
+    protected = {'core': core, **files}
+    files['service-pins'] = ''.join(f'{hashlib.sha256(raw).hexdigest()}  {name}\n'
+                                    for name, raw in protected.items()).encode('ascii')
+    return files
+
+
 def prepare(boot, archive, parent, *, firewall=None, recovery=None, udp_check=False,
             transfer_check=False, lifecycle_check=False, auth_check=False, dns_check=False, pool_check=False,
             https_check=None, socks_check=False, link_check=None, link_supervisor=None, policy_check=False,
-            policy_reload=False, country_check=False, pool_loss=False, process_check=False):
+            policy_reload=False, country_check=False, pool_loss=False, process_check=False, service_check=False):
     if type(udp_check) is not bool:
         raise ValueError('udp_check must be a bool')
     if type(transfer_check) is not bool:
@@ -616,6 +637,8 @@ def prepare(boot, archive, parent, *, firewall=None, recovery=None, udp_check=Fa
         raise ValueError('auth_check must be a bool')
     if type(dns_check) is not bool:
         raise ValueError('dns_check must be a bool')
+    if type(service_check) is not bool:
+        raise ValueError('service_check must be a bool')
     if type(process_check) is not bool:
         raise ValueError('process_check must be a bool')
     if type(pool_loss) is not bool:
@@ -631,12 +654,12 @@ def prepare(boot, archive, parent, *, firewall=None, recovery=None, udp_check=Fa
     if type(socks_check) is not bool:
         raise ValueError('socks_check must be a bool')
     if sum((firewall is not None, recovery is not None, link_check is not None, link_supervisor is not None,
-            udp_check, transfer_check, policy_check, policy_reload, country_check, pool_loss, process_check,
+            udp_check, transfer_check, policy_check, policy_reload, country_check, pool_loss, process_check, service_check,
             lifecycle_check, auth_check, dns_check, pool_check, https_check is not None, socks_check)) > 1:
         raise ValueError(
             'firewall, recovery, link-check, link-supervisor, udp-check, transfer-check, lifecycle-check, auth-check, '
             'dns-check, pool-check, https-check, socks-check, policy-check, policy-reload, '
-            'country-check, pool-loss and process-check experiments are mutually exclusive'
+            'country-check, pool-loss, process-check and service-check experiments are mutually exclusive'
         )
     kernel, base, modules = [local(boot / n, PINS[n]) for n in ('vmlinuz-virt', 'initramfs-virt', 'modloop-virt')]
     start, size = struct.unpack_from('<II', kernel, 8)
@@ -656,7 +679,11 @@ def prepare(boot, archive, parent, *, firewall=None, recovery=None, udp_check=Fa
         programs.append('run/pwb/dns-check-helper')
     else:
         password = secrets.token_hex(16)
-        if process_check:
+        if service_check:
+            payload = service_files(token, password, core)
+            payload['service-gate'] = _cross_build_static_aarch64('service-gate.c', 'service-gate', 'guest-service-')
+            programs.append('run/pwb/service-gate')
+        elif process_check:
             payload = process_check_files(token, password)
             client = _cross_build_static_aarch64('process-client.c', 'process-client', 'guest-process-')
             for name in ('pwb-alpha', 'pwb-beta'):
@@ -769,6 +796,8 @@ def _parser():
                              help='narrow a supervised guest pool only after a real TCP refusal')
     experiments.add_argument('--process-check', action='store_true',
                              help='check Linux process name rules on two persistent TUN clients')
+    experiments.add_argument('--service-check', action='store_true',
+                             help='exercise the confined guest command gate and core worker')
     return parser
 
 
@@ -780,7 +809,7 @@ def main(argv=None):
                   dns_check=args.dns_check, pool_check=args.pool_check, https_check=args.https_check,
                   socks_check=args.socks_check, link_check=args.link_check, link_supervisor=args.link_supervisor,
                   policy_check=args.policy_check, policy_reload=args.policy_reload, country_check=args.country_check,
-                  pool_loss=args.pool_loss, process_check=args.process_check))
+                  pool_loss=args.pool_loss, process_check=args.process_check, service_check=args.service_check))
     return 0
 
 

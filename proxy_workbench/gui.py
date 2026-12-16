@@ -1137,6 +1137,8 @@ class App:
         self.geo_cache = (None, None)
         self.asn_cache = (None, None)
         self.mutex = threading.RLock()
+        from . import system_proxy_runtime
+        self.system_proxy = system_proxy_runtime.configured(self)
         self.process = None
         self._wait_thread = None
         self._pending_rechecks = gui_rechecks.PendingRechecks()
@@ -2201,6 +2203,9 @@ class App:
         self._gateway_recovery = dict(code=code, port=port, at=time.time())
         self.live_state.wake()
 
+    def system_proxy_action(self, payload):
+        return self.system_proxy.action(payload)
+
     def gateway_network_changed(self, watcher=None):
         self._restart_gateway('network', watcher)
 
@@ -2209,6 +2214,8 @@ class App:
 
     def _restart_gateway(self, reason, watcher=None):
         """Restart only the currently owned listener, always on loopback."""
+        if getattr(self, 'system_proxy', None) is not None:
+            self.system_proxy.stop()
         with self.mutex:
             if watcher is not None and watcher is not getattr(self, '_gateway_watch', None):
                 return
@@ -2961,6 +2968,8 @@ class App:
                          history=self.public_history(10),
                          columns=list(COMPACT_COLUMNS),
                          all_columns=list(ALL_COLUMNS))
+            if getattr(self, 'system_proxy', None) is not None:
+                state['system_proxy'] = self.system_proxy.status()
             if not active and self.job.get('exit_code', 0) not in (0, 130):
                 state['progress']['phase'] = 'error'
             elif not active and state['progress'].get('phase') in ('starting', 'scanning', 'collecting', 'exporting', 'waiting'):
@@ -8307,6 +8316,8 @@ class App:
         return dict(action=action, autostart=dataclass_as_dict(status))
 
     def close(self):
+        if getattr(self, 'system_proxy', None) is not None:
+            self.system_proxy.close()
         self.live_state.close()
         if getattr(self, '_country_pages', None) is not None:
             self._country_pages.close()
@@ -8376,7 +8387,7 @@ UI_ASSETS = {
        for name in ('bootstrap', 'source-compare', 'start-guide', 'quick-start', 'check-plan', 'quality-report', 'quality-changes', 'quality', 'compare',
                     'personal', 'share-report', 'alerts', 'thresholds', 'selection', 'providers',
                     'gateway-traffic', 'gateway-connections', 'local-failures', 'gateway-lan', 'client-examples', 'issue-report', 'version-notice', 'glossary',
-                    'group-ports', 'profile-gallery', 'provider-comparison', 'eco', 'vpn-preview', 'device-invite', 'encrypted-views',
+                    'group-ports', 'profile-gallery', 'provider-comparison', 'eco', 'vpn-preview', 'device-invite', 'rtc-review', 'system-proxy', 'encrypted-views',
                     'provider-trial', 'region-report', 'redirect-review')},
     '/privacy.md': (DEMO_DIR / 'privacy.md', 'text/plain'),
     '/privacy.ru.md': (DEMO_DIR / 'privacy.ru.md', 'text/plain'),
@@ -8558,8 +8569,11 @@ class Handler(BaseHTTPRequestHandler):
                 content = content.replace('__PRODUCT_VERSION__', PRODUCT_VERSION)
                 content = inject_source_compare(content)
                 content = append_source_compare_script(content)
+                if getattr(self.app, 'system_proxy', None) is not None:
+                    content = content.replace('</head>', '<script src="/system-proxy.js" defer></script></head>')
                 if self.app.vpn_preview is not None:
                     content = content.replace('</head>', '<script src="/device-invite.js" defer></script>'
+                                              '<script src="/rtc-review.js" defer></script>'
                                               '<script src="/vpn-preview.js" defer></script></head>')
                 # Asset URLs carry their file mtime: a changed style.css/app.js
                 # produces a new URL, so browsers never serve a stale copy.
@@ -8882,7 +8896,7 @@ class Handler(BaseHTTPRequestHandler):
                 raise ValueError
             return obj
 
-        if path == '/api/fetch' and (self.path != path or 'Transfer-Encoding' in self.headers
+        if path in ('/api/fetch', '/api/system-proxy') and (self.path != path or 'Transfer-Encoding' in self.headers
                 or len(self.headers.get_all('Content-Length', [])) != 1
                 or len(self.headers.get_all('Content-Type', [])) != 1
                 or not re.fullmatch('[0-9]{1,10}', self.headers.get('Content-Length', ''))
@@ -8891,7 +8905,7 @@ class Handler(BaseHTTPRequestHandler):
             return self.respond(400, dict(code='invalid_request'))
         try:
             length = int(self.headers.get('Content-Length', '0'))
-            if path == '/api/fetch' and length > 16384:
+            if path in ('/api/fetch', '/api/system-proxy') and length > 16384:
                 self.close_connection = True
                 return self.respond(413, dict(code='invalid_request'))
             if length > (1024 if path in ('/api/gateway/connections', '/api/results/local-failures', '/api/results/local-explanation') else MAX_BODY):
@@ -8902,7 +8916,7 @@ class Handler(BaseHTTPRequestHandler):
             payload = json.loads(self.rfile.read(length), object_pairs_hook=unique_object)
         except (ValueError, RecursionError, OverflowError):
             self.close_connection = True
-            if path in ('/api/fetch', '/api/source-proposal', '/api/redirect-review') or path in _ENCRYPTED_VIEWS:
+            if path in ('/api/fetch', '/api/system-proxy', '/api/source-proposal', '/api/redirect-review') or path in _ENCRYPTED_VIEWS:
                 return self.respond(400, dict(error='Invalid request.', code='invalid_request'))
             if path == '/api/check-plan':
                 return self.respond(400, _invalid_plan())
@@ -8913,6 +8927,19 @@ class Handler(BaseHTTPRequestHandler):
             if path in _SELECTION_ROUTES:
                 return self.respond(400, dict(error=_INVALID_SELECTION))
             return self.respond(400, dict(error='Проверьте период и коллекцию.'))
+        if path == '/api/system-proxy':
+            from .system_proxy import ProxyError
+            if getattr(self.app, 'system_proxy', None) is None:
+                return self.respond(404, dict(code='disabled'))
+            try:
+                reply = self.app.system_proxy_action(payload)
+            except ValueError:
+                return self.respond(400, dict(code='invalid_request'))
+            except ProxyError as exc:
+                return self.respond(409, dict(code=str(exc)))
+            except Exception:
+                return self.respond(503, dict(code='switch_failed'))
+            return self.respond(200, reply)
         if path == '/api/fetch':
             from .owner_fetch import OwnerFetchError
             if self.app.owner_fetch is None:
@@ -9183,7 +9210,7 @@ class Handler(BaseHTTPRequestHandler):
             return self.respond(200, dict(session=self._browser_pass(secrets.token_hex(16))))
         try:
             path = urlsplit(self.path).path
-            if (path.startswith('/api/personal/') or path in ('/api/fetch', '/api/issue-report', '/api/source-proposal', '/api/redirect-review',
+            if (path.startswith('/api/personal/') or path in ('/api/fetch', '/api/system-proxy', '/api/issue-report', '/api/source-proposal', '/api/redirect-review',
                     '/api/browser-groups', '/api/group-network-lab',
                     '/api/version-notice', '/api/eco', '/api/profile-gallery', '/api/group-ports',
                     '/api/gateway/connections', '/api/results/local-failures', '/api/results/local-explanation', '/api/quality/changes', '/api/check-plan', '/api/results/target-issues') or path in _MARK_ROUTES

@@ -61,21 +61,37 @@
       button(uiLabel('provider.calendar'), calendar), button(uiLabel('provider.limits'), limits),
       button(uiLabel('allowance.title'), allowance));
   }
-  async function calendar() {
+  function calendar() {
     const current = ++turn;
     discard();
-    const bar = el('div'), status = hint(uiLabel('provider.loading')), area = el('div');
+    let sequence = 0, timer, batch;
+    const bar = el('div'), status = hint(uiLabel('provider.loading')), progress = hint(''), area = el('div');
+    const refresh = button(uiLabel('traffic.refresh'), () => load());
+    const start = button(uiLabel('provider.refreshOverdue'), () => {
+      if (confirm(uiLabel('provider.confirmOverdue'))) load('refresh-overdue', {confirm:true});
+    });
+    const cancel = button(uiLabel('provider.cancelOverdue'), () => load('cancel-overdue', {run:batch.run}));
+    start.disabled = cancel.hidden = true;
     bar.className = 'card-title';
-    bar.append(el('h2', uiLabel('provider.calendar')), button(uiLabel('traffic.refresh'), calendar),
-      button(uiLabel('personal.close'), reset));
+    bar.append(el('h2', uiLabel('provider.calendar')), refresh, start, cancel, button(uiLabel('personal.close'), reset));
     status.setAttribute('role', 'status');
-    root.replaceChildren(bar, status, area);
+    progress.setAttribute('aria-live', 'polite');
+    root.replaceChildren(bar, status, progress, area);
     const stores = {session:'provider.thisSession', file:'personal.encryptedFile', system:'provider.systemPasswordStore'};
     const date = at => Number.isFinite(at) && at > 0 && at <= 253402300799 ?
       new Date(at * 1000).toLocaleString(lang) : t('view.unknown');
-    try {
-      const data = await post('calendar', {});
-      if (current !== turn) return;
+    function render(data) {
+      area.replaceChildren();
+      batch = data.batch;
+      const active = batch && ['running','cancelling'].includes(batch.state);
+      start.hidden = !!active;
+      start.disabled = data.busy || !data.overdue;
+      cancel.hidden = !active;
+      cancel.disabled = batch?.state !== 'running';
+      const phase = active ? uiLabel('provider.active') :
+        batch?.state === 'cancelled' ? uiLabel('traffic.stopped') : '';
+      progress.textContent = batch ? [phase, uiLabel('provider.batchProgress', batch)].filter(Boolean).join(' · ') : '';
+      if (active) timer = setTimeout(() => load(), 1000);
       const summary = [uiLabel('traffic.localTime') + ' ' + date(data.as_of),
         uiLabel('group.available') + ' ' + data.available_now, uiLabel('provider.overdue') + ' ' + data.overdue,
         uiLabel('attempt.kind.rate_limit') + ' ' + data.paused];
@@ -110,9 +126,31 @@
       }
       wrap.append(table);
       area.append(wrap);
-    } catch {
-      if (current === turn) status.textContent = uiLabel('personal.actionFailedCheckTheInputAnd');
     }
+    async function load(action, body) {
+      if (current !== turn) return;
+      clearTimeout(timer);
+      const id = ++sequence;
+      if (action) start.disabled = cancel.disabled = refresh.disabled = true;
+      try {
+        const previous = action ? await post(action, body) : batch;
+        const data = await post('calendar', {});
+        if (current !== turn || id !== sequence) return;
+        render(data);
+        if (previous && batch && (action || ['running','cancelling'].includes(previous.state)) &&
+            !['running','cancelling'].includes(batch.state) && batch.updated) {
+          document.dispatchEvent(new CustomEvent('pwb:provider-change'));
+        }
+      } catch (e) {
+        if (current === turn && id === sequence) {
+          status.textContent = e?.code === 'busy' ? uiLabel('provider.waitForTheCurrentOperationTo') :
+            uiLabel('personal.actionFailedCheckTheInputAnd');
+        }
+      } finally {
+        if (current === turn && id === sequence) refresh.disabled = false;
+      }
+    }
+    load();
   }
   function allowance() {
     const current = ++turn;

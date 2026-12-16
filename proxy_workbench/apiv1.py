@@ -1261,6 +1261,7 @@ CHECK_SEARCH_BODY = CHECK_BODY + CHECK_LIMITS + (
 )
 CHECK_REUSE_BODY = CHECK_SEARCH_BODY + (Field('reuse_fresh', 'bool'),)
 RUN_BODY = CHECK_REUSE_BODY + (
+    Field('no_sources', 'bool', allow_bool_strings=False),
     Field('check_as_collected', 'bool', allow_bool_strings=False),
     Field('prioritize_sources', 'bool'),
     Field('collect_budget', 'object', shape=(Field('max_requests', 'int', minimum=1),
@@ -1519,7 +1520,7 @@ ROUTES = (
           'collect candidates as a job', mutating=True, async_job=True, body=CHECK_BODY,
           tags=('checks',)),
     Route('POST', '/v1/checks/run', 'checks.run', 'jobs.submit',
-          'collect configured lists and check members during or after collection', mutating=True, async_job=True,
+          'check stored members only or check during or after collection', mutating=True, async_job=True,
           body=RUN_BODY, tags=('checks',)),
     Route('POST', '/v1/checks/check', 'checks.check', 'jobs.submit', 'check endpoints as a job',
           mutating=True, async_job=True, body=CHECK_REUSE_BODY, tags=('checks',)),
@@ -2299,6 +2300,9 @@ class ApiV1:
         if idem_key:
             cached = self.idempotency.get(bucket, idem_key, digest)
             if cached is not None:
+                if route.operation == 'checks.run':
+                    # The same key may now be restricted to another collection.
+                    _guard_scope(principal, cached.json())
                 return cached
         body = self._parse_body(request, route)
         query = self._parse_query(route, request)

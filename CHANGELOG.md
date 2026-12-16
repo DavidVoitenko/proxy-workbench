@@ -4,6 +4,13 @@ The format follows Keep a Changelog and semantic versioning.
 
 ## [Unreleased]
 
+## [3.2.0b2] Preview
+
+- Run checks against an existing collection without loading feeds. The API, opt-in MCP tool and n8n node share the same stored-only mode.
+- Track CLI estimates across resumed batches and refresh overdue provider accounts in one cancellable operation.
+- Add an experimental desktop system proxy with explicit approval, tray disconnect and recovery. Windows and macOS settings were simulated. GNOME desktop writes remain disabled.
+- Compare WebRTC host observations in the VPN preview. A separate Linux guest exercised tunnel startup, a profile change and shutdown. This build does not install a system VPN.
+
 ## [3.2.0b1] Preview
 
 ### Device invitations, search forecasts and operator tools
