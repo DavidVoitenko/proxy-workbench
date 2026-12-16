@@ -159,6 +159,13 @@ proxy-workbench run-eta --data ./data --job "$JOB_ID"
 
 ## Проверка сохранённой коллекции
 
+При небольшом `want` или бюджете запросов полную историю явно просроченного
+замера служба загружает при подготовке замены. Срок действия в таблице
+и в самом результате должен совпадать. Пограничные сроки, неоднозначные
+ключи JSON и старые таблицы с несколькими замерами одного адреса проходят
+обычную проверку. Сохранённые результаты продолжают учитываться только
+в своей коллекции и с подходящими параметрами доступа и профиля.
+
 При `no_sources: true` служба не открывает списки. В `collection_size`
 остаётся полный размер выбранной коллекции, даже если `budget.max_items`
 разрешает проверить лишь несколько адресов. Если почти все записи относятся
@@ -175,7 +182,7 @@ proxy-workbench run-eta --data ./data --job "$JOB_ID"
 python -m unittest tests.test_run_stream_recovery tests.test_resume_recovery_127 tests.test_pipeline_find_pause tests.test_run_resume_129
 python -m unittest tests.test_run_feed_recovery130 tests.test_run_queue_cost131 tests.test_run_resume_cost131
 python -m unittest tests.test_run_unstable_resume131 tests.test_run_protocol_resume132 tests.test_run_batch_limit133 tests.test_run_start134 tests.test_run_eta135 tests.test_cli_run_eta136
-python -m unittest tests.test_stored_queue137 tests.test_no_sources136 tests.test_job_progress138
+python -m unittest tests.test_stored_queue137 tests.test_no_sources136 tests.test_job_progress138 tests.test_scan_cost140
 ```
 
 Тесты работают без сети, под `tests.offline_guard.offline_network()`. Они

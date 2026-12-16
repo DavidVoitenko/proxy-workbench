@@ -5632,7 +5632,21 @@ def _finished_job_measurements(conn, job_id, scope, access, policy):
             yield proxy, row
 
 
-def _scoped_measurements(conn, profile, scope, access, policy, *, frozen=None, compact=False, window=None):
+# Only a unique, ordinary numeric deadline can rule out a fresh verdict
+# before decoding. A stale column alone proves nothing. Escaped or duplicate
+# keys can differ between SQLite's first match and Python's last match.
+# The one-second margin leaves boundary decisions to core.time_state_of.
+_KEEP_POSSIBLY_FRESH = """
+    AND CASE WHEN r.valid_until > 0 AND r.valid_until < ? AND json_valid(r.payload)
+                  AND instr(r.payload, char(92)) = 0
+                  AND instr(substr(r.payload, instr(r.payload, '"valid_until"') + 1), '"valid_until"') = 0
+             THEN NOT (json_type(r.payload, '$.valid_until') IN ('integer', 'real')
+                       AND json_extract(r.payload, '$.valid_until') IS r.valid_until)
+             ELSE 1 END"""
+
+
+def _scoped_measurements(conn, profile, scope, access, policy, *, frozen=None, compact=False, window=None,
+                         fresh_at=None):
     """Stream one matching result per endpoint, including its job references.
 
     With the first four fields fixed, the results primary key orders records
@@ -5643,6 +5657,9 @@ def _scoped_measurements(conn, profile, scope, access, policy, *, frozen=None, c
     # the stored row, so a recheck need not decode the old attempts.
     summary = _MEASUREMENT_SUMMARY if compact else 'NULL'
     clause, bindings = _result_restriction(window or _collection_window(conn, scope.collection_id))
+    if fresh_at is not None:
+        clause += _KEEP_POSSIBLY_FRESH
+        bindings = (*bindings, fresh_at - 1)
     sql = f"""SELECT r.proxy, CAST(r.payload AS BLOB), r.endpoint_id, r.observation_id, {summary}
              FROM results r JOIN endpoints e ON e.id=r.endpoint_id AND e.canonical=r.proxy
              WHERE r.profile=? AND r.profile_id=? AND r.profile_revision=?
@@ -6117,8 +6134,13 @@ async def scan(db, config, *, workers=128, rate=100, recheck=False, probe=_HTTP_
     short_search = ((find.enabled and find.n - seeded <= CANDIDATE_PAGE)
                     or (max_requests is not None and max_requests <= CANDIDATE_PAGE))
     defer_recheck = recheck and not recheck_passing and short_search
+    # A legacy table can hold several jobs per endpoint. Choose its winner
+    # before checking age so an expired newer verdict cannot revive an old one.
+    defer_expired = (not recheck and not recheck_passing and short_search
+                     and tuple(schema.primary_key(db, 'results')) == schema.RESULTS_KEY)
     prior = () if defer_recheck else _scoped_measurements(
-        db, profile, scope, access, admission_policy, frozen=frozen_candidates, compact=True, window=window)
+        db, profile, scope, access, admission_policy, frozen=frozen_candidates, compact=True, window=window,
+        fresh_at=now if defer_expired else None)
     for proxy, row, endpoint_id, prior_observation in prior:
         if recheck_passing:
             if not (selected(proxy) and counts_as_passed(row)):
@@ -6153,7 +6175,8 @@ async def scan(db, config, *, workers=128, rate=100, recheck=False, probe=_HTTP_
                 passed += 1
                 seeded += counted(row)
             continue
-        previous[proxy] = core.measurement_context(row)
+        if not defer_expired:
+            previous[proxy] = core.measurement_context(row)
     flush_items()
     if journal_failures:
         # A stopped or incomplete queue cannot seed another run as complete.
@@ -6318,7 +6341,7 @@ async def scan(db, config, *, workers=128, rate=100, recheck=False, probe=_HTTP_
     if pending_count and tuple(schema.primary_key(db, 'results')) == schema.RESULTS_KEY:
         result_sql = UPSERT_RESULT
     encode_result = json.JSONEncoder(ensure_ascii=False).encode
-    deferred_history = defer_recheck and pending_count > 0 and db.execute(
+    deferred_history = (defer_recheck or defer_expired) and pending_count > 0 and db.execute(
         'SELECT 1 FROM results WHERE profile_id=? AND profile_revision=? '
         'AND access_id=? AND access_revision=? LIMIT 1',
         (profile, scope.profile_revision, access.access_id, access.access_revision)).fetchone() is not None
