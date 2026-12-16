@@ -16,4 +16,13 @@ In **Sources → My proxies**, save an HTTPS check profile without a query strin
 
 **This comparison only** shows the recorded outcomes for this run. **Compare saved checks for the shared period** separately reads the last seven days across all open stores, for the same provider labels, profile and requested sample size. It can include earlier observations. Even a completed trial can lack a shared observation period. In that case the panel reports no comparable data.
 
-For more detail, including per-provider rates and HTML or JSON exports, open **Compare my providers → Compare by sample size** and select **Equal samples from a shared period**. See the [trial API](provider-trial.md) and [sampling rules](provider-report.md).
+## Response-body cost and anonymized export
+
+After a comparison ends (even with errors, stopped early, or zero successes), you can enter optional **USD per GB** rates per provider and choose **Calculate cost** (`0` or `0.0000005`–`100000`).
+
+- Calculations run strictly on the measured response bodies of this finished trial (`cost_basis: response_bodies_only`) without sending new requests, reading earlier history, or storing the rates as settings. Downloaded files include any entered rates.
+- If a provider has zero successful checks, total response-body cost is still shown when traffic and a rate exist, while cost per success displays `—`.
+- Your provider’s tariff invoice (transport headers, TLS/TCP handshakes, rounding, retries) may differ from this response-body estimate.
+- Choose **Export anonymized JSON** (with or without rates) to download `provider-trial-anonymized.json` containing only sequential aliases (`provider-1`, `provider-2`, …), counts, optional cost figures, and an `incomplete` flag—without provider names, profile IDs, trial IDs, addresses, or secrets.
+
+For multi-profile history comparisons and HTML or full JSON reports, open **Compare my providers → Compare by sample size** and select **Equal samples from a shared period**. See the [trial API](provider-trial.md) and [sampling rules](provider-report.md).

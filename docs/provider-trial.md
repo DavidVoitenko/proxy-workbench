@@ -412,12 +412,160 @@ the same ID, the response keeps its original state. A stale request cannot
 stop a newer trial or an unrelated manual check. The separate desk-wide
 `POST /api/personal/stop` stops whichever personal check is active.
 
+### 6. Calculate response-body cost on the latest finished trial (`cost`)
+
+Calculates response-body cost and cost per confirmed success strictly on the
+frozen snapshot of the active finished trial (`completed`, `partial`, `stopped`,
+or `failed`), without running checks, mixing with history, or persisting rates.
+
+Request (`storage` and `rates` are optional; when `storage` is given it must
+match the trial's store):
+
+```json
+{
+  "action": "cost",
+  "trial_id": "9f8e7d6c5b4a3210",
+  "storage": "session",
+  "rates": {"Alpha": "12.5", "Beta": 8}
+}
+```
+
+Each rate in `rates` is validated on the server via `provider_report._rate`
+(`0` or `0.0000005..100000` USD per decimal GB, rounded half-up to 6 decimals)
+and keyed by provider labels from the displayed trial. Cost formulas reuse
+`provider_report._cost`:
+
+- `cost_usd = traffic_bytes * rate / 1_000_000_000` (rounded half-up to 10
+  decimals; `null` when rate is omitted or `traffic_bytes == 0`)
+- `cost_per_success_usd = traffic_bytes * rate / 1_000_000_000 / passed`
+  (`null` when rate is omitted, `traffic_bytes == 0`, or `passed == 0`)
+
+Response:
+
+```json
+{
+  "schema": "provider-trial/1",
+  "action": "cost",
+  "trial_id": "9f8e7d6c5b4a3210",
+  "state": "completed",
+  "storage": "session",
+  "profile_id": "3f0c9e2b7a1d4c5e6f708192",
+  "providers": ["Alpha", "Beta"],
+  "sample": 3,
+  "comparable": true,
+  "incomplete": false,
+  "insufficient_cells": 0,
+  "cost_basis": "response_bodies_only",
+  "rows": [
+    {
+      "profile_id": "3f0c9e2b7a1d4c5e6f708192",
+      "provider": "Alpha",
+      "accesses": 3,
+      "observations": 3,
+      "shortfall": 0,
+      "insufficient": false,
+      "truncated": false,
+      "oldest_at": 1765850011.1,
+      "newest_at": 1765850011.9,
+      "checks": 3,
+      "passed": 3,
+      "unknown": 0,
+      "success_rate": 1.0,
+      "traffic_bytes": 384,
+      "errors": {"proxy": 0, "site": 0, "network": 0, "other": 0},
+      "latency_ms": {"samples": 3, "median": 42.0, "p95": 51.0},
+      "rate_usd_per_gb": 12.5,
+      "cost_usd": 0.0000048,
+      "cost_per_success_usd": 0.0000016
+    }
+  ]
+}
+```
+
+### 7. Export allowlisted anonymized JSON of the latest finished trial (`export`)
+
+Builds an allowlisted JSON payload (`provider-trial-export/1`) strictly from the
+current finished trial snapshot. Rates are optional (export works with `{}` or
+without `rates`).
+
+Excluded by allowlist from `export`: provider names, `profile_id`, `trial_id`,
+`storage`, access IDs, timestamps, URLs, hostnames, IP addresses, credentials,
+notes, and tokens. Providers appear only by sequential alias (`"provider-1"`,
+`"provider-2"`, …) and 1-based `order`.
+
+Request:
+
+```json
+{
+  "action": "export",
+  "trial_id": "9f8e7d6c5b4a3210",
+  "storage": "session",
+  "rates": {"Alpha": "12.5"}
+}
+```
+
+Response:
+
+```json
+{
+  "schema": "provider-trial/1",
+  "action": "export",
+  "trial_id": "9f8e7d6c5b4a3210",
+  "filename": "provider-trial-anonymized.json",
+  "export": {
+    "schema": "provider-trial-export/1",
+    "state": "completed",
+    "sample": 3,
+    "provider_count": 2,
+    "comparable": true,
+    "incomplete": false,
+    "insufficient_cells": 0,
+    "cost_basis": "response_bodies_only",
+    "has_rates": true,
+    "progress": {"checked": 6, "total": 6, "skipped": 0},
+    "providers": [
+      {
+        "alias": "provider-1",
+        "order": 1,
+        "accesses": 3,
+        "observations": 3,
+        "shortfall": 0,
+        "insufficient": false,
+        "truncated": false,
+        "checks": 3,
+        "passed": 3,
+        "unknown": 0,
+        "success_rate": 1.0,
+        "errors": {"proxy": 0, "site": 0, "network": 0, "other": 0},
+        "latency_ms": {"samples": 3, "median": 42.0, "p95": 51.0},
+        "traffic_bytes": 384,
+        "rate_usd_per_gb": 12.5,
+        "cost_usd": 0.0000048,
+        "cost_per_success_usd": 0.0000016
+      }
+    ],
+    "reliability": {
+      "schema": "provider-reliability/1",
+      "method": "wilson",
+      "confidence": 0.95,
+      "metric": "success_rate",
+      "denominator": "checks",
+      "independence": "assumed_not_verified",
+      "rows": [
+        {"alias": "provider-1", "order": 1, "checks": 3, "passed": 3, "interval": {"low": 0.4385, "high": 1.0}, "warnings": ["few_checks", "short_span"]}
+      ],
+      "comparisons": []
+    }
+  }
+}
+```
+
 ## Error codes
 
 | Code | Meaning |
 | --- | --- |
-| `invalid_request` | Malformed body, unknown action, disallowed keys, or a missing or non-string `trial_id` for `stop`. |
-| `stale_trial` | HTTP 409. No current trial or the given `trial_id` belongs to a different trial. |
+| `invalid_request` | Malformed body, unknown action, disallowed keys, or a missing or non-string `trial_id` for `stop`, `cost`, or `export`. |
+| `stale_trial` | HTTP 409. No current trial, the given `trial_id` belongs to a different trial, or the trial's session store/storage changed. |
 | `select_storage` | `storage` is neither `"session"` nor `"file"`. |
 | `vault_locked` | Encrypted `file` vault is locked or was relocked after preview/start. |
 | `invalid_providers` | Fewer than 2 or more than 5 providers, duplicate normalized keys, or unsafe/IP/URL labels. |
@@ -426,6 +574,7 @@ stop a newer trial or an unrelated manual check. The separate desk-wide
 | `invalid_target` | Selected profile is not a valid HTTPS profile without a query string. |
 | `invalid_sample` | `sample` is not an integer `1..40` or `len(providers) * sample > 200`. |
 | `invalid_limits` | Invalid `max_bytes` or damaged saved provider concurrency/budget settings. |
+| `invalid_rates` | Invalid `rates` object, unknown/duplicate provider key, or rate outside `0` or `0.0000005..100000` USD/GB. |
 | `confirmation_required` | `start` was called without `"confirm": true`. |
 | `preview_expired` | Missing, mismatched, already consumed, or expired preview `ticket`. |
 | `profile_changed` | The saved HTTPS profile was modified or deleted between `preview` and `start`. |
@@ -434,11 +583,12 @@ stop a newer trial or an unrelated manual check. The separate desk-wide
 | `interval_active` | Profile cooldown or service `Retry-After` backoff prevents running now. |
 | `budget_exhausted` | Estimated bytes exceed `max_bytes`, per-access `limit_mb`, or remaining shared provider traffic budget. |
 | `busy` | Another personal check or provider sync is currently running (`HTTP 409`). |
-| `unavailable` | The personal desk has been closed. |
+| `unavailable` | The personal desk has been closed or the finished trial snapshot is unavailable. |
 
 ## UI wiring summary
 
 1. Load storage choices (`options`) to populate provider checkboxes (2–5) and saved HTTPS profile selector.
 2. Call `preview` on selection/sample changes and display `estimates` (`total_requests`, `max_total_bytes`), `per_provider[].skipped`, and `max_equal_sample`.
 3. Require explicit user confirmation on the displayed preview (`ready: true`), then call `start` with `ticket`, `selection_digest`, and `confirm: true`.
-4. Poll `status` while `running: true`, bind the **Stop** button to the displayed `trial_id`, and render `results.rows` and `results.reliability` when available. Use `provider-report` for multi-profile and cost analysis.
+4. Poll `status` while `running: true`, bind the **Stop** button to the displayed `trial_id`, and render `results.rows` and `results.reliability` when available.
+5. For a finished trial (`results` present), allow optional per-provider `USD/GB` inputs bound to `trial_id` via `cost` and allowlisted anonymized download (`provider-trial-anonymized.json`) via `export` without mixing with history. Entered rates are included in the exported file, not retained as settings. Use `provider-report` for multi-profile historical analysis.
