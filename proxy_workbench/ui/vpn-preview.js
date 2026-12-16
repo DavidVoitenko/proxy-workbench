@@ -708,7 +708,7 @@
           clearLink();
           disposeInvite = window.pwbDeviceInvite(secretLink, result.invitation, result.minutes,
             {format:live.kind, issuedAt:result.grant.created_at, expiresAt:result.grant.expires_at,
-             credentials:live.credentials});
+             credentials:live.credentials, grantId:result.grant.id});
         } else showLink(result.url);
         shown = true;
         message.textContent = body.entry_id ? title('restoreIssued') : '';

@@ -3,6 +3,7 @@ import base64
 import hashlib
 import json
 import os
+from pathlib import Path
 import socket
 import ssl
 import unittest
@@ -75,6 +76,58 @@ class InvitationFlow(unittest.TestCase):
 
     def claim(self, ticket, *, origin=None):
         return self.remote.post('/claim', headers={'Origin': origin or self.tls.origin}, json=dict(ticket=ticket))
+
+    def test_instruction_pictures_bound_to_one_pending_claim(self):
+        image = Path(__file__).parents[1] / 'docs/assets/screenshots/results-light.png'
+        png = base64.b64encode(image.read_bytes()).decode('ascii')
+        grant, ticket = self.invite()
+        other, second = self.invite()
+        options = dict(id=grant, ticket=ticket, pictures={'installImage': png},
+                       sequence=1, confirm_pictures=True)
+
+        def change(expected=200, **changes):
+            return self.post('invite-pictures', expected, **{**options, **changes})
+
+        change(400, confirm_pictures=False)
+        change(400, id=other)
+        change(400, ticket=second)
+        for value in ('https://invalid.example/image.png', 'file:///invalid.png', png[:-8], 5, 'A' * 2796208):
+            change(400, pictures={'importImage': value})
+        change(400, pictures={'other': png})
+        self.assertEqual(change(), {'attached': True})
+        self.assertNotIn(png[:128], json.dumps(self.post('status')))
+        self.assertNotIn(png[:128], self.remote.get('/invite').text)
+        self.assertNotIn('pictures', self.claim(second).json())
+        change(400, id=other, ticket=second)
+        self.assertEqual(change(sequence=2, pictures={}), {'attached': False})
+        change(400)  # A delayed upload cannot undo the withdrawal.
+        self.assertNotIn('pictures', self.claim(ticket).json())
+
+        grant, ticket = self.invite()
+        options.update(id=grant, ticket=ticket)
+        change()
+        self.post('revoke', id=grant, confirm=True)
+        self.assertEqual(self.claim(ticket).status_code, 404)
+        change(400, sequence=2)
+        grant, ticket = self.invite()
+        options.update(id=grant, ticket=ticket)
+        change()
+        response = self.claim(ticket)
+        self.assertEqual(response.status_code, 200)
+        self.assertIn('no-store', response.headers['cache-control'])
+        self.assertTrue(response.json()['pictures'] == options['pictures'])
+        self.assertNotIn('pictures', self.remote.get(response.json()['url']).text)
+        self.assertEqual(self.claim(ticket).status_code, 404)
+        change(400, sequence=2)
+        grant, ticket = self.invite()
+        options.update(id=grant, ticket=ticket)
+        change()
+        ledger = self.server.app.vpn_preview.share._ledger
+        with patch.object(ledger, '_clock', return_value=ledger._clock() + 601):
+            self.assertEqual(self.claim(ticket).status_code, 404)
+            change(400, sequence=2)
+            ledger.sweep()
+            self.assertFalse(ledger._pending)
 
     def test_https_delivery_rejects_plaintext_exits_even_in_a_mixed_selection(self):
         for scheme in ('http', 'socks5'):
@@ -187,18 +240,34 @@ class InvitationFlow(unittest.TestCase):
         invite = issued.value.json()['invitation']
         expect(panel.get_by_role('img', name='One-time invitation')).to_be_visible()
         self.assertFalse('inv_' in panel.inner_text())
+        panel.locator('summary').filter(has_text='Add screenshots to the guide').click()
+        panel.get_by_label('Install the app', exact=True).set_input_files(
+            Path(__file__).parents[1] / 'docs/assets/screenshots/results-light.png')
+        attach = panel.get_by_role('button', name='Attach to this invitation')
+        page.once('dialog', lambda d: d.dismiss())
+        attach.click()
+        expect(attach).to_be_enabled()
+        page.once('dialog', lambda d: d.accept())
+        attach.click()
+        expect(panel.get_by_role('button', name='Remove from invitation')).to_be_enabled()
         recipient = context.new_page()
         recipient.set_default_timeout(10000)
         recipient.goto(invite)
         expect(recipient.locator('#claim')).to_be_enabled()
         self.assertTrue(recipient.url == self.tls.origin + '/invite')
+        expect(recipient.locator('#pictures img')).to_have_count(0)
         recipient.locator('#claim').click()
+        image = recipient.locator('#pictures img')
+        expect(image).to_be_visible()
+        self.assertTrue(image.evaluate('img => img.naturalWidth > 0 && img.src.startsWith("data:image/png;base64,")'))
+        expect(recipient.locator('#pictures figcaption')).to_have_text('Install the app')
         expect(recipient.locator('#check')).to_be_visible()
         recipient.locator('#check').click()
         expect(recipient.locator('#status')).to_have_text('The subscription profile is available.')
         self.assertFalse('pwg_' in recipient.locator('body').inner_text())
         recipient.locator('#clear').click()
         expect(recipient.locator('#actions')).to_be_hidden()
+        expect(image).to_have_count(0)
         panel.get_by_role('button', name='Refresh', exact=True).click()
         expect(panel).to_contain_text('Invitation activated')
         page.once('dialog', lambda d: d.accept())
