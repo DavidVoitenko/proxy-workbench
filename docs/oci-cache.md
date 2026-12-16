@@ -161,6 +161,39 @@ GET serves the same verified bytes. Keep using digests for blobs.
   digest request, with the same shared budget. The upstream receives
   only digest requests.
 
+## Pull a local image with Docker
+
+Use an isolated Linux runner where the Docker daemon shares the listener's
+loopback interface. The daemon must already accept plain HTTP on loopback.
+Use a clean CLI configuration without credentials or credential helpers.
+A remote daemon or a Docker Desktop VM can have a different loopback
+interface. Keep the listener on `127.0.0.1`.
+
+Start the offline listener above. In another shell set `PORT` to the port
+in the startup receipt and `DIGEST` to the reviewed manifest digest.
+The image reference omits the HTTP scheme and the `/v2/` API path.
+
+```sh
+REPO="127.0.0.1:$PORT/ci/build/base"
+docker pull "$REPO@$DIGEST"
+docker image inspect --format '{{range .RepoDigests}}{{println .}}{{end}}' "$REPO@$DIGEST" |
+  grep -Fx "$REPO@$DIGEST"
+```
+
+If you started the listener with the explicit `stable` binding above,
+you can also pull the same image by tag and check its immutable reference.
+
+```sh
+docker pull "$REPO:stable"
+docker image inspect --format '{{range .RepoDigests}}{{println .}}{{end}}' "$REPO:stable" |
+  grep -Fx "$REPO@$DIGEST"
+```
+
+Both checks should print the exact repository and manifest digest. Docker
+stores the image locally and unpacks its layers. These commands do not
+start a container. Docker's image ID identifies the configuration and can
+differ from the digest you approved.
+
 ## Fill an approved image on a client cache miss
 
 Use this only on a dedicated, trusted runner. A local client can spend
@@ -226,14 +259,33 @@ The cache does not configure the client's registry or fallback behavior.
   manifests, OCI image configs and tar layers with no compression, gzip
   or zstd. URL and inline descriptors, artifact and subject graphs and
   foreign layers are refused. No tag listing, push, deletion, catalog or
-  range serving. Full OCI conformance and Docker pull interoperability
-  have not been established.
+  range serving. Docker CLI and Engine 28.5.2 with overlay2 were tested
+  on Linux ARM64 with a single-platform OCI manifest and one gzip layer.
+  The daemon tried HTTPS first, then used HTTP on the same loopback port.
+  Other clients, multi-platform Docker pulls and full OCI conformance
+  remain unverified.
 - Limits per selected graph are 1,024 unique objects, depth 12, 4 MiB per
   JSON document, 2 GiB per layer and 8 GiB total. Up to 64 roots can be
   selected. GET snapshots larger than 1 MiB use temporary storage so a
   change to a cache file cannot alter a response mid-transfer. Allow space
   for concurrent requests. The cache has no automatic eviction.
 
-Run `python -m unittest tests.test_oci_cache140 tests.test_oci_tags147`
-for synthetic offline imports and real loopback requests. The fixtures
-contain no executable image payloads.
+## Reproduce the checks
+
+Run `python -m unittest tests.test_oci_cache140 tests.test_oci_tags147 tests.test_oci_cache154`
+for synthetic offline imports and real loopback requests. The Docker case
+is skipped by default.
+
+To include Docker, use a disposable Linux ARM64 VM with only loopback,
+no host mounts and an empty local Docker daemon on `/var/run/docker.sock`.
+From the checkout inside that VM run
+
+```sh
+PWB_DISPOSABLE_OCI=1 python -m unittest -v tests.test_oci_cache154
+```
+
+The test imports an image containing one text file through the Workbench
+CLI. It checks refusal of an unlisted repository, an unbound tag and a
+config digest used as a manifest. It then pulls by digest and by pinned
+tag and compares the stored manifest, config and uncompressed layer
+digests. The image stays in the guest until you discard the VM.
