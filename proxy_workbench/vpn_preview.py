@@ -526,19 +526,31 @@ class Preview:
             return self._devices()
         if action == 'app-export':
             from . import vpn_app_routes
-            if (set(body) != {'action', 'selection', 'confirm', 'apps', 'include_credentials',
-                              'confirm_credentials'} or type(body.get('apps')) is not list):
+            # Legacy requests have no exceptions. Never drop a policy or convert
+            # a process rule to an unrestricted profile for a different client.
+            legacy = {'action', 'selection', 'confirm', 'apps', 'include_credentials', 'confirm_credentials'}
+            extended = legacy | {'format', 'direct_apps', 'blocked_apps', 'confirm_direct'}
+            if set(body) != legacy and (set(body) != extended or body['format'] != 'clash'):
                 raise VpnError('invalid_request')
             if self.desk.running or self.desk.sync.busy:
                 raise VpnError('busy')
+            if len(_selection(body['selection'])) != 1:
+                raise VpnError('invalid_selection')
+            direct, blocked = body.get('direct_apps', []), body.get('blocked_apps', [])
+            consent = body.get('confirm_direct', False)
+            vpn_app_routes.validate_apps(body['apps'], direct, blocked, consent)
+            vpn_devices._check_consent(body['include_credentials'], body['confirm_credentials'])
             apps = list(body['apps'])
+            options = dict(direct_apps=list(direct), blocked_apps=list(blocked), confirm_direct=consent,
+                           include_credentials=body['include_credentials'])
             try:
                 pool.approve(body['selection'], confirm=body['confirm'])
                 with self.desk.lock:
                     exits = tuple(pool.resolve())
-                    content = vpn_app_routes.render(exits, list(apps), include_credentials=body['include_credentials'],
+                    content = vpn_app_routes.render(exits, list(apps), **options,
                                                      confirm=body['confirm_credentials']).to_bytes()
-                    if (not vpn_app_routes.verify(content, exits, apps, include_credentials=body['include_credentials'])
+                    if (not vpn_app_routes.verify(content, exits, apps, direct_apps=direct, blocked_apps=blocked,
+                                                  confirm_direct=consent, include_credentials=body['include_credentials'])
                             or tuple(pool.resolve()) != exits):
                         raise VpnError('invalid_profile')
                     return dict(filename='workbench-apps.yaml', content=content.decode('utf-8'))
