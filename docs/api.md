@@ -334,6 +334,10 @@ stored in the index. It expires on a freshness transition or publication.
 For `max_age_seconds`, the server can reuse a timestamp column across
 pages of the same fresh sort, protocol and country selection. The column
 holds at most 131,072 timestamps (1 MiB) for the most recent selection.
+For a key restricted to some collections, the server can first narrow
+the candidates by age and measurements. It applies the key's current
+collection access and any profile or anonymity filters before counting
+results or applying the cursor. The index contains no per-key selection.
 Every request uses its own clock and permission checks. Expiry or a new
 publication invalidates the column. For a first request with multiple
 limits, the server can prepare timestamps and measurements in one pass.
