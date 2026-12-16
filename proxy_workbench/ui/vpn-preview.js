@@ -595,8 +595,24 @@
     const check = button(title('check'), () => submit('check'));
     const download = button(title('download'), () => submit('export'));
     const formats = button(title('checkFormats'), () => submit('formats'));
-    const report = node('div');
+    const report = node('div'), transportReport = node('div', 'vpn-transport');
     report.setAttribute('role','status');
+    transportReport.setAttribute('role','status');
+    let transport;
+    function showTransport(summary) {
+      transport = summary;
+      transportReport.replaceChildren();
+      if (!transport) return;
+      const marker = transport.socks5h_marker?.[output.value];
+      if (marker === 'not_encoded' || marker === 'retained') {
+        transportReport.append(node('strong', '', output.selectedOptions[0].textContent + ' · ' +
+          title(marker === 'not_encoded' ? 'socks5hLost' : 'socks5hKept')));
+      }
+      if (transport.proxy_hostnames?.length) {
+        transportReport.append(hint(title('proxyHostnames') + ' · ' + transport.proxy_hostnames.length));
+      }
+      transportReport.append(hint(title('transportUnknown')));
+    }
     const issue = button(title('issue'), () => submit('issue'));
     const minutes = node('input');
     minutes.type = 'number';
@@ -618,6 +634,7 @@
       const entry = checkbox(candidateLabel(candidate));
       entry.input.addEventListener('change', () => {
         report.replaceChildren();
+        showTransport(null);
         if (entry.input.checked) selected.set(id, {id, revision, storage});
         else selected.delete(id);
         trust.input.checked = include.input.checked = false;
@@ -630,7 +647,11 @@
     }
     trust.input.addEventListener('change', update);
     include.input.addEventListener('change', () => report.replaceChildren());
-    output.addEventListener('change', () => { include.input.checked = false; report.replaceChildren(); });
+    output.addEventListener('change', () => {
+      include.input.checked = false;
+      report.replaceChildren();
+      showTransport(transport);
+    });
     async function submit(action) {
       if (current !== generation || controls.inert || !trust.input.checked || !selected.size || selected.size > 30) return;
       const body = {action, selection:[...selected.values()], confirm:true};
@@ -644,13 +665,16 @@
           if (!minutes.reportValidity() || !Number.isInteger(minutes.valueAsNumber)) return;
           body.minutes = minutes.valueAsNumber;
         }
-        if (!confirm(title(action === 'issue' ? 'grantWarning' : 'note'))) return;
+        const notice = transport?.socks5h_marker?.[output.value] === 'not_encoded'
+          ? title('socks5hLost') + '\n\n' : '';
+        if (!confirm(notice + title(action === 'issue' ? 'grantWarning' : 'note'))) return;
         const credentials = include.input.checked;
         if (credentials && !confirm(title('passwordWarning'))) return;
         Object.assign(body, {format:output.value, include_credentials:credentials, confirm_credentials:credentials});
       }
       controls.inert = restores.inert = true;
       if (action !== 'formats') clearLink();
+      else showTransport(null);
       report.replaceChildren();
       message.textContent = uiLabel('personal.working');
       try {
@@ -660,6 +684,7 @@
           return;
         }
         if (action === 'formats') {
+          showTransport(result.transport);
           report.append(hint(title('formatNote')));
           for (const option of output.options) {
             const info = result.formats[option.value];
@@ -687,7 +712,7 @@
       }
     }
     controls.append(hint(title('trust')), choices, count, trust.label, check, hint(title('note')),
-      node('label', '', node('span', '', title('format')), output), include.label, formats, report, download,
+      node('label', '', node('span', '', title('format')), output), include.label, formats, transportReport, report, download,
       node('label', '', node('span', '', title('duration')), minutes), issue);
     details.append(controls);
     update();
