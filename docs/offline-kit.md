@@ -232,6 +232,55 @@ After successful ZIP verification, unpack into an empty private folder.
 Use the returned `manifest_sha256` with [`--verify-bundle`](portable.md#transfer-a-linux-source-folder)
 to check the unpacked files and dependency metadata.
 
+### Authenticate the complete delivery with Ed25519
+
+Use `proxy-workbench delivery-signature` or the standalone module below.
+Both sender and recipient need a trusted Workbench copy with the same core
+pins. Supply the application's independently trusted SHA-256 on both sides.
+Obtain the signer's public key through an independent trusted channel before
+accepting the delivery. Keep it outside the delivery folder.
+
+The public key file contains the 32-byte Ed25519 public key as 64 hexadecimal
+digits. The sender supplies the matching 32-byte private seed in the same hex
+format through a pipe or redirected standard input. A single final LF or CRLF
+is allowed. Keep the seed in private storage on the signing machine. Never
+include either key in the arguments, delivery folder or signature file.
+The example redirects an existing private file without putting its contents
+in shell history. Interactive terminal input is refused.
+
+```sh
+python -m proxy_workbench.delivery_signature sign \
+    --delivery ./my-delivery --app-sha256 "$TRUSTED_APP_SHA256" \
+    --public-key-file ./trusted/signer.pub --signature ./my-delivery.sig \
+    --key-stdin < ./private/signer.seed
+```
+
+Transfer the original folder and the separate 64-byte `my-delivery.sig`.
+Signing refuses an existing output file. On the receiving machine run
+
+```sh
+python -m proxy_workbench.delivery_signature verify \
+    --delivery ./my-delivery --app-sha256 "$TRUSTED_APP_SHA256" \
+    --public-key-file ./trusted/signer.pub --signature ./my-delivery.sig
+```
+
+For a portable source ZIP, add `--portable-zip` to **both** commands.
+Use `--app-name` and `--app-version` for additional comparisons with expected
+release labels. Both commands repeat the ordinary delivery checks, including
+the program inside each pinned core archive. The detached signature covers
+the ASCII prefix `proxy-workbench/offline-delivery/v1`, one zero byte and
+the exact verified bytes of `OFFLINE-DELIVERY.json`. That manifest binds
+the application and its labels, the selected platforms and core digests,
+the listing and both guides. The original delivery format is unchanged.
+
+Accept only exit code 0 and `ok: true`. The receipt includes SHA-256 digests
+of the raw public key and manifest. A valid signature authenticates the
+delivery against the supplied key. It does not establish freshness or protect
+other folders such as a separate Python dependency kit. The original
+`verify-delivery` command still checks unsigned format-1 folders and does
+not enforce a signature. Use the signature command whenever authentication
+is required.
+
 ### Signature, update and license limits
 
 - `offline_kit` does not verify OS code signatures (`Developer ID` / `Authenticode`) or Apple notarization (`code_signature_verified: false`, `notarization_verified: false`). Use [`verify_release.py`](../packaging/verify_release.py) with the complete original release. For signed updates, `python -m proxy_workbench.update_preflight` needs a separately trusted publisher key.
