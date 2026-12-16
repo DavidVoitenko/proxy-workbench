@@ -13,9 +13,17 @@ from .redirect_compare import write_new_file
 from .source_assessment import Refusal, _local, _Parser
 
 
-def _parser():
+def _parser(*, resume=False):
     parser = _Parser(prog='proxy-workbench quick-find', description=__doc__, allow_abbrev=False)
     parser.add_argument('--data', required=True, help='existing local Workbench data directory')
+    parser.add_argument('--json', action='store_true', help='include counters, expiry times and any shortfall')
+    parser.add_argument('--output', help='create a new private file outside the data directory')
+    if resume:
+        parser.add_argument('--resume', required=True, metavar='FILE', help='continue the saved private queue')
+        return parser
+    parser.epilog = 'Continue with quick-find --data DIR --resume FILE [--json] [--output FILE].'
+    parser.add_argument('--plan', metavar='FILE', help='create a private resume file before checking')
+    parser.add_argument('--plan-only', action='store_true', help='save the queue without starting checks')
     parser.add_argument('--collection', required=True, help='active collection ID')
     parser.add_argument('--profile', '--profile-id', required=True, help='saved profile ID without a revision suffix')
     parser.add_argument('--profile-revision', '--revision', type=int, default=1)
@@ -28,8 +36,6 @@ def _parser():
     parser.add_argument('--max-requests', type=int, default=100, help='check request limit (default 100)')
     parser.add_argument('--max-bytes', type=int, default=8 * 1024 * 1024, help='response byte limit (default 8388608)')
     parser.add_argument('--deadline', '--max-seconds', type=float, default=60, help='time limit in seconds (default 60)')
-    parser.add_argument('--json', action='store_true', help='include counters, expiry times and any shortfall')
-    parser.add_argument('--output', help='create a new private file outside the data directory')
     return parser
 
 
@@ -70,7 +76,7 @@ def _selection(conn, collection, protocol, countries, geo, *, owned_only=False, 
     return size, items, selected
 
 
-def _queue(wb, args, countries, geo, started, *, desktop=False):
+def _queue(wb, args, countries, geo, started, *, desktop=False, planned=False):
     store = wb.jobs()
     with store._write() as conn:
         if store.jobs(state='running', limit=1):
@@ -86,7 +92,7 @@ def _queue(wb, args, countries, geo, started, *, desktop=False):
             raise Refusal('invalid_profile')
         minimum = jobrunner._saved_min_success(raw) if named is None else 0.0
         size, items, selected = _selection(conn, args.collection, args.protocol, countries, geo,
-                                           owned_only=desktop)
+                                           owned_only=desktop or planned)
         # Bound speculative work by the goal and never lift per-host limits.
         limits = dict(workers=min(args.workers, args.want, args.max_requests), rate=args.rate,
                       max_requests=args.max_requests,
@@ -95,8 +101,10 @@ def _queue(wb, args, countries, geo, started, *, desktop=False):
                        countries=countries, want=args.want, count_what='endpoint', cancel_on_goal=True)
         if desktop:
             filters['desktop_find'] = True
+        if planned:
+            filters.update(quick_find_plan=1, cli_run='quick-find-v1')
         scope = jobs.Scope(args.collection, profile, revision,
-                           profile_digest=jobrunner._sample_profile_digest(raw) if desktop else '',
+                           profile_digest=jobrunner._sample_profile_digest(raw) if desktop or planned else '',
                            filters=filters, budgets=limits)
         job = store.submit('run', scope, items)
         # Publish only the durable queue checkpoint in the same transaction.
@@ -191,20 +199,26 @@ def _find(args, data, countries):
 
 def main(argv=None):
     try:
-        args = _parser().parse_args(argv)
+        argv = list(sys.argv[1:] if argv is None else argv)
+        resume = any(word == '--resume' or word.startswith('--resume=') for word in argv)
+        args = _parser(resume=resume).parse_args(argv)
         data = _local(args.data).resolve()
         if not (data / db.DB_FILENAME).is_file():
             raise Refusal('existing_database_required')
-        if (not args.collection.strip() or not args.profile.strip() or args.profile == 'unprofiled'
-                or '@' in args.profile or not 1 <= args.profile_revision <= 2**31 - 1):
-            raise Refusal('invalid_scope')
-        if (not 1 <= args.workers <= 64 or not math.isfinite(args.rate) or not 0 < args.rate <= 100
-                or not 1 <= args.want <= jobs.DEFAULT_MAX_QUEUE_ITEMS or not 1 <= args.max_requests < 2**63
-                or not 1 <= args.max_bytes < 2**63 or not math.isfinite(args.deadline) or args.deadline <= 0):
-            raise Refusal('invalid_limit')
-        countries = geoip.parse_countries(','.join(args.country))
-        if args.country and not countries:
-            raise Refusal('invalid_country')
+        countries = ()
+        if not resume:
+            if (not args.collection.strip() or not args.profile.strip() or args.profile == 'unprofiled'
+                    or '@' in args.profile or not 1 <= args.profile_revision <= 2**31 - 1):
+                raise Refusal('invalid_scope')
+            if (not 1 <= args.workers <= 64 or not math.isfinite(args.rate) or not 0 < args.rate <= 100
+                    or not 1 <= args.want <= jobs.DEFAULT_MAX_QUEUE_ITEMS or not 1 <= args.max_requests < 2**63
+                    or not 1 <= args.max_bytes < 2**63 or not math.isfinite(args.deadline) or args.deadline <= 0):
+                raise Refusal('invalid_limit')
+            countries = geoip.parse_countries(','.join(args.country))
+            if args.country and not countries:
+                raise Refusal('invalid_country')
+            if args.plan_only and not args.plan:
+                raise Refusal('plan_file_required')
         output = _local(args.output) if args.output is not None else None
         if output is not None:
             if output.resolve().is_relative_to(data):
@@ -213,7 +227,18 @@ def main(argv=None):
                 raise Refusal('output_exists')
             if not output.parent.is_dir():
                 raise Refusal('output_directory_missing')
-        result = _find(args, data, countries)
+        if resume or args.plan is not None:
+            from . import quick_find_plan
+            result = quick_find_plan.run(args, data, countries, output)
+        else:
+            result = _find(args, data, countries)
+        if result.get('planned_only'):
+            text = json.dumps(result, ensure_ascii=False, allow_nan=False, indent=2) + '\n'
+            if output is not None:
+                write_new_file(output, text)
+            else:
+                sys.stdout.write(text)
+            return 0
         text = (json.dumps(result, ensure_ascii=False, allow_nan=False, indent=2) + '\n' if args.json
                 else ''.join(item['proxy'] + '\n' for item in result['items']))
         if output is not None:
@@ -227,6 +252,16 @@ def main(argv=None):
                      'Requests {requests}, bytes {bytes}, time {elapsed_s} s.').format(**result), file=sys.stderr)
             if result['hint']:
                 print(result['hint'], file=sys.stderr)
+            if 'can_resume' in result:
+                print(tr('Осталось в очереди {pending}. Остаток запросов {requests}, байтов {bytes}, времени {seconds:.2f} с.',
+                         'Pending {pending}. Remaining requests {requests}, bytes {bytes}, time {seconds:.2f} s.')
+                      .format(pending=result['pending'], **result['budget_remaining']), file=sys.stderr)
+                if result.get('next_attempt_at'):
+                    print(tr('Повтор не раньше (Unix)', 'Retry no earlier than (Unix)'),
+                          result['next_attempt_at'], file=sys.stderr)
+            if result.get('can_resume'):
+                print(tr('Для продолжения используйте --resume с тем же файлом плана.',
+                         'Continue with --resume and the same plan file.'), file=sys.stderr)
         return 0 if result['goal_met'] else 1
     except KeyboardInterrupt:
         return 130
