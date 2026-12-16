@@ -153,10 +153,12 @@ def _outcome(sample, mode, target, tcp_failure):
             or (status is None and proxy_status is None and kind == 'proxy_auth')):
         auth = 'auth_required' if mode == vaults.MODE_NONE else 'auth_failed'
         return auth, auth
-    if status in (429, 503) or proxy_status in (429, 503):
-        return 'target_unavailable', 'target_unavailable'
     if proxy_status is not None:
+        # A refused CONNECT (including 429 or 503) never reached target TLS.
+        # It neither establishes a service outage nor proves a bad TCP dial.
         return 'failed', 'unknown'
+    if status in (429, 503):
+        return 'target_unavailable', 'target_unavailable'
     if kind == 'verification_required':
         return 'blocked', 'verification_required'
     if status == 403 or kind == 'forbidden':
