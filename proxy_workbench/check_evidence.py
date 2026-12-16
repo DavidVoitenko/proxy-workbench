@@ -88,7 +88,7 @@ TIMING_SOURCES = (
 TRUSTED_MARKS = (
     'ok', 'status', 'proxy_status', 'error_stage', 'error_code', 'outcome',
     'bytes', 'total_ms', 'connect_ms', 'handshake_ms', 'ttfb_ms',
-    'transfer_ms', 'budget_limited', 'reference', 'reference_length',
+    'transfer_ms', 'budget_limited', 'reference_status', 'reference', 'reference_length',
     'exact_length', 'target_scheme', 'row_error', 'reputation',
 )
 FAILURE_LAYERS = ('none', 'transport', 'service', 'local', 'mixed', 'undetermined')
@@ -878,7 +878,7 @@ def _stage_marks_and_provenance(stage_entry, raw, entry, timings, distinct, shar
                 marks.append('error_code')
             if has_outcome:
                 marks.append('outcome')
-            for ref_key in ('reference', 'reference_length', 'exact_length'):
+            for ref_key in ('reference_status', 'reference', 'reference_length', 'exact_length'):
                 if ref_key in raw:
                     marks.append(ref_key)
         if timing_source == 'attempt_total_only' and timings.get('total_ms') is not None:
@@ -905,7 +905,7 @@ def _stage_marks_and_provenance(stage_entry, raw, entry, timings, distinct, shar
         elif name == 'checks':
             if raw.get('ok') is True:
                 marks.append('ok')
-            for ref_key in ('reference', 'reference_length', 'exact_length'):
+            for ref_key in ('reference_status', 'reference', 'reference_length', 'exact_length'):
                 if ref_key in raw:
                     marks.append(ref_key)
             if timing_source == 'attempt_total_only' and timings.get('total_ms') is not None:
@@ -926,7 +926,59 @@ def _stage_marks_and_provenance(stage_entry, raw, entry, timings, distinct, shar
     }
 
 
-def _trace_attempts(report, source, entries, warnings):
+_REFERENCE_REASONS = {
+    'length_and_sha256': ('Длина и SHA-256 декодированного ответа совпали с эталоном.',
+                          'The decoded response matched the reference in both length and SHA-256.'),
+    'length_or_sha256': ('Отличается длина ответа или SHA-256. Отдельных результатов сверки нет.',
+                         'The length or SHA-256 differed. The report does not distinguish which.'),
+    'conflict': ('Метки попытки противоречат друг другу или повреждены. Результат сверки неизвестен.',
+                 'The attempt markers conflict or are invalid. The comparison result is unknown.'),
+    'decode_failed': ('Не удалось декодировать тело ответа. Сравнить его с эталоном не удалось.',
+                      'The body could not be decoded for comparison with the reference.'),
+    'no_usable_response': ('Сверка пропущена. Нет пригодного для сравнения ответа сервиса.',
+                           'Comparison skipped. No usable service response was available.'),
+    'budget': ('Лимит запуска прервал передачу. Сверка с эталоном не завершена.',
+               'The run limit interrupted the transfer before comparison could finish.'),
+    'unverified': ('Результат сверки не подтверждён. Точная причина не записана.',
+                   'The comparison is unverified. The specific reason was not recorded.'),
+}
+
+
+def _reference_evidence(raw, entry, conflict, lang):
+    """Explain only the selected attempt's comparison, independently of HTTP admission."""
+    ce = _ce()
+    result = entry.get('integrity')
+    if 'reference_status' in raw:
+        result = raw['reference_status']
+    if result is None and 'reference_status' not in raw:
+        return {'integrity': None}
+    if conflict:
+        result, basis = 'unverified', 'conflict'
+    elif result == 'unverified':
+        if entry['kind'] == 'incomplete' and ce._decode_failed(raw):
+            basis = 'decode_failed'
+        elif entry['kind'] == 'budget' and raw.get('budget_limited') is True:
+            basis = 'budget'
+        elif entry['kind'] in ('target_unavailable', 'rate_limit', 'proxy_auth', 'proxy_rejected',
+                               'blocked', 'dns', 'device_network', 'tcp', 'tls', 'timeout', 'http_status'):
+            basis = 'no_usable_response'
+        else:
+            basis = 'unverified'
+    elif 'reference_status' in raw:
+        basis = 'length_and_sha256' if result == 'matched' else 'length_or_sha256'
+    else:
+        basis = result
+    names = _REFERENCE_REASONS if basis in _REFERENCE_REASONS else ce._INTEGRITY_NAMES
+    reason = _t(*names[basis], lang)
+    if result in ('longer', 'shorter') and 'reference_length' in raw:
+        reason += _t(' Сверка SHA-256 не подтверждена.', ' SHA-256 was not verified.', lang)
+    if result in ('longer', 'shorter', 'hash_mismatch', 'changed'):
+        reason += _t(' По этому отличию нельзя установить причину или виновника.',
+                     'This difference alone cannot establish the cause or who was responsible.', lang)
+    return {'integrity': result, 'integrity_basis': basis, 'integrity_reason': reason}
+
+
+def _trace_attempts(report, source, entries, warnings, lang):
     ce = _ce()
     raw_items = _raw_entries(report, source)
     proxy_scheme = ce._scheme(report.get('endpoint' if source == 'plan_outcome' else 'proxy'), ce._PROXY_SCHEMES)
@@ -948,7 +1000,8 @@ def _trace_attempts(report, source, entries, warnings):
             _add_warning(warnings, 'unrecognized_error_code')
         if timings.get('invalid_timing'):
             _add_warning(warnings, 'conflicting_attempt_markers')
-        if ce._has_conflicting_markers(raw, entry, proxy_scheme):
+        conflict = ce._has_conflicting_markers(raw, entry, proxy_scheme)
+        if conflict:
             _add_warning(warnings, 'conflicting_attempt_markers')
             layer, attribution, origin = 'undetermined', 'unknown', 'unknown_scheme_response'
         if entry['kind'] == 'proxy_rejected':
@@ -998,7 +1051,7 @@ def _trace_attempts(report, source, entries, warnings):
             'response_origin': origin,
             'failure_layer': layer,
             'failure_attribution': attribution,
-            'integrity': entry.get('integrity'),
+            **_reference_evidence(raw, entry, conflict, lang),
             'per_stage_timing': per_stage_measured,
             'stages': stages,
         })
@@ -1010,7 +1063,7 @@ def _trace_attempts(report, source, entries, warnings):
             _add_warning(warnings, 'no_per_stage_timings')
         if any_http_response:
             _add_warning(warnings, 'wire_headers_not_stored')
-        integrities = [e.get('integrity') for e in entries if 'integrity' in e]
+        integrities = [e['integrity'] for e in traced if e['integrity'] is not None]
         if not integrities:
             _add_warning(warnings, 'no_reference_integrity')
         elif any(val in ('unverified', 'length_matched') for val in integrities):
@@ -1179,7 +1232,7 @@ def analyze(report, explanation, *, lang=None, attempt=None, _all=False):
         _add_warning(warnings, 'no_attempts_recorded')
 
     all_entries = ce._all_attempts(report, source, known)
-    traced_all = _trace_attempts(report, source, all_entries, warnings)
+    traced_all = _trace_attempts(report, source, all_entries, warnings, lang)
     pre_attempt_stages = _pre_attempt_trace(explanation, report, warnings) if not traced_all else None
 
     if _all:
@@ -1377,6 +1430,8 @@ def render(evidence_report, lang=None):
             + f' · {_t(*_LAYER_NAMES[item["failure_layer"]], lang)}'
             + f' · {_t(*_RESPONSE_ORIGIN_TEXT[item["response_origin"]], lang)}'
         )
+        if item.get('integrity_reason'):
+            lines.append(_t('  Сверка с эталоном. ', '  Reference comparison. ', lang) + item['integrity_reason'])
         for idx, st in enumerate(item['stages'], 1):
             marks = ', '.join(st['marks']) if st['marks'] else '—'
             lines.append(

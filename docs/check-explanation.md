@@ -113,6 +113,23 @@ the content. Review the reference version and encoding before interpreting
 it. Older checks without an exact-length marker cannot establish direction
 from a size error alone.
 
+### Reading the evidence for an individual attempt
+
+With `--evidence`, the selected `evidence_report.stage_trace.attempts[]` entry
+includes `integrity_basis` and a localized `integrity_reason` when a comparison
+was recorded. The trace distinguishes length-only measurements, SHA-256
+results, and the combined comparison from a private GET. A private
+`reference_status` of `matched` confirms both length and SHA-256. A value of
+`changed` confirms that at least one differed. It does not show which one
+or why. This optional comparison can differ even when the HTTP check passed.
+
+For an unverified result, the trace identifies a recorded decoding failure,
+a transfer cut short by the run budget, or a request that yielded no usable
+response. Absent or contradictory evidence never establishes a difference.
+The run-wide `reference_skipped` counter cannot identify an individual
+attempt or prove that a reference file was unavailable. The reader does
+not infer an encoding from a size mismatch or read files to fill gaps.
+
 ## One attempt in a local failure report
 
 Use the desktop's read-only SQLite snapshot. Choose a job from
