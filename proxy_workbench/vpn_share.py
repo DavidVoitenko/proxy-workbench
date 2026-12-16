@@ -13,7 +13,7 @@ from http.server import ThreadingHTTPServer
 from . import phone_control, phone_control_page, route_policy, vpn_invite_page, vpn_reach_page, vpn_share_tls, vpn_subscription
 from .vpn_reach import Reach
 from .vpn_exits import VpnError
-from .vpn_invites import Invitations
+from .vpn_invites import Invitations, picture_payload
 from .vpn_personal import _selection
 
 
@@ -269,12 +269,28 @@ class DeviceShare:
                 self.revoke(key)
                 raise
 
+    def pictures(self, body):
+        """Desktop-only mutation. An empty set withdraws pictures before claim."""
+        if set(body) != {'action', 'id', 'ticket', 'pictures', 'confirm_pictures', 'sequence'}:
+            raise VpnError('invalid_request')
+        if type(body['id']) is not str or type(body['sequence']) is not int or not 1 <= body['sequence'] <= 2**31:
+            raise VpnError('invalid_request')
+        if body['confirm_pictures'] is not True:
+            raise VpnError('confirmation_required')
+        payload = picture_payload(body['pictures'])
+        with self.owner._lock:
+            if (self._server is None or self._stopping.is_set() or self.owner._closed
+                    or body['id'] not in self._shared or not self.owner._permits_delivery()):
+                raise VpnError('denied')
+            self._ledger.set_pictures(body['id'], body['ticket'], payload, body['sequence'])
+            return {'attached': bool(payload)}
+
     def _claim(self, ticket, *, peer=None):
         with self.owner._lock:
             if self._stopping.is_set() or not self.owner._permits_delivery() or self.owner._limited():
                 raise VpnError('denied')
             try:
-                key, token, kind = self._ledger.claim(ticket)
+                key, token, kind, pictures = self._ledger.claim_with_pictures(ticket)
             except VpnError:
                 self.owner._fail()
                 raise
@@ -296,7 +312,10 @@ class DeviceShare:
                 raise VpnError('denied') from None
             if peer is not None:
                 self.phone.claimed(key, peer)
-            return dict(url=self.settings.origin + '/sub/' + token, kind=kind)
+            result = dict(url=self.settings.origin + '/sub/' + token, kind=kind)
+            if pictures:
+                result['pictures'] = pictures
+            return result
 
     def accepts(self, key):
         return key in self._shared and not self._stopping.is_set() and self._ledger.is_active(key)
@@ -311,7 +330,8 @@ def _handler(share):
             self._reply_started = True
             self.send_response_only(status)
             self.send_header('Cache-Control', 'no-store')
-            self.send_header('Content-Security-Policy', "default-src 'none'; script-src 'self'; style-src 'self'; "
+            images = 'img-src data:; ' if self.path == '/invite' else ''
+            self.send_header('Content-Security-Policy', images + "default-src 'none'; script-src 'self'; style-src 'self'; "
                              "connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'")
             self.send_header('Referrer-Policy', 'same-origin')
             self.send_header('X-Content-Type-Options', 'nosniff')

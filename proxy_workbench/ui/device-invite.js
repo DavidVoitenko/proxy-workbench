@@ -168,8 +168,7 @@
       node('p', text.short), steps, node('strong', text.private + (credentials ? ' ' + text.credentials : '')), warning);
   }
 
-  // Only the owner's isolated print document receives the selected files.
-  async function attachStep(doc, file, caption) {
+  async function readStep(doc, file, caption) {
     if (!['image/png', 'image/jpeg'].includes(file.type) || !file.size || file.size > 5 * 1024 * 1024) {
       throw new Error();
     }
@@ -181,7 +180,27 @@
       reader.onerror = reader.onabort = reject;
       reader.readAsDataURL(file);
     });
+    const signature = file.type === 'image/png' ? 'data:image/png;base64,iVBORw0KGgo' : 'data:image/jpeg;base64,/9j/';
+    if (!image.src.startsWith(signature)) throw new Error();
     await image.decode();
+    return image;
+  }
+
+  // Re-encode just the visible pixels so no filenames, EXIF or other source metadata travel.
+  async function pictureCopy(file) {
+    const image = await readStep(document, file, '');
+    const scale = Math.min(1, 1600 / Math.max(image.naturalWidth, image.naturalHeight));
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.max(1, Math.round(image.naturalWidth * scale));
+    canvas.height = Math.max(1, Math.round(image.naturalHeight * scale));
+    canvas.getContext('2d').drawImage(image, 0, 0, canvas.width, canvas.height);
+    const png = canvas.toDataURL('image/png').split(',')[1];
+    if (!png || atob(png).length > 2 * 1024 * 1024) throw new Error();
+    return png;
+  }
+
+  async function attachStep(doc, file, caption) {
+    const image = await readStep(doc, file, caption);
     const scale = Math.min(1, 420 / image.naturalWidth, 520 / image.naturalHeight);
     image.width = Math.round(image.naturalWidth * scale);
     image.height = Math.round(image.naturalHeight * scale);
@@ -285,11 +304,21 @@
     });
     const pictures = document.createElement('details');
     const summary = document.createElement('summary');
-    summary.textContent = uiLabel('familySteps.pictures');
+    summary.textContent = uiLabel('familySteps.choices');
     const warning = document.createElement('p');
-    warning.textContent = uiLabel('familySteps.warning');
+    warning.textContent = uiLabel('familySteps.privacy');
     pictures.append(summary, warning);
     const slots = new Map();
+    const attach = document.createElement('button');
+    const info = document.createElement('p');
+    let busy = false, attached = false, sequence = 0;
+    function updatePictures() {
+      for (const control of [language.select, platform.select, remove, ...slots.values()]) {
+        control.disabled = busy || attached;
+      }
+      attach.disabled = busy || (!attached && ![...slots.values()].some(input => input.files?.length));
+      attach.textContent = uiLabel(attached ? 'familySteps.withdraw' : 'familySteps.share');
+    }
     for (const [step, caption] of [
       ['installImage', uiLabel('familySteps.install')],
       ['importImage', uiLabel('familySteps.import')],
@@ -301,7 +330,11 @@
       input.type = 'file';
       input.accept = 'image/png,image/jpeg';
       input.autocomplete = 'off';
-      input.addEventListener('change', clearPrint, options);
+      input.addEventListener('change', () => {
+        clearPrint();
+        info.textContent = '';
+        updatePictures();
+      }, options);
       wrapper.append(input);
       pictures.append(wrapper);
       slots.set(step, input);
@@ -309,6 +342,8 @@
     function resetPictures() {
       clearPrint();
       for (const input of slots.values()) input.value = '';
+      info.textContent = '';
+      updatePictures();
     }
     const remove = document.createElement('button');
     remove.type = 'button';
@@ -316,6 +351,48 @@
     remove.textContent = uiLabel('familySteps.remove');
     remove.addEventListener('click', resetPictures, options);
     pictures.append(remove);
+    if (details?.grantId) {
+      attach.type = 'button';
+      attach.className = 'button light';
+      info.setAttribute('role', 'status');
+      pictures.append(attach, info);
+      attach.addEventListener('click', async () => {
+        if (!usable() || attach.disabled) return;
+        const sending = !attached;
+        if (sending && !window.confirm(uiLabel('familySteps.consent'))) return;
+        busy = true;
+        updatePictures();
+        info.textContent = uiLabel('familySteps.busy');
+        let submitted = false;
+        try {
+          const copies = {};
+          if (sending) {
+            for (const [step, input] of slots) {
+              const file = input.files?.[0];
+              if (file) copies[step] = await pictureCopy(file);
+              if (!usable()) return;
+            }
+            if (!Object.keys(copies).length) throw new Error();
+          }
+          if (!usable()) return;
+          submitted = true;
+          const result = await api('/api/personal/vpn-preview', {
+            action:'invite-pictures', id:details.grantId, ticket:link.split('#')[1],
+            confirm_pictures:true, sequence:++sequence, pictures:copies
+          });
+          if (result?.attached !== sending) throw new Error();
+          attached = sending;
+          info.textContent = uiLabel(attached ? 'familySteps.attached' : 'familySteps.withdrawn');
+        } catch {
+          // A lost response can mean a successful upload. Keep withdrawal available.
+          attached = submitted;
+          info.textContent = uiLabel(submitted ? 'familySteps.uncertain' : 'familySteps.prepareFailed');
+        } finally {
+          busy = false;
+          if (usable()) updatePictures();
+        }
+      }, options);
+    }
     button('invitePrint', async () => {
       if (!usable()) return;
       clearPrint();

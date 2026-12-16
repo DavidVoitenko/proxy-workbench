@@ -311,6 +311,8 @@ class Preview:
 
     def _action(self, body):
         action = body.get('action')
+        if action == 'invite-pictures':
+            return self.share.pictures(body)
         if body == {'action':'inventory'}:
             return vpn_distribution.inventory(self.desk.path.parent)
         if body == {'action':'reach-status'}:

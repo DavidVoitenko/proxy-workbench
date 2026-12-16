@@ -40,7 +40,7 @@ _PAGE = """<!doctype html>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; connect-src 'self'; script-src 'self'; style-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; connect-src 'self'; script-src 'self'; style-src 'self'; base-uri 'none'; form-action 'none'">
 <title>Proxy Workbench</title>
 <script src="/invite.js"></script>
 <link rel="stylesheet" href="/invite.css">
@@ -90,6 +90,7 @@ _PAGE = """<!doctype html>
     <button id="copy" type="button" data-text="copy"></button>
   </div>
   <p id="finish" data-text="finish"></p>
+  <div id="pictures"></div>
   <p class="note" data-text="lifetime"></p>
   <button id="clear" type="button" data-text="clear"></button>
 </section>
@@ -130,6 +131,7 @@ _SCRIPT = r"""(() => {
   const messages = {
     en: {
       title: 'Set up a subscription',
+      installImage: 'Install the app', importImage: 'Import the profile', connectImage: 'Connect',
       review: 'Check connection', unchecked: 'Profile availability has not been checked here.',
       reviewHelp: 'In the app, check that the imported profile is selected and connected. Open a familiar page in a new tab and refresh it. Did it load? Your answer stays on this page.',
       works: 'Connected and page loaded', trouble: 'Something went wrong',
@@ -160,11 +162,12 @@ _SCRIPT = r"""(() => {
       checking: 'Checking…', available: 'The subscription profile is available.',
       unavailable: 'Subscription unavailable. Check your connection or contact the owner.',
       scope: 'One request checks the response type and declared size. It cannot confirm import or a working VPN.',
-      lifetime: 'This page forgets the URL after one minute. Copies in the clipboard or app remain.',
+      lifetime: 'This page clears the URL and any screenshots after one minute. Copies in the clipboard or app remain.',
       clear: 'Forget URL now', cleared: 'The URL was cleared from this page. Contact the owner if you need another link.'
     },
     ru: {
       title: 'Настройка подписки',
+      installImage: 'Установка приложения', importImage: 'Импорт профиля', connectImage: 'Подключение',
       review: 'Проверить подключение', unchecked: 'Доступность профиля здесь ещё не проверяли.',
       reviewHelp: 'Убедитесь, что в приложении выбран импортированный профиль и виден статус «Подключено». Откройте знакомую страницу в новой вкладке и обновите её. Она загрузилась? Ответ останется на этой странице.',
       works: 'Подключено, страница открылась', trouble: 'Не получилось',
@@ -195,7 +198,7 @@ _SCRIPT = r"""(() => {
       checking: 'Проверка…', available: 'Профиль подписки доступен.',
       unavailable: 'Подписка недоступна. Проверьте соединение или обратитесь к владельцу.',
       scope: 'Один запрос проверяет тип ответа и заявленный размер. Подтвердить импорт или работу VPN по ним нельзя.',
-      lifetime: 'Через минуту страница забудет ссылку. Копии в буфере обмена и приложении останутся.',
+      lifetime: 'Через минуту страница скроет ссылку и снимки. Копии в буфере обмена и приложении останутся.',
       clear: 'Забыть ссылку сейчас', cleared: 'Ссылка удалена со страницы. Если нужна новая, обратитесь к владельцу.'
     }
   };
@@ -294,7 +297,24 @@ _SCRIPT = r"""(() => {
       transfer.open = !/android|iPhone|iPad|iPod/i.test(navigator.userAgent) && !(navigator.maxTouchPoints > 1);
     } catch { removeQR(); }
   }
+  function showPictures(pictures) {
+    if (!pictures || !id('pictures')) return;
+    for (const step of ['installImage', 'importImage', 'connectImage']) {
+      const png = pictures[step];
+      if (typeof png !== 'string' || png.length > 2796204 || !png.startsWith('iVBORw0KGgo') ||
+          !/^[A-Za-z0-9+/]+={0,2}$/.test(png)) continue;
+      const figure = document.createElement('figure');
+      const caption = document.createElement('figcaption');
+      caption.dataset.text = step;
+      const image = document.createElement('img');
+      image.alt = '';
+      image.src = 'data:image/png;base64,' + png;
+      figure.append(caption, image);
+      id('pictures').append(figure);
+    }
+  }
   function clear() {
+    id('pictures')?.replaceChildren();
     removeQR();
     ticket = url = kind = '';
     checked = false;
@@ -344,6 +364,7 @@ _SCRIPT = r"""(() => {
       id('claim').hidden = true;
       id('actions').hidden = false;
       if (id('connection')) id('connection').hidden = false;
+      showPictures(result.pictures);
       status = 'ready';
       update();
     } catch {
@@ -452,6 +473,8 @@ button:disabled { opacity: .58; cursor: default }
 .note { color: #475569; font-size: .94rem }
 #status { font-weight: 600 }
 #status:empty { display: none }
+#pictures figure { margin: 1rem 0 }
+#pictures img { max-width: 100%; height: auto }
 #transfer { margin-bottom: 1rem }
 #transfer summary { cursor: pointer; font-weight: 600 }
 #code svg { display: block; width: min(100%, 352px); height: auto; margin: auto }
