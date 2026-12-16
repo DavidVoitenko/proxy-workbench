@@ -162,3 +162,24 @@ python3 packaging/vm_lab/verify_console.py --firewall --nonce "$(cat "$guest/non
 Require a normal launcher exit and a `firewall_verified` receipt with `families` equal to `["ipv4", "ipv6"]`, `transports` equal to `["tcp", "udp"]`, eight blocked probes, eight local deliveries and confirmed cleanup. An absent route or timeout alone cannot pass. A forced stop destroys the guest's volatile state and cannot yield a valid receipt. The experiment covers only these two destinations on the staged guest loopback fallback. The UDP markers do not exercise a QUIC handshake. These results cannot certify system-wide leak protection or a kill switch on the user's device.
 
 For archived TCP-only captures, use `verify_console.py --firewall-tcp-legacy --nonce NONCE SERIAL` for dual-stack receipts or `--firewall-ipv4-legacy` for the older IPv4-only receipts. Each mode accepts only its own format. The current `--firewall` verifier requires all TCP and UDP observations.
+
+## Separate guest TUN recovery experiment
+
+This opt-in experiment uses the same NIC-less ARM64 guest, pinned Alpine `nftables` inputs, `/usr/bin/clang` and `/opt/homebrew/bin/ld.lld` as the firewall experiment. Select exactly one mode, `--recovery ALPINE_ROOT` or `--firewall ALPINE_ROOT`. The recovery harness deliberately kills and restarts the core inside the guest. Never source `guest-init`, `firewall-lab` or `recovery-lab` on a host.
+
+```sh
+guest=$(python3 packaging/vm_lab/prepare.py --boot "$lab/boot" --archive "$archive" \
+    --parent "$lab" --recovery "$alpine_root")
+"$lab/IsolatedLinux" --kernel "$guest/Image" --initramfs "$guest/tests.cpio.gz" \
+    --timeout 75 > "$guest/serial"
+python3 packaging/vm_lab/verify_console.py --recovery --nonce "$(cat "$guest/nonce")" "$guest/serial"
+```
+
+1. **Before the crash**, the guest verifies the four local TCP/80 and UDP/443 controls on `192.0.2.1` and `2001:db8::1`. It installs the two `pwb_lab` tables and saves their stateless listings with object handles. It starts the core, verifies controller ownership and authentication, and measures delivery A over TUN. All four drop counters must still be zero.
+2. **During the outage**, the guest terminates the core with `SIGKILL` and requires exit status 137, disappearance of the process and TUN, and exactly two TCP listeners. Only the two documentation addresses on port 80 qualify. Wildcard binds, duplicate listeners, any other listener or a missing fixture invalidate the check. Two rounds of IPv4 and IPv6 TCP and UDP probes must yield eight blocked attempts and no direct delivery. The guest then stops the fallback receivers, verifies their files are still empty and removes the aliases. No TCP listener may remain.
+3. **After the restart**, the harness requires a new process ID, controller socket inode and TUN index. It checks controller ownership, authentication and provider A, measures a fresh delivery R, and samples the new process and interface again. The guest compares the complete IPv4 and IPv6 table listings with the installed versions before the crash, at the beginning of the outage, after each probe round, after recovery and after delivery. This checks hooks, rule order and handles independently of the four packet counters.
+4. **During cleanup**, the guest removes both tables and stops the recovered core with `SIGTERM`. It verifies that TUN and all TCP listeners have disappeared. It uses fresh receivers to repeat the four direct positive controls, removes the temporary addresses and checks again that no TCP listeners or test tables remain.
+
+Require a normal launcher exit and a `recovery_verified` receipt with separate `before`, `during`, `after` and `cleanup` results. The verifier rejects earlier pilot captures missing `outage_listeners`, `guard_rules` or `cleanup_listeners`. Failures report `failed_phase` and a sanitized `failure_reason`.
+
+The results cover the eight outage attempts and the observed rule and socket states. A transient change reversed between samples can go undetected. The harness explicitly restarts the guest core. The result cannot establish automatic recovery or system-wide protection on the host.

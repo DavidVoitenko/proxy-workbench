@@ -8,7 +8,11 @@ cd /run/pwb || exit 1
 nonce=$(cat nonce)
 note() { printf 'PWBTEST/1 %s %s %s\n' "$nonce" "$1" "$2"; }
 stop() {
-    if [ "$firewall_lab" = 1 ]; then fw_teardown; fi
+    if [ "$recovery_lab" = 1 ]; then
+        rec_teardown
+    elif [ "$firewall_lab" = 1 ]; then
+        fw_teardown
+    fi
     poweroff -f
     exit 1
 }
@@ -30,7 +34,12 @@ if [ ! -c /dev/net/tun ]; then
 fi
 [ -c /dev/net/tun ] || fail tun_dev
 note tun_dev 1
-if [ -f ./firewall-lab ]; then
+if [ -f ./recovery-lab ]; then
+    . ./firewall-lab || fail firewall_script
+    . ./recovery-lab || fail recovery_script
+    recovery_lab=1
+    rec_prepare
+elif [ -f ./firewall-lab ]; then
     . ./firewall-lab || fail firewall_script
     firewall_lab=1
     fw_prepare
@@ -441,6 +450,10 @@ sample_bytes a
 note provider_before 1
 if [ "$firewall_lab" = 1 ]; then
     fw_crash
+    stop
+fi
+if [ "$recovery_lab" = 1 ]; then
+    rec_run
     stop
 fi
 emit_exit_meter a meter-A client-rx-A

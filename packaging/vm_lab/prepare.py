@@ -115,7 +115,9 @@ def udp_marker(musl):
         return (directory / 'udp-marker').read_bytes()
 
 
-def prepare(boot, archive, parent, *, firewall=None):
+def prepare(boot, archive, parent, *, firewall=None, recovery=None):
+    if firewall is not None and recovery is not None:
+        raise ValueError('firewall and recovery experiments are mutually exclusive')
     kernel, base, modules = [local(boot / n, PINS[n]) for n in ('vmlinuz-virt', 'initramfs-virt', 'modloop-virt')]
     start, size = struct.unpack_from('<II', kernel, 8)
     image = verified(gzip.decompress(kernel[start:start + size]), PINS['Image'])
@@ -132,10 +134,13 @@ def prepare(boot, archive, parent, *, firewall=None):
     payload['basic'] = base64.b64encode(('fixture:' + password).encode())
     payload.update(nonce=nonce.encode(), token=token.encode(), core=core, modloop=modules)
     programs = ['init', 'run/pwb/core']
-    if firewall is not None:
-        payload.update(firewall_files(firewall))
+    guard_root = recovery if recovery is not None else firewall
+    if guard_root is not None:
+        payload.update(firewall_files(guard_root))
         payload['udp-marker'] = udp_marker(payload['libc.musl-aarch64.so.1'])
         programs.extend(('run/pwb/ld-musl-aarch64.so.1', 'run/pwb/nft', 'run/pwb/udp-marker'))
+        if recovery is not None:
+            payload['recovery-lab'] = (HERE / 'recovery-lab').read_bytes()
     files = {'run/pwb/' + name: raw for name, raw in payload.items()}
     files['init'] = (HERE / 'guest-init').read_bytes()
     blob = build(base, files, executable=programs)
@@ -150,7 +155,10 @@ if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
     for name in ('boot', 'archive', 'parent'):
         parser.add_argument('--' + name, type=Path, required=True)
-    parser.add_argument('--firewall', type=Path, metavar='ALPINE_ROOT',
-                        help='prepare the separate guest crash test with pinned local nftables tools')
+    experiments = parser.add_mutually_exclusive_group()
+    experiments.add_argument('--firewall', type=Path, metavar='ALPINE_ROOT',
+                             help='prepare the separate guest crash test with pinned local nftables tools')
+    experiments.add_argument('--recovery', type=Path, metavar='ALPINE_ROOT',
+                             help='prepare the separate guest TUN crash-recovery test with pinned local nftables tools')
     args = parser.parse_args()
-    print(prepare(args.boot, args.archive, args.parent, firewall=args.firewall))
+    print(prepare(args.boot, args.archive, args.parent, firewall=args.firewall, recovery=args.recovery))

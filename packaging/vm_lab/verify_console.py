@@ -40,7 +40,7 @@ def _exit_block(exit_id):
 
 
 def _valid_exit_metric(exit_id, metric, value):
-    if exit_id in ('a', 'b1', 'b2'):
+    if exit_id in ('a', 'b1', 'b2', 'r'):
         expected = {'proxy_tx': 39, 'http_rx': 55, 'http_tx': 58, 'http_body_tx': 1, 'client_rx': 58}
         return (118 <= value <= 4096) if metric == 'proxy_rx' else value == expected[metric]
     if exit_id == 'socks_bad':
@@ -150,21 +150,120 @@ _FIELDS = (
     (b'controller_socks', b'verified'),
     (b'cleanup', b'1'), (b'done', b'1'),
 )
+_RECOVERY = (
+    *_BOOT, (b'experiment', b'recovery_tcp_udp'),
+    (b'local_ip_before', b'received'), (b'local_udp_ip_before', b'received'),
+    (b'local_ip6_before', b'received'), (b'local_udp_ip6_before', b'received'), (b'guard', b'armed'),
+    *_FIRST, *_exit_block(b'a'), (b'guard_before', b'intact'),
+    (b'core_exit', b'killed'), (b'tun_lost', b'1'), (b'controller_lost', b'1'),
+    (b'outage_listeners', b'fixtures_only'),
+    (b'fallback_ip', b'loopback'), (b'fallback_ip6', b'loopback'),
+    *((b'drops_' + channel + b'_' + stage, _DROPS)
+      for stage in (b'start', b'first', b'second') for channel in (b'ip', b'ip6', b'udp_ip', b'udp_ip6')),
+    (b'outage_direct_deliveries', b'0'),
+    (b'if_after_recovery', None), (b'pid_after_recovery', None),
+    (b'controller_recovery', b'verified'), (b'guard_after_recovery', b'armed'),
+    *_pair(b'recovery_start'), *_pair(b'recovery_after'),
+    (b'provider_after_recovery', b'1'), *_exit_block(b'r'), (b'guard_during_delivery', b'intact'),
+    (b'if_after_final', None), (b'pid_after_final', None), (b'controller_final', b'verified'),
+    (b'guard_rules', b'unchanged'),
+    (b'guard_removed', b'1'), (b'recovered_core_exit', b'clean'),
+    (b'local_ip_after', b'received'), (b'local_udp_ip_after', b'received'),
+    (b'local_ip6_after', b'received'), (b'local_udp_ip6_after', b'received'),
+    (b'cleanup_listeners', b'none'),
+    (b'cleanup', b'1'), (b'done', b'1'),
+)
+_RECOVERY_NAMES = tuple(item[0] for item in _RECOVERY)
+_RECOVERY_PHASE_STARTS = (
+    (_RECOVERY_NAMES.index(b'arch'), 'setup'),
+    (_RECOVERY_NAMES.index(b'pid_start'), 'before'),
+    (_RECOVERY_NAMES.index(b'core_exit'), 'during'),
+    (_RECOVERY_NAMES.index(b'if_after_recovery'), 'after'),
+    (_RECOVERY_NAMES.index(b'guard_removed'), 'cleanup'),
+)
+_RECOVERY_GUEST_REASONS = frozenset({
+    'proc', 'sys', 'dev', 'not_isolated', 'loopback', 'drivers', 'modules', 'tun_driver', 'tun_dev',
+    'firewall_script', 'recovery_script', 'token', 'controller_pipe', 'install',
+    'process', 'interface', 'tun_bytes', 'controller_changed',
+    'auth', 'bad_token', 'good_token', 'version',
+    'meter_A', 'meter_R', 'req_A', 'req_R', 'delivery_A', 'delivery_R', 'fixture', 'no_tun_packets',
+    'meter_a', 'meter_r', 'tx_before', 'tx_after',
+    'exited', 'controller_owner', 'controller_port', 'first', 'shutdown', 'exit_code', 'cleanup',
+    'firewall_family', 'firewall_alias_ip', 'firewall_alias_ip6', 'firewall_route_ip', 'firewall_route_ip6',
+    'firewall_listener_ip', 'firewall_listener_ip6', 'udp_listener_ip', 'udp_listener_ip6',
+    'udp_payload', 'receiver_lost_ip', 'receiver_lost_ip6',
+    'delivery_ip_before', 'delivery_ip6_before', 'delivery_ip_after', 'delivery_ip6_after',
+    'udp_lost_ip', 'udp_lost_ip6',
+    'udp_delivery_ip_before', 'udp_delivery_ip6_before', 'udp_delivery_ip_after', 'udp_delivery_ip6_after',
+    'firewall_remove_alias_ip', 'firewall_remove_alias_ip6',
+    'firewall_readback', 'driver_nf_tables', 'firewall_install', 'firewall_drift',
+    'firewall_leak_ip', 'firewall_leak_ip6', 'udp_leak_ip', 'udp_leak_ip6',
+    'firewall_cross_ip6', 'firewall_cross_ip',
+    'no_tcp_drop_ip', 'no_tcp_drop_ip6', 'udp_cross_tcp_ip', 'udp_cross_tcp_ip6',
+    'no_udp_drop_ip', 'no_udp_drop_ip6', 'udp_multiple_ip', 'udp_multiple_ip6',
+    'firewall_baseline', 'firewall_remove', 'firewall_cleanup', 'firewall_address',
+    'guard_lost_before', 'guard_drift_before', 'guard_lost_outage', 'guard_drift_outage',
+    'guard_lost_recovery', 'guard_drift_recovery', 'guard_lost_delivery', 'guard_drift_delivery',
+    'outage_leak_ip', 'outage_leak_ip6', 'outage_listener_ip', 'outage_listener_ip6',
+    'recovery_old_ifindex', 'recovery_core', 'recovery_signal', 'recovery_crash',
+    'recovery_tun_loss', 'recovery_controller_loss', 'recovery_log', 'recovery_exited',
+    'recovery_timeout', 'recovery_controller_owner', 'recovery_same_pid', 'recovery_same_socket',
+    'recovery_interface', 'recovery_same_ifindex', 'recovery_controller_port', 'recovery_provider',
+    'recovery_shutdown', 'recovery_exit_code', 'recovery_cleanup',
+})
+_UDP_SEND_REASON = re.compile(r'udp_send_(?:[0-9]|[1-9][0-9]|1[0-9]{2}|2[0-4][0-9]|25[0-5])')
 
 
 def _error(code):
     return dict(code=code, experiment_complete=False, tun_continuous=None, process_continuous=None)
 
 
+def _recovery_error(code, *, phase='capture', reason=None):
+    return {
+        'code': code,
+        'experiment_complete': False,
+        'recovery_verified': False,
+        'tun_continuous': None,
+        'process_continuous': None,
+        'failed_phase': phase,
+        'failure_reason': code if reason is None else reason,
+    }
+
+
+def _recovery_phase(index):
+    if index >= len(_RECOVERY):
+        return 'capture'
+    current = 'setup'
+    for start, phase in _RECOVERY_PHASE_STARTS:
+        if index >= start:
+            current = phase
+    return current
+
+
+def _recovery_guest_reason(value):
+    try:
+        text = value.decode('ascii')
+    except UnicodeDecodeError:
+        return 'unknown_guest_failure'
+    if text in _RECOVERY_GUEST_REASONS or _UDP_SEND_REASON.fullmatch(text):
+        return text
+    return 'unknown_guest_failure'
+
+
 def verify_console(raw: bytes, nonce: str, *, firewall=False, firewall_ipv4_legacy=False,
-                   firewall_tcp_legacy=False, tun_legacy=False):
+                   firewall_tcp_legacy=False, tun_legacy=False, recovery=False):
     """Return redacted conclusions and, only on success, guest interface deltas."""
+    def fail(code, *, phase=None, reason=None):
+        if recovery:
+            return _recovery_error(code, phase=phase or _recovery_phase(index), reason=reason)
+        return _error(code)
+
     if type(nonce) is not str or not _NONCE.fullmatch(nonce):
-        return _error('invalid_nonce')
-    modes = (firewall, firewall_ipv4_legacy, firewall_tcp_legacy, tun_legacy)
+        return _recovery_error('invalid_nonce', phase='capture') if recovery is True else _error('invalid_nonce')
+    modes = (firewall, firewall_ipv4_legacy, firewall_tcp_legacy, tun_legacy, recovery)
     if (any(type(value) is not bool for value in modes) or sum(modes) > 1
             or type(raw) is not bytes or len(raw) > MAX_BYTES):
-        return _error('invalid_capture')
+        return _recovery_error('invalid_capture', phase='capture') if recovery is True else _error('invalid_capture')
     expected_nonce = nonce.encode('ascii')
     fields = _FIELDS
     if firewall:
@@ -175,6 +274,8 @@ def verify_console(raw: bytes, nonce: str, *, firewall=False, firewall_ipv4_lega
         fields = _FIREWALL_TCP_LEGACY
     elif tun_legacy:
         fields = _TUN_LEGACY
+    elif recovery:
+        fields = _RECOVERY
     drops = {}
     index = 0
     samples = {}
@@ -187,21 +288,24 @@ def verify_console(raw: bytes, nonce: str, *, firewall=False, firewall_ipv4_lega
         if b'PWBTEST' not in line:
             continue
         if not line.endswith(b'\n') or len(line) > 160:
-            return _error('invalid_record')
+            return fail('invalid_record', phase='capture')
         parts = line[:-1].removesuffix(b'\r').split(b' ')
         if len(parts) != 4 or parts[0] != b'PWBTEST/1':
-            return _error('invalid_record')
+            return fail('invalid_record', phase='capture')
         _, run, name, value = parts
         if run != expected_nonce:
-            return _error('wrong_run')
+            return fail('wrong_run', phase='capture')
         if name == b'fail':
-            return _error('guest_failure')
+            if recovery:
+                return fail('guest_failure', phase=_recovery_phase(min(index, len(_RECOVERY) - 1)),
+                            reason=_recovery_guest_reason(value))
+            return fail('guest_failure')
         if index >= len(fields) or name != fields[index][0]:
-            return _error('unexpected_metric')
+            return fail('unexpected_metric')
         _, expected = fields[index]
         if expected is None:
             if not _NUMBER.fullmatch(value) or int(value) > 2**31 - 1:
-                return _error('invalid_sample')
+                return fail('invalid_sample')
             samples[name] = value
         elif expected is _DROPS:
             channel, stage = name.rsplit(b'_', 1)
@@ -209,28 +313,31 @@ def verify_console(raw: bytes, nonce: str, *, firewall=False, firewall_ipv4_lega
             if (not _DROPS.fullmatch(value) or (stage == b'start' and value != b'0')
                     or int(value) <= previous
                     or (channel.startswith(b'drops_udp_') and int(value) != previous + 1)):
-                return _error('invalid_drop_count')
+                return fail('invalid_drop_count')
             drops[channel] = int(value)
         elif expected is _BYTES:
             if not _BYTES.fullmatch(value) or int(value) >= 1 << 64:
-                return _error('invalid_counter')
+                return fail('invalid_counter')
             direction, stage = name.split(b'_', 1)
             current = int(value)
-            previous = counters.get(direction, 0)
-            if current < previous:
-                return _error('counter_decreased')
-            # A request with a marker must move both directions. Rejected
-            # probes must transmit but need not have incoming data.
-            if current == previous and (stage in (b'a', b'b', b'c', b'socks_good_end')
-                                        or direction == b'tx' and stage in (b'probes', b'socks_bad_end')):
-                return _error('counter_stalled')
-            counters[direction] = current
-            stage_bytes[(direction, stage)] = current
-            if stage == b'start':
+            if stage in (b'start', b'recovery_start'):
+                counters[direction] = current
+                stage_bytes[(direction, stage)] = current
                 samples[name] = current
+            else:
+                previous = counters[direction]
+                if current < previous:
+                    return fail('counter_decreased')
+                # A request with a marker must move both directions. Rejected
+                # probes must transmit but need not have incoming data.
+                if current == previous and (stage in (b'a', b'b', b'c', b'socks_good_end', b'recovery_after')
+                                            or direction == b'tx' and stage in (b'probes', b'socks_bad_end')):
+                    return fail('counter_stalled')
+                counters[direction] = current
+                stage_bytes[(direction, stage)] = current
         elif expected is _EXIT_METRIC:
             if not _BYTES.fullmatch(value) or int(value) >= 1 << 64:
-                return _error('invalid_exit_bytes')
+                return fail('invalid_exit_bytes')
             current = int(value)
             body = name.removeprefix(b'exit_')
             for suffix in _EXIT_METRICS:
@@ -240,18 +347,90 @@ def verify_console(raw: bytes, nonce: str, *, firewall=False, firewall_ipv4_lega
                     metric = suffix.decode('ascii')
                     break
             else:
-                return _error('unexpected_metric')
+                return fail('unexpected_metric')
             if not _valid_exit_metric(exit_id, metric, current):
-                return _error('unexpected_exit_bytes')
+                return fail('unexpected_exit_bytes')
             exit_metrics.setdefault(exit_id, {})[metric] = current
         elif expected is _KERNEL:
             if len(value) > 64 or not expected.fullmatch(value):
-                return _error('invalid_release')
+                return fail('invalid_release')
         elif value != expected:
-            return _error('unexpected_value')
+            return fail('unexpected_value')
         index += 1
     if index != len(fields):
-        return _error('incomplete')
+        return fail('incomplete')
+    if recovery:
+        if samples[b'pid_after_recovery'] == samples[b'pid_start']:
+            return _recovery_error('process_not_recreated', phase='after')
+        if samples[b'if_after_recovery'] == samples[b'if_start']:
+            return _recovery_error('tun_not_recreated', phase='after')
+        if samples[b'pid_after_final'] != samples[b'pid_after_recovery']:
+            return _recovery_error('recovered_process_unstable', phase='after')
+        if samples[b'if_after_final'] != samples[b'if_after_recovery']:
+            return _recovery_error('recovered_tun_unstable', phase='after')
+        before_rx = stage_bytes[(b'rx', b'a')] - stage_bytes[(b'rx', b'start')]
+        before_tx = stage_bytes[(b'tx', b'a')] - stage_bytes[(b'tx', b'start')]
+        if before_tx <= exit_metrics['a']['http_rx'] or before_rx <= exit_metrics['a']['http_tx']:
+            return _recovery_error('tun_below_http_exchange', phase='before')
+        after_rx = stage_bytes[(b'rx', b'recovery_after')] - stage_bytes[(b'rx', b'recovery_start')]
+        after_tx = stage_bytes[(b'tx', b'recovery_after')] - stage_bytes[(b'tx', b'recovery_start')]
+        if after_tx <= exit_metrics['r']['http_rx'] or after_rx <= exit_metrics['r']['http_tx']:
+            return _recovery_error('tun_below_http_exchange', phase='after')
+        return {
+            'code': 'recovery_verified',
+            'experiment_complete': True,
+            'recovery_verified': True,
+            'scope': 'disposable_offline_guest_lab_not_host_vpn',
+            'tun_continuous': False,
+            'process_continuous': False,
+            'process_recreated': True,
+            'tun_recreated': True,
+            'recovered_process_stable': True,
+            'recovered_tun_stable': True,
+            'guest_controller_verified': True,
+            'guard_preserved_during_crash': True,
+            'guard_preserved_through_recovery': True,
+            'outage_direct_deliveries': 0,
+            'cleanup_confirmed': True,
+            'phases': {
+                'before': {
+                    'guard_armed': True,
+                    'guard_intact_before_crash': True,
+                    'controller_verified': True,
+                    'guest_tun_rx_bytes': before_rx,
+                    'guest_tun_tx_bytes': before_tx,
+                    'exit': _exit_summary('http', 1, ((exit_metrics['a'], before_rx, before_tx),)),
+                },
+                'during': {
+                    'core_exit': 'killed',
+                    'tun_lost': True,
+                    'controller_lost': True,
+                    'families': ['ipv4', 'ipv6'],
+                    'transports': ['tcp', 'udp'],
+                    'blocked_probes': 8,
+                    'outage_direct_deliveries': 0,
+                },
+                'after': {
+                    'process_recreated': True,
+                    'tun_recreated': True,
+                    'recovered_process_stable': True,
+                    'recovered_tun_stable': True,
+                    'controller_verified': True,
+                    'guard_armed_at_recovery': True,
+                    'guard_intact_during_delivery': True,
+                    'guest_tun_rx_bytes': after_rx,
+                    'guest_tun_tx_bytes': after_tx,
+                    'exit': _exit_summary('http', 1, ((exit_metrics['r'], after_rx, after_tx),)),
+                },
+                'cleanup': {
+                    'guard_removed': True,
+                    'recovered_core_exit': 'clean',
+                    'local_deliveries_before': 4,
+                    'local_deliveries_after': 4,
+                    'cleanup_confirmed': True,
+                },
+            },
+        }
     if firewall:
         return dict(code='firewall_verified', experiment_complete=True,
                     guest_firewall_verified=True, families=['ipv4', 'ipv6'], transports=['tcp', 'udp'],
@@ -324,24 +503,26 @@ def main(argv=None):
     legacy = bool(argv) and argv[0] == '--firewall-ipv4-legacy'
     tcp_legacy = bool(argv) and argv[0] == '--firewall-tcp-legacy'
     tun_legacy = bool(argv) and argv[0] == '--tun-legacy'
-    if firewall or legacy or tcp_legacy or tun_legacy:
+    recovery = bool(argv) and argv[0] == '--recovery'
+    if firewall or legacy or tcp_legacy or tun_legacy or recovery:
         argv = argv[1:]
+    err = (lambda code: _recovery_error(code, phase='capture')) if recovery else _error
     if len(argv) != 3 or argv[0] != '--nonce':
-        report = _error('invalid_arguments')
+        report = err('invalid_arguments')
     elif not _NONCE.fullmatch(argv[1]):
-        report = _error('invalid_nonce')
+        report = err('invalid_nonce')
     else:
         try:
             raw = _read_capture(argv[2])
         except (OSError, ValueError):
-            report = _error('unreadable_capture')
+            report = err('unreadable_capture')
         else:
             report = verify_console(raw, argv[1], firewall=firewall, firewall_ipv4_legacy=legacy,
-                                    firewall_tcp_legacy=tcp_legacy, tun_legacy=tun_legacy)
+                                    firewall_tcp_legacy=tcp_legacy, tun_legacy=tun_legacy, recovery=recovery)
     print(json.dumps(report, sort_keys=True))
     if not report['experiment_complete']:
         return 2
-    return 0 if report['code'] in ('stable', 'firewall_verified') else 1
+    return 0 if report['code'] in ('stable', 'firewall_verified', 'recovery_verified') else 1
 
 
 if __name__ == '__main__':
