@@ -30,6 +30,9 @@ class _Draft:
     kind: str
     unique: int
     sample: tuple
+    sample_key: str
+    seed: int
+    saved_id: str | None = None
     selection: tuple | None = None
     approval: str | None = None
     job_id: str | None = None
@@ -78,17 +81,33 @@ def _scope(conn, draft, collection, profile, revision):
             jobrunner._sample_profile_digest(config), members)
 
 
+def _latest(conn, sample_key, scope=None):
+    # The checkpoint name identifies a format, requested size and normalized
+    # list. Do not select by URL, display name or overlapping members.
+    query = """SELECT j.id FROM job j JOIN checkpoint c ON c.job_id=j.id
+               WHERE j.kind='check' AND c.name=?"""
+    if scope:
+        query += ' AND j.collection_id=? AND j.profile_id=? AND j.profile_revision=?'
+    return conn.execute(query + ' ORDER BY j.created_at DESC,j.id DESC LIMIT 1',
+                        (sample_key, *(scope or ()))).fetchone()
+
+
+def _validated(store, job, draft):
+    return source_sample._matches(store, job, draft.sample_key, draft.seed, draft.selection)
+
+
 def _results(conn, store, job, draft):
     """Only observations committed by this job are eligible for the public draft."""
     progress = store.progress(job.id)
     result = dict(state=job.state, done=progress.finished, total=progress.total)
     if not job.terminal and job.state != 'paused':
         return result
-    collection, profile, revision, digest, members = draft.selection
-    if (job.kind != 'check' or job.scope.filters.get('source_sample') is not True
-            or job.collection_id != collection or job.profile_id != profile
-            or job.profile_revision != revision or job.scope.profile_digest != digest):
+    if _scope(conn, draft, *draft.selection[:3]) != draft.selection or not _validated(store, job, draft):
         raise Unavailable
+    if job.state == 'paused' and progress.finished < progress.total:
+        result['pause_seq'] = store.last_seq(job.id)
+        return result
+    collection, profile, revision, _, members = draft.selection
     scope, policy = source_assessment._scope(conn, collection, profile, revision)
     now = time.time()
     known = dict(members)
@@ -134,19 +153,26 @@ class Proposals:
         conn = app.read_connection()
         if conn is None:
             return None
+        unique = set(addresses)
+        sample_key = source_sample._sample_key(kind, unique, source_sample.MAX_SAMPLE)
+        seed = secrets.randbits(32)
         with closing(conn):
             collections, profiles = _options(conn)
+            previous = _latest(conn, sample_key)
+            if previous:
+                saved = jobs.JobStore(conn).checkpoint(previous[0], sample_key)['state']
+                if type(saved.get('seed')) is int and 0 <= saved['seed'] < 2**32:
+                    seed = saved['seed']
         if not collections or not profiles:
             return None
-        unique = set(addresses)
-        sample = source_sample._sample(unique, source_sample.MAX_SAMPLE, secrets.randbits(32))
+        sample = source_sample._sample(unique, source_sample.MAX_SAMPLE, seed)
         key = secrets.token_urlsafe(24)
         with self._lock:
             self._expire()
             if len(self._items) >= 16:
                 self._items.pop(next(iter(self._items)))
             self._items[key] = _Draft(time.monotonic()+600,kind,len(unique),
-                                      tuple(db.endpoint_id(a) for a in sample))
+                                      tuple(db.endpoint_id(a) for a in sample), sample_key, seed)
         return Review(ticket=key, collections=collections, profiles=profiles, sampled=len(sample))
 
     def action(self, app, payload):
@@ -163,37 +189,61 @@ class Proposals:
                 if draft.job_id:
                     raise Unavailable
                 # A failed change of scope must not leave the previous approval usable.
-                draft.approval = draft.selection = None
+                draft.approval = draft.selection = draft.saved_id = None
                 conn = app.read_connection()
                 if conn is None:
                     raise Unavailable
                 with closing(conn):
                     draft.selection = _scope(conn, draft, payload['collection'], payload['profile'], payload['revision'])
+                    response = dict(count=len(draft.sample), eligible=len(draft.selection[-1]))
+                    prior = _latest(conn, draft.sample_key, draft.selection[:3])
+                    if prior:
+                        store = jobs.JobStore(conn)
+                        job = store.job(prior[0])
+                        if _validated(store, job, draft):
+                            draft.saved_id = job.id
+                            progress = store.progress(job.id)
+                            response['saved'] = dict(state=job.state, done=progress.finished, total=progress.total)
+                            if job.state == 'paused':
+                                response['saved']['pause_seq'] = store.last_seq(job.id)
                 draft.approval = secrets.token_hex(24)
-                return dict(approval=draft.approval, count=len(draft.sample), eligible=len(draft.selection[-1]))
-            if operation == 'start' and set(payload)=={'action','ticket','approval','confirm'}:
+                return dict(response, approval=draft.approval)
+            control = {'action', 'ticket', 'approval', 'confirm'}
+            if ((operation == 'start' and set(payload) == control)
+                    or (operation == 'resume' and set(payload) == control | {'pause_seq'})):
                 if (payload['confirm'] is not True or not draft.approval or type(payload['approval']) is not str
                         or not secrets.compare_digest(payload['approval'],draft.approval)
                         or not draft.selection[-1] or not app._job_runner):
                     raise Unavailable
-                if draft.job_id is None:
+                if draft.job_id is None or operation == 'resume':
                     with proxytool.Workbench(app.data) as wb:
-                        store=wb.jobs()
+                        store = wb.jobs()
                         with store._write() as conn:
-                            if _scope(conn,draft,*draft.selection[:3]) != draft.selection:
+                            if _scope(conn, draft, *draft.selection[:3]) != draft.selection:
                                 raise Unavailable
-                            collection, profile, revision, digest, members = draft.selection
-                            items=[jobs.QueueItem(endpoint,access_id=proxytool.PUBLIC_ACCESS_ID,access_revision=1)
-                                   for endpoint,_ in members]
-                            scope=jobs.Scope(collection,profile,revision,profile_digest=digest,
-                                filters=dict(source_sample=True,reuse_fresh=False,max_per_host=1),
-                                budgets=dict(max_items=len(items),workers=2,rate=2,max_requests=100,
-                                             max_seconds=60,max_bytes=2*1024*1024))
-                            idem='proposal:'+hashlib.sha256(key.encode('ascii')).hexdigest()
-                            job=store.submit('check',scope,items,idempotency_key=idem)
-                        draft.job_id=job.id
-                        draft.expires=time.monotonic()+3600
-                        jobrunner.notify_queued(wb.db_path,job)
+                            if operation == 'resume':
+                                if type(payload['pause_seq']) is not int or not (draft.job_id or draft.saved_id):
+                                    raise Unavailable
+                                job = store.job(draft.job_id or draft.saved_id)
+                                if job.state != 'paused' or not _validated(store, job, draft):
+                                    raise Unavailable
+                                job = store.resume(job.id, scope=job.scope, expected_seq=payload['pause_seq'])
+                            else:
+                                prior = _latest(conn, draft.sample_key, draft.selection[:3])
+                                if prior:
+                                    existing = store.job(prior[0])
+                                    if not existing.terminal and _validated(store, existing, draft):
+                                        raise Unavailable
+                                idem = 'proposal:' + hashlib.sha256(key.encode('ascii')).hexdigest()
+                                job = source_sample._submit(store, draft.sample_key, draft.seed,
+                                                            draft.selection, idempotency_key=idem)
+                        draft.job_id = job.id
+                        draft.expires = time.monotonic() + 3600
+                        jobrunner.notify_queued(wb.db_path, job)
+            elif operation == 'restore' and set(payload) == {'action', 'ticket', 'approval'}:
+                if not draft.saved_id or draft.approval != payload['approval'] or draft.job_id not in (None, draft.saved_id):
+                    raise Unavailable
+                draft.job_id = draft.saved_id
             elif operation != 'progress' or set(payload) != {'action','ticket'}:
                 raise Unavailable
             if draft.job_id is None:

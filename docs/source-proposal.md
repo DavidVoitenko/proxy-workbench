@@ -26,15 +26,38 @@ only the portion the application received.
 3. Confirm **Check up to 50 saved members**. Workbench queues only the
    approved intersection, with two workers, one concurrent request per host,
    two starts per second, 100 requests, 60 seconds and 2 MiB maximum.
-4. Keep the dialog open to insert the measured counters. If the task stops
-   early, remaining addresses are shown without a successful verdict.
-   Closing the dialog leaves the job under **Jobs**. You can later generate
-   a local report using the instructions below.
+4. Keep the dialog open to insert the measured counters. If the job pauses,
+   you can continue it as described below. If it finishes early, remaining
+   addresses are shown without a successful verdict. Closing the dialog
+   leaves the job under **Jobs**.
 
 The preview expires in ten minutes. Reconnecting to an existing submission
 uses its original job. No gateway publication is replaced. Local IDs,
 tokens, request bodies and addresses never become part of the issue draft.
 Review and submit it yourself.
+
+## Continue or reuse a saved sample
+
+After closing the dialog or restarting Workbench, reopen the draft and
+select **Review sample** with the same private collection and profile.
+Reopening through **Preview and draft a suggestion** contacts the list
+provider as usual. The sample review reads local data only.
+
+- For a paused job choose **Continue saved check** and confirm the remaining
+  count. Only unfinished entries run, using the original job and remaining
+  budget. **Refresh sample status** reconnects without starting any checks.
+- For a finished job choose **Apply to form** to insert just that job's
+  counts without checking members again. Expired observations are marked
+  expired. Missing measurements stay unmeasured. Choosing **Check up to 50
+  saved members** instead requests a new check and requires confirmation.
+
+Workbench matches the latest sample for this collection and profile against
+the normalized preview, format, sampling seed, profile settings and saved
+membership. A different preview, changed profile or replaced member can
+prevent a match. A local `source-sample` job with a requested size of 50
+can match even if there were fewer than 50 addresses. Older jobs without
+a sample checkpoint are unavailable here. You can still add a local JSON
+report below.
 
 ## Include a local sample
 

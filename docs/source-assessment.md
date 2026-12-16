@@ -76,8 +76,36 @@ profile or unavailable collection stops the job. The limits are two
 workers, two requests per second, one at a time per host, 100 requests,
 2 MiB and 60 seconds. A budget can stop a check early.
 
+### Continue a paused sample
+
+Keep the job ID from the text receipt or **Jobs**. After an unexpected
+shutdown, let Workbench recover the interrupted job to **Paused**. Close
+Workbench and its workers before using the CLI. Keep the original arguments
+and replace `--queue-check` with `--resume` and that ID.
+
+```sh
+proxy-workbench source-sample --data ./workbench-data \
+  --input ./my-list.txt --source-format line --collection "$COLLECTION_ID" \
+  --profile "$PROFILE_ID" --profile-revision 1 --size 50 --seed 7 \
+  --resume "$JOB_ID" --confirm
+```
+
+This requeues the same job. The worker keeps completed entries and the
+remaining budget. The receipt's `queued_members` counts unfinished entries.
+A finished, cancelled or already running job cannot be resumed. A new
+`--queue-check` would create a separate check.
+
+Each new sample job saves its seed and local fingerprints of the normalized
+input, format, requested size and approved membership. Resume requires those
+to match, along with the private collection, profile revision, profile
+settings and original queue. Removing and re-adding a sampled member
+invalidates the match. Jobs created without this checkpoint cannot be
+resumed by this command. No fingerprints appear in the report.
+
 When the worker finishes, close Workbench and its workers and run the
 first command again with the same list and seed and a new output file.
+For a matching 50-entry request, you can also
+[reuse the job in a suggestion](source-proposal.md#continue-or-reuse-a-saved-sample).
 
 ## Read the counts
 
