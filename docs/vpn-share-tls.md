@@ -57,9 +57,35 @@ Show or print the one-time QR code. Treat the invitation and any printed
 copies as sensitive. The recipient must already trust the certificate issuer.
 The invitation expires at the earlier of ten minutes and the subscription's
 end. The browser removes the invitation fragment from the address bar and
-waits for confirmation. Successful activation reveals a private subscription
-URL that can be copied or opened with a matching client. Checking it confirms
-only that the profile can be downloaded.
+waits for confirmation. Activation consumes the invitation once. The recipient
+can then copy the private subscription URL or hand it to a compatible app.
+
+### Open a subscription on the recipient device
+
+1. Choose the correct platform and client, or leave **Match the profile**
+   selected. Tap **Activate invitation**.
+2. Tap **Check subscription**. The page requests the same private HTTPS URL
+   once and checks the status, address, content type and nonempty length.
+   It cancels the response body. This confirms the server's format declaration
+   only. It does not parse the profile or test VPN connectivity.
+3. For a matching profile, tap **Open in Clash** on Android or **Open in
+   sing-box** on Android or iOS. Check the app named in the device prompt
+   before accepting. Confirm the remote profile import inside the client.
+
+The page uses the [Clash Meta for Android import scheme](https://github.com/MetaCubeX/ClashMetaForAndroid/blob/main/README.md)
+for Clash YAML and the [sing-box remote profile scheme](https://sing-box.sagernet.org/en/docs/clients/general/)
+for sing-box JSON. A failed check disables handoff. A different selected
+client, an unsupported platform, proxy links and Base64 lists stay manual.
+If the browser blocks the handoff, use **Copy subscription URL** only with a
+trusted client that accepts this format.
+
+The page constructs the app request only during the button press. It does
+not embed the URL in HTML, send it to a web intermediary, print it, or add a
+browser history entry. The operating system chooses the handler. A registered
+app receives the subscription URL and may retain it. Workbench cannot verify
+the handler's identity or erase browser or system diagnostics. The page
+forgets the link after one minute, on leaving, or on **Forget URL now**.
+Existing clipboard and app copies remain.
 
 Refresh the owner panel to check activation or revoke the grant. After
 sleep, a vault lock or a network interruption, issue a fresh invitation.
