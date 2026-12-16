@@ -81,6 +81,34 @@ This check runs without a Docker daemon or public checker. To verify the
 actual image, volume permissions and host port forwarding, repeat the first
 start and restart checks on each target Docker host.
 
+### Repeat the check in real Linux containers
+
+Use a disposable Linux VM with only loopback, a local Docker Engine on
+`/var/run/docker.sock`, Python 3.11 or newer and Compose with `!reset` and `up --wait`
+support. Disable Docker's default bridge in that guest. Provide the base
+image and dependency wheels locally before disconnecting the VM. For
+example, in the disposable daemon only, prepare a local derivative of
+`python:3.12-slim` with the wheels in `/wheels` and an `/etc/pip.conf` that
+sets `no-index = yes` and `find-links = /wheels` under `[global]`. Use it as
+the guest's local `python:3.12-slim` tag. Do not publish this test build.
+
+Run the following command from the checkout inside the guest.
+
+```sh
+PWB_DISPOSABLE_DOCKER=1 python3 tests/test_container_linux152.py
+```
+
+The test builds the checkout Dockerfile with networking disabled, runs
+the CLI and creates a separate Compose project. Its override uses the
+built image, disables networking and removes published ports. It seeds a
+new named volume with two synthetic pools, settings and a ranked export.
+Twice it starts preflight, API and gateway, waits for healthy services,
+checks authenticated and anonymous status from inside the containers,
+then removes the containers and verifies the saved data. The second run
+must use new container IDs. Discard the VM, including its local images
+and test volume, when finished. Host forwarding, upstream traffic and the
+public checker remain outside this offline test.
+
 ## Platform checks
 
 CI builds and loads Linux AMD64 and ARM64 images on separate native runners. Release jobs smoke-test each architecture with networking disabled. Only after both jobs succeed does the index job verify both platforms and assign the version and `latest` tags. This requires an available GitHub ARM64 runner. Existing registry tags may predate that workflow. Inspect a published tag with `docker buildx imagetools inspect ghcr.io/davidvoitenko/proxy-workbench:VERSION` before using it. ARM64 requires a 64-bit OS, including on Raspberry Pi. There is no 32-bit ARM build.
