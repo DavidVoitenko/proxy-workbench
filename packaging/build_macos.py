@@ -62,9 +62,9 @@ def bundle_executable(bundle, app_name=APP_NAME):
 
 
 def explanation_helper(bundle):
-    """The frozen desktop.resource_path lookup, rooted at sys._MEIPASS."""
+    """A sibling of the frozen launcher, collected as a separate executable."""
     from proxy_workbench import local_explanation
-    return bundle / tray_helper.BUNDLE_DATA_DIR / local_explanation.BUNDLE_SUBFOLDER / local_explanation.HELPER_NAME
+    return bundle_executable(bundle).parent / local_explanation.BUNDLE_SUBFOLDER / local_explanation.HELPER_NAME
 
 
 def pyinstaller_command(explicit=None):
@@ -234,8 +234,6 @@ def verify_bundle(bundle):
                          'no swiftc and would run with no menu bar at all.')
     if not os.access(helper, os.X_OK):
         raise BuildError(f'the bundled menu bar helper {helper} is not executable.')
-    # PyInstaller classifies the Mach-O as a binary and creates a directory
-    # link in Resources. The runtime opens the real file under Frameworks.
     explanation = explanation_helper(bundle)
     if explanation.resolve() != explanation_helper(bundle.resolve()) or not explanation.is_file():
         raise BuildError(f'The local explanation helper is missing or redirected: {explanation}')
@@ -253,6 +251,26 @@ def _bundled_resource(bundle, name):
     return False
 
 
+def verify_local_explanation(bundle):
+    # A file can be executable and signed but still crash in the runtime.
+    # Run only the on-device availability check, never a generation.
+    from proxy_workbench import local_explanation
+    try:
+        result = subprocess.run(
+            [str(explanation_helper(bundle)), 'status', '--lang', 'en'],
+            env={'PATH': '', 'LANG': 'C', 'LC_ALL': 'C'},
+            input=b'', capture_output=True, timeout=30, check=True,
+        )
+        report = json.loads(result.stdout)
+    except (OSError, ValueError, subprocess.SubprocessError) as exc:
+        raise BuildError('The packaged local explanation helper did not start.') from exc
+    if (not isinstance(report, dict) or report.get('schema') != local_explanation.HELPER_SCHEMA
+            or report.get('version') != 1 or report.get('mode') != 'status'
+            or type(report.get('available')) is not bool
+            or report.get('status') != ('available' if report['available'] else 'unavailable')):
+        raise BuildError('The packaged local explanation helper returned an invalid status.')
+
+
 def verify_launch(bundle, *, timeout=120, want_tray=True):
     """Start the built app and confirm what a user would see.
 
@@ -263,6 +281,7 @@ def verify_launch(bundle, *, timeout=120, want_tray=True):
     helper process reported the status item it drew.  Ports are chosen by the OS
     and the network stays on loopback.
     """
+    verify_local_explanation(bundle)
     home = _short_home()
     # BROWSER keeps a launch check from taking over the build machine's browser:
     # a second start of the app asks the running one to show its page, and

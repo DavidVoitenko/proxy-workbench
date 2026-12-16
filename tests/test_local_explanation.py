@@ -192,18 +192,18 @@ class LocalExplanationTests(unittest.TestCase):
         res = le.status(lang='en', helper=helper, helper_sha256=sha, platform_name='darwin', is_frozen=True)
         self.assertEqual((res['ok'], res['reason']), (False, 'helper_override_forbidden'))
 
-        # Frozen build accepts bundled helper via bundle_path / desktop.resource_path.
+        # Frozen build accepts bundled helper beside the launcher in Contents/MacOS.
         res = le.status(lang='en', platform_name='darwin', is_frozen=True, bundle_path=helper)
         self.assertTrue(res['ok'])
         self.assertTrue(res['available'])
 
-        bundle_dir = self.tmpdir / 'bundle-root' / le.BUNDLE_SUBFOLDER
+        bundle_dir = self.tmpdir / 'Test.app' / 'Contents' / 'MacOS' / le.BUNDLE_SUBFOLDER
         bundle_dir.mkdir(parents=True)
         bundled_bin = bundle_dir / le.HELPER_NAME
         shutil.copy2(helper, bundled_bin)
         os.chmod(bundled_bin, 0o755)
         with patch.object(le._desktop, 'frozen', return_value=True), \
-             patch.object(le._desktop, 'resource_root', return_value=self.tmpdir / 'bundle-root'):
+             patch.object(le._desktop, 'macos_bundle', return_value=self.tmpdir / 'Test.app'):
             exp = le.explain('HTTP_403', lang='ru', platform_name='darwin')
         self.assertTrue(exp['ok'])
         self.assertEqual(exp['code'], 'HTTP_403')

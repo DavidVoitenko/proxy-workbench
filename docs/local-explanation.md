@@ -47,7 +47,7 @@ Possible availability reasons:
 
 ## Prebuilding the Swift helper (source checkouts)
 
-In packaged macOS `.app` builds, only the bundled helper inside the application bundle (`Contents/Frameworks/local-explanation/proxy-workbench-local-explanation`) is used, and custom `--helper` / `--helper-sha256` overrides are rejected.
+In packaged macOS `.app` builds, only the bundled helper inside the application bundle (`Contents/MacOS/local-explanation/proxy-workbench-local-explanation`) is used, and custom `--helper` / `--helper-sha256` overrides are rejected.
 
 When running from a source checkout, build the Swift helper explicitly into a local directory outside the repository and record its SHA-256 fingerprint:
 

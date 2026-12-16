@@ -4,6 +4,23 @@
 
 **Proxy Workbench sends no usage analytics or automatic crash reports to the project.** You do not need a project account. Network checks still contact other people’s servers. Their operators may keep logs.
 
+## Local files and optional features
+
+The desktop writes its loopback port and an instance identifier to the
+local file `gui-address.json`. A managed workspace upgrade checks that file
+and leaves it behind. The new instance writes its own discovery record.
+
+A guest key grants read-only access to the selected public lists. Keep
+the one-time key file private and revoke the key when it is no longer
+needed. The optional timed trial export contains exact UTC timestamps.
+The standard export omits them. A device ledger records all clients of
+a listener under its assigned device alias.
+
+On a supported Mac the optional local model receives a known error code,
+a category and a language only after you request an explanation. The
+model does not receive raw targets, proxy addresses, credentials or logs.
+The ordinary saved evidence remains available without the model.
+
 ## Before your first check
 
 - Test availability and response times only on services and proxies you have permission to use. Respect site rules, rate limits and local laws. Do not bypass access controls or disrupt other users.

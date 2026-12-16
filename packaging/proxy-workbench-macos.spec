@@ -67,8 +67,7 @@ analysis = Analysis(
            (str(package / 'ui'), 'proxy_workbench/ui'),
            (str(package / 'data'), 'proxy_workbench/data'),
            (str(package / 'sources.json'), 'proxy_workbench'), (str(package / 'source-catalog.json'), 'proxy_workbench'), (str(package / 'openapi.json'), 'proxy_workbench'), (str(package / 'vpn-cores.json'), 'proxy_workbench'),
-           (str(tray), tray_helper.BUNDLE_SUBFOLDER),
-           (str(staged_local_explanation), local_explanation.BUNDLE_SUBFOLDER)],
+           (str(tray), tray_helper.BUNDLE_SUBFOLDER)],
     # Hooks collect keyring backends and tzdata's IANA files and resource packages.
     hiddenimports=['socksio', 'keyring', 'tzdata', 'proxy_workbench.desktop', 'proxy_workbench.gui', 'proxy_workbench.proxytool',
                    'proxy_workbench.local_explanation', 'proxy_workbench.__main__'],
@@ -93,6 +92,10 @@ coll = COLLECT(
     exe,
     analysis.binaries,
     analysis.datas,
+    # A standalone Swift executable is not a dynamic library. Processing it
+    # as a BINARY rewrites its load commands and can break Swift startup.
+    [(str(Path(local_explanation.BUNDLE_SUBFOLDER) / local_explanation.HELPER_NAME),
+      str(staged_local_explanation), 'EXECUTABLE')],
     strip=False,
     upx=False,
     name='Proxy Workbench',

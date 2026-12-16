@@ -21,7 +21,7 @@ class ExplanationBuildTests(unittest.TestCase):
         self.bundle = build.app_bundle(self.home)
         self.frameworks = self.bundle / 'Contents' / 'Frameworks'
         self.tray = self.frameworks / 'tray' / desktop.TRAY_HELPER_NAME
-        self.helper = self.frameworks / 'local-explanation' / 'proxy-workbench-local-explanation'
+        self.helper = build.bundle_executable(self.bundle).parent / 'local-explanation' / 'proxy-workbench-local-explanation'
         for path in (self.tray, build.bundle_executable(self.bundle)):
             path.parent.mkdir(parents=True)
             path.touch(mode=0o755)
@@ -55,7 +55,9 @@ class ExplanationBuildTests(unittest.TestCase):
         self.assertTrue((ROOT / command[-1].relative_to(self.home)).is_file())
         binary = command[command.index('-o') + 1]
         self.assertEqual(binary.name, self.helper.name)
-        self.assertIn((str(binary), self.helper.parent.name), steps['Analysis'].call_args.kwargs['datas'])
+        self.assertNotIn((str(binary), self.helper.parent.name), steps['Analysis'].call_args.kwargs['datas'])
+        entry = (str(Path(self.helper.parent.name) / self.helper.name), str(binary), 'EXECUTABLE')
+        self.assertIn([entry], steps['COLLECT'].call_args.args)
         self.assertEqual(steps['EXE'].call_args.kwargs['target_arch'], 'x86_64')
 
     def test_unsigned_headless_build_still_requires_the_helper(self):
@@ -67,17 +69,14 @@ class ExplanationBuildTests(unittest.TestCase):
         self.assertIn('local explanation helper', report.call_args.args[0])
 
     @unittest.skipUnless(os.name == 'posix', 'macOS executable permissions and symlinks')
-    def test_frozen_lookup_uses_real_binary_in_frameworks(self):
+    def test_frozen_lookup_uses_real_helper_next_to_launcher(self):
         self.helper.parent.mkdir()
         self.helper.touch(mode=0o644)
         with self.assertRaisesRegex(build.BuildError, 'not executable'):
             build.verify_bundle(self.bundle)
         self.helper.chmod(0o755)
-        alias = self.bundle / 'Contents' / 'Resources' / self.helper.parent.name
-        alias.parent.mkdir()
-        alias.symlink_to('../Frameworks/local-explanation', target_is_directory=True)
         self.assertTrue(build.verify_bundle(self.bundle))
-        with patch.object(sys, '_MEIPASS', str(self.frameworks), create=True), \
+        with patch.object(sys, 'executable', str(build.bundle_executable(self.bundle))), \
                 patch.object(sys, 'frozen', True, create=True), patch.object(sys, 'platform', 'darwin'):
             verified, reason = local_explanation.resolve_helper()
         self.assertIsNone(reason)
@@ -89,6 +88,11 @@ class ExplanationBuildTests(unittest.TestCase):
         self.helper.parent.symlink_to(self.home, target_is_directory=True)
         with self.assertRaisesRegex(build.BuildError, 'redirected'):
             build.verify_bundle(self.bundle)
+
+    def test_packaging_refuses_a_helper_that_crashes_or_returns_no_status(self):
+        for result in (subprocess.CalledProcessError(-11, 'helper'), Mock(stdout=b'{}')):
+            with patch.object(subprocess, 'run', side_effect=[result]), self.assertRaises(build.BuildError):
+                build.verify_local_explanation(self.bundle)
 
     def test_sign_both_tools_before_the_bundle(self):
         identity = 'Developer ID Application: Example (TEST)'

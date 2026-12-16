@@ -688,8 +688,11 @@ def resolve_helper(
             if candidate is None:
                 return None, 'helper_untrusted'
             return _verify_binary(candidate)
-        candidate = _desktop.resource_path(BUNDLE_SUBFOLDER, HELPER_NAME)
-        return _verify_binary(candidate, allowed_root=_desktop.resource_root())
+        bundle = _desktop.macos_bundle()
+        if bundle is None:
+            return None, 'helper_untrusted'
+        candidate = bundle / 'Contents' / 'MacOS' / BUNDLE_SUBFOLDER / HELPER_NAME
+        return _verify_binary(candidate, allowed_root=bundle / 'Contents' / 'MacOS')
 
     if helper is None or (isinstance(helper, str) and not helper.strip()):
         return None, 'helper_not_configured'
