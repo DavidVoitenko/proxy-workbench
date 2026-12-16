@@ -77,14 +77,21 @@ def compare_for_profile(args, cases, **options):
     exports = (args.apply_to_clash or []) + (args.save_lab_profile or [])
     if len(exports) != 1 or not args.confirm_owner:
         raise lab.LabInputError('profile_confirmation_required')
-    encrypted = bool(args.save_lab_profile)
-    # A standalone client profile cannot carry the lab's private TLS trust context.
-    supported = ('dot', 'doh') if encrypted else lab.TRANSPORTS
-    if args.transport not in supported:
+    lab_only = bool(args.save_lab_profile)
+    transport = args.transport
+    encrypted = transport in ('dot', 'doh')
+    # A profile cannot restrict the client's roots to the lab connection.
+    # Require explicit approval of the client's existing trust for this PEM.
+    approved = args.confirm_mihomo_ca_sha256
+    if approved and (lab_only or not encrypted):
+        raise lab.LabInputError('invalid_option')
+    if (lab_only and not encrypted) or (encrypted and not lab_only and not approved):
         raise lab.LabInputError('unsupported_profile_transport')
     source, destination = exports[0]
     document, source_hash = _profile(source, args.confirm_credentials)
     ca = _pin(args.ca_file) if encrypted else args.ca_file
+    if approved and (len(approved) != 1 or approved[0].lower() != ca.sha256):
+        raise lab.LabInputError('mihomo_ca_mismatch')
     try:
         target = corporate_bundle.local_path(destination)
         parent = target.parent.lstat()
@@ -93,7 +100,7 @@ def compare_for_profile(args, cases, **options):
     lab.validate_output_path(destination, disallow=(args.output, args.cases))
 
     servers = tuple(args.server)
-    report = lab.compare_servers(servers, cases, transport=args.transport, ca_file=ca, **options)
+    report = lab.compare_servers(servers, cases, transport=transport, ca_file=ca, **options)
     if report['verdict'] == 'invalid_input':
         return report
 
@@ -114,14 +121,17 @@ def compare_for_profile(args, cases, **options):
         report['profile'] = dict(status='refused', reason='mixed_transport')
         return report
     endpoint = servers[measured['index']]
-    if encrypted:
-        if _pin(args.ca_file) != ca or _profile(source, args.confirm_credentials)[1] != source_hash:
-            raise lab.LabInputError('profile_input_changed')
-        transport = args.transport
+    if encrypted and (_pin(args.ca_file) != ca or _profile(source, args.confirm_credentials)[1] != source_hash):
+        raise lab.LabInputError('profile_input_changed')
+    if lab_only:
         document = _selection(endpoint, transport, source_hash, ca)
     else:
-        transport = 'tcp' if args.transport == 'tcp' else 'udp'
-        upstream = f'{transport}://{endpoint}'
+        if transport == 'auto':
+            transport = 'udp'
+        upstream = {
+            'udp': f'udp://{endpoint}', 'tcp': f'tcp://{endpoint}',
+            'dot': f'tls://{endpoint}', 'doh': f'https://{endpoint}/dns-query',
+        }[transport]
         document['dns'] = {
             'enable': True, 'ipv6': False, 'enhanced-mode': 'normal',
             'use-hosts': False, 'use-system-hosts': False,
@@ -136,6 +146,8 @@ def compare_for_profile(args, cases, **options):
     except (OSError, ValueError, NotImplementedError):
         raise lab.LabInputError('output_unwritable') from None
     report['profile'] = dict(status='written', server=winner, transport=transport)
-    if encrypted:
+    if lab_only:
         report['profile']['target'] = 'dns_lab'
+    elif encrypted:
+        report['profile'].update(target='mihomo', trust='client_store')
     return report
