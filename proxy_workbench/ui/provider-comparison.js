@@ -1046,17 +1046,19 @@ ${node('h1', '', title).outerHTML}${hint(label('scope')).outerHTML}${content.out
         const hasExitComparison = report.items?.some(entry =>
           entry.country_evidence && (entry.country_evidence.status !== 'single' ||
             entry.country_evidence.counts?.conflict > 0));
-        if (report.network || report.public_overlap || rules || hasExitComparison) {
+        const hasExitQuality = report.items?.some(entry => Object.hasOwn(entry, 'exit_quality'));
+        if (report.network || report.public_overlap || rules || hasExitComparison || hasExitQuality) {
           const claims = report.network, listing = report.public_overlap;
           if (!Array.isArray(report.items) || report.items.length !== summary.items) throw new Error();
           const fields = [text('itemNumber')];
           const details = node('tbody');
           if (hasExitComparison) fields.push(uiLabel('personal.exitCountry'));
+          if (hasExitQuality) fields.push(uiLabel('trial.exitQuality'));
           if (claims) {
-            fields.push(label('networkType'), text('networkExpected'));
+            fields.push(label('endpointType'), text('networkExpected'));
             row(text('match'), count(claims.matched));
             row(text('mismatchType'), count(claims.mismatched));
-            row(label('networkType') + ' · ' + label('unspecified'), count(claims.unknown));
+            row(label('endpointType') + ' · ' + label('unspecified'), count(claims.unknown));
             if (claims.state !== 'ready') result.append(hint(text('noNetwork')));
           }
           if (cross) {
@@ -1093,6 +1095,26 @@ ${node('h1', '', title).outerHTML}${hint(label('scope')).outerHTML}${content.out
             if (rules.state === 'ready') result.append(node('table', '', local));
             else result.append(hint(text(rules.state === 'corrupt' ? 'denyInvalid' : 'denyEmpty')));
           }
+          function exitQualityCell(entry) {
+            if (!Object.hasOwn(entry, 'exit_quality')) return '—';
+            const q = entry.exit_quality;
+            const cutoff = report.generated_at - (request.acceptance_stale_hours ?? 24) * 3600;
+            if (!q || Object.keys(q).length !== 3 || ![...kinds, 'unknown'].includes(q.network) ||
+                !['listed', 'not_listed', 'unknown'].includes(q.denylist) || !Number.isFinite(q.at) ||
+                !Number.isFinite(cutoff) || q.at < Math.max(cutoff, report.conditions.checks_from, entry.added_at) ||
+                q.at > report.conditions.checks_until || q.at !== entry.last_check_at || q.at !== entry.last_passed_at ||
+                !entry.country_evidence || entry.timeline?.at(-2)?.at === q.at) throw new Error();
+            const kind = q.network === 'unknown' ? 'unspecified' : q.network;
+            const listed = q.denylist === 'listed';
+            const match = listed ? uiLabel('trial.exitListed') : q.denylist === 'not_listed'
+              ? text('notListed') : text('denyTitle') + ' · ' + label('unspecified');
+            const stamp = new Date(q.at * 1000).toISOString();
+            const time = node('time', 'hint', uiLabel('personal.lastCheck') + ' · ' +
+              stamp.replace('T', ' ').replace(/(?:\.000)?Z$/, ' UTC'));
+            time.dateTime = stamp;
+            return node('div', '', node('div', '', label('networkType') + ' · ' + label(kind)),
+              node('div', listed ? 'badge warn' : 'hint', match), time);
+          }
           for (const entry of report.items) {
             const cells = [count(entry.item)];
             if (hasExitComparison) {
@@ -1108,6 +1130,7 @@ ${node('h1', '', title).outerHTML}${hint(label('scope')).outerHTML}${content.out
                 cells.push(text(state) + ' · ' + pair + prior);
               }
             }
+            if (hasExitQuality) cells.push(exitQualityCell(entry));
             if (claims) {
               cells.push(kinds.includes(entry.network_type) ? label(entry.network_type) : label('unspecified'));
               cells.push(entry.network_match === 'matched' ? text('match') :
@@ -1125,6 +1148,7 @@ ${node('h1', '', title).outerHTML}${hint(label('scope')).outerHTML}${content.out
           region.tabIndex = 0;
           region.setAttribute('role','region');
           region.setAttribute('aria-label', text('acceptance'));
+          if (hasExitQuality) result.append(hint(uiLabel('vpn.exitQualityScope')));
           result.append(region);
         }
         if (!report.coverage.complete || report.traffic.lower_bound) result.append(hint(text('partial')));
