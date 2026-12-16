@@ -52,6 +52,12 @@ The guides cover the current checkout. The downloadable 3.1.0 builds predate pri
 
 ## New in this checkout
 
+- [Review a translated error](error-messages.md#recent-errors-in-desktop), [compare two reference files](integrity.md#check-both-saved-files-in-one-run) or [explain a saved check](check-explanation.md).
+- [Review system proxy recovery](system-proxy.md), [update an activated device](vpn-subscription.md#refresh-an-activated-device), [export application rules](app-routes.md) or [prepare a DNS filter](domain-blocklist.md#use-the-same-rules-in-adguard-home).
+- [Choose a measured local DNS server](dns-lab.md#save-the-selected-dns-server-in-a-mihomo-profile), [check a corporate PAC route](corporate-pac.md) or [verify a corporate root](corporate-setup.md).
+- [Activate APT and Docker CLI settings](dev-clients.md#activate-apt-and-docker-in-new-shells), [pin local OCI tags](oci-cache.md#pin-local-tags-for-ci) or [limit an offline database copy](orphans.md#limit-the-active-database-on-a-stopped-copy).
+- [Watch a folder of signed presets](region-presets.md#automatic-local-updates), [prepare a community gallery](profile-gallery.md#community-repository), [check a signed desktop catalog](update-preflight.md) or [review package manager manifests](package-managers.md).
+
 - [Choose the LAN adapter](gateway-lan.md) and [review a personal or group connection](connection-review.md). Live checks require an authorized HTTPS service.
 - [Schedule a redirect comparison](region-report.md#monitor-redirects-continuously), [review a static response](integrity.md#read-a-result-in-my-proxies) or [model an unstable connection](network-lab.md).
 - [Install in LXC](proxmox.md), [connect Home Assistant](home-assistant.md), [set up Docker](docker.md) or [configure selected Kubernetes workloads](workload-proxy.md).
@@ -66,7 +72,7 @@ The guides cover the current checkout. The downloadable 3.1.0 builds predate pri
 - [Trust a corporate CA for a specific service](personal-ca.md), [import multiple references](integrity.md#update-several-desktop-defaults-from-local-files) or [resume Webshare updates](provider-adapters.md#resume-an-interrupted-webshare-list).
 - [Use a saved system profile](host-vpn.md), [choose an owned Tailscale exit](tailnet-exit.md), [observe changes through your own service](vpn-leaks.md) or [grant a phone pause control](phone-control.md#pause-one-limited-personal-port).
 
-These changes are in the local source tree. Acceptance on a packaged build is pending.
+These changes are in the local source tree. The Python package has passed a local startup and API check. Platform installers still need acceptance testing.
 
 - [Recover a private search](quick-find.md), [continue a manual check](personal.md#continue-an-interrupted-manual-check) or [retry an interrupted service](outage-retry.md).
 - [Track progress for up to 50 jobs](api.md), [manage runs from n8n](n8n.md), [monitor a private pool in Home Assistant](home-assistant.md) or [give MCP a collection summary](mcp-status.md).

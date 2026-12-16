@@ -47,6 +47,8 @@ proxy-workbench run --no-sources --input ./my-proxies.txt --url https://example.
 
 **Рабочая ветка.** [Быстрый поиск](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/quick-find.md) учитывает свежие результаты личной коллекции. Если сохранить план, после обрыва можно продолжить прежнюю очередь.
 
+Для своего сайта [сверьте сохранённые текст и JavaScript](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/integrity.md#check-both-saved-files-in-one-run) через `proxy-workbench integrity-pair`. В выборку `--matched-only` попадут строки с двумя совпадениями. Если загрузка Webshare прервалась, [возобновите обновление](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/provider-adapters.md) перед сверкой числа доступов.
+
 <a id="gateway"></a>
 
 ## Подключить приложение к шлюзу
@@ -54,6 +56,8 @@ proxy-workbench run --no-sources --input ./my-proxies.txt --url https://example.
 Откройте «Шлюз», включите локальный порт и скопируйте адрес. Укажите его в настройках прокси нужной программы. Обычно это `http://127.0.0.1:8899` или `socks5h://127.0.0.1:8899`. Используйте порт, который показывает приложение. Оставьте доступ из локальной сети выключенным, если вам не нужно подключать другие устройства.
 
 Откройте свою страницу из подключённой программы. Если браузер не подключается, убедитесь, что шлюз запущен и есть хотя бы один свежий адрес. При остановке верните прежние настройки браузера. Для конфиденциальных данных используйте только доверенные выходы.
+
+**Рабочая ветка.** [Проверьте соединение](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/connection-review.md) через собственный HTTPS-сервис. [Системный прокси](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/system-proxy.md) изначально выключен и действует на приложения, которые учитывают настройки ОС. Чтобы APT и Docker CLI подхватывали настройки в новых терминалах, [выберите файл запуска оболочки](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/dev-clients.md#activate-apt-and-docker-in-new-shells). Для активированного устройства [измените подписку](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/vpn-subscription.md#refresh-an-activated-device) и обновите её в клиенте.
 
 <a id="api"></a>
 
@@ -103,6 +107,8 @@ proxy-workbench export --data ./my-run --top 20 --sort quality
 <a id="help"></a>
 
 ## Решение проблем
+
+**Рабочая ветка.** Откройте [Недавние ошибки](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/error-messages.md), чтобы скопировать один переведённый отчёт. В **Результатах** команда [Разобрать проверку](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/check-explanation.md) работает с сохранёнными данными без повторного запроса. Для проверки локального обновления перед установкой используйте [update-preflight](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/update-preflight.md) с доверенным открытым ключом издателя.
 
 ### Прогресс останавливается при замере скорости
 

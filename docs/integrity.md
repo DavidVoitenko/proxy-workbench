@@ -332,6 +332,8 @@ are refused before a plan can be built.
 
 ## Check both saved files in one run
 
+Use `proxy-workbench integrity-pair` or the equivalent module command below.
+
 Use this command for **your own site and private addresses**. First save
 the two defaults using either method above. If you have the two-entry
 `pages.json` from `reference-pack`, run the following command.

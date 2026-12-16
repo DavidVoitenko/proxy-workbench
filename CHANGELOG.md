@@ -6,6 +6,13 @@ The format follows Keep a Changelog and semantic versioning.
 
 ### Integrated source changes awaiting acceptance
 
+- Compare text and JavaScript in one private check with `integrity-pair`. Read saved CONNECT and SOCKS5 results in the interface language. Copy an individual error report without raw server text.
+- Apply decisions from a local DNS comparison to a new Mihomo profile, export app rules and AdGuard Home filters, and update selected exits and refresh intervals for activated HTTPS devices. Keep protected destinations off shared exits.
+- Check an approved corporate PAC route or prepare client settings for a verified root. Activate APT and Docker CLI configuration in a chosen POSIX shell and restore the previous file.
+- Set an active database byte limit when partitioning a stopped copy. Verify restoration before saving it. Pin OCI tags to approved digests and monitor a local directory for signed regional settings.
+- Prepare an independent community gallery, check signed desktop release catalogs with `update-preflight`, and prepare package manager manifests for owner review after a stable release.
+- Fix private result retrieval in Desktop and n8n, keep device usage readable during vault changes, restore interrupted Webshare updates and preserve the original destination port when forwarding HTTP requests.
+
 - Choose a local adapter before enabling password-protected sharing. Compare an authorized exit observation with the current browser and review content comparisons for a private list.
 - Schedule regional redirect reports and select desktop, narrow or touch-enabled mobile layouts. Configure delay, shared bandwidth and interruption effects for a local group.
 - Carry portable application data on Windows and Linux. Create a family kit with an encrypted profile and a printable PDF. Select a personal Tailscale exit from Linux Desktop.

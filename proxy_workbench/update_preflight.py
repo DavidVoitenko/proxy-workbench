@@ -297,9 +297,8 @@ def preview(manifest, artifact, data, *, publisher_key=None, catalog=False):
     return result
 
 
-def main(argv=None):
-    utf8_output()
-    parser = argparse.ArgumentParser(description=__doc__)
+def _parser():
+    parser = argparse.ArgumentParser(prog='proxy-workbench update-preflight', description=__doc__)
     source = parser.add_mutually_exclusive_group(required=True)
     source.add_argument('--manifest', type=Path, help='one signed update pointer, used with --artifact')
     source.add_argument('--catalog', type=Path, help='signed desktop catalog, used with --release-dir')
@@ -308,6 +307,12 @@ def main(argv=None):
     files.add_argument('--release-dir', type=Path, help='directory containing the local package for this host')
     parser.add_argument('--data', required=True, type=Path)
     parser.add_argument('--publisher-key', help='independently trusted Ed25519 public key, 64 hexadecimal digits')
+    return parser
+
+
+def main(argv=None):
+    utf8_output()
+    parser = _parser()
     args = parser.parse_args(argv)
     if bool(args.catalog) != bool(args.release_dir):
         parser.error('use --manifest with --artifact or --catalog with --release-dir')

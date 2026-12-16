@@ -47,6 +47,8 @@ proxy-workbench run --no-sources --input ./my-proxies.txt --url https://example.
 
 **Source checkout.** [Quick find](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/quick-find.md) can reuse fresh results from a private collection. A saved plan lets you continue the original queue after an interruption.
 
+For a service you own, [compare saved text and JavaScript](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/integrity.md#check-both-saved-files-in-one-run) with `proxy-workbench integrity-pair`. Only two matches qualify a row for `--matched-only`. If a Webshare update stops midway, [resume the update](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/provider-adapters.md) before relying on a new account count.
+
 <a id="gateway"></a>
 
 ## Connect an application
@@ -54,6 +56,8 @@ proxy-workbench run --no-sources --input ./my-proxies.txt --url https://example.
 Open **Gateway**, start the local listener and copy its displayed address. Enter it in your application's proxy settings. Typical values are `http://127.0.0.1:8899` and `socks5h://127.0.0.1:8899`. Use the actual port shown in the app. Keep LAN access off unless you explicitly intend to share access.
 
 Test your own page from that application. If a browser cannot connect, check that the gateway has at least one current match and is still running. Restore the browser's previous proxy setting when you stop the listener. Route sensitive traffic only through trusted endpoints.
+
+**Source checkout.** [Check a connection](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/connection-review.md) through your own HTTPS observer before changing settings. [System proxy](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/system-proxy.md) starts off and affects applications that honor the operating system preferences. To use APT or Docker CLI in new terminals, [review a shell profile](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/dev-clients.md#activate-apt-and-docker-in-new-shells). For an activated device, [edit its subscription](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/vpn-subscription.md#refresh-an-activated-device) and refresh it in the client.
 
 <a id="api"></a>
 
@@ -103,6 +107,8 @@ Compare your version with the [published releases](https://github.com/DavidVoite
 <a id="help"></a>
 
 ## Troubleshooting
+
+**Source checkout.** Open [Recent errors](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/error-messages.md) to copy one translated report. In **Results**, [Explain check](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/check-explanation.md) uses saved evidence without repeating a request. To verify a local desktop update before installation, use [update-preflight](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/update-preflight.md) with a trusted publisher key.
 
 ### Progress stalls when I measure speed
 

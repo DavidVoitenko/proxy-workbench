@@ -10,7 +10,7 @@ from unittest.mock import patch
 
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 
-from proxy_workbench import db, desktop, update_preflight as check
+from proxy_workbench import __main__, db, desktop, update_preflight as check
 from tests.offline_guard import offline_network
 from tests.test_sign_update import VERSION, dmg, pe, signer
 
@@ -67,7 +67,7 @@ class DesktopCatalog(unittest.TestCase):
             args = ['--catalog', str(self.output), '--release-dir', str(self.dist)]
         args.extend(['--data', str(self.data), '--publisher-key', public or self.public])
         with patch.object(check.sys, 'platform', system), patch.object(check.platform, 'machine', return_value=machine):
-            result = self.invoke(check.main, args)
+            result = self.invoke(__main__.main, ['update-preflight', *args])
         self.assertFalse(result['applied'] or result['backup_created'])
         return result
 

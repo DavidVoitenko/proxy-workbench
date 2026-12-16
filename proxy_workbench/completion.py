@@ -95,7 +95,7 @@ def _grammar(names):
     from . import team_access, web_bot_auth
     from . import browser_groups, group_network_lab, corporate_pac, workload_proxy
     from . import export_events, target_health, vpn_platform_evidence
-    from . import export_templates, integrity, integrity_batch, network_lab
+    from . import export_templates, integrity, integrity_batch, integrity_pair, network_lab, update_preflight
     from . import gallery_bundle, home_metrics, i18n, orphans, profile_gallery, proxytool, vpn_conflicts
 
     cli = proxytool.parser(defaults=False)
@@ -143,6 +143,8 @@ def _grammar(names):
     flags(export_events._parser(), 'export-events')
     flags(integrity._parser(), 'integrity')
     flags(integrity_batch._parser(), 'integrity-batch')
+    flags(integrity_pair._parser(), 'integrity-pair')
+    flags(update_preflight._parser(), 'update-preflight')
     flags(export_templates._parser(), 'template-transfer')
     table['value/integrity-batch/--sample-encoding'] = tuple(integrity.SAMPLE_ENCODINGS)
     flags(network_lab._parser(), 'network-lab')

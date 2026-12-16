@@ -8,6 +8,8 @@ Use a private local directory with no concurrent writers. The download checker, 
 
 ## Preview a local candidate
 
+Use `proxy-workbench update-preflight` or the equivalent module command below.
+
 Use an existing, stopped installation's data directory or a complete offline copy. Set `PUBLIC_KEY_HEX` to an independently trusted 32-byte Ed25519 **public** key encoded as 64 hexadecimal digits. Never take the trust key from the candidate or its manifest. Never supply a private key.
 
 ```sh

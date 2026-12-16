@@ -25,7 +25,9 @@ def verify(path):
                        'vpn_country_plan', 'vpn_country_routes', 'country_route_review', 'vpn_pool_update',
                        'vpn_controller', 'vpn_personal', 'portable_wheels', 'vpn_app_routes',
                        'vpn_invites', 'vpn_invite_page', 'vpn_share_tls', 'vpn_share', 'device_attention', 'run_eta',
-                       'dns_lab', 'export_events', 'check_explanation'):
+                       'dns_lab', 'dns_lab_profile', 'integrity_pair', 'update_preflight',
+                       'corporate_pac_status', 'dev_user_check', 'dev_user_profile', 'oci_cache',
+                       'region_presets', 'history_partition', 'grants_panel', 'export_events', 'check_explanation'):
             if not resource(f'proxy_workbench/{module}.py'):
                 raise ValueError(f'{module}.py is empty')
         for filename in ('sources.json', 'source-catalog.json', 'openapi.json', 'vpn-cores.json'):

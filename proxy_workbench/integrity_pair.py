@@ -17,7 +17,7 @@ from .reference_store import ReferenceError
 
 
 def _parser():
-    parser = reference_store._Parser(prog='python -m proxy_workbench.integrity_pair',
+    parser = reference_store._Parser(prog='proxy-workbench integrity-pair',
                                      description=__doc__, allow_abbrev=False)
     parser.add_argument('--data', required=True, help='Local directory containing the saved defaults')
     parser.add_argument('--input', required=True, help='Your private proxy URLs, one per line')

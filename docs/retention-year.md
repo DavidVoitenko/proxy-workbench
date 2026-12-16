@@ -6,6 +6,10 @@ in the active public collection. The database continued to grow in two
 and results associated with jobs. Moving a public membership to the
 archive keeps those records available for later use.
 
+## Limit the active copy
+
+With [a byte limit on the stopped copy](orphans.md#limit-the-active-database-on-a-stopped-copy), the new working file used 552,960 bytes at weeks 26, 39 and 52 in a separate synthetic run. The limit was 581,632 bytes. Thirteen observations stayed active and 39 went to three archives. All three snapshots restored successfully. This experiment used one 16 KiB observation per week with a fixed set of protected records. The archives still consume disk space. Future measurements can grow the active file until the next partition.
+
 ## Remove archived observations without trimming results or source history
 
 In **Help → Keep only fresh measurements**, select **Only remove

@@ -12,7 +12,7 @@ from unittest.mock import patch
 
 import httpx
 
-from proxy_workbench import integrity_pair, personal, personal_check, reference_store, secrets
+from proxy_workbench import __main__, personal, personal_check, reference_store, secrets
 from proxy_workbench.local_network import LocalHTTPServer
 from tests.offline_guard import offline_network
 from tests.test_personal_reference import JS, ALTERED, response
@@ -70,7 +70,7 @@ class IntegrityPairTests(unittest.TestCase):
             args.extend(['--manifest', str(self.manifest)])
         out, err = io.StringIO(), io.StringIO()
         with redirect_stdout(out), redirect_stderr(err):
-            code = integrity_pair.main(args)
+            code = __main__.main(['integrity-pair', *args])
         self.assertEqual(code, expected, out.getvalue() + err.getvalue())
         self.assertEqual(set(secrets._SESSIONS), self.sessions)
         self.assertFalse((self.home / personal.PRIVATE_DB).exists())

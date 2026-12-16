@@ -143,6 +143,9 @@ def main(argv=None):
     if argv == ['--system-proxy-watch']:
         from .system_proxy_watch import main as watch_main
         return watch_main()
+    if argv[:1] == ['update-preflight']:
+        from . import update_preflight
+        return update_preflight.main(argv[1:])
     if argv[:1] == ['verify-release']:
         from . import release_provenance
         return release_provenance.main(argv[1:])
@@ -161,6 +164,9 @@ def main(argv=None):
     if argv[:1] == ['integrity']:
         from . import integrity
         return integrity.main(argv[1:])
+    if argv[:1] == ['integrity-pair']:
+        from . import integrity_pair
+        return integrity_pair.main(argv[1:])
     if argv[:1] == ['integrity-batch']:
         from . import integrity_batch
         return integrity_batch.main(argv[1:])
