@@ -1301,9 +1301,9 @@ class SourceSpec:
     """A source as the pipeline consumes it: a *factory* of a byte stream.
 
     A factory (not a live stream) is what makes a resumed run correct: a pause
-    stops the chain, and resuming calls the factory again instead of trying to
-    rewind a half-read connection.  Endpoints already admitted are recognised by
-    the ledger and reported as ``resume_skips``, never measured twice.
+    stops the chain, and resuming reopens an incomplete stream. A fully read
+    source needs only its unfinished queue entries. Use a new configuration
+    if the inputs or admission rules change between calls.
     """
 
     source_id: str
@@ -1441,9 +1441,9 @@ class RunResult:
     ``remaining`` is the endpoints this run *committed to but did not measure* —
     admitted to the ledger and never finished.  It is not a work list: a run that
     stopped early never read the rest of the source, so those endpoints are not in
-    it.  ``feed_complete`` says which case this is, and a resume covers both: the
-    source is read again, the endpoints in ``remaining`` and the ones never read
-    are measured, and the ones already measured are reported as ``resume_skips``.
+    it. A resume restores unfinished entries from fully read sources and
+    rereads incomplete sources. Already measured endpoints encountered during
+    rereading are reported as ``resume_skips``.
     """
 
     state: str
@@ -1705,8 +1705,8 @@ class Pipeline:
     """The chain, over an arbitrary set of injected sources and runners.
 
     One :class:`Pipeline` may be run more than once: a run after a pause
-    continues the same ledger, so no endpoint is measured twice, and a cancel
-    ends it for good.
+    continues the same ledger, so no finished endpoint is measured twice.
+    A cooperative cancel remains in effect until the control is reset.
     """
 
     #: How long the feeder waits for room in the queue before it looks at the
@@ -1770,6 +1770,13 @@ class Pipeline:
         self._measured = 0
         self._feed_complete = False
         self._admitted_at_start: set[str] = set()
+        # Positions distinguish two factories with the same display ID.
+        # Keep only unfinished endpoint references in admission order.
+        self._source_plan = config
+        self._completed_sources: set[int] = set()
+        self._pending_sources: dict[str, int] = {}
+        self._source_index = 0
+        self._source_error = False
         self._deadline: float | None = None
         #: What the caller had already confirmed when the chain was built.  It
         #: remains a fixed base across runs; new results are cumulative as well.
@@ -1938,6 +1945,18 @@ class Pipeline:
         self._reason = None
         self._state = None
         self._counters.stage_failures.pop('stop', None)
+        if self.last_result is not None:
+            # Task cancellation can bypass a worker's normal release and
+            # discard queued or parked work. Only finished admissions survive.
+            for endpoint in self.last_result.remaining:
+                self.ledger.release(endpoint)
+            if config is not self._source_plan or self.last_result.state not in ('paused', 'partial', 'cancelled'):
+                self._completed_sources.clear()
+            # A partial stream must repopulate its own entries on reread.
+            # An old prefix must never become part of a later EOF checkpoint.
+            self._pending_sources = {endpoint: index for endpoint, index in self._pending_sources.items()
+                                     if index in self._completed_sources}
+        self._source_plan = config
         self._admitted_at_start = set(self.ledger.admitted)
         self._started = self.clock.monotonic()
         self._first_at = self._first_pass_at = self._time_to_n = None
@@ -2046,11 +2065,25 @@ class Pipeline:
             await self._seed_priors()
             if not self._check_control():
                 return
-            for source in self.config.sources:
-                if self._stopped.is_set() or not self._check_control():
+            replay = {}
+            for endpoint, index in self._pending_sources.items():
+                replay.setdefault(index, []).append(endpoint)
+            for index, source in enumerate(self.config.sources):
+                if not self._check_control():
                     return
+                self._source_index = index
+                if index in self._completed_sources:
+                    for endpoint in replay.get(index, ()):
+                        if endpoint in self.ledger.admitted:
+                            continue
+                        if not await self._enqueue(self._build_item(endpoint, source.source_id)):
+                            return
+                    continue
+                self._source_error = False
                 if not await self._feed_source(source, emit):
                     return
+                if not self._source_error:
+                    self._completed_sources.add(index)
             # Only a source that was read to its very end makes the feed complete.
             self._feed_complete = True
         except BudgetExhausted as exc:
@@ -2181,7 +2214,9 @@ class Pipeline:
                 self._counters.source_bytes += len(chunk)
                 document += chunk
             await self._feed_tokens(self._parse(bytes(document)), source, emit)
-        return True
+        # A document or final unterminated line can still be interrupted
+        # while handing its parsed tokens to the bounded queue after EOF.
+        return not self._stopped.is_set()
 
     def _reject_long_line(self) -> None:
         self._counters.parsed += 1
@@ -2200,6 +2235,7 @@ class Pipeline:
         except Exception as exc:
             # A parser that cannot read one line is recorded and skipped, not
             # turned into a silent empty result.
+            self._source_error = True
             self._counters.stage_failures.setdefault(STAGE_PARSE, type(exc).__name__)
             return ()
 
@@ -2238,12 +2274,14 @@ class Pipeline:
         except BudgetExhausted:
             raise
         except Exception as exc:
+            self._source_error = True
             self._counters.stage_failures.setdefault('queue', type(exc).__name__)
 
     def _normalize(self, token: str) -> str | None:
         try:
             value = self.config.normalize(token)
         except Exception as exc:
+            self._source_error = True
             self._counters.stage_failures.setdefault(STAGE_NORMALIZE, type(exc).__name__)
             return None
         return value if isinstance(value, str) and value else None
@@ -2286,6 +2324,8 @@ class Pipeline:
                 except TimeoutError:
                     continue
             self.ledger.admit(item.endpoint)
+            if item.source_id is not None:
+                self._pending_sources[item.endpoint] = self._source_index
             self._count_addresses(item)
             self._queue_high_water = self._gate.note_queue(self._queue.qsize(), self._queue_high_water)
             return True
@@ -2362,6 +2402,8 @@ class Pipeline:
             self.ledger.finish(item.endpoint, type(exc).__name__)
         finally:
             if not parked:
+                if item.endpoint in self.ledger.finished:
+                    self._pending_sources.pop(item.endpoint, None)
                 self._queue.task_done()
         return True
 

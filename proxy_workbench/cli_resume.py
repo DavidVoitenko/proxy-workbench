@@ -225,15 +225,21 @@ class CollectionRun:
     def take_queue(self, batches):
         if self.pending and not batches.draining:
             return self.store.job(self.pending.popleft())
-        first = batches.last_row is None
-        queue = batches.take_queue(self.db, self.scope.collection_id, self.scope.filters['protocol'])
-        if first and self.recovered:
-            # Re-read live membership once. A rowid cursor alone can miss
-            # the last commit made while a check was in flight.
-            frozen = {row[0] for job_id in self.recovered for row in self.db.execute(
-                'SELECT endpoint_id FROM job_item WHERE job_id=?', (job_id,))}
-            queue = [item for item in queue if item.endpoint_id not in frozen]
-        return queue
+        protocol = self.scope.filters['protocol']
+        if batches.last_row is not None or not self.recovered:
+            return batches.take_queue(self.db, self.scope.collection_id, protocol)
+
+        # A rowid cursor alone can miss a commit made during the last check.
+        # Exclude the root queue in SQLite before sorting or building objects.
+        from .proxytool import collection_queue
+        batches.last_row = self.db.execute('SELECT coalesce(max(rowid),0) FROM membership').fetchone()[0]
+        queue = collection_queue(self.db, self.scope.collection_id, protocol=protocol,
+                                 exclude_job_id=self.root)
+        if not queue or len(self.recovered) == 1:
+            return queue
+        frozen = {row[0] for job_id in self.recovered[1:] for row in self.db.execute(
+            'SELECT endpoint_id FROM job_item WHERE job_id=?', (job_id,))}
+        return [item for item in queue if item.endpoint_id not in frozen]
 
     def open(self, queue, limits):
         with self.store._write():

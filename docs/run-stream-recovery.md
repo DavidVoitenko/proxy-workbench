@@ -176,12 +176,36 @@ proxy-workbench run-eta --data ./data --job "$JOB_ID"
 После паузы служба использует сохранённый размер и прежнюю очередь.
 Добавленные во время паузы адреса не вытесняют ранее выбранные.
 
+## Очередь CLI и повторный запуск Pipeline
+
+При [возобновлении команды `run`](resume-collection.md) CLI сначала
+продолжает сохранённые партии. Во время поиска новых записей SQLite
+сразу исключает адреса первой партии, в том числе ещё не проверенные.
+CLI сверяет оставшиеся адреса со следующими партиями. Если между
+сохранением очереди и паузой в коллекцию попали новые адреса, они
+остаются доступны для отдельной партии.
+
+Если программа вызывает `Pipeline.run()` напрямую, после паузы вызовите
+`control.resume()` и снова запустите тот же экземпляр `Pipeline`.
+При обрыве потока достаточно повторить `run()`. Полностью прочитанные
+списки сохраняют в памяти только ссылки на незавершённые адреса в порядке
+постановки в очередь. Счётчики `sources_read` и `source_bytes` учитывают
+только фактическое чтение. Оборванный список открывается сначала,
+завершённые проверки сохраняются. После успешного завершения следующий
+вызов снова читает источники.
+
+Для такого продолжения исходные данные и правила должны оставаться
+прежними. Если они изменились, создайте новый `Pipeline`. Внутренняя
+очередь действует только в текущем процессе. После перезапуска CLI
+и служба используют свои контрольные точки SQLite.
+
 ## Проверка
 
 ```sh
 python -m unittest tests.test_run_stream_recovery tests.test_resume_recovery_127 tests.test_pipeline_find_pause tests.test_run_resume_129
 python -m unittest tests.test_run_feed_recovery130 tests.test_run_queue_cost131 tests.test_run_resume_cost131
 python -m unittest tests.test_run_unstable_resume131 tests.test_run_protocol_resume132 tests.test_run_batch_limit133 tests.test_run_start134 tests.test_run_eta135 tests.test_cli_run_eta136
+python -m unittest tests.test_resume_recovery168
 python -m unittest tests.test_stored_queue137 tests.test_no_sources136 tests.test_job_progress138 tests.test_scan_cost140
 ```
 
