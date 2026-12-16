@@ -56,6 +56,28 @@ with httpx_client() as client:
 
 Expect `HTTPX ready`. This example creates and closes the client. If the client fails to authenticate, compare your gateway password and port with the current listener. Requests and HTTPX ignore environment proxy settings for these sessions.
 
+### Optional signing for a service you control
+
+For a service that verifies your agent, create
+`proxy_workbench.web_bot_auth.Signer(private, agent=agent, origin=origin)`
+with the agreed HTTPS origin. Pass the object as `requests_session(signer=signer)`
+or `httpx_client(signer=signer)`. Keep the private key in your application.
+The default `signer=None` leaves requests unsigned. The Requests adapter
+always uses the selected local gateway, even with a per-request proxy setting.
+
+Use a dedicated client for bodyless GET and HEAD requests. The signer checks
+the prepared URL, including encoded query parameters. The client adds
+`Signature-Agent`, `Signature-Input` and `Signature` inside the verified TLS
+connection. The gateway password stays on the local status and CONNECT
+requests. Neither carries an agent signature.
+
+Signed requests reject a conflicting Host, caller-supplied signature headers,
+cookies, authorization headers and disabled TLS verification. This includes
+cookies saved automatically from an earlier response. The client returns
+the original redirect response even if you enable automatic redirects.
+Review the destination and make a separate signed request only if it belongs
+to the agreed origin.
+
 ## 4. Launch Chromium with Playwright
 
 1. Install the optional package with `python -m pip install playwright`.

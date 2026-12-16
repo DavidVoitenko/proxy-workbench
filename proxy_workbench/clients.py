@@ -9,6 +9,7 @@ from dataclasses import dataclass, field
 from http.client import HTTPConnection, HTTPException
 import json
 import os
+from urllib.parse import urlsplit
 
 from .gateway import DEFAULT_HOST, DEFAULT_PORT
 from .i18n import tr
@@ -91,22 +92,77 @@ def check_gateway(*, port=None):
     return _gateway(port).available()
 
 
-def requests_session(*, port=None):
+_SIGNATURE_FIELDS = {'Signature-Agent', 'Signature-Input', 'Signature'}
+
+
+def _signer_gateway(port, signer):
+    if signer is not None and not callable(getattr(signer, 'headers', None)):
+        raise TypeError('Expected a signer with headers(method, url)')
+    gateway = _gateway(port)
+    gateway.available()
+    return gateway
+
+
+def _signature_headers(signer, method, url, headers, body):
+    parts = urlsplit(url)
+    if (method not in ('GET', 'HEAD') or parts.scheme != 'https' or not parts.hostname
+            or parts.username is not None or '#' in url or body not in (None, b'')
+            or headers.get('Content-Length', '0') != '0'
+            or headers.get('Host', parts.netloc).lower() != parts.netloc.lower()):
+        raise ValueError('Expected a bodyless HTTPS GET or HEAD with a matching Host')
+    for key in headers:
+        if key.lower().startswith('signature') or key.lower() in (
+                'authorization', 'proxy-authorization', 'cookie', 'cookie2', 'transfer-encoding'):
+            raise ValueError('Incompatible headers for a signed request')
+    fields = signer.headers(method, url)
+    if (type(fields) is not dict or fields.keys() != _SIGNATURE_FIELDS
+            or any(type(value) is not str or not value.strip() or not value.isascii()
+                   or not value.isprintable() for value in fields.values())):
+        raise ValueError('Invalid signature headers')
+    return fields
+
+
+def requests_session(*, port=None, signer=None):
     """Return a requests.Session with an HTTP proxy for HTTP and HTTPS."""
     try:
         import requests
     except ImportError:
         raise GatewayError('missing_requests', tr('Установите requests в окружение приложения.',
                                                   'Install requests in your application environment.')) from None
-    gateway = _gateway(port)
-    gateway.available()
+    gateway = _signer_gateway(port, signer)
 
     # Keep the password out of Session.proxies, request headers and URLs.
     class LocalAdapter(requests.adapters.HTTPAdapter):
         def proxy_headers(self, proxy):
             return gateway.headers() if proxy == gateway.server else {}
 
-    session = requests.Session()
+        def send(self, request, **kwargs):
+            # A request-specific proxies mapping can otherwise bypass Session.proxies.
+            kwargs['proxies'] = {'http': gateway.server, 'https': gateway.server}
+            if signer is not None:
+                verify = kwargs.get('verify', True)
+                if verify is not True and not (isinstance(verify, str) and verify):
+                    raise ValueError('Signed requests require TLS verification')
+                wire = request.copy()
+                wire.headers.update(_signature_headers(
+                    signer, wire.method, wire.url, wire.headers, wire.body))
+                try:
+                    return super().send(wire, **kwargs)
+                finally:
+                    # Response and exception objects may retain the wire request.
+                    for name in _SIGNATURE_FIELDS:
+                        wire.headers.pop(name, None)
+            return super().send(request, **kwargs)
+
+    if signer is None:
+        session = requests.Session()
+    else:
+        class SignedSession(requests.Session):
+            def resolve_redirects(self, *args, **kwargs):
+                # Also suppress Response.next when allow_redirects=False.
+                return iter(())
+
+        session = SignedSession()
     session.trust_env = False
     for scheme in ('http', 'https'):
         session.proxies[scheme] = gateway.server
@@ -114,14 +170,45 @@ def requests_session(*, port=None):
     return session
 
 
-def httpx_client(*, port=None):
+def httpx_client(*, port=None, signer=None):
     """Return a synchronous httpx.Client with a proxy-scoped credential."""
     import httpx
 
-    gateway = _gateway(port)
-    gateway.available()
+    gateway = _signer_gateway(port, signer)
     proxy = httpx.Proxy(gateway.server, headers=gateway.headers())
-    return httpx.Client(proxy=proxy, trust_env=False)
+    if signer is None:
+        return httpx.Client(proxy=proxy, trust_env=False)
+
+    class SignedTransport(httpx.HTTPTransport):
+        def handle_request(self, request):
+            # Hooks have already run. Sign a separate wire request so HTTPX
+            # never copies signature headers into a redirect or auth retry.
+            try:
+                body = request.content
+            except httpx.RequestNotRead:
+                raise ValueError('Cannot sign a streaming request') from None
+            if {'sni_hostname', 'target'} & request.extensions.keys():
+                raise ValueError('Cannot override TLS identity or target for signed requests')
+            # HTTPX uses "/" on the wire even if the caller supplied only an origin.
+            url = request.url.copy_with(raw_path=request.url.raw_path)
+            fields = _signature_headers(signer, request.method, str(url), request.headers, body)
+            wire = httpx.Request(request.method, request.url, headers=request.headers,
+                                 extensions=request.extensions)
+            wire.headers.update(fields)
+            return super().handle_request(wire)
+
+    class SignedClient(httpx.Client):
+        def send(self, request, *, auth=httpx.USE_CLIENT_DEFAULT, **kwargs):
+            if auth is httpx.USE_CLIENT_DEFAULT:
+                auth = self.auth
+            if auth is not None:
+                raise ValueError('Cannot combine authentication and signing')
+            kwargs['follow_redirects'] = False
+            response = super().send(request, auth=None, **kwargs)
+            response.next_request = None
+            return response
+
+    return SignedClient(transport=SignedTransport(proxy=proxy, trust_env=False), trust_env=False)
 
 
 def launch_chromium(playwright, *, port=None, headless=True, channel=None):
