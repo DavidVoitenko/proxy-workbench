@@ -6,6 +6,21 @@ contributes to the same counters. This records the owner's assignment and
 cannot identify the physical client. Connections made directly with exported
 credentials, other listeners, and traffic outside the gateway are invisible.
 
+## Choose the grant in My proxies
+
+After issuing a single-access grant and setting its measured policy, select
+the checked account. Enable **Use a device grant for this port**, choose the
+matching grant by its last eight characters and expiry, then confirm **Start
+private gateway**. The app always enforces the hard limit in this mode.
+The authenticated local `device-options` action receives only the selected
+access ID, storage and revision. It lists matching grant IDs and expiration
+times without reading subscription token verifiers. It does not reserve
+the grant. The gateway checks admission again when you start it.
+
+If access ends, the port closes without waiting for a status refresh. Choose
+**Stop private gateway** to settle the counters. Issuing another grant does
+not resume a closed listener.
+
 ## Connect
 
 1. Check the personal access and issue a [device grant](vpn-grants.md) for
@@ -59,10 +74,11 @@ event loop without reading plaintext tokens or requiring UI status polls.
 
 Grant revocation, grant or policy expiry, binding or vault replacement, device
 policy revocation/suspension, or loss of reliable verification (including a
-verification timeout) irreversibly latches the listener as revoked: it closes
-the port, refuses new sessions (including HTTP asset cache hits and offline
-replay), and interrupts active transfers within a short bounded time (up to 2-3 s
-in normal mode), even if a new grant is issued later. Disconnect the listener to
+verification timeout) closes the port and interrupts active transfers.
+Checks run about every 500 ms with a 1.5 s verification timeout. In local
+tests, closure took less than three seconds. New sessions, including cache
+hits and offline replay, are refused. A replacement grant cannot reopen
+the old listener. Disconnect the listener to
 settle final counters once (retrying disconnect on `device_usage_unavailable`
 without double accounting) before starting a new listener. Ordinary listeners
 without `device_id` are unaffected.

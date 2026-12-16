@@ -4,6 +4,12 @@ The format follows Keep a Changelog and semantic versioning.
 
 ## [Unreleased]
 
+### Private inventory, device access and regional QA
+
+- Check your own HTTPS site with `region-run` and inspect the saved country report in Results. Preview the traffic plan offline before confirming the domain.
+- Show shared subnets, ASNs and week-long subnet success in My proxies. Limit the visible selection per IPv4 /24 or IPv6 /64.
+- Bind a private port to one active device grant from the desktop. Revocation interrupts active transfers even with the panel closed.
+
 ### Gateway diagnostics and offline replay
 
 - Replay a private listener’s eligible public HTTP assets from RAM. An idle gateway can switch to replay once. A miss or expired file cannot start a new upstream request.

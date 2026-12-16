@@ -2,6 +2,29 @@
 
 This report compares the network prefixes and autonomous systems represented in your loaded private proxy list. It can help identify shared infrastructure when planning redundancy. It uses saved checks and the optional local ASN database. Opening the report makes no connections, downloads or DNS requests.
 
+## Limit the private list by subnet
+
+In **Sources → My proxies**, select **Subnets and ASNs**. Each row shows
+the input IPv4 /24 or IPv6 /64, its ASN when known, and confirmed successes
+over confirmed checks for that subnet in the last seven days. The counts
+include the full private list, even when a display filter is active. A
+warning identifies prefixes with more than one named provider. This can
+help you spot shared infrastructure when planning redundancy.
+
+Enter a whole number under **Limit per subnet** and select **Apply**.
+The app keeps the first matching entries in the current list order after
+the other filters. A positive limit hides unknown subnets. Set the value to
+zero to show them again. Changing filters clears the selection. **All**,
+**Check all now** and the selection for export use the visible entries.
+The underlying list, schedules, gateway routes and credentials stay intact.
+
+The authenticated local desktop action `POST /api/personal/network-inventory`
+accepts an empty object. It returns the private list with per-record
+`network` metadata. It refuses to attach a partial or conflicting snapshot.
+Ordinary lists and the aggregate `/api/personal/networks` report keep their
+previous formats. Treat a private inventory as confidential. It contains
+the same access details as the ordinary personal list.
+
 ## Outcome summary API
 
 To inspect exact confirmed check outcomes instead of the legacy "at least one pass per prefix" weekly indicator, call:

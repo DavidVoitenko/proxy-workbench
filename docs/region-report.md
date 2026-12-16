@@ -1,11 +1,17 @@
 # Compare your site's browser results by country
 
-Use `proxy-workbench region-run` (`_parser()` and `main(argv=None)`) for the
+Use `proxy-workbench region-run` for the
 built-in single-command check of your own HTTPS site across 2–20 explicitly
 named countries, or `proxy-workbench region-report` to compare already-saved
 local artifacts offline.
 
 ## Built-in regional run (`region-run`)
+
+For a live run use the Python installation with [Playwright and Chrome or
+Chromium](browser-check.md). The desktop viewer and the offline command
+preview do not require Playwright. Confirm only a domain you control and
+supply your own echo service. Ownership confirmation alone is a declaration.
+Use an owner meta marker to check for a specific deployment.
 
 Declare your own HTTPS URL, bare domain, echo URL, post-JS readiness selector,
 optional limits, and fixed `127.0.0.1` group-port profile (2–20 unique country
@@ -69,7 +75,7 @@ batch in memory through `region_report.RunAdapter`, and returns the anonymous
 proxy-workbench region-run --plan plan.json \
   --country-db "<data folder>/geoip/dbip-country-lite.csv.gz" \
   --confirm-owner app.your-site.example \
-  --data "<data folder>" --format text --output region-report.json
+  --data "<data folder>" --format json --output region-report.json
 ~~~
 
 No automatic port/country substitution, refusal bypass, or user simulation is
