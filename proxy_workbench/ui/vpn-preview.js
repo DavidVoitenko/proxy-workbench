@@ -261,6 +261,10 @@
     return (format === 'sing-box' || format === 'clash') &&
       selection.some(key => candidateFor(snapshot, key)?.scheme === 'socks5h');
   }
+  function udpWarning(format, snapshot, transport) {
+    const policy = transport?.udp_policy?.[format] ?? snapshot.udp_policy?.[format];
+    return title(policy === 'blocked' ? 'udpBlocked' : 'udpUnknown');
+  }
   function restoreHint(code) {
     switch (code) {
       case 'sleeping': return title('sleeping');
@@ -566,7 +570,8 @@
         const issue = button(title('restoreIssue'), () => {
           const selection = options.filter(item => item.input.checked).map(item => item.key);
           const notice = losesSocks5h(format, snapshot, selection) ? title('socks5hLost') + '\n\n' : '';
-          if (!trust.input.checked || !selection.length || !confirm(notice + title('grantWarning'))) return;
+          if (!trust.input.checked || !selection.length ||
+              !confirm(notice + udpWarning(format, snapshot) + '\n\n' + title('grantWarning'))) return;
           const credentials = include?.input.checked === true;
           if (credentials && !confirm(title('restoreSecret'))) return;
           run({action:'restore-issue', entry_id, format, minutes, restore_revision,
@@ -578,7 +583,7 @@
         }
         trust.input.addEventListener('change', update);
         update();
-        row.append(hint(title('restoreChoose')), choices, trust.label);
+        row.append(hint(title('restoreChoose')), choices, hint(udpWarning(format, snapshot)), trust.label);
         if (include) row.append(include.label);
         row.append(node('div', 'button-row', issue, discard));
         return row;
@@ -603,13 +608,30 @@
     const report = node('div'), transportReport = node('div', 'vpn-transport');
     report.setAttribute('role','status');
     transportReport.setAttribute('role','status');
+    const udpReport = node('div', 'vpn-udp');
+    udpReport.setAttribute('role','status');
     let transport;
+    function showUdp() {
+      udpReport.replaceChildren();
+      if (!selected.size) return;
+      const tests = transport?.udp_checks;
+      const results = Array.isArray(tests) && tests.length === selected.size &&
+        tests.every(value => ['passed', 'failed', 'untested'].includes(value))
+        ? tests : Array(selected.size).fill('untested');
+      const counts = [];
+      for (const [result, key] of [['untested','udpUntested'], ['failed','udpFailed'], ['passed','udpPassed']]) {
+        const n = results.filter(value => value === result).length;
+        if (n) counts.push(title(key) + ' · ' + n);
+      }
+      udpReport.append(node('strong', '', udpWarning(output.value, status, transport)), hint(counts.join(' · ')));
+    }
     function dropsScheme() {
       return transport?.socks5h_marker?.[output.value] === 'not_encoded' ||
         losesSocks5h(output.value, status, [...selected.values()]);
     }
     function showTransport(summary) {
       transport = summary;
+      showUdp();
       transportReport.replaceChildren();
       const lost = dropsScheme();
       if (lost || transport?.socks5h_marker?.[output.value] === 'retained') {
@@ -675,7 +697,8 @@
           body.minutes = minutes.valueAsNumber;
         }
         const notice = dropsScheme() ? title('socks5hLost') + '\n\n' : '';
-        if (!confirm(notice + title(action === 'issue' ? 'grantWarning' : 'note'))) return;
+        if (!confirm(notice + udpWarning(output.value, status, transport) + '\n\n' +
+                     title(action === 'issue' ? 'grantWarning' : 'note'))) return;
         const credentials = include.input.checked;
         if (credentials && !confirm(title('passwordWarning'))) return;
         Object.assign(body, {format:output.value, include_credentials:credentials, confirm_credentials:credentials});
@@ -720,7 +743,7 @@
       }
     }
     controls.append(hint(title('trust')), choices, count, trust.label, check, hint(title('note')),
-      node('label', '', node('span', '', title('format')), output), include.label, formats, transportReport, report, download,
+      node('label', '', node('span', '', title('format')), output), udpReport, include.label, formats, transportReport, report, download,
       node('label', '', node('span', '', title('duration')), minutes), issue);
     details.append(controls);
     update();

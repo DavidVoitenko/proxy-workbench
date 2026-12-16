@@ -147,3 +147,31 @@ the renderers. These renderers now refuse such substituted objects too.
 (other order, rotated password, fewer members), the call fails with
 `approval_expired` and returns no report. The function opens no connection
 and starts no process.
+
+## UDP for games and calls
+
+Select the intended exits and device format in the VPN panel. The warning
+updates when the selection or format changes. Saving a profile, creating a
+local subscription and confirming a replacement link show the warning
+even if you skipped **Check export formats**.
+
+| Format | UDP behavior in the file |
+| --- | --- |
+| Clash and sing-box | The generated rules reject UDP. Games and calls that require it may fail even when an exit passed an independent UDP test. |
+| Links and Base64 | The file contains proxy URIs without routing rules. UDP support on the receiving device remains untested. |
+
+In a transfer report, `transport.udp_policy` maps each format to `blocked`,
+`unspecified` or `refused`. A missing reject rule in a structured profile
+fails the format check. `transport.udp_checks` contains one result per
+selected exit in caller order. A trusted integration can attach an
+independent measurement to the exact approved exit with
+`Exit.confirmed(udp=True)` or `Exit.confirmed(udp=False)`. Those results
+appear as `passed` or `failed`. A changed measurement on recheck invalidates
+the report. Entries without such evidence are `untested`, including SOCKS5
+and SOCKS5h entries with successful TCP checks.
+
+The ordinary desktop selection currently supplies no UDP measurements.
+The panel counts the selected entries without evidence and clears previous
+results on selection changes. The device-level `udp` field remains
+`unknown`. Previewing a format sends no test packets, enables no direct
+fallback and makes no changes to system routing.
