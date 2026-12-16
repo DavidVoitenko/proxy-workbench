@@ -262,6 +262,92 @@ Compression alone did not bound storage growth.
 Run `python -m unittest -v tests.test_retention_gzip131` for a shorter check
 of the comparison, repeated restores and rejection of damaged archives.
 
+## What grew between weeks 26 and 52
+
+In the gzip comparison the working file added 954,368 bytes. SQLite
+table measurements attributed 532,480 bytes to observations and results
+(343 extra observations and 26 extra results) and 385,024 bytes to job
+history (1,941 additional rows, including 1,294 events). These two groups
+accounted for 96.14% of measured table growth. Unchanged protections keep
+older checks in the working file whenever a job also contains a protected
+entry.
+
+| Component | Week 26, bytes | Week 52, bytes | Growth, bytes |
+| --- | ---: | ---: | ---: |
+| Working database | 1,294,336 | 2,248,704 | 954,368 |
+| Settings and annotations | 510 | 510 | 0 |
+| Pre-transfer originals | 1,597,950 | 7,681,530 | 6,083,580 |
+| Compact snapshots needed for restore | 1,294,336 | 5,902,336 | 4,608,000 |
+| Gzip history and manifests | 32,621 | 197,613 | 164,992 |
+| Total | 4,219,753 | 16,030,693 | 11,810,940 |
+
+Originals and compact snapshots accounted for 10,691,580 bytes of the
+increase. Deleting a snapshot breaks recovery of its corresponding
+partition. The size of the gzip files alone misses most retained bytes.
+
+### Testing a retention limit on disposable clones
+
+The following example tests two explicit experimental limits. These
+values are chosen for the test and are not Workbench defaults.
+
+~~~sh
+python packaging/benchmark_retention.py --compare-completed-jobs \
+  --include-superseded-checks --compress-cold --weeks 52 \
+  --churn-per-week 1 --active-pool 4 --unreferenced-obs-per-endpoint 3 \
+  --payload-pad-bytes 512 --partition-every-weeks 13 \
+  --retention-keep 32 --retention-budget-bytes 16777216
+~~~
+
+Each week ends with a fresh disposable clone of the synthetic working
+database. Only that clone receives the product's retention preview,
+`RetentionPolicy(keep_newest=32, expired_only=False)`, apply and optional
+vacuum. The benchmark verifies the control file's SHA-256 before and
+after each trial. Later weeks continue from the untouched control.
+These independent trials measure what cleanup would leave at each
+date. Never sum their deletion counts across weeks.
+
+Read `scenarios.active_extended.retention_probe`. The row test checks
+both observations and results separately. `keep_newest` reserves recent
+rows. Any older observation still named by a job item must also survive.
+SQLite foreign keys alone do not check this link. The probe checks every
+job item and counts control observations lost on the clone, including
+standalone history. See `weekly[].deleted` for every table affected,
+including older source snapshots. A clone can pass SQLite integrity checks
+while losing history.
+
+The byte test adds the cleaned working database, settings, all retained
+copies and gzip history with manifests. Copies include the unpruned
+control database for that week, pre-transfer originals and compact
+rollback snapshots. This includes one extra database relative to the
+gzip comparison. Temporary verification files are excluded.
+`peak_bytes` is the maximum across the weekly samples. It does not cover
+temporary peaks during writes. The command prints its JSON and exits 1
+if any weekly trial is blocked or exceeds either limit. The `ok` field
+describes the reversible control run. Check `within_limits` and
+`lossless` separately for the disposable trials.
+
+In the local run the row target failed in week 4. The first budget
+overrun came in week 52. The test returned 1 and the unchanged control
+run still matched all earlier gzip measurements and recovery checks.
+
+| Week 52 trial component | Bytes |
+| --- | ---: |
+| Cleaned working clone | 2,121,728 |
+| Settings and annotations | 510 |
+| Original folders, compact snapshots and unpruned working file | 15,832,570 |
+| Gzip history and manifests | 197,613 |
+| **Total** | **18,152,421** |
+
+The week 52 clone retained 659 observations, including all 656 referenced
+by job items, and 32 current results. Retention removed 30 results,
+59 observations, 50 source generations, 103 generation entries and
+3 source observations from the clone. Among the 59 observations were
+20 standalone measurements on protected addresses and 3 referenced by
+a checkpoint, audit record or export manifest. The general retention
+policy does not provide the protections of a reversible partition.
+Keeping a separate unpruned copy is essential to recover those records.
+The next benchmark week always uses the unchanged database.
+
 ## Local measurements for the default experiment
 
 Both runs moved 92 public memberships and ended with 25 in the public
