@@ -138,6 +138,31 @@ python -m proxy_workbench.local_explanation --list-codes --json
 
 The main CLI exposes the same command as `proxy-workbench explain-local`.
 
+## Checking live Ollama inference in a disposable Linux guest
+
+Use a non-root account in a disposable Linux guest with only the loopback
+interface and port 11434 free. Prepare the guest offline with the official
+[Ollama CLI and CPU runtime](https://github.com/ollama/ollama/releases/tag/v0.40.22)
+on its path, the checkout with its Python dependencies and a private copy of
+the [SmolLM2 135M Q4_0 model](https://ollama.com/library/smollm2:135m-instruct-q4_0)
+in Ollama's native model directory layout. Run from the checkout root.
+
+```sh
+PWB_OLLAMA_LAB=1 OLLAMA_MODELS=/opt/models \
+python -m unittest -v tests.test_ollama_live153
+```
+
+The test verifies the model manifest and each layer by SHA-256, starts a
+private Ollama process with cloud features disabled and checks that
+`explain-local --status` reports the unloaded model without generating.
+The test harness then loads the weights without a prompt. It checks status
+again and requests one explanation of the synthetic code `DNS_TIMEOUT` per
+language. A pass requires two generation requests in the server log after
+loading, two `ollama_ok` results and the approved local text in English and
+Russian without fallback. A skipped test provides no evidence of inference.
+This check covers the Linux CLI. It does not exercise the desktop UI, Windows
+or Apple FoundationModels.
+
 ## Checking a packaged macOS build
 
 With an existing trusted local build, Chrome and Python Playwright, run this
