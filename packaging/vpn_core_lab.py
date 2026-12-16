@@ -1,6 +1,8 @@
 """Opt-in macOS acceptance test of the pinned external core. Synthetic data only."""
 import argparse
+from contextlib import ExitStack
 import hashlib
+from http.client import HTTPException
 import json
 import os
 from pathlib import Path
@@ -18,7 +20,8 @@ from tests.offline_guard import offline_network
 
 
 # Restrict the external process itself, in addition to the Python test guard.
-# The core may accept loopback requests but cannot initiate outbound requests.
+# Outbound traffic is denied except for specific ephemeral loopback ports
+# in the opt-in delivery and pool-watch modes.
 PROFILE = """(version 1)
 (allow default)
 (deny network*)
@@ -81,14 +84,27 @@ def exercise_approved_pool(controller, data):
         raise VpnError('expiry_not_enforced')
 
 
-def run(archive, *, relay_test=False):
+def _stop(child):
+    if child.poll() is None:
+        child.terminate()
+        try:
+            child.wait(timeout=4)
+        except subprocess.TimeoutExpired:
+            child.kill()
+            child.wait(timeout=2)
+
+
+def run(archive, *, relay_test=False, pool_watch=False):
     from proxy_workbench.vpn_controller import Controller, ControllerError, UpdateStatus
     from vpn_relay_fixture import local_relays
 
+    if pool_watch and relay_test:
+        raise VpnError('incompatible_modes')
     if sys.platform != 'darwin' or not Path('/usr/bin/sandbox-exec').exists():
         raise VpnError('sandbox_unavailable')
     with (tempfile.TemporaryDirectory(prefix='pwb-vpn-lab-') as name,
-          offline_network() as problems, local_relays(relay_test) as relays):
+          offline_network() as problems, local_relays(relay_test or pool_watch) as relays,
+          ExitStack() as stack):
         directory = Path(name).resolve()
         if stat.S_IMODE(directory.stat().st_mode) != 0o700:
             raise VpnError('private_directory_required')
@@ -129,9 +145,14 @@ def run(archive, *, relay_test=False):
             sample = vpn_policy.render_lab_config(policy, bindings, app='ci-build', exit=owned,
                                                   revision=1, profile_id='a'*24, check=check)
             validate(sample.to_bytes())
-            if relays:
+            if pool_watch:
+                from vpn_pool_watch_fixture import approved
+                watch = stack.enter_context(approved(data, relays))
+                exits = watch.exits
+            elif relays:
                 exits = relays.exits
-            initial = vpn_core.render_config([exits[0]], bindings)
+            starting = exits if pool_watch else exits[:1]
+            initial = vpn_core.render_config(starting, bindings)
             config = json.loads(initial.to_bytes())
             del config['proxies']
             config['proxy-providers'] = {'Approved':{'type':'file','path':'./approved.json',
@@ -140,7 +161,7 @@ def run(archive, *, relay_test=False):
             if config['allow-lan'] or config['tun']['enable'] or config['dns']['enable']:
                 raise VpnError('unsafe_fixture')
             with vpn_core._new_file(directory/'approved.json') as dest:
-                dest.write(vpn_core.render_provider(exits[:1]).to_bytes())
+                dest.write(vpn_core.render_provider(starting).to_bytes())
             payload = json.dumps(config).encode()
             validate(payload)
         verify()
@@ -160,8 +181,14 @@ def run(archive, *, relay_test=False):
                     if exc.code != 'unavailable' or time.monotonic() >= deadline:
                         raise
                     time.sleep(.04)
-            if controller.provider_ids() != (exits[0].id,):
+            if controller.provider_ids() != tuple(entry.id for entry in starting):
                 raise VpnError('unexpected_initial_membership')
+            if pool_watch:
+                delivery = watch.exercise(controller, bindings, lambda peer: owns(child, peer), lambda: _stop(child))
+                if problems or child.poll() is None:
+                    raise VpnError('pool_validation_failed')
+                return dict(ok=True, version=version, provider_before=2, provider_after=1,
+                            same_process=True, tun=False, child_stopped=True, **delivery)
             delivery = {}
             if relays:
                 delivery = relays.exercise(controller, bindings, lambda peer: owns(child,peer))
@@ -178,13 +205,7 @@ def run(archive, *, relay_test=False):
                 if problems or child.poll() is not None:
                     raise VpnError('pool_validation_failed')
         finally:
-            if child.poll() is None:
-                child.terminate()
-                try:
-                    child.wait(timeout=4)
-                except subprocess.TimeoutExpired:
-                    child.kill()
-                    child.wait(timeout=2)
+            _stop(child)
         return dict(ok=True, version=version, schemas=list(schemes), policy_validated=True,
                     device_profiles_checked=len(schemes), provider_before=1,
                     provider_after=len(exits)-1, same_process=True, tun=False, child_stopped=True, **delivery)
@@ -193,13 +214,16 @@ def run(archive, *, relay_test=False):
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--archive', type=Path, required=True)
-    parser.add_argument('--relay-test', action='store_true', help='Allow only three non-forwarding loopback fixtures.')
+    modes = parser.add_mutually_exclusive_group()
+    modes.add_argument('--pool-watch', action='store_true',
+                       help='Observe automatic expiry using only non-forwarding loopback fixtures.')
+    modes.add_argument('--relay-test', action='store_true', help='Allow only three non-forwarding loopback fixtures.')
     args = parser.parse_args(argv)
     try:
-        result = run(args.archive, relay_test=args.relay_test)
+        result = run(args.archive, relay_test=args.relay_test, pool_watch=args.pool_watch)
     except VpnError as exc:
         result = dict(ok=False,code=exc.code)
-    except (OSError,ValueError,subprocess.SubprocessError):
+    except (OSError, ValueError, HTTPException, subprocess.SubprocessError):
         result = dict(ok=False,code='lab_failed')
     print(json.dumps(result,sort_keys=True))
     return 0 if result['ok'] else 1
