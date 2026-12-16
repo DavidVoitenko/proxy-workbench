@@ -9,6 +9,7 @@ import io
 import json
 import re
 import sqlite3
+import time
 
 from . import personal, personal_import, route_policy, secrets as vaults
 
@@ -156,6 +157,44 @@ def _preview(desk, entries, report):
                 file_unlocked=plan['file_unlocked'])
 
 
+def _compare(desk, storage):
+    """Compare only this destination. Never persist an import manifest or a password digest."""
+    native, deadline, entries = desk.ticket
+    pending = {entry.key: entry for entry in entries}
+    endpoints = {entry.endpoint.canonical for entry in entries}
+    counts = dict(unchanged=0, changed=0, missing=0, other=0)
+    # Bind the review to this preview, destination and the saved rows it covered.
+    proof = hmac.new(native.encode('ascii'), b'scrapoxy-review-v1\0' + storage.encode('ascii'), 'sha256')
+    if desk._vault(storage) is None:
+        raise personal.PersonalError('vault_unavailable')
+    # A first preview of the OS store must not create personal.sqlite3.
+    if storage in desk._db or (storage == 'system' and desk.path.exists()):
+        store = desk._store(storage)
+        for row in personal._records(store.conn):
+            tagged = row['provider'] == 'Scrapoxy'
+            category = 'missing'
+            if row['proxy'] in endpoints:
+                access = desk._access(store, row)
+                with store.resolve(access.id, access_revision=row['revision']) as saved:
+                    key = (row['proxy'], saved.username if access.secret_ref else None)
+                    item = pending.pop(key, None)
+                    if item is not None:
+                        if not tagged:
+                            category = 'other'
+                        elif access.secret_ref and not hmac.compare_digest(
+                                item.password.encode('utf-8'), saved.password.encode('utf-8')):
+                            category = 'changed'
+                        else:
+                            category = 'unchanged'
+            if category == 'missing' and not tagged:
+                continue
+            counts[category] += 1
+            proof.update(json.dumps([row['id'], row['revision'], category]).encode('ascii'))
+    if time.monotonic() >= deadline:
+        raise personal.PersonalError('preview_expired')
+    return dict(counts, new=len(pending), comparison=proof.hexdigest())
+
+
 def handler(app, payload):
     """Owner-only POST. Only a fixed summary and a short-lived receipt leave the desk."""
     if type(payload) is not dict:
@@ -163,8 +202,16 @@ def handler(app, payload):
     action = payload.get('action')
     if action == 'preview' and payload.keys() == {'action', 'text'}:
         entries, report = _parse(payload['text'])
-    elif action == 'import' and payload.keys() == {'action', 'ticket', 'storage', 'confirm'}:
-        if payload['confirm'] is not True:
+    elif action in ('compare', 'import'):
+        fields = {'action', 'ticket', 'storage'}
+        if action == 'import':
+            fields.add('confirm')
+            # Keep accepting the original add-only import from older desktops.
+            if 'comparison' in payload:
+                fields.add('comparison')
+        if payload.keys() != fields:
+            raise personal.PersonalError('invalid_request')
+        if action == 'import' and payload['confirm'] is not True:
             raise personal.PersonalError('confirmation_required')
         if payload['storage'] not in ('session', 'system', 'file'):
             raise personal.PersonalError('select_storage')
@@ -185,6 +232,15 @@ def handler(app, payload):
             native = desk.ticket[0]
             if action == 'discard':
                 return desk.handle('discard', dict(ticket=native))
+            if time.monotonic() >= desk.ticket[1]:
+                raise personal.PersonalError('preview_expired')
+            if action == 'compare':
+                return _compare(desk, payload['storage'])
+            if 'comparison' in payload:
+                proof = payload['comparison']
+                if (type(proof) is not str or not re.fullmatch('[a-f0-9]{64}', proof)
+                        or not hmac.compare_digest(proof, _compare(desk, payload['storage'])['comparison'])):
+                    raise personal.PersonalError('preview_expired')
             result = desk.handle('import', dict(ticket=native, storage=payload['storage'], provider='Scrapoxy'))
             return dict(added=result['added'], skipped=result['skipped'])
     except (sqlite3.Error, vaults.SecretError, OSError, ValueError):

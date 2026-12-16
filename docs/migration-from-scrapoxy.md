@@ -36,6 +36,31 @@
    получают метку Scrapoxy и статус «Не проверено». Приложение не начинает
    проверку, не открывает шлюз и не добавляет записи в публичную коллекцию.
 
+### Сверка и повторный перенос
+
+Откройте свежую выгрузку тем же способом и выберите то же хранилище.
+Сверка начнётся автоматически, когда в файле не останется ошибок.
+Приложение сравнивает протокол, адрес, порт и логин. Если логин или
+адрес изменился, новый доступ попадёт в число новых, а старый останется
+в хранилище.
+
+- **Новых** показывает, сколько доступов добавится после подтверждения.
+- Для записей с меткой **Scrapoxy** отдельно показаны совпадения без
+  изменений, отличия в паролях и записи, которых нет в файле.
+- Совпадения с записями под другими метками пропускаются. Их пароли
+  не сравниваются.
+
+Сверка охватывает все текущие записи с меткой Scrapoxy в выбранном
+хранилище. Если вы переносили несколько списков, в число отсутствующих
+могут попасть записи из других списков. Сверка показывает только
+счётчики, без адресов и реквизитов. Она не сохраняет копию выгрузки.
+
+Когда новых записей нет, кнопка переноса недоступна. При повторном
+переносе добавятся только новые записи. Отсутствующие в файле сохранятся,
+а отличающиеся пароли можно сменить вручную в «Моих прокси». Если
+состав сравниваемых записей изменился до подтверждения, откройте
+предпросмотр ещё раз.
+
 ### Перенос через обычный импорт и дальнейшая настройка
 
 1. **Подготовьте копию списка.** Оставьте протокол, адрес, порт и, если нужны, логин и пароль. Сохраните в UTF-8, до 1000 строк и 2 МиБ за один импорт. Выберите один из [примеров](#examples). Не загружайте пароли в публичные списки.
@@ -133,6 +158,28 @@ https,edge.invalid,8443,demo-b,sample@two
    endpoint in that store keep their passwords. Use **Change password**
    separately. New records are labeled Scrapoxy and start unchecked.
    Import starts no connection tests or gateways and changes no public pool.
+
+### Compare and reimport a fresh list
+
+Review the new export and select the same private store. Once all file
+errors are fixed, selecting the destination starts a comparison. The app
+matches protocol, host, port and login. A different login or address
+counts as a new account. The old account stays in the store.
+
+- **New** counts accounts that will be added after confirmation.
+- For accounts labeled **Scrapoxy**, separate counts show unchanged
+  entries, different passwords and accounts missing from the file.
+- Matches under other labels are skipped without comparing passwords.
+
+The comparison covers all current Scrapoxy-labeled entries in the selected
+store. If you imported several lists, the missing count can include entries
+from those other lists. Only counts are shown, with no addresses or
+credentials. The comparison saves no copy of the export.
+
+If there are no new accounts, the import button stays disabled. Reimport
+adds only new accounts. Missing entries are kept. Use **Change password**
+in **My proxies** to update a password separately. If the compared accounts
+change before confirmation, review the file again.
 
 ### Generic import and next steps
 

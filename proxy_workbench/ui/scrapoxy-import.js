@@ -10,6 +10,20 @@
   const text = key => uiLabel('scrapoxy.' + key);
   const personal = key => uiLabel('personal.' + key);
   const post = body => api('/api/scrapoxy-import', body, {timeoutMs:120000});
+  const comparisonLabels = {
+    en: ['Scrapoxy entries missing from the file (kept)', 'Matches under other labels (skipped)'],
+    ru: ['Записей Scrapoxy нет в файле (сохранятся)', 'Совпадения с другими метками (пропустим)'],
+    uk: ['Записів Scrapoxy немає у файлі (залишаться)', 'Збіги з іншими мітками (пропустимо)'],
+    de: ['Scrapoxy-Einträge fehlen in der Datei (bleiben erhalten)', 'Treffer mit anderen Labels (übersprungen)'],
+    es: ['Registros de Scrapoxy ausentes del archivo (se conservan)', 'Coincidencias con otras etiquetas (se omiten)'],
+    fr: ['Entrées Scrapoxy absentes du fichier (conservées)', 'Correspondances avec d’autres libellés (ignorées)'],
+    pt: ['Entradas do Scrapoxy ausentes do arquivo (mantidas)', 'Correspondências com outras etiquetas (ignoradas)'],
+    it: ['Voci Scrapoxy assenti dal file (conservate)', 'Corrispondenze con altre etichette (ignorate)'],
+    pl: ['Wpisy Scrapoxy nieobecne w pliku (zostaną zachowane)', 'Dopasowania z innymi etykietami (pomijane)'],
+    tr: ['Dosyada olmayan Scrapoxy kayıtları (korunur)', 'Başka etiketlerle eşleşenler (atlanır)'],
+    zh: ['文件中缺少的 Scrapoxy 条目（保留）', '匹配其他标签的条目（跳过）'],
+    ja: ['ファイルにない Scrapoxy 項目（保持）', '別のラベルの一致項目（スキップ）']
+  };
   function node(tag, name, ...children) {
     const item = document.createElement(tag);
     if (name) item.className = name;
@@ -82,7 +96,8 @@
     }
 
     function show(plan, request) {
-      const count = (key, n) => node('span','imp-counter',personal(key),node('b','',String(n)));
+      const counter = (label, n) => node('span','imp-counter',label,node('b','',String(n)));
+      const count = (key, n) => counter(personal(key), n);
       summary.append(hint(plan.format + ' · ' + text('fields') + ' · ' + plan.columns.join(', ')),
         node('div', 'imp-counters', count('valid', plan.valid), count('withPassword', plan.authenticated),
           count('duplicates', plan.duplicates), count('rejected', plan.rejected)),
@@ -112,10 +127,14 @@
       storage.append(new Option(personal('chooseStorage'), ''), new Option(personal('thisSessionOnly'), 'session'));
       if (plan.system_available) storage.append(new Option(personal('systemPasswordStore'), 'system'));
       if (plan.file_unlocked) storage.append(new Option(personal('encryptedFile'), 'file'));
+      const differences = node('div', 'imp-counters');
+      differences.setAttribute('role', 'status');
+      let revision = 0, review;
       approve.type = 'checkbox';
       const save = button(text('import'), async () => {
         if (request !== current || !ticket || !approve.checked || !storage.value || save.disabled) return;
-        if (!confirm(text('confirm') + '\n' + storage.selectedOptions[0].textContent + ' · ' + plan.valid)) return;
+        if (!confirm(text('confirm') + '\n' + storage.selectedOptions[0].textContent + ' · ' +
+            uiLabel('provider.new') + ' ' + review.new)) return;
         const receipt = ticket;
         ticket = null;
         clearTimeout(expiration);
@@ -123,7 +142,8 @@
         file.disabled = save.disabled = approve.disabled = storage.disabled = true;
         status.textContent = personal('working');
         try {
-          const result = await post({action:'import', ticket:receipt, storage:destination, confirm:true});
+          const result = await post({action:'import', ticket:receipt, storage:destination,
+            comparison:review.comparison, confirm:true});
           document.dispatchEvent(new Event('pwb:personal-change'));
           if (request !== current) return;
           status.textContent = personal('added') + ' ' + result.added + ' ' + personal('skipped') + ' ' + result.skipped;
@@ -132,22 +152,46 @@
           discard(receipt);
           if (request !== current) return;
           summary.replaceChildren();
-          status.textContent = personal(error?.code === 'preview_expired'
-            ? 'previewExpiredPasteTheListOr' : 'actionFailedCheckTheInputAnd');
+          status.textContent = failure(error);
         } finally {
           if (request === current) file.disabled = false;
         }
       });
-      function update() {
-        save.disabled = !approve.checked || !storage.value;
+      function failure(error) {
+        return error?.code === 'preview_expired' ? uiLabel('provider.theListChangedOrThePreview')
+          : personal('actionFailedCheckTheInputAnd');
       }
-      storage.addEventListener('change', () => {
+      function update() {
+        approve.disabled = !review?.new || !review.comparison;
+        save.disabled = approve.disabled || !approve.checked;
+      }
+      storage.addEventListener('change', async () => {
+        const version = ++revision;
+        review = null;
         approve.checked = false;
         update();
+        differences.replaceChildren();
+        status.textContent = '';
+        if (!storage.value) return;
+        status.textContent = personal('working');
+        try {
+          const result = await post({action:'compare', ticket, storage:storage.value});
+          if (request !== current || version !== revision) return;
+          const [missing, other] = comparisonLabels[lang] || comparisonLabels.en;
+          differences.append(counter(uiLabel('provider.new'), result.new),
+            counter(t('batchMarks.unchanged'), result.unchanged),
+            count('differentPasswordsForOneLogin', result.changed),
+            counter(missing, result.missing), counter(other, result.other));
+          status.textContent = '';
+          review = result;
+          update();
+        } catch (error) {
+          if (request === current && version === revision) status.textContent = failure(error);
+        }
       });
       approve.addEventListener('change', update);
       update();
-      summary.append(node('label','',node('span','',text('destination')),storage), hint(text('existing')),
+      summary.append(node('label','',node('span','',text('destination')),storage), differences, hint(text('existing')),
         hint(personal('sessionEntriesAndPasswordsAreLost')));
       if (!plan.system_available) summary.append(hint(personal('systemPasswordStoreUnavailable')));
       if (!plan.file_unlocked) summary.append(hint(personal('toSaveInAnEncryptedFile')));
