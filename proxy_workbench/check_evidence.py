@@ -982,6 +982,97 @@ def _reference_evidence(raw, entry, conflict, lang):
     return {'integrity': result, 'integrity_basis': basis, 'integrity_reason': reason}
 
 
+# Static field definitions are deliberately separate from observations.
+_PROTOCOL_REFERENCE = {
+    'socks5': (
+        ('Выбор метода. VER 0x05 обозначает SOCKS5. METHOD 0x00 — без авторизации, '
+         '0x02 — логин и пароль, 0xFF — нет подходящего метода.',
+         'Method selection. VER 0x05 means SOCKS5. METHOD 0x00 means no authentication, '
+         '0x02 means username and password, 0xFF means no acceptable method.'),
+        ('При METHOD 0x02 ответ авторизации содержит VER 0x01 и STATUS. Ноль означает успех.',
+         'With METHOD 0x02 the authentication reply contains VER 0x01 and STATUS. Zero indicates success.'),
+        ('В запросе CMD 0x01 означает CONNECT. Во втором байте ответа REP 0x00 означает успех, '
+         'ненулевой REP — отказ. ATYP задаёт тип адреса.',
+         'CMD 0x01 requests CONNECT. In the reply the second byte is REP. Zero indicates success, '
+         'a nonzero value indicates failure. ATYP identifies the address type.'),
+    ),
+    'http_connect': (
+        ('HTTP CONNECT запрашивает туннель. Ответ прокси 2xx открывает туннель, 407 требует авторизации. '
+         'Последующий статус сайта относится к другому запросу.',
+         'HTTP CONNECT requests a tunnel. A 2xx proxy reply opens it, 407 requests proxy authentication. '
+         'A later site status belongs to a separate request.'),
+    ),
+}
+
+
+def _handshake(entry, proxy_scheme, conflict, lang):
+    """Interpret one attempt's normalized fields, never free-form messages or packets."""
+    ce = _ce()
+    socks = proxy_scheme in ('socks5', 'socks5h')
+    status, code = entry['proxy_status'], entry['code']
+    if not socks and not (proxy_scheme in ('http', 'https') and (
+            entry['target_scheme'] == 'https' or status is not None or code == 'CONNECT_REFUSED')):
+        return None
+    state = next(s['status'] for s in entry['stages'] if s['stage'] == 'handshake')
+    protocol = 'socks5' if socks else 'http_connect'
+    missing = ['VER', 'METHOD', 'STATUS', 'REP', 'ATYP'] if socks else ['proxy_status']
+    result = dict(protocol=protocol, provenance='unrecorded', step='unknown',
+                  reply_byte=None, proxy_status=None, unrecorded_fields=missing)
+    if conflict:
+        reason = _t('Метки противоречат друг другу. Ход рукопожатия неизвестен.',
+                    'Conflicting markers leave the handshake unknown.', lang)
+    elif state == 'not_reached':
+        result.update(step='not_reached', provenance='protocol_order')
+        reason = _t('Проверка остановилась до рукопожатия.', 'The check stopped before negotiation.', lang)
+    elif not socks and status is not None and 200 <= status <= 599:
+        result.update(step='connect_reply', provenance='recorded_mark', proxy_status=status, unrecorded_fields=[])
+        reason = _t(f'Прокси ответил HTTP {status} на CONNECT.', f'The proxy replied HTTP {status} to CONNECT.', lang)
+        reason += _t(' Туннель открыт.', ' The tunnel opened.', lang) if status < 300 else _t(
+            ' Туннель не открыт.', ' The tunnel did not open.', lang)
+    elif state == 'failed' and code in ce._TUNNEL_CODES:
+        result.update(step='negotiation', provenance='recorded_mark')
+        if code in ce._SOCKS_REPLIES:
+            result.update(step='connect_reply', reply_byte=int(code[-1]))
+            missing.remove('REP')
+        elif code == 'SOCKS5_AUTH':
+            result['step'] = 'method_or_auth'
+        elif code in ('SOCKS5_BAD_REPLY', 'CONNECT_REFUSED'):
+            result['step'] = 'connect_reply'
+        reason = ce._special_reason(entry, lang)
+    elif socks and state == 'failed' and code == 'AUTH_FAILED' and entry['status'] is None:
+        result.update(step='authentication', provenance='recorded_mark')
+        reason = _t('Сохранён отказ авторизации SOCKS5. Точный байт ответа не записан.',
+                    'A SOCKS5 authentication rejection was recorded. The reply byte was not saved.', lang)
+    elif state == 'failed' and entry['kind'] in ('handshake', 'proxy_auth', 'protocol'):
+        result.update(step='negotiation', provenance='recorded_mark')
+        reason = _t('Сбой отнесён к рукопожатию. Отдельный ответ прокси не подтверждён.',
+                    'Negotiation failed. No separate proxy reply is confirmed.', lang)
+    elif state == 'passed' and (entry['status'] is not None or entry['kind'] == 'tls'):
+        result.update(step='tunnel_inferred', provenance='protocol_order')
+        reason = _t('Открытие туннеля следует из следующего этапа. Отдельный ответ прокси не записан.',
+                    'The next stage implies a tunnel was established. No separate proxy reply was recorded.', lang)
+    else:
+        reason = _t('Нельзя подтвердить ход рукопожатия.', 'Handshake progress cannot be confirmed.', lang)
+    result['explanation'] = reason
+    return result
+
+
+def handshake_text(info, lang):
+    name = 'SOCKS5' if info['protocol'] == 'socks5' else 'HTTP CONNECT'
+    text = f"{name} · {_t(*_PROVENANCE_NAMES[info['provenance']], lang)}. {info['explanation']}"
+    if info['unrecorded_fields']:
+        text += _t(' Нет данных о полях ', ' No recorded value for ', lang) + ', '.join(info['unrecorded_fields']) + '.'
+    return text
+
+
+def _protocol_reference(shown, lang):
+    protocols = {item['handshake']['protocol'] for item in shown if item.get('handshake')}
+    return [dict(protocol=key, reference_only=True,
+                 title=_t('Справка по протоколу. Не данные проверки.', 'Protocol reference only. No captured data.', lang),
+                 fields=[_t(*text, lang) for text in fields])
+            for key, fields in _PROTOCOL_REFERENCE.items() if key in protocols]
+
+
 def _trace_attempts(report, source, entries, warnings, lang):
     ce = _ce()
     raw_items = _raw_entries(report, source)
@@ -1053,6 +1144,7 @@ def _trace_attempts(report, source, entries, warnings, lang):
             'verdict': entry['verdict'],
             'owner': entry['owner'],
             'response_origin': origin,
+            'handshake': _handshake(entry, proxy_scheme, conflict, lang),
             'failure_layer': layer,
             'failure_attribution': attribution,
             **_reference_evidence(raw, entry, conflict, lang),
@@ -1260,6 +1352,7 @@ def analyze(report, explanation, *, lang=None, attempt=None, _all=False):
         'network_used': False,
         'anonymity': anonymity_report,
         'failure_separation': separation,
+        'protocol_reference': _protocol_reference(shown_traced, lang),
         'stage_trace': {
             'attempts_total': len(traced_all),
             'attempts_shown': len(shown_traced),
@@ -1293,6 +1386,8 @@ def _pair_trace(number, pair_info, before_item, after_item):
         'before_index': pair_info['before_index'],
         'after_index': pair_info['after_index'],
         'comparable': pair_info['comparable'],
+        'handshake_before': before_item.get('handshake') if before_item else None,
+        'handshake_after': after_item.get('handshake') if after_item else None,
         'integrity_before': before_item['integrity'] if before_item else None,
         'integrity_after': after_item['integrity'] if after_item else None,
         'integrity_basis_before': before_item.get('integrity_basis') if before_item else None,
@@ -1438,6 +1533,8 @@ def render(evidence_report, lang=None):
             + f' · {_t(*_LAYER_NAMES[item["failure_layer"]], lang)}'
             + f' · {_t(*_RESPONSE_ORIGIN_TEXT[item["response_origin"]], lang)}'
         )
+        if item.get('handshake'):
+            lines.append('  ' + handshake_text(item['handshake'], lang))
         if item.get('integrity_reason'):
             lines.append(_t('  Сверка с эталоном. ', '  Reference comparison. ', lang) + item['integrity_reason'])
         for idx, st in enumerate(item['stages'], 1):
@@ -1448,6 +1545,10 @@ def render(evidence_report, lang=None):
                 f'{_t(*_PROVENANCE_NAMES[st["provenance"]], lang)} · '
                 f'{_t(*_TIMING_SOURCE_NAMES[st["timing_source"]], lang)} [{marks}]'
             )
+
+    for reference in evidence_report.get('protocol_reference', []):
+        lines.append(reference['title'])
+        lines.extend('  - ' + line for line in reference['fields'])
 
     if evidence_report['missing_evidence']:
         lines.append(_t('Предупреждения об отсутствующих доказательствах:',
@@ -1493,6 +1594,10 @@ def render_comparison(evidence_comparison, lang=None):
             + f'{pair["failure_layer_before"] or "—"} → {pair["failure_layer_after"] or "—"}'
             + f' ({pair["response_origin_before"] or "—"} → {pair["response_origin_after"] or "—"})'
         )
+
+        for side, label in (('before', _t('Первая', 'First', lang)), ('after', _t('Вторая', 'Second', lang))):
+            if info := pair.get('handshake_' + side):
+                lines.append('  ' + label + ' · ' + handshake_text(info, lang))
 
     lines.append(
         _t(f'Предупреждения (было → стало): {len(warn["before_codes"])} → {len(warn["after_codes"])}',
