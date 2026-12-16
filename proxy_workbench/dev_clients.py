@@ -24,6 +24,7 @@ Integration interface (no other module needs to change):
     project_plan(tool, project, target, port) -> dict
         Preview a single project command. Only the user runs the resulting text.
     profile-create, profile-run, profile-rollback -- persistent project settings.
+    project-create, project-check, project-rollback -- Gradle and apt profiles.
     main(argv) -- CLI: ``plan``, ``restore``, ``project`` and ``check`` subcommands.
 
 Rules: loopback only, passwordless gateway only (a nonempty
@@ -66,7 +67,10 @@ REDACT = (
 USAGE = ('python -m proxy_workbench.dev_clients plan --port N --tool TOOL [--tool TOOL] [--shell posix|powershell] [--json]\n'
          'python -m proxy_workbench.dev_clients restore --tool TOOL [--shell posix|powershell]\n'
          'python -m proxy_workbench.dev_clients check --port N --tool TOOL [--url http(s)://host/path] [--json]\n'
-         'python -m proxy_workbench.dev_clients project --tool gradle|apt --project DIR --target NAME --port N [--json]\n'
+         'python -m proxy_workbench.dev_clients project --tool gradle|apt --project DIR --target NAME (--port N | --directory DIR) [--json]\n'
+         'python -m proxy_workbench.dev_clients project-create --directory DIR --project DIR --port N --confirm\n'
+         'python -m proxy_workbench.dev_clients project-check --directory DIR --project DIR\n'
+         'python -m proxy_workbench.dev_clients project-rollback --directory DIR --project DIR --confirm\n'
          'python -m proxy_workbench.dev_clients profile-create --directory DIR --project DIR --port N --confirm\n'
          'python -m proxy_workbench.dev_clients profile-run --directory DIR --tool git|pip|npm [--url URL] --confirm\n'
          'python -m proxy_workbench.dev_clients profile-rollback --directory DIR --project DIR --confirm\n'
@@ -441,14 +445,18 @@ def _profile_run(tool, port, files, url, package):
 
 def _profile(options):
     from . import dev_profile
-    action = options['command'].removeprefix('profile-')
+    group, _, action = options['command'].partition('-')
+    kind = 'project' if group == 'project' else 'developer'
     if action != 'rollback':
         _passwordless()
     port = _port(options['port']) if action == 'create' else None
     try:
         project = Path.cwd() if action == 'run' else options['project']
-        port, files = dev_profile.manage(action, options['directory'], project,
-                                         confirm=options['confirm'], port=port)
+        port, files = dev_profile.manage(action, options['directory'], project, kind=kind,
+                                         confirm=options.get('confirm', False), port=port)
+        if kind == 'project':
+            return dict(action=action, port=port, files=['apt.conf', 'gradle.properties'],
+                        executed=False, removed=action == 'rollback')
         if action == 'run':
             return _profile_run(options['tool'], port, files, options['url'], options['package'])
         return dict(action=action, port=port)
@@ -505,8 +513,22 @@ def _parser():
     project.add_argument('--tool', required=True, choices=('gradle', 'apt'))
     project.add_argument('--project', required=True)
     project.add_argument('--target', required=True, help='Gradle task or Debian package name')
-    project.add_argument('--port', required=True)
+    source = project.add_mutually_exclusive_group(required=True)
+    source.add_argument('--port')
+    source.add_argument('--directory', help='Read a verified Gradle and apt profile')
     project.add_argument('--json', action='store_true')
+    for verb, help_text in (
+            ('create', 'Save private Gradle and apt proxy files for a POSIX project.'),
+            ('check', 'Verify both saved files offline without executing build scripts.'),
+            ('rollback', 'Remove only an unchanged Gradle and apt profile.')):
+        sub = commands.add_parser('project-' + verb, allow_abbrev=False, help=help_text)
+        sub.add_argument('--directory', required=True)
+        sub.add_argument('--project', required=True)
+        sub.add_argument('--json', action='store_true')
+        if verb != 'check':
+            sub.add_argument('--confirm', action='store_true', required=True)
+        if verb == 'create':
+            sub.add_argument('--port', required=True)
     for verb, help_text in (
             ('create', 'Save a private Git, pip and npm profile outside a POSIX project.'),
             ('run', 'Read client settings from the bound project, or probe a URL.'),
@@ -554,12 +576,20 @@ def main(argv=None):
             result = _docker(options)
             print(json.dumps(result, indent=None if options['json'] else 2))
             return 0
-        if command.startswith('profile-'):
+        if command.startswith(('profile-', 'project-')):
             result = _profile(options)
-            print(json.dumps(result) if options['json'] else 'OK ' + ' '.join(map(str, result.values())))
+            if options['json']:
+                print(json.dumps(result))
+            elif command.startswith('project-'):
+                print(f"OK {command} apt.conf gradle.properties 127.0.0.1:{result['port']}")
+            else:
+                print('OK ' + ' '.join(map(str, result.values())))
             return 0
         if command == 'project':
-            preview = project_plan(options['tool'], options['project'], options['target'], options['port'])
+            port = options['port']
+            if options['directory'] is not None:
+                port = _profile(dict(options, command='project-check'))['port']
+            preview = project_plan(options['tool'], options['project'], options['target'], port)
             if options['json']:
                 print(json.dumps(preview, ensure_ascii=False, indent=2))
             else:
