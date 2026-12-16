@@ -196,3 +196,41 @@ control endpoint. Other local processes can reach the lab port.
 The gateway simulation works on a single TCP port. It never removes
 individual bytes from a stream. It cannot reproduce IP packet loss or a
 shared bandwidth budget across a group. UDP self-checks run separately.
+
+## HTTP recovery check
+
+To reproduce HTTP failure and recovery sequences through the local TCP lab, run
+
+```sh
+python -m proxy_workbench network-lab --recovery-check
+```
+
+The command starts a temporary non-forwarding HTTP stub gateway and TCP lab
+listeners strictly on `127.0.0.1` using ephemeral ports, then drives the
+project's standard HTTP client (`request_once` / `Rate`) through three fixed
+stages:
+
+1. **Stream recovery (`stream_recovery`):** `available` (200 OK, 1024 B) →
+   `mid_stream_drop` (32 KiB response cut at 4096 wire bytes; partial delivery
+   must fail) → `stream_reset` (TCP reset before reaching the stub) →
+   `recovered` (full 32 KiB response verified by length and SHA-256).
+2. **Delay and timeout (`delay_timeout`):** `timeout` (450 ms one-way delay with
+   a 250 ms client timeout) → `delayed_recovered` (full response under a
+   normal timeout, verifying observed delay).
+3. **Temporary overload (`overload_503`):** `overloaded_503` (HTTP `503` with
+   `Retry-After: 1`, triggering `TARGET_UNAVAILABLE` deferral and confirming
+   immediate retry suppression without contacting the stub) →
+   `overload_recovered` (full 200 OK response after waiting out `Retry-After`).
+
+- `--recovery-check` accepts no host, URL, port, profile or UDP options and
+  rejects extra flags with exit code 2 before binding any socket.
+- Execution is bounded by a 25-second total budget and a 64 KiB response limit.
+  All stub and lab listeners close deterministically on exit or error
+  (`listeners_closed: true`).
+- The JSON report includes `verdict` (`pass`/`fail`), `diagnosis` (`ok`,
+  `false_success_on_partial`, `listener_error`, `stand_overloaded`,
+  `target_still_overloaded`, `recovery_failed`), `summary`, `recovery_ms`,
+  `limits`, `phases` and `listeners_closed`. It contains no IP addresses, port
+  numbers, response bodies or platform error strings.
+- Exit codes are 0 when all 8 phases match and recover, 1 on failure or
+  overload diagnosis, 2 for invalid options and 130 on interrupt.
