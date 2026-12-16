@@ -15,6 +15,7 @@ import sys
 import threading
 import time
 
+from . import mcp_budget
 from .branding import PRODUCT_VERSION
 from .secrets import proxy_authorization, SecretError
 
@@ -387,9 +388,9 @@ class Monitor:
                  health_minimum=None, health_max_age=None, health_job=None,
                  allow_run=False, run_collection=None, run_profile=None, run_revision=None, run_id=None,
                  allow_export=False, export_file=None,
-                 per_minute=30, max_bytes=8_000_000, now=time.monotonic):
+                 per_minute=None, max_bytes=None, now=None, budget_file=None):
         if (not all(type(n) is int and 1 <= n <= 65535 for n in (api_port, gateway_port))
-                or gateway_port == api_port or not 1 <= per_minute <= 600 or not 1 <= max_bytes <= 500_000_000):
+                or gateway_port == api_port):
             raise ValueError('invalid monitor limits or ports')
         self.api_port = api_port
         self.gateway_port = gateway_port
@@ -468,10 +469,7 @@ class Monitor:
         self.allow_export = allow_export
         self._export = _export_destination(export_file) if allow_export else None
         self._cursor_key = os.urandom(32) if job_events or job_batch else None
-        self._now = now
-        self._minutes = deque()
-        self._rate = per_minute
-        self._remaining = max_bytes
+        self._budget = mcp_budget.Budget(budget_file, per_minute, max_bytes, now)
         self._lock = threading.Lock()
 
     def _read(self, path, *, gateway=False, key=False, dashboard=False, strict=False, stream=None, submit=False,
@@ -489,13 +487,8 @@ class Monitor:
         if not self._lock.acquire(timeout=max(0, deadline - time.monotonic()) if strict else -1):
             return {'error': 'unavailable'}
         try:
-            now = self._now()
-            while self._minutes and self._minutes[0] <= now - 60:
-                self._minutes.popleft()
-            if len(self._minutes) >= self._rate or self._remaining <= 0:
+            if not self._budget.request(check_only=batch is not None):
                 return {'error': 'monitor_limit'}
-            if batch is None:
-                self._minutes.append(now)
             media = 'text/event-stream' if stream is not None else 'application/json'
             headers = {'Accept': media, 'Accept-Encoding': 'identity'}
             if key and not dashboard:
@@ -512,7 +505,8 @@ class Monitor:
                         return {'error': 'invalid_cursor'}
                     headers['If-None-Match'] = saved[1]
                     path += f'&wait_s={wait_s}'
-                self._minutes.append(now)
+                if not self._budget.request():
+                    return {'error': 'monitor_limit'}
             port = self.gateway_port if gateway else self.api_port
             if dashboard:
                 port = self.group_metrics_port
@@ -566,24 +560,24 @@ class Monitor:
                                       or response.getheader('Transfer-Encoding') is not None
                                       or response.getheader('Content-Encoding', 'identity').lower() != 'identity'):
                         return dict(_INVALID)
-                    cap = min(self._remaining, 256 * 1024)
                     length = response.getheader('Content-Length')
                     if stream is not None:
                         # The local API ends finite SSE pages by closing the connection.
                         if (length is not None or not response.will_close
                                 or response.getheader('X-Workbench-Stream') != stream):
                             return dict(_INVALID)
-                        self._remaining -= cap
+                        cap = self._budget.reserve()
+                        if not cap:
+                            return {'error': 'response_limit'}
                         payload = response.read(cap)
-                        self._remaining += cap - len(payload)
+                        self._budget.refund(cap - len(payload))
                         if time.monotonic() >= deadline:
                             return {'error': 'unavailable'}
                         if len(payload) == cap:
                             return {'error': 'response_limit'}
                         return payload
-                    if length is None or not length.isdecimal() or not 0 < int(length) <= cap:
+                    if length is None or not length.isdecimal() or not self._budget.reserve(int(length)):
                         return {'error': 'response_limit'}
-                    self._remaining -= int(length)
                     payload = response.read(int(length))
                     if len(payload) != int(length):
                         return {'error': 'invalid_response'}
@@ -615,6 +609,8 @@ class Monitor:
                 if watchdog is not None:
                     watchdog.cancel()
                 conn.close()
+        except mcp_budget.BudgetUnavailable:
+            return {'error': 'unavailable'}
         finally:
             self._lock.release()
 
@@ -1236,10 +1232,18 @@ def main(argv=None):
     parser.add_argument('--run-id', help='nonsecret operation label, reused for identical submissions')
     parser.add_argument('--allow-export', action='store_true', help='enable export_run for this approved run')
     parser.add_argument('--export-file', help='new local JSON file for export_run, absolute path')
-    parser.add_argument('--per-minute', type=int, default=30)
-    parser.add_argument('--max-bytes', type=int, default=8_000_000)
+    parser.add_argument('--per-minute', type=int, help='requests per rolling minute (default 30)')
+    parser.add_argument('--max-bytes', type=int, help='total response body bytes (default 8000000)')
+    budget = parser.add_mutually_exclusive_group()
+    budget.add_argument('--init-budget', metavar='FILE', help='create a new local agent budget and exit')
+    budget.add_argument('--budget-file', help='share limits and usage through an existing absolute file')
+    options = vars(parser.parse_args(argv))
+    initial = options.pop('init_budget')
     try:
-        monitor = Monitor(**vars(parser.parse_args(argv)))
+        if initial is not None:
+            mcp_budget.initialize(initial, options['per_minute'], options['max_bytes'])
+            return 0
+        monitor = Monitor(**options)
     except ValueError as exc:
         parser.error(str(exc))
     try:

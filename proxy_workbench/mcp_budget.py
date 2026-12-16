@@ -1,0 +1,139 @@
+"""One rolling request window and a finite body allowance per monitor or local agent."""
+from contextlib import closing, contextmanager
+import json
+import os
+from pathlib import Path
+import sqlite3
+import stat
+import time
+
+from .corporate_bundle import local_path
+
+
+class BudgetUnavailable(Exception):
+    """No request or body read may proceed without a committed reservation."""
+
+
+def _limits(per_minute, max_bytes):
+    rate = 30 if per_minute is None else per_minute
+    size = 8_000_000 if max_bytes is None else max_bytes
+    if type(rate) is not int or not 1 <= rate <= 600 or type(size) is not int or not 1 <= size <= 500_000_000:
+        raise ValueError('invalid monitor limits')
+    return rate, size
+
+
+def _path(value):
+    path = Path(value)
+    if not path.is_absolute() or ':' in path.name:
+        raise ValueError
+    return local_path(value)
+
+
+def _connect(path):
+    # Never re-create a missing database on a read, even after a restart.
+    return sqlite3.connect(path.as_uri() + '?mode=rw', uri=True, timeout=.5, isolation_level=None)
+
+
+def initialize(path, per_minute=None, max_bytes=None):
+    rate, size = _limits(per_minute, max_bytes)
+    try:
+        path = _path(path)
+        os.close(os.open(path, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600))
+        with closing(_connect(path)) as db, db:
+            db.execute('BEGIN IMMEDIATE')
+            db.execute('CREATE TABLE mcp_budget_v1 (id INTEGER PRIMARY KEY CHECK(id=1), '
+                       'per_minute INTEGER NOT NULL, max_bytes INTEGER NOT NULL, '
+                       'remaining INTEGER NOT NULL, requests TEXT NOT NULL)')
+            db.execute('INSERT INTO mcp_budget_v1 VALUES (1,?,?,?,?)', (rate, size, size, '[]'))
+    except (OSError, sqlite3.Error, ValueError):
+        raise ValueError('budget creation requires a new absolute file in a private local directory') from None
+
+
+def _load(db):
+    row = db.execute('SELECT per_minute, max_bytes, remaining, requests FROM mcp_budget_v1 '
+                     'WHERE id=1 AND length(requests) <= 32768').fetchone()
+    if row is None:
+        raise ValueError
+    rate, size, remaining, window = row
+    if type(rate) is not int or type(size) is not int or type(remaining) is not int or not 0 <= remaining <= size:
+        raise ValueError
+    _limits(rate, size)
+    requests = json.loads(window)
+    if (type(requests) is not list or len(requests) > rate
+            or any(type(t) not in (int, float) or not 0 <= t < 2**53 for t in requests)
+            or requests != sorted(requests)):
+        raise ValueError
+    return rate, size, remaining, requests
+
+
+class Budget:
+    """The monitor lock serializes threads. SQLite serializes only accounting across processes."""
+
+    def __init__(self, path=None, per_minute=None, max_bytes=None, now=None):
+        self.rate, self.remaining = _limits(per_minute, max_bytes)
+        self.requests = []
+        self.now = now or (time.monotonic if path is None else time.time)
+        self.path = None
+        if path is None:
+            return
+        if per_minute is not None or max_bytes is not None:
+            raise ValueError('set --per-minute and --max-bytes only when creating the budget')
+        try:
+            self.path = _path(path)
+            self.original = self.path.lstat()
+            with self._locked():
+                pass
+        except (BudgetUnavailable, OSError, ValueError):
+            raise ValueError('cannot open local monitor budget') from None
+
+    @contextmanager
+    def _locked(self):
+        if self.path is None:
+            yield
+            return
+        try:
+            info = _path(self.path).lstat()
+            if (not stat.S_ISREG(info.st_mode) or info.st_nlink != 1
+                    or not os.path.samestat(info, self.original)):
+                raise ValueError
+            with closing(_connect(self.path)) as db, db:
+                db.execute('BEGIN IMMEDIATE')
+                self.rate, size, remaining, before = _load(db)
+                self.remaining, self.requests = remaining, before
+                yield
+                if self.remaining != remaining or self.requests != before:
+                    if not 0 <= self.remaining <= size:
+                        raise ValueError
+                    changed = db.execute('UPDATE mcp_budget_v1 SET remaining=?, requests=? WHERE id=1',
+                                         (self.remaining, json.dumps(self.requests)))
+                    if changed.rowcount != 1:
+                        raise ValueError
+        except (OSError, sqlite3.Error, ValueError, TypeError, RecursionError):
+            raise BudgetUnavailable from None
+
+    def request(self, *, check_only=False):
+        with self._locked():
+            now = self.now()
+            if self.path is not None and self.requests and now < self.requests[-1]:
+                raise BudgetUnavailable
+            recent = [t for t in self.requests if t > now - 60]
+            if len(recent) >= self.rate or self.remaining <= 0:
+                return False
+            if not check_only:
+                self.requests = [*recent, now]
+            return True
+
+    def reserve(self, length=None):
+        """Recheck the latest balance after receiving headers, before reading any body."""
+        with self._locked():
+            cap = min(self.remaining, 256 * 1024)
+            count = cap if length is None else length
+            if not 0 < count <= cap:
+                return 0
+            self.remaining -= count
+            return count
+
+    def refund(self, unused):
+        # Only a completed finite stream can release an unused reservation.
+        with self._locked():
+            self.remaining += unused

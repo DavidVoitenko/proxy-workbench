@@ -46,6 +46,48 @@ The defaults are 30 upstream requests per rolling minute and 8,000,000 bytes of 
 
 `job_list` reads `GET /v1/jobs?compact=true` in at most 4 pages of 250 rows, oldest first. Each page counts against the request and byte limits above. Up to `limit` (1 to 50) of the newest matching rows are returned, newest first, as `items` of `{"id", "state"}`. `state` keeps only one of `created`, `queued`, `running`, `paused`, `succeeded`, `partial`, `failed`, `cancelled` or `timed_out`. `total` is the number of visible jobs reported by the API, `scanned` the number read, and `states` the counts per state among them. When `complete` is `false`, newer jobs were not read, so `items` and `states` describe only the oldest 1000 jobs. Kinds, collections, profiles, filters, times and stream names are dropped. A malformed row, an unknown state, a duplicate ID or an unexpected cursor rejects the whole answer with `invalid_response`. Invalid arguments return `invalid_state` or `invalid_limit` without a request.
 
+## Share one agent budget across restarts
+
+Create one file per agent in an existing private local directory. Run this
+command once, outside the client. It exits without starting a server and
+refuses to overwrite any file.
+
+```sh
+python -m proxy_workbench.mcp_status --init-budget "$HOME/agent-a.sqlite3" \
+  --per-minute 30 --max-bytes 8000000
+```
+
+Add the same absolute path to every launch for this agent. Substitute the
+real path in a client configuration. The client may not expand `$HOME`.
+
+```json
+{"command":"/absolute/path/to/venv/bin/python","args":["-m","proxy_workbench.mcp_status","--budget-file","/absolute/path/to/agent-a.sqlite3"]}
+```
+
+The file fixes the rolling 60-second limit (1–600 requests) and total
+response allowance (1–500,000,000 bytes). Omit both limit flags when
+using `--budget-file`. All processes using that file share both limits.
+The byte allowance never renews automatically. To grant a new allowance,
+stop those clients, create a new file and update their configurations.
+Without a file each process still starts with its own full budget.
+
+The server reserves a request before contacting the local service. Failed
+attempts can count. After reading the headers it reserves the body length
+before reading JSON. For a finite event stream it reserves up to 256 KiB
+and returns unused bytes after the read. An interrupted read can leave
+the reservation charged. Concurrent requests can reach the service before
+one consumes the last bytes. A body that no longer fits returns
+`response_limit`. An exhausted budget returns `monitor_limit` before the
+next request.
+
+The SQLite file stores limits, remaining bytes and recent request times.
+It contains no keys, addresses or response data. Keep it on local storage
+under the operator's control. The server refuses to open a missing or
+invalid budget. If accounting fails during a call, the tool returns
+`unavailable`. Check the file, permissions, local clock and other writers
+before retrying. This file grants no API access and covers only processes
+launched with it.
+
 ## Give an agent fresh results from one private search
 
 First complete an [API private search](api.md) with `private_find=true`,
@@ -71,7 +113,7 @@ and `valid_until` in Unix seconds. The search's original `want` caps the
 whole response across countries. A shortfall never triggers another search,
 retry or route change.
 
-Use one server process per agent for separate request and response budgets.
+Use a separate [budget file](#share-one-agent-budget-across-restarts) for each agent.
 These limits cover local API reads. They do not meter subsequent browser
 traffic or enforce robots.txt. Only enable address access for trusted clients
 that respect site restrictions and stop on blocks.
@@ -135,8 +177,8 @@ Do not pass this file to an incompatible version or a cloud browser.
 
 ### What the limits cover
 
-The grant meters traffic that actually goes through the listener. Each
-Workbench MCP process has its own API budget. Neither setting isolates
+The grant meters traffic that actually goes through the listener. MCP
+API budgets apply per process or shared file. Neither setting isolates
 other processes, enforces robots.txt in third-party software or restricts
 a separate model provider. A client with network access outside the
 listener can still make other connections. Stop on service refusals and
@@ -229,7 +271,7 @@ The tool verifies the job ID, approved collection, exact profile revision
 and saved input digest before and after reading the job's finite
 `GET /v1/jobs/{id}/results` stream. It accepts up to 20 measurements and
 writes up to 16 KiB. The three API reads share a six-second deadline and
-the usual process quotas. If a member was removed, the stream may no
+the configured monitor quotas. If a member was removed, the stream may no
 longer contain all checked rows. A count mismatch returns
 `incomplete_results` without creating the file.
 
@@ -411,7 +453,7 @@ Call `collection_health()` with no arguments. The tool refuses arguments
 that would change the scope or thresholds. The revision and minimum must
 be positive integers below 2⁵³. The maximum age is 1–2,592,000 seconds.
 The tool makes two or three GET requests to the configured API port on
-`127.0.0.1`, with a shared six-second deadline and the normal process
+`127.0.0.1`, with a shared six-second deadline and the configured monitor
 budgets. It does not start a check, load a provider or change a schedule.
 
 This example shows three fresh rows against a minimum of five.
@@ -523,4 +565,4 @@ Names, network destinations, tokens, rules, identifiers and exact timestamps
 are excluded. Stable pseudonyms still let the client correlate groups
 over time. Keep the local server and MCP client under your control.
 
-Only the optional `private_matches` tool returns proxy addresses directly. No tool returns credentials, changes a route or modifies settings. Job submission is disabled unless the operator enables the fixed run described above. To stop the service, close the stdio connection. For the SDK integration test use `PWB_TEST_MCP=1 python -m unittest tests.test_mcp_status tests.test_mcp_jobs tests.test_mcp_group_dashboard` in the environment with the optional extra installed.
+Only the optional `private_matches` tool returns proxy addresses directly. No tool returns credentials, changes a route or modifies settings. Job submission is disabled unless the operator enables the fixed run described above. To stop the service, close the stdio connection. For the SDK integration test use `PWB_TEST_MCP=1 python -m unittest tests.test_mcp_status tests.test_mcp_jobs tests.test_mcp_group_dashboard tests.test_mcp_budget156` in the environment with the optional extra installed.
