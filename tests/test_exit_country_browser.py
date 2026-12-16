@@ -1,0 +1,67 @@
+"""One saved HTTPS observation with conflicting country evidence, without a live check."""
+
+import json
+import os
+import time
+import unittest
+
+from proxy_workbench import exit_country, personal_history
+from tests import test_personal_browser as browser
+
+
+@unittest.skipUnless(os.environ.get('PROXY_WORKBENCH_TEST_CHROME') == '1', 'Chrome tests are opt-in')
+class ExitCountryBrowser(unittest.TestCase):
+    setUp = browser.PersonalBrowser.setUp
+    button = staticmethod(browser.PersonalBrowser.button)
+
+    def test_conflict_visible_in_my_proxies_and_anonymous_purchase_report(self):
+        from playwright.sync_api import expect
+
+        desk = self.server.app.personal
+        entry = 'http://Private-Login:Private-Password@192.0.2.5:8080'
+        ticket = desk.handle('preview', dict(text=entry))['ticket']
+        saved = desk.handle('import', dict(ticket=ticket, storage='session', provider='Private-Supplier'))
+        row, = saved['items']
+        evidence = exit_country.Evidence('conflict', 'DE', 'NL')
+        # Both timestamps precede the report form's whole-second UTC cutoffs.
+        checked = int(time.time()) - 60
+        conn = desk._db['session']
+        with desk.lock, conn:
+            conn.execute('UPDATE accesses SET created_at=? WHERE id=?', (checked - 60, row['id']))
+            self.assertTrue(personal_history.record(
+                conn, row['id'], row['revision'], 'https://observation.invalid/check', 'passed', 12, checked,
+                family=4, country_evidence=evidence))
+            conn.execute("UPDATE personal SET checked_at=?,status='passed',latency_ms=12 WHERE id=?",
+                         (checked, row['id']))
+
+        mine = self.page.locator('#personal-proxies')
+        self.button(mine, 'My proxies').click()
+        item = mine.locator('tbody tr').filter(has_text='192.0.2.5:8080')
+        expect(item).to_be_visible()
+        for text in ('Databases disagree', 'DE / NL'):
+            expect(item).to_contain_text(text, use_inner_text=True)
+
+        area = self.page.locator('#provider-comparison')
+        self.button(area, 'Review a purchase').click()
+        area.get_by_label('Expected country code, optional', exact=True).fill('DE')
+        area.locator('input[name=acceptance_summary]').check()
+        self.button(area, 'Build report').click()
+        expect(area.get_by_role('region', name='Batch assessment', exact=True)).to_be_visible()
+        for text in ('Databases disagree', 'DE / NL'):
+            expect(area).to_contain_text(text, use_inner_text=True)
+
+        with self.page.expect_download() as downloading:
+            self.button(area, 'Save report as JSON').click()
+        raw = downloading.value.path().read_text(encoding='utf-8')
+        report = json.loads(raw)
+        self.assertEqual(report['conditions']['country'], 'DE')
+        result, = report['items']
+        recorded = result['country_evidence']
+        self.assertEqual({key: recorded[key] for key in evidence._fields}, evidence._asdict())
+        self.assertEqual(recorded['counts']['conflict'], 1)
+        self.assertEqual(recorded['last_conflict_at'], checked)
+        assessment, = report['acceptance_summary']['items']
+        self.assertEqual(assessment['checks']['country']['status'], 'disputed')
+        for marker in ('private-login', 'private-password', 'private-supplier', '192.0.2.5',
+                       'observation.invalid', row['id'], str(self.home)):
+            self.assertNotIn(marker.casefold(), raw.casefold())

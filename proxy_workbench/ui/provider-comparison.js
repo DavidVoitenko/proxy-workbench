@@ -968,11 +968,15 @@ ${node('h1', '', title).outerHTML}${hint(label('scope')).outerHTML}${content.out
         if (report.refund) row(text('deadline'), report.refund.deadline);
         result.append(node('table', '', body));
         if (assessment) result.append(assessment);
-        if (report.network || report.public_overlap || rules) {
+        const hasExitComparison = report.items?.some(entry =>
+          entry.country_evidence && (entry.country_evidence.status !== 'single' ||
+            entry.country_evidence.counts?.conflict > 0));
+        if (report.network || report.public_overlap || rules || hasExitComparison) {
           const claims = report.network, listing = report.public_overlap;
           if (!Array.isArray(report.items) || report.items.length !== summary.items) throw new Error();
           const fields = [text('itemNumber')];
           const details = node('tbody');
+          if (hasExitComparison) fields.push(uiLabel('personal.exitCountry'));
           if (claims) {
             fields.push(label('networkType'), text('networkExpected'));
             row(text('match'), count(claims.matched));
@@ -1016,6 +1020,19 @@ ${node('h1', '', title).outerHTML}${hint(label('scope')).outerHTML}${content.out
           }
           for (const entry of report.items) {
             const cells = [count(entry.item)];
+            if (hasExitComparison) {
+              const geo = entry.country_evidence;
+              if (!geo) cells.push('—');
+              else {
+                const code = v => typeof v === 'string' && /^[A-Z]{2}$/.test(v) ? v : '—';
+                const pair = code(geo.primary) + ' / ' + code(geo.secondary);
+                const state = geo.status === 'confirmed' ? 'agreed' : geo.status === 'conflict' ? 'disputed' :
+                  geo.status === 'error' ? 'crosscheckUnavailable' : 'noConsensus';
+                const prior = geo.status !== 'conflict' && isCount(geo.counts?.conflict) && geo.counts.conflict ?
+                  ' · ' + text('disputed') + ' × ' + count(geo.counts.conflict) : '';
+                cells.push(text(state) + ' · ' + pair + prior);
+              }
+            }
             if (claims) {
               cells.push(kinds.includes(entry.network_type) ? label(entry.network_type) : label('unspecified'));
               cells.push(entry.network_match === 'matched' ? text('match') :

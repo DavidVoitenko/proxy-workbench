@@ -871,7 +871,17 @@
         else if (item.over_limit) usage.append(node('span', 'badge warn', uiLabel('personal.limitReached')));
         if (item.history?.quarantined) address.append(node('div', 'badge warn', uiLabel('personal.quarantined')));
         const exit = [item.country, item.history?.exit_family && ('IPv' + item.history.exit_family)].filter(Boolean);
-        row.append(address, node('td', '', item.provider || '—'), node('td', '', exit.join(' · ') || '—'),
+        const countryCell = node('td', '', exit.join(' · ') || '—');
+        const geo = item.history?.country_evidence;
+        if (geo && geo.status !== 'single') {
+          const label = geo.status === 'confirmed' ? 'agreed' : geo.status === 'conflict' ? 'disputed' :
+            geo.status === 'error' ? 'crosscheckUnavailable' : 'noConsensus';
+          const code = value => typeof value === 'string' && /^[A-Z]{2}$/.test(value) ? value : '—';
+          const pair = geo.status === 'confirmed' ? '' : ' · ' + code(geo.primary) + ' / ' + code(geo.secondary);
+          countryCell.append(node('div', geo.status === 'confirmed' ? 'badge pass' : 'badge warn',
+            uiLabel('purchase.' + label) + pair));
+        }
+        row.append(address, node('td', '', item.provider || '—'), countryCell,
           verdict, node('td', '', scoreCell(item.history, profile)), node('td', '', delay),
           node('td', '', date), expiry, usage, node('td', '', item.note || '—'));
         if (networks) {
