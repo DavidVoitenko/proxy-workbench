@@ -1,10 +1,65 @@
-# Local VPN command admission
+# Local VPN command admission and profile lifecycle
 
 [The Rust library](../native/vpn-helper/src/lib.rs) is an unprivileged,
-Unix-only protocol component under the repository's [MIT license](../LICENSE).
-It takes an already connected Unix stream and returns either an authorized
-operation or `Denied`. It opens no listener and performs no requested action.
-There is no service, core launch, tunnel, routing, firewall or DNS change.
+Unix-only component under the repository's [MIT license](../LICENSE).
+`Gate` checks one operation on an already connected Unix stream. The
+[session adapter](../native/vpn-helper/src/session.rs) owns a gate and
+dispatches admitted operations to a trusted local `Runtime`. The library
+has no built-in listener, service, launcher, tunnel or host network changes.
+
+## Run the local example
+
+From the repository root on a supported Unix host, use an ordinary user account.
+
+```sh
+cargo run --offline --locked --manifest-path native/vpn-helper/Cargo.toml --example local_session
+```
+
+The [example](../native/vpn-helper/examples/local_session.rs) uses a fresh
+unnamed Unix socket pair for each operation. It starts an in-process worker,
+checks the session state, reapplies a fixed synthetic snapshot and joins
+the worker on stop. The worker must receive the expected bytes twice.
+The last line is `Closed`. No client connection, personal profile, VPN core,
+system privileges or service installation is needed.
+
+## Bind one reviewed profile
+
+Call `Session::new(uid, role, approved, load, runtime)` with trusted local inputs.
+The owner supplies `approved` via `Revision::parse` with the lowercase SHA-256
+digest of the complete reviewed snapshot, including its credential revision.
+Obtain the pin independently of the current data loader and the client.
+The loader returns `Result<Vec<u8>, Denied>` for that one local profile.
+The owner is responsible for a bounded, trusted source and for verifying
+that the reviewed content is suitable for the runtime.
+
+Each operation uses `Session::issue_to(command, stream)` after independent
+owner approval. The existing `confirm_pair` protocol is unchanged.
+`Attempt::receive()` consumes the confirmation, executes the operation once,
+and returns a local `Receipt` containing the operation ID and last confirmed
+state. Cancel the attempt explicitly or drop it to discard even a queued reply.
+The exclusive borrow prevents a concurrent close or another pending command.
+A session accepts no externally supplied `Authorized` value.
+
+| Command | Required state | Effect |
+| --- | --- | --- |
+| `Start(pin)` | Stopped | Verify the snapshot, then call `Runtime::start` |
+| `ApplyProfile(pin)` | Running | Verify the same pinned revision, then call `Runtime::apply_profile` |
+| `Status` | Stopped or Running | Return the last confirmed state without reading profile bytes |
+| `Stop` | Running | Call `Runtime::stop` and return to Stopped |
+
+Start and apply load the bytes after admission and check the SHA-256 digest
+before handing that exact slice to the runtime. Neither operation accepts a
+client path. A new approved revision requires a new session. Failed admission
+leaves the runtime untouched. Missing, empty or changed bytes close the
+session and stop an active runtime. A start or apply error also forces
+cleanup, including a partial start.
+
+`close()` permanently ends the session. A stop error leaves `StopRequired`,
+which rejects every command. Retry cleanup with `close()` and check its result.
+Dropping the session makes a best-effort cleanup attempt. The trusted runtime
+must support repeated cleanup and report errors through `Denied`. The state
+tracks completed calls and does not monitor independent process failures.
+This adapter does not validate an executable or implement privileged execution.
 
 ## Trust boundary
 
@@ -78,8 +133,8 @@ gate when migrating.
 ## Token issuance
 
 `std::random::SystemRng` is unstable on Rust 1.99.1. Both issuance methods open
-the fixed path `/dev/urandom`, verifies that the descriptor refers to a
-character device and reads exactly 32 bytes. This assumes a trusted system
+the fixed path `/dev/urandom`, verify that the descriptor refers to a
+character device and read exactly 32 bytes. This assumes a trusted system
 `/dev` and an initialized OS random generator. An open, metadata or read
 failure, premature EOF, an all-zero token or expiry during issuance returns
 `Denied` without creating a pending operation or spending an ID. There is
@@ -155,6 +210,12 @@ configuration or proxy credential. Never log the frame. The token comparison
 scans all bytes but has no audited constant-time guarantee.
 
 ## Verification and limits
+
+The workspace tests include the session transitions, refusal after close,
+cancellation, profile drift after confirmation, failed starts and applies,
+stop retry and cleanup on drop. SHA-256 checks include standard single-block,
+padding-boundary and million-byte vectors. These checks are local and do
+not establish the security of an operator-supplied runtime.
 
 Run `python3 -m unittest tests.test_vpn_helper tests.test_helper_smoke tests.test_helper_confirm tests.test_helper_pair`
 from the repository root. The first module runs `cargo test` and
