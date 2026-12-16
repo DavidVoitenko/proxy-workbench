@@ -3919,15 +3919,21 @@ class App:
             endpoint_checked = criterion.active and criterion.basis != 'exit'
             exit_checked = criterion.active and criterion.basis != 'endpoint'
 
+            # A large unfiltered page needs full admission explanations
+            # only for its ranked winners. Keep one clock for both steps.
+            batch_fresh = (indexed and not criterion.active and plan['view'] == FRESHNESS_FRESH
+                           and not include_samples and not deep)
+
             def candidates():
                 nonlocal seen
                 matches = self._result_matches(conn, plan, policy, counts, filter_stats,
+                                               batch_fresh=batch_fresh,
                                                detail_tokens=detail_tokens and not current_file, keep_rowids=keep_rowids,
                                                diagnostics=diagnostics, summary_only=not include_samples,
                                                defer_samples=defer_samples)
                 for row, verdict, bucket in matches:
                     if current_file or file_info is not None:
-                        allowed = verdict.admitted and row.get('proxy') in plan['snapshot'].admitted
+                        allowed = bucket == FRESHNESS_FRESH and row['proxy'] in plan['snapshot'].admitted
                         if current_file and not allowed:
                             continue
                         if file_info is not None and allowed:
@@ -3980,6 +3986,8 @@ class App:
                 entries = self._annotation_snapshot(strict=False)[0] if limit != 0 else {}
             matched = []
             for summary, verdict, bucket in window:
+                if batch_fresh and callable(verdict):
+                    verdict = verdict(summary)
                 proxy = summary.get('proxy', '')
                 summary.update(verdict.as_dict())
                 summary['freshness'] = bucket
@@ -4125,7 +4133,7 @@ class App:
 
     def _result_matches(self, conn, plan, policy, counts, filter_stats=None, *,
                         now=None, excluded=None, ordered=True, detail_tokens=False, keep_rowids=False,
-                        diagnostics=None, summary_only=False, defer_samples=False):
+                        diagnostics=None, summary_only=False, defer_samples=False, batch_fresh=False):
         """Classify once, counting across tabs before applying the active view."""
         status = plan.get('status') or {}
         scope, access = self.snapshot_scope(status), self.snapshot_access()
@@ -4302,6 +4310,49 @@ class App:
                f'FROM ({source} LIMIT -1 OFFSET 0)')
         if sql_order:
             sql += ' ORDER BY ' + plan['order']
+
+        def explain(row):
+            return admission.admit(row, scope, access, remaining, now, published_at=status.get('generated_at'))
+
+        def classify(row, eligible):
+            verdict = explain(row)
+            bucket = freshness_of(verdict, row)
+            if filter_stats is not None and bucket == FRESHNESS_REJECTED:
+                # Only the actual first policy rejection counts. Failed, stale
+                # and time-unknown observations have their own tabs.
+                filter_stats['rejected'][controls.get(verdict.reason_code, 'other')] += 1
+            if counts is not None:
+                counts[bucket] = counts.get(bucket, 0) + 1
+                counts['all'] += 1
+            if eligible and plan['view'] in ('all', bucket):
+                return row, verdict, bucket
+
+        # Reuse the core's all-fresh proof on live SQLite records. Remove
+        # only resolvers whose corresponding rules cannot run. A failed
+        # proof or an active callback keeps the ordinary per-row decisions.
+        proof_policy = None
+        if (batch_fresh and directory is not None and policy.deny_match is None
+                and policy.protocol in (None, 'all') and not policy.exclude_hosting and not policy.countries):
+            proof_policy = dataclasses.replace(policy, country_criterion=None, protocol_of=None,
+                                               country_of=None, exit_country_of=None, hosting_of=None)
+
+        def fresh_block(block):
+            rows = [row for row, _ in block]
+            if admission.current_publication(rows, scope, access, proof_policy, now,
+                                             published_at=status.get('generated_at'), generation=plan['generation']):
+                counts[FRESHNESS_FRESH] += len(rows)
+                counts['all'] += len(rows)
+                for row, eligible in block:
+                    if eligible:
+                        # Defer only the explanation, using the same scope,
+                        # policy and timestamp. The SQL gate stays separate.
+                        yield row, explain, FRESHNESS_FRESH
+            else:
+                for row, eligible in block:
+                    if match := classify(row, eligible):
+                        yield match
+
+        block = []
         for raw, short, eligible, proxy, rowid, projected in conn.execute(sql, params):
             if not eligible and counts is None:
                 continue
@@ -4364,21 +4415,20 @@ class App:
                     continue
             if not self.matches_filters(plan, row, policy, hidden, now=now):
                 continue
-            verdict = admission.admit(row, scope, access, remaining, now, published_at=status.get('generated_at'))
-            bucket = freshness_of(verdict, row)
-            if filter_stats is not None and bucket == FRESHNESS_REJECTED:
-                # Only the actual first policy rejection counts. Failed, stale
-                # and time-unknown observations have their own tabs.
-                filter_stats['rejected'][controls.get(verdict.reason_code, 'other')] += 1
-            if counts is not None:
-                counts[bucket] = counts.get(bucket, 0) + 1
-                counts['all'] += 1
-            if eligible and plan['view'] in ('all', bucket):
+            if proof_policy is not None:
+                if by_rowid:
+                    row[_DETAIL_ROW] = rowid
+                block.append((row, eligible))
+                # Do not keep a batch of large attempt trees alive.
+                if len(block) == 32 or ('samples' in row and len(raw) >= 1024):
+                    yield from fresh_block(block)
+                    block.clear()
+            elif match := classify(row, eligible):
                 if by_rowid or detail_tokens:
-                    # Most databases need only an integer while ranking.
-                    # A legacy view or WITHOUT ROWID table has no such handle.
                     row[_DETAIL_ROW] = rowid if by_rowid else self._detail_digest(payload)
-                yield row, verdict, bucket
+                yield match
+        if block:
+            yield from fresh_block(block)
         # Publish only a completely consumed scan. Abandoned generators and
         # failed queries cannot replace a known-good index.
         if directory is not None:
