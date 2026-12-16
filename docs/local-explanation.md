@@ -12,6 +12,12 @@ The answer is in Russian for the Russian interface and in English for
 other languages, subject to availability on your device.
 
 For Apple, use the macOS app with the built-in helper and a ready on-device model.
+If Apple cannot answer, the panel keeps the recorded stages visible. It shows
+the reason in English or Russian and a separate **App reference without model
+assistance** hint. Other interface languages show a localized availability
+notice and hint. **Try explaining again** repeats only the explanation request.
+It does not repeat the check or change the saved attempt.
+
 For Ollama, choose it in **Explanation engine**, enter the exact lowercase
 local model name and tag shown by your running service, then select **Ask local
 Ollama**. Opening the panel, typing a name or changing the engine makes no
@@ -65,7 +71,7 @@ saved attempt.
 - **No raw check data:** Proxy addresses, target URLs, credentials, headers, response bodies, error detail strings, and file paths are never forwarded to the model.
 - **Plain text without decisions:** Output contains two short plain-text fields — `probable_cause` and `safe_hint` — with markup, URLs, IP addresses, paths, and CLI commands rejected.
 - **Service refusal guardrails:** For service refusals and rate limits (`HTTP_403`, `HTTP_429`, `RATE_LIMITED`, `VERIFICATION_REQUIRED`, `HTTP_401`, `HTTP_4XX`), suggestions to bypass blocks, switch proxies or IP addresses, rotate exits, spoof identity/headers, or solve captchas are rejected.
-- **Visible fallback:** Apple failures retain the previous `explanation: null` result. If the chosen Ollama model cannot answer, a valid failure code receives separately labelled app guidance in `fallback`. The response keeps `ok: false`, the refusal reason and `explanation: null`. A malformed request or missing saved attempt does not authorize inference.
+- **Visible fallback:** If the selected engine cannot answer, a validated failure code receives separately labelled app guidance in `fallback`. The response keeps `ok: false`, the refusal reason and `explanation: null`. A malformed request or missing saved attempt does not authorize inference.
 
 ## Availability and status
 
@@ -73,6 +79,12 @@ Before asking for an explanation, you can query local readiness without triggeri
 
 ```sh
 python -m proxy_workbench.local_explanation --status --helper /path/to/proxy-workbench-local-explanation --helper-sha256 <sha256>
+```
+
+For a packaged macOS build, run the launcher from your build directory without a helper override.
+
+```sh
+"dist/Proxy Workbench.app/Contents/MacOS/Proxy Workbench" explain-local --status --lang en --json
 ```
 
 Apple availability reasons include the following.
@@ -125,6 +137,28 @@ python -m proxy_workbench.local_explanation --list-codes --json
 ```
 
 The main CLI exposes the same command as `proxy-workbench explain-local`.
+
+## Checking a packaged macOS build
+
+With an existing trusted local build, Chrome and Python Playwright, run this
+opt-in test from the checkout on macOS 26 or newer. The build SDK must include
+FoundationModels. The test can invoke the on-device model if it is ready.
+
+```sh
+PROXY_WORKBENCH_TEST_LOCAL_APP="$PWD/dist/Proxy Workbench.app" \
+PROXY_WORKBENCH_TEST_CHROME=1 \
+python -m unittest -v tests.test_local_helper151
+```
+
+The test saves a synthetic HTTP 503 in a temporary profile, reads the bundled
+helper's status and opens the packaged Desktop on loopback. It checks that
+opening the attempt sends no explanation request, then clicks **Why did this
+check fail?** once. It compares the saved result and observation before and
+after the click. A ready model must return both validated fields. An
+unavailable model must report the same reason as the helper, keep the answer
+empty and display the app hint. A passing run with `generated: false` confirms
+only the unavailable path. In particular, `model_not_ready` gives no estimate
+of when assets will be ready.
 
 ## CLI flags and exit codes
 

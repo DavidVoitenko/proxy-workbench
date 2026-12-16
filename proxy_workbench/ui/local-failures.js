@@ -93,7 +93,7 @@
             data.action !== 'explain' || data.lang !== language || data.backend !== engine ||
             (ollama ? data.transport !== 'loopback' || data.external_network_used !== false :
               data.network_used !== false)) throw new Error();
-        const fallback = ollama && data.ok === false && data.available === false &&
+        const fallback = data.ok === false && (!ollama || data.available === false) &&
           data.explanation === null && !!data.fallback;
         if (!fallback && data.ok === false && data.available === false) {
           output.textContent = label('unavailable');
@@ -104,6 +104,12 @@
             ![probable_cause, safe_hint].every(value => typeof value === 'string' && value.trim() && value.length <= 800))
           throw new Error();
         const localizedFallback = fallback && language !== lang;
+        if (fallback && !ollama) {
+          const message = language === lang && typeof data.message === 'string' ? data.message : label('unavailable');
+          output.replaceChildren(node('p', '', message), node('strong', '', local('fallback')),
+            node('p', '', localizedFallback ? failureDescription(data.code, true) : safe_hint));
+          return;
+        }
         output.replaceChildren(...(fallback ? [node('p', '', label('unavailable')), node('strong', '', local('fallback'))] :
           ollama ? [node('p', 'hint', local('selected'))] : []),
           node('h4', '', label('cause')), node('p', '', localizedFallback ? failureDescription(data.code) : probable_cause),

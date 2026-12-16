@@ -11,7 +11,7 @@ This module is strictly opt-in, offline and privacy-preserving:
   whose SHA-256 fingerprint matches ``--helper-sha256`` / ``helper_sha256``;
   in a frozen macOS ``.app`` bundle it executes only the bundled helper;
 * Ollama ranks fixed help choices. A separate dictionary fallback is labelled
-  explicitly, never reported as a successful model response.
+  explicitly for both engines, never reported as a successful model response.
 """
 from __future__ import annotations
 
@@ -260,8 +260,8 @@ _MESSAGES: dict[str, tuple[str, str]] = {
         'Apple Intelligence is disabled in macOS Settings and is never enabled automatically.',
     ),
     'model_not_ready': (
-        'Локальная модель macOS ещё не готова; загрузка или подготовка вручную не запускаются.',
-        'The local macOS model is not ready; no download or preparation is started automatically.',
+        'Локальная модель macOS ещё не готова. Приложение не запускает её загрузку или подготовку.',
+        'The local macOS model is not ready. Workbench does not download or prepare the model.',
     ),
     'model_unavailable': (
         'Локальная модель Apple FoundationModels сейчас недоступна.',
@@ -877,7 +877,6 @@ _OLLAMA_MESSAGES = {
 
 
 def _ollama(action, lang, timeout, model, code=None, category=None):
-    choices = local_ollama.options(code, category, lang) if code is not None else {}
     if not valid_ollama_model(model):
         choice, reason = None, 'invalid_model'
     else:
@@ -896,12 +895,20 @@ def _ollama(action, lang, timeout, model, code=None, category=None):
         return result
     result.update(code=code, category=category, explanation=None)
     if ok:
+        choices = local_ollama.options(code, category, lang)
         cleaned, bad = validate_explanation_output(choices[choice], code=code, category=category)
         if cleaned:
             result['explanation'] = cleaned
             return result
         result.update(ok=False, available=False, status='rejected', reason=bad, message=_pick_message(bad, lang))
-    fallback, _ = validate_explanation_output(choices['recorded_code'], code=code, category=category)
+    return _with_reference(result)
+
+
+def _with_reference(result):
+    """Keep a failed model response intact and label the app's own guidance separately."""
+    code, category, lang = result['code'], result['category'], result['lang']
+    reference = local_ollama.options(code, category, lang)['recorded_code']
+    fallback, _ = validate_explanation_output(reference, code=code, category=category)
     if not fallback:
         fallback = dict(probable_cause='Проверка не завершилась успешно.' if lang == 'ru' else 'The check did not succeed.',
                         safe_hint='Просмотрите сохранённые этапы попытки.' if lang == 'ru' else 'Review the saved attempt stages.')
@@ -1082,7 +1089,7 @@ def explain(
             lang=resolved_lang,
         )
         res.update(code=resolved_code, category=resolved_category, explanation=None)
-        return res
+        return _with_reference(res)
 
     stdin_payload = {
         'schema': HELPER_SCHEMA,
@@ -1107,7 +1114,7 @@ def explain(
             lang=resolved_lang,
         )
         res.update(code=resolved_code, category=resolved_category, explanation=None)
-        return res
+        return _with_reference(res)
 
     assert raw is not None
     if raw.get('mode') != 'explain' or not isinstance(raw.get('available'), bool):
@@ -1120,7 +1127,7 @@ def explain(
             lang=resolved_lang,
         )
         res.update(code=resolved_code, category=resolved_category, explanation=None)
-        return res
+        return _with_reference(res)
 
     raw_reason = raw.get('reason')
     reason = raw_reason if isinstance(raw_reason, str) and raw_reason in _REASON_SET else 'generation_failed'
@@ -1142,7 +1149,7 @@ def explain(
             lang=resolved_lang,
         )
         res.update(code=resolved_code, category=resolved_category, explanation=None)
-        return res
+        return _with_reference(res)
 
     cleaned, output_reason = validate_explanation_output(
         raw.get('explanation'),
@@ -1160,7 +1167,7 @@ def explain(
             lang=resolved_lang,
         )
         res.update(code=resolved_code, category=resolved_category, explanation=None)
-        return res
+        return _with_reference(res)
 
     res = _base_response(
         action='explain',
@@ -1350,7 +1357,7 @@ def render(result: dict[str, Any]) -> str:
     if code and category:
         lines.append(f'{code} ({category})')
     explanation = result.get('explanation')
-    if result.get('backend') == OLLAMA:
+    if result.get('backend') == OLLAMA or not result.get('ok'):
         lines.append(result['message'])
         if not result.get('ok') and result.get('fallback'):
             lines.append('Справочник приложения без участия модели' if lang == 'ru' else 'App reference without model assistance')
@@ -1360,8 +1367,6 @@ def render(result: dict[str, Any]) -> str:
         hint_label = 'Безопасная подсказка' if lang == 'ru' else 'Safe hint'
         lines.append(f'{cause_label}: {explanation["probable_cause"]}')
         lines.append(f'{hint_label}: {explanation["safe_hint"]}')
-    elif result.get('backend') != OLLAMA:
-        lines.append(result['message'])
     return '\n'.join(lines)
 
 
