@@ -124,12 +124,15 @@ class SDKBuild(unittest.TestCase):
         (self.sdk / '.config').write_text('CONFIG_TARGET_ARCH_PACKAGES="fixture"\n')
         (self.sdk / 'bin/packages/proxy-workbench-old.ipk').write_bytes(b'old')
         (self.sdk / 'Makefile').write_text('defconfig:\n\t@true\npackage/proxy-workbench/compile:\n'
+                                         '\t@test "$(NO_DEPS)" = 1\n'
                                          '\t@"$(PYTHON)" -B model.py\n')
         (self.sdk / 'model.py').write_text(MODEL)
         wrapper = self.root / 'unshare'
         wrapper.write_text('#!/bin/sh\nset -eu\n'
-                           'test "$1 $2 $3 $4" = "--user --map-current-user --net --"\n'
-                           'shift 4\nexec "$@"\n')
+                           'test "$1 $2 $3 $4 $5 $6 $7" = "--user --map-current-user --net --keep-caps -- sh -ec"\n'
+                           'test "$8" = \'ip link set lo up; exec setpriv --inh-caps=-all --ambient-caps=-all -- "$@"\'\n'
+                           'test "$9" = "openwrt-build"\n'
+                           'shift 9\nexec "$@"\n')
         wrapper.chmod(0o755)
         apk = self.sdk / 'staging_dir/host/bin/apk'
         apk.write_text('#!/bin/sh\nexec "$PYTHON" -B - "$@" <<\'EOF\'\n' + APK + '\nEOF\n')
@@ -205,6 +208,11 @@ runpy.run_path(sys.argv[0], run_name='__main__')
             with self.subTest(case=case):
                 self.assertIn(message, self.invoke(case, fail=True))
                 self.assertFalse(self.out.exists())
+
+    def test_rejects_sdk_without_x509_verification(self):
+        (self.sdk / 'tmp/.packageinfo').write_text(INDEX.replace('45.0.2-r2', '41.0.7-r1'))
+        self.assertIn('python3-cryptography >= 42', self.invoke(fail=True))
+        self.assertFalse(self.out.exists())
 
     def test_incomplete_sdk(self):
         (self.sdk / 'tmp/.packageinfo').write_text(INDEX.replace('Package: procd', ''))

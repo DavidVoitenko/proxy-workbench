@@ -73,6 +73,9 @@ def sdk_versions(sdk):
     for name in ('python3', 'python3-cryptography'):
         if name not in packages:
             raise ValueError('prepare SDK package feeds first: missing ' + name)
+    # The launcher and TLS checks require cryptography.x509.verification.
+    if int(packages['python3-cryptography'].split('.', 1)[0]) < 42:
+        raise ValueError('python3-cryptography >= 42 required for X.509 verification')
     return packages
 
 
