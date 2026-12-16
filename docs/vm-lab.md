@@ -183,3 +183,23 @@ python3 packaging/vm_lab/verify_console.py --recovery --nonce "$(cat "$guest/non
 Require a normal launcher exit and a `recovery_verified` receipt with separate `before`, `during`, `after` and `cleanup` results. The verifier rejects earlier pilot captures missing `outage_listeners`, `guard_rules` or `cleanup_listeners`. Failures report `failed_phase` and a sanitized `failure_reason`.
 
 The results cover the eight outage attempts and the observed rule and socket states. A transient change reversed between samples can go undetected. The harness explicitly restarts the guest core. The result cannot establish automatic recovery or system-wide protection on the host.
+
+## Separate guest TUN UDP capability experiment
+
+This opt-in experiment checks UDP datagram handling across the guest TUN device `pwbtest0` using a static freestanding AArch64 helper (`udp-check-helper.c`) and a one-shot guest loopback SOCKS5 stub on `127.0.0.1:19884`. It requires `/usr/bin/clang` and `/opt/homebrew/bin/ld.lld`, does not require `ALPINE_ROOT`, and is mutually exclusive with `--firewall` and `--recovery`. Never run `guest-init`, `udp-check-lab` or `udp-check-helper` on a host.
+
+```sh
+guest=$(python3 packaging/vm_lab/prepare.py --boot "$lab/boot" --archive "$archive" \
+    --parent "$lab" --udp-check)
+"$lab/IsolatedLinux" --kernel "$guest/Image" --initramfs "$guest/tests.cpio.gz" \
+    --timeout 65 > "$guest/serial"
+python3 packaging/vm_lab/verify_console.py --udp-check --nonce "$(cat "$guest/nonce")" "$guest/serial"
+```
+
+1. **Direct delivery blocked:** Before starting the core, the guest checks that `192.0.2.1` has no route and no local listener, and that a direct UDP send to `192.0.2.1:19443` fails as unreachable. Once the core starts, it requires the route to `192.0.2.1` to point through `pwbtest0` with no direct listener on `192.0.2.1` or port `19443`.
+2. **Provider `udp: false` control:** With `lab-udp-disabled` (`udp: false`), the client helper sends one 20-byte run-tagged datagram to `192.0.2.1:19443` and receives nothing, while the idle stub on `127.0.0.1:19884` confirms zero TCP connections and zero UDP packets. TUN `tx_bytes` must grow by at least the 20-byte payload plus 28 bytes of IPv4/UDP framing.
+3. **SOCKS5 `UDP ASSOCIATE` refusal control:** With `lab-udp-refuse` (`udp: true`), the stub accepts one authenticated SOCKS5 connection and replies `REP=0x07` without opening a UDP relay socket. The client receives no UDP reply while TUN `tx_bytes` again grows by at least 48 bytes.
+4. **End-to-end TUN + SOCKS5 UDP delivery:** With `lab-udp-ok` (`udp: true`), the stub opens one loopback UDP socket, verifies the 30-byte SOCKS5 UDP frame (`192.0.2.1:19443` + request tag) and returns a 30-byte reply containing the distinct response tag. Both the client helper and the stub emit byte/match records, `pwbtest0` `rx_bytes` and `tx_bytes` must each grow by at least `payload + 28`, and controller ownership/auth/PID/ifindex are re-verified after every stage.
+5. **Cleanup:** The guest stops the core with `SIGTERM`, verifies `pwbtest0`, routes and all TCP/UDP listeners are gone, and repeats the direct-delivery unreachable check.
+
+Exit `0` returns `udp_check_verified` with `controls` (`provider_udp_disabled`, `socks_udp_refused`, `delivered`) and `direct_delivery_blocked`. Exit `1` (`changed`) indicates PID or TUN interface change across checkpoints; exit `2` rejects incomplete, mismatched or forged receipts. The experiment covers only one synthetic documentation address and a local loopback stub inside the NIC-less guest and cannot certify remote provider UDP forwarding or host VPN isolation.
