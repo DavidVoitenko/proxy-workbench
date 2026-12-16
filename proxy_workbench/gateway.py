@@ -1317,7 +1317,7 @@ async def _forward_body(reader, writer, idle, size, credentials):
         while (field := await line()) != b'\r\n':
             remaining -= len(field)
             name, _ = _http_field(field[:-2])
-            if remaining < 0 or name in BODY_HEADERS:
+            if remaining < 0 or name in BODY_HEADERS or name == b'host':
                 raise ValueError('invalid trailer')
             trailers.append((name, field))
         for field in _forward_fields(trailers, credentials, writer.exchange):
@@ -2135,6 +2135,10 @@ class Gateway:
                 raise ValueError('invalid request line')
             for line in lines[1:]:
                 name, value = _http_field(line)
+                # Routing must be final before we select an upstream. Check
+                # every declaration and independently reject late Host fields.
+                if name == b'trailer' and any(item.strip(b' \t').lower() == b'host' for item in value.split(b',')):
+                    raise ValueError('invalid trailer')
                 if name in BODY_HEADERS and name in headers:
                     raise ValueError('duplicate body framing')
                 headers[name] = value
@@ -2344,19 +2348,29 @@ class Gateway:
             if not granted:
                 return
         version, command, _, kind = await reader.readexactly(4)
+        policy = getattr(self.pool, 'route_policy', None)
         if kind == 1:
             host = ipaddress.IPv4Address(await reader.readexactly(4)).compressed
         elif kind == 4:
             host = ipaddress.IPv6Address(await reader.readexactly(16)).compressed
         elif kind == 3:
-            host = (await reader.readexactly((await reader.readexactly(1))[0])).decode('idna')
+            domain = await reader.readexactly((await reader.readexactly(1))[0])
+            if policy is None:
+                host = domain.decode('idna')
+            else:
+                # Match the same ASCII labels as HTTP and CONNECT. An invalid
+                # IDNA name cannot become another destination on re-encoding.
+                domain = domain.lower()
+                try:
+                    host = domain.decode('ascii') if domain.decode('idna').encode('idna') == domain else None
+                except UnicodeError:
+                    host = None
         else:
             host = None
         port = struct.unpack('>H', await reader.readexactly(2))[0]
         if version != 5 or command != 1 or host is None:
             writer.write(b'\x05\x07\x00\x01' + bytes(6))
             return await writer.drain()
-        policy = getattr(self.pool, 'route_policy', None)
         if ((policy is not None and not policy.allows(host, port))
                 or (self._domain_blocklist is not None and self._domain_blocklist.blocks(host))
                 or (self._media_filter is not None and self._media_filter.blocks(host))):

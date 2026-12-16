@@ -33,6 +33,14 @@ Names use ASCII letters, digits and hyphens in dot-separated labels. Case and a 
 
 **The policy checks the destination supplied by the client.** It does no DNS lookup and cannot determine the eventual IP address of a hostname. It does not inspect the contents of an established tunnel. Ports and paths do not change the decision. HTTP requests with a conflicting or repeated Host header are refused. Direct local gateway status and metrics requests do not create an upstream connection.
 
+HTTP, CONNECT and SOCKS5 use the same ASCII IDNA spelling for names.
+A supplied HTTP Host must agree with the request target, including its
+effective port. A missing Host remains acceptable when the target supplies
+the destination. Declaring Host in the Trailer header yields HTTP 400 before
+upstream selection. An undeclared Host received in the final chunk closes
+the upstream stream without forwarding the trailer block. Body bytes already
+sent remain counted.
+
 Files are limited to 128 KiB and 256 rules. Unknown fields, duplicate JSON keys, credentials, URLs in rules and executable PAC scripts are rejected. There are no direct connections, redirects to other groups or downloads of additional rules.
 
 ## Check and apply locally
