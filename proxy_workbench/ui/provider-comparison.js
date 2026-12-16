@@ -776,6 +776,10 @@ ${node('h1', '', title).outerHTML}${hint(label('scope')).outerHTML}${content.out
     overlap.name = 'public_overlap';
     overlap.type = 'checkbox';
     field(text('checkPublic'), overlap);
+    const deny = node('input');
+    deny.type = 'checkbox';
+    deny.name = 'blacklist_overlap';
+    field(text('checkDeny'), deny);
     field(uiLabel('personal.trafficLimitMb'), limit);
     const days = node('input');
     days.type = 'number';
@@ -785,7 +789,7 @@ ${node('h1', '', title).outerHTML}${hint(label('scope')).outerHTML}${content.out
     days.required = true;
     field(text('renewalDays'), days);
     const build = button(label('build'), () => form.requestSubmit());
-    form.append(rows, hint(text('addressHint')), hint(text('renewalHint')), build);
+    form.append(rows, hint(text('addressHint')), hint(text('denyScope')), hint(text('renewalHint')), build);
     area.append(hint(text('hint')), form);
     let revision = 0;
     form.addEventListener('input', () => {
@@ -803,6 +807,7 @@ ${node('h1', '', title).outerHTML}${hint(label('scope')).outerHTML}${content.out
       if (country.value) request.country = country.value;
       if (network.value) request.network_type = network.value;
       if (overlap.checked) request.public_overlap = true;
+      if (deny.checked) request.blacklist_overlap = true;
       if (limit.value) request.traffic_limit_mb = limit.valueAsNumber;
       const current = ++revision;
       const active = () => panel === area && revision === current;
@@ -816,8 +821,30 @@ ${node('h1', '', title).outerHTML}${hint(label('scope')).outerHTML}${content.out
             report.conditions?.renewal_days !== request.renewal_days ||
             report.conditions.network_type !== request.network_type ||
             report.conditions.public_overlap !== request.public_overlap ||
+            report.conditions.blacklist_overlap !== request.blacklist_overlap ||
+            Boolean(report.blacklist_overlap) !== Boolean(request.blacklist_overlap) ||
             Boolean(report.network) !== Boolean(request.network_type) ||
             Boolean(report.public_overlap) !== Boolean(request.public_overlap)) throw new Error();
+        const rules = report.blacklist_overlap;
+        const denyLabels = {matched:'denyMatch', not_listed:'notListed', unknown_ip:'denyUnknown',
+          incomplete:'denyIncomplete', no_data:'denyEmpty'};
+        if (rules) {
+          if (rules.scope !== 'local_entry_ip_cidr' || !['ready','missing','empty','corrupt'].includes(rules.state) ||
+              !Array.isArray(report.items) || report.items.length !== report.summary.items) throw new Error();
+          const totals = {matched:0, not_listed:0, unknown_ip:0, incomplete:0, no_data:0};
+          for (const item of report.items) {
+            const state = item.blacklist_overlap;
+            if (typeof state !== 'string' || !Object.hasOwn(totals, state)) throw new Error();
+            totals[state]++;
+          }
+          if (Object.keys(totals).some(key => totals[key] !== rules[key])) throw new Error();
+          for (const key of ['matched','not_listed']) {
+            const v4 = rules.families.ipv4[key], v6 = rules.families.ipv6[key], unique = rules.unique_ips[key];
+            if (![v4,v6,unique].every(n => Number.isSafeInteger(n) && n >= 0) ||
+                v4 + v6 !== totals[key] || unique > totals[key] || Boolean(unique) !== Boolean(totals[key]))
+              throw new Error();
+          }
+        }
         const cross = report.network?.crosscheck;
         const crossLabels = {agreed:'agreed', disputed:'disputed', unknown:'noConsensus'};
         if (cross !== undefined) {
@@ -863,7 +890,7 @@ ${node('h1', '', title).outerHTML}${hint(label('scope')).outerHTML}${content.out
         row(text('traffic'), count(report.traffic.total_bytes));
         if (report.refund) row(text('deadline'), report.refund.deadline);
         result.append(node('table', '', body));
-        if (report.network || report.public_overlap) {
+        if (report.network || report.public_overlap || rules) {
           const claims = report.network, listing = report.public_overlap;
           if (!Array.isArray(report.items) || report.items.length !== summary.items) throw new Error();
           const fields = [text('itemNumber')];
@@ -890,6 +917,25 @@ ${node('h1', '', title).outerHTML}${hint(label('scope')).outerHTML}${content.out
             row(text('publicTitle') + ' · ' + label('unspecified'), count(listing.unknown));
             if (listing.state !== 'ready') result.append(hint(text('noPublic')));
           }
+          if (rules) {
+            fields.push(text('denyTitle'));
+            const local = node('tbody');
+            if (rules.state === 'ready') {
+              for (const key of ['matched','not_listed']) {
+                const title = text(denyLabels[key]);
+                row(title, count(rules[key]), local);
+                row(title + ' · ' + text('uniqueIps'), count(rules.unique_ips[key]), local);
+                for (const family of ['ipv4','ipv6'])
+                  row(title + ' · ' + (family === 'ipv4' ? 'IPv4' : 'IPv6'), count(rules.families[family][key]), local);
+              }
+              for (const key of ['unknown_ip','incomplete']) {
+                if (rules[key]) row(text(denyLabels[key]), count(rules[key]), local);
+              }
+            }
+            result.append(node('h3', '', text('denyTitle')));
+            if (rules.state === 'ready') result.append(node('table', '', local));
+            else result.append(hint(text(rules.state === 'corrupt' ? 'denyInvalid' : 'denyEmpty')));
+          }
           for (const entry of report.items) {
             const cells = [count(entry.item)];
             if (claims) {
@@ -900,6 +946,7 @@ ${node('h1', '', title).outerHTML}${hint(label('scope')).outerHTML}${content.out
             if (cross) cells.push(text(crossLabels[entry.network_crosscheck]));
             if (listing) cells.push(entry.public_overlap === 'matched' ? text('publicTitle') :
               entry.public_overlap === 'not_listed' ? text('notListed') : label('unspecified'));
+            if (rules) cells.push(text(denyLabels[entry.blacklist_overlap]));
             details.append(node('tr', '', ...cells.map(value => node('td', '', value))));
           }
           const table = node('table', '', node('thead', '', node('tr', '',

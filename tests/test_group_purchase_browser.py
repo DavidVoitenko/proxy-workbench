@@ -98,3 +98,49 @@ class GroupPurchaseBrowser(unittest.TestCase):
         network.select_option('mobile')
         expect(save).to_have_count(0)
         expect(details).to_have_count(0)
+
+    def test_purchase_uses_session_workspace_rules_and_invalidates_old_report(self):
+        from playwright.sync_api import expect
+        from proxy_workbench import purchase_denylist
+
+        self.enterContext(patch.dict(os.environ, {purchase_denylist.ENV_NAME: ''}))
+        desk = self.server.app.personal
+        lines = ['http://192.0.2.5:8080', 'socks5://192.0.2.5:9000',
+                 'http://198.51.100.1:8080', 'http://sample.invalid:8000']
+        preview = desk.handle('preview', dict(text='\n'.join(lines)))
+        saved = desk.handle('import', dict(ticket=preview['ticket'], storage='session', provider='Hidden supplier'))
+        self.assertEqual(saved['added'], 4)
+        deny = self.home / 'denylist.txt'
+        deny.write_text('192.0.2.0/24\n192.0.2.5\n')
+        area = self.page.locator('#provider-comparison')
+        self.button(area, 'Review a purchase').click()
+        area.get_by_label('Added through (UTC)', exact=True).fill(
+            (datetime.now(timezone.utc) + timedelta(hours=1)).strftime('%Y-%m-%dT%H:%M:%S'))
+        rules = area.get_by_label('Check entry IPs against the local denylist', exact=True)
+        expect(rules).not_to_be_checked()
+        rules.check()
+        build = self.button(area, 'Build report')
+        with self.page.expect_response('**/api/personal/purchase-history') as response:
+            build.click()
+        self.assertTrue(response.value.request.post_data_json['blacklist_overlap'])
+        details = area.locator('[role=region] tbody tr')
+        expect(details.filter(has_text='Listed entry IP')).to_have_count(2)
+        expect(details.filter(has_text='The saved entry has no IP address.')).to_have_count(1)
+        save = self.button(area, 'Save report as JSON')
+        with self.page.expect_download() as downloading:
+            save.click()
+        raw = downloading.value.path().read_text()
+        for marker in ('Hidden supplier', '192.0.2.', '198.51.100.', 'sample.invalid', str(self.home)):
+            self.assertNotIn(marker, raw)
+        data = json.loads(raw)['blacklist_overlap']
+        self.assertEqual(data['unique_ips'], dict(matched=1, not_listed=1))
+        self.assertEqual((data['matched'], data['not_listed'], data['unknown_ip']), (2, 1, 1))
+        rules.uncheck()
+        expect(save).to_have_count(0)
+        expect(details).to_have_count(0)
+        deny.write_text('192.0.2.0/24\nbroken rule\n')
+        rules.check()
+        build.click()
+        expect(area).to_contain_text('The local denylist is unreadable or has changed.')
+        expect(details.filter(has_text='Listed entry IP')).to_have_count(0)
+        expect(details.filter(has_text='Incomplete data')).to_have_count(4)
