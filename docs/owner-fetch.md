@@ -91,8 +91,11 @@ Partial, compressed, oversized and truncated responses fail. The request
 does not follow redirects, forward caller credentials, execute page code or
 automatically switch addresses after a refusal. Non-2xx replies return
 only the site status with empty headers and body. A 429 or 503 pauses the
-route for at least 60 seconds and honors the longest valid Retry-After.
-The pause lives in the running process. The signed transfer has an
+route for at least 60 seconds. If the origin sends several `Retry-After`
+values, the latest valid deadline applies, even when a proxy combines them
+on one line. The reader accepts delays in seconds and HTTP dates. An
+interrupted body or an invalid value cannot cancel a valid pause. The
+pause lives in the running process. The signed transfer has an
 eight-second deadline after a separate local readiness check.
 
 | Desktop response | Meaning |

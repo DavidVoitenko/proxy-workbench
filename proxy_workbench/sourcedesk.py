@@ -919,9 +919,7 @@ class QuotaInfo:
     reset_at: float | None = None
     token_expires_at: float | None = None
     origin: str = 'header'
-    #: Absolute unix time the provider asked us to wait until.  This is the
-    #: one header a rate-limited response is *required* to carry, so it is read
-    #: here rather than left for the caller to remember.
+    #: Absolute Unix time requested by the provider, if supplied.
     retry_after: float | None = None
 
     @property
@@ -1171,8 +1169,14 @@ def plan_refresh(state, result, *, policy=None, now=None, foreign=()):
     if result.outcome in FAILURE_OUTCOMES:
         failures = state.consecutive_failures + 1
         backoff = at + _backoff_seconds(failures)
-        server_retry = result.retry_after if isinstance(result.retry_after, (int, float)) else None
-        next_attempt_at = max(backoff, server_retry) if server_retry else backoff
+        # A shorter or absent header must not cancel an active provider hold.
+        pending = state.retry_after
+        if type(pending) not in (int, float) or pending <= at:
+            pending = None
+        deadlines = (result.retry_after, result.quota.retry_after if result.quota else None, pending)
+        server_retry = max((t for t in deadlines if type(t) in (int, float) and 0 <= t <= 253402300799),
+                           default=None)
+        next_attempt_at = max(backoff, server_retry) if server_retry is not None else backoff
         quarantine = at + _backoff_seconds(failures) if failures >= QUARANTINE_AFTER_FAILURES else None
         return RefreshPlan(
             source_id=state.source_id, collection_id=state.collection_id, mode=mode,
@@ -1345,22 +1349,40 @@ RETRY_AFTER_HEADERS = ('retry-after', 'x-retry-after', 'x-ratelimit-retry-after'
 
 
 def retry_after_from_response(headers, *, now=0.0):
-    """The absolute time a rate-limited response asked us to wait until.
+    """Return the latest absolute Retry-After time or None without a local fallback.
 
-    ``Retry-After`` is the one header RFC 9110 requires on 429/503.  Both
-    accepted forms are read: a number of seconds and an HTTP date.  Anything
-    unparseable is ``None`` -- "we did not understand the provider" must not
-    become "retry immediately", and it must not become a fabricated delay
-    either.
+    Zero delays and past dates remain observable. Callers apply their own
+    minimum pause independently of the server's time.
     """
     if not isinstance(headers, Mapping):
         return None
-    for name, value in headers.items():
-        if str(name).lower() in RETRY_AFTER_HEADERS:
-            parsed = _parse_retry_after(str(value), now)
-            if parsed is not None:
-                return parsed
-    return None
+    latest = None
+    fields = getattr(headers, 'multi_items', headers.items)
+    for name, raw in fields():
+        if str(name).lower() not in RETRY_AFTER_HEADERS:
+            continue
+        if type(raw) is int and 0 <= raw <= 253402300799:
+            raw = str(raw)
+        if not isinstance(raw, str):
+            continue
+        # A proxy can join fields with commas. Keep the weekday comma when
+        # it introduces a day and month in IMF-fixdate or RFC 850 format.
+        for value in re.split(r'(?<![A-Za-z]{3}),|,(?![ \t]*[0-9]{1,2}[- ][A-Za-z]{3}[- ])', raw):
+            value = value.strip(' \t')
+            if not value or len(value) > 128:
+                continue
+            # The obsolete asctime form omits the zone but always means UTC.
+            if re.fullmatch(r'[A-Za-z]{3} [A-Za-z]{3} [ 0-9][0-9] [0-9]{2}:[0-9]{2}:[0-9]{2} [0-9]{4}', value):
+                value += ' GMT'
+            elif not (value.isascii() and value.isdigit() or re.search(r' (?:GMT|UTC|[+-][0-9]{4})$', value, re.I)):
+                continue
+            try:
+                until = _parse_retry_after(value, now)
+            except (OverflowError, OSError, ValueError):
+                continue
+            if until is not None and until <= 253402300799 and (latest is None or until > latest):
+                latest = until
+    return latest
 
 
 def quota_from_response(headers, *, now=0.0, token_expires_at=None):
