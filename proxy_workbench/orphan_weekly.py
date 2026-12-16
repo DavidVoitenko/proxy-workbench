@@ -1,7 +1,7 @@
 """Opt-in weekly public membership moves. The journal and the move commit together."""
 from __future__ import annotations
 
-from contextlib import closing
+from contextlib import closing, contextmanager
 import hashlib
 import hmac
 import json
@@ -231,7 +231,8 @@ def _archive(data, conn, action, limit, confirmation, now, before, *, desktop=Fa
     return result
 
 
-def _locked(data, action, limit=None, confirmation=None, *, desktop=False):
+@contextmanager
+def _transaction(data, action, *, after_commit=None):
     before = orphans._snapshot(data, writing=True)
     path = data / db.DB_FILENAME
     if path.stat().st_nlink != 1 or any(Path(str(path) + suffix).is_symlink()
@@ -242,10 +243,23 @@ def _locked(data, action, limit=None, confirmation=None, *, desktop=False):
     with closing(sqlite3.connect(uri, uri=True, timeout=0, isolation_level=None)) as conn:
         conn.execute('PRAGMA trusted_schema=OFF')
         conn.execute('PRAGMA foreign_keys=ON')
+        if not reading:
+            conn.execute('PRAGMA synchronous=FULL')
         conn.execute('BEGIN' if reading else 'BEGIN IMMEDIATE')
         if (db.read_header(conn) != (20, db.APPLICATION_ID)
                 or conn.execute("SELECT 1 FROM sqlite_master WHERE type='trigger' LIMIT 1").fetchone()):
             raise orphans.ReportError('Unsupported database structure.')
+        yield conn, before
+        after = orphans._snapshot(data, writing=True)
+        if after[0][:2] != before[0][:2] or after[1:] != before[1:]:
+            raise orphans.ReportError(_CHANGED)
+        conn.commit()
+        if after_commit:
+            after_commit(conn)
+
+
+def _locked(data, action, limit=None, confirmation=None, *, desktop=False):
+    with _transaction(data, action) as (conn, before):
         result = _archive(data, conn, action, limit, confirmation, time.time(), before, desktop=desktop)
         if desktop and action != 'preview':
             policy = _policy(conn)
@@ -253,27 +267,30 @@ def _locked(data, action, limit=None, confirmation=None, *, desktop=False):
                 result['disable_preview'] = _desk_token(data, before, policy, 'disable')
             if result['undo_preview']:
                 result['undo_preview'] = _desk_token(data, before, policy, 'undo', result['undo_preview'])
-        after = orphans._snapshot(data, writing=True)
-        if after[0][:2] != before[0][:2] or after[1:] != before[1:]:
-            raise orphans.ReportError(_CHANGED)
-        conn.commit()
         return result
 
 
-def command(directory, action, limit=None, confirmation=None, *, desktop=False):
+@contextmanager
+def _workspace(directory, action):
     data = Path(directory).absolute()
     if data.is_symlink() or not data.is_dir():
         raise orphans.ReportError('Select an existing local Workbench folder.')
     orphans._snapshot(data, writing=True)
     if action == 'status':
-        return _locked(data, action, desktop=desktop)
+        yield data
+        return
     try:
         # Match the order of the calendar's locks, without acquiring the
         # GUI instance lock already held by desktop and headless workers.
         with maintenance.exclusive_lock(data / 'schedule-runtime.lock'), maintenance.exclusive_lock(data / 'workbench.lock'):
-            return _locked(data, action, limit, confirmation, desktop=desktop)
+            yield data
     except RuntimeError:
         raise orphans.ReportError('Workbench is busy. Retry when the worker is idle.') from None
+
+
+def command(directory, action, limit=None, confirmation=None, *, desktop=False):
+    with _workspace(directory, action) as data:
+        return _locked(data, action, limit, confirmation, desktop=desktop)
 
 
 def scheduled(data, conn, now):

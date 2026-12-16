@@ -420,6 +420,20 @@ def _superseded_public(conn, cutoff, now):
     return {key[0] for key in current} - missing
 
 
+def _known_tables(conn):
+    """Only our two exact policy journals may extend the partition whitelist."""
+    tables = dict(conn.execute(
+        "SELECT name,sql FROM sqlite_master WHERE type='table' AND name NOT GLOB 'sqlite_*'"
+    ))
+    if tables.keys() == orphan_compact._V20_TABLES:
+        return True
+    from . import orphan_retention, orphan_weekly
+    for journal in (orphan_weekly, orphan_retention):
+        if tables.get(journal.TABLE) == journal._DDL:
+            del tables[journal.TABLE]
+    return tables.keys() == orphan_compact._V20_TABLES
+
+
 def evaluate(data, conn, db_path, now, *, marked, retention_days=RETENTION_DAYS, job_rows=None,
              include_superseded_checks=False):
     """Compute a fail-closed, quantitative partition plan for aged public archive history."""
@@ -435,9 +449,7 @@ def evaluate(data, conn, db_path, now, *, marked, retention_days=RETENTION_DAYS,
     structure_ok = not orphan_compact.has_unsupported_structure(conn)
     if structure_ok and tuple(db.columns(conn, 'observations')) != OBSERVATION_COLUMNS:
         structure_ok = False
-    if structure_ok and {row[0] for row in conn.execute(
-        "SELECT name FROM sqlite_master WHERE type='table' AND name NOT GLOB 'sqlite_*'"
-    )} != orphan_compact._V20_TABLES:
+    if structure_ok and not _known_tables(conn):
         structure_ok = False
     if structure_ok and (db._referrers(conn, 'observations') - {'results'}):
         structure_ok = False

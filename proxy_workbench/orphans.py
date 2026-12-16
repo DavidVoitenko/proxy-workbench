@@ -462,7 +462,10 @@ def _parser():
                       help='review weekly on a stopped copy, storing only separate review metadata')
     mode.add_argument('--weekly-archive', choices=('preview', 'enable', 'disable', 'status', 'run', 'undo'),
                       help='manage a separate, opt-in weekly reversible archive on this workspace')
-    parser.add_argument('--limit', type=int, help='weekly archive maximum per pass, required for preview and enable')
+    mode.add_argument('--history-retention', choices=('preview', 'once', 'enable', 'status', 'run', 'disable', 'undo'),
+                      help='archive whole old public checks and reclaim space in this workspace')
+    parser.add_argument('--retention-days', type=int, help='keep at least this many days of history (90–3650)')
+    parser.add_argument('--limit', type=int, help='maximum entries or history observations per pass (1–10000)')
     mode.add_argument('--archive', action='store_true', help='move reviewed public membership to the archive')
     mode.add_argument('--restore', action='store_true', help='restore archived membership still absent from the base')
     mode.add_argument(
@@ -500,7 +503,19 @@ def main(argv=None):
     args = parser.parse_args(argv)
     if not args.data.strip():
         parser.error('--data cannot be empty')
-    if args.weekly_archive:
+    if args.retention_days is not None and not args.history_retention:
+        parser.error('--retention-days requires --history-retention.')
+    if args.history_retention:
+        if args.offline_copy or args.include_completed_jobs or args.include_superseded_checks or args.compress_cold:
+            parser.error('History retention cannot be combined with offline operations.')
+        if args.history_retention in ('preview', 'enable', 'once'):
+            if args.retention_days is None or args.limit is None:
+                parser.error('Supply --retention-days and --limit.')
+        elif args.retention_days is not None or args.limit is not None:
+            parser.error('Only preview, enable and once take retention settings.')
+        if (args.history_retention in ('enable', 'once', 'undo', 'disable')) != (args.confirm is not None):
+            parser.error('Supply --confirm only for enable, once, disable or undo.')
+    elif args.weekly_archive:
         if args.offline_copy or args.include_completed_jobs or args.include_superseded_checks or args.compress_cold:
             parser.error('Weekly archive policy cannot be combined with offline operations.')
         if args.weekly_archive in ('preview', 'enable'):
@@ -511,7 +526,7 @@ def main(argv=None):
         if (args.weekly_archive in ('enable', 'undo')) != (args.confirm is not None):
             parser.error('Only enable and undo require --confirm with their matching token.')
     elif args.limit is not None:
-        parser.error('--limit requires --weekly-archive.')
+        parser.error('--limit requires --weekly-archive or --history-retention.')
     if args.compact_into is not None and not args.compact_into.strip():
         parser.error('--compact-into cannot be empty')
     if args.partition_into is not None and not args.partition_into.strip():
@@ -537,7 +552,7 @@ def main(argv=None):
         parser.error('--include-superseded-checks requires --include-completed-jobs.')
     if args.include_completed_jobs and action not in (None, 'partition'):
         parser.error('--include-completed-jobs is for previews and --partition-into only.')
-    if args.weekly_archive:
+    if args.weekly_archive or args.history_retention:
         pass  # The policy has separate confirmation tokens.
     elif args.weekly_review is not None:
         if not args.offline_copy or args.confirm is not None or args.include_completed_jobs:
@@ -550,7 +565,11 @@ def main(argv=None):
     elif not action and (args.offline_copy or args.confirm is not None):
         parser.error('Choose an explicit operation for the confirmation.')
     try:
-        if args.weekly_archive:
+        if args.history_retention:
+            from . import orphan_retention
+            result = orphan_retention.command(args.data, args.history_retention, args.retention_days,
+                                              args.limit, args.confirm)
+        elif args.weekly_archive:
             from . import orphan_weekly
             result = orphan_weekly.command(args.data, args.weekly_archive, args.limit, args.confirm)
         elif args.weekly_review is not None:

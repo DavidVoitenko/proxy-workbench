@@ -1,8 +1,9 @@
 # Review and reversibly archive unlisted addresses
 
-The [weekly archive policy](#weekly-archive-policy) is an optional operation
-for an active workspace. It is off by default. All manual archive, restore,
-compaction, partition and weekly review instructions below use an offline copy.
+The [weekly archive policy](#weekly-archive-policy) and
+[check history archive](#check-history-archive) run in the active workspace.
+They are independent and both start disabled. The other operations in this
+guide require an offline copy.
 
 Use a complete, independent copy of a stopped Workbench data directory.
 Stop Workbench, workers, schedulers and containers sharing that copy. Keep
@@ -216,6 +217,118 @@ addition times stay in the local journal for undo. Changes to membership
 and their journal entry commit together. Output contains aggregate counts
 and tokens only. Endpoints, observations, source history, existing exports
 and the original membership timestamps are preserved. No data is deleted.
+
+## Check history archive
+
+Open **Check history archive** below the database statistics. Choose how
+many days of measurements to keep (90–3,650) and a maximum number of
+measurements to transfer in one pass (1–10,000). Choose **Calculate first**.
+The preview shows the size of the active database, the latest verified
+public scan, the number of eligible measurements and how many of them fit
+in complete checks. A check larger than the limit stays in place. Increase
+the limit and recalculate to consider it again.
+
+* **Run now** confirms just the previewed batch. It leaves a disabled
+  schedule off and preserves any existing weekly settings.
+* **Archive history weekly** approves future batches after a fresh review
+  each time. A blocked or empty estimate can still authorize future runs.
+  The calendar waits for idle workers and respects eco mode on battery.
+  A first pass is due immediately. Further reviews wait seven days,
+  including after a manual move or a blocked review. Missed weeks do
+  not accumulate. A changed location, database identity or source
+  configuration suspends the schedule until you review and enable it again.
+* **Disable schedule** stops automatic history transfers. **Undo last
+  batch** returns the complete last batch with its original checks and
+  stops automatic history transfers. Repeat with a fresh confirmation
+  to restore older batches in reverse order. Membership moves and their
+  undo have separate controls.
+
+Editing either number invalidates a calculation. Desktop confirmations
+expire after ten minutes. Refresh the operation history after a timeout
+before deciding whether to repeat an action.
+
+### What moves
+
+Every pass requires the same source and workspace evidence as membership
+archiving, including a verified public scan within 30 days. It applies the
+[extended v2 rules](retention-year.md#optional-v2-review-of-superseded-public-checks)
+to successful public checks and rechecks. Every measurement must be older
+than the window. An address still in the public base must have a newer
+tracked result within that window. One protected item keeps its entire
+check. Marks, private access, other collections, pool and import references,
+manual inputs, current feed references, current results and latest
+measurements remain protected. Interactive checks, schedule-linked and
+keyed jobs, standalone measurements without a check, and jobs that hold
+the last row ID of a transferred table also stay. The latter preserves
+IDs for recovery as new rows arrive.
+
+The oldest complete checks that fit move first, together with their queue
+items, events and checkpoints. They disappear from active history and the
+jobs API until restored. Memberships, sources and results stay unchanged.
+This limits eligible history per pass. Protected records, large checks
+and incoming data can still grow the database. There is no hard size cap.
+
+### Storage and recovery
+
+**Back up the complete workspace including `history-archive/`.** Keep that
+private directory with the corresponding database. A database-only backup
+does not contain these files. Each transfer creates an independent cold
+SQLite file named by its SHA-256 digest. The active database keeps the
+digest and policy in `orphan_history_journal`. This format uses the live
+journal for recovery. Use the history undo command below for these files.
+The offline `--restore-partition-into` command requires its own separate
+three-file set.
+
+The worker publishes and verifies the cold file first. Inside one write
+transaction it removes the selected rows from active tables, restores
+them in a trial and compares the entire logical database with the original,
+including row IDs. Only a successful match allows the transfer and journal
+entry to commit. A failed transfer can leave an unused file. Recovery
+verifies the file again and refuses missing files, changed contents, key
+conflicts and broken links. It never replaces newer rows. Undo keeps the
+cold file. Neither operation automatically discards archives.
+
+After a committed transfer SQLite can reuse freed pages. The worker also
+attempts to compact the active database and checkpoint its write-ahead
+log. Leave temporary free space for the batch, journal and up to twice
+the active database size for compaction. A busy reader, insufficient
+space or a failed rebuild may defer physical savings. The command reports
+`compacted` and `reclaimed_bytes` for the working database's allocated
+pages. Archive files and the write-ahead log take additional space.
+Total disk usage can increase.
+
+### Command line
+
+Use the same settings for the preview and the chosen action. Substitute
+the corresponding `once_preview` or `enable_preview`. A changed selection
+needs a new preview. Choose one action per preview.
+
+```sh
+proxy-workbench orphans --data ./data --history-retention preview --retention-days 90 --limit 1000
+proxy-workbench orphans --data ./data --history-retention once --retention-days 90 --limit 1000 --confirm "$ONCE_PREVIEW"
+```
+
+```sh
+proxy-workbench orphans --data ./data --history-retention preview --retention-days 90 --limit 1000
+proxy-workbench orphans --data ./data --history-retention enable --retention-days 90 --limit 1000 --confirm "$ENABLE_PREVIEW"
+proxy-workbench orphans --data ./data --history-retention run
+proxy-workbench orphans --data ./data --history-retention status
+```
+
+`run` respects the saved due time. For either action below, use the matching
+`disable_preview` or `undo_preview` from the latest status.
+
+```sh
+proxy-workbench orphans --data ./data --history-retention disable --confirm "$DISABLE_PREVIEW"
+proxy-workbench orphans --data ./data --history-retention status
+proxy-workbench orphans --data ./data --history-retention undo --confirm "$UNDO_PREVIEW"
+```
+
+The local owner endpoint `POST /api/archive-panel` uses the weekly archive
+request shapes with a `history-` action prefix. Include `retention_days`
+whenever sending `limit`. For example, submit
+`{"action":"history-preview","retention_days":90,"limit":1000}`.
+Use only the corresponding history action's desktop confirmation token.
 
 ## Weekly review on a stopped copy
 

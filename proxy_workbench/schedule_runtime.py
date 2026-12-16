@@ -23,6 +23,7 @@ class ScheduleRuntime:
         self._lock = threading.Lock()
         self._wake = threading.Event()
         self._archive_retry_at = 0
+        self._retention_retry_at = 0
         # Set by the desktop interface of this process while its eco switch
         # is on.  Headless runners never set it, and it is not persisted.
         self.eco = False
@@ -141,9 +142,9 @@ class ScheduleRuntime:
                           failed=failed, skipped=skipped)
             # Run maintenance last, under the two locks already held by
             # tick(). Never delay a requested scan or act on a custom DB.
-            if (not requested and not report.run_requests and self.db_path == self.data / db.DB_FILENAME
-                    and report.at >= self._archive_retry_at
-                    and not (eco and signal.battery_supported and signal.on_battery is True)
+            idle = (not requested and not report.run_requests and self.db_path == self.data / db.DB_FILENAME
+                    and not (eco and signal.battery_supported and signal.on_battery is True))
+            if (idle and report.at >= self._archive_retry_at
                     and connection.execute("SELECT 1 FROM sqlite_master WHERE type='table' "
                                            "AND name='orphan_weekly_journal'").fetchone()):
                 try:
@@ -157,6 +158,18 @@ class ScheduleRuntime:
                     # calendar available without retrying a broken file every second.
                     self._archive_retry_at = report.at + 3600
                     result['weekly_archive'] = dict(action='unavailable', moved=0, deleted=0)
+            if (idle and report.at >= self._retention_retry_at
+                    and connection.execute("SELECT 1 FROM sqlite_master WHERE type='table' "
+                                           "AND name='orphan_history_journal'").fetchone()):
+                try:
+                    from . import orphan_retention
+                    review = orphan_retention.scheduled(self.data, connection, report.at)
+                    if review is not None:
+                        result['history_retention'] = dict(action=review['history'][0]['action'],
+                            moved=review['moved'], deleted=0, reclaimed_bytes=review.get('reclaimed_bytes', 0))
+                except Exception:
+                    self._retention_retry_at = report.at + 3600
+                    result['history_retention'] = dict(action='unavailable', moved=0, deleted=0)
             return result
         finally:
             connection.close()
