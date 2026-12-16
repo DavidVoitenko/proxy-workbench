@@ -4,7 +4,7 @@ Use this cache for a small, reviewed set of images on one dedicated runner.
 It imports a local [OCI image layout](https://github.com/opencontainers/image-spec/blob/v1.1.1/image-layout.md)
 and serves a digest-pinned subset of the
 [OCI Distribution pull API](https://github.com/opencontainers/distribution-spec/blob/v1.1.1/spec.md#pull).
-Local import, verification and ordinary serving work offline. Registry
+Local import, export, verification and ordinary serving work offline. Registry
 access requires an explicit `pull` or a fixed `serve --upstream` binding.
 The cache never runs images, extracts layers or changes Docker or network
 settings.
@@ -39,6 +39,42 @@ A failed publication can leave unreferenced blobs. They are never exposed
 merely because their digest is known. Keep the cache owner-only on POSIX.
 Do not modify its files in place. If verification fails, rebuild into a
 new folder from a trusted local layout.
+
+## Transfer one image to an offline runner
+
+On the source machine, choose an exact name and root digest already
+admitted to the cache. Use a new directory outside the cache under an
+existing private local directory.
+
+```sh
+proxy-workbench oci-cache export --cache ./ci-cache --name ci/build/base \
+  --digest "$DIGEST" --layout ./transfer
+```
+
+The command checks each object's size and SHA-256 while copying, rechecks
+the copies and publishes the complete directory without replacing an
+existing path. Missing or damaged files, links and conflicting descriptors
+stop the export. The receipt counts unique graph objects and bytes,
+excluding the new layout metadata.
+
+Copy the entire `transfer` directory to the offline runner. Keep it
+private. Set `DIGEST` on that machine from the independently approved
+reference. Use the same digest even when transferring an index. The new
+`index.json` lists the original root as its only descriptor. The original
+root bytes are in `blobs/sha256`.
+
+```sh
+proxy-workbench oci-cache add --layout ./transfer --cache ./offline-cache \
+  --name ci/build/base --digest "$DIGEST"
+proxy-workbench oci-cache verify --cache ./offline-cache --allow "ci/build/base@$DIGEST"
+```
+
+The receiving runner can assign its own repository name in both commands.
+The layout excludes other roots, cache records and local tag bindings.
+A selected index includes every referenced platform. For a smaller copy,
+first admit the desired platform manifest as a separate root. All selected
+content, including annotations and opaque layers, travels unchanged.
+Neither machine needs a registry connection, a listener or Docker.
 
 ## Fill missing objects through one private gateway
 
@@ -271,6 +307,9 @@ The cache does not configure the client's registry or fallback behavior.
   for concurrent requests. The cache has no automatic eviction.
 
 ## Reproduce the checks
+
+Run `python -m unittest tests.test_oci_cache158` to exercise transfers
+between two temporary caches with socket creation blocked.
 
 Run `python -m unittest tests.test_oci_cache140 tests.test_oci_tags147 tests.test_oci_cache154`
 for synthetic offline imports and real loopback requests. The Docker case

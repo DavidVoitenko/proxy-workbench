@@ -135,11 +135,16 @@ def _cache(folder, create=False):
     return folder
 
 
-def _verified(folder, name, digest):
+def _reference(folder, name, digest):
     _validate(name, digest)
     desc = _json(_small(_ref(folder, name, digest), private=True))
     if desc.get('digest') != digest:
         raise VpnError('wrong_reference')
+    return desc
+
+
+def _verified(folder, name, digest):
+    desc = _reference(folder, name, digest)
 
     def read(key, size, media):
         buf = None if media in LAYERS else io.BytesIO()
@@ -149,12 +154,17 @@ def _verified(folder, name, digest):
     return _graph(desc, read)
 
 
-def add(cache, layout, name, digest):
-    _validate(name, digest)
+def _layout_paths(cache, layout):
     layout = files._local(layout)
     cache = files._local(cache)
     if cache.is_relative_to(layout) or layout.is_relative_to(cache):
         raise VpnError('separate_cache_required')
+    return cache, layout
+
+
+def add(cache, layout, name, digest):
+    _validate(name, digest)
+    cache, layout = _layout_paths(cache, layout)
     if _json(_small(layout / 'oci-layout')).get('imageLayoutVersion') != '1.0.0':
         raise VpnError('invalid_layout')
     index = _small(layout / 'index.json')
@@ -196,6 +206,63 @@ def add(cache, layout, name, digest):
             return path.read_bytes() if media not in LAYERS else None
 
         return _publish_graph(folder, stage, name, desc, _graph(desc, read))
+
+
+def export(cache, layout, name, digest):
+    """Copy one admitted root and its verified descendants to a new OCI layout."""
+    cache, layout = _layout_paths(cache, layout)
+    folder = _cache(cache)
+    desc = _reference(folder, name, digest)
+    if os.path.lexists(layout):
+        raise VpnError('layout_exists')
+    parent = layout.parent
+    before = parent.lstat()
+    if os.path.samestat(before, folder.lstat()):
+        raise VpnError('separate_cache_required')
+    with corporate_bundle._directory(parent) as fd, tempfile.TemporaryDirectory(
+            dir=parent, prefix='.export-') as tmp:
+        stage = Path(tmp) / 'layout'
+        blobs = stage / 'blobs' / 'sha256'
+        for directory in (stage, blobs.parent, blobs):
+            directory.mkdir(mode=0o700)
+
+        def read(key, size, media):
+            path = blobs / key[7:]
+            with path.open('xb') as output:
+                os.chmod(path, 0o600)
+                _checked(folder / key[7:], key, size, output)
+                output.flush()
+                os.fsync(output.fileno())
+            if media not in LAYERS:
+                # Only authenticated JSON can authorize another cache read.
+                buf = io.BytesIO()
+                _checked(path, key, size, buf)
+                return buf.getvalue()
+
+        nodes = _graph(desc, read)
+        # Never pass through unpinned reference metadata or sibling descriptors.
+        size, media = nodes[digest]
+        root = dict(mediaType=media, size=size, digest=digest)
+        index = dict(schemaVersion=2, mediaType=INDEX, manifests=[root])
+        metadata = {'oci-layout': b'{"imageLayoutVersion":"1.0.0"}',
+                    'index.json': json.dumps(index, sort_keys=True).encode()}
+        for filename, raw in metadata.items():
+            corporate_bundle.publish_private_file(stage / filename, raw)
+        for key, (size, _) in nodes.items():
+            _checked(blobs / key[7:], key, size, None)
+        if (set(os.listdir(stage)) != {'oci-layout', 'index.json', 'blobs'}
+                or set(os.listdir(blobs.parent)) != {'sha256'}
+                or set(os.listdir(blobs)) != {key[7:] for key in nodes}
+                or any(_small(stage / key, private=True) != raw for key, raw in metadata.items())
+                or not os.path.samestat(before, files._local(parent).lstat())
+                or fd is not None and not os.path.samestat(before, os.fstat(fd))):
+            raise VpnError('changed_file')
+        try:
+            corporate_bundle._publish(fd, stage if fd is None else stage.relative_to(parent),
+                                      layout if fd is None else layout.name)
+        except FileExistsError:
+            raise VpnError('layout_exists') from None
+    return dict(ok=True, objects=len(nodes), bytes=sum(size for size, _ in nodes.values()))
 
 
 def _publish_graph(folder, stage, name, desc, nodes, *, deadline=None):
@@ -663,19 +730,28 @@ def server(cache, allow, port=0, *, tags=None, upstream=None, gateway_port=None,
     return service
 
 
+class _Once(argparse.Action):
+    def __call__(self, parser, namespace, values, option_string=None):
+        if getattr(namespace, self.dest) is not None:
+            parser.error('duplicate_option')
+        setattr(namespace, self.dest, values)
+
+
 def _parser() -> argparse.ArgumentParser:
     parser = files._Parser(prog='proxy-workbench oci-cache', description=__doc__, allow_abbrev=False)
     actions = parser.add_subparsers(dest='command', required=True)
-    for action in ('add', 'pull', 'verify', 'serve'):
+    for action in ('add', 'export', 'pull', 'verify', 'serve'):
         sub = actions.add_parser(action, allow_abbrev=False)
-        sub.add_argument('--cache', type=Path, required=True)
-        if action in ('add', 'pull'):
-            sub.add_argument('--name', required=True)
-            sub.add_argument('--digest', required=True)
+        single = _Once if action == 'export' else 'store'
+        sub.add_argument('--cache', type=Path, required=True, action=single)
+        if action in ('add', 'export', 'pull'):
+            sub.add_argument('--name', required=True, action=single)
+            sub.add_argument('--digest', required=True, action=single)
         else:
             sub.add_argument('--allow', action='append', required=True, metavar='NAME@sha256:HEX')
-        if action == 'add':
-            sub.add_argument('--layout', type=Path, required=True)
+        if action in ('add', 'export'):
+            sub.add_argument('--layout', type=Path, required=True, action=single,
+                             help='new output directory' if action == 'export' else 'local OCI image layout')
         if action == 'pull':
             sub.add_argument('--allow-registry', required=True, metavar='HTTPS_ORIGIN',
                              help='authorize this single HTTPS registry for the selected image')
@@ -701,6 +777,8 @@ def main(argv=None):
     try:
         if args.command == 'add':
             result = add(args.cache, args.layout, args.name, args.digest)
+        elif args.command == 'export':
+            result = export(args.cache, args.layout, args.name, args.digest)
         elif args.command == 'pull':
             result = pull(args.cache, args.allow_registry, args.name, args.digest, args.gateway_port,
                           max_requests=args.max_requests, max_bytes=args.max_bytes, timeout=args.timeout)

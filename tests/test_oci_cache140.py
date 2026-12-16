@@ -11,7 +11,7 @@ import tempfile
 import threading
 import unittest
 
-from proxy_workbench import oci_cache as oci
+from proxy_workbench import __main__, oci_cache as oci
 from tests.offline_guard import offline_network
 
 
@@ -23,7 +23,7 @@ def sha(raw):
     return 'sha256:' + hashlib.sha256(raw).hexdigest()
 
 
-class CacheTests(unittest.TestCase):
+class LayoutFixture(unittest.TestCase):
     def setUp(self):
         guard = self.enterContext(offline_network())
         self.addCleanup(self.assertEqual, guard, [])
@@ -55,10 +55,10 @@ class CacheTests(unittest.TestCase):
         (self.layout / 'index.json').write_bytes(raw)
         return sha(raw)
 
-    def cli(self, *args, ok=True):
+    def cli(self, *args, ok=True, cache=None):
         out = io.StringIO()
         with redirect_stdout(out):
-            status = oci.main([*map(str, args), '--cache', str(self.cache)])
+            status = __main__.main(['oci-cache', *map(str, args), '--cache', str(cache or self.cache)])
         self.assertNotIn(str(self.base), out.getvalue())
         result = json.loads(out.getvalue())
         self.assertEqual(status, 0 if ok else 1, result)
@@ -68,6 +68,8 @@ class CacheTests(unittest.TestCase):
     def add(self, desc, name='ci/team/base', ok=True):
         return self.cli('add', '--layout', self.layout, '--name', name, '--digest', desc['digest'], ok=ok)
 
+
+class CacheTests(LayoutFixture):
     @contextmanager
     def serving(self, *allow):
         with oci.server(self.cache, list(allow)) as server:
