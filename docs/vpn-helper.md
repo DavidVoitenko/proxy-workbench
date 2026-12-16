@@ -57,9 +57,27 @@ Use a trusted executable location that cannot change during the session.
 This is a same-user lifecycle mechanism. It neither pins an external VPN
 binary nor provides privilege separation. The worker must not start
 descendants or retain copies of other descriptors. The timeout cannot
-interrupt a blocked kernel process creation call. The supervisor must
-stay alive to terminate a stuck child. A crash of the supervisor itself
-cannot guarantee termination inside a blocked callback.
+interrupt a blocked kernel process creation call.
+
+### Abrupt loss of the parent process
+
+Inside `serve_worker`, a dedicated thread is the sole reader of the
+inherited command socket. A bounded queue passes complete operations
+to the runtime. The reader keeps watching the socket while start,
+apply or stop runs. Losing the last parent descriptor, receiving an
+incomplete frame or losing the channel terminates command intake.
+
+A responsive worker gets one second to stop and finish cleanup. If a
+callback is still blocked at that deadline, the monitor exits its own
+process with failure. It never searches for a PID or signals another
+process. Forced exit cannot certify successful cleanup. A normal stop
+still requires the runtime to return success, a matching acknowledgment
+and a successful child exit collected by the parent.
+
+Keep the command descriptor exclusive. A surviving copy of the parent
+endpoint can prevent EOF. This mechanism assumes the monitor thread can
+run. It does not cover a suspended process, a stalled kernel or resources
+outside the child process.
 
 ## Bind one reviewed profile
 
@@ -292,6 +310,9 @@ scans all bytes but has no audited constant-time guarantee.
 The process tests re-execute the local Rust test binary with the fixed
 worker argument. They exercise real child hangs and unexpected exits during
 start, apply and stop, an idle exit and owner loss during each blocked call.
+A three-process test also kills its own intermediate parent using its
+`Child` handle. A separate test-only socket witnesses cleanup in the idle
+worker and exit during each blocked operation.
 The workspace tests also include the session transitions, refusal after close,
 cancellation, profile drift after confirmation, failed starts and applies,
 stop retry and cleanup on drop. SHA-256 checks include standard single-block,

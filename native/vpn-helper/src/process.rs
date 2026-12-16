@@ -4,9 +4,11 @@
 
 use crate::{pair, Denied, Operation, Runtime, KERNEL_PEER_CHECK};
 use std::io::{ErrorKind, Read, Write};
+use std::net::Shutdown;
 use std::os::fd::{AsFd, OwnedFd};
 use std::os::unix::net::UnixStream;
 use std::process::{Child, Command, Stdio};
+use std::sync::mpsc;
 use std::thread;
 use std::time::{Duration, Instant};
 
@@ -26,6 +28,18 @@ fn local_pair() -> Result<(UnixStream, UnixStream), Denied> {
     Ok(pair)
 }
 
+fn read_operation(socket: &mut UnixStream) -> Result<(u8, Vec<u8>), Denied> {
+    let mut header = [0; 5];
+    socket.read_exact(&mut header).map_err(|_| Denied)?;
+    let length = u32::from_be_bytes(header[1..].try_into().map_err(|_| Denied)?) as usize;
+    if !matches!((header[0], length), (1 | 3, 1..=MAX_PROFILE) | (2, 0)) {
+        return Err(Denied);
+    }
+    let mut data = vec![0; length];
+    socket.read_exact(&mut data).map_err(|_| Denied)?;
+    Ok((header[0], data))
+}
+
 /// Child entry point. The executable supplies a fixed, single-process runtime.
 /// Only a local peer of the same ordinary account can use this channel.
 pub fn serve_worker(mut runtime: impl Runtime) -> Result<(), Denied> {
@@ -39,29 +53,43 @@ pub fn serve_worker(mut runtime: impl Runtime) -> Result<(), Denied> {
     let mut socket = UnixStream::from(input);
     let (own, _peer) = local_pair()?;
     pair::check_pair(&socket, KERNEL_PEER_CHECK(&own).ok_or(Denied)?)?;
-    let mut running = false;
-    let result = (|| loop {
-        let mut header = [0; 5];
-        socket.read_exact(&mut header).map_err(|_| Denied)?;
-        let length = u32::from_be_bytes(header[1..].try_into().map_err(|_| Denied)?) as usize;
-        match (header[0], running, length) {
-            (1, false, 1..=MAX_PROFILE) | (3, true, 1..=MAX_PROFILE) => {
-                let mut data = vec![0; length];
-                socket.read_exact(&mut data).map_err(|_| Denied)?;
-                if running {
-                    runtime.apply_profile(&data)?;
-                } else {
-                    running = true;
-                    runtime.start(&data)?;
+    // The sole reader must keep watching for EOF even while the runtime is
+    // blocked. A correct parent waits for each acknowledgment before writing
+    // the next command. Never let a full queue block this monitor.
+    let mut reader = socket.try_clone().map_err(|_| Denied)?;
+    let (send, commands) = mpsc::sync_channel(1);
+    let (finished, cleanup) = mpsc::channel();
+    let monitor = thread::Builder::new()
+        .spawn(move || {
+            while let Ok(frame) = read_operation(&mut reader) {
+                if send.try_send(frame).is_err() {
+                    break;
                 }
             }
-            (2, true, 0) => {
+            drop(send);
+            // Give the worker a bounded chance to clean up. Only this process
+            // exits on timeout; no PID is looked up or signalled.
+            if cleanup.recv_timeout(REAP).is_err() {
+                std::process::exit(1);
+            }
+        })
+        .map_err(|_| Denied)?;
+    let mut running = false;
+    let result = (|| loop {
+        let (opcode, data) = commands.recv().map_err(|_| Denied)?;
+        match (opcode, running) {
+            (1, false) => {
+                running = true;
+                runtime.start(&data)?;
+            }
+            (3, true) => runtime.apply_profile(&data)?,
+            (2, true) => {
                 running = false;
                 runtime.stop()?;
             }
             _ => return Err(Denied),
         }
-        socket.write_all(&header[..1]).map_err(|_| Denied)?;
+        socket.write_all(&[opcode]).map_err(|_| Denied)?;
         if !running {
             return Ok(());
         }
@@ -69,6 +97,11 @@ pub fn serve_worker(mut runtime: impl Runtime) -> Result<(), Denied> {
     if running {
         let _ = runtime.stop();
     }
+    // Normal Stop requires a successful child exit while the parent still
+    // holds its socket open. Wake the reader only after completing cleanup.
+    let _ = finished.send(());
+    let _ = socket.shutdown(Shutdown::Read);
+    monitor.join().map_err(|_| Denied)?;
     result
 }
 
@@ -83,6 +116,8 @@ struct Running {
 pub struct ProcessRuntime {
     timeout: Duration,
     running: Option<Running>,
+    #[cfg(test)]
+    witness: Option<OwnedFd>,
 }
 
 impl ProcessRuntime {
@@ -93,19 +128,24 @@ impl ProcessRuntime {
         Ok(Self {
             timeout,
             running: None,
+            #[cfg(test)]
+            witness: None,
         })
     }
 
     fn spawn(&mut self) -> Result<(), Denied> {
         let (socket, worker) = local_pair()?;
         socket.set_nonblocking(true).map_err(|_| Denied)?;
+        let stderr = Stdio::null();
+        #[cfg(test)]
+        let stderr = self.witness.take().map(Stdio::from).unwrap_or(stderr);
         let child = Command::new(std::env::current_exe().map_err(|_| Denied)?)
             .arg(WORKER)
             .env_clear()
             .current_dir("/")
             .stdin(Stdio::from(OwnedFd::from(worker)))
             .stdout(Stdio::null())
-            .stderr(Stdio::null())
+            .stderr(stderr)
             .spawn()
             .map_err(|_| Denied)?;
         self.running = Some(Running {
