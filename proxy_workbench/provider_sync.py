@@ -83,6 +83,16 @@ def _has_schedule(conn):
     return conn.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='provider_schedule'").fetchone() is not None
 
 
+def _has_reviews(conn):
+    return conn.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='provider_review'").fetchone() is not None
+
+
+def _awaiting_review(conn, account):
+    # Older indexes record a pending review only as the last error.
+    return account['failure'] == 'provider_reduced' or (_has_reviews(conn) and conn.execute(
+        'SELECT 1 FROM provider_review WHERE source=?', (account['source'],)).fetchone() is not None)
+
+
 def _accounts(conn, source=None):
     # Keep the original account table readable by existing installations.
     # Passive calendar reads never create the optional settings table.
@@ -164,14 +174,15 @@ def _cleanup(store):
 
 @dataclass(repr=False)
 class _Plan:
-    keep: list = field(default_factory=list)
+    keep: int = 0
+    countries: list = field(default_factory=list)
     create: list = field(default_factory=list)
     remove: list = field(default_factory=list)
     skipped: int = 0
 
     def summary(self):
         replaced = sum(bool(old) for _, old in self.create)
-        return dict(added=len(self.create) - replaced, changed=replaced, unchanged=len(self.keep),
+        return dict(added=len(self.create) - replaced, changed=replaced, unchanged=self.keep,
                     removed=len(self.remove) - replaced, skipped=self.skipped)
 
 
@@ -183,10 +194,10 @@ def _link_key(source, identity):
 
 def _links(conn, source):
     links = {}
-    for key, access in conn.execute('SELECT row_key,access_id FROM provider_link'):
+    for key, access, country in conn.execute('SELECT row_key,access_id,provider_country FROM provider_link'):
         owner, _, identity = key.rpartition(':')
         if (owner or SOURCE) == source:
-            links[identity] = access
+            links[identity] = (access, country)
     return links
 
 
@@ -207,7 +218,7 @@ def _meter_snapshot(conn, plan):
 def _plan(store, rows, source=SOURCE):
     conn = store.conn
     by_key = _links(conn, source)
-    managed = {access: key for key, access in by_key.items()}
+    managed = {access: key for key, (access, _) in by_key.items()}
     old, manual = {}, set()
     wanted = {row.entry.endpoint.canonical for row in rows}
     for record in personal._records(conn):
@@ -236,7 +247,9 @@ def _plan(store, rows, source=SOURCE):
             plan.skipped += 1
         elif (prior and row.entry.key == prior[1] and
               hmac.compare_digest(prior[2].encode(), row.entry.password.encode())):
-            plan.keep.append((row.country, _link_key(source, row.identity)))
+            plan.keep += 1
+            if row.country != by_key[row.identity][1]:
+                plan.countries.append((row.country, _link_key(source, row.identity)))
             del old[row.identity]
         else:
             plan.create.append((row, prior[0] if prior else None))
@@ -256,13 +269,14 @@ def _apply(store, plan, *, stamp, token=None, automatic=False, credential=None, 
         refs.append(key)
     # Durable intent BEFORE writing to an OS store that cannot enumerate its
     # entries. On rollback/crash the next operation can collect orphaned refs.
-    with conn:
-        conn.execute('BEGIN IMMEDIATE')
-        if _stamp(conn) != stamp:
-            raise personal.PersonalError('preview_expired')
-        conn.executemany('INSERT INTO provider_cleanup VALUES(?)', ((ref,) for ref in refs))
-        staged_stamp = _stamp(conn)
-    pending = vaults.AccessStore(conn, vault, commit=False, ref_factory=iter(refs).__next__)
+    staged_stamp = stamp
+    if refs:
+        with conn:
+            conn.execute('BEGIN IMMEDIATE')
+            if _stamp(conn) != stamp:
+                raise personal.PersonalError('preview_expired')
+            conn.executemany('INSERT INTO provider_cleanup VALUES(?)', ((ref,) for ref in refs))
+            staged_stamp = _stamp(conn)
     now = time.time()
     try:
         with conn:
@@ -287,12 +301,18 @@ def _apply(store, plan, *, stamp, token=None, automatic=False, credential=None, 
             else:
                 conn.execute("UPDATE provider_account SET last_sync=?, next_sync=?, failure='' WHERE source=?",
                              (now, next_sync, source))
+                if _has_reviews(conn):
+                    conn.execute('DELETE FROM provider_review WHERE source=?', (source,))
+            if plan.countries:
+                conn.executemany('UPDATE provider_link SET provider_country=? WHERE row_key=?', plan.countries)
+            if not plan.create and not plan.remove:
+                return
+            pending = vaults.AccessStore(conn, vault, commit=False, ref_factory=iter(refs).__next__)
             meters = _meter_snapshot(conn, plan)
             for access, ref in plan.remove:
                 conn.execute('INSERT INTO provider_cleanup VALUES(?)', (ref,))
                 conn.execute('DELETE FROM personal WHERE id=?', (access,))
                 conn.execute('DELETE FROM accesses WHERE id=?', (access,))
-            conn.executemany('UPDATE provider_link SET provider_country=? WHERE row_key=?', plan.keep)
             for record, prior in plan.create:
                 item = record.entry
                 endpoint_id = db.upsert_endpoint(conn, item.endpoint.canonical)
@@ -821,7 +841,7 @@ class Sync:
                 # drop an ID and add another, leaving the total unchanged.
                 summary = plan.summary()
                 review = account and summary['removed'] > 0 and (
-                    batch is not None or account['failure'] == 'provider_reduced'
+                    batch is not None or _awaiting_review(conn, account)
                     or source in ('proxycheap', 'proxyseller') or summary['removed'] > summary['added'])
                 if review and scheduled:
                     raise personal.PersonalError('provider_reduced')
@@ -877,10 +897,18 @@ class Sync:
                         # result may only extend an existing provider wait.
                         with conn:
                             conn.execute('BEGIN IMMEDIATE')
+                            current = _account(conn, source)
                             saved = conn.execute("""UPDATE provider_account SET failure=?,next_sync=?
-                                WHERE ref=? AND (next_sync=? OR
+                                WHERE ref=? AND (? OR
                                     (?='provider_rate' AND (failure!='provider_rate' OR next_sync<?)))""",
-                                (code, next_sync, account['ref'], account['next_sync'], code, next_sync))
+                                (code, next_sync, account['ref'], current == account, code, next_sync))
+                            # A later outage must not turn a pending removal into
+                            # an automatic replacement. Preserve it independently
+                            # of the latest error and any provider retry deadline.
+                            if saved.rowcount and current['failure'] == 'provider_reduced' and code != 'provider_reduced':
+                                conn.execute("""CREATE TABLE IF NOT EXISTS provider_review(
+                                    source TEXT PRIMARY KEY REFERENCES provider_account(source) ON DELETE CASCADE)""")
+                                conn.execute('INSERT OR IGNORE INTO provider_review VALUES(?)', (source,))
                             if saved.rowcount and code == 'provider_rate' and _has_schedule(conn):
                                 # A local rejection for an already paused key
                                 # never starts another full interval.
@@ -888,7 +916,7 @@ class Sync:
                                 conn.execute("""UPDATE provider_schedule SET rate_floor=?+interval_minutes*60
                                     WHERE source=?""", (anchor, source))
                         if (batch and not cancelled and contacted and saved.rowcount and code in _RETRY_CODES
-                                and account['failure'] != 'provider_reduced'):
+                                and not _awaiting_review(conn, account)):
                             key_id = _account_id(storage, source, account['ref'])
                             if key_id:
                                 batch.failures[storage, source] = (key_id, account['last_sync'], next_sync, code)
@@ -1030,7 +1058,7 @@ class Sync:
                         raise personal.PersonalError('provider_conflict')
                     conn.execute('INSERT INTO provider_cleanup VALUES(?)', (account['ref'],))
                     conn.executemany('DELETE FROM provider_link WHERE access_id=?',
-                                     ((access,) for access in _links(conn, source).values()))
+                                     ((access,) for access, _ in _links(conn, source).values()))
                     conn.execute('DELETE FROM provider_account WHERE source=?', (source,))
                 if source == SOURCE:
                     self._discard_pages(storage)

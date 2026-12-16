@@ -8,7 +8,7 @@ Under **Sources → Providers**, pick a provider and storage mode first. Each st
 | [Proxy-Cheap](https://docs.proxy-cheap.com/) | API key and API secret | Active list with username and password. Supported types are HTTP, HTTPS and SOCKS5 with a matching port and connect address. |
 | [Proxy-Seller](https://docs.proxy-seller.com/api-v2/actions-with-proxies-2/retrieve-active-proxy) | API key or [local JSON](personal-import.md) | Active v2 entries with an HTTP port, login and password. A local file requires no key. |
 
-**Preview list** is a read operation initiated by the user. The app supplies credentials only to the selected provider host, never to a location supplied by an earlier page. A sync never orders proxies or buys bandwidth. Responses are bounded to 1,000 records, 4 MiB and a 30-second budget. Duplicate records, empty usable lists, unrecognized data and failed pages leave saved accounts in place. Pending and expired Proxy-Cheap rows are excluded. Automatic refresh waits for any open review in the same storage mode to finish.
+**Preview list** is a read operation initiated by the user. The app supplies credentials only to the selected provider host, never to a location supplied by an earlier page. A sync never orders proxies or buys bandwidth. Responses are bounded to 1,000 records, 4 MiB and a 30-second budget. Duplicate records, empty usable lists, unrecognized data and failed pages leave saved accounts in place. Proxy-Cheap and Proxy-Seller must send the whole list in one response. Workbench rejects a response with a `Content-Range` header even if it contains valid JSON and reports HTTP 200. Pending and expired Proxy-Cheap rows are excluded. Automatic refresh waits for any open review in the same storage mode to finish.
 
 For a connected account, HTTP 429 pauses manual and automatic refreshes for at least an hour. A longer `Retry-After` delay (in seconds or as an HTTP date) extends that pause. The deadline survives a restart for saved accounts, even when automatic refresh is turned off and on. HTTP dates use UTC, including the older format without a time zone. If multiple delays arrive, the latest valid deadline applies, including when a server combines values on one line. A broken response body or an invalid value cannot cancel a valid delay. When no valid delay is available the one-hour minimum still applies.
 
@@ -18,7 +18,7 @@ While a connected account is paused, the authenticated `provider-status` respons
 
 Webshare shows **Earliest retry** in local time. If a refresh error omits the deadline, the panel can recover it from the local calendar for the connected Webshare account in the selected storage mode. An earlier calendar value cannot shorten the delay reported by the refresh. If neither source provides a deadline, the panel shows the minimum wait without guessing a date from the automatic schedule or another account. Reading progress does not retry the download.
 
-A preview holds a one-time ticket for two minutes. Its source, storage, operation and database revision must match at confirmation. Automatic refresh is optional. When an update would reduce the number of managed entries, the app leaves the previous list in place until you review the difference and choose **Apply changes**. Proxy-Cheap and Proxy-Seller require approval for any missing managed ID, even when a new ID would offset the loss. Webshare can replace missing IDs without prompting if its full list has at least as many entries. Disconnect keeps existing proxies as manual entries and removes only the selected account's API credential.
+A preview holds a one-time ticket for two minutes. Its source, storage, operation and database revision must match at confirmation. Automatic refresh is optional. When an update would reduce the number of managed entries, the app leaves the previous list in place until you review the difference and choose **Apply changes**. Proxy-Cheap and Proxy-Seller require approval for any missing managed ID, even when a new ID would offset the loss. Outside a batch, Webshare can replace missing IDs without prompting when its full list has at least as many entries and no earlier review is pending. Disconnect keeps existing proxies as manual entries and removes only the selected account's API credential.
 
 Changing a provider password for the same provider ID invalidates old results, keeps the note and limit and carries forward measured gateway usage and unconfirmed reservations. The current gateway must be stopped before replacing its login. Prices, provider-side IP allowlists and usage shown on the provider's bill are not synchronized.
 
@@ -52,6 +52,10 @@ it reads the earlier pages again, compares the recorded digests and checks
 the full list for duplicate IDs and logins. A successful attempt therefore
 still reads every page once. Repeated interruptions can advance the resume
 point without rereading the prefix on every failed attempt.
+
+If the full list is unchanged, Workbench records the successful refresh
+and updates the schedule without rewriting the saved entries. A change
+to a country label alone keeps the same local entry and its history.
 
 A changed count or a mismatch on a recorded page discards the progress
 and leaves the previous list in place. The next refresh starts from page
@@ -143,6 +147,12 @@ The batch runs one account at a time. The calendar shows updated, awaiting
 review, failed and skipped counts. Even if the total stays the same, removal
 of a managed ID requires a separate **Review changes** and **Apply changes**
 in the provider panel. Completed changes stay in place if you stop the batch.
+
+If a later refresh fails or hits a provider wait, the account shows the
+latest error and still requires review before any removal. For a saved
+account, that requirement survives a restart. Refresh the account again
+after the wait. If all saved IDs return, the review clears automatically.
+Otherwise, check the proposed changes before applying them.
 
 **Stop batch refresh** discards the current uncommitted response and skips the
 remaining accounts. A request already in flight may take time to finish.

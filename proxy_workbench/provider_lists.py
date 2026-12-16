@@ -132,6 +132,23 @@ def _decode(text):
     return json.loads(text, object_pairs_hook=providers._object, parse_constant=_reject_constant)
 
 
+def _list_length(response):
+    # Both single-response APIs must deliver the entire list. A range may
+    # itself be valid JSON and even arrive with status 200.
+    if ('content-range' in response.headers
+            or response.headers.get('content-encoding', 'identity').lower() != 'identity'):
+        raise _invalid()
+    declared = response.headers.get('content-length')
+    if declared is None:
+        return None
+    if not re.fullmatch('[0-9]{1,12}', declared):
+        raise _invalid()
+    length = int(declared)
+    if length > _LIMIT:
+        raise personal.PersonalError('provider_limit')
+    return length
+
+
 def proxycheap(token, *, transport=None, cancelled=None):
     if not isinstance(token, str):
         raise personal.PersonalError('provider_key')
@@ -149,8 +166,7 @@ def proxycheap(token, *, transport=None, cancelled=None):
                 check_rate_limit(reply)
                 if reply.status_code != 200:
                     raise personal.PersonalError('provider_unavailable')
-                if reply.headers.get('content-encoding', 'identity').lower() != 'identity':
-                    raise _invalid()
+                declared = _list_length(reply)
                 raw = bytearray()
                 for chunk in reply.iter_bytes():
                     if cancelled and cancelled():
@@ -160,7 +176,7 @@ def proxycheap(token, *, transport=None, cancelled=None):
                     raw.extend(chunk)
                 if time.monotonic() >= deadline:
                     raise personal.PersonalError('provider_limit')
-                if 'content-length' in reply.headers and int(reply.headers['content-length']) != len(raw):
+                if declared is not None and declared != len(raw):
                     raise _invalid()
         result = _cheap(_decode(raw.decode('utf-8-sig')))
         for item in result:
@@ -168,7 +184,7 @@ def proxycheap(token, *, transport=None, cancelled=None):
                    for value in (key, secret)):
                 raise _invalid()
         return result
-    except httpx.HTTPError:
+    except (httpx.HTTPError, httpx.StreamError, OSError):
         raise personal.PersonalError('provider_unavailable') from None
     except (ValueError, KeyError, TypeError, RecursionError, OverflowError):
         raise _invalid() from None
@@ -248,13 +264,7 @@ def proxyseller(token, *, transport=None, cancelled=None):
                 check_rate_limit(response)
                 if response.status_code != 200:
                     raise personal.PersonalError('provider_unavailable')
-                if response.headers.get('content-encoding', 'identity').lower() != 'identity':
-                    raise _invalid()
-                declared = response.headers.get('content-length')
-                if declared is not None and not re.fullmatch('[0-9]{1,12}', declared):
-                    raise _invalid()
-                if declared is not None and int(declared) > _LIMIT:
-                    raise personal.PersonalError('provider_limit')
+                declared = _list_length(response)
                 raw = bytearray()
                 for chunk in response.iter_bytes():
                     if cancelled and cancelled():
@@ -268,7 +278,7 @@ def proxyseller(token, *, transport=None, cancelled=None):
             raise personal.PersonalError('unavailable')
         if time.monotonic() >= deadline:
             raise personal.PersonalError('provider_limit')
-        if declared is not None and len(raw) != int(declared):
+        if declared is not None and len(raw) != declared:
             raise _invalid()
         rows = _seller(_decode(raw.decode('utf-8-sig')), managed=True)
         for item in rows:
