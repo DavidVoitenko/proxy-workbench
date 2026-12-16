@@ -53,6 +53,7 @@ LIST_PAGES = 4
 LIST_LIMIT = 50
 _INVALID = {'error': 'invalid_response'}
 _DASHBOARD_TIMEOUT = 3.0
+_HEALTH_SAMPLE = 100
 _DASHBOARD_FIELDS = ('state', 'assigned', 'working', 'working_age_seconds', 'period',
                      'limited', 'reservation_open', 'limit_bytes', 'used_bytes',
                      'used_bytes_lower_bound', 'remaining_bytes')
@@ -68,6 +69,79 @@ def _abort(sock):
 
 def _count(value):
     return type(value) is int and 0 <= value < 2**53
+
+
+def _timestamp(value):
+    return type(value) in (float, int) and 0 < value < 253402300800
+
+
+def _same_health_scope(row, scope):
+    return (type(row) is dict and type(row.get('profile_revision')) is int
+            and all(row.get(field) == expected for field, expected in scope.items()))
+
+
+def _health_rate(job, identifier, scope, age, now):
+    """Only a successful, independently pinned check has a useful denominator."""
+    if identifier is None:
+        return dict(success_rate=None, rate_reason='no_job_selected')
+    if (job.get('id') != identifier or not _same_health_scope(job, scope)
+            or not _same_health_scope(job.get('scope'), scope)
+            or job.get('kind') not in ('check', 'recheck', 'run') or job.get('state') not in JOB_STATES):
+        return dict(success_rate=None, rate_reason='job_scope_unverified')
+    if job['state'] != 'succeeded':
+        return dict(success_rate=None, rate_reason='job_not_succeeded')
+    start, end = job.get('started_at'), job.get('finished_at')
+    if not _timestamp(start) or not _timestamp(end) or not start <= end <= now or now - start >= age:
+        return dict(success_rate=None, rate_reason='job_stale_or_undated')
+    checked, passed = job.get('checked'), job.get('passed')
+    if not _count(checked) or not checked or not _count(passed) or passed > checked:
+        return dict(success_rate=None, rate_reason='job_totals_unavailable')
+    return dict(success_rate=passed / checked, checked=checked, passed=passed, rate_reason=None)
+
+
+def _health_results(page, scope, minimum, age, now):
+    """Use the scoped aggregate. The bounded sample supplies only a conservative review deadline."""
+    state = page.get('state')
+    if state in (None, 'error', 'stale', 'empty') or not page.get('generation'):
+        reason = 'stale_publication' if state == 'stale' else 'no_current_publication'
+        return dict(state='unavailable', reason=reason)
+    total, rows, cursor = page.get('total'), page.get('items'), page.get('next_cursor')
+    limit = min(minimum, _HEALTH_SAMPLE)
+    if (state not in ('complete', 'partial') or type(page['generation']) is not str
+            or not _count(total) or type(rows) is not list or len(rows) != min(total, limit)
+            or (total > limit) != (cursor is not None)
+            or cursor is not None and (type(cursor) is not str or not _CURSOR.fullmatch(cursor))):
+        return dict(state='unavailable', reason='invalid_response')
+    if not total:
+        # A filtered empty page cannot prove that the profile was checked.
+        return dict(state='unavailable', reason='no_matching_results')
+    deadline = page.get('expires_at')
+    if not _timestamp(deadline) or deadline <= now:
+        return dict(state='unavailable', reason='stale_publication')
+    seen = set()
+    for row in rows:
+        if not _same_health_scope(row, scope):
+            return dict(state='unavailable', reason='scope_mismatch')
+        checked, until = row.get('checked_at'), row.get('valid_until')
+        endpoint = row.get('proxy')
+        if (row.get('freshness') != 'fresh' or row.get('time_state') is not None
+                or row.get('ttl_backfilled') is not False or row.get('admission_reason') not in (None, 'OK')
+                or not _timestamp(checked) or not _timestamp(until) or not checked <= now < until
+                or now - checked >= age or type(endpoint) is not str or not 1 <= len(endpoint) <= 512
+                or endpoint in seen):
+            return dict(state='unavailable', reason='unverified_results')
+        seen.add(endpoint)
+        deadline = min(deadline, checked + age, until)
+    enough = total >= minimum
+    if not enough:
+        delay, basis = 0, 'below_minimum'
+    elif len(rows) < minimum:
+        delay, basis = None, 'sample_limit'
+    else:
+        delay, basis = int(deadline - now), 'freshness_deadline'
+    return dict(state='meets_minimum' if enough else 'below_minimum', publication=state,
+                available=total, enough=enough, shortfall=max(0, minimum - total),
+                next_check_in_seconds=delay, next_check_basis=basis)
 
 
 def _dashboard(value, now):
@@ -264,6 +338,8 @@ class Monitor:
 
     def __init__(self, *, api_port=8765, gateway_port=8899, group_metrics_port=None, queue_status=False,
                  job_summary=False, job_events=False, country_status=False,
+                 collection_health=False, health_collection=None, health_profile=None, health_revision=None,
+                 health_minimum=None, health_max_age=None, health_job=None,
                  allow_run=False, run_collection=None, run_profile=None, run_revision=None, run_id=None,
                  allow_export=False, export_file=None,
                  per_minute=30, max_bytes=8_000_000, now=time.monotonic):
@@ -283,6 +359,21 @@ class Monitor:
         if type(country_status) is not bool:
             raise ValueError('invalid country monitor setting')
         self.country_status = country_status
+        health_options = (health_collection, health_profile, health_revision, health_minimum, health_max_age, health_job)
+        if type(collection_health) is not bool or not collection_health and any(x is not None for x in health_options):
+            raise ValueError('health settings require --collection-health')
+        self.collection_health = collection_health
+        if collection_health:
+            if (not all(type(x) is str and _RUN_NAME.fullmatch(x) for x in (health_collection, health_profile))
+                    or health_collection == 'public-base' or health_profile == 'unprofiled'
+                    or not _count(health_revision) or not health_revision
+                    or not _count(health_minimum) or not health_minimum
+                    or type(health_max_age) is not int or not 1 <= health_max_age <= 30 * 86400
+                    or health_job is not None and (type(health_job) is not str or not _JOB_ID.fullmatch(health_job))):
+                raise ValueError('specify a private collection, profile, revision, minimum and freshness in seconds')
+            self._health_scope = dict(collection_id=health_collection, profile_id=health_profile,
+                                      profile_revision=health_revision)
+            self._health_minimum, self._health_age, self._health_job = health_minimum, health_max_age, health_job
         if type(job_summary) is not bool:
             raise ValueError('invalid job summary setting')
         self.job_summary = job_summary
@@ -482,6 +573,37 @@ class Monitor:
                     or first.get('country') != code):
                 return dict(_INVALID)
         return dict(available=total, enough=total >= minimum, shortfall=max(0, minimum - total))
+
+    def health(self):
+        """One fixed private collection and profile. Never start, resume or schedule a check."""
+        if not self.collection_health:
+            return {'error': 'disabled'}
+        from urllib.parse import urlencode
+        scope, minimum, age = self._health_scope, self._health_minimum, self._health_age
+        result = dict(state='unavailable', minimum=minimum, max_age_seconds=age,
+                      available=None, enough=None, shortfall=None, next_check_in_seconds=None,
+                      next_check_basis='unavailable', success_rate=None, rate_reason='unavailable')
+        until = time.monotonic() + 6
+        collection = self._read('/v1/collections/' + scope['collection_id'], key=True, strict=True, until=until)
+        if 'error' in collection:
+            return dict(result, reason=self._project(collection, ())['error'])
+        if (collection.get('id') != scope['collection_id'] or collection.get('kind') != 'private'
+                or 'archived_at' not in collection or collection['archived_at'] is not None):
+            return dict(result, reason='private_collection_required')
+        job = None
+        if self._health_job is not None:
+            job = self._read('/v1/jobs/' + self._health_job + '?progress=true', key=True, strict=True, until=until)
+        query = urlencode(dict(scope, max_age_seconds=age, include_age='false', limit=min(minimum, _HEALTH_SAMPLE)))
+        page = self._read('/v1/results?' + query, key=True, strict=True, until=until)
+        now = time.time()
+        if job is not None and 'error' in job:
+            result['rate_reason'] = self._project(job, ())['error']
+        else:
+            result.update(_health_rate(job, self._health_job, scope, age, now))
+        if 'error' in page:
+            return dict(result, reason=self._project(page, ())['error'])
+        result.update(_health_results(page, scope, minimum, age, now))
+        return result
 
     def queue(self):
         if not self.queue_status:
@@ -798,12 +920,13 @@ def build_server(monitor):
     # a write so a mistaken request never submits the configured run.
     class RunServer(MCPServer):
         async def call_tool(self, name, arguments, context=None):
-            if name in ('start_run', 'export_run') and arguments:
+            if name in ('start_run', 'export_run', 'collection_health') and arguments:
                 from mcp.server.mcpserver.exceptions import ToolError
                 raise ToolError(name + ' accepts no arguments')
             return await super().call_tool(name, arguments, context)
 
-    server_type = RunServer if getattr(monitor, 'allow_run', False) else MCPServer
+    server_type = RunServer if (getattr(monitor, 'allow_run', False)
+                                or getattr(monitor, 'collection_health', False)) else MCPServer
     server = server_type('Proxy Workbench status', version=PRODUCT_VERSION)
     policy = ToolAnnotations(readOnlyHint=True, destructiveHint=False, openWorldHint=False)
 
@@ -865,6 +988,16 @@ def build_server(monitor):
             """Count fresh matches for one two-letter endpoint country and report any shortfall. No addresses."""
             return monitor.country(country, minimum)
 
+    if getattr(monitor, 'collection_health', False):
+        @server.tool(annotations=policy)
+        def collection_health() -> dict:
+            """Read the fixed private collection's published shortfall and recommended review deadline.
+
+            Optional success rate refers to the independently selected completed job only.
+            No identifiers, addresses, settings or automatic checks.
+            """
+            return monitor.health()
+
     if getattr(monitor, 'queue_status', False):
         @server.tool(annotations=policy)
         def queue_status() -> dict:
@@ -893,6 +1026,13 @@ def main(argv=None):
                         help='enable queue_status for a local API key with read.status')
     parser.add_argument('--country-status', action='store_true',
                         help='enable country_status for a scoped local API key with read.results')
+    parser.add_argument('--collection-health', action='store_true', help='enable fixed read-only collection_health')
+    parser.add_argument('--health-collection', help='approved private collection ID')
+    parser.add_argument('--health-profile', help='approved saved profile ID')
+    parser.add_argument('--health-revision', type=int, help='approved positive profile revision')
+    parser.add_argument('--health-minimum', type=int, help='minimum fresh published results')
+    parser.add_argument('--health-max-age', type=int, help='maximum age in seconds, 1 through 2592000')
+    parser.add_argument('--health-job', help='optional approved job ID for success rate (jobs.read)')
     parser.add_argument('--allow-run', action='store_true', help='enable one fixed start_run operation')
     parser.add_argument('--run-collection', help='existing collection ID for start_run')
     parser.add_argument('--run-profile', help='approved existing profile ID for start_run')
