@@ -10,22 +10,31 @@ Monitor a Proxy Workbench instance on the same machine from [n8n](https://n8n.io
 | Node.js | 18.17 or later, CommonJS |
 | Proxy Workbench | Local API with `no_sources` and run ETA for Checks, `/v1/health` for monitoring, `/status` on the local gateway |
 
-The package has no build step and no dependencies. It was tested with Node.js and a stand-in n8n execute context, not inside a running n8n instance. See [docs/n8n.md](../../docs/n8n.md) for details.
+The package has no build step or runtime dependencies. Its entry points were tested in Node.js with stand-in execution contexts. Live n8n import and AI Agent discovery remain unverified.
 
 ## Install locally
 
-The package is marked `private` and is not published to npm. Install it from this checkout into the n8n custom extensions directory:
+The package is private. From a checkout, build the local archive with the installed npm.
 
 ```sh
 cd integrations/n8n
-npm pack
-mkdir -p ~/.n8n/custom && cd ~/.n8n/custom
-npm install /absolute/path/to/n8n-nodes-proxy-workbench-0.3.0.tgz
+npm pack --offline --ignore-scripts
 ```
 
-Restart n8n. For another directory, set `N8N_CUSTOM_EXTENSIONS` to it before starting n8n. The package provides **Proxy Workbench**, **Proxy Workbench Trigger** and **Proxy Workbench Checks**.
+Install the file in the local community nodes directory for the account running n8n. Use your installation's actual data folder.
 
-Checks defaults to reading a known run. Bind the API port, scoped key, collection ID and approved profile revision in a dedicated Jobs API credential. Starting work requires an explicit switch and a stable request ID. The worker can generate real network traffic through the selected members. See [check permissions and limits](../../docs/n8n.md#check-a-private-collection).
+```sh
+mkdir -p ~/.n8n/nodes && cd ~/.n8n/nodes
+npm install --offline --no-audit --no-fund --ignore-scripts /absolute/path/to/n8n-nodes-proxy-workbench-0.4.0.tgz
+```
+
+Restart n8n. The package provides **Proxy Workbench**, **Proxy Workbench Trigger**, **Proxy Workbench Checks** and **Proxy Workbench Run Status**.
+
+Import `examples/private-check.json` from the package as a workflow. It has a manual trigger and contains no credentials. Save it before running. Assign a collection-scoped Jobs API credential to each Workbench action. Use `collections.read`, `jobs.read` and `jobs.submit` for submission, `jobs.read` for progress, and the four read permissions below for results. Enable both opt-ins only after reviewing the workflow. Change `manual-001` before an intentional new check. The workflow waits five seconds between up to twelve progress reads. Only a successful run reaches the address output.
+
+For an AI Agent use only **Proxy Workbench Run Status** with a separate `jobs.read` credential. Set **Pinned Job ID for Run Status Tool** to one stored-only run. The tool takes no model parameters. It reports counters and ETA, never addresses or job IDs. It cannot start jobs or choose a different collection.
+
+Checks defaults to reading a known run. Bind the API port, scoped key, collection ID and approved profile revision in a dedicated Jobs API credential. Starting work requires an explicit switch and a stable request ID. The worker can generate real network traffic through the selected members.
 
 ## Operations
 

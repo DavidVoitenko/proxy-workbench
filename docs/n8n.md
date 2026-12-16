@@ -4,6 +4,45 @@
 
 Installation steps and supported versions are in [integrations/n8n/README.md](../integrations/n8n/README.md). The package targets n8n 1.x with `n8nNodesApiVersion: 1` and Node.js 18.17 or later.
 
+## Import a manual check workflow
+
+Import [private-check.json](../integrations/n8n/examples/private-check.json) from a file and
+save the workflow. It is inactive and contains no credentials. Configure three
+**Proxy Workbench Jobs API** credentials for the same loopback API port, private
+collection, approved profile and revision. Assign them to the three steps below.
+
+1. **Check saved members** needs `collections.read`, `jobs.read` and
+   `jobs.submit`. Review the limits and the saved profile's targets before
+   enabling **Enable Checks**. The example requests two matches across at most
+   ten members in thirty seconds.
+2. **Read progress** needs only `jobs.read`. A five-second wait precedes each
+   of at most twelve progress reads. Only created, queued or running jobs loop.
+   The workflow stops polling on a pause, terminal failure or the poll limit.
+   Stopping the workflow does not cancel the job.
+3. **Read fresh results** needs `collections.read`, `jobs.read`, `read.results`
+   and `read.results.detail`. Enable **Allow Private Addresses in Workflow
+   Output** only for a trusted workflow. A successful job reaches this step,
+   which returns at most two fresh matches.
+
+Both switches start off. Run manually after configuration. The two read
+steps receive `job_id` from the preceding item. The ID `manual-001` identifies
+the first submission. Leave it unchanged for the same request and replace
+it for a new one. There is no automatic resubmission.
+
+## Read-only tool for an AI Agent
+
+**Proxy Workbench Run Status** is the sole node declared with
+`usableAsTool: true`. Attach it as a tool in a compatible n8n installation.
+Use a separate Jobs API credential limited to `jobs.read` on one collection,
+and set **Pinned Job ID for Run Status Tool** to a known stored-only run.
+Leaving it blank prevents the request. The model supplies no arguments.
+
+One call reads the pinned run's progress and ETA and checks its collection,
+profile, revision and `no_sources` flag. It returns state, phase, totals and ETA.
+The tool omits identifiers, addresses, configuration and free-form text.
+It cannot start a job or release results. Do not expose the manual workflow
+as an agent tool.
+
 ## What it sends
 
 | Operation | Request | Authentication |
@@ -13,6 +52,7 @@ Installation steps and supported versions are in [integrations/n8n/README.md](..
 | Proxy Workbench Trigger | One local `GET /v1/health` per poll | None |
 | Gateway Counters | `GET /status` on `127.0.0.1` and the gateway port | None, or a password stored as a **Proxy Workbench Gateway API** credential in n8n |
 | Run Progress | `GET /v1/jobs/{id}?progress=true&eta=true` | Jobs API credential with `jobs.read` |
+| Proxy Workbench Run Status | Same read with the job pinned in credentials | Separate scoped key with `jobs.read` |
 | Start Private Check | `GET /v1/jobs?compact=true&limit=1`, `GET /v1/collections/{id}`, then `POST /v1/checks/run` | Jobs API credential with `jobs.read`, `collections.read` and `jobs.submit` |
 | Take One / Get List | Read the collection, the job, its bounded `/results` stream and the job again | Jobs API credential with `collections.read`, `jobs.read`, `read.results` and `read.results.detail` |
 
@@ -211,6 +251,7 @@ By default an error stops the workflow. With the node setting *On Error: Continu
 ## Limitations
 
 - The nodes were tested outside n8n. `tests/test_n8n_node.py` calls `execute` and `poll` in Node.js with stand-in contexts and serves replies on `127.0.0.1`, including the real API and gateway handlers in a temporary directory. Without a `node` binary those tests are skipped.
+- `tests/test_n8n_package139.py` compares two offline npm archives, installs one in a temporary directory and checks its manifest, example graph, tool declaration and installed node calls against a local API. Built-in n8n nodes, import in the editor and AI Agent discovery require a real n8n installation and remain unverified.
 - The credential has no test request, so saving it does not check the password.
 - Checks supports combined `run` jobs only. Other job kinds do not provide this ETA.
 - Counters above 2^53 − 1 are dropped because JavaScript numbers cannot represent them exactly.
@@ -220,5 +261,5 @@ By default an error stops the workflow. With the node setting *On Error: Continu
 Run the tests with:
 
 ```sh
-python -m unittest tests.test_n8n_node tests.test_n8n_checks136 tests.test_n8n_results138
+python -m unittest tests.test_n8n_node tests.test_n8n_checks136 tests.test_n8n_results138 tests.test_n8n_package139
 ```

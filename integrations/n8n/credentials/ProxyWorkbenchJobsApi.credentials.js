@@ -13,6 +13,8 @@ class ProxyWorkbenchJobsApi {
 			{ displayName: 'Approved Profile ID', name: 'profileId', type: 'string', default: '', required: true },
 			{ displayName: 'Approved Profile Revision', name: 'profileRevision', type: 'number', default: 1,
 				typeOptions: { minValue: 1, numberPrecision: 0 }, required: true },
+			{ displayName: 'Pinned Job ID for Run Status Tool', name: 'toolJobId', type: 'string', default: '',
+				description: 'For the read-only tool only. Leave blank to disable its API requests.' },
 		];
 	}
 }
