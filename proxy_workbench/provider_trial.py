@@ -22,6 +22,7 @@ from . import (
     provider_budget,
     provider_report,
     proxytool as engine,
+    trial_exit_quality,
 )
 
 
@@ -33,6 +34,7 @@ TIMED_EXPORT_SCHEMA = 'provider-trial-export/2'
 TIMED_EXPORT_FILENAME = 'provider-trial-timed.json'
 COST_BASIS = 'response_bodies_only'
 DIVERSITY_FIELDS = ('observations', 'unique_exits', 'repeated_assignments')
+QUALITY_FIELDS = trial_exit_quality.FIELDS
 STORAGES = ('session', 'file')
 MIN_PROVIDERS = 2
 MAX_PROVIDERS = 5
@@ -123,12 +125,19 @@ def _is_incomplete(state, results, progress):
     )
 
 
+def _copy_quality(row):
+    return {section: {key: row['exit_quality'][section][key] for key in fields}
+            for section, fields in QUALITY_FIELDS.items()}
+
+
 def _cost_row(row, rate):
     copied = dict(row)
     copied['errors'] = dict(row['errors'])
     copied['latency_ms'] = dict(row['latency_ms'])
     if 'exit_diversity' in row:
         copied['exit_diversity'] = dict(row['exit_diversity'])
+    if 'exit_quality' in row:
+        copied['exit_quality'] = _copy_quality(row)
     copied['rate_usd_per_gb'] = float(rate) if rate is not None else None
     copied['cost_usd'] = provider_report._cost(row['traffic_bytes'], rate, 1)
     copied['cost_per_success_usd'] = provider_report._cost(row['traffic_bytes'], rate, row['passed'])
@@ -239,6 +248,8 @@ def _anonymized_export(state, results, progress, rates):
         ))
         if 'exit_diversity' in row:
             exported_rows[-1]['exit_diversity'] = {k: int(row['exit_diversity'][k]) for k in DIVERSITY_FIELDS}
+        if 'exit_quality' in row:
+            exported_rows[-1]['exit_quality'] = _copy_quality(row)
     return dict(
         schema=EXPORT_SCHEMA,
         state=state,
@@ -417,6 +428,8 @@ def _copy_results(results):
         copied['latency_ms'] = dict(row['latency_ms'])
         if 'exit_diversity' in row:
             copied['exit_diversity'] = dict(row['exit_diversity'])
+        if 'exit_quality' in row:
+            copied['exit_quality'] = _copy_quality(row)
         rows.append(copied)
     rel = results.get('reliability')
     if rel is not None:
@@ -538,7 +551,7 @@ def _estimates(sample, providers_count, max_bytes):
     )
 
 
-def _exit_diversity(picked, tags):
+def _exit_counts(picked, tags, quality):
     """Treat each fixed-sample access as one sessionless exit-audit observation."""
     from . import exit_audit
     observed = []
@@ -547,8 +560,12 @@ def _exit_diversity(picked, tags):
                 and access_id in tags):
             observed.append((event.at, index, None, tags[access_id], f'ipv{event.family}', None))
     repetition, _ = exit_audit._repetition([(None, observed)], observed, None, None)
-    return dict(observations=repetition['assignments'], unique_exits=repetition['unique_exits'],
-                repeated_assignments=repetition['repeated_assignments'])
+    counts = dict(exit_diversity=dict(observations=repetition['assignments'],
+                                      unique_exits=repetition['unique_exits'],
+                                      repeated_assignments=repetition['repeated_assignments']))
+    if quality is not None:
+        counts['exit_quality'] = quality.summarize(row[3] for row in observed)
+    return counts
 
 
 class Trial:
@@ -615,6 +632,7 @@ class Trial:
             self._run['connection'] = None
             self._run.pop('exit_key', None)
             self._run.pop('exit_tags', None)
+            self._run.pop('exit_quality', None)
             if self._is_running():
                 self._run['stopped'] = True
                 self.desk.stop.set()
@@ -636,7 +654,10 @@ class Trial:
             run = self._worker_run()
             if run is not None and 'exit_key' in run and access_id in run['provider_of']:
                 # Only a successfully committed check can contribute to the final counts.
-                run['exit_tags'][access_id] = hmac.digest(run['exit_key'], packed, 'sha256')
+                tag = hmac.digest(run['exit_key'], packed, 'sha256')
+                run['exit_tags'][access_id] = tag
+                if 'exit_quality' in run:
+                    run['exit_quality'].observe(tag, packed)
 
     def on_recorded(self, access_id, stamp):
         """Track only observations committed by this trial's worker under desk.lock."""
@@ -664,6 +685,7 @@ class Trial:
             progress['error'] = progress.get('error') or 'unavailable'
         finally:
             run.pop('exit_tags', None)
+            run.pop('exit_quality', None)
 
     def on_stop(self):
         """Called under desk.lock when the desk receives a stop action."""
@@ -973,6 +995,12 @@ class Trial:
             self._pending = None
             raise personal.PersonalError('profile_changed')
 
+        quality = trial_exit_quality.Snapshot.configured() if spec.get('exit_lookup') is True else None
+        if quality is not None:
+            self._expire_pending()
+            if self._pending is None:
+                raise personal.PersonalError('preview_expired')
+            now = self.clock()
         rules = _load_denylist(self.desk.path.parent)
         selected_ids = pending['selected_ids']
         id_marks = ','.join('?' for _ in selected_ids)
@@ -1076,6 +1104,8 @@ class Trial:
         )
         if spec.get('exit_lookup') is True:
             self._run.update(exit_key=secrets.token_bytes(32), exit_tags={})
+            if quality is not None:
+                self._run['exit_quality'] = quality
         return self._render_run()
 
     def _run_state(self, run):
@@ -1198,6 +1228,9 @@ class Trial:
                 # Retention of earlier history cannot truncate this exact committed event.
                 by_provider[run['provider_of'][key]].append((event, (0, key), False))
 
+        quality = run.get('exit_quality')
+        if quality is not None:
+            quality.validate()
         rows = []
         row_shares = []
         for label in run['providers']:
@@ -1206,7 +1239,7 @@ class Trial:
             for cost_key in ('rate_usd_per_gb', 'cost_usd', 'cost_per_success_usd'):
                 cell.pop(cost_key, None)
             if 'exit_tags' in run:
-                cell['exit_diversity'] = _exit_diversity(picked, run['exit_tags'])
+                cell.update(_exit_counts(picked, run['exit_tags'], quality))
             rows.append(dict(profile_id=run['profile_id'], provider=label, **cell))
             row_shares.append(provider_report._largest_share(picked))
 
