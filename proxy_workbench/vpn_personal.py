@@ -202,6 +202,66 @@ class PersonalPool:
                 self._approved = ()
                 raise VpnError('approval_expired') from None
 
+    def subscription_metadata(self, identities):
+        """Recheck the exact selected identities and expose only complete local totals."""
+        from datetime import date, datetime, timedelta
+        from . import provider_budget
+
+        with self._desk.lock:
+            available = self._available(set(identities))
+            if not identities or any(key not in available or available[key][0].identity.hex() != proof
+                                     for key, proof in identities.items()):
+                raise VpnError('denied')
+            rows = [available[key][1] for key in identities]
+            paid_until = None
+            if all(item['expires'] for item in rows):
+                # My proxies treats the expiry day as inclusive in local time.
+                try:
+                    last_day = min(date.fromisoformat(item['expires']) for item in rows)
+                    end = datetime.combine(last_day + timedelta(days=1), datetime.min.time())
+                    paid_until = int(end.timestamp())
+                except (ValueError, OverflowError, OSError):
+                    pass
+
+            def remaining():
+                # The shared period balance is a ceiling across a provider's
+                # accounts in this store. Never add it once per login.
+                groups = {}
+                for item in rows:
+                    limit, used = item['limit_mb'], item['traffic_bytes']
+                    if (type(limit) is not int or not 0 <= limit <= 10**12
+                            or type(used) is not int or used < 0 or 'reserved_bytes' in item):
+                        return None
+                    listener = self._desk.listener
+                    if listener and listener.access_id == item['id'] and listener.prior_hold is not None:
+                        return None
+                    label = personal._provider_name(item['provider']).casefold()
+                    balances = groups.setdefault((item['storage'], label), [])
+                    balances.append(limit * 1_000_000 - used if limit else None)
+                total = 0
+                for (storage, label), balances in groups.items():
+                    shared = None
+                    if label:
+                        query = dict(storage=storage, provider=label)
+                        shared = provider_budget.action(self._desk, query)['budget']
+                    if shared and shared.get('unconfirmed'):
+                        return None
+                    cap = shared['remaining_bytes'] if shared else None
+                    if None in balances:
+                        if cap is None:
+                            return None
+                        total += cap
+                    else:
+                        local = sum(balances)
+                        total += min(local, cap) if cap is not None else local
+                return total
+
+            try:
+                balance = remaining()
+            except (personal.PersonalError, ValueError, OverflowError, OSError):
+                balance = None
+            return dict(paid_until=paid_until, gateway_remaining_bytes=balance)
+
     def resolve_grant(self, store, token: str, *, expected_id=None) -> list[Exit]:
         """Resolve exactly one device request, isolated from manual approvals."""
         request = PersonalPool(self._desk, clock=self._clock)

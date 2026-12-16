@@ -302,15 +302,41 @@ class Subscriptions:
                 self._pool.revoke()
         return grant, self._render(exits, served.kind, served.credentials)
 
+    def _device_traffic(self, grant_id):
+        """Only verified directional counts for this grant's own measured period."""
+        from . import device_usage
+        try:
+            ledger = device_usage.DeviceUsageStore(self._data, clock=self._clock, read_only=True)
+            with ledger._transaction(write=False) as conn:
+                now, rolled = ledger._tick(conn, write=False)
+                row = conn.execute('SELECT * FROM device_policies WHERE device_id=?', (grant_id,)).fetchone()
+                if rolled or row is None or row['limit_source'] != 'measured':
+                    return None
+                policy = ledger._policy_dict(row, now)
+                limit = policy['limit_bytes']
+                if (policy['state'] != 'active' or policy['period'] not in device_usage.PERIODS
+                        or type(limit) is not int or not 0 < limit <= device_usage.MAX_BYTES):
+                    return None
+                start, end = device_usage.period_window(now, policy['period'])
+                data, _ = ledger._evaluate_buckets_for_budget(conn, grant_id, start, end, 'measured')
+                up, down = data['bytes_up'], data['bytes_down']
+                if (data['state'] == 'complete' and data['sessions'] > 0
+                        and all(type(n) is int and 0 <= n <= device_usage.MAX_BYTES for n in (up, down))
+                        and up + down == data['total_bytes']):
+                    return up, down, limit
+        except (VpnError, ValueError, TypeError, OverflowError, OSError, LookupError):
+            # A missing or unreadable optional meter never supplies a zero.
+            pass
+        return None
+
     def _validate_delivery(self, grant, served):
         # Recheck at handoff, after reacquiring the listener lock. Reopening
         # an encrypted file can preserve revisions but changes unlock identity.
         with self._desk.lock:
-            current = self._pool.candidates().identities
-            if any(current.get(key) != proof for key, proof in served.identities.items()):
-                raise VpnError('denied')
+            metadata = self._pool.subscription_metadata(served.identities)
             if not self._store._still_active(grant):
                 raise VpnError('denied')
+            return metadata
 
     def _deny(self, handler, digest, served):
         with self._lock:
@@ -345,6 +371,7 @@ class Subscriptions:
 
         try:
             grant, body = self._profile(match.group(1), served)
+            traffic = self._device_traffic(grant.grant_id)
         except Exception:
             return self._deny(handler, digest, served)
 
@@ -352,12 +379,12 @@ class Subscriptions:
             if self._served.get(digest) is not served:
                 return handler._reply(404)
             try:
-                self._validate_delivery(grant, served)
+                metadata = self._validate_delivery(grant, served)
             except Exception:
                 return self._deny(handler, digest, served)
             if not self._permits_delivery():
                 return handler._reply(404)
-            sent = handler._reply(200, body, _TYPES[served.kind])
+            sent = handler._reply(200, body, _TYPES[served.kind], metadata=metadata, traffic=traffic)
             if sent:
                 # The peer may have already read the complete response.
                 # A journal failure must not trigger a second HTTP reply.
@@ -379,7 +406,7 @@ def _handler(owner):
             # Malformed requests: no echo of the request line in the body.
             self._reply(code if code in (400, 408, 414, 431) else 400)
 
-        def _reply(self, status, body=b'', content_type=None):
+        def _reply(self, status, body=b'', content_type=None, *, metadata=None, traffic=None):
             """True only for a complete profile write to the local socket."""
             self._reply_started = True
             try:
@@ -396,6 +423,18 @@ def _handler(owner):
                     self.send_header('Content-Type', content_type)
                     self.send_header('profile-update-interval', str(UPDATE_INTERVAL_HOURS))
                     self.send_header('profile-title', 'Proxy Workbench')
+                if status == 200 and metadata is not None:
+                    fields = []
+                    if traffic is not None:
+                        up, down, total = traffic
+                        fields.extend((f'upload={up}', f'download={down}', f'total={total}'))
+                    if metadata['paid_until'] is not None:
+                        fields.append(f"expire={metadata['paid_until']}")
+                    if fields:
+                        self.send_header('subscription-userinfo', '; '.join(fields))
+                    remaining = metadata['gateway_remaining_bytes']
+                    if remaining is not None:
+                        self.send_header('X-PWB-Gateway-Remaining-Bytes', str(remaining))
                 self.send_header('Content-Length', str(len(body)))
                 self.send_header('Connection', 'close')
                 self.end_headers()
