@@ -55,6 +55,51 @@ Use a separate loopback port to test how a client handles a slow proxy or a
 truncated TCP stream. Only traffic sent to this port goes through the lab.
 The usual gateway port stays available for comparison.
 
+## Compare TCP and UDP with one group profile
+
+Run either command to check the full [integrated group profile](#integrated-group-profiles)
+on temporary loopback fixtures, even when every group is stopped.
+
+```sh
+python -m proxy_workbench network-lab --compare-check --profile 3g
+python -m proxy_workbench network-lab --compare-check --profile poor-wifi
+```
+
+The check uses synthetic data on `127.0.0.1`. It never opens a group,
+reads its data directory or forwards to a gateway. It rejects port options,
+`--group`, `--data` and other check modes. TCP runs first, then UDP, with
+a separate 60-second budget each. One JSON report includes both results
+even if a socket fails. Repeat the command for the same schedule. Elapsed
+times and the amount echoed before a cutoff can vary.
+
+- **TCP** sends a 64 KiB payload per attempt. Under `poor-wifi`, expect
+  a cut, two complete echoes, a reset (`failed`) and a complete echo.
+  `tcp.attempts` compares each finished attempt against its plan.
+  `tcp.echo_bytes` sums bytes returned to the client on those attempts.
+  `tcp.counters.bytes_up` and `bytes_down` measure bytes forwarded by
+  the lab, including partial transfers. `tcp_recovery_pauses` counts
+  completed waits and `tcp_recovery_ms` sums their programmed durations.
+  TCP keeps the bytes in order. A cutoff above 64 KiB appears in
+  `tcp.untested` because the payload cannot reach it.
+- **UDP** uses the same base delay, jitter and loss percentage. Only
+  one marker travels at a time, so the lower active speed cap applies.
+  TCP connection resets, outage cycles, cutoffs and stream pauses are
+  listed in `udp.unsupported` when enabled. The percentage alone determines
+  withheld replies. Expect 19 replies to 20 requests for `poor-wifi` and
+  49 to 50 for `3g`. `udp.request_bytes` and `udp.reply_bytes` count
+  validated markers at their respective receivers. For `poor-wifi` these
+  are 420 and 399 bytes. Check `udp.rtt_ms` for delivery timings.
+- **Overrides** work as in group mode. With no profile or impairments,
+  `3g` applies. Supplying impairments alone builds a custom profile.
+  By default UDP runs whole loss cycles covering at least ten attempts.
+  `--datagrams` sets an explicit count from 1 to 100. A short run can
+  finish before the first planned loss. With TCP-only settings,
+  `udp.verdict` is `unavailable` and no markers are sent.
+- **Exit codes** are 0 when both checks pass, 1 for `partial` (only
+  one passes) or `fail` (neither passes), 2 for invalid options and
+  130 on interruption. A pass confirms the observed schedule for this
+  run. It does not measure real network packet loss.
+
 ## UDP self-check
 
 To reproduce missing UDP replies without starting a gateway, run
