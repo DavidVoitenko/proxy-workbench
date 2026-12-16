@@ -1,0 +1,168 @@
+{
+  "apiVersion": "v1",
+  "kind": "List",
+  "items": [
+    {
+      "apiVersion": "v1",
+      "kind": "Pod",
+      "metadata": {
+        "name": "pod-clean",
+        "namespace": "workbench-workloads",
+        "labels": {
+          "proxy-workbench.local/workload-proxy": "enabled"
+        },
+        "annotations": {
+          "proxy-workbench.local/proxy-containers": "app"
+        }
+      },
+      "spec": {
+        "containers": [
+          {
+            "name": "app",
+            "image": "alpine:3.20",
+            "env": [
+              {
+                "name": "APP_MODE",
+                "value": "demo"
+              }
+            ]
+          },
+          {
+            "name": "metrics",
+            "image": "alpine:3.20"
+          }
+        ]
+      }
+    },
+    {
+      "apiVersion": "v1",
+      "kind": "Pod",
+      "metadata": {
+        "name": "pod-opt-out",
+        "namespace": "workbench-workloads",
+        "labels": {
+          "proxy-workbench.local/workload-proxy": "enabled"
+        },
+        "annotations": {
+          "proxy-workbench.local/workload-proxy": "disabled",
+          "proxy-workbench.local/proxy-containers": "app"
+        }
+      },
+      "spec": {
+        "containers": [
+          {
+            "name": "app",
+            "image": "alpine:3.20"
+          }
+        ]
+      }
+    },
+    {
+      "apiVersion": "v1",
+      "kind": "Pod",
+      "metadata": {
+        "name": "pod-unlabeled",
+        "namespace": "workbench-workloads"
+      },
+      "spec": {
+        "containers": [
+          {
+            "name": "app",
+            "image": "alpine:3.20"
+          }
+        ]
+      }
+    },
+    {
+      "apiVersion": "v1",
+      "kind": "Pod",
+      "metadata": {
+        "name": "pod-other-namespace",
+        "namespace": "other-team",
+        "labels": {
+          "proxy-workbench.local/workload-proxy": "enabled"
+        },
+        "annotations": {
+          "proxy-workbench.local/proxy-containers": "app"
+        }
+      },
+      "spec": {
+        "containers": [
+          {
+            "name": "app",
+            "image": "alpine:3.20"
+          }
+        ]
+      }
+    },
+    {
+      "apiVersion": "v1",
+      "kind": "Pod",
+      "metadata": {
+        "name": "pod-already-set",
+        "namespace": "workbench-workloads",
+        "labels": {
+          "proxy-workbench.local/workload-proxy": "enabled"
+        },
+        "annotations": {
+          "proxy-workbench.local/proxy-containers": "app"
+        }
+      },
+      "spec": {
+        "containers": [
+          {
+            "name": "app",
+            "image": "alpine:3.20",
+            "env": [
+              {
+                "name": "HTTP_PROXY",
+                "value": "http://custom-proxy.workbench-workloads.svc:3128"
+              },
+              {
+                "name": "HTTPS_PROXY",
+                "valueFrom": {
+                  "configMapKeyRef": {
+                    "name": "custom-proxy-config",
+                    "key": "https_proxy"
+                  }
+                }
+              },
+              {
+                "name": "NO_PROXY",
+                "value": "localhost,127.0.0.1,.cluster.local"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "apiVersion": "v1",
+      "kind": "Pod",
+      "metadata": {
+        "name": "pod-partial-already-set",
+        "namespace": "workbench-workloads",
+        "labels": {
+          "proxy-workbench.local/workload-proxy": "enabled"
+        },
+        "annotations": {
+          "proxy-workbench.local/proxy-containers": "worker"
+        }
+      },
+      "spec": {
+        "containers": [
+          {
+            "name": "worker",
+            "image": "alpine:3.20",
+            "env": [
+              {
+                "name": "http_proxy",
+                "value": "http://existing-http.workbench-workloads.svc:3128"
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ]
+}
