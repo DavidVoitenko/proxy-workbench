@@ -1,8 +1,13 @@
-"""Opt-in export from a live loopback comparison to a private Mihomo profile."""
+"""Save a measured loopback choice in Mihomo or in a TLS-bound DNS Lab selection."""
 from __future__ import annotations
 
-from . import corporate_bundle, device_policy_review, dns_lab as lab, router_profile, vpn_core, vpn_distribution
+import hashlib
+import json
+
+from . import corporate_bundle, corporate_ca, device_policy_review, dns_lab as lab, router_profile
+from . import vpn_core, vpn_distribution
 from .dns_lab_baseline import MIN_COMPARISON_SAMPLES
+from .dns_servers import _build_exchange
 
 
 def _profile(source, confirm_credentials):
@@ -19,18 +24,67 @@ def _profile(source, confirm_credentials):
         raise lab.LabInputError('invalid_profile') from None
     if not confirm_credentials and any('username' in row for row in document['proxies']):
         raise lab.LabInputError('credentials_confirmation_required')
-    return document
+    return document, hashlib.sha256(content).hexdigest()
+
+
+def _pin(ca_file):
+    try:
+        path = corporate_bundle.local_path(ca_file)
+        return lab._PinnedCA(path, corporate_ca.preview(path)['sha256'])
+    except (OSError, ValueError):
+        raise lab.LabInputError('invalid_ca') from None
+
+
+def _selection(endpoint, transport, source_hash, ca):
+    # Detect accidental edits to either the endpoint or its inputs. This is
+    # a local consistency check, not a signature on an untrusted file.
+    fields = dict(schema=1, server=endpoint, transport=transport)
+    binding = vpn_core._encode(dict(**fields, source=source_hash, ca=ca.sha256)).to_bytes()
+    return dict(**fields, binding_sha256=hashlib.sha256(binding).hexdigest())
+
+
+def run_profile(args, cases, *, rounds, timeout, qps):
+    """Apply a saved selection to this DNS Lab run only."""
+    if not args.confirm_owner:
+        raise lab.LabInputError('profile_confirmation_required')
+    source, selection = args.profile
+    _, source_hash = _profile(source, args.confirm_credentials)
+    ca = _pin(args.ca_file)
+    try:
+        path = corporate_bundle.local_path(selection)
+        with vpn_distribution._read(path) as (stream, info):
+            if not 0 < info.st_size <= 1024:
+                raise ValueError
+            raw = stream.read(info.st_size + 1)
+        data = json.loads(raw.decode('utf-8'), object_pairs_hook=lab._unique)
+        if (type(data) is not dict or type(data.get('schema')) is not int
+                or data.get('transport') not in ('dot', 'doh') or len(raw) != info.st_size):
+            raise ValueError
+        endpoint, transport = data.get('server'), data['transport']
+        _, port = lab.parse_server(endpoint)
+        if data != _selection(endpoint, transport, source_hash, ca):
+            raise ValueError
+    except (OSError, ValueError, RecursionError):
+        raise lab.LabInputError('invalid_lab_profile') from None
+
+    cases = lab._validate(cases, rounds, timeout, qps, 1)
+    exchange = _build_exchange(transport, ca)
+    return lab._run_single(port, exchange, transport, cases, rounds, timeout, qps)
 
 
 def compare_for_profile(args, cases, **options):
     """Bind the winner to this exact tuple. Never accept a saved report or an index from the caller."""
-    if not args.apply_to_clash or len(args.apply_to_clash) != 1 or not args.confirm_owner:
+    exports = (args.apply_to_clash or []) + (args.save_lab_profile or [])
+    if len(exports) != 1 or not args.confirm_owner:
         raise lab.LabInputError('profile_confirmation_required')
-    if args.transport not in lab.TRANSPORTS:
-        # A standalone client profile cannot carry the lab's private TLS trust context.
+    encrypted = bool(args.save_lab_profile)
+    # A standalone client profile cannot carry the lab's private TLS trust context.
+    supported = ('dot', 'doh') if encrypted else lab.TRANSPORTS
+    if args.transport not in supported:
         raise lab.LabInputError('unsupported_profile_transport')
-    source, destination = args.apply_to_clash[0]
-    document = _profile(source, args.confirm_credentials)
+    source, destination = exports[0]
+    document, source_hash = _profile(source, args.confirm_credentials)
+    ca = _pin(args.ca_file) if encrypted else args.ca_file
     try:
         target = corporate_bundle.local_path(destination)
         parent = target.parent.lstat()
@@ -39,7 +93,7 @@ def compare_for_profile(args, cases, **options):
     lab.validate_output_path(destination, disallow=(args.output, args.cases))
 
     servers = tuple(args.server)
-    report = lab.compare_servers(servers, cases, transport=args.transport, ca_file=args.ca_file, **options)
+    report = lab.compare_servers(servers, cases, transport=args.transport, ca_file=ca, **options)
     if report['verdict'] == 'invalid_input':
         return report
 
@@ -60,14 +114,20 @@ def compare_for_profile(args, cases, **options):
         report['profile'] = dict(status='refused', reason='mixed_transport')
         return report
     endpoint = servers[measured['index']]
-    transport = 'tcp' if args.transport == 'tcp' else 'udp'
-    upstream = f'{transport}://{endpoint}'
-    document['dns'] = {
-        'enable': True, 'ipv6': False, 'enhanced-mode': 'normal',
-        'use-hosts': False, 'use-system-hosts': False,
-        'nameserver': [upstream], 'proxy-server-nameserver': [upstream],
-        'default-nameserver': [upstream], 'fallback': [],
-    }
+    if encrypted:
+        if _pin(args.ca_file) != ca or _profile(source, args.confirm_credentials)[1] != source_hash:
+            raise lab.LabInputError('profile_input_changed')
+        transport = args.transport
+        document = _selection(endpoint, transport, source_hash, ca)
+    else:
+        transport = 'tcp' if args.transport == 'tcp' else 'udp'
+        upstream = f'{transport}://{endpoint}'
+        document['dns'] = {
+            'enable': True, 'ipv6': False, 'enhanced-mode': 'normal',
+            'use-hosts': False, 'use-system-hosts': False,
+            'nameserver': [upstream], 'proxy-server-nameserver': [upstream],
+            'default-nameserver': [upstream], 'fallback': [],
+        }
     try:
         corporate_bundle.publish_private_file(target, vpn_core._encode(document).to_bytes(),
                                               expected_parent=parent)
@@ -76,4 +136,6 @@ def compare_for_profile(args, cases, **options):
     except (OSError, ValueError, NotImplementedError):
         raise lab.LabInputError('output_unwritable') from None
     report['profile'] = dict(status='written', server=winner, transport=transport)
+    if encrypted:
+        report['profile']['target'] = 'dns_lab'
     return report

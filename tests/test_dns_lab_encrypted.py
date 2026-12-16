@@ -1,6 +1,8 @@
 """Loopback-only comparison, including real TLS handshakes with disposable certificates."""
 from __future__ import annotations
 
+from contextlib import redirect_stdout
+import io
 import json
 import os
 from pathlib import Path
@@ -230,3 +232,131 @@ class EncryptedComparisonTests(unittest.TestCase):
         self.assertEqual(report['transports']['doh']['summary']['sent'], 0)
         self.assertEqual(len(dot.received), 1)
         self.assertEqual(len(doh.received), 0)
+
+    def profile_commands(self, transport):
+        from proxy_workbench import vpn_devices, vpn_exits
+
+        self.source = self.directory / 'personal.yaml'
+        self.saved = self.directory / f'{transport}.json'
+        node = vpn_exits.parse_exit('https://proxy.test:8443', source=vpn_exits.Source.OWNER_APPROVED)
+        self.source.write_bytes(vpn_devices.render_clash([node]).to_bytes())
+        slow_zone = lab.LoopbackZone(RECORDS, faults={'a.lab.test': {'delay'}}, delay=0.1)
+        slow = self.serve(doh=transport == 'doh', zone=slow_zone)
+        winner = self.serve(doh=transport == 'doh')
+        questions = self.directory / 'questions.json'
+        questions.write_text(json.dumps(cases(case())))
+        common = [str(self.source), str(self.saved), '--ca-file', str(self.ca_file),
+                  '--cases', str(questions), '--qps', '50', '--confirm-owner']
+        save = ['servers', '--server', slow.address, '--server', winner.address,
+                '--transport', transport, '--rounds', '2', '--save-lab-profile', *common]
+        run = ['run-profile', '--profile', *common]
+        return slow, winner, save, run
+
+    def profile_cli(self, command, status):
+        if status == 0:
+            # Exercise successful save and reuse across separate processes.
+            result = subprocess.run(
+                [sys.executable, '-B', '-m', 'proxy_workbench', 'dns-lab', *command],
+                cwd=ROOT, timeout=15, capture_output=True)
+            self.assertEqual((result.returncode, result.stderr), (status, b''))
+            data = result.stdout
+        else:
+            with redirect_stdout(io.StringIO()) as out:
+                self.assertEqual(lab.main(command), status)
+            data = out.getvalue().encode()
+        self.private(data)
+        self.assertNotIn(b'proxy.test', data)
+        return json.loads(data)
+
+    def test_cli_applies_saved_encrypted_choice_to_fresh_queries(self):
+        for transport in ('dot', 'doh'):
+            with self.subTest(transport=transport):
+                slow, winner, save, run = self.profile_commands(transport)
+                original = self.source.read_bytes()
+                report = self.profile_cli(save, 0)
+                self.assertEqual(report['profile'], dict(status='written', target='dns_lab',
+                                                         server='server_2', transport=transport))
+                self.assertEqual(self.source.read_bytes(), original)
+                if os.name == 'posix':
+                    self.assertEqual(self.saved.stat().st_mode & 0o777, 0o600)
+                saved = json.loads(self.saved.read_bytes())
+                self.assertEqual(set(saved), {'schema', 'transport', 'server', 'binding_sha256'})
+                self.assertEqual(saved['server'], winner.address)
+                self.assertNotIn(saved['binding_sha256'], json.dumps(report))
+                self.assertEqual((len(slow.received), len(winner.received)), (2, 2))
+
+                applied = self.profile_cli(run, 0)
+                self.assertEqual(applied['transport'], transport)
+                self.assertEqual(applied['summary']['outcomes'], {'match': 1})
+                self.assertEqual((len(slow.received), len(winner.received)), (2, 3))
+                self.assertEqual(winner.received[-1].flags, 0)
+                self.assertEqual(len(winner.http), 3 if transport == 'doh' else 0)
+
+                for bad_leaf in (service_cert(self.ca), issue('Other issuer', is_ca=False),
+                                 issue('Expired', self.ca, is_ca=False, start=-5, end=-1)):
+                    winner.context = self.serve(leaf=bad_leaf).context
+                    report = self.profile_cli(run, 1)
+                    self.assertEqual(report['summary']['outcomes'], {'certificate_error': 1})
+                    self.assertEqual((len(slow.received), len(winner.received)), (2, 3))
+
+    def test_cli_requires_consent_and_the_original_trust_and_profile(self):
+        slow, winner, save, run = self.profile_commands('dot')
+        self.assertEqual(self.profile_cli(save[:-1], 2)['reason'], 'profile_confirmation_required')
+        clash = ['--apply-to-clash' if arg == '--save-lab-profile' else arg for arg in save]
+        self.assertEqual(self.profile_cli(clash, 2)['reason'], 'unsupported_profile_transport')
+        self.assertEqual((slow.received, winner.received), ([], []))
+        self.assertFalse(self.saved.exists())
+        self.profile_cli(save, 0)
+        self.assertEqual(self.profile_cli(save, 2)['reason'], 'output_exists')
+        self.assertEqual(self.profile_cli(run[:-1], 2)['reason'], 'profile_confirmation_required')
+        saved = json.loads(self.saved.read_bytes())
+        for change in (dict(transport='tcp'), dict(transport='doh'), dict(server=slow.address),
+                       dict(server='localhost:853'), dict(verify=False), dict(schema=True)):
+            self.saved.write_text(json.dumps({**saved, **change}))
+            self.assertEqual(self.profile_cli(run, 2)['reason'], 'invalid_lab_profile')
+        self.saved.write_text(json.dumps(saved))
+        self.ca_file.write_bytes(pem(self.ca) + pem(issue('Extra CA')))
+        self.assertEqual(self.profile_cli(run, 2)['reason'], 'invalid_lab_profile')
+        self.ca_file.write_bytes(pem(self.ca))
+        self.source.write_bytes(self.source.read_bytes() + b'\n')
+        self.assertEqual(self.profile_cli(run, 2)['reason'], 'invalid_lab_profile')
+        self.assertEqual((len(slow.received), len(winner.received)), (2, 2))
+
+    def test_unsafe_tls_selection_is_never_saved(self):
+        first, second, save, _ = self.profile_commands('doh')
+        first.context = self.serve(leaf=service_cert(self.ca)).context
+        second.context = self.serve(leaf=issue('Untrusted', is_ca=False)).context
+        self.assertEqual(self.profile_cli(save, 1)['profile'],
+                         dict(status='refused', reason='no_eligible_server'))
+        self.assertFalse(self.saved.exists())
+        self.assertEqual((first.received, second.received), ([], []))
+
+    def test_ca_replaced_between_preview_and_load_or_during_comparison(self):
+        from proxy_workbench import corporate_ca
+
+        slow, winner, save, _ = self.profile_commands('dot')
+        changed = pem(self.ca) + pem(issue('Unapproved additional CA'))
+        preview = corporate_ca.preview
+
+        def swap_ca(path):
+            result = preview(path)
+            self.ca_file.write_bytes(changed)
+            return result
+
+        with patch.object(corporate_ca, 'preview', side_effect=swap_ca):
+            self.assertEqual(self.profile_cli(save, 2)['reason'], 'invalid_ca')
+        self.assertEqual((slow.received, winner.received), ([], []))
+        self.assertFalse(self.saved.exists())
+
+        self.ca_file.write_bytes(pem(self.ca))
+        compare_servers = lab.compare_servers
+
+        def replace_after_queries(*args, **kwargs):
+            result = compare_servers(*args, **kwargs)
+            self.ca_file.write_bytes(changed)
+            return result
+
+        with patch.object(lab, 'compare_servers', side_effect=replace_after_queries):
+            self.assertEqual(self.profile_cli(save, 2)['reason'], 'profile_input_changed')
+        self.assertEqual((len(slow.received), len(winner.received)), (2, 2))
+        self.assertFalse(self.saved.exists())
