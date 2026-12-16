@@ -58,7 +58,61 @@
     turn++;
     discard();
     root.replaceChildren(button(uiLabel('provider.providersWebshare') + ' · Proxy-Cheap · Proxy-Seller', () => open()),
-      button(uiLabel('provider.limits'), limits), button(uiLabel('allowance.title'), allowance));
+      button(uiLabel('provider.calendar'), calendar), button(uiLabel('provider.limits'), limits),
+      button(uiLabel('allowance.title'), allowance));
+  }
+  async function calendar() {
+    const current = ++turn;
+    discard();
+    const bar = el('div'), status = hint(uiLabel('provider.loading')), area = el('div');
+    bar.className = 'card-title';
+    bar.append(el('h2', uiLabel('provider.calendar')), button(uiLabel('traffic.refresh'), calendar),
+      button(uiLabel('personal.close'), reset));
+    status.setAttribute('role', 'status');
+    root.replaceChildren(bar, status, area);
+    const stores = {session:'provider.thisSession', file:'personal.encryptedFile', system:'provider.systemPasswordStore'};
+    const date = at => Number.isFinite(at) && at > 0 && at <= 253402300799 ?
+      new Date(at * 1000).toLocaleString(lang) : t('view.unknown');
+    try {
+      const data = await post('calendar', {});
+      if (current !== turn) return;
+      const summary = [uiLabel('traffic.localTime') + ' ' + date(data.as_of),
+        uiLabel('group.available') + ' ' + data.available_now, uiLabel('provider.overdue') + ' ' + data.overdue,
+        uiLabel('attempt.kind.rate_limit') + ' ' + data.paused];
+      if (data.next_sync) summary.push(t('sched.next') + ' ' + date(data.next_sync));
+      status.textContent = summary.join(' · ');
+      if (data.busy) area.append(hint(uiLabel('provider.waitForTheCurrentOperationTo')));
+      if (data.file_locked) area.append(hint(uiLabel('provider.unlockTheEncryptedFileFirst')));
+      if (!data.items.length) {
+        area.append(hint(uiLabel('traffic.noEntriesYet')));
+        return;
+      }
+      const wrap = el('div'), table = el('table');
+      wrap.className = 'table-wrap';
+      table.setAttribute('aria-label', uiLabel('provider.calendar'));
+      const head = table.createTHead().insertRow();
+      for (const text of [uiLabel('personal.provider'), uiLabel('provider.storage'), uiLabel('provider.manual'),
+        uiLabel('provider.scheduled'), uiLabel('personal.lastOk'), t('cat.error')]) head.append(el('th', text));
+      const body = table.createTBody();
+      for (const item of data.items) {
+        if (!Object.hasOwn(names, item.source) || !Object.hasOwn(stores, item.storage)) continue;
+        const row = body.insertRow();
+        row.insertCell().textContent = names[item.source] +
+          (item.connected ? '' : ' · ' + uiLabel('provider.unsavedPreview'));
+        row.insertCell().textContent = uiLabel(stores[item.storage]);
+        row.insertCell().textContent = item.available_now ? uiLabel('group.available') :
+          data.busy && !item.manual_at ? uiLabel('provider.queued') : date(item.manual_at);
+        row.insertCell().textContent = item.automatic ?
+          (item.overdue ? uiLabel('provider.overdue') + ' · ' : '') + date(item.next_sync) : t('sched.disabled');
+        row.insertCell().textContent = item.connected ? date(item.last_sync) : '—';
+        row.insertCell().textContent = item.error === 'provider_rate' ? uiLabel('attempt.kind.rate_limit') :
+          item.error ? errorText(item.error, item.source) : '—';
+      }
+      wrap.append(table);
+      area.append(wrap);
+    } catch {
+      if (current === turn) status.textContent = uiLabel('personal.actionFailedCheckTheInputAnd');
+    }
   }
   function allowance() {
     const current = ++turn;

@@ -1266,7 +1266,8 @@ class PersonalDesk:
                 return self._limits(body)
         if action == 'provider-trial':
             return self.trial.action(body)
-        if action.startswith('provider-') and action not in ('provider-report', 'provider-usage', 'provider-budget'):
+        if action.startswith('provider-') and action not in (
+                'provider-report', 'provider-usage', 'provider-budget', 'provider-calendar'):
             return self.sync.handle(action, body)
         with self.lock:
             if action == 'purchase-history':
@@ -1309,15 +1310,22 @@ class PersonalDesk:
                 raise PersonalError('invalid_target') from None
             return dict(paths=list(personal_reference.SITE_FILES),
                         archive=base64.b64encode(package).decode('ascii'))
-        if action == 'renewal-alerts':
-            from . import renewal_alerts
-            days = body.get('days', 7)
-            if set(body) - {'days'} or type(days) is not int or not 1 <= days <= 366:
-                raise PersonalError('invalid_request')
+        if action in ('renewal-alerts', 'provider-calendar'):
+            if action == 'provider-calendar':
+                if body:
+                    raise PersonalError('invalid_request')
+                summarize = self.sync.calendar
+            else:
+                from functools import partial
+                from . import renewal_alerts
+                days = body.get('days', 7)
+                if set(body) - {'days'} or type(days) is not int or not 1 <= days <= 366:
+                    raise PersonalError('invalid_request')
+                summarize = partial(renewal_alerts.summarize, days=days)
             try:
                 if 'system' in self._db or not self.path.exists():
-                    return renewal_alerts.summarize(self._db, days=days)
-                # A passive expiry notice must not initialize a private
+                    return summarize(self._db)
+                # A passive report must not initialize a private
                 # database, prompt for a key or change the desk's open stores.
                 if self.path.is_symlink() or not self.path.is_file():
                     raise PersonalError('invalid_storage')
@@ -1329,7 +1337,7 @@ class PersonalDesk:
                     if (conn.execute('PRAGMA application_id').fetchone()[0] != APP_ID or
                             conn.execute('PRAGMA user_version').fetchone()[0] != 1):
                         raise PersonalError('invalid_storage')
-                    return renewal_alerts.summarize(dict(self._db, system=conn), days=days)
+                    return summarize(dict(self._db, system=conn))
             except (ValueError, sqlite3.Error, OSError):
                 raise PersonalError('unavailable') from None
         if action in ('compare', 'provider-report', 'purchase-history', 'purchase-providers'):
