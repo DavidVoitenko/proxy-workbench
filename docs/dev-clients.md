@@ -1,4 +1,4 @@
-# curl, Git, pip and npm through a local gateway
+# Developer tools through a local gateway
 
 `proxy_workbench.dev_clients` routes trusted developer tools through your own
 passwordless gateway on `127.0.0.1` **for one terminal or one command**. It
@@ -63,6 +63,31 @@ because `NO_PROXY` sends them past the gateway. Output shows `OK`/`FAIL` per
 action. Raw tool output is not shown, and only the first redacted error line
 appears on failure. Exit status: 0 all OK, 1 failure, 2 invalid input.
 
+## Gradle and apt project previews
+
+Use a separate, trusted project directory and a POSIX shell. These examples
+only print plans. Substitute an existing project path.
+
+```sh
+python -m proxy_workbench dev-clients project --tool gradle --project "./my project" --target build --port 8899
+python -m proxy_workbench dev-clients project --tool apt --project "./my project" --target hello --port 8899 --json
+```
+
+Review the printed command or the JSON `one_shot` field. Run that command
+yourself only when ready, as an ordinary user. The Gradle plan uses
+`--no-daemon`, a project-local Gradle user home and JVM HTTP and HTTPS proxy
+properties. The apt plan uses `apt-get download` with two `-o` proxy options.
+Running it requests the named package without installing it. A Gradle task
+can execute project code. Both commands can access the network.
+
+The subshell changes directory and supplies the project as the child HOME.
+The proxy options expire on exit, including failure. No shell restore command
+is needed. Build outputs, caches and downloaded packages may remain in the
+project. Existing client configuration may still affect routing. The preview
+does not check the gateway, inspect client settings or run either client.
+Offline tests use substitute executables to verify arguments and shell state.
+Actual Gradle and apt routing remains unverified.
+
 ## Limits
 
 - Passwordless loopback gateway only. A nonempty
@@ -73,7 +98,7 @@ appears on failure. Exit status: 0 all OK, 1 failure, 2 invalid input.
   tokens that your tools send.
 - Programs started from the configured terminal inherit the variables.
   Tools that ignore these variables are not covered.
-- Docker, apt and Gradle are not covered.
+- Docker is not covered. Gradle and apt are separate from `--tool all`.
 
 Tests: `tests/test_dev_clients.py` runs real curl, Git, pip and npm, when
 installed, against a loopback fixture that plays the gateway, with a temporary
