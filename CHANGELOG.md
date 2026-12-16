@@ -4,6 +4,16 @@ The format follows Keep a Changelog and semantic versioning.
 
 ## [Unreleased]
 
+### Result polling, private checks and recovery
+
+- Request `include_age=false` on a results page to keep its ETag stable while its contents remain unchanged. Validate access, freshness and page selection on every read.
+- Apply the requested item limit before materializing the initial queue and skip journaled members when resuming a filtered run. Share in-flight DNS lookups for logins on the same personal endpoint.
+- Validate batched imports before staging credentials and honor the longest valid retry deadline across source and provider responses.
+- Show paid expiry and measured traffic in local subscriptions. Warn when device exports block UDP. Compare a tab’s time zone locally after confirmation.
+- Compare saved redirect chains, verify a corporate TLS path with a supplied CA, explain individual tunnel refusals and monitor publication changes in n8n.
+- Check storage budgets against verified recovery points, verify a portable ZIP inside an offline delivery and save removable tool profiles for individual projects on POSIX.
+- Exercise recovery after TUN link loss in an isolated Linux guest. The experiment is separate from the desktop runtime.
+
 ### Search recovery, private lists and signed requests
 
 - Skip already queued members before sorting on resume. Reduce repeated work in job parsing, result filtering and response redaction.

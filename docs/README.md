@@ -35,6 +35,10 @@ The guides cover the current checkout. The downloadable 3.1.0 builds predate pri
 
 ## New in this checkout
 
+- [Poll results with stable ETags](api.md#poll-results-without-downloading-an-unchanged-page) and [resume a filtered job](run-stream-recovery.md).
+- [Review storage costs and restore points](retention-year.md), [check a portable archive](offline-kit.md) or [compare saved regional runs](region-report.md#compare-redirects-across-saved-runs).
+- [Track paid dates and local traffic](vpn-subscription.md#paid-term-and-remaining-local-traffic), [verify the browser time zone locally](vpn-leaks.md) or [prepare a project profile](dev-clients.md).
+
 | Task | Guide |
 | --- | --- |
 | Review the development lists | [53 требования и 11 идей](roadmap.ru.md) · [34 дополнительных предложения](roadmap-2.ru.md) |

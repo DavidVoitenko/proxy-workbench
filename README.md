@@ -37,7 +37,7 @@ Compare all 64 characters with the SHA-256 from a trusted source for the same re
 **Why check a downloaded list?** An address can respond and still return an error page or the wrong content. Proxy Workbench checks the status code, text or hash against your own services.
 
 - Start checking while other lists load. Require a second successful response before accepting a match.
-- Stream results from the [local API](docs/api.md), export TXT, CSV, JSON, PAC, Clash or sing-box files, or use the rotating gateway at `127.0.0.1:8899`.
+- [Poll unchanged pages efficiently](docs/api.md#poll-results-without-downloading-an-unchanged-page), stream results from the [local API](docs/api.md), export TXT, CSV, JSON, PAC, Clash or sing-box files, or use the rotating gateway at `127.0.0.1:8899`.
 - [Check file integrity](docs/integrity.md), [connect your browser](docs/browser-extension.md) or [test a client on an unstable connection](docs/network-lab.md).
 - [Share selected public lists](docs/team-access.md), [limit a device listener](docs/listener-usage.md) or [compare provider bills](docs/provider-cost.md).
 - Compare sources and see how many addresses passed follow-up checks after 5, 15 and 60 minutes.

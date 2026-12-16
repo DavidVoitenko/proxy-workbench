@@ -117,6 +117,20 @@ client connecting directly to the exported proxies can bypass the local
 gateway. These headers cannot establish a provider bill or enforce a cap on
 that client's traffic. Some clients ignore custom headers.
 
+## Check two devices using the same endpoint
+
+Issue a separate single-access grant for each saved login. Assign the
+[measured listener](listener-usage.md) to the matching grant and give
+each grant its own byte limit. After disconnect, request each local
+subscription again. Only that grant’s settled transfers appear in its
+directional counters. Each paid date follows the selected access, while
+a provider budget can cap several accesses together.
+
+The loopback test exercises two logins, separate paid terms, successful and
+refused transfers, repeat reads and individual revocation. A grant identifies
+the owner’s assignment of a listener. It does not identify a physical phone
+or track traffic sent outside Workbench.
+
 ## When a subscription ends
 
 The grant is revoked and the token is forgotten when the token is refused for
