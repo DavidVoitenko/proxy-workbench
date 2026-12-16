@@ -30,8 +30,13 @@ link_routed() {
 link_down() {
     link_state 1
     link_routed || fail link_route_before
+    if [ "$supervised_link" = 1 ]; then supervisor_arm; fi
     ip link set dev pwbtest0 down || fail link_down
     link_state 0
+    if [ "$supervised_link" = 1 ]; then
+        supervisor_wait down
+        note netlink_down observed
+    fi
     sample down
     controller_check down
     note interface_down 1
@@ -47,15 +52,6 @@ link_up() {
     sample_bytes outage_end
     controller_check outage
     ip link set dev pwbtest0 up || fail link_up
-    link_state 1
-    # Linux may remove routes on link-down. Report an explicit repair
-    # separately from a route already present after bringing the link up.
-    if link_routed; then
-        note route_recovery present
-    else
-        ip -4 route replace 192.0.2.1/32 dev pwbtest0 || fail link_route_repair
-        link_routed || fail link_route_after
-        note route_recovery fixture
-    fi
+    link_resume
     note interface_up 1
 }

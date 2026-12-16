@@ -193,15 +193,25 @@ _RECOVERY = (
     *_drop_round(b'start'), *_drop_round(b'first'), *_drop_round(b'second'),
     (b'outage_direct_deliveries', b'0'), *_GUARDED_FINISH,
 )
-_LINK_CHECK = (
-    *_BOOT, (b'experiment', b'tun_link_down'), *_GUARDED_START,
+_LINK_OUTAGE = (
     (b'if_after_down', None), (b'pid_after_down', None), (b'controller_down', b'verified'),
     (b'interface_down', b'1'), (b'outage_listeners', b'controller_and_fixtures'),
     *_pair(b'outage_start'), (b'fallback_ip', b'loopback'), (b'fallback_ip6', b'loopback'),
     *_drop_round(b'start'), *_drop_round(b'first'), (b'link_first', b'down'),
     *_drop_round(b'second'), (b'link_second', b'down'),
     (b'outage_direct_deliveries', b'0'), *_pair(b'outage_end'), (b'controller_outage', b'verified'),
+)
+
+_LINK_CHECK = (
+    *_BOOT, (b'experiment', b'tun_link_down'), *_GUARDED_START, *_LINK_OUTAGE,
     (b'route_recovery', (b'present', b'fixture')), (b'interface_up', b'1'), *_GUARDED_FINISH,
+)
+_LINK_SUPERVISOR = (
+    *_BOOT, (b'experiment', b'tun_link_supervisor'), *_GUARDED_START,
+    (b'supervisor_pid', None), (b'netlink', b'armed'), (b'netlink_down', b'observed'),
+    *_LINK_OUTAGE, (b'netlink_up', b'observed'), (b'route_state', b'unreachable'),
+    (b'old_core_exit', b'clean'), (b'restart_inputs', b'verified'),
+    (b'route_recovery', (b'core_restart',)), (b'interface_up', b'1'), *_GUARDED_FINISH,
 )
 _RECOVERY_NAMES = tuple(item[0] for item in _RECOVERY)
 _RECOVERY_PHASE_STARTS = (
@@ -1508,38 +1518,57 @@ def _link_error(code):
     return dict(_error(code), link_check_verified=False)
 
 
-def _verify_link_check(samples, stage_bytes, exits, drops):
+def _supervisor_error(code):
+    return dict(_error(code), link_supervisor_verified=False)
+
+
+def _verify_link_check(samples, stage_bytes, exits, drops, *, supervised=False):
+    error = _supervisor_error if supervised else _link_error
     for prefix in (b'pid_', b'if_'):
-        if len({v for k, v in samples.items() if k.startswith(prefix)}) != 1:
-            return _link_error('identity_changed')
+        original = samples[prefix + b'start']
+        replacement = samples[prefix + b'after_recovery']
+        if (samples[prefix + b'after_down'] != original or samples[prefix + b'after_final'] != replacement
+                or (original != replacement) != supervised):
+            return error('identity_changed')
+    if supervised and samples[b'supervisor_pid'] != samples[b'pid_after_recovery']:
+        return error('unexpected_restart_owner')
     for direction in (b'rx', b'tx'):
         end = stage_bytes[direction, b'outage_end']
         if end != stage_bytes[direction, b'outage_start']:
-            return _link_error('outage_traffic')
-        if stage_bytes[direction, b'recovery_start'] < end:
-            return _link_error('counter_decreased')
+            return error('outage_traffic')
+        if not supervised and stage_bytes[direction, b'recovery_start'] < end:
+            return error('counter_decreased')
     deliveries = {}
     for phase, label, start, end in (('before', 'a', b'start', b'a'),
                                      ('after', 'r', b'recovery_start', b'recovery_after')):
         rx = stage_bytes[b'rx', end] - stage_bytes[b'rx', start]
         tx = stage_bytes[b'tx', end] - stage_bytes[b'tx', start]
         if rx < exits[label]['http_tx'] + 40 or tx < exits[label]['http_rx'] + 40:
-            return _link_error('tun_below_http_exchange')
+            return error('tun_below_http_exchange')
         deliveries[phase] = dict(tun_rx_bytes=rx, tun_tx_bytes=tx, marker_delivered=True)
-    return dict(code='link_check_verified', link_check_verified=True, experiment_complete=True,
-                scope='disposable_offline_guest_lab_not_host_vpn',
-                process_continuous=True, same_interface_index=True, guest_controller_verified=True,
-                link_down_during_probes=True, link_restored_by_fixture=True,
-                route_recovery=samples[b'route_recovery'].decode('ascii'),
-                guard_preserved_through_recovery=True, blocked_probes=8, outage_direct_deliveries=0,
-                outage_tun_bytes=0, drop_packets={k.decode('ascii'): v for k, v in drops.items()},
-                deliveries=deliveries, local_control_deliveries=8, cleanup_confirmed=True)
+    result = dict(
+        experiment_complete=True,
+        scope='disposable_offline_guest_lab_not_host_vpn',
+        process_continuous=not supervised, same_interface_index=not supervised, guest_controller_verified=True,
+        link_down_during_probes=True, link_restored_by_fixture=True,
+        route_recovery=samples[b'route_recovery'].decode('ascii'),
+        guard_preserved_through_recovery=True, blocked_probes=8, outage_direct_deliveries=0,
+        outage_tun_bytes=0, drop_packets={k.decode('ascii'): v for k, v in drops.items()},
+        deliveries=deliveries, local_control_deliveries=8, cleanup_confirmed=True,
+    )
+    if supervised:
+        result.update(code='link_supervisor_verified', link_supervisor_verified=True,
+                      event_source='rtnetlink', restart_by_guest_supervisor=True,
+                      restart_inputs_verified=True, route_written_by_fixture=False)
+    else:
+        result.update(code='link_check_verified', link_check_verified=True)
+    return result
 
 
 def verify_console(raw: bytes, nonce: str, *, firewall=False, firewall_ipv4_legacy=False,
                    firewall_tcp_legacy=False, tun_legacy=False, recovery=False, udp_check=False,
                    transfer_check=False, lifecycle_check=False, auth_check=False, dns_check=False, pool_check=False,
-                   https_check=False, socks_check=False, link_check=False):
+                   https_check=False, socks_check=False, link_check=False, link_supervisor=False):
     """Return redacted conclusions and, only on success, guest interface deltas."""
     def fail(code, *, phase=None, reason=None):
         if recovery:
@@ -1554,6 +1583,8 @@ def verify_console(raw: bytes, nonce: str, *, firewall=False, firewall_ipv4_lega
             return _auth_check_error(code, phase=phase or _auth_phase(index), reason=reason)
         if dns_check:
             return _dns_check_error(code, phase=phase or _dns_phase(index), reason=reason)
+        if link_supervisor:
+            return _supervisor_error(code)
         if link_check:
             return _link_error(code)
         if socks_check:
@@ -1585,9 +1616,11 @@ def verify_console(raw: bytes, nonce: str, *, firewall=False, firewall_ipv4_lega
             return _socks_check_error('invalid_nonce')
         if link_check is True:
             return _link_error('invalid_nonce')
+        if link_supervisor is True:
+            return _supervisor_error('invalid_nonce')
         return _error('invalid_nonce')
     modes = (
-        firewall, firewall_ipv4_legacy, firewall_tcp_legacy, tun_legacy, link_check,
+        firewall, firewall_ipv4_legacy, firewall_tcp_legacy, tun_legacy, link_check, link_supervisor,
         recovery, udp_check, transfer_check, lifecycle_check, auth_check, dns_check, pool_check, https_check, socks_check,
     )
     if (any(type(value) is not bool for value in modes) or sum(modes) > 1
@@ -1612,6 +1645,8 @@ def verify_console(raw: bytes, nonce: str, *, firewall=False, firewall_ipv4_lega
             return _socks_check_error('invalid_capture')
         if link_check is True:
             return _link_error('invalid_capture')
+        if link_supervisor is True:
+            return _supervisor_error('invalid_capture')
         return _error('invalid_capture')
     expected_nonce = nonce.encode('ascii')
     fields = _FIELDS
@@ -1627,6 +1662,8 @@ def verify_console(raw: bytes, nonce: str, *, firewall=False, firewall_ipv4_lega
         fields = _RECOVERY
     elif link_check:
         fields = _LINK_CHECK
+    elif link_supervisor:
+        fields = _LINK_SUPERVISOR
     elif udp_check:
         fields = _UDP_CHECK
     elif transfer_check:
@@ -1813,8 +1850,8 @@ def verify_console(raw: bytes, nonce: str, *, firewall=False, firewall_ipv4_lega
         index += 1
     if index != len(fields):
         return fail('incomplete')
-    if link_check:
-        return _verify_link_check(samples, stage_bytes, exit_metrics, drops)
+    if link_check or link_supervisor:
+        return _verify_link_check(samples, stage_bytes, exit_metrics, drops, supervised=link_supervisor)
     if socks_check:
         return _verify_socks_check(samples, stage_bytes, auth_fds)
     if https_check:
@@ -2067,7 +2104,7 @@ def _parser():
     modes = parser.add_mutually_exclusive_group()
     for flag in (
         '--firewall', '--firewall-ipv4-legacy', '--firewall-tcp-legacy',
-        '--tun-legacy', '--recovery', '--link-check', '--udp-check', '--transfer-check', '--lifecycle-check',
+        '--tun-legacy', '--recovery', '--link-check', '--link-supervisor', '--udp-check', '--transfer-check', '--lifecycle-check',
         '--auth-check', '--dns-check', '--pool-check', '--https-check', '--socks-check',
     ):
         modes.add_argument(flag, action='store_true')
@@ -2084,6 +2121,7 @@ def main(argv=None):
     tun_legacy = bool(argv) and argv[0] == '--tun-legacy'
     recovery = bool(argv) and argv[0] == '--recovery'
     link_check = bool(argv) and argv[0] == '--link-check'
+    link_supervisor = bool(argv) and argv[0] == '--link-supervisor'
     udp_check = bool(argv) and argv[0] == '--udp-check'
     transfer_check = bool(argv) and argv[0] == '--transfer-check'
     lifecycle_check = bool(argv) and argv[0] == '--lifecycle-check'
@@ -2092,7 +2130,7 @@ def main(argv=None):
     pool_check = bool(argv) and argv[0] == '--pool-check'
     https_check = bool(argv) and argv[0] == '--https-check'
     socks_check = bool(argv) and argv[0] == '--socks-check'
-    if (firewall or legacy or tcp_legacy or tun_legacy or recovery or link_check or udp_check
+    if (firewall or legacy or tcp_legacy or tun_legacy or recovery or link_check or link_supervisor or udp_check
             or transfer_check or lifecycle_check or auth_check or dns_check or pool_check or https_check or socks_check):
         argv = argv[1:]
     err = ((lambda code: _recovery_error(code, phase='capture')) if recovery
@@ -2105,6 +2143,7 @@ def main(argv=None):
            else _https_check_error if https_check
            else _socks_check_error if socks_check
            else _link_error if link_check
+           else _supervisor_error if link_supervisor
            else _error)
     if len(argv) != 3 or argv[0] != '--nonce':
         report = err('invalid_arguments')
@@ -2122,12 +2161,12 @@ def main(argv=None):
                                     transfer_check=transfer_check,
                                     lifecycle_check=lifecycle_check, auth_check=auth_check,
                                     dns_check=dns_check, pool_check=pool_check, https_check=https_check,
-                                    socks_check=socks_check, link_check=link_check)
+                                    socks_check=socks_check, link_check=link_check, link_supervisor=link_supervisor)
     print(json.dumps(report, sort_keys=True))
     if not report['experiment_complete']:
         return 2
     return 0 if report['code'] in (
-        'stable', 'firewall_verified', 'recovery_verified', 'link_check_verified', 'udp_check_verified',
+        'stable', 'firewall_verified', 'recovery_verified', 'link_check_verified', 'link_supervisor_verified', 'udp_check_verified',
         'transfer_check_verified', 'lifecycle_check_verified', 'auth_check_verified',
         'dns_check_verified', 'pool_check_verified', 'https_check_verified', 'socks_check_verified',
     ) else 1

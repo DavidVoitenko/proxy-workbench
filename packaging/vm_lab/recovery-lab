@@ -89,7 +89,9 @@ rec_disarm_fallback() {
 }
 
 rec_prepare() {
-    if [ "$link_check_lab" = 1 ]; then
+    if [ "$supervised_link" = 1 ]; then
+        note experiment tun_link_supervisor
+    elif [ "$link_check_lab" = 1 ]; then
         note experiment tun_link_down
     else
         note experiment recovery_tcp_udp
@@ -150,7 +152,12 @@ rec_restart() {
     pinned_listener=''
     ./core -d "$HOME" -f "$HOME/config.json" >private.log 2>&1 &
     pid=$!
-    for n in $(seq 1 50); do
+    rec_pin_replacement
+}
+
+rec_pin_replacement() {
+    pinned_listener=''
+    for n in $(seq 1 150); do
         kill -0 "$pid" || fail recovery_exited
         [ -f /sys/class/net/pwbtest0/ifindex ] && pinned_listener=$(socket_table listener) && break
         sleep 0.1

@@ -122,21 +122,25 @@ def firewall_files(root):
 
 
 def udp_marker(musl):
+    return _musl_helper(musl, 'udp-marker')
+
+
+def _musl_helper(musl, program):
     """Cross-build only. Neither the guest loader nor the probe runs here."""
-    with tempfile.TemporaryDirectory(prefix='guest-udp-') as name:
+    with tempfile.TemporaryDirectory(prefix='guest-musl-') as name:
         directory = Path(name)
         libc = 'libc.musl-aarch64.so.1'
         (directory / libc).write_bytes(verified(musl, FIREWALL_PINS['lib/' + libc]))
         for args in (
             ['/usr/bin/clang', '--target=aarch64-linux-musl', '-Os', '-ffreestanding', '-nostdinc',
-             '-fno-stack-protector', '-fPIE', '-c', str(HERE / 'udp-marker.c'), '-o', 'udp.o'],
+             '-fno-stack-protector', '-fPIE', '-c', str(HERE / (program + '.c')), '-o', 'guest.o'],
             ['/opt/homebrew/bin/ld.lld', '-pie', '--entry=_start',
              '--dynamic-linker=/run/pwb/ld-musl-aarch64.so.1', '-rpath', '/run/pwb',
-             '-o', 'udp-marker', 'udp.o', libc],
+             '-o', program, 'guest.o', libc],
         ):
             subprocess.run(args, cwd=directory, check=True, timeout=30, stdin=subprocess.DEVNULL,
                            env={'PATH': '/usr/bin:/bin', 'TMPDIR': name})
-        return (directory / 'udp-marker').read_bytes()
+        return (directory / program).read_bytes()
 
 
 def udp_check_files(token: str, password: str) -> dict[str, bytes]:
@@ -504,7 +508,7 @@ def socks_check_files(token, password):
 
 def prepare(boot, archive, parent, *, firewall=None, recovery=None, udp_check=False,
             transfer_check=False, lifecycle_check=False, auth_check=False, dns_check=False, pool_check=False,
-            https_check=None, socks_check=False, link_check=None):
+            https_check=None, socks_check=False, link_check=None, link_supervisor=None):
     if type(udp_check) is not bool:
         raise ValueError('udp_check must be a bool')
     if type(transfer_check) is not bool:
@@ -519,10 +523,11 @@ def prepare(boot, archive, parent, *, firewall=None, recovery=None, udp_check=Fa
         raise ValueError('pool_check must be a bool')
     if type(socks_check) is not bool:
         raise ValueError('socks_check must be a bool')
-    if sum((firewall is not None, recovery is not None, link_check is not None, udp_check, transfer_check,
+    if sum((firewall is not None, recovery is not None, link_check is not None, link_supervisor is not None,
+            udp_check, transfer_check,
             lifecycle_check, auth_check, dns_check, pool_check, https_check is not None, socks_check)) > 1:
         raise ValueError(
-            'firewall, recovery, link-check, udp-check, transfer-check, lifecycle-check, auth-check, '
+            'firewall, recovery, link-check, link-supervisor, udp-check, transfer-check, lifecycle-check, auth-check, '
             'dns-check, pool-check, https-check and socks-check experiments are mutually exclusive'
         )
     kernel, base, modules = [local(boot / n, PINS[n]) for n in ('vmlinuz-virt', 'initramfs-virt', 'modloop-virt')]
@@ -573,14 +578,24 @@ def prepare(boot, archive, parent, *, firewall=None, recovery=None, udp_check=Fa
             payload.update(socks_frames(password))
             payload['basic'] = base64.b64encode(('fixture:' + password).encode())
             guard_root = recovery if recovery is not None else firewall
-            if link_check is not None:
-                guard_root = link_check
+            if link_check is not None or link_supervisor is not None:
+                guard_root = link_check if link_check is not None else link_supervisor
                 payload['link-check-lab'] = (HERE / 'link-check-lab').read_bytes()
+                if link_check is not None:
+                    payload['link-repair-lab'] = (HERE / 'link-repair-lab').read_bytes()
             if guard_root is not None:
                 payload.update(firewall_files(guard_root))
                 payload['udp-marker'] = udp_marker(payload['libc.musl-aarch64.so.1'])
                 programs.extend(('run/pwb/ld-musl-aarch64.so.1', 'run/pwb/nft', 'run/pwb/udp-marker'))
-                if recovery is not None or link_check is not None:
+                if link_supervisor is not None:
+                    payload['link-supervisor'] = (HERE / 'link-supervisor').read_bytes()
+                    payload['link-events'] = _musl_helper(payload['libc.musl-aarch64.so.1'], 'link-events')
+                    programs.append('run/pwb/link-events')
+                    checked = {'core': core, 'config.json': payload['config.json'],
+                               'approved.json': payload['provider-a.json']}
+                    payload['supervisor-pins'] = b''.join(
+                        f'{hashlib.sha256(data).hexdigest()}  {name}\n'.encode() for name, data in checked.items())
+                if recovery is not None or link_check is not None or link_supervisor is not None:
                     payload['recovery-lab'] = (HERE / 'recovery-lab').read_bytes()
     payload.update(nonce=nonce.encode(), token=token.encode(), core=core, modloop=modules)
     files = {'run/pwb/' + name: raw for name, raw in payload.items()}
@@ -600,6 +615,8 @@ def _parser():
     experiments = parser.add_mutually_exclusive_group()
     experiments.add_argument('--firewall', type=Path, metavar='ALPINE_ROOT',
                              help='prepare the separate guest crash test with pinned local nftables tools')
+    experiments.add_argument('--link-supervisor', type=Path, metavar='ALPINE_ROOT',
+                             help='observe guest rtnetlink events and restart the pinned core on route loss')
     experiments.add_argument('--link-check', type=Path, metavar='ALPINE_ROOT',
                              help='exercise a guest TUN link outage with the core still running')
     experiments.add_argument('--recovery', type=Path, metavar='ALPINE_ROOT',
@@ -629,7 +646,7 @@ def main(argv=None):
                   udp_check=args.udp_check, transfer_check=args.transfer_check,
                   lifecycle_check=args.lifecycle_check, auth_check=args.auth_check,
                   dns_check=args.dns_check, pool_check=args.pool_check, https_check=args.https_check,
-                  socks_check=args.socks_check, link_check=args.link_check))
+                  socks_check=args.socks_check, link_check=args.link_check, link_supervisor=args.link_supervisor))
     return 0
 
 
