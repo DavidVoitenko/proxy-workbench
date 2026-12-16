@@ -3,9 +3,10 @@
 This opt-in experiment boots a disposable ARM64 Linux guest on an Apple
 Silicon Mac. The **Gateway** tab starts an actual guest tunnel, changes its
 profile and requests a clean stop. The guest has no external network device.
-The two approved profiles and their authenticated test endpoints exist only
-in guest memory. **Applications on the Mac continue to use their normal
-connections.** This experiment provides no host VPN or internet access.
+The guest loads two approved profiles from the private boot archive and
+runs both test endpoints in memory. **Applications on the Mac continue to
+use their normal connections.** This experiment provides no host VPN or
+internet access.
 
 ## Prepare once from a reviewed checkout
 
@@ -78,12 +79,36 @@ The browser receives only state, the verified profile letter, a fixed
 diagnostic code and confirmation flags. A status older than seven seconds
 cannot produce a verified indication.
 
+## Repeat the desktop test
+
+Prepare a fresh guest as above and set `GUEST_DIR` and `GUEST_SHA256` from
+the same preparation. Use a local installation of Google Chrome and the
+Python Playwright package. Run this command from the checkout instead of
+launching the manual GUI. The test starts its own desktop server on loopback
+and opens a disposable headless browser profile.
+
+```sh
+PROXY_WORKBENCH_TEST_CHROME=1 \
+PROXY_WORKBENCH_TEST_VM=1 \
+PROXY_WORKBENCH_VPN_LAB_DIR="${GUEST_DIR:?}" \
+PROXY_WORKBENCH_VPN_LAB_SHA256="${GUEST_SHA256:?}" \
+  python3 -m unittest -v tests.test_vpn_lab_browser139
+```
+
+Check for both `OK` and `DESKTOP_GUEST_RECEIPT`. Omitting either test flag
+skips the experiment. The test cancels and then confirms startup, reloads
+the page with profile A active, cancels and then confirms the switch to B,
+and stops the same VM. The panel must clear the profile and report restoration.
+The launcher must exit with code zero.
+
 ## Verification scope
 
-A headless Chrome session on loopback exercised confirmation, startup,
-page reload, one profile change and shutdown using the real guest. The
-independent [console verifier](vm-lab.md) accepted two delivered markers,
-no direct deliveries and confirmed cleanup. A separate stop before startup
-also completed with no markers. The guest uses a restricted C admission
-helper. The [Rust runtime](vpn-helper.md) remains a separate component.
+The independent [console verifier](vm-lab.md) checks two deliveries through
+the guest TUN, zero direct deliveries and confirmed cleanup. The receipt must
+show `START`, `STATUS`, `APPLY`, `STATUS`, `STOP` in order. Additional status
+checks can occur while each profile is active. Restoration refers only to
+the guest. A separate stop before startup also completed with no markers.
+
+The guest uses a restricted C admission helper.
+The [Rust runtime](vpn-helper.md) remains a separate component.
 No host service, system tunnel, user exit or network preference is installed.
