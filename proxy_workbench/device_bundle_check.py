@@ -1,0 +1,134 @@
+"""Run only explicitly pinned client validators on a private device-bundle candidate."""
+from __future__ import annotations
+
+from dataclasses import dataclass
+import os
+from pathlib import Path
+import re
+import selectors
+import signal
+import subprocess
+import sys
+import tempfile
+import time
+
+from . import corporate_bundle, exportsvc, vpn_core, vpn_distribution
+from .vpn_exits import VpnError
+
+
+# Workbench support floors. Mihomo's baseline is the release in vpn-cores.json.
+_MINIMUM = {'sing-box': exportsvc.SINGBOX_RULE_ACTIONS_FROM, 'clash': (1, 19, 35)}
+_BANNERS = {
+    'sing-box': re.compile(rb'sing-box version v?([0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,3})(?=\s|$)'),
+    'clash': re.compile(rb'Mihomo(?: Meta)? v([0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,3})(?=\s|$)', re.I),
+}
+_TIMEOUT = 5
+
+
+@dataclass(frozen=True, repr=False)
+class Pin:
+    path: str
+    sha256: str
+
+    def __post_init__(self):
+        if (not Path(self.path).is_absolute() or self.path.startswith(('//', '\\\\'))
+                or '..' in Path(self.path).parts or not self.path.isprintable()
+                or not re.fullmatch('[a-f0-9]{64}', self.sha256)):
+            raise VpnError('invalid_client_pin')
+
+
+def _isolation():
+    if sys.platform == 'darwin':
+        return ['/usr/bin/sandbox-exec', '-p', '(version 1)(allow default)(deny network*)']
+    if sys.platform == 'linux':
+        return ['/usr/bin/unshare', '--user', '--map-current-user', '--net', '--']
+    raise VpnError('check_unavailable')
+
+
+def _banner(stream, deadline):
+    # A configured executable can be the wrong program. Bound both time and bytes.
+    data = bytearray()
+    with selectors.DefaultSelector() as selector:
+        selector.register(stream, selectors.EVENT_READ)
+        while len(data) <= 4096:
+            if not selector.select(max(0, deadline - time.monotonic())):
+                raise subprocess.TimeoutExpired('version', _TIMEOUT)
+            block = os.read(stream.fileno(), 4097 - len(data))
+            if not block:
+                return bytes(data)
+            data.extend(block)
+    raise VpnError('invalid_version')
+
+
+def _invoke(command, directory, *, version):
+    env = {key: str(directory) for key in ('HOME', 'XDG_CONFIG_HOME', 'XDG_CACHE_HOME', 'TMPDIR')}
+    deadline = time.monotonic() + _TIMEOUT
+    with subprocess.Popen(command, cwd=directory, env=env, stdin=subprocess.DEVNULL,
+                          stdout=subprocess.PIPE if version else subprocess.DEVNULL,
+                          stderr=subprocess.DEVNULL, close_fds=True, start_new_session=True, umask=0o077) as child:
+        try:
+            output = _banner(child.stdout, deadline) if version else None
+            if child.wait(timeout=max(0, deadline - time.monotonic())):
+                raise VpnError('check_unavailable' if version else 'invalid_config')
+            return output
+        finally:
+            if child.poll() is None:
+                try:
+                    os.killpg(child.pid, signal.SIGKILL)
+                except ProcessLookupError:
+                    pass
+
+
+def _verify(binary, pin):
+    with vpn_distribution._read(binary) as (stream, info):
+        if not 0 < info.st_size <= vpn_core._MAX_BINARY:
+            raise VpnError('invalid_binary')
+        vpn_distribution._verify(stream, info.st_size, pin.sha256, 'wrong_hash')
+
+
+def _check(kind, requested, pin, data, report):
+    prefix = _isolation()
+    with tempfile.TemporaryDirectory(prefix='pwb-client-') as name:
+        work = Path(name)
+        vpn_distribution._safe(work.stat(), directory=True)
+        executable = work / 'client'
+        if not vpn_core._stage(corporate_bundle.local_path(pin.path), executable):
+            raise VpnError('invalid_binary')
+        _verify(executable, pin)
+        executable.chmod(0o500)
+        command = [*prefix, str(executable)]
+        sing = kind == 'sing-box'
+        banner = _invoke([*command, 'version' if sing else '-v'], work, version=True)
+        match = _BANNERS[kind].match(banner)
+        if not match:
+            raise VpnError('invalid_version')
+        version = tuple(map(int, match[1].split(b'.')))
+        report['installed_version'] = '.'.join(map(str, version))
+        if version < _MINIMUM[kind]:
+            raise VpnError('version_too_old')
+        if sing and report['installed_version'] != requested:
+            raise VpnError('version_mismatch')
+        _verify(executable, pin)
+        filename = 'config.json' if sing else 'config.yaml'
+        with vpn_core._new_file(work / filename) as config:
+            config.write(data)
+        args = ['check', '-c', filename] if sing else ['-t', '-d', '.', '-f', filename]
+        _invoke([*command, *args], work, version=False)
+
+
+def check(kind, requested, pin, data):
+    report = dict(program='sing-box' if kind == 'sing-box' else 'mihomo',
+                  minimum_version='.'.join(map(str, _MINIMUM[kind])), installed_version=None,
+                  status='not_run')
+    if data is None:
+        return report
+    try:
+        _check(kind, requested, pin, data, report)
+        report['status'] = 'passed'
+    except VpnError as exc:
+        report['status'] = exc.code
+    except subprocess.TimeoutExpired:
+        report['status'] = 'timeout'
+    except (OSError, ValueError, subprocess.SubprocessError, NotImplementedError):
+        report['status'] = 'check_unavailable'
+    return report

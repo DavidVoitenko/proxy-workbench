@@ -11,7 +11,7 @@ import re
 import sys
 from typing import NamedTuple
 
-from . import corporate_bundle, device_policy_review, exportsvc, personal, route_policy
+from . import corporate_bundle, device_bundle_check, device_policy_review, exportsvc, personal, route_policy
 from . import vpn_core, vpn_devices, vpn_distribution
 from .vpn_exits import Source, VpnError, from_personal
 
@@ -33,6 +33,10 @@ def _parser():
     parser.add_argument('--input-format', required=True, choices=tuple(vpn_devices.RENDERERS))
     parser.add_argument('--client', required=True, action='append', metavar='TARGET',
                         help='repeat for sing-box@VERSION, clash, links or base64')
+    parser.add_argument('--check-client', nargs=3, action='append', metavar=('TARGET', 'PATH', 'SHA256'),
+                        help='pin a local checker for each sing-box@VERSION and clash (Mihomo) target')
+    parser.add_argument('--confirm-client-check', action='store_true',
+                        help='allow pinned local programs to check private profiles offline, even in preview')
     parser.add_argument('--output', required=True, metavar='DIRECTORY', help='new private directory')
     parser.add_argument('--confirm-owner', action='store_true', help='I reviewed and own all input accesses')
     parser.add_argument('--include-credentials', action='store_true', help='retain credentials in the selected files')
@@ -129,6 +133,22 @@ def _target(value):
     if target.numeric is None:
         raise VpnError('invalid_client')
     return 'sing-box', '.'.join(map(str, target.numeric))
+
+
+def _client_pins(args, targets):
+    if bool(args.check_client) != args.confirm_client_check:
+        raise VpnError('client_confirmation_required')
+    pins = {}
+    if args.check_client:
+        required = {target for target in targets if target[0] in _STRUCTURED}
+        for value, path, digest in args.check_client:
+            target = _target(value)
+            if target not in required or target in pins:
+                raise VpnError('invalid_client_pin')
+            pins[target] = device_bundle_check.Pin(path, digest.lower())
+        if pins.keys() != required:
+            raise VpnError('missing_client_pin')
+    return pins
 
 
 def _keep_selector(data, kind, pool, tags):
@@ -245,6 +265,7 @@ def _bundle(args):
     targets = [_target(value) for value in args.client]
     if len(set(targets)) != len(targets):
         raise VpnError('duplicate_client')
+    pins = _client_pins(args, targets)
     if os.name == 'nt' and sys.version_info < (3, 13):
         raise VpnError('private_storage_unavailable')
     source = corporate_bundle.local_path(args.input)
@@ -264,12 +285,25 @@ def _bundle(args):
     files = {}
     for kind, version in targets:
         row, data = _client(kind, version, pool, tags, policy, args.include_credentials)
+        if (kind, version) in pins:
+            check = device_bundle_check.check(kind, version, pins[kind, version], data)
+            row['client_check'] = check
+            if data is not None and check['status'] != 'passed':
+                numbers = list(range(1, len(pool) + 1))
+                row.update(ready=False, filename=None, supported_input_types=[], rejected_records=numbers,
+                           rejected={check['status']: numbers})
+                row.pop('bytes')
+                data = None
         plan['clients'].append(row)
         if data is not None:
             files[row['filename']] = data
     digest = hashlib.sha256(json.dumps(plan, sort_keys=True, separators=(',', ':')).encode('ascii'))
     for value in (os.fsencode(source), os.fsencode(output), original, *files.values()):
         digest.update(hashlib.sha256(value).digest())
+    for target in targets:
+        if target in pins:
+            digest.update(hashlib.sha256(os.fsencode(pins[target].path)).digest())
+            digest.update(bytes.fromhex(pins[target].sha256))
     fingerprint = digest.hexdigest()
     if args.confirm is None:
         return dict(plan, ok=True, written=False, confirmation=fingerprint if files else None)
@@ -290,6 +324,10 @@ def _show(plan):
     print('Client | Supported input types | Rejected records by reason | File')
     for row in plan['clients']:
         label = row['client'] + ('@' + row['version'] if row['version'] else '')
+        if 'client_check' in row:
+            check = row['client_check']
+            label += (f" ({check['program']} {check['installed_version'] or 'unknown'}, "
+                      f"min {check['minimum_version']}, {check['status']})")
         issues = ' / '.join(reason + ' ' + ','.join(map(str, numbers))
                             for reason, numbers in sorted(row['rejected'].items()))
         print(' | '.join([label, ', '.join(row['supported_input_types']) or '-',
