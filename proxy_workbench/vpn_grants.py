@@ -103,6 +103,7 @@ _DDL = (
 _REASONS = ('owner', 'lost', 'retired', 'expiry')
 # Journal rows hold only a time, an opaque grant ID and one of these codes.
 EVENTS = frozenset({
+    'replaced',
     'hours_set', 'hours_cleared',
     'issued', 'renewed', 'revoked', 'revoked_all', 'used', 'sent', 'stale', 'clock_rollback', 'clock_reset',
     'denied_unknown', 'denied_revoked', 'denied_stale', 'denied_expired', 'denied_unavailable',
@@ -369,7 +370,7 @@ class GrantStore:
     # -- storage ---------------------------------------------------------
 
     @contextmanager
-    def _transaction(self, *, write=True, initialize=False):
+    def _transaction(self, *, write=True, initialize=False, usage=None):
         if self._read_only and write:
             raise VpnError('read_only')
         _check_file(self._path)
@@ -385,10 +386,38 @@ class GrantStore:
                 conn.execute('PRAGMA synchronous=FULL')
                 conn.execute('PRAGMA trusted_schema=OFF')
                 conn.execute('PRAGMA foreign_keys=ON')
+                if usage is not None:
+                    # The only extra database allowed in this transaction is
+                    # the same workspace's private device accounting ledger.
+                    from . import device_usage
+                    path = self._path.parent.parent / device_usage._DIR / device_usage._FILE
+                    if usage._path != path or write and usage._read_only:
+                        raise VpnError('unsupported_meter')
+                    device_usage._check_dir(path.parent, private=True)
+                    device_usage._check_file(path)
+                    before = path.lstat()
+                    if before.st_dev != self._path.lstat().st_dev:
+                        raise VpnError('unsupported_meter')
+                    conn.execute('ATTACH DATABASE ? AS meter', (path.as_uri() + mode,))
+                    conn.execute('PRAGMA meter.synchronous=FULL')
+                    if not os.path.samestat(before, path.lstat()):
+                        raise VpnError('unsupported_meter')
                 conn.execute('BEGIN IMMEDIATE' if write else 'BEGIN')
                 try:
                     if not initialize:
                         _schema(conn)
+                    if usage is not None:
+                        # Atomic commits across attached files require disk
+                        # rollback journals. Never change a user's journal mode.
+                        for database in ('main', 'meter'):
+                            if conn.execute(f'PRAGMA {database}.journal_mode').fetchone()[0] not in (
+                                    'delete', 'truncate', 'persist'):
+                                raise VpnError('unsupported_meter')
+                        if (conn.execute("SELECT value FROM meter.meta WHERE key='schema'").fetchone()[0]
+                                != device_usage._SCHEMA or conn.execute(
+                                    "SELECT 1 FROM main.sqlite_master WHERE lower(name) IN "
+                                    "('device_policies','device_journal','sessions','usage_segments')").fetchone()):
+                            raise VpnError('unsupported_meter')
                     yield conn
                 except BaseException:
                     conn.execute('ROLLBACK')
