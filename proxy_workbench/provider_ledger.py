@@ -132,7 +132,7 @@ def _events(conn, digest, start, end):
     return groups, origins, combined
 
 
-def _usage(rows, storage, start, end):
+def _usage(rows, storage, start, end, *, now=None):
     measurements = []
     # Keep one unfinished marker, as in the original provider usage reader.
     open_rows = [r for r in rows if r[1] is None]
@@ -141,7 +141,9 @@ def _usage(rows, storage, start, end):
             raise PersonalError('invalid_record')
         first = min(open_rows, key=lambda r: r[0])
         rows = [r for r in rows if r[1] is not None or r is first]
-    result = personal_usage.summarize_rows(rows, storage, start, end, end, measurements=measurements)
+    # A historical invoice can end before newer, valid sessions were logged.
+    result = personal_usage.summarize_rows(rows, storage, start, end, end if now is None else now,
+                                          measurements=measurements)
     result.update(first_at=min((a for a, _ in measurements), default=None),
                   last_at=max((b - 1 for _, b in measurements), default=None),
                   measured_days=len({(b - 1 - start) // 86400 for _, b in measurements}))

@@ -59,7 +59,8 @@
     discard();
     root.replaceChildren(button(uiLabel('provider.providersWebshare') + ' · Proxy-Cheap · Proxy-Seller', () => open()),
       button(uiLabel('provider.calendar'), calendar), button(uiLabel('provider.limits'), limits),
-      button(uiLabel('allowance.title'), allowance), button(uiLabel('ledger.title'), ledger));
+      button(uiLabel('allowance.title'), allowance), button(uiLabel('ledger.title'), ledger),
+      button(uiLabel('invoice.title'), () => invoice()));
   }
   function calendar() {
     const current = ++turn;
@@ -222,6 +223,257 @@
     const digits = String(n).padStart(10,'0');
     return (digits.slice(0,-9) + '.' + digits.slice(-9)).replace(/0+$/, '').replace(/\.$/, '');
   }
+  function invoice(initialStorage = 'session', initialProvider = '') {
+    const current = ++turn;
+    discard();
+    const text = (key, vars) => uiLabel('invoice.' + key, vars);
+    const bar = el('div'), fields = el('div'), columns = el('div'), mapping = el('div'), output = el('div');
+    const status = hint(''), file = el('input'), provider = el('input'), from = el('input'), until = el('input');
+    const store = el('select'), delimiter = el('select'), unit = el('select'), decimal = el('select');
+    const reference = el('select'), volume = el('select'), amount = el('select'), time = el('select');
+    const currency = el('select'), match = button(text('map'), mapAccounts);
+    let rows = [], sequence = 0;
+    const active = id => current === turn && id === sequence;
+    const choices = (select, values) => values.forEach(v => select.add(new Option(v,v)));
+    store.append(new Option(uiLabel('provider.thisSession'), 'session'),
+      new Option(uiLabel('provider.systemPasswordStore'), 'system'),
+      new Option(uiLabel('personal.encryptedFile'), 'file'));
+    store.value = initialStorage;
+    provider.value = initialProvider;
+    provider.autocomplete = 'off';
+    provider.maxLength = 80;
+    provider.required = true;
+    file.type = 'file';
+    file.accept = '.csv,text/csv';
+    delimiter.append(new Option(',', ','), new Option(';', ';'), new Option(text('tab'), '\t'));
+    for (const [symbol, factor] of Object.entries({B:1,KB:1000,MB:1000000,GB:1000000000,
+      KiB:1024,MiB:1048576,GiB:1073741824})) {
+      unit.add(new Option(factor === 1 ? symbol : symbol + ' (' + factor.toLocaleString(lang) + ' B)', symbol));
+    }
+    choices(decimal, ['.',',']);
+    choices(currency, ['USD','EUR','GBP','UAH','PLN','RUB','CAD','AUD','CNY','JPY','CHF']);
+    const now = Date.now();
+    for (const field of [from, until]) {
+      field.type = 'datetime-local';
+      field.step = '1';
+      field.required = true;
+      field.value = new Date(now - (field === from ? 7 * 86400000 : 0)).toISOString().slice(0,19);
+    }
+    bar.className = 'card-title';
+    fields.className = columns.className = 'field-grid two';
+    bar.append(el('h2', text('title')), button(uiLabel('personal.close'), reset));
+    fields.append(label(uiLabel('provider.storage'), store), label(uiLabel('personal.provider'), provider),
+      label(uiLabel('meter.from'), from), label(uiLabel('meter.until'), until),
+      label(text('file'), file), label(text('separator'), delimiter));
+    columns.append(label(text('reference'), reference), label(text('usage'), volume),
+      label(text('unit'), unit), label(text('decimal'), decimal), label(text('amount'), amount),
+      label(text('currency'), currency), label(text('time'), time));
+    status.setAttribute('role','status');
+    root.replaceChildren(bar, hint(text('help')), fields, hint(text('timeHint')), columns, match, status, mapping, output);
+    function invalidate() {
+      sequence++;
+      status.textContent = '';
+      mapping.replaceChildren();
+      output.replaceChildren();
+      match.disabled = !rows.length;
+      currency.disabled = !amount.value;
+    }
+    function problem(code, line) {
+      const known = ['invalid_file','invalid_mapping','invalid_number','invalid_time','empty_window'];
+      const message = code === 'vault_locked' ? uiLabel('provider.unlockThePasswordStore') :
+        text(known.includes(code) ? code : 'failed');
+      status.textContent = line ? text('row', {row:line}) + ' · ' + message : message;
+    }
+    // Keep the original file, headers and external account references in the tab.
+    // Only the four explicitly projected fields are sent to the local reader.
+    function parse(raw, sep) {
+      if (raw.includes('\0')) throw new Error();
+      const records = [];
+      let row = [], value = '', quoted = false, closed = false;
+      for (let i = 0; i <= raw.length; i++) {
+        const c = raw[i];
+        if (quoted) {
+          if (c === undefined) throw new Error();
+          if (c !== '"') value += c;
+          else if (raw[i + 1] === '"') { value += '"'; i++; }
+          else { quoted = false; closed = true; }
+        } else if (c === sep || c === '\r' || c === '\n' || c === undefined) {
+          if (c === '\r' && raw[i + 1] === '\n') i++;
+          if (c !== sep && !row.length && !value && !closed) continue;
+          row.push(value.trim());
+          value = '';
+          closed = false;
+          if (row.length > 64) throw new Error();
+          if (c !== sep) {
+            if (records.length > 4096 || (records.length && row.length !== records[0].length)) throw new Error();
+            records.push(row);
+            row = [];
+          }
+        } else if (closed) throw new Error();
+        else if (c === '"') {
+          if (value) throw new Error();
+          quoted = true;
+        } else value += c;
+      }
+      if (records.length < 2 || records[0].length < 2 ||
+          records[0].some(h => !h || h.length > 100 || /[\x00-\x1f]/.test(h))) throw new Error();
+      return records;
+    }
+    async function read() {
+      rows = [];
+      invalidate();
+      columns.hidden = true;
+      const id = sequence, selectedFile = file.files[0];
+      if (!selectedFile) return;
+      try {
+        if (selectedFile.size > 256 * 1024) throw new Error();
+        const raw = new TextDecoder('utf-8', {fatal:true}).decode(await selectedFile.arrayBuffer());
+        if (!active(id)) return;
+        const table = parse(raw, delimiter.value);
+        const header = table.shift();
+        for (const select of [reference, volume, amount, time]) {
+          select.replaceChildren(new Option('—', ''));
+          for (const [i, title] of header.entries()) select.add(new Option((i + 1) + ' · ' + title, String(i)));
+        }
+        rows = table;
+        columns.hidden = false;
+        invalidate();
+      } catch { if (active(id)) problem('invalid_file'); }
+    }
+    function accountName(item) {
+      const name = item.entry_code ? 'personal-' + item.entry_code : uiLabel('ledger.archived');
+      return '#' + item.number + ' · ' + name + ' · ' + item.account_id.slice(0,10);
+    }
+    async function request(body, id) {
+      try {
+        const result = await api('/api/provider-invoice', body);
+        if (!active(id)) return;
+        if (result.ok === true) return result;
+        problem(result.code, result.row);
+      } catch { if (active(id)) problem('failed'); }
+    }
+    async function mapAccounts() {
+      invalidate();
+      if (!rows.length || !provider.reportValidity()) return;
+      const selected = [reference.value, volume.value, amount.value, time.value].filter(Boolean);
+      if (!reference.value || !volume.value || new Set(selected).size !== selected.length) {
+        problem('invalid_mapping');
+        return;
+      }
+      const base = {provider:provider.value.trim(), storage:store.value,
+        start:Date.parse(from.value + 'Z') / 1000, end:Date.parse(until.value + 'Z') / 1000};
+      if (!Number.isSafeInteger(base.start) || !Number.isSafeInteger(base.end) || base.start >= base.end) {
+        problem('invalid_time');
+        return;
+      }
+      const id = sequence;
+      status.textContent = uiLabel('provider.loading');
+      match.disabled = true;
+      const view = await request({...base, action:'accounts'}, id);
+      if (!active(id)) return;
+      match.disabled = false;
+      if (!view) return;
+      status.textContent = '';
+      const known = new Set(), aliases = new Map(), list = el('datalist');
+      list.id = 'invoice-account-ids';
+      for (const account of view.accounts) {
+        known.add(account.account_id);
+        list.append(new Option(accountName(account), account.account_id));
+      }
+      for (const [i, row] of rows.entries()) {
+        const alias = row[reference.value];
+        if (!alias) continue;
+        if (!aliases.has(alias)) aliases.set(alias, {row:i + 2, count:0});
+        aliases.get(alias).count++;
+      }
+      mapping.append(hint(text('mappingHint')), list);
+      const links = el('div');
+      links.className = 'field-grid two';
+      for (const [alias, item] of aliases) {
+        const input = item.input = el('input');
+        input.autocomplete = 'off';
+        input.setAttribute('list', list.id);
+        input.maxLength = 32;
+        if (known.has(alias)) input.value = alias;
+        input.oninput = () => { output.replaceChildren(); status.textContent = ''; };
+        links.append(label(text('referenceRows', item), input));
+      }
+      const compare = button(text('compare'), async () => {
+        if (!active(id) || compare.disabled) return;
+        output.replaceChildren();
+        const projected = [];
+        for (const [index, row] of rows.entries()) {
+          const account = aliases.get(row[reference.value])?.input.value.trim() || null;
+          if (account && !known.has(account)) { problem('invalid_mapping', index + 2); return; }
+          const quantity = row[volume.value], cost = amount.value ? row[amount.value] || null : null;
+          const when = time.value ? row[time.value] : null;
+          if (![quantity, cost].every(v => v === null || /^[0-9]{1,16}(?:[.,][0-9]{1,12})?$/.test(v))) {
+            problem('invalid_number', index + 2);
+            return;
+          }
+          if (when !== null && !/^(?:[0-9]{1,12}|[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(?:Z|[+-][0-9]{2}:[0-9]{2}))$/.test(when)) {
+            problem('invalid_time', index + 2);
+            return;
+          }
+          projected.push([account, quantity, cost, when]);
+        }
+        status.textContent = uiLabel('provider.loading');
+        compare.disabled = links.inert = true;
+        const data = await request({...base, action:'compare', rows:projected, unit:unit.value,
+          currency:amount.value ? currency.value : null, decimal:decimal.value, timed:!!time.value}, id);
+        compare.disabled = links.inert = false;
+        if (active(id) && data) show(data);
+      });
+      mapping.append(links, compare);
+    }
+    function show(data) {
+      const report = data.report, sums = report.totals;
+      const number = value => Number.isSafeInteger(value) ? value.toLocaleString(lang) : '—';
+      const price = value => value == null ? '—' : value + ' ' + report.currency;
+      const local = new Map(data.accounts.map(a => [a.number, accountName(a)]));
+      const summary = ['rows','excluded','compared','different','missing_invoice','missing_history'];
+      status.textContent = summary.map(k => text(k) + ' ' + number(k === 'rows' ? sums.lines : sums[k])).join(' · ');
+      const wrap = el('div'), table = el('table');
+      wrap.className = 'table-wrap';
+      table.setAttribute('aria-label', text('title'));
+      const headers = [uiLabel('ledger.account'), uiLabel('personal.status'), text('rows'), text('billed'),
+        text('measured'), text('delta'), text('amount')];
+      const head = table.createTHead().insertRow();
+      for (const name of headers) head.append(el('th', name));
+      const body = table.createTBody();
+      for (const item of report.accounts) {
+        const row = body.insertRow();
+        const reasons = item.reasons.filter(r => ['history_start','no_sessions','session_overlap',
+          'unfinished_session','unverified_session'].includes(r)).map(r => uiLabel('meter.' + r));
+        const explanation = [text(item.state), ...reasons].join(' · ');
+        for (const value of [local.get(item.number), explanation, number(item.lines), number(item.billed_bytes),
+          number(item.measured_bytes), number(item.difference_bytes), price(item.amount)]) row.insertCell().textContent = value;
+      }
+      wrap.append(table);
+      const lines = [text('billed') + ' ' + number(sums.billed_bytes), text('measured') + ' ' + number(sums.measured_bytes),
+        text('delta') + ' ' + number(sums.difference_bytes), text('unmatched') + ' ' + sums.unmatched_lines +
+        ' (' + number(sums.unmatched_bytes) + ' B)', uiLabel('ledger.unassigned') + ' ' + number(sums.unassigned_bytes) + ' B'];
+      if (report.currency) lines.push(text('amount') + ' ' + price(sums.amount), text('missingAmount') + ' ' + sums.missing_amounts);
+      const download = button(text('download'), () => {
+        if (turn !== current || !download.isConnected) return;
+        const url = URL.createObjectURL(new Blob([JSON.stringify(report, null, 2)], {type:'application/json'}));
+        const link = el('a');
+        link.download = 'provider-invoice.json';
+        link.href = url;
+        link.click();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+      });
+      output.replaceChildren(hint(lines.join(' · ')), wrap, hint(text('caution')), download);
+      if (!report.complete) output.prepend(hint(text('incomplete')));
+      if (report.unassigned_state !== 'no_data') output.prepend(hint(uiLabel('ledger.unassignedNote')));
+    }
+    columns.hidden = true;
+    file.onchange = delimiter.onchange = read;
+    for (const field of [store,provider,from,until,reference,volume,amount,time,unit,decimal,currency]) {
+      field.addEventListener('input', invalidate);
+    }
+    invalidate();
+  }
   function ledger() {
     const current = ++turn;
     discard();
@@ -252,7 +504,9 @@
     days.required = true;
     days.value = '7';
     bar.className = 'card-title';
-    bar.append(el('h2', text('title')), refresh, button(uiLabel('personal.close'), reset));
+    bar.append(el('h2', text('title')), refresh,
+      button(uiLabel('invoice.title'), () => invoice(store.value, provider.value.trim())),
+      button(uiLabel('personal.close'), reset));
     fields.className = 'field-grid two';
     fields.append(label(uiLabel('provider.storage'), store), label(uiLabel('personal.provider'), provider),
       label(uiLabel('allowance.historyDays'), days), list);
