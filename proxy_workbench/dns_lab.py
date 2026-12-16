@@ -12,6 +12,9 @@ CLI::
     python -m proxy_workbench dns-lab compare --server 127.0.0.1:PORT --dot 127.0.0.1:PORT
         --doh 127.0.0.1:PORT --ca-file ca.pem --cases cases.json
         [--recommend] [--baseline baseline.json] [--output report.json]
+    python -m proxy_workbench.dns_lab servers --server 127.0.0.1:PORT1 --server 127.0.0.1:PORT2
+        --cases cases.json [--transport auto|udp|tcp|dot|doh] [--ca-file ca.pem]
+        [--rounds N] [--timeout SECONDS] [--qps N] [--output report.json]
     python -m proxy_workbench.dns_lab self-test [--rounds N] [--transport auto|udp|tcp]
 
 Integration interface (v1, stable):
@@ -22,6 +25,8 @@ Integration interface (v1, stable):
     run_lab(server, cases, *, transport='auto', rounds=1, timeout=1.0, qps=20.0) -> dict
     compare_lab(server, cases, *, dot, doh, ca_file, rounds=1, timeout=1.0, qps=20.0,
                 recommend=False, baseline=None, include_conditions=False) -> dict
+    compare_servers(servers, cases, *, transport='auto', ca_file=None,
+                    rounds=1, timeout=1.0, qps=20.0) -> dict
     load_baseline_file(path) -> dict                  bounded v1 compare report loader
     load_baseline_json(raw: bytes) -> dict            strict schema/consistency check
     compare_with_baseline(baseline, current) -> dict  anonymous regression comparison
@@ -62,6 +67,7 @@ RCODE_NAMES = {value: key for key, value in RCODES.items()}
 EXPECTED_RCODES = ('NOERROR', 'NXDOMAIN')
 TRANSPORTS = ('auto', 'udp', 'tcp')
 COMPARISON = ('udp', 'tcp', 'dot', 'doh')
+SERVER_TRANSPORTS = ('auto', *COMPARISON)
 HTTP_HEAD_LIMIT = 8192
 ZONE_SUFFIXES = ('test', 'invalid')
 
@@ -164,7 +170,7 @@ def _case(entry, index):
     qtype, rcode = entry.get('type'), entry.get('rcode', 'NOERROR')
     if type(qtype) is not str or qtype not in TYPES:
         raise LabInputError('invalid_case_type', index)
-    if rcode not in EXPECTED_RCODES:
+    if type(rcode) is not str or rcode not in EXPECTED_RCODES:
         raise LabInputError('invalid_case_rcode', index)
     addresses = entry.get('addresses')
     # NOERROR needs an explicit list; [] means "name exists, no data".
@@ -441,19 +447,25 @@ def judge(case, qid, data):
 
 
 class _Pacer:
-    def __init__(self, qps, deadline):
+    def __init__(self, qps, deadline=None):
         self.interval, self.next = 1.0 / qps, 0.0
-        self.deadline = deadline
+        self.deadline = time.monotonic() + RUN_BUDGET_S if deadline is None else deadline
+        self._lock = threading.Lock()
 
     def __call__(self):
-        now = time.monotonic()
-        if self.next >= self.deadline:
-            return False
-        if now < self.next:
-            time.sleep(self.next - now)
+        # Serialize admission only. A late wake-up must not release a backlog
+        # of reserved slots at once. Socket I/O runs outside this lock.
+        with self._lock:
+            if self.next >= self.deadline:
+                return False
             now = time.monotonic()
-        self.next = now + self.interval
-        return now < self.deadline
+            while now < self.next:
+                time.sleep(self.next - now)
+                now = time.monotonic()
+            if now >= self.deadline:
+                return False
+            self.next = now + self.interval
+            return True
 
 
 def _exchange(exchange, port, case, timeout, pace, counters):
@@ -484,6 +496,8 @@ def _exchange(exchange, port, case, timeout, pace, counters):
         return 'unreachable', None, None
     except OSError:
         return 'network_error', None, None
+    if time.monotonic() >= pace.deadline:
+        return 'budget_exhausted', None, None
     elapsed = time.perf_counter() - start
     outcome, flags = judge(case, qid, data)
     return outcome, flags, elapsed
@@ -556,12 +570,11 @@ def _new_report(cases):
                                         warnings=dict(recursion_available=0, not_authoritative=0)))
 
 
-def _measure(services, cases, rounds, timeout, qps, *, _trace=None):
+def _measure(services, cases, rounds, timeout, pace, *, _trace=None):
     # Interleave the transports under ONE budget instead of giving each a
     # fresh 60-second allowance and a separate rate limiter.
     reports = {name: _new_report(cases) for name in services}
     paired = {name: [] for name in services}
-    pace = _Pacer(qps, time.monotonic() + RUN_BUDGET_S)
     for round_idx in range(rounds):
         for index, case in enumerate(cases):
             matches = {}
@@ -612,7 +625,7 @@ def run_lab(server, cases, *, transport='auto', rounds=1, timeout=1.0, qps=20.0)
     except LabInputError as error:
         return _invalid(error.code, error.index)
     exchange = _exchange_tcp if transport == 'tcp' else _exchange_udp
-    report = _measure({transport: (port, exchange)}, cases, rounds, timeout, qps)[transport]
+    report = _measure({transport: (port, exchange)}, cases, rounds, timeout, _Pacer(qps))[transport]
     return dict(version=VERSION, verdict='fail' if report['summary']['failed'] else 'pass',
                 transport=transport, rounds=rounds, **report)
 
@@ -642,7 +655,7 @@ def compare_lab(server, cases, *, dot, doh, ca_file, rounds=1, timeout=1.0, qps=
                     dot=(dot_port, partial(_encrypted, context=context, doh=False)),
                     doh=(doh_port, partial(_encrypted, context=context, doh=True)))
     trace = [] if recommend else None
-    reports = _measure(services, cases, rounds, timeout, qps, _trace=trace)
+    reports = _measure(services, cases, rounds, timeout, _Pacer(qps), _trace=trace)
     for report in reports.values():
         summary = report['summary']
         mismatch = sum(summary['outcomes'].get(code, 0) for code in ('rcode_mismatch', 'answer_mismatch'))
@@ -896,8 +909,13 @@ def _parser():
     run = commands.add_parser('run', help='query a stand at 127.0.0.1:PORT')
     compare = commands.add_parser('compare', allow_abbrev=False,
                                   help='compare UDP, TCP, DoT and DoH on one local test set')
+    servers = commands.add_parser('servers', allow_abbrev=False,
+                                  help='compare 2 to 8 local servers using the same transport in parallel')
     for command in (run, compare):
         command.add_argument('--server', required=True, help='UDP/TCP server, exactly 127.0.0.1:PORT')
+    servers.add_argument('--server', action='append', required=True, metavar='127.0.0.1:PORT',
+                         help='repeat for 2 to 8 distinct loopback ports')
+    for command in (run, compare, servers):
         command.add_argument('--cases', required=True, help='v1 JSON cases file, or - for stdin')
         command.add_argument('--rounds', type=int, default=1)
         command.add_argument('--timeout', type=float, default=1.0)
@@ -910,8 +928,11 @@ def _parser():
                          help='select the most reliable transport and summarize per-case conditions')
     compare.add_argument('--baseline', metavar='FILE',
                          help='earlier compare JSON report for anonymous regression comparison')
-    compare.add_argument('--output', metavar='FILE',
-                         help='write the JSON report to a new local file instead of stdout')
+    servers.add_argument('--transport', choices=SERVER_TRANSPORTS, default='auto')
+    servers.add_argument('--ca-file', help='Local PEM trust anchors, required for dot and doh')
+    for command in (compare, servers):
+        command.add_argument('--output', metavar='FILE',
+                             help='write the JSON report to a new local file instead of stdout')
     check = commands.add_parser('self-test', help='run against the built-in loopback fixture')
     check.add_argument('--rounds', type=int, default=1)
     check.add_argument('--transport', choices=TRANSPORTS, default='auto')
@@ -926,16 +947,20 @@ def main(argv=None):
             else _invalid('invalid_rounds')
     else:
         try:
-            parse_server(args.server)
+            if args.command == 'servers':
+                validate_servers(args.server)
+            else:
+                parse_server(args.server)
             if args.command == 'compare':
                 parse_server(args.dot)
                 parse_server(args.doh)
+            if args.command in ('compare', 'servers'):
                 if args.cases.startswith(('//', '\\\\')):
                     raise LabInputError('cases_unreadable')
                 if args.output is not None:
                     output_path = validate_output_path(
                         args.output,
-                        disallow=(args.ca_file, args.baseline, None if args.cases == '-' else args.cases),
+                        disallow=(args.ca_file, getattr(args, 'baseline', None), args.cases),
                     )
             if args.cases == '-':
                 raw = sys.stdin.buffer.read(MAX_INPUT_BYTES + 1)
@@ -956,6 +981,11 @@ def main(argv=None):
                         recommend=args.recommend, baseline=args.baseline,
                         include_conditions=args.output is not None, **options,
                     )
+                elif args.command == 'servers':
+                    report = compare_servers(
+                        args.server, cases, transport=args.transport,
+                        ca_file=args.ca_file, **options,
+                    )
                 else:
                     report = run_lab(args.server, cases, transport=args.transport, **options)
             except LabInputError as error:
@@ -972,6 +1002,10 @@ def main(argv=None):
     return EXIT_CODES[report['verdict']]
 
 
+if __name__ == '__main__':
+    # Keep one Case and LabInputError identity for helpers that import dns_lab.
+    sys.modules.setdefault(__spec__.name, sys.modules[__name__])
+
 from .dns_lab_baseline import (  # noqa: E402
     MAX_BASELINE_BYTES,
     build_case_conditions,
@@ -984,6 +1018,13 @@ from .dns_lab_baseline import (  # noqa: E402
     validate_baseline_report,
     validate_output_path,
     write_report_file,
+)
+from .dns_servers import (  # noqa: E402
+    MAX_SERVERS,
+    MIN_SERVERS,
+    SERVER_PRIORITY_ORDER,
+    compare_servers,
+    validate_servers,
 )
 
 
