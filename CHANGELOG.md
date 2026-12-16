@@ -4,6 +4,15 @@ The format follows Keep a Changelog and semantic versioning.
 
 ## [Unreleased]
 
+### Shared lists, limits and recovery
+
+- Issue scoped, read-only guest keys. Refuse guest operations when the approved selection changes.
+- Limit total bytes across concurrent clients of one device-bound personal listener. Keep previous usage and reject duplicate sessions.
+- Compare provider bills using an optional trial export with UTC timestamps.
+- Offer an on-device explanation of a failed check on supported Macs. No prompts or addresses are accepted from the browser.
+- Upgrade a stopped, managed workspace into a new directory with a reviewed plan. Restore complete archived jobs and their measurements from a versioned offline partition.
+- Avoid parsing repeated canonical addresses after a local input cache eviction. Per-row policy checks and accounting still run.
+
 ### Saved checks and data retention
 
 - Assess a purchase from recent evidence and review a numbered recheck list before refund deadlines. Missing country readings and service failures are reported separately.

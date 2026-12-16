@@ -9,8 +9,8 @@ The guides cover the current checkout. The downloadable 3.1.0 builds predate pri
 | Install the desktop app and verify a download | [Quick start](guide.md#-quick-start) · [Signatures and checksums](signing.md) |
 | Import your own proxies and connect Webshare, Proxy-Cheap or Proxy-Seller | [Private accounts](personal.md) · [Свои прокси](personal.ru.md) |
 | Protect credentials and backups | [Storage and recovery](storage.md) · [Provider adapters](provider-adapters.md) |
-| Check a service or diagnose missing results | [Quick start wizard](quick-start.md) · [Local failures by job](target-health.md) |
-| Control traffic costs | [Shared provider budgets](provider-budget.md) · [Block media](media-budget.md) · [Block selected domains](domain-blocklist.md) · [Group limits](traffic-budget.md) |
+| Check a service or diagnose missing results | [Quick start wizard](quick-start.md) · [Local failures by job](target-health.md) · [Local AI on Mac](local-explanation.md) |
+| Control traffic costs | [Shared provider budgets](provider-budget.md) · [Compare trial bills](provider-cost.md) · [Block media](media-budget.md) · [Block selected domains](domain-blocklist.md) · [Group limits](traffic-budget.md) |
 | Reuse data-only checks and sources | [Source bundles](source-bundle.md) · [Check bundles](check-bundle.md) |
 | Inspect the region reported for an exit | [Time zone and language](exit-regions.md) |
 | Reduce repeated traffic | [Opt-in private HTTP caching](http-asset-cache.md) |
@@ -20,7 +20,7 @@ The guides cover the current checkout. The downloadable 3.1.0 builds predate pri
 | Recover a local subscription after sleep | [Review interrupted subscriptions](vpn-wake.md) |
 | Track gateway use | [Active connections](gateway-stats.md) · [Provider usage and bills](provider-usage.md) |
 | Connect an application | [Python clients](clients.md) · [Gateway traffic and metrics](gateway-stats.md) |
-| Run a scheduled or on-demand check | [Command line](guide.md#-command-line) · [API examples](api.md) · [OpenAPI](../proxy_workbench/openapi.json) |
+| Run a scheduled or on-demand check | [Command line](guide.md#-command-line) · [API examples](api.md) · [Guest keys](team-access.md) · [OpenAPI](../proxy_workbench/openapi.json) |
 | Host the service | [Docker and Compose](docker.md) · [Inspect unused data](orphans.md) |
 | Install or release the wheel | [Python packaging](python-package.md) |
 | Understand external requests and local storage | [Privacy](privacy.md) · [Приватность](privacy.ru.md) |
@@ -61,7 +61,7 @@ The guides cover the current checkout. The downloadable 3.1.0 builds predate pri
 | --- | --- |
 | Check a personal profile | [Настройка VPN](vpn-preview.ru.md) · [98 новых предложений](vpn-roadmap.ru.md) · [Trust and preflight](vpn-foundation.md) · [Fresh personal exits](vpn-personal.md) |
 | Verify the separate core | [Installation and rollback](vpn-distribution.md) · [Offline kit](offline-kit.md) · [Readiness checks](vpn-readiness.md) · [Platform evidence](vpn-platform-evidence.md) · [Local controller](vpn-controller.md) · [Helper command gate](vpn-helper.md) |
-| Use a profile on your own client | [Device exports](vpn-devices.md) · [Local subscriptions](vpn-subscription.md) · [Revocation](vpn-grants.md) |
+| Use a profile on your own client | [Device exports](vpn-devices.md) · [Local subscriptions](vpn-subscription.md) · [Revocation](vpn-grants.md) · [Device usage](device-usage.md) · [Listener limits](listener-usage.md) |
 | Validate personal settings | [WireGuard files](wireguard-profile.md) · [Trusted networks](trusted-networks.md) · [Developer tools](dev-clients.md) |
 | Track traffic allowances | [Per-group metrics](group-metrics.md) · [Grafana dashboard](../integrations/grafana/proxy-workbench.json) |
 | Run isolated experiments | [Compare loopback DNS transports against a baseline](dns-lab.md) · [Synthetic per-exit traffic in a Linux guest](vm-lab.md#per-exit-synthetic-traffic-accounting) |

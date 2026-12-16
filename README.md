@@ -38,6 +38,7 @@ Compare all 64 characters with the SHA-256 from a trusted source for the same re
 
 - Start checking while other lists load. Require a second successful response before accepting a match.
 - Stream results from the [local API](docs/api.md), export TXT, CSV, JSON, PAC, Clash or sing-box files, or use the rotating gateway at `127.0.0.1:8899`.
+- [Share selected public lists](docs/team-access.md), [limit a device listener](docs/listener-usage.md) or [compare provider bills](docs/provider-cost.md).
 - Compare sources and see how many addresses passed follow-up checks after 5, 15 and 60 minutes.
 
 [Download the 3.1.0 installer](https://github.com/DavidVoitenko/proxy-workbench/releases/tag/v3.1.0) for Windows or macOS. With Python 3.11+, Git and pipx installed, you can start in one command.

@@ -18,6 +18,11 @@ In **Sources → My proxies**, save an HTTPS check profile without a query strin
 
 ## Response-body cost and anonymized export
 
+To compare a bill for this exact trial, use **Export JSON with trial start and end times (UTC)**.
+This second option includes timestamps and duration. The ordinary export
+still omits them. See [Provider costs](provider-cost.md) for the comparison
+command and conditions that exclude a trial from ranking.
+
 After a comparison ends (even with errors, stopped early, or zero successes), you can enter optional **USD per GB** rates per provider and choose **Calculate cost** (`0` or `0.0000005`–`100000`).
 
 - Calculations run strictly on the measured response bodies of this finished trial (`cost_basis: response_bodies_only`) without sending new requests, reading earlier history, or storing the rates as settings. Downloaded files include any entered rates.

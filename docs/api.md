@@ -1,5 +1,14 @@
 # Proxy Workbench 3.1.0 control API
 
+### Guest access in the development checkout
+
+Use [team-access](team-access.md) to issue separate read-only keys for
+explicit public collections and pools. Guest keys cannot create leases
+or reservations. A change to the approved membership or scope requires
+a new review. The guest projection omits names, provider metadata,
+policy documents and free-form notes. This restriction applies even
+when a regular API key with the same permission could read more.
+
 Use the `/v1` URL printed by the GUI or `./run.sh serve`. Both default to
 `http://127.0.0.1:8765/v1`. The [OpenAPI document](../proxy_workbench/openapi.json)
 lists the operations and request fields.

@@ -4,6 +4,14 @@
 
 ## New in the development checkout
 
+Use [guest keys](team-access.md) for read-only access to reviewed public lists.
+The [device ledger](device-usage.md) can enforce a [shared listener ceiling](listener-usage.md).
+A separate [timed trial export](provider-cost.md) supports invoice reconciliation.
+On a Mac with a ready model, ask for a [local explanation](local-explanation.md)
+of a saved attempt in Results. Use [workspace plans](workspace-plan.md) to
+upgrade a stopped workspace into a new directory or [archive complete old checks](orphans.md)
+on an independent copy.
+
 For a purchased batch, open **Sources → Review a purchase** and choose **Assess the batch using saved checks**.
 See [how to read your assessment](purchase-history.md), [compare regions for your own site](region-report.md)
 or [check a supplied certificate chain](corporate-chain.md).
