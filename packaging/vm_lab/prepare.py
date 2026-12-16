@@ -7,6 +7,7 @@ import hashlib
 import json
 import os
 from pathlib import Path
+import re
 import secrets
 import stat
 import struct
@@ -115,9 +116,84 @@ def udp_marker(musl):
         return (directory / 'udp-marker').read_bytes()
 
 
-def prepare(boot, archive, parent, *, firewall=None, recovery=None):
-    if firewall is not None and recovery is not None:
-        raise ValueError('firewall and recovery experiments are mutually exclusive')
+def udp_check_files(token: str, password: str) -> dict[str, bytes]:
+    """Private guest files for the separate --udp-check experiment only."""
+    if any(type(value) is not str or not re.fullmatch('[0-9a-f]{32}', value) for value in (token, password)):
+        raise ValueError('invalid_lab_credentials')
+
+    def encode(document):
+        return (json.dumps(document, sort_keys=True, separators=(',', ':')) + '\n').encode('ascii')
+
+    def socks(name, udp_enabled):
+        return encode({'proxies': [{
+            'name': name, 'type': 'socks5', 'server': '127.0.0.1', 'port': 19884,
+            'username': 'fixture', 'password': password, 'udp': udp_enabled,
+        }]})
+
+    tags = []
+    while len(tags) < 4:
+        candidate = secrets.token_hex(10).encode('ascii')
+        if candidate not in tags:
+            tags.append(candidate)
+
+    destination = '192.0.2.1/32'
+    config = {
+        'mode': 'rule', 'allow-lan': False, 'bind-address': '127.0.0.1',
+        'external-controller': '127.0.0.1:0', 'secret': token,
+        'log-level': 'info', 'geo-auto-update': False, 'profile': {'store-selected': False},
+        'ipv6': True, 'dns': {'enable': False}, 'sniffer': {'enable': False},
+        'tun': {
+            'enable': True, 'device': 'pwbtest0', 'stack': 'gvisor',
+            'auto-route': True, 'route-address': [destination, '2001:db8::1/128'],
+            'inet6-address': ['fd00:7777::1/126'],
+            'auto-detect-interface': False, 'auto-redirect': False, 'dns-hijack': [],
+        },
+        'proxy-providers': {
+            'Approved': {'type': 'file', 'path': './approved.json', 'health-check': {'enable': False}},
+        },
+        'proxy-groups': [{'name': 'Personal', 'type': 'select', 'use': ['Approved']}],
+        'rules': [
+            'DST-PORT,53,REJECT',
+            'IP-CIDR6,2001:db8::1/128,REJECT,no-resolve',
+            f'IP-CIDR,{destination},Personal,no-resolve',
+            'MATCH,REJECT',
+        ],
+    }
+    return {
+        'config.json': encode(config),
+        'provider-udp-disabled.json': socks('lab-udp-disabled', False),
+        'provider-udp-refuse.json': socks('lab-udp-refuse', True),
+        'provider-udp-ok.json': socks('lab-udp-ok', True),
+        'auth-good-bin': b'\x01\x07fixture\x20' + password.encode('ascii'),
+        'udp-tag-disabled': tags[0],
+        'udp-tag-refuse': tags[1],
+        'udp-tag-req': tags[2],
+        'udp-tag-rsp': tags[3],
+        'udp-check-lab': (HERE / 'udp-check-lab').read_bytes(),
+    }
+
+
+def udp_check_helper():
+    """Cross-build only. Never execute the guest binary on the host."""
+    with tempfile.TemporaryDirectory(prefix='guest-udp-check-') as name:
+        directory = Path(name)
+        for args in (
+            ['/usr/bin/clang', '--target=aarch64-linux-musl', '-Os', '-ffreestanding', '-nostdinc',
+             '-fno-stack-protector', '-fno-builtin', '-fno-asynchronous-unwind-tables',
+             '-c', str(HERE / 'udp-check-helper.c'), '-o', 'udp-check-helper.o'],
+            ['/opt/homebrew/bin/ld.lld', '-static', '--entry=_start',
+             '-o', 'udp-check-helper', 'udp-check-helper.o'],
+        ):
+            subprocess.run(args, cwd=directory, check=True, timeout=30, stdin=subprocess.DEVNULL,
+                           env={'PATH': '/usr/bin:/bin', 'TMPDIR': name})
+        return (directory / 'udp-check-helper').read_bytes()
+
+
+def prepare(boot, archive, parent, *, firewall=None, recovery=None, udp_check=False):
+    if type(udp_check) is not bool:
+        raise ValueError('udp_check must be a bool')
+    if sum((firewall is not None, recovery is not None, udp_check)) > 1:
+        raise ValueError('firewall, recovery and udp-check experiments are mutually exclusive')
     kernel, base, modules = [local(boot / n, PINS[n]) for n in ('vmlinuz-virt', 'initramfs-virt', 'modloop-virt')]
     start, size = struct.unpack_from('<II', kernel, 8)
     image = verified(gzip.decompress(kernel[start:start + size]), PINS['Image'])
@@ -128,19 +204,24 @@ def prepare(boot, archive, parent, *, firewall=None, recovery=None):
         raise ValueError('unexpected core size')
     nonce, token = secrets.token_hex(16), secrets.token_hex(16)
     password = secrets.token_hex(16)
-    payload = render_lab(token, password)
-    payload.update(probe_payloads())
-    payload.update(socks_frames(password))
-    payload['basic'] = base64.b64encode(('fixture:' + password).encode())
-    payload.update(nonce=nonce.encode(), token=token.encode(), core=core, modloop=modules)
     programs = ['init', 'run/pwb/core']
-    guard_root = recovery if recovery is not None else firewall
-    if guard_root is not None:
-        payload.update(firewall_files(guard_root))
-        payload['udp-marker'] = udp_marker(payload['libc.musl-aarch64.so.1'])
-        programs.extend(('run/pwb/ld-musl-aarch64.so.1', 'run/pwb/nft', 'run/pwb/udp-marker'))
-        if recovery is not None:
-            payload['recovery-lab'] = (HERE / 'recovery-lab').read_bytes()
+    if udp_check:
+        payload = udp_check_files(token, password)
+        payload['udp-check-helper'] = udp_check_helper()
+        programs.append('run/pwb/udp-check-helper')
+    else:
+        payload = render_lab(token, password)
+        payload.update(probe_payloads())
+        payload.update(socks_frames(password))
+        payload['basic'] = base64.b64encode(('fixture:' + password).encode())
+        guard_root = recovery if recovery is not None else firewall
+        if guard_root is not None:
+            payload.update(firewall_files(guard_root))
+            payload['udp-marker'] = udp_marker(payload['libc.musl-aarch64.so.1'])
+            programs.extend(('run/pwb/ld-musl-aarch64.so.1', 'run/pwb/nft', 'run/pwb/udp-marker'))
+            if recovery is not None:
+                payload['recovery-lab'] = (HERE / 'recovery-lab').read_bytes()
+    payload.update(nonce=nonce.encode(), token=token.encode(), core=core, modloop=modules)
     files = {'run/pwb/' + name: raw for name, raw in payload.items()}
     files['init'] = (HERE / 'guest-init').read_bytes()
     blob = build(base, files, executable=programs)
@@ -160,5 +241,8 @@ if __name__ == '__main__':
                              help='prepare the separate guest crash test with pinned local nftables tools')
     experiments.add_argument('--recovery', type=Path, metavar='ALPINE_ROOT',
                              help='prepare the separate guest TUN crash-recovery test with pinned local nftables tools')
+    experiments.add_argument('--udp-check', action='store_true',
+                             help='prepare the separate guest TUN UDP capability test')
     args = parser.parse_args()
-    print(prepare(args.boot, args.archive, args.parent, firewall=args.firewall, recovery=args.recovery))
+    print(prepare(args.boot, args.archive, args.parent, firewall=args.firewall, recovery=args.recovery,
+                  udp_check=args.udp_check))

@@ -21,6 +21,7 @@ _DROPS = re.compile(rb'0|[1-9][0-9]{0,8}')
 
 
 _EXIT_METRIC = object()
+_UDP_METRIC = object()
 _EXIT_METRICS = (b'proxy_rx', b'proxy_tx', b'http_rx', b'http_tx', b'http_body_tx', b'client_rx')
 _EXIT_WINDOWS = (
     ('a', b'start', b'a'),
@@ -213,6 +214,102 @@ _RECOVERY_GUEST_REASONS = frozenset({
 })
 _UDP_SEND_REASON = re.compile(r'udp_send_(?:[0-9]|[1-9][0-9]|1[0-9]{2}|2[0-4][0-9]|25[0-5])')
 
+_UDP_CHECK = (
+    *_BOOT, (b'experiment', b'tun_udp_check'), (b'direct_before', b'unreachable'),
+    (b'pid_start', None), (b'if_start', None), (b'controller_start', b'verified'), (b'auth', b'401'),
+    (b'route_tun', b'1'), (b'no_direct_listener', b'1'),
+    *_pair(b'udp_disabled_start'), *_pair(b'udp_disabled_end'),
+    (b'udp_disabled_outcome', b'blocked'),
+    (b'udp_disabled_client_tx', _UDP_METRIC),
+    (b'udp_disabled_client_rx', _UDP_METRIC),
+    (b'udp_disabled_client_peer_match', _UDP_METRIC),
+    (b'udp_disabled_client_tag_match', _UDP_METRIC),
+    (b'udp_disabled_stub_tcp_conns', _UDP_METRIC),
+    (b'udp_disabled_stub_udp_rx', _UDP_METRIC),
+    (b'udp_disabled_stub_udp_tx', _UDP_METRIC),
+    (b'if_after_disabled', None), (b'pid_after_disabled', None), (b'controller_disabled', b'verified'),
+    *_pair(b'udp_refuse_start'), *_pair(b'udp_refuse_end'),
+    (b'udp_refuse_outcome', b'refused'),
+    (b'udp_refuse_client_tx', _UDP_METRIC),
+    (b'udp_refuse_client_rx', _UDP_METRIC),
+    (b'udp_refuse_client_peer_match', _UDP_METRIC),
+    (b'udp_refuse_client_tag_match', _UDP_METRIC),
+    (b'udp_refuse_stub_tcp_conns', _UDP_METRIC),
+    (b'udp_refuse_stub_tcp_rx', _UDP_METRIC),
+    (b'udp_refuse_stub_tcp_tx', _UDP_METRIC),
+    (b'udp_refuse_stub_rep', _UDP_METRIC),
+    (b'udp_refuse_stub_udp_rx', _UDP_METRIC),
+    (b'udp_refuse_stub_udp_tx', _UDP_METRIC),
+    (b'if_after_refuse', None), (b'pid_after_refuse', None), (b'controller_refuse', b'verified'),
+    *_pair(b'udp_ok_start'), *_pair(b'udp_ok_end'),
+    (b'udp_ok_outcome', b'delivered'),
+    (b'udp_ok_client_tx', _UDP_METRIC),
+    (b'udp_ok_client_rx', _UDP_METRIC),
+    (b'udp_ok_client_peer_match', _UDP_METRIC),
+    (b'udp_ok_client_tag_match', _UDP_METRIC),
+    (b'udp_ok_stub_tcp_conns', _UDP_METRIC),
+    (b'udp_ok_stub_tcp_rx', _UDP_METRIC),
+    (b'udp_ok_stub_tcp_tx', _UDP_METRIC),
+    (b'udp_ok_stub_rep', _UDP_METRIC),
+    (b'udp_ok_stub_udp_rx', _UDP_METRIC),
+    (b'udp_ok_stub_udp_tx', _UDP_METRIC),
+    (b'udp_ok_stub_wire_rx', _UDP_METRIC),
+    (b'udp_ok_stub_wire_tx', _UDP_METRIC),
+    (b'udp_ok_stub_target_match', _UDP_METRIC),
+    (b'udp_ok_stub_tag_match', _UDP_METRIC),
+    (b'if_after_ok', None), (b'pid_after_ok', None), (b'controller_ok', b'verified'),
+    (b'core_exit', b'clean'), (b'cleanup_listeners', b'none'), (b'direct_after', b'unreachable'),
+    (b'cleanup', b'1'), (b'done', b'1'),
+)
+
+_UDP_METRIC_EXACT = {
+    'udp_disabled_client_tx': 20,
+    'udp_disabled_client_rx': 0,
+    'udp_disabled_client_peer_match': 0,
+    'udp_disabled_client_tag_match': 0,
+    'udp_disabled_stub_tcp_conns': 0,
+    'udp_disabled_stub_udp_rx': 0,
+    'udp_disabled_stub_udp_tx': 0,
+    'udp_refuse_client_tx': 20,
+    'udp_refuse_client_rx': 0,
+    'udp_refuse_client_peer_match': 0,
+    'udp_refuse_client_tag_match': 0,
+    'udp_refuse_stub_tcp_conns': 1,
+    'udp_refuse_stub_tcp_tx': 14,
+    'udp_refuse_stub_rep': 7,
+    'udp_refuse_stub_udp_rx': 0,
+    'udp_refuse_stub_udp_tx': 0,
+    'udp_ok_client_tx': 20,
+    'udp_ok_client_rx': 20,
+    'udp_ok_client_peer_match': 1,
+    'udp_ok_client_tag_match': 1,
+    'udp_ok_stub_tcp_conns': 1,
+    'udp_ok_stub_tcp_tx': 14,
+    'udp_ok_stub_rep': 0,
+    'udp_ok_stub_udp_rx': 20,
+    'udp_ok_stub_udp_tx': 20,
+    'udp_ok_stub_wire_rx': 30,
+    'udp_ok_stub_wire_tx': 30,
+    'udp_ok_stub_target_match': 1,
+    'udp_ok_stub_tag_match': 1,
+}
+
+
+def _valid_udp_metric(name, value):
+    if name in ('udp_refuse_stub_tcp_rx', 'udp_ok_stub_tcp_rx'):
+        return value in (55, 56, 67, 68)
+    return value == _UDP_METRIC_EXACT.get(name)
+
+
+def _udp_check_error(code):
+    return {
+        'code': code,
+        'experiment_complete': False,
+        'udp_check_verified': False,
+        'tun_continuous': None,
+        'process_continuous': None,
+    }
+
 
 def _error(code):
     return dict(code=code, experiment_complete=False, tun_continuous=None, process_continuous=None)
@@ -251,19 +348,29 @@ def _recovery_guest_reason(value):
 
 
 def verify_console(raw: bytes, nonce: str, *, firewall=False, firewall_ipv4_legacy=False,
-                   firewall_tcp_legacy=False, tun_legacy=False, recovery=False):
+                   firewall_tcp_legacy=False, tun_legacy=False, recovery=False, udp_check=False):
     """Return redacted conclusions and, only on success, guest interface deltas."""
     def fail(code, *, phase=None, reason=None):
         if recovery:
             return _recovery_error(code, phase=phase or _recovery_phase(index), reason=reason)
+        if udp_check:
+            return _udp_check_error(code)
         return _error(code)
 
     if type(nonce) is not str or not _NONCE.fullmatch(nonce):
-        return _recovery_error('invalid_nonce', phase='capture') if recovery is True else _error('invalid_nonce')
-    modes = (firewall, firewall_ipv4_legacy, firewall_tcp_legacy, tun_legacy, recovery)
+        if recovery is True:
+            return _recovery_error('invalid_nonce', phase='capture')
+        if udp_check is True:
+            return _udp_check_error('invalid_nonce')
+        return _error('invalid_nonce')
+    modes = (firewall, firewall_ipv4_legacy, firewall_tcp_legacy, tun_legacy, recovery, udp_check)
     if (any(type(value) is not bool for value in modes) or sum(modes) > 1
             or type(raw) is not bytes or len(raw) > MAX_BYTES):
-        return _recovery_error('invalid_capture', phase='capture') if recovery is True else _error('invalid_capture')
+        if recovery is True:
+            return _recovery_error('invalid_capture', phase='capture')
+        if udp_check is True:
+            return _udp_check_error('invalid_capture')
+        return _error('invalid_capture')
     expected_nonce = nonce.encode('ascii')
     fields = _FIELDS
     if firewall:
@@ -276,12 +383,15 @@ def verify_console(raw: bytes, nonce: str, *, firewall=False, firewall_ipv4_lega
         fields = _TUN_LEGACY
     elif recovery:
         fields = _RECOVERY
+    elif udp_check:
+        fields = _UDP_CHECK
     drops = {}
     index = 0
     samples = {}
     counters = {}
     stage_bytes = {}
     exit_metrics = {}
+    udp_metrics = {}
     for line in io.BytesIO(raw):
         # Ignore arbitrary boot noise, but never salvage a protocol record
         # embedded in other output or accept an unterminated final marker.
@@ -320,7 +430,7 @@ def verify_console(raw: bytes, nonce: str, *, firewall=False, firewall_ipv4_lega
                 return fail('invalid_counter')
             direction, stage = name.split(b'_', 1)
             current = int(value)
-            if stage in (b'start', b'recovery_start'):
+            if stage in (b'start', b'recovery_start', b'udp_disabled_start'):
                 counters[direction] = current
                 stage_bytes[(direction, stage)] = current
                 samples[name] = current
@@ -330,11 +440,21 @@ def verify_console(raw: bytes, nonce: str, *, firewall=False, firewall_ipv4_lega
                     return fail('counter_decreased')
                 # A request with a marker must move both directions. Rejected
                 # probes must transmit but need not have incoming data.
-                if current == previous and (stage in (b'a', b'b', b'c', b'socks_good_end', b'recovery_after')
-                                            or direction == b'tx' and stage in (b'probes', b'socks_bad_end')):
+                if current == previous and (
+                        stage in (b'a', b'b', b'c', b'socks_good_end', b'recovery_after', b'udp_ok_end')
+                        or direction == b'tx' and stage in (
+                            b'probes', b'socks_bad_end', b'udp_disabled_end', b'udp_refuse_end')):
                     return fail('counter_stalled')
                 counters[direction] = current
                 stage_bytes[(direction, stage)] = current
+        elif expected is _UDP_METRIC:
+            if not _BYTES.fullmatch(value) or int(value) >= 1 << 64:
+                return fail('invalid_udp_metric')
+            current = int(value)
+            metric_name = name.decode('ascii')
+            if not _valid_udp_metric(metric_name, current):
+                return fail('unexpected_udp_metric')
+            udp_metrics[metric_name] = current
         elif expected is _EXIT_METRIC:
             if not _BYTES.fullmatch(value) or int(value) >= 1 << 64:
                 return fail('invalid_exit_bytes')
@@ -359,6 +479,101 @@ def verify_console(raw: bytes, nonce: str, *, firewall=False, firewall_ipv4_lega
         index += 1
     if index != len(fields):
         return fail('incomplete')
+    if udp_check:
+        disabled_rx = stage_bytes[(b'rx', b'udp_disabled_end')] - stage_bytes[(b'rx', b'udp_disabled_start')]
+        disabled_tx = stage_bytes[(b'tx', b'udp_disabled_end')] - stage_bytes[(b'tx', b'udp_disabled_start')]
+        refuse_rx = stage_bytes[(b'rx', b'udp_refuse_end')] - stage_bytes[(b'rx', b'udp_refuse_start')]
+        refuse_tx = stage_bytes[(b'tx', b'udp_refuse_end')] - stage_bytes[(b'tx', b'udp_refuse_start')]
+        ok_rx = stage_bytes[(b'rx', b'udp_ok_end')] - stage_bytes[(b'rx', b'udp_ok_start')]
+        ok_tx = stage_bytes[(b'tx', b'udp_ok_end')] - stage_bytes[(b'tx', b'udp_ok_start')]
+        if (disabled_tx < udp_metrics['udp_disabled_client_tx'] + 28
+                or refuse_tx < udp_metrics['udp_refuse_client_tx'] + 28
+                or ok_tx < udp_metrics['udp_ok_client_tx'] + 28
+                or ok_rx < udp_metrics['udp_ok_client_rx'] + 28):
+            return _udp_check_error('tun_below_udp_exchange')
+        if (udp_metrics['udp_ok_client_tx'] != udp_metrics['udp_ok_stub_udp_rx']
+                or udp_metrics['udp_ok_client_rx'] != udp_metrics['udp_ok_stub_udp_tx']
+                or udp_metrics['udp_ok_stub_wire_rx'] != udp_metrics['udp_ok_stub_udp_rx'] + 10
+                or udp_metrics['udp_ok_stub_wire_tx'] != udp_metrics['udp_ok_stub_udp_tx'] + 10):
+            return _udp_check_error('udp_side_mismatch')
+        tun = len({v for k, v in samples.items() if k.startswith(b'if_')}) == 1
+        process = len({v for k, v in samples.items() if k.startswith(b'pid_')}) == 1
+        if not (tun and process):
+            return {
+                'code': 'changed',
+                'experiment_complete': True,
+                'udp_check_verified': False,
+                'tun_continuous': tun,
+                'process_continuous': process,
+            }
+        total_rx = counters[b'rx'] - samples[b'rx_udp_disabled_start']
+        total_tx = counters[b'tx'] - samples[b'tx_udp_disabled_start']
+        return {
+            'code': 'udp_check_verified',
+            'experiment_complete': True,
+            'udp_check_verified': True,
+            'scope': 'disposable_offline_guest_lab_not_host_vpn',
+            'tun_continuous': True,
+            'process_continuous': True,
+            'guest_controller_verified': True,
+            'cleanup_confirmed': True,
+            'guest_tun_rx_bytes': total_rx,
+            'guest_tun_tx_bytes': total_tx,
+            'direct_delivery_blocked': {
+                'before_core': 'unreachable',
+                'route_via_tun': True,
+                'no_direct_listener': True,
+                'after_cleanup': 'unreachable',
+            },
+            'controls': {
+                'provider_udp_disabled': {
+                    'outcome': 'blocked',
+                    'client_tx_bytes': udp_metrics['udp_disabled_client_tx'],
+                    'client_rx_bytes': udp_metrics['udp_disabled_client_rx'],
+                    'client_peer_match': bool(udp_metrics['udp_disabled_client_peer_match']),
+                    'client_tag_match': bool(udp_metrics['udp_disabled_client_tag_match']),
+                    'stub_tcp_conns': udp_metrics['udp_disabled_stub_tcp_conns'],
+                    'stub_udp_rx_bytes': udp_metrics['udp_disabled_stub_udp_rx'],
+                    'stub_udp_tx_bytes': udp_metrics['udp_disabled_stub_udp_tx'],
+                    'tun_rx_bytes': disabled_rx,
+                    'tun_tx_bytes': disabled_tx,
+                },
+                'socks_udp_refused': {
+                    'outcome': 'refused',
+                    'client_tx_bytes': udp_metrics['udp_refuse_client_tx'],
+                    'client_rx_bytes': udp_metrics['udp_refuse_client_rx'],
+                    'client_peer_match': bool(udp_metrics['udp_refuse_client_peer_match']),
+                    'client_tag_match': bool(udp_metrics['udp_refuse_client_tag_match']),
+                    'stub_tcp_conns': udp_metrics['udp_refuse_stub_tcp_conns'],
+                    'stub_tcp_rx_bytes': udp_metrics['udp_refuse_stub_tcp_rx'],
+                    'stub_tcp_tx_bytes': udp_metrics['udp_refuse_stub_tcp_tx'],
+                    'stub_rep': udp_metrics['udp_refuse_stub_rep'],
+                    'stub_udp_rx_bytes': udp_metrics['udp_refuse_stub_udp_rx'],
+                    'stub_udp_tx_bytes': udp_metrics['udp_refuse_stub_udp_tx'],
+                    'tun_rx_bytes': refuse_rx,
+                    'tun_tx_bytes': refuse_tx,
+                },
+                'delivered': {
+                    'outcome': 'delivered',
+                    'client_tx_bytes': udp_metrics['udp_ok_client_tx'],
+                    'client_rx_bytes': udp_metrics['udp_ok_client_rx'],
+                    'client_peer_match': bool(udp_metrics['udp_ok_client_peer_match']),
+                    'client_tag_match': bool(udp_metrics['udp_ok_client_tag_match']),
+                    'stub_tcp_conns': udp_metrics['udp_ok_stub_tcp_conns'],
+                    'stub_tcp_rx_bytes': udp_metrics['udp_ok_stub_tcp_rx'],
+                    'stub_tcp_tx_bytes': udp_metrics['udp_ok_stub_tcp_tx'],
+                    'stub_rep': udp_metrics['udp_ok_stub_rep'],
+                    'stub_udp_rx_bytes': udp_metrics['udp_ok_stub_udp_rx'],
+                    'stub_udp_tx_bytes': udp_metrics['udp_ok_stub_udp_tx'],
+                    'stub_wire_rx_bytes': udp_metrics['udp_ok_stub_wire_rx'],
+                    'stub_wire_tx_bytes': udp_metrics['udp_ok_stub_wire_tx'],
+                    'stub_target_match': bool(udp_metrics['udp_ok_stub_target_match']),
+                    'stub_tag_match': bool(udp_metrics['udp_ok_stub_tag_match']),
+                    'tun_rx_bytes': ok_rx,
+                    'tun_tx_bytes': ok_tx,
+                },
+            },
+        }
     if recovery:
         if samples[b'pid_after_recovery'] == samples[b'pid_start']:
             return _recovery_error('process_not_recreated', phase='after')
@@ -504,9 +719,12 @@ def main(argv=None):
     tcp_legacy = bool(argv) and argv[0] == '--firewall-tcp-legacy'
     tun_legacy = bool(argv) and argv[0] == '--tun-legacy'
     recovery = bool(argv) and argv[0] == '--recovery'
-    if firewall or legacy or tcp_legacy or tun_legacy or recovery:
+    udp_check = bool(argv) and argv[0] == '--udp-check'
+    if firewall or legacy or tcp_legacy or tun_legacy or recovery or udp_check:
         argv = argv[1:]
-    err = (lambda code: _recovery_error(code, phase='capture')) if recovery else _error
+    err = ((lambda code: _recovery_error(code, phase='capture')) if recovery
+           else _udp_check_error if udp_check
+           else _error)
     if len(argv) != 3 or argv[0] != '--nonce':
         report = err('invalid_arguments')
     elif not _NONCE.fullmatch(argv[1]):
@@ -518,11 +736,12 @@ def main(argv=None):
             report = err('unreadable_capture')
         else:
             report = verify_console(raw, argv[1], firewall=firewall, firewall_ipv4_legacy=legacy,
-                                    firewall_tcp_legacy=tcp_legacy, tun_legacy=tun_legacy, recovery=recovery)
+                                    firewall_tcp_legacy=tcp_legacy, tun_legacy=tun_legacy,
+                                    recovery=recovery, udp_check=udp_check)
     print(json.dumps(report, sort_keys=True))
     if not report['experiment_complete']:
         return 2
-    return 0 if report['code'] in ('stable', 'firewall_verified', 'recovery_verified') else 1
+    return 0 if report['code'] in ('stable', 'firewall_verified', 'recovery_verified', 'udp_check_verified') else 1
 
 
 if __name__ == '__main__':

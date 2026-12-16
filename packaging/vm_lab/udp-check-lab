@@ -1,0 +1,234 @@
+# Sourced only by /init in the disposable, NIC-less Linux ARM64 guest.
+[ "$$" = 1 ] && [ "$PWD" = /run/pwb ] && [ "$(uname -m)" = aarch64 ] &&
+    [ "$(ls /sys/class/net)" = lo ] && [ -f nonce ] && [ -x ./core ] &&
+    [ -x ./udp-check-helper ] || exit 64
+
+udp_teardown() {
+    if [ -n "${udp_stub_pid:-}" ] && kill -0 "$udp_stub_pid" 2>/dev/null; then
+        kill -TERM "$udp_stub_pid" 2>/dev/null
+        wait "$udp_stub_pid" 2>/dev/null
+    fi
+    if [ -n "${pid:-}" ] && kill -0 "$pid" 2>/dev/null; then
+        kill -TERM "$pid" 2>/dev/null
+        wait "$pid" 2>/dev/null
+    fi
+}
+
+udp_no_direct_target() {
+    ip addr show >udp_addrs 2>/dev/null && ! grep -q '192[.]0[.]2[.]1/' udp_addrs || return 1
+    awk '
+        FNR == 1 {
+            if ($1 != "sl" || $2 != "local_address" || $4 != "st") exit 1
+            tables++
+            next
+        }
+        NF < 10 { exit 1 }
+        $2 ~ /010200C0:/ || $2 ~ /:4BF3$/ { exit 1 }
+        END { if (tables != 2) exit 1 }
+    ' /proc/net/udp /proc/net/udp6 2>/dev/null
+}
+
+udp_no_listeners() {
+    awk '
+        FNR == 1 {
+            if ($1 != "sl" || $2 != "local_address" || $4 != "st") exit 1
+            tables++
+            next
+        }
+        NF < 10 || $4 !~ /^[0-9A-F][0-9A-F]$/ { exit 1 }
+        $4 == "0A" { exit 1 }
+        END { if (tables != 2) exit 1 }
+    ' /proc/net/tcp /proc/net/tcp6 2>/dev/null || return 1
+    awk '
+        FNR == 1 {
+            if ($1 != "sl" || $2 != "local_address" || $4 != "st") exit 1
+            tables++
+            next
+        }
+        { exit 1 }
+        END { if (tables != 2) exit 1 }
+    ' /proc/net/udp /proc/net/udp6 2>/dev/null
+}
+
+udp_stub_listening() {
+    grep -Eq ' 0100007F:4DAC +00000000:0000 +0A ' /proc/net/tcp
+}
+
+udp_read_client_meter() {
+    [ -s "$1" ] && [ "$(awk 'END {print NR}' "$1")" = 1 ] || return 1
+    IFS=' ' read -r c_tx c_rx c_peer c_tag c_extra <"$1" || return 1
+    [ -z "$c_extra" ] || return 1
+    for val in "$c_tx" "$c_rx" "$c_peer" "$c_tag"; do
+        case "$val" in
+            ''|*[!0-9]*) return 1 ;;
+        esac
+    done
+}
+
+udp_read_stub_meter() {
+    [ -s "$1" ] && [ "$(awk 'END {print NR}' "$1")" = 1 ] || return 1
+    IFS=' ' read -r s_conns s_trx s_ttx s_rep s_urx s_utx s_wrx s_wtx s_tmatch s_tagmatch s_extra <"$1" || return 1
+    [ -z "$s_extra" ] || return 1
+    for val in "$s_conns" "$s_trx" "$s_ttx" "$s_rep" "$s_urx" "$s_utx" "$s_wrx" "$s_wtx" "$s_tmatch" "$s_tagmatch"; do
+        case "$val" in
+            ''|*[!0-9]*) return 1 ;;
+        esac
+    done
+}
+
+udp_prepare() {
+    note experiment tun_udp_check
+    udp_no_direct_target || fail udp_direct_target
+    ! ip -4 route get 192.0.2.1 >/dev/null 2>&1 || fail udp_route_before
+    printf 'direct-probe\n' >udp_cmd || fail direct_before
+    ./udp-check-helper <udp_cmd >udp_direct_before 2>>udp-private.log || fail direct_before
+    [ "$(cat udp_direct_before)" = unreachable ] || fail direct_before
+    note direct_before unreachable
+}
+
+udp_wait_stub() {
+    for turn in $(seq 1 40); do
+        udp_stub_listening && return 0
+        kill -0 "$udp_stub_pid" 2>/dev/null || return 1
+        sleep 0.05
+    done
+    return 1
+}
+
+udp_run() {
+    check_member udp-disabled none || fail udp_first_provider
+    ip -4 route get 192.0.2.1 2>/dev/null | grep -Eq ' dev pwbtest0( |$)' || fail udp_no_tun_route
+    note route_tun 1
+    udp_no_direct_target || fail udp_direct_target
+    note no_direct_listener 1
+
+    # Stage 1: provider has udp=false; datagram enters TUN and is dropped locally without touching stub.
+    sample_bytes udp_disabled_start
+    before_tx=$(cat /sys/class/net/pwbtest0/statistics/tx_packets) || fail tx_before
+    printf 'stub-idle\n' >udp_stub_cmd || fail udp_stub_cmd
+    ./udp-check-helper <udp_stub_cmd >udp_stub_disabled 2>>udp-private.log &
+    udp_stub_pid=$!
+    udp_wait_stub || fail udp_stub_listener
+    printf 'client-disabled\n' >udp_client_cmd || fail udp_client_cmd
+    ./udp-check-helper <udp_client_cmd >udp_client_disabled 2>>udp-private.log || fail udp_disabled_client
+    wait "$udp_stub_pid" || fail udp_disabled_stub
+    udp_stub_pid=''
+    after_tx=$(cat /sys/class/net/pwbtest0/statistics/tx_packets) || fail tx_after
+    [ "$after_tx" -gt "$before_tx" ] || fail udp_disabled_no_tun
+    udp_no_direct_target || fail udp_direct_leak
+    sample_bytes udp_disabled_end
+    udp_read_client_meter udp_client_disabled || fail udp_disabled_client_meter
+    udp_read_stub_meter udp_stub_disabled || fail udp_disabled_stub_meter
+    [ "$c_tx" = 20 ] && [ "$c_rx" = 0 ] && [ "$c_peer" = 0 ] && [ "$c_tag" = 0 ] || fail udp_disabled_client_meter
+    [ "$s_conns" = 0 ] && [ "$s_urx" = 0 ] && [ "$s_utx" = 0 ] || fail udp_disabled_stub_meter
+    note udp_disabled_outcome blocked
+    note udp_disabled_client_tx "$c_tx"
+    note udp_disabled_client_rx "$c_rx"
+    note udp_disabled_client_peer_match "$c_peer"
+    note udp_disabled_client_tag_match "$c_tag"
+    note udp_disabled_stub_tcp_conns "$s_conns"
+    note udp_disabled_stub_udp_rx "$s_urx"
+    note udp_disabled_stub_udp_tx "$s_utx"
+    sample disabled
+    controller_check disabled
+
+    # Stage 2: provider has udp=true, stub refuses SOCKS5 UDP ASSOCIATE with REP=0x07.
+    mv provider-udp-refuse.json approved.json || fail udp_install_refuse
+    api PUT "$members" 204 && check_member udp-refuse udp-disabled || fail udp_update_refuse
+    sample_bytes udp_refuse_start
+    before_tx=$(cat /sys/class/net/pwbtest0/statistics/tx_packets) || fail tx_before
+    printf 'stub-refuse\n' >udp_stub_cmd || fail udp_stub_cmd
+    ./udp-check-helper <udp_stub_cmd >udp_stub_refuse 2>>udp-private.log &
+    udp_stub_pid=$!
+    udp_wait_stub || fail udp_stub_listener
+    printf 'client-refuse\n' >udp_client_cmd || fail udp_client_cmd
+    ./udp-check-helper <udp_client_cmd >udp_client_refuse 2>>udp-private.log || fail udp_refuse_client
+    wait "$udp_stub_pid" || fail udp_refuse_stub
+    udp_stub_pid=''
+    after_tx=$(cat /sys/class/net/pwbtest0/statistics/tx_packets) || fail tx_after
+    [ "$after_tx" -gt "$before_tx" ] || fail udp_refuse_no_tun
+    udp_no_direct_target || fail udp_direct_leak
+    sample_bytes udp_refuse_end
+    udp_read_client_meter udp_client_refuse || fail udp_refuse_client_meter
+    udp_read_stub_meter udp_stub_refuse || fail udp_refuse_stub_meter
+    [ "$c_tx" = 20 ] && [ "$c_rx" = 0 ] && [ "$c_peer" = 0 ] && [ "$c_tag" = 0 ] || fail udp_refuse_client_meter
+    [ "$s_conns" = 1 ] && [ "$s_rep" = 7 ] && [ "$s_ttx" = 14 ] &&
+        [ "$s_urx" = 0 ] && [ "$s_utx" = 0 ] || fail udp_refuse_stub_meter
+    note udp_refuse_outcome refused
+    note udp_refuse_client_tx "$c_tx"
+    note udp_refuse_client_rx "$c_rx"
+    note udp_refuse_client_peer_match "$c_peer"
+    note udp_refuse_client_tag_match "$c_tag"
+    note udp_refuse_stub_tcp_conns "$s_conns"
+    note udp_refuse_stub_tcp_rx "$s_trx"
+    note udp_refuse_stub_tcp_tx "$s_ttx"
+    note udp_refuse_stub_rep "$s_rep"
+    note udp_refuse_stub_udp_rx "$s_urx"
+    note udp_refuse_stub_udp_tx "$s_utx"
+    sample refuse
+    controller_check refuse
+
+    # Stage 3: provider has udp=true, stub accepts UDP ASSOCIATE and echoes tagged response.
+    mv provider-udp-ok.json approved.json || fail udp_install_ok
+    api PUT "$members" 204 && check_member udp-ok udp-refuse || fail udp_update_ok
+    sample_bytes udp_ok_start
+    before_tx=$(cat /sys/class/net/pwbtest0/statistics/tx_packets) || fail tx_before
+    before_rx=$(cat /sys/class/net/pwbtest0/statistics/rx_packets) || fail rx_before
+    printf 'stub-allow\n' >udp_stub_cmd || fail udp_stub_cmd
+    ./udp-check-helper <udp_stub_cmd >udp_stub_ok 2>>udp-private.log &
+    udp_stub_pid=$!
+    udp_wait_stub || fail udp_stub_listener
+    printf 'client-ok\n' >udp_client_cmd || fail udp_client_cmd
+    ./udp-check-helper <udp_client_cmd >udp_client_ok 2>>udp-private.log || fail udp_ok_client
+    wait "$udp_stub_pid" || fail udp_ok_stub
+    udp_stub_pid=''
+    after_tx=$(cat /sys/class/net/pwbtest0/statistics/tx_packets) || fail tx_after
+    after_rx=$(cat /sys/class/net/pwbtest0/statistics/rx_packets) || fail rx_after
+    [ "$after_tx" -gt "$before_tx" ] && [ "$after_rx" -gt "$before_rx" ] || fail udp_ok_no_tun
+    udp_no_direct_target || fail udp_direct_leak
+    sample_bytes udp_ok_end
+    udp_read_client_meter udp_client_ok || fail udp_ok_client_meter
+    udp_read_stub_meter udp_stub_ok || fail udp_ok_stub_meter
+    [ "$c_tx" = 20 ] && [ "$c_rx" = 20 ] && [ "$c_peer" = 1 ] && [ "$c_tag" = 1 ] || fail udp_ok_client_meter
+    [ "$s_conns" = 1 ] && [ "$s_rep" = 0 ] && [ "$s_ttx" = 14 ] &&
+        [ "$s_urx" = 20 ] && [ "$s_utx" = 20 ] && [ "$s_wrx" = 30 ] && [ "$s_wtx" = 30 ] &&
+        [ "$s_tmatch" = 1 ] && [ "$s_tagmatch" = 1 ] &&
+        [ "$c_tx" = "$s_urx" ] && [ "$c_rx" = "$s_utx" ] || fail udp_ok_stub_meter
+    note udp_ok_outcome delivered
+    note udp_ok_client_tx "$c_tx"
+    note udp_ok_client_rx "$c_rx"
+    note udp_ok_client_peer_match "$c_peer"
+    note udp_ok_client_tag_match "$c_tag"
+    note udp_ok_stub_tcp_conns "$s_conns"
+    note udp_ok_stub_tcp_rx "$s_trx"
+    note udp_ok_stub_tcp_tx "$s_ttx"
+    note udp_ok_stub_rep "$s_rep"
+    note udp_ok_stub_udp_rx "$s_urx"
+    note udp_ok_stub_udp_tx "$s_utx"
+    note udp_ok_stub_wire_rx "$s_wrx"
+    note udp_ok_stub_wire_tx "$s_wtx"
+    note udp_ok_stub_target_match "$s_tmatch"
+    note udp_ok_stub_tag_match "$s_tagmatch"
+    sample ok
+    controller_check ok
+
+    # Clean shutdown and verification that TUN, routes, and listeners are gone.
+    kill -TERM "$pid" || fail shutdown
+    wait "$pid" || fail exit_code
+    for turn in $(seq 1 30); do
+        [ ! -e /sys/class/net/pwbtest0 ] && udp_no_listeners && break
+        sleep 0.05
+    done
+    [ ! -e "/proc/$pid" ] && [ ! -e /sys/class/net/pwbtest0 ] &&
+        [ "$(ls /sys/class/net)" = lo ] && udp_no_listeners || fail cleanup
+    pid=''
+    note core_exit clean
+    note cleanup_listeners none
+    ! ip -4 route get 192.0.2.1 >/dev/null 2>&1 || fail udp_route_after
+    printf 'direct-probe\n' >udp_cmd || fail direct_after
+    ./udp-check-helper <udp_cmd >udp_direct_after 2>>udp-private.log || fail direct_after
+    [ "$(cat udp_direct_after)" = unreachable ] || fail direct_after
+    note direct_after unreachable
+    note cleanup 1
+    note done 1
+}
