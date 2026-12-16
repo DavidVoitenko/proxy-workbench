@@ -3,6 +3,49 @@ from collections import Counter
 from html.parser import HTMLParser
 
 
+# HTTPcore translates the eight standard nonzero SOCKS5 REP values to
+# these exact local exceptions. Its unknown / malformed replies carry no REP.
+_SOCKS5_REFUSALS = {
+    'Proxy Server could not connect: General SOCKS server failure.': 1,
+    'Proxy Server could not connect: Connection not allowed by ruleset.': 2,
+    'Proxy Server could not connect: Network unreachable.': 3,
+    'Proxy Server could not connect: Host unreachable.': 4,
+    'Proxy Server could not connect: Connection refused.': 5,
+    'Proxy Server could not connect: TTL expired.': 6,
+    'Proxy Server could not connect: Command not supported.': 7,
+    'Proxy Server could not connect: Address type not supported.': 8,
+}
+
+
+def record_socks5_refusal(result, message):
+    """Called only for a SOCKS5 ProxyError. Do not change admission or error classification."""
+    rep = _SOCKS5_REFUSALS.get(message)
+    if (rep is not None and result.get('ok') is False and result.get('status') is None
+            and result.get('proxy_status') is None and result.get('error_stage') == 'handshake'):
+        result['socks5_rep'] = rep
+
+
+def tunnel_fields(samples):
+    """Project only a single rejected tunnel per target onto the direct CLI report."""
+    seen, result = set(), {}
+    for sample in samples:
+        index = sample.get('target')
+        if type(index) is not int or index < 0:
+            continue
+        if index in seen:
+            result.pop(index, None)
+            continue
+        seen.add(index)
+        if sample.get('ok') is not False or sample.get('status') is not None:
+            continue
+        status, rep = sample.get('proxy_status'), sample.get('socks5_rep')
+        if type(status) is int and 400 <= status <= 599 and rep is None:
+            result[index] = {'proxy_status': status}
+        elif type(rep) is int and 1 <= rep <= 8 and status is None:
+            result[index] = {'socks5_rep': rep}
+    return result
+
+
 # Only an actual rejected target response qualifies. A proxy_status
 # recorded while negotiating a tunnel is not a response from the target.
 TRANSIENT_TARGET_STATUSES = (502, 503, 504)

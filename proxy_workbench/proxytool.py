@@ -4676,6 +4676,8 @@ async def request_once(proxy, target, config, rate, *, client_factory=None, body
             result.update(outcome='proxy_auth', error_stage='auth', error_code='AUTH_FAILED')
         elif isinstance(exc, httpx.TransportError):
             result['outcome'] = 'transport_error'
+            if isinstance(exc, httpx.ProxyError) and proxy.startswith(('socks5://', 'socks5h://')):
+                http_outcomes.record_socks5_refusal(result, str(exc))
     finally:
         start = usage.get('started')
         if start is not None:
@@ -9262,9 +9264,12 @@ def _direct_result(proxy, row, args, *, addresses_only=False):
     targets = []
     speed = row.get('speed') or {}
     speed_fields = ('state', 'code', 'bytes', 'max_bytes', 'mbps', 'partial', 'partial_mbps')
+    tunnels = http_outcomes.tunnel_fields(row.get('samples', ()))
     for index, target in enumerate(row.get('probe_targets', ())):
         fields = {name: target.get(name) for name in (
             'ok', 'code', 'stage', 'status', 'attempts', 'successes', 'reliability', 'skipped', 'bytes', 'total_ms')}
+        if target.get('attempts') == 1:
+            fields.update(tunnels.get(index, {}))
         targets.append(dict(index=index, **fields, **_direct_counters(target)))
     return dict(proxy=proxy, state='passed' if ok else 'failed', ok=ok,
                 successes=row.get('successes', 0), requests=measurement_requests(row),
