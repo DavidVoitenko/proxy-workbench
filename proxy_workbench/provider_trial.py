@@ -1,9 +1,9 @@
 """Controlled comparative sampling across saved personal proxy accounts."""
 from __future__ import annotations
 
-from copy import deepcopy
 from datetime import date, datetime, timezone
 import hashlib
+import heapq
 import hmac
 import json
 import math
@@ -280,18 +280,173 @@ def _load_https_profile(desk, storage, profile_id):
     return spec, config, interval_min
 
 
-def _provider_budget_remaining(desk, storage, provider_key):
+def _provider_budgets_remaining(desk, storage, provider_keys):
     conn = desk._db.get(storage)
-    row = provider_budget._read(conn, personal._limit_digest(provider_key))
-    if row is None or row['limit_bytes'] is None:
-        return None
+    digests = {pkey: personal._limit_digest(pkey) for pkey in provider_keys}
+    rows = provider_budget._read_many(conn, digests.values())
     listener = desk.listener
-    if (listener is not None and listener.storage == storage
-            and listener.slots.key == provider_key and listener.provider_budget is not None):
-        snap = listener.provider_budget.snapshot()
+    listener_active = (
+        listener is not None
+        and listener.storage == storage
+        and listener.provider_budget is not None
+    )
+    remaining = {}
+    for pkey, digest in digests.items():
+        row = rows.get(digest)
+        if row is None or row['limit_bytes'] is None:
+            remaining[pkey] = None
+            continue
+        if listener_active and listener.slots.key == pkey:
+            snap = listener.provider_budget.snapshot()
+        else:
+            snap = provider_budget._budget(row).snapshot()
+        remaining[pkey] = 0 if snap['exhausted'] else int(snap['remaining_bytes'])
+    return remaining
+
+
+def _history_for_trial(conn, now, *, access_ids=None, providers=None, profile_id=None):
+    """Build trial-needed history state using personal_history._rows validation."""
+    week_ago = now - personal_history.WEEK
+    result = {}
+    for key, _, _, _, _, streak, trimmed_at, events in personal_history._rows(
+        conn, now, access_ids=access_ids, providers=providers,
+    ):
+        profile_at = None
+        for event in events:
+            streak = personal_history._advance(event.status, streak)
+            if profile_id and event.task == profile_id and event.at >= week_ago:
+                profile_at = event.at
+        result[key] = dict(
+            quarantined=streak >= 3,
+            trimmed_at=trimmed_at,
+            sites=(dict(profile_id=profile_id, checked_at=profile_at),) if profile_at is not None else (),
+        )
+    return result
+
+
+def _storage_items(desk, storage, *, providers=None, access_ids=None, profile_id=None):
+    """Fetch and validate trial items from one storage without scanning unrelated stores."""
+    conn = desk._db.get(storage)
+    if conn is None:
+        return []
+    if providers is not None and not providers:
+        return []
+    if access_ids is not None and not access_ids:
+        return []
+    tables = {
+        r[0] for r in conn.execute(
+            "SELECT name FROM sqlite_master WHERE type='table' "
+            "AND name IN ('private_traffic', 'private_holds')"
+        )
+    }
+    cols = "p.*, a.mode, a.endpoint_id, a.access_revision, e.canonical AS proxy"
+    joins = ""
+    if 'private_traffic' in tables:
+        cols += ", t.bytes AS _traffic_bytes"
+        joins += " LEFT JOIN private_traffic t ON t.id=p.id"
     else:
-        snap = provider_budget._budget(row).snapshot()
-    return 0 if snap['exhausted'] else int(snap['remaining_bytes'])
+        cols += ", 0 AS _traffic_bytes"
+    if 'private_holds' in tables:
+        cols += ", hl.ceiling AS _hold_ceiling"
+        joins += " LEFT JOIN private_holds hl ON hl.id=p.id"
+    else:
+        cols += ", NULL AS _hold_ceiling"
+    sql = f"SELECT {cols} FROM personal p JOIN accesses a ON a.id=p.id JOIN endpoints e ON e.id=a.endpoint_id{joins}"
+    clauses = []
+    params = []
+    if providers is not None:
+        labels = tuple(providers)
+        marks = ','.join('?' for _ in labels)
+        clauses.append(
+            f"typeof(p.provider)='text' AND length(p.provider)<=80 AND trim(p.provider, ?) IN ({marks})"
+        )
+        params.append(personal_history._PROVIDER_SPACES)
+        params.extend(labels)
+    if access_ids is not None:
+        ids = tuple(access_ids)
+        marks = ','.join('?' for _ in ids)
+        clauses.append(f"p.id IN ({marks})")
+        params.extend(ids)
+    if clauses:
+        sql += " WHERE " + " AND ".join(clauses)
+    sql += " ORDER BY a.created_at, p.id"
+    rows = conn.execute(sql, params).fetchall()
+    if not rows:
+        return []
+    history = _history_for_trial(
+        conn, time.time(), access_ids=access_ids, providers=providers, profile_id=profile_id,
+    )
+    items = []
+    for row in rows:
+        result = personal._public(row, storage)
+        result['history'] = history.get(row['id'])
+        used = row['_traffic_bytes'] or 0
+        if desk.listener and desk.listener.access_id == row['id']:
+            used += max(0, desk.listener.total_bytes() - desk.listener.accounted_bytes)
+        elif row['_hold_ceiling'] is not None:
+            result['reserved_bytes'] = row['_hold_ceiling']
+        charged = max(used, result.get('reserved_bytes', 0))
+        result.update(traffic_bytes=used, over_limit=bool(row['limit_mb'] and charged >= row['limit_mb'] * 1_000_000))
+        items.append(result)
+    return items
+
+
+def _copy_reliability_item(item):
+    iv = item.get('interval')
+    return dict(
+        checks=item['checks'],
+        passed=item['passed'],
+        interval=dict(iv) if iv is not None else None,
+        warnings=list(item['warnings']),
+    )
+
+
+def _copy_results(results):
+    """Return an isolated copy of frozen trial results without recursive deepcopy."""
+    if results is None:
+        return None
+    rows = []
+    for row in results['rows']:
+        copied = dict(row)
+        copied['errors'] = dict(row['errors'])
+        copied['latency_ms'] = dict(row['latency_ms'])
+        rows.append(copied)
+    rel = results.get('reliability')
+    if rel is not None:
+        rel = dict(
+            schema=rel['schema'],
+            method=rel['method'],
+            confidence=rel['confidence'],
+            metric=rel['metric'],
+            denominator=rel['denominator'],
+            independence=rel['independence'],
+            thresholds=dict(rel['thresholds']),
+            rows=[_copy_reliability_item(item) for item in rel['rows']],
+            totals=[_copy_reliability_item(item) for item in rel['totals']],
+            comparisons=[
+                dict(
+                    profile=pair['profile'],
+                    a=pair['a'],
+                    b=pair['b'],
+                    status=pair['status'],
+                    higher=pair['higher'],
+                    reasons=list(pair['reasons']),
+                    cautions=list(pair['cautions']),
+                )
+                for pair in rel['comparisons']
+            ],
+        )
+    return dict(
+        schema=results['schema'],
+        profile_id=results['profile_id'],
+        storage=results['storage'],
+        sample=results['sample'],
+        providers=list(results['providers']),
+        comparable=results['comparable'],
+        insufficient_cells=results['insufficient_cells'],
+        rows=rows,
+        reliability=rel,
+    )
 
 
 def _item_skip_reason(desk, item, profile_id, interval_min, rules, now):
@@ -514,12 +669,16 @@ class Trial:
         rules = _load_denylist(self.desk.path.parent)
         now = self.clock()
         counts = {}
-        for item in self.desk._items():
-            if item['storage'] != storage:
-                continue
-            try:
-                label = _validate_provider_label(item['provider'])
-            except personal.PersonalError:
+        validated_labels = {}
+        for item in _storage_items(self.desk, storage):
+            raw_provider = item['provider']
+            if raw_provider not in validated_labels:
+                try:
+                    validated_labels[raw_provider] = _validate_provider_label(raw_provider)
+                except personal.PersonalError:
+                    validated_labels[raw_provider] = None
+            label = validated_labels[raw_provider]
+            if label is None:
                 continue
             bucket = counts.setdefault(label, [0, 0])
             bucket[0] += 1
@@ -585,18 +744,17 @@ class Trial:
         if max_bytes is not None and total_max_bytes > max_bytes:
             raise personal.PersonalError('budget_exhausted')
 
+        remaining_by_key = _provider_budgets_remaining(self.desk, storage, provider_keys)
         budget_remaining = {}
         for label, pkey in zip(providers, provider_keys):
-            rem = _provider_budget_remaining(self.desk, storage, pkey)
+            rem = remaining_by_key[pkey]
             if rem is not None and rem < per_provider_max_bytes:
                 raise personal.PersonalError('budget_exhausted')
             budget_remaining[label] = rem
 
         by_provider = {label: [] for label in providers}
         matching_items = []
-        for item in self.desk._items():
-            if item['storage'] != storage:
-                continue
+        for item in _storage_items(self.desk, storage, providers=providers, profile_id=profile_id):
             label = item['provider'].strip()
             if label in by_provider:
                 by_provider[label].append(item)
@@ -615,7 +773,6 @@ class Trial:
                     elig_list.append(item)
                 else:
                     skip_counts[reason] += 1
-            elig_list.sort(key=lambda item: _sort_key(item, profile_id))
             eligible[label] = elig_list
             skipped[label] = skip_counts
 
@@ -662,7 +819,12 @@ class Trial:
                 per_provider=per_provider,
             )
 
-        chosen_by_provider = {label: eligible[label][:sample] for label in providers}
+        chosen_by_provider = {
+            label: (heapq.nsmallest(sample, eligible[label], key=lambda item: _sort_key(item, profile_id))
+                    if sample < len(eligible[label])
+                    else sorted(eligible[label], key=lambda item: _sort_key(item, profile_id)))
+            for label in providers
+        }
         ordered = [chosen_by_provider[label][idx] for idx in range(sample) for label in providers]
         if len({item['id'] for item in ordered}) != len(ordered):
             raise personal.PersonalError('invalid_selection')
@@ -774,18 +936,37 @@ class Trial:
             raise personal.PersonalError('profile_changed')
 
         rules = _load_denylist(self.desk.path.parent)
-        by_id = {}
-        for row in self.desk._items():
-            key = row['id']
-            if key not in pending['revisions']:
+        selected_ids = pending['selected_ids']
+        id_marks = ','.join('?' for _ in selected_ids)
+        for other in ('session', 'system', 'file'):
+            if other == storage:
                 continue
-            # The standard checker selects by ID across all unlocked stores.
-            if row['storage'] != storage or key in by_id:
+            if other == 'system' and other not in self.desk._db and self.desk.path.exists():
+                self.desk._db['system'] = personal._connect(self.desk.path)
+            other_conn = self.desk._db.get(other)
+            if other_conn is not None:
+                dup = other_conn.execute(
+                    f"SELECT 1 FROM personal p JOIN accesses a ON a.id=p.id "
+                    f"JOIN endpoints e ON e.id=a.endpoint_id WHERE p.id IN ({id_marks}) LIMIT 1",
+                    selected_ids,
+                ).fetchone()
+                if dup is not None:
+                    self._pending = None
+                    raise personal.PersonalError('selection_changed')
+
+        by_id = {}
+        for row in _storage_items(
+            self.desk, storage, access_ids=selected_ids,
+            profile_id=profile_id if interval_min > 0 else None,
+        ):
+            key = row['id']
+            if key in by_id:
                 self._pending = None
                 raise personal.PersonalError('selection_changed')
             by_id[key] = row
+
         chosen_items = []
-        for access_id in pending['selected_ids']:
+        for access_id in selected_ids:
             row = by_id.get(access_id)
             if row is None or row['provider'].strip() != pending['provider_of'][access_id]:
                 self._pending = None
@@ -819,8 +1000,9 @@ class Trial:
         if pending['max_bytes'] is not None and len(pending['providers']) * per_provider_max_bytes > pending['max_bytes']:
             self._pending = None
             raise personal.PersonalError('budget_exhausted')
+        remaining_by_key = _provider_budgets_remaining(self.desk, storage, pending['provider_keys'])
         for pkey in pending['provider_keys']:
-            rem = _provider_budget_remaining(self.desk, storage, pkey)
+            rem = remaining_by_key[pkey]
             if rem is not None and rem < per_provider_max_bytes:
                 self._pending = None
                 raise personal.PersonalError('budget_exhausted')
@@ -965,15 +1147,16 @@ class Trial:
         if conn is None:
             return None
         recorded = run['recorded']
-        read_now = max(recorded.values(), default=time.time())
         by_provider = {label: [] for label in run['providers']}
-        for key, _, _, _, _, _, _, events in personal_history._rows(
-                conn, read_now, access_ids=recorded):
-            event = next((e for e in events if e.task == run['profile_id'] and e.at == recorded[key]), None)
-            if event is None:
-                continue
-            # Retention of earlier history cannot truncate this exact committed event.
-            by_provider[run['provider_of'][key]].append((event, (0, key), False))
+        if recorded:
+            read_now = max(recorded.values())
+            for key, _, _, _, _, _, _, events in personal_history._rows(
+                    conn, read_now, access_ids=recorded):
+                event = next((e for e in events if e.task == run['profile_id'] and e.at == recorded[key]), None)
+                if event is None:
+                    continue
+                # Retention of earlier history cannot truncate this exact committed event.
+                by_provider[run['provider_of'][key]].append((event, (0, key), False))
 
         rows = []
         row_shares = []
@@ -1058,7 +1241,7 @@ class Trial:
             estimates=dict(run['estimates']),
             progress=progress,
             outcomes=outcomes,
-            results=deepcopy(run['results']),
+            results=_copy_results(run['results']),
             has_preview=has_preview,
             preview_expires_at=preview_expires_at,
         )

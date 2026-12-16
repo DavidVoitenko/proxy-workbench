@@ -16,18 +16,19 @@ _SCHEMA = """CREATE TABLE IF NOT EXISTS private_provider_budget(
     used_bytes INTEGER NOT NULL, hold BLOB)"""
 
 
-def _read(conn, digest):
-    """Missing settings are unlimited. A malformed table cannot grant traffic."""
+def _read_many(conn, digests):
+    """Missing settings are unlimited. Validate every row even if unrequested."""
     if conn is None:
-        return None
+        return {}
+    wanted = set(digests)
     try:
         table = conn.execute("SELECT type FROM sqlite_master WHERE name='private_provider_budget' COLLATE NOCASE").fetchone()
         if table is None:
-            return None
+            return {}
         if table[0] != 'table':
             raise PersonalError('invalid_limits')
         seen = set()
-        found = None
+        found = {}
         for row in conn.execute("""SELECT digest,period,limit_bytes,period_start,spent_until,used_bytes,hold
                                    FROM private_provider_budget LIMIT ?""", (MAX_ROWS + 1,)):
             key, period, limit, start, floor, used, hold = row
@@ -37,15 +38,22 @@ def _read(conn, digest):
                     or type(used) is not int or not 0 <= used <= _MAX
                     or hold is not None and (type(hold) is not bytes or len(hold) != 16 or not limit or used >= limit)
                     or type(start) is not int or not 0 <= start < 253_399_622_400
-                    or type(floor) is not int or floor < 0 or floor % 86400
-                    or _window(start, period)[0] != start or floor >= _window(start, period)[1]):
+                    or type(floor) is not int or floor < 0 or floor % 86400):
+                raise PersonalError('invalid_limits')
+            win_start, win_end = _window(start, period)
+            if win_start != start or floor >= win_end:
                 raise PersonalError('invalid_limits')
             seen.add(key)
-            if key == digest:
-                found = dict(row)
+            if key in wanted:
+                found[key] = dict(row)
         return found
     except (sqlite3.Error, ValueError, OverflowError, OSError):
         raise PersonalError('invalid_limits') from None
+
+
+def _read(conn, digest):
+    """Missing settings are unlimited. A malformed table cannot grant traffic."""
+    return _read_many(conn, (digest,)).get(digest)
 
 
 def _charged(row):
