@@ -3,6 +3,7 @@
   const anchor = document.getElementById('vpn-preview');
   if (!anchor) return;
   const text = key => uiLabel('vpn.trust' + key);
+  const live = key => uiLabel('trustLive.' + key);
   function node(tag, name, ...children) {
     const element = document.createElement(tag);
     if (name) element.className = name;
@@ -19,7 +20,7 @@
   message.setAttribute('role', 'status');
   panel.append(title, content, message);
   root.append(panel);
-  let epoch = 0, pending = false;
+  let epoch = 0, pending = false, lastView = null;
   function button(caption, fn) {
     const control = node('button', 'button light', caption);
     control.type = 'button';
@@ -31,26 +32,45 @@
   const rule = value => text(value === 'optional' ? 'Optional' : 'Blocked');
   function describe(state) {
     if (state.reason === 'name_only_match') return text('Mismatch');
-    if (state.reason === 'offline') return text('Offline');
+    if (state.reason === 'offline' || state.medium === 'none') return text('Offline');
     if (state.state === 'paused') return text('Login');
     if (state.state === 'trusted') return text('Trusted');
     if (state.state === 'protect') return text('Unknown') + ' · ' + text('Required');
     return text('Waiting');
   }
-  function controls() {
-    return node('div', 'button-row',
-      button(text('Refresh'), () => request({action:'status'})),
-      button(text('Observe'), () => {
+  function controls(state) {
+    const row = node('div', 'button-row', button(text('Refresh'), () => request({action:'status'})));
+    if (state?.observer !== 'networkmanager') {
+      row.append(button(text('Observe'), () => {
         if (window.confirm(text('ObserveConfirm'))) request({action:'observe', confirm:true});
       }));
+    }
+    if (state?.live_available && state.observer !== 'file') {
+      const watching = state.watching;
+      row.append(button(live('read'), () => {
+        if (window.confirm(live('confirm'))) request({action:'observe-live', confirm:true});
+      }), button(live(watching ? 'stop' : 'start'), () => {
+        if (window.confirm(live(watching ? 'stopConfirm' : 'startConfirm'))) {
+          request({action:watching ? 'stop-live' : 'watch-live', confirm:true});
+        }
+      }));
+    }
+    return row;
   }
   function draw(state) {
+    lastView = state;
+    const usingManager = state.observer === 'networkmanager';
     const last = new Map([['network','Network'], ['vault-lock','Lock'], ['sleep','Sleep'], ['wake','Wake']]);
-    content.replaceChildren(hint(text('Hint')), hint(text(state.watching ? 'Watching' : 'Manual')), controls(),
+    content.replaceChildren(hint(text('Hint')),
+      hint((usingManager ? 'NetworkManager · ' : '') + text(state.watching ? 'Watching' : 'Manual')),
+      controls(state), ...(state.live_available ? [hint(live('source'))] : []),
       node('h3', '', text('Current')),
-      hint([state.medium ? medium(state.medium) : '', describe(state)].filter(Boolean).join(' · ')),
+      hint([['wifi','ethernet'].includes(state.medium) ? medium(state.medium) : '', describe(state)].filter(Boolean).join(' · ')),
       hint(text('LastStop') + ' · ' + text(last.get(state.interruption) || 'None')));
-    if (state.failed) message.textContent = text('Error');
+    if (state.live_problem) {
+      message.textContent = state.live_problem === 'asleep' ? text('Sleep') :
+        live(state.live_problem === 'ambiguous' ? 'ambiguous' : 'unavailable');
+    } else if (state.failed) message.textContent = text('Error');
     if (state.can_trust === true) {
       const select = node('select');
       select.autocomplete = 'off';
@@ -61,7 +81,7 @@
         select.append(option);
       }
       content.append(node('div', 'button-row', select, button(text('Add'), () => {
-        if (window.confirm(text('AddConfirm') + '\n' + rule(select.value))) {
+        if (window.confirm((usingManager ? live('trustConfirm') : text('AddConfirm')) + '\n' + rule(select.value))) {
           request({action:'trust', confirm:true, revision:state.revision, vpn:select.value});
         }
       })));
@@ -89,10 +109,10 @@
     try {
       const result = await api('/api/network-trust', payload);
       if (epoch === view && panel.open) draw(result);
-    } catch {
+    } catch (error) {
       if (epoch === view) {
-        content.replaceChildren(controls());
-        message.textContent = text('Error');
+        content.replaceChildren(controls(lastView));
+        message.textContent = error?.code === 'stale_review' ? live('changed') : text('Error');
       }
     } finally {
       if (epoch === view) content.inert = pending = false;
@@ -100,6 +120,7 @@
   }
   function reset() {
     ++epoch;
+    lastView = null;
     content.inert = pending = false;
     title.textContent = text('Title');
     content.replaceChildren();
