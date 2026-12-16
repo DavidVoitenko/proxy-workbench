@@ -1,4 +1,4 @@
-"""Use an existing Linux NetworkManager VPN or WireGuard profile by UUID."""
+"""Use a saved system VPN by UUID on Linux (NetworkManager) or macOS (SystemConfiguration)."""
 from __future__ import annotations
 
 import argparse
@@ -19,8 +19,15 @@ _MESSAGES = {
     'invalid_uuid': 'Use the complete profile UUID from host-vpn list.',
     'invalid_timeout': 'Choose a timeout from 1 to 120 seconds.',
     'confirmation_required': 'Review the UUID and repeat with --confirm to change the connection.',
-    'unsupported_platform': 'This command needs Linux with NetworkManager.',
-    'ordinary_user_required': 'Run Workbench as your regular Linux user without privilege elevation.',
+    'unsupported_platform': 'This command needs Linux with NetworkManager or macOS with SystemConfiguration.',
+    'ordinary_user_required': 'Run Workbench as your regular user without privilege elevation.',
+    'mac_unavailable': 'Cannot read system VPN services. Check System Settings and your account permissions.',
+    'mac_profile': 'Choose an enabled system VPN service UUID from host-vpn list.',
+    'mac_activation': 'macOS did not confirm activation. Check the saved VPN in System Settings.',
+    'mac_identity': 'Cannot identify the same VPN activation. No stop was sent. Check System Settings.',
+    'mac_shared': 'macOS did not confirm disconnection. Another client may still need the VPN. Check System Settings.',
+    'mac_interrupted': 'The Workbench connection holder ended. Check VPN status in System Settings.',
+    'mac_storage': 'The private macOS connection channel is unavailable. Check your login and System Settings.',
     'nmcli_unavailable': 'The system nmcli executable is unavailable.',
     'busctl_unavailable': 'The system busctl executable is unavailable.',
     'unsupported_tools': 'The system tools do not support the required NetworkManager fields or JSON output.',
@@ -71,14 +78,14 @@ def _parser():
     for name, help_text in (
         ('list', 'show visible VPN and WireGuard profile UUIDs without names or credentials'),
         ('status', 'read live activation state and Workbench ownership'),
-        ('connect', 'activate one existing profile using NetworkManager'),
+        ('connect', 'activate one saved profile (macOS keeps this command in the foreground)'),
         ('disconnect', 'stop only the Workbench activation of the specified UUID'),
     ):
         sub = commands.add_parser(name, help=help_text, allow_abbrev=False)
         sub.add_argument('--json', action='store_true', default=argparse.SUPPRESS)
         change = name in ('connect', 'disconnect')
         if name != 'list':
-            sub.add_argument('--uuid', action=_Once, required=change, help='complete NetworkManager profile UUID')
+            sub.add_argument('--uuid', action=_Once, required=change, help='complete system VPN profile UUID')
         if change:
             sub.add_argument('--confirm', action='store_true', help='confirm this network change')
             sub.add_argument('--timeout', action=_Once, type=int, help='wait for state change, 1–120 seconds (default 30)')
@@ -262,13 +269,25 @@ def _disconnect(manager, directory, saved, uuid, timeout, *, expected_state=None
 
 def _execute(args):
     uuid = profile_uuid(args.uuid) if getattr(args, 'uuid', None) is not None else None
-    if args.operation in ('list', 'status'):
-        return _inspect(NetworkManager(), uuid)
-    if args.confirm is not True:
+    change = args.operation in ('connect', 'disconnect')
+    if change and args.confirm is not True:
         raise VpnError('confirmation_required')
-    timeout = args.timeout if args.timeout is not None else 30
+    timeout = args.timeout if change and args.timeout is not None else 30
     if not 1 <= timeout <= 120:
         raise VpnError('invalid_timeout')
+    if sys.platform == 'darwin':
+        from . import host_vpn_macos
+
+        def ready(result):
+            _print(dict(ok=True, operation=args.operation, **result), args.json)
+            if not args.json:
+                print('Keep this command open. Use host-vpn disconnect in another terminal.')
+            sys.stdout.flush()
+
+        return host_vpn_macos.execute(args.operation, uuid, timeout, ready,
+                                      confirmed=getattr(args, 'confirm', False))
+    if not change:
+        return _inspect(NetworkManager(), uuid)
     manager = NetworkManager()
     with _runtime(create=True) as directory:
         saved = _load(directory)
@@ -289,7 +308,10 @@ def _print(report, as_json):
             print(f"{row['uuid']}  {row['type']:<10}  {row['state']:<14}  {owned}")
         if not report['profiles']:
             print('No visible VPN or WireGuard profiles.')
-        print(f"{report['active_profiles']} active VPN/WireGuard connections. {report['other_tunnels']} other tunnels.")
+        if report['other_tunnels'] is None:
+            print(f"{report['active_profiles']} active or transitioning system VPN connections.")
+        else:
+            print(f"{report['active_profiles']} active VPN/WireGuard connections. {report['other_tunnels']} other tunnels.")
         if report['ownership'] != 'ok':
             print('Local ownership record is ' + report['ownership'] + '.')
     else:
@@ -299,12 +321,16 @@ def _print(report, as_json):
 def main(argv=None):
     args = _parser().parse_args(argv)
     try:
-        report = dict(ok=True, operation=args.operation, **_execute(args))
+        result = _execute(args)
+        if result is None:  # macOS emitted the foreground activation report already.
+            return 0
+        report = dict(ok=True, operation=args.operation, **result)
     except VpnError as exc:
         code = exc.code if exc.code in _MESSAGES else 'operation_failed'
         report = dict(ok=False, operation=args.operation, code=code, message=_MESSAGES[code])
     except KeyboardInterrupt:
-        report = dict(ok=False, operation=args.operation, code='interrupted', message=_MESSAGES['interrupted'])
+        code = 'mac_interrupted' if sys.platform == 'darwin' else 'interrupted'
+        report = dict(ok=False, operation=args.operation, code=code, message=_MESSAGES[code])
     _print(report, args.json)
     return 0 if report['ok'] else 1
 
