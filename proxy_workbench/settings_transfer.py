@@ -156,15 +156,34 @@ def _decrypt(raw, *, password=None):
     return _validated(data)
 
 
+_LABEL_ADDRESS = re.compile(
+    r'@|//|\\\\|:\S'  # userinfo, links, host:port, login:password and IPv6
+    r'|(?:\d{1,3}\.){3}\d{1,3}'
+    r'|[\w-]+\.(?:[^\W\d_]{2,}|xn--[a-z0-9-]+)\b', re.I)
+
+
+def _safe_label(name, password):
+    # Labels render as text. Inspect decoded forms without changing the
+    # original spelling used for duplicate detection and confirmation.
+    secret = unicodedata.normalize('NFKC', password)
+    if not name.isprintable() or password in name:
+        return False
+    for text in backup_guard._layers(unicodedata.normalize('NFKC', name)):
+        if text is None or not text.isprintable():
+            return False
+        text = unicodedata.normalize('NFKC', text).replace('。', '.')
+        if secret in text or _private_text(text) or _LABEL_ADDRESS.search(text):
+            return False
+    return True
+
+
 def _mergeable(document, password, *, local=False):
     """The direct merge supports labels and portable filters, never free-text searches."""
     if document.get('kind') != gui.VIEWS_KIND or (not local and not document['views']):
         raise TransferError(INVALID)
     for view in document['views']:
         name, query = view['name'], view['query']
-        normalized = unicodedata.normalize('NFKC', name)
-        if (not name.isprintable() or not re.fullmatch(r'[\w ()+-]+', normalized)
-                or _private_text(normalized) or password in name
+        if (not _safe_label(name, password)
                 or query.get('q') or query.get('tag')
                 or query.get('collection') not in (None, '', gui.schema.PUBLIC_COLLECTION_ID)
                 or any(isinstance(v, str) and not v.isprintable() for v in query.values())):

@@ -149,6 +149,34 @@ class SettingsMerge(unittest.TestCase):
             self.assertNotIn(PRIVATE, str(error.exception))
         self.assertEqual(self.path.read_bytes(), original)
 
+    def test_literal_names_survive_preview_apply_and_cli_on_both_computers(self):
+        labels = ['<b>Omitted</b>', 'Европа / Азия [QA] (2)', 'Week 1.2: NL, DE & FR!', '«Office» — 95%']
+        incoming = self.source.export_views()
+        incoming['views'] = [view(label, 'DE') for label in labels]
+        self.bundle.write_bytes(self.encrypt(incoming))
+        self.app.store_view(view(labels[0]))
+        self.local.write_text(json.dumps(self.app.export_views()))
+        before = self.path.read_bytes()
+        preview = self.preview()
+        self.assertEqual(self.path.read_bytes(), before)
+        self.assertEqual([entry['name'] for entry in preview['entries']], labels)
+        proposed = [labels[0] + ' (2)', *labels[1:]]
+        self.assertEqual(preview['added'], proposed)
+        result = self.preview(confirm=True, preview_token=preview['preview_token'])
+        self.assertEqual(result['added'], proposed)
+        self.cli(['MERGE'], expected=0)
+        self.assertEqual(json.loads(self.output.read_bytes()), self.app.export_views())
+
+    def test_punctuation_never_admits_links_addresses_secret_text_or_controls(self):
+        original = self.path.read_bytes()
+        for label in ('Address [2001:db8::1]', 'server:8000', 'Host 192.0.2.1', 'user:pass@fixture',
+                      'Host 192%2e0%2e2%2e1', 'https%3A%2F%2Fexample.invalid%2F', '//example.invalid/a',
+                      'www.example.invalid', 'URL https：／／host', 'item\x1b[31m', 'bidi\u202e', 'one%0Atwo',
+                      'Authorization: Basic synthetic', 'Token=demo', 'secret: demo', 'name ' + PASSWORD):
+            with self.subTest(label=label), self.assertRaises(transfer.TransferError):
+                transfer._mergeable(dict(kind=gui.VIEWS_KIND, views=[view(label)]), PASSWORD)
+        self.assertEqual(self.path.read_bytes(), original)
+
     def cli(self, response, *args, expected=1):
         output = io.StringIO()
         with patch.object(transfer.getpass, 'getpass', return_value=PASSWORD), \

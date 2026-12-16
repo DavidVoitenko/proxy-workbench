@@ -42,9 +42,13 @@ whether it will be added or skipped. It never displays filter values.
   invalidates the preview, the local edit stays in place. A failed atomic
   write leaves the previous views file available.
 
-Use descriptive names with letters, digits, spaces, underscores, hyphens,
-plus signs or parentheses. Avoid sensitive names. A preview displays names,
-and no check can identify every secret in a label. For a merge, leave search
+Names may include punctuation, brackets and slashes. For example,
+`Europe / Asia [QA]` and `<b>Omitted</b>` remain literal text. The merge
+rejects control characters, address-like names, links, login patterns and
+the transfer passphrase. Use a space after a colon to avoid a label that
+looks like a host and port or a login and password. Avoid sensitive names.
+A preview displays names, and no check can identify every secret in a label.
+For a merge, leave search
 text, tags and references to device-specific collections empty. The whole
 incoming export must meet these rules, including unselected views. No proxy
 lists, provider credentials or collection contents are merged.
