@@ -2415,6 +2415,7 @@ extension NSLock {
         case "version": return #selector(showVersion)
         case "pause": return #selector(pause)
         case "resume": return #selector(resume)
+        case "system-proxy-stop": return #selector(stopSystemProxy)
         case "autostart": return #selector(toggleAutostart)
         case "quit": return #selector(quit)
         default: return nil
@@ -2425,6 +2426,7 @@ extension NSLock {
     @objc private func showVersion() { send("version") }
     @objc private func pause() { send("pause") }
     @objc private func resume() { send("resume") }
+    @objc private func stopSystemProxy() { send("system-proxy-stop") }
     @objc private func toggleAutostart() { send("autostart") }
     @objc private func quit() { send("quit") }
 }
@@ -3098,8 +3100,18 @@ class DesktopHost:
             phase = 'stopping'
         if not running and job.get('exit_code') not in (0, 130, None):
             phase = 'error'
-        return dict(running=running, phase=phase, job=job, progress=progress, export=export,
-                    gateway=state.get('gateway'), error=state.get('error'))
+        run = dict(running=running, phase=phase, job=job, progress=progress, export=export,
+                   gateway=state.get('gateway'), error=state.get('error'))
+        proxy = state.get('system_proxy')
+        if isinstance(proxy, dict):
+            # Keep system settings, paths and diagnostic text off the helper channel.
+            proxy_state = proxy.get('state')
+            port = proxy.get('port')
+            run['system_proxy'] = dict(
+                state=proxy_state if proxy_state in ('off', 'starting', 'active', 'stopping', 'recovery') else 'error',
+                port=port if type(port) is int and 1 <= port <= 65535 else None,
+                personal=proxy.get('personal') is True)
+        return run
 
     def describe_vault(self):
         """Can the secret store be read right now, and what does the user do?
@@ -3165,6 +3177,12 @@ class DesktopHost:
             migration=self.notice,
             layout=self.layout.as_dict(),
         )
+        proxy = run.get('system_proxy')
+        if proxy:
+            result['system_proxy'] = proxy
+            if proxy['state'] != 'off':
+                suffix = {'active': '', 'starting': '…', 'stopping': '…'}.get(proxy['state'], '!')
+                result['badge'] = tr('Прокси', 'Proxy') + suffix + ' · ' + result['badge']
         # Only the version number crosses the helper channel. Notes and
         # download links stay in the local GUI, which owns the check.
         notice = getattr(self.app, 'version_notice', None)
@@ -3201,6 +3219,20 @@ class DesktopHost:
             return dict(self.status(), **self.pause_run())
         if action in ('resume', 'start'):
             return dict(self.status(), **self.resume_run())
+        if action == 'system-proxy-stop':
+            # A menu click can arrive after another client stopped the proxy.
+            # Never turn a stale click into a recovery or forward caller options.
+            if self._quitting or self.describe_run().get('system_proxy', {}).get('state') != 'active':
+                return self.status()
+            try:
+                self.app.system_proxy_action({'action': 'stop'})
+            except Exception:
+                reply = self.status()
+                reply['menu'].insert(1, dict(
+                    label=tr('Не удалось отключить системный прокси. Откройте интерфейс.',
+                             'Could not turn off the system proxy. Open the interface.'), enabled=False))
+                return reply
+            return self.status()
         if action == 'autostart':
             wanted = request.get('enabled')
             if wanted is None:
@@ -3480,6 +3512,28 @@ def tray_menu(status):
     vault = status['vault'] or {}
     notice = status.get('migration')
     lines = [dict(label=status['headline'], enabled=False)]
+    proxy = status.get('system_proxy') or {}
+    phase = proxy.get('state')
+    if phase == 'active':
+        name = (tr('личный шлюз', 'personal gateway') if proxy.get('personal')
+                else tr('общий шлюз', 'shared gateway'))
+        label = tr('Системный прокси включён', 'System proxy is on') + ' · ' + name
+        port = proxy.get('port')
+        if type(port) is int and 1 <= port <= 65535:
+            label += tr(f' · порт {port}', f' · port {port}')
+        lines.append(dict(label=label, enabled=False))
+        lines.append(dict(label=tr('Отключить системный прокси', 'Turn off system proxy'),
+                          action='system-proxy-stop', enabled=True))
+    elif phase in ('starting', 'stopping', 'recovery', 'error'):
+        label = {
+            'starting': tr('Включение системного прокси…', 'Turning on system proxy…'),
+            'stopping': tr('Отключение системного прокси…', 'Turning off system proxy…'),
+            'recovery': tr('Восстановите настройки системного прокси в интерфейсе.',
+                           'Restore system proxy settings in the interface.'),
+            'error': tr('Ошибка системного прокси. Откройте интерфейс.',
+                        'System proxy error. Open the interface.'),
+        }[phase]
+        lines.append(dict(label=label, enabled=False))
     if (status.get('gateway') or {}).get('lan'):
         lines.append(dict(label=tr('Доступ из сети включён', 'LAN access is on'), enabled=False))
     parts = [tr(f'в пуле: {pool["available"]}', f'in the pool: {pool["available"]}')]

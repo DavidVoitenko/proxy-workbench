@@ -42,6 +42,20 @@ The tray holds no product logic. Every few seconds it asks the running instance 
 
 A click sends the item's action (`activate`, `pause`, `resume`, `autostart`, `version`, `quit`) and redraws from the answer. If the instance refuses, for example *the interface is not up yet*, its own sentence appears as a disabled line under the headline. After **Quit** the icon goes away. If the instance stops answering three times in a row, the icon removes itself (`platform_tray.lost`).
 
+## System proxy indicator on all three platforms
+
+When the experimental system proxy feature is active, look for `Proxy`
+in the macOS menu bar or the Windows and Linux tray tooltip. The menu
+shows the gateway type and the local port when known. `Proxy…` indicates
+a transition. `Proxy!` means the settings need recovery or the app
+reported an error. Open the interface to review the next step.
+
+Choose **Turn off system proxy** while the proxy is on. The host checks
+the current state before sending the stop request to the app. This
+leaves the proxy check running. The tray cannot enable the system proxy
+or approve a recovery. When the feature is off or absent, the usual
+pool count and LAN indicator remain unchanged.
+
 ## Desktop integration
 
 The desktop host reads the opt-in before passing the remaining arguments to the interface. On Windows and Linux it starts the backend in a background thread. The tray reports its backend, readiness and any failure through the existing desktop status channel. The tray shares the host process, so its independent PID is zero. Quitting the host stops the tray.
