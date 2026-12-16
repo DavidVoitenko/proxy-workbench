@@ -60,6 +60,65 @@ deadline. An expired, revoked or stale grant needs a new issue. If the store
 is temporarily busy, retry with fresh consent while the grant is still
 active. A device GET refused during that outage ends the link permanently.
 
+## Shorten or revoke selected device links
+
+Use the local `vpn-grants` CLI with the owner's existing data directory.
+The `activity` command lists grant IDs and Unix expiry times without device
+names or subscription URLs. A grant ID identifies one issued link. Two
+links using the same login have separate IDs.
+
+```sh
+python -m proxy_workbench vpn-grants --data "$DATA" activity
+python -m proxy_workbench vpn-grants --data "$DATA" revoke-batch \
+  --id "$FIRST_ID" --id "$SECOND_ID" --reason retired
+```
+
+The second command opens the grant database read-only and shows a preview.
+Review the selected IDs, existing `expires_at` values, use counts and reason.
+To commit exactly that selection, copy the preview's `confirmation` digest
+and repeat the command with `--confirm`.
+
+```sh
+python -m proxy_workbench vpn-grants --data "$DATA" revoke-batch \
+  --id "$FIRST_ID" --id "$SECOND_ID" --reason retired --confirm "$CONFIRMATION"
+```
+
+To select **all active grants expiring in the next 24 hours**, use a time
+window in place of IDs. A window accepts 1 through 2160 whole hours.
+Already expired, stale or revoked grants are excluded. The selection covers
+the whole local grant store, including links from previous sessions.
+
+```sh
+python -m proxy_workbench vpn-grants --data "$DATA" revoke-batch \
+  --expires-within-hours 24 --reason expiry
+```
+
+To shorten one or more active links, set a UTC deadline in
+`YYYY-MM-DDTHH:MM:SSZ` form. It must remain at least 60 seconds ahead
+and earlier than every selected expiry at confirmation time. The preview
+shows the new `until` and previous `expires_at` values as Unix seconds.
+The link, approval, destination rules and renewal count stay unchanged.
+Use the existing owner renewal flow to extend access.
+
+```sh
+python -m proxy_workbench vpn-grants --data "$DATA" shorten \
+  --id "$FIRST_ID" --until "$UTC_DEADLINE" --reason owner
+```
+
+Both operations accept `owner`, `lost`, `retired` or `expiry` as a fixed
+reason. Only the grant ID and event code, such as `revoked_lost` or
+`shortened_owner`, accompany the journal time and count. An empty preview
+returns a null confirmation. A changed selection, renewal, authorization
+or expiry can invalidate a preview. On `plan_changed`, request a new
+preview and review the differences. Confirmation reads the grant records
+again under the same write transaction as the changes and journal entries.
+The batch commits in full or leaves every grant unchanged.
+
+These commands change future access through Workbench. A downloaded copy
+of a profile can survive revocation. Neither operation modifies the saved
+personal logins or the provider's paid period. For measured traffic limits
+use [device usage](device-usage.md) with the same grant ID.
+
 ## What the server does
 
 - It starts with the first successful `issue()` on a port chosen by the

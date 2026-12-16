@@ -20,13 +20,13 @@ HTTP adapter (everything below raises only VpnError with a fixed code):
 `available` is the current candidate list (extra keys ignored). authorize()
 raises VpnError('denied') for every refusal; the reason goes to the journal
 only. The adapter must rate-limit failed requests and never log the token or
-the request URL. CLI: status, activity, journal, revoke and revoke-all only;
-no token is accepted on or printed to the command line.
+the request URL. The maintenance CLI never accepts or prints a token.
 """
 from __future__ import annotations
 
 import argparse
 from contextlib import closing, contextmanager
+from datetime import datetime, timezone
 import hashlib
 import hmac
 import json
@@ -99,11 +99,12 @@ _DDL = (
         event TEXT NOT NULL,
         count INTEGER NOT NULL DEFAULT 1)""",
 )
+_REASONS = ('owner', 'lost', 'retired', 'expiry')
 # Journal rows hold only a time, an opaque grant ID and one of these codes.
 EVENTS = frozenset({
     'issued', 'renewed', 'revoked', 'revoked_all', 'used', 'sent', 'stale', 'clock_rollback', 'clock_reset',
     'denied_unknown', 'denied_revoked', 'denied_stale', 'denied_expired', 'denied_unavailable',
-})
+}) | frozenset(f'{event}_{reason}' for event in ('revoked', 'shortened') for reason in _REASONS)
 
 # Journal codes that mean a device request was refused, with the reported reason.
 # 'stale' is logged once, by the request or renewal that saw the changed access.
@@ -309,7 +310,7 @@ class GrantStore:
     SQLite transaction, so revocation by any thread, process or earlier run is
     seen by the very next authorize()."""
 
-    def __init__(self, data, *, clock=time.time, read_only=False):
+    def __init__(self, data, *, clock=time.time, read_only=False, existing_only=False):
         if os.name == 'nt' and sys.version_info < (3, 13):
             # Older Windows builds ignore the private directory mode.
             raise VpnError('private_storage_unavailable')
@@ -318,7 +319,7 @@ class GrantStore:
             raise VpnError('unsafe_path')
         self._clock = clock
         self._read_only = read_only
-        if read_only:
+        if read_only or existing_only:
             root = data / _DIR
             try:
                 _check_dir(data, private=False)
@@ -632,6 +633,95 @@ class GrantStore:
             self._log(conn, now, None, 'revoked_all')
         return count
 
+    def batch(self, action, *, reason, ids=None, expires_within_hours=None, until=None, confirm=None):
+        """Preview or atomically apply a restriction to exactly the reviewed active grants."""
+        if (type(action) is not str or action not in ('revoke-batch', 'shorten')
+                or type(reason) is not str or reason not in _REASONS):
+            raise VpnError('invalid_request')
+        applying = confirm is not None
+        if applying and (type(confirm) is not str or not re.fullmatch('[0-9a-f]{64}', confirm)):
+            raise VpnError('invalid_confirmation')
+        if (ids is None) == (expires_within_hours is None):
+            raise VpnError('invalid_selection')
+        if ids is not None:
+            if type(ids) not in (list, tuple) or not 1 <= len(ids) <= MAX_ACTIVE:
+                raise VpnError('invalid_selection')
+            selected = {_grant_id(key) for key in ids}
+            if len(selected) != len(ids):
+                raise VpnError('invalid_selection')
+        elif (type(expires_within_hours) is not int or
+              not 1 <= expires_within_hours <= MAX_TTL // 3600):
+            raise VpnError('invalid_threshold')
+        if action == 'shorten':
+            if ids is None or type(until) is not int:
+                raise VpnError('invalid_lifetime')
+        elif until is not None:
+            raise VpnError('invalid_request')
+
+        # Applying reselects from scratch under BEGIN IMMEDIATE. No journal entry
+        # or clock update can commit on a stale preview or partial write.
+        with self._transaction(write=applying) as conn:
+            now, rolled = self._tick(conn, write=applying)
+            if rolled:
+                raise VpnError('clock_rollback')
+            rows = conn.execute("SELECT * FROM grants WHERE state='active' AND expires_at>? "
+                                "ORDER BY id LIMIT ?", (now, MAX_ACTIVE + 1)).fetchall()
+            if len(rows) > MAX_ACTIVE:
+                raise VpnError('store_unavailable')
+            if any(type(row['expires_at']) not in (int, float) or not math.isfinite(row['expires_at'])
+                   for row in rows):
+                raise VpnError('store_unavailable')
+            if ids is not None:
+                rows = [row for row in rows if row['id'] in selected]
+                if len(rows) != len(selected):
+                    raise VpnError('plan_changed' if applying else 'not_active')
+            else:
+                cutoff = now + expires_within_hours * 3600
+                rows = [row for row in rows if row['expires_at'] <= cutoff]
+
+            plan = dict(action=action, reason=reason, expires_within_hours=expires_within_hours,
+                        until=until, count=len(rows), grants=[])
+            # Include the private binding in the fingerprint, never in the
+            # preview. Do not bind unrelated device activity or the wall clock.
+            digest = hashlib.sha256(b'pwb-device-restriction-v1\0' + os.fsencode(self._path) + b'\0')
+            for row in rows:
+                key = _grant_id(row['id'])
+                expiry = row['expires_at']
+                if (type(row['verifier']) is not bytes or type(row['selection']) is not str
+                        or any(type(row[field]) is not int or row[field] < 0 for field in ('uses', 'renewals'))
+                        or any(type(row[field]) not in (int, float) or not math.isfinite(row[field])
+                               for field in ('created_at', 'last_used_at') if row[field] is not None)):
+                    raise VpnError('store_unavailable')
+                if until is not None and not now + MIN_TTL <= until < expiry:
+                    raise VpnError('plan_changed' if applying else 'invalid_lifetime')
+                plan['grants'].append(dict(id=key, expires_at=int(expiry), renewals=row['renewals'],
+                                           uses=row['uses'], destination_restricted=not _unrestricted(row)))
+                digest.update(hashlib.sha256(row['verifier']).digest())
+                digest.update(hashlib.sha256(row['selection'].encode('utf-8')).digest())
+                if 'destination_policy' in row.keys():
+                    for field in ('destination_policy', 'destination_digest'):
+                        value = row[field]
+                        if type(value) is str:
+                            value = value.encode('utf-8')
+                        if value is not None and type(value) is not bytes:
+                            raise VpnError('store_unavailable')
+                        digest.update(hashlib.sha256(value or b'').digest())
+                digest.update(json.dumps([row['created_at'], expiry, row['last_used_at']]).encode('ascii'))
+            digest.update(json.dumps(plan, sort_keys=True, separators=(',', ':')).encode('ascii'))
+            fingerprint = digest.hexdigest()
+            if not applying:
+                return dict(plan, ok=True, applied=False, confirmation=fingerprint if rows else None)
+            if not rows or not hmac.compare_digest(fingerprint, confirm):
+                raise VpnError('plan_changed')
+            for row in rows:
+                if action == 'revoke-batch':
+                    self._end(conn, row, now, 'revoked')
+                    self._log(conn, now, row['id'], 'revoked_' + reason)
+                else:
+                    conn.execute('UPDATE grants SET expires_at=? WHERE id=?', (until, row['id']))
+                    self._log(conn, now, row['id'], 'shortened_' + reason)
+            return dict(plan, ok=True, applied=True)
+
     def reset_clock(self, *, confirm=False) -> int:
         """Recover from a wrong future clock: revoke every grant, then trust the current time."""
         if confirm is not True:
@@ -761,6 +851,12 @@ class _Parser(argparse.ArgumentParser):
         self.exit(2, '{"code":"invalid_arguments","ok":false}\n')
 
 
+def _deadline(value):
+    if not re.fullmatch(r'[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z', value):
+        raise ValueError
+    return int(datetime.strptime(value, '%Y-%m-%dT%H:%M:%SZ').replace(tzinfo=timezone.utc).timestamp())
+
+
 def main(argv=None):
     """Owner maintenance and read-only delivery attention reports."""
     parser = _Parser(description='Device grant maintenance', allow_abbrev=False)
@@ -773,11 +869,27 @@ def main(argv=None):
     commands.add_parser('journal')
     commands.add_parser('revoke').add_argument('grant_id')
     commands.add_parser('revoke-all')
+    batch = commands.add_parser('revoke-batch', allow_abbrev=False,
+                                help='preview selected revocations or apply the exact preview')
+    scope = batch.add_mutually_exclusive_group(required=True)
+    scope.add_argument('--id', dest='ids', action='append', help='active grant ID, repeat to select more')
+    scope.add_argument('--expires-within-hours', type=int, help='active grants expiring in 1 to 2160 hours')
+    shorten = commands.add_parser('shorten', allow_abbrev=False, help='bring active grant deadlines forward')
+    shorten.add_argument('--id', dest='ids', action='append', required=True, help='active grant ID, repeatable')
+    shorten.add_argument('--until', type=_deadline, required=True, metavar='YYYY-MM-DDTHH:MM:SSZ')
+    for sub in (batch, shorten):
+        sub.add_argument('--reason', required=True, help='one of ' + ', '.join(_REASONS))
+        sub.add_argument('--confirm', metavar='SHA256', help='apply using the confirmation from the preview')
     args = parser.parse_args(argv)
     try:
         if args.command == 'attention':
             from . import device_attention
             result = device_attention.report(args.data, days=args.days)
+        elif args.command in ('revoke-batch', 'shorten'):
+            store = GrantStore(args.data, read_only=args.confirm is None, existing_only=True)
+            result = store.batch(args.command, reason=args.reason, ids=args.ids, confirm=args.confirm,
+                                 expires_within_hours=getattr(args, 'expires_within_hours', None),
+                                 until=getattr(args, 'until', None))
         else:
             store = GrantStore(args.data)
             if args.command == 'status':
