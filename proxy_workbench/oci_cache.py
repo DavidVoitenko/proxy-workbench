@@ -1,4 +1,4 @@
-"""Digest-only OCI cache. Only an explicit pull may contact one approved registry."""
+"""Digest-only OCI cache. Only explicit pulls or fixed owner bindings may go upstream."""
 from __future__ import annotations
 
 import argparse
@@ -12,6 +12,7 @@ from pathlib import Path
 import re
 import shutil
 import tempfile
+import threading
 import time
 
 from . import backup_guard, corporate_bundle, vpn_distribution as files
@@ -365,10 +366,17 @@ class _Pull:
 
 
 def pull(cache, registry, name, digest, gateway_port, *, max_requests=32, max_bytes=256 << 20, timeout=120):
-    """Materialize exactly one approved graph. The serving path never calls this."""
+    """Materialize exactly one operator-approved graph."""
     _validate(name, digest)
     job = _Pull(registry, name, gateway_port, max_requests, max_bytes, timeout)
     folder = _cache(cache, True)
+    result, _ = _materialize(folder, name, digest, job)
+    return dict(result, registry_requests=job.requests, downloaded_bytes=job.received)
+
+
+def _materialize(folder, name, digest, job):
+    """Both the explicit and on-demand paths publish only complete verified graphs."""
+    job.remaining()
     with tempfile.TemporaryDirectory(dir=folder, prefix='.pull-') as tmp, asyncio.Runner() as runner:
         stage = Path(tmp)
         root = folder / digest[7:]
@@ -396,7 +404,15 @@ def pull(cache, registry, name, digest, gateway_port, *, max_requests=32, max_by
 
         nodes = _graph(desc, read)
         result = _publish_graph(folder, stage, name, desc, nodes, deadline=job.deadline)
-        return dict(result, registry_requests=job.requests, downloaded_bytes=job.received)
+        return result, nodes
+
+
+def _paths(folder, name, nodes):
+    paths = {}
+    for key, (size, media) in nodes.items():
+        kind = 'manifests' if media in DOCUMENTS else 'blobs'
+        paths[name, kind, key] = (folder / key[7:], size, media)
+    return paths
 
 
 def routes(cache, allow):
@@ -406,10 +422,122 @@ def routes(cache, allow):
     paths = {}
     for reference in allow:
         name, _, digest = reference.partition('@')
-        for key, (size, media) in _verified(folder, name, digest).items():
-            kind = 'manifests' if media in DOCUMENTS else 'blobs'
-            paths[name, kind, key] = (folder / key[7:], size, media)
+        paths.update(_paths(folder, name, _verified(folder, name, digest)))
     return paths
+
+
+class _PullThrough:
+    """A fixed allowlist and one serial writer per listener, shared across all clients."""
+
+    def __init__(self, cache, allow, upstream, gateway_port, max_requests, max_bytes, timeout):
+        if not 1 <= len(allow) <= 64 or not 1 <= len(upstream) <= len(allow):
+            raise VpnError('allow_list_required')
+        approved = {}
+        for ref in allow:
+            name, _, digest = ref.partition('@')
+            _validate(name, digest)
+            if ref in approved:
+                raise VpnError('duplicate_reference')
+            approved[ref] = (name, digest)
+
+        # Only startup options can populate this table. No part of a URL,
+        # including its repository name, comes from a request or a descriptor.
+        self.bindings = {}
+        origins = {}
+        for rule in upstream:
+            ref, sep, origin = rule.partition('=')
+            if not sep or ref not in approved or ref in self.bindings:
+                raise VpnError('invalid_upstream_binding')
+            name, digest = approved[ref]
+            if origins.setdefault(name, origin) != origin:
+                raise VpnError('ambiguous_registry')
+            # Validate the immutable origin and budget before opening a listener.
+            _Pull(origin, name, gateway_port, max_requests, max_bytes, timeout)
+            self.bindings[ref] = (origin, name, digest)
+
+        self.folder = _cache(cache, create=True)
+        self.gateway_port = gateway_port
+        self.max_requests = max_requests
+        self.max_bytes = max_bytes
+        self.timeout = timeout
+        self.requests = self.received = 0
+        self.paused = set()
+        self.failures = {}
+        self._state = threading.Lock()
+        self._writer = threading.Lock()
+        self._paths = {}
+        self._source = {}
+        for ref, (name, digest) in approved.items():
+            if ref in self.bindings:
+                self._source[name, 'manifests', digest] = ref
+                if not os.path.lexists(_ref(self.folder, name, digest)):
+                    continue
+            try:
+                nodes = _verified(self.folder, name, digest)
+            except FileNotFoundError:
+                # Only a missing file is a miss. Never replace corrupt bytes,
+                # follow links or grant authority to unknown descendants.
+                if ref in self.bindings:
+                    continue
+                raise
+            self._admit(ref, name, nodes)
+
+    def _admit(self, ref, name, nodes):
+        graph = _paths(self.folder, name, nodes)
+        with self._state:
+            if any(key in self._paths and self._paths[key] != value for key, value in graph.items()):
+                raise VpnError('conflicting_descriptor')
+            self._paths.update(graph)
+            if ref in self.bindings:
+                for key in graph:
+                    self._source.setdefault(key, ref)
+
+    def _find(self, route):
+        with self._state:
+            hit = self._paths.get(route)
+            ref = self._source.get(route)
+        if hit is not None and os.path.lexists(hit[0]):
+            return hit, None
+        return None, ref
+
+    def lookup(self, route):
+        hit, ref = self._find(route)
+        if hit is not None or ref is None:
+            return hit
+        # Cache hits do not wait. Serialize all fills, including different
+        # roots sharing layers, then recheck the miss after the first writer.
+        deadline = time.monotonic() + self.timeout
+        if not self._writer.acquire(timeout=self.timeout):
+            raise VpnError('pull_timeout')
+        try:
+            hit, ref = self._find(route)
+            if hit is not None or ref is None:
+                return hit
+            origin, name, digest = self.bindings[ref]
+            if origin in self.paused:
+                raise VpnError('registry_paused')
+            if ref in self.failures:
+                raise VpnError(self.failures[ref])
+            job = _Pull(origin, name, self.gateway_port, self.max_requests, self.max_bytes, self.timeout)
+            job.deadline = deadline
+            job.requests, job.received = self.requests, self.received
+            try:
+                _, nodes = _materialize(self.folder, name, digest, job)
+                self._admit(ref, name, nodes)
+            except (OSError, ValueError, RuntimeError) as exc:
+                # No retry storm when a client probes a failed manifest with
+                # both HEAD and GET. Throttling also stops sibling repositories.
+                code = exc.code if isinstance(exc, VpnError) else 'pull_unavailable'
+                self.failures[ref] = code
+                if code == 'registry_paused':
+                    self.paused.add(origin)
+                raise VpnError(code) from None
+            finally:
+                # A failed digest or interrupted response also consumes budget.
+                self.requests, self.received = job.requests, job.received
+            return self._find(route)[0]
+        finally:
+            self._writer.release()
 
 
 class _Reader(BaseHTTPRequestHandler):
@@ -455,10 +583,30 @@ class _Reader(BaseHTTPRequestHandler):
         if self.path == '/v2/':
             return self._reply(200)
         match = ROUTE.fullmatch(self.path)
-        if not match or match.groups() not in self.server.routes:
+        item = None
+        if match:
+            if self.server.through is None:
+                item = self.server.routes.get(match.groups())
+            else:
+                # Browser navigation and forward-proxy metadata are never
+                # authority to initiate a pull, even from the local machine.
+                if any(k in self.headers for k in ('Sec-Fetch-Site', 'Referer', 'Forwarded',
+                                                   'X-Forwarded-Host', 'X-Original-URL')):
+                    return self._reply(403)
+                try:
+                    item = self.server.through.lookup(match.groups())
+                except VpnError as exc:
+                    if exc.code in ('registry_paused', 'byte_limit', 'request_limit'):
+                        return self._reply(429, 'TOOMANYREQUESTS')
+                    if exc.code == 'pull_timeout':
+                        return self._reply(504, 'UNKNOWN')
+                    if exc.code == 'private_gateway_required':
+                        return self._reply(503, 'UNAVAILABLE')
+                    return self._reply(502, 'UNKNOWN')
+        if item is None:
             return self._reply(404, 'BLOB_UNKNOWN' if '/blobs/' in self.path else 'MANIFEST_UNKNOWN')
         _, kind, digest = match.groups()
-        path, size, media = self.server.routes[match.groups()]
+        path, size, media = item
         # Keep a verified response snapshot. A concurrent change to a cache
         # file must never change the bytes sent after the successful headers.
         with tempfile.SpooledTemporaryFile(max_size=1 << 20) as snapshot:
@@ -474,12 +622,25 @@ class _Reader(BaseHTTPRequestHandler):
     do_HEAD = do_GET
 
 
-def server(cache, allow, port=0):
+def server(cache, allow, port=0, *, upstream=None, gateway_port=None,
+           max_requests=None, max_bytes=None, timeout=None):
     if type(port) is not int or port != 0 and not 1024 <= port <= 65535:
         raise VpnError('invalid_port')
-    selected = routes(cache, allow)
+    if upstream is None:
+        if any(value is not None for value in (gateway_port, max_requests, max_bytes, timeout)):
+            raise VpnError('upstream_binding_required')
+        selected, through = routes(cache, allow), None
+    else:
+        if port == gateway_port:
+            raise VpnError('invalid_port')
+        through = _PullThrough(cache, allow, upstream, gateway_port,
+                               32 if max_requests is None else max_requests,
+                               256 << 20 if max_bytes is None else max_bytes,
+                               120 if timeout is None else timeout)
+        selected = {}
     service = BoundedLocalHTTPServer((HOST, port), _Reader)
     service.routes = selected
+    service.through = through
     return service
 
 
@@ -505,6 +666,12 @@ def _parser() -> argparse.ArgumentParser:
             sub.add_argument('--timeout', type=int, default=120, help='total pull deadline in seconds (1..900)')
         if action == 'serve':
             sub.add_argument('--port', type=int, default=0)
+            sub.add_argument('--upstream', action='append', metavar='NAME@sha256:HEX=HTTPS_ORIGIN',
+                             help='opt in to pull-through for this exact --allow root only, repeatable')
+            sub.add_argument('--gateway-port', type=int, help='active private Workbench loopback port')
+            sub.add_argument('--max-requests', type=int, help='registry GETs across this listener (default 32)')
+            sub.add_argument('--max-bytes', type=int, help='shared registry body budget (default 268435456)')
+            sub.add_argument('--timeout', type=int, help='seconds per fill including queue time (default 120)')
     return parser
 
 
@@ -521,8 +688,15 @@ def main(argv=None):
             unique = {path: size for path, size, _ in selected.values()}
             result = dict(ok=True, objects=len(unique), bytes=sum(unique.values()))
         else:
-            with server(args.cache, args.allow, args.port) as service:
-                print(json.dumps(dict(ok=True, url=f'http://{HOST}:{service.server_port}/v2/')), flush=True)
+            with server(args.cache, args.allow, args.port, upstream=args.upstream, gateway_port=args.gateway_port,
+                        max_requests=args.max_requests, max_bytes=args.max_bytes, timeout=args.timeout) as service:
+                ready = dict(ok=True, url=f'http://{HOST}:{service.server_port}/v2/')
+                if service.through is not None:
+                    policy = service.through
+                    ready.update(pull_through=True, bound_roots=len(policy.bindings),
+                                 max_requests=policy.max_requests, max_bytes=policy.max_bytes,
+                                 timeout=policy.timeout)
+                print(json.dumps(ready), flush=True)
                 try:
                     service.serve_forever()
                 except KeyboardInterrupt:
