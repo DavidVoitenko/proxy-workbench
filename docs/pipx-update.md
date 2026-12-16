@@ -38,6 +38,109 @@ Use a private, owner-controlled installation location with space for
 another virtual environment, a local copy of the wheels and the previous
 installation. Keep the data directory separate from the program files.
 
+## Prepare a signed removable mirror
+
+The owner can collect several releases in one offline directory. The
+destination machine reads a local catalog without a GitHub account,
+registry, HTTP service or network connection. No online fallback is
+configured. The existing single-delivery commands remain available.
+
+On the publishing computer, prepare each [offline delivery and its detached
+signature](offline-kit.md#authenticate-the-complete-delivery-with-ed25519)
+and the matching [Python wheel kit](offline-kit.md#carry-the-python-dependencies-separately).
+Use the application wheel digest and the dependency lock digest obtained
+independently when approving those inputs. Each delivery and the catalog
+must use the same publisher key. Keep the trusted public key outside every
+delivery and the new mirror. Keep the private seed on the signing computer.
+
+Choose a new directory under a trusted, writable parent. Supply one to eight
+`--release` groups. Each group takes exactly five arguments in this order.
+
+1. The signed delivery directory containing an application wheel and the
+   complete pinned core kit.
+2. Its detached Ed25519 signature file.
+3. The dependency wheel kit directory for this release and target.
+4. The application's 64-digit lowercase SHA-256.
+5. The 64-digit lowercase SHA-256 of `requirements.lock`.
+
+The example publishes two releases for seven days. The signing seed is
+64 hexadecimal digits read from redirected standard input. It never belongs
+in the arguments or on the transfer medium.
+
+```sh
+proxy-workbench pipx-update mirror-create \
+  --mirror ./updates --public-key-file "$PUBLIC_KEY_FILE" --valid-days 7 \
+  --release "$DELIVERY_A" "$SIGNATURE_A" "$WHEELS_A" "$APP_SHA_A" "$LOCK_SHA_A" \
+  --release "$DELIVERY_B" "$SIGNATURE_B" "$WHEELS_B" "$APP_SHA_B" "$LOCK_SHA_B" \
+  --key-stdin < ./private/publisher.seed
+```
+
+The publisher reads release metadata from the signed delivery, application
+wheel and hash-pinned dependency lock. It copies the complete inputs into
+numbered directories and checks the staged copies. It rejects duplicate
+version and target pairs. The new directory is published without replacing
+an existing one. Copy the entire `updates` directory to the recipient,
+including `catalog.json`, `catalog.sig` and every release directory. Keep
+the catalog digest from the receipt with the release records. The catalog
+does not contain local source paths, pipx binaries or signing keys.
+
+The catalog signature covers the ASCII prefix
+`proxy-workbench/pipx-mirror/v1`, a zero byte and the exact canonical JSON.
+The catalog binds the publisher, issue and expiry times, versions,
+compatibility metadata, application and lock digests and each signed
+delivery manifest. The validity window is 1–90 days, default 7. Both
+computers need accurate clocks. Expiry is enforced using local time.
+Offline verification cannot detect a newer catalog that has been withheld
+while an older signed one remains valid.
+
+## Select and apply from the mirror
+
+Use the trusted installation on the receiving computer. Obtain the public
+key independently. Point `MIRROR` at the transferred directory and run
+
+```sh
+proxy-workbench pipx-update mirror-check \
+  --mirror "$MIRROR" --public-key-file "$PUBLIC_KEY_FILE"
+```
+
+This command performs no installation. It authenticates the catalog
+and all listed delivery signatures and inventories. A changed, missing
+or extra file stops the operation. It selects the highest strictly newer
+compatible release using Python package version ordering. It checks the
+Python interpreter, OS, CPU, schema constants and the local wheel set.
+An incompatible target can be skipped. An integrity failure stops selection.
+The selected dependency graph must match the application's requirements.
+
+By default only stable versions qualify. To accept a preview, add
+`--include-preview` to `mirror-check` and to both commands below. The
+receipt reports the selected version, publisher fingerprint, target,
+catalog SHA-256 and expiration in Unix seconds.
+
+```sh
+entry="$(command -v proxy-workbench)"
+pipx_path="$(command -v pipx)"
+
+workbench_mirror_update() {
+  "$entry" pipx-update "$@" \
+    --entry "$entry" --data "$DATA" --mirror "$MIRROR" \
+    --public-key-file "$PUBLIC_KEY_FILE" \
+    --pipx "$pipx_path" --pipx-sha256 "$PIPX_SHA256"
+}
+
+workbench_mirror_update review
+# Save the returned plan outside the installation, then set PLAN to it.
+workbench_mirror_update apply --plan "$PLAN" --confirm
+```
+
+Use the plan from `review`, not the catalog digest. The plan binds the
+selected release, catalog, preview preference, installed launcher, data
+and trusted installer. Do not mix `--mirror` with direct delivery flags.
+Keep the medium available throughout preparation. Before switching, the
+updater rechecks the catalog and media and requires an unexpired selection.
+A refusal may leave a private candidate directory. The normal
+[rollback](#failure-and-rollback) requires the saved plan and unchanged
+workspace but no mirror, even after catalog expiry.
+
 ## Review and apply
 
 Set the shell variables below to the reviewed local paths and trusted

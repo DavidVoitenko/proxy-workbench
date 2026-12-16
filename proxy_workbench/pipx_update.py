@@ -125,17 +125,16 @@ def _workspace(data, entry, *, write):
         yield state
 
 
-def _signed(args):
-    """Authenticate the supplied distribution before opening its wheel metadata."""
-    for digest in (args.app_sha256, args.lock_sha256, args.pipx_sha256):
+def _application(args):
+    """Authenticate the distribution before inspecting static compatibility metadata."""
+    for digest in (args.app_sha256, args.lock_sha256):
         _require(_DIGEST.fullmatch(digest), 'trusted_digest_required')
     proof = delivery_signature._run(argparse.Namespace(
         command='verify', delivery=args.delivery, public_key_file=args.public_key_file,
         signature=args.signature, app_sha256=args.app_sha256, app_version=None,
         app_name=None, portable_zip=False))
     version = proof['app_version']
-    requirements, specifiers, _, _, versions = portable_wheels._pep()
-    _require(versions.Version(version) > versions.Version(PRODUCT_VERSION), 'newer_version_required')
+    requirements, specifiers, _, _, _ = portable_wheels._pep()
     filename = f'proxy_workbench-{version}-py3-none-any.whl'
     package = dist._local(args.delivery)/offline_delivery.APP_DIR/filename
     raw = portable_wheels._read(package, portable_wheels.MAX_WHEEL)
@@ -143,8 +142,8 @@ def _signed(args):
     meta, layout = portable_wheels._wheel_metadata(raw)
     _require(meta['Name'] == APP and meta['Version'] == version and layout['Tag'] == 'py3-none-any'
              and layout['Root-Is-Purelib'] == 'true', 'invalid_application_wheel')
-    _require('.'.join(map(str, sys.version_info[:3])) in specifiers.SpecifierSet(meta['Requires-Python']),
-             'python_incompatible')
+    python_spec = str(specifiers.SpecifierSet(meta['Requires-Python']))
+    database = {}
     with zipfile.ZipFile(io.BytesIO(raw)) as archive:
         prefix = f'proxy_workbench-{version}.dist-info/'
         _require(all(name.startswith(('proxy_workbench/', prefix)) for name in archive.namelist()),
@@ -158,7 +157,8 @@ def _signed(args):
         for field in ('SCHEMA_VERSION', 'APPLICATION_ID', 'DB_FILENAME'):
             values = [ast.literal_eval(node.value) for node in tree.body if isinstance(node, ast.Assign)
                       and any(isinstance(t, ast.Name) and t.id == field for t in node.targets)]
-            _require(values == [getattr(db, field)], 'unsafe_schema_transition')
+            _require(len(values) == 1 and type(values[0]) is type(getattr(db, field)), 'unsafe_schema_transition')
+            database[field] = values[0]
     roots = set()
     for line in meta.get_all('Requires-Dist', []):
         dep = requirements.Requirement(line)
@@ -166,6 +166,23 @@ def _signed(args):
         if dep.marker is None or dep.marker.evaluate({'extra': ''}):
             dep.marker = None
             roots.add(dep)
+    return proof, filename, raw, roots, dict(requires_python=python_spec, database=database)
+
+
+def _compatible(conditions):
+    specifiers = portable_wheels._pep()[1]
+    _require('.'.join(map(str, sys.version_info[:3])) in specifiers.SpecifierSet(conditions['requires_python']),
+             'python_incompatible')
+    _require(conditions['database'] == {key: getattr(db, key) for key in
+                                        ('SCHEMA_VERSION', 'APPLICATION_ID', 'DB_FILENAME')},
+             'unsafe_schema_transition')
+
+
+def _signed(args):
+    proof, filename, raw, roots, conditions = _application(args)
+    version = portable_wheels._pep()[4].Version
+    _require(version(proof['app_version']) > version(PRODUCT_VERSION), 'newer_version_required')
+    _compatible(conditions)
     return proof, filename, raw, roots
 
 
@@ -185,6 +202,7 @@ def _snapshot(args):
 
 
 def _installer(args):
+    _require(_DIGEST.fullmatch(args.pipx_sha256), 'trusted_digest_required')
     _require(args.pipx.is_absolute() and not str(args.pipx).startswith('//'), 'trusted_pipx_required')
     path = args.pipx.resolve(strict=True)
     info = path.lstat()
@@ -258,6 +276,10 @@ def _switch(entry, expected, target):
 
 
 def _update(args, entry, active, launcher_hash, data, state):
+    mirror = None
+    if getattr(args, 'mirror', None) is not None:
+        from . import pipx_mirror
+        args, mirror = pipx_mirror.select(args)
     snapshot = _snapshot(args)
     proof, report, _, _, _ = snapshot
     installer = _installer(args)
@@ -265,6 +287,13 @@ def _update(args, entry, active, launcher_hash, data, state):
                   publisher=proof['key_sha256'], manifest_sha256=proof['manifest_sha256'],
                   app_sha256=args.app_sha256, lock_sha256=args.lock_sha256, pipx_sha256=args.pipx_sha256,
                   target=report['target'], dependency_wheels=report['wheels'])
+    if mirror is not None:
+        _require(proof['manifest_sha256'] == mirror['manifest_sha256']
+                 and proof['key_sha256'] == mirror['publisher']
+                 and proof['app_version'] == mirror['version'] and report['target'] == mirror['target'],
+                 'mirror_changed')
+        pipx_mirror.require_current(mirror)
+        public['mirror'] = mirror
     private = dict(public=public, entry=str(entry), previous=str(active), previous_sha256=launcher_hash,
                    installer=str(installer), workspace=state(), data=str(data))
     plan = _sha(_json(private))
@@ -273,8 +302,14 @@ def _update(args, entry, active, launcher_hash, data, state):
     _require(args.confirm is True and args.plan == plan, 'plan_changed')
     release = Path(tempfile.mkdtemp(prefix=_PREFIX, dir=entry.parent))
     candidate = _install(release, args, snapshot, installer)
+    if mirror is not None:
+        # A long installation can outlive the catalog or a removable device.
+        # Refuse the switch even though the staged snapshot itself was valid.
+        _require(pipx_mirror.select(args)[1] == mirror, 'mirror_changed')
     _require(_entry(entry) == (entry, active, launcher_hash) and state() == private['workspace'], 'plan_changed')
     corporate_bundle.publish_private_file(release/'previous.json', _json(private))
+    if mirror is not None:
+        pipx_mirror.require_current(mirror)
     try:
         _switch(entry, active, candidate)
         _require(entry.resolve(strict=True) == candidate, 'activation_failed')
@@ -304,17 +339,33 @@ def _rollback(args, entry, active, data, state):
 def _parser() -> argparse.ArgumentParser:
     parser = dist._Parser(prog='proxy-workbench pipx-update', description=__doc__, allow_abbrev=False)
     commands = parser.add_subparsers(dest='command', required=True)
+    build = commands.add_parser('mirror-create', allow_abbrev=False,
+                                help='sign and publish a new local folder of offline releases')
+    build.add_argument('--mirror', required=True, type=Path)
+    build.add_argument('--public-key-file', required=True, type=Path)
+    build.add_argument('--key-stdin', required=True, action='store_true')
+    build.add_argument('--valid-days', type=int, default=7, help='catalog lifetime in days (1 to 90)')
+    build.add_argument('--release', nargs=5, action='append', required=True,
+                       metavar=('DELIVERY', 'SIGNATURE', 'WHEELHOUSE', 'APP_SHA256', 'LOCK_SHA256'))
+    inspect = commands.add_parser('mirror-check', allow_abbrev=False,
+                                  help='authenticate local media and select a compatible newer release')
+    inspect.add_argument('--mirror', required=True, type=Path)
+    inspect.add_argument('--public-key-file', required=True, type=Path)
+    inspect.add_argument('--include-preview', action='store_true')
     for name in ('review', 'apply', 'rollback'):
         cmd = commands.add_parser(name, allow_abbrev=False)
         cmd.add_argument('--entry', required=True, type=Path, help='active pipx proxy-workbench symlink')
         cmd.add_argument('--data', required=True, type=Path, help='existing application data directory')
         if name != 'rollback':
-            cmd.add_argument('--delivery', required=True, type=Path)
+            source = cmd.add_mutually_exclusive_group(required=True)
+            source.add_argument('--delivery', type=Path)
+            source.add_argument('--mirror', type=Path)
+            cmd.add_argument('--include-preview', action='store_true', help='allow catalog previews')
             cmd.add_argument('--public-key-file', required=True, type=Path)
-            cmd.add_argument('--signature', required=True, type=Path)
-            cmd.add_argument('--app-sha256', required=True)
-            cmd.add_argument('--wheelhouse', required=True, type=Path)
-            cmd.add_argument('--lock-sha256', required=True)
+            cmd.add_argument('--signature', type=Path)
+            cmd.add_argument('--app-sha256')
+            cmd.add_argument('--wheelhouse', type=Path)
+            cmd.add_argument('--lock-sha256')
             cmd.add_argument('--pipx', required=True, type=Path)
             cmd.add_argument('--pipx-sha256', required=True)
         if name != 'review':
@@ -324,16 +375,27 @@ def _parser() -> argparse.ArgumentParser:
 
 
 def main(argv=None):
-    args = _parser().parse_args(argv)
+    parser = _parser()
+    args = parser.parse_args(argv)
+    if args.command in ('review', 'apply'):
+        explicit = (args.signature, args.app_sha256, args.wheelhouse, args.lock_sha256)
+        if args.mirror is not None and any(item is not None for item in explicit):
+            parser.error('do not mix mirror and delivery inputs')
+        if args.delivery is not None and (args.include_preview or not all(explicit)):
+            parser.error('direct delivery requires a signature, wheelhouse and both hashes')
     try:
-        _require(os.name == 'posix' and not getattr(sys, 'frozen', False), 'pipx_required')
-        data = dist._local(args.data)
-        entry, active, digest = _entry(args.entry)
-        with _workspace(data, entry, write=args.command != 'review') as state:
-            if args.command == 'rollback':
-                result = _rollback(args, entry, active, data, state)
-            else:
-                result = _update(args, entry, active, digest, data, state)
+        if args.command in ('mirror-create', 'mirror-check'):
+            from . import pipx_mirror
+            result = pipx_mirror.create(args) if args.command == 'mirror-create' else pipx_mirror.check(args)
+        else:
+            _require(os.name == 'posix' and not getattr(sys, 'frozen', False), 'pipx_required')
+            data = dist._local(args.data)
+            entry, active, digest = _entry(args.entry)
+            with _workspace(data, entry, write=args.command != 'review') as state:
+                if args.command == 'rollback':
+                    result = _rollback(args, entry, active, data, state)
+                else:
+                    result = _update(args, entry, active, digest, data, state)
     except VpnError as exc:
         result = dict(ok=False, code=exc.code)
     except update_preflight.Refusal:
