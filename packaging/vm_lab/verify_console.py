@@ -28,6 +28,8 @@ _TRANSFER_METRIC = object()
 _TRANSFER_SHA256 = object()
 _LIFECYCLE_FDS = object()
 _LIFECYCLE_METRIC = object()
+_AUTH_FDS = object()
+_AUTH_METRIC = object()
 _EXIT_METRICS = (b'proxy_rx', b'proxy_tx', b'http_rx', b'http_tx', b'http_body_tx', b'client_rx')
 _EXIT_WINDOWS = (
     ('a', b'start', b'a'),
@@ -610,6 +612,273 @@ def _verify_lifecycle_check(samples, stage_bytes, lifecycle_metrics, lifecycle_f
     }
 
 
+_AUTH_BEFORE_HTTP_RX = 65
+_AUTH_RESTORE_HTTP_RX = 66
+_AUTH_HTTP_TX = 74
+_AUTH_MARKER_BYTES = 16
+_AUTH_ALLOW_PROXY_TX = 14
+_AUTH_DENY_PROXY_TX = 4
+_AUTH_TUN_FRAMING_MIN = 40
+_AUTH_MAX_FDS = 1024
+_AUTH_METRIC_NAMES = (
+    b'proxy_rx', b'proxy_tx', b'http_rx', b'http_tx', b'http_body_tx', b'client_rx',
+)
+
+
+def _auth_stage_metrics(stage):
+    prefix = b'auth_' + stage + b'_'
+    return tuple((prefix + metric, _AUTH_METRIC) for metric in _AUTH_METRIC_NAMES)
+
+
+_AUTH_CHECK = (
+    *_BOOT, (b'experiment', b'tun_auth_check'),
+    (b'baseline_routes', b'captured'),
+    (b'baseline_dns', b'captured'),
+    (b'baseline_fds', _AUTH_FDS),
+    (b'baseline_listeners', b'none'),
+    (b'baseline_procs', b'clean'),
+    (b'baseline_direct', b'unreachable'),
+    (b'pid_start', None), (b'if_start', None), (b'controller_start', b'verified'), (b'auth', b'401'),
+    (b'route_tun', b'1'), (b'no_direct_listener', b'1'),
+    *_pair(b'auth_before_start'), *_pair(b'auth_before_end'),
+    (b'auth_before_outcome', b'delivered'),
+    (b'auth_before_rfc1929_status', b'0'),
+    (b'auth_before_marker', b'matched'),
+    *_auth_stage_metrics(b'before'),
+    (b'if_after_before', None), (b'pid_after_before', None), (b'controller_before', b'verified'),
+    *_pair(b'auth_deny_start'), *_pair(b'auth_deny_end'),
+    (b'auth_deny_outcome', b'rejected'),
+    (b'auth_deny_rfc1929_status', b'1'),
+    (b'auth_deny_direct_blocked', b'1'),
+    *_auth_stage_metrics(b'deny'),
+    (b'if_after_deny', None), (b'pid_after_deny', None), (b'controller_deny', b'verified'),
+    *_pair(b'auth_restore_start'), *_pair(b'auth_restore_end'),
+    (b'auth_restore_outcome', b'delivered'),
+    (b'auth_restore_rfc1929_status', b'0'),
+    (b'auth_restore_marker', b'matched'),
+    *_auth_stage_metrics(b'restore'),
+    (b'if_after_restore', None), (b'pid_after_restore', None), (b'controller_restore', b'verified'),
+    (b'core_exit', b'clean'),
+    (b'tun_removed', b'1'),
+    (b'procs_after', b'clean'),
+    (b'listeners_after', b'none'),
+    (b'routes_restored', b'1'),
+    (b'dns_restored', b'1'),
+    (b'fds_after', _AUTH_FDS),
+    (b'direct_after', b'unreachable'),
+    (b'cleanup', b'1'),
+    (b'done', b'1'),
+)
+_AUTH_NAMES = tuple(item[0] for item in _AUTH_CHECK)
+_AUTH_PHASE_STARTS = (
+    (_AUTH_NAMES.index(b'arch'), 'setup'),
+    (_AUTH_NAMES.index(b'rx_auth_before_start'), 'allow_before'),
+    (_AUTH_NAMES.index(b'rx_auth_deny_start'), 'deny'),
+    (_AUTH_NAMES.index(b'rx_auth_restore_start'), 'allow_restore'),
+    (_AUTH_NAMES.index(b'core_exit'), 'cleanup'),
+)
+_AUTH_GUEST_REASONS = frozenset({
+    'proc', 'sys', 'dev', 'not_isolated', 'loopback', 'drivers', 'modules', 'tun_driver', 'tun_dev',
+    'auth_check_script', 'token', 'controller_pipe', 'install',
+    'process', 'interface', 'tun_bytes', 'controller_changed',
+    'auth', 'bad_token', 'good_token', 'version',
+    'tx_before', 'tx_after', 'rx_before', 'rx_after',
+    'exited', 'controller_owner', 'controller_port', 'shutdown', 'exit_code', 'cleanup',
+    'baseline_procs', 'baseline_listeners', 'baseline_direct', 'baseline_dns', 'baseline_routes', 'baseline_fds',
+    'auth_before_provider', 'auth_before_no_tun_route', 'auth_before_direct_target',
+    'auth_before_fixture_exited', 'auth_before_stub_listener', 'auth_before_req', 'auth_before_expected',
+    'auth_before_stub_leftover', 'auth_before_greeting', 'auth_before_credentials', 'auth_before_connect',
+    'auth_before_request', 'auth_before_fixture', 'auth_before_no_tun', 'auth_before_marker',
+    'auth_before_direct_leak', 'meter_auth_before',
+    'auth_deny_install', 'auth_deny_provider', 'auth_deny_no_tun_route', 'auth_deny_direct_target',
+    'auth_deny_fixture_exited', 'auth_deny_stub_listener', 'auth_deny_req', 'auth_deny_stub_leftover',
+    'auth_deny_no_tun', 'auth_deny_greeting', 'auth_deny_credentials', 'auth_deny_connect',
+    'auth_deny_request', 'auth_deny_unexpected_allow', 'auth_deny_not_rejected', 'auth_deny_direct_leak',
+    'meter_auth_deny',
+    'auth_restore_install', 'auth_restore_provider', 'auth_restore_no_tun_route', 'auth_restore_direct_target',
+    'auth_restore_fixture_exited', 'auth_restore_stub_listener', 'auth_restore_req', 'auth_restore_expected',
+    'auth_restore_stub_leftover', 'auth_restore_greeting', 'auth_restore_credentials', 'auth_restore_connect',
+    'auth_restore_request', 'auth_restore_fixture', 'auth_restore_no_tun', 'auth_restore_marker',
+    'auth_restore_direct_leak', 'meter_auth_restore',
+    'process_leftover', 'tun_leftover', 'listener_leftover', 'route_drift', 'dns_drift', 'fd_leak', 'direct_after',
+})
+
+
+def _auth_handoff(verified):
+    return {
+        'report_kind': 'guest_tun_auth_evidence',
+        'can_enable_tunnel': False,
+        'protection_confirmed': False,
+        'opens_system_install': False,
+        'contains_executable_parameters': False,
+        'contains_personal_data': False,
+        'isolated_guest_without_nic': True,
+        'host_state_changed': False,
+        'auth_transition_verified': verified,
+    }
+
+
+def _auth_check_error(code, *, phase='capture', reason=None):
+    return {
+        'schema': 'proxy-workbench.vm-auth-report',
+        'schema_version': 1,
+        'code': code,
+        'experiment_complete': False,
+        'auth_check_verified': False,
+        'scope': 'disposable_offline_guest_lab_not_host_vpn',
+        'tun_continuous': None,
+        'process_continuous': None,
+        'failed_phase': phase,
+        'failure_reason': code if reason is None else reason,
+        'vpn_setup_handoff': _auth_handoff(False),
+    }
+
+
+def _auth_phase(index):
+    if index >= len(_AUTH_CHECK):
+        return 'capture'
+    current = 'setup'
+    for start, phase in _AUTH_PHASE_STARTS:
+        if index >= start:
+            current = phase
+    return current
+
+
+def _auth_guest_reason(value):
+    try:
+        text = value.decode('ascii')
+    except UnicodeDecodeError:
+        return 'unknown_guest_failure'
+    if text in _AUTH_GUEST_REASONS:
+        return text
+    return 'unknown_guest_failure'
+
+
+def _valid_auth_metric(stage, metric, value):
+    if stage == 'deny':
+        if metric == 'proxy_rx':
+            return value in (45, 46)
+        expected = {
+            'proxy_tx': _AUTH_DENY_PROXY_TX,
+            'http_rx': 0,
+            'http_tx': 0,
+            'http_body_tx': 0,
+            'client_rx': 0,
+        }
+        return value == expected.get(metric)
+    http_rx = _AUTH_BEFORE_HTTP_RX if stage == 'before' else _AUTH_RESTORE_HTTP_RX
+    if metric == 'proxy_rx':
+        return value in (55, 56)
+    expected = {
+        'proxy_tx': _AUTH_ALLOW_PROXY_TX,
+        'http_rx': http_rx,
+        'http_tx': _AUTH_HTTP_TX,
+        'http_body_tx': _AUTH_MARKER_BYTES,
+        'client_rx': _AUTH_HTTP_TX,
+    }
+    return value == expected.get(metric)
+
+
+def _verify_auth_check(samples, counters, stage_bytes, auth_metrics, auth_fds):
+    if auth_fds['fds_after'] != auth_fds['baseline_fds']:
+        return _auth_check_error('fd_count_changed', phase='cleanup')
+
+    stage_defs = (
+        ('before', 'allow_before', 'delivered', 0, True),
+        ('deny', 'deny', 'rejected', 1, False),
+        ('restore', 'allow_restore', 'delivered', 0, True),
+    )
+    stages = {}
+    for stage_key, report_key, outcome, rfc1929_status, delivered in stage_defs:
+        metrics = auth_metrics[stage_key]
+        s_b = stage_key.encode('ascii')
+        tun_rx = stage_bytes[(b'rx', b'auth_' + s_b + b'_end')] - stage_bytes[(b'rx', b'auth_' + s_b + b'_start')]
+        tun_tx = stage_bytes[(b'tx', b'auth_' + s_b + b'_end')] - stage_bytes[(b'tx', b'auth_' + s_b + b'_start')]
+        if delivered and (
+            tun_rx < metrics['http_tx'] + _AUTH_TUN_FRAMING_MIN
+            or tun_tx < metrics['http_rx'] + _AUTH_TUN_FRAMING_MIN
+        ):
+            return _auth_check_error('tun_below_http_exchange', phase=report_key)
+        entry = {
+            'outcome': outcome,
+            'rfc1929_status': rfc1929_status,
+            'marker_delivered': delivered,
+            'controller_verified': True,
+            'http_request_bytes': metrics['http_rx'],
+            'http_response_bytes': metrics['http_tx'],
+            'http_response_body_bytes': metrics['http_body_tx'],
+            'proxy_overhead_rx_bytes': metrics['proxy_rx'],
+            'proxy_overhead_tx_bytes': metrics['proxy_tx'],
+            'responder_rx_bytes': metrics['proxy_rx'] + metrics['http_rx'],
+            'responder_tx_bytes': metrics['proxy_tx'] + metrics['http_tx'],
+            'tun_rx_bytes': tun_rx,
+            'tun_tx_bytes': tun_tx,
+        }
+        if delivered:
+            entry['tun_overhead_rx_bytes'] = tun_rx - metrics['http_tx']
+            entry['tun_overhead_tx_bytes'] = tun_tx - metrics['http_rx']
+        else:
+            entry['direct_delivery_blocked'] = True
+        stages[report_key] = entry
+
+    tun = len({v for k, v in samples.items() if k.startswith(b'if_')}) == 1
+    process = len({v for k, v in samples.items() if k.startswith(b'pid_')}) == 1
+    if not (tun and process):
+        return {
+            'schema': 'proxy-workbench.vm-auth-report',
+            'schema_version': 1,
+            'code': 'changed',
+            'experiment_complete': True,
+            'auth_check_verified': False,
+            'scope': 'disposable_offline_guest_lab_not_host_vpn',
+            'tun_continuous': tun,
+            'process_continuous': process,
+            'vpn_setup_handoff': _auth_handoff(False),
+        }
+
+    total_rx = counters[b'rx'] - samples[b'rx_auth_before_start']
+    total_tx = counters[b'tx'] - samples[b'tx_auth_before_start']
+    return {
+        'schema': 'proxy-workbench.vm-auth-report',
+        'schema_version': 1,
+        'code': 'auth_check_verified',
+        'experiment_complete': True,
+        'auth_check_verified': True,
+        'scope': 'disposable_offline_guest_lab_not_host_vpn',
+        'measurement_basis': 'synthetic_guest_auth_not_vpn_billing',
+        'tun_continuous': True,
+        'process_continuous': True,
+        'guest_controller_verified': True,
+        'tun_removed': True,
+        'routes_restored': True,
+        'dns_restored': True,
+        'fd_count_stable': True,
+        'no_leftover_processes': True,
+        'no_leftover_listeners': True,
+        'cleanup_confirmed': True,
+        'guest_tun_rx_bytes': total_rx,
+        'guest_tun_tx_bytes': total_tx,
+        'direct_delivery_blocked': {
+            'before_core': 'unreachable',
+            'route_via_tun': True,
+            'no_direct_listener': True,
+            'during_deny': True,
+            'after_cleanup': 'unreachable',
+        },
+        'stages': stages,
+        'totals': {
+            'payload_rx_bytes': sum(item['http_response_body_bytes'] for item in stages.values()),
+            'http_rx_bytes': sum(item['http_response_bytes'] for item in stages.values()),
+            'http_tx_bytes': sum(item['http_request_bytes'] for item in stages.values()),
+            'proxy_overhead_rx_bytes': sum(item['proxy_overhead_rx_bytes'] for item in stages.values()),
+            'proxy_overhead_tx_bytes': sum(item['proxy_overhead_tx_bytes'] for item in stages.values()),
+            'tun_rx_bytes': total_rx,
+            'tun_tx_bytes': total_tx,
+        },
+        'vpn_setup_handoff': _auth_handoff(True),
+    }
+
+
 def _transfer_check_error(code):
     return {
         'code': code,
@@ -777,7 +1046,7 @@ def _recovery_guest_reason(value):
 
 def verify_console(raw: bytes, nonce: str, *, firewall=False, firewall_ipv4_legacy=False,
                    firewall_tcp_legacy=False, tun_legacy=False, recovery=False, udp_check=False,
-                   transfer_check=False, lifecycle_check=False):
+                   transfer_check=False, lifecycle_check=False, auth_check=False):
     """Return redacted conclusions and, only on success, guest interface deltas."""
     def fail(code, *, phase=None, reason=None):
         if recovery:
@@ -788,6 +1057,8 @@ def verify_console(raw: bytes, nonce: str, *, firewall=False, firewall_ipv4_lega
             return _transfer_check_error(code)
         if lifecycle_check:
             return _lifecycle_check_error(code, phase=phase or _lifecycle_phase(index), reason=reason)
+        if auth_check:
+            return _auth_check_error(code, phase=phase or _auth_phase(index), reason=reason)
         return _error(code)
 
     if type(nonce) is not str or not _NONCE.fullmatch(nonce):
@@ -799,10 +1070,12 @@ def verify_console(raw: bytes, nonce: str, *, firewall=False, firewall_ipv4_lega
             return _transfer_check_error('invalid_nonce')
         if lifecycle_check is True:
             return _lifecycle_check_error('invalid_nonce', phase='capture')
+        if auth_check is True:
+            return _auth_check_error('invalid_nonce', phase='capture')
         return _error('invalid_nonce')
     modes = (
         firewall, firewall_ipv4_legacy, firewall_tcp_legacy, tun_legacy,
-        recovery, udp_check, transfer_check, lifecycle_check,
+        recovery, udp_check, transfer_check, lifecycle_check, auth_check,
     )
     if (any(type(value) is not bool for value in modes) or sum(modes) > 1
             or type(raw) is not bytes or len(raw) > MAX_BYTES):
@@ -814,6 +1087,8 @@ def verify_console(raw: bytes, nonce: str, *, firewall=False, firewall_ipv4_lega
             return _transfer_check_error('invalid_capture')
         if lifecycle_check is True:
             return _lifecycle_check_error('invalid_capture', phase='capture')
+        if auth_check is True:
+            return _auth_check_error('invalid_capture', phase='capture')
         return _error('invalid_capture')
     expected_nonce = nonce.encode('ascii')
     fields = _FIELDS
@@ -833,6 +1108,8 @@ def verify_console(raw: bytes, nonce: str, *, firewall=False, firewall_ipv4_lega
         fields = _TRANSFER_CHECK
     elif lifecycle_check:
         fields = _LIFECYCLE_CHECK
+    elif auth_check:
+        fields = _AUTH_CHECK
     drops = {}
     index = 0
     samples = {}
@@ -844,6 +1121,8 @@ def verify_console(raw: bytes, nonce: str, *, firewall=False, firewall_ipv4_lega
     transfer_digests = {}
     lifecycle_metrics = {}
     lifecycle_fds = {}
+    auth_metrics = {}
+    auth_fds = {}
     for line in io.BytesIO(raw):
         # Ignore arbitrary boot noise, but never salvage a protocol record
         # embedded in other output or accept an unterminated final marker.
@@ -864,6 +1143,9 @@ def verify_console(raw: bytes, nonce: str, *, firewall=False, firewall_ipv4_lega
             if lifecycle_check:
                 return fail('guest_failure', phase=_lifecycle_phase(min(index, len(_LIFECYCLE_CHECK) - 1)),
                             reason=_lifecycle_guest_reason(value))
+            if auth_check:
+                return fail('guest_failure', phase=_auth_phase(min(index, len(_AUTH_CHECK) - 1)),
+                            reason=_auth_guest_reason(value))
             return fail('guest_failure')
         if index >= len(fields) or name != fields[index][0]:
             return fail('unexpected_metric')
@@ -887,7 +1169,7 @@ def verify_console(raw: bytes, nonce: str, *, firewall=False, firewall_ipv4_lega
             current = int(value)
             if stage in (
                 b'start', b'recovery_start', b'udp_disabled_start', b'transfer_full_start',
-                b'cycle_1_start', b'cycle_2_start', b'cycle_3_start',
+                b'cycle_1_start', b'cycle_2_start', b'cycle_3_start', b'auth_before_start',
             ):
                 counters[direction] = current
                 stage_bytes[(direction, stage)] = current
@@ -903,9 +1185,11 @@ def verify_console(raw: bytes, nonce: str, *, firewall=False, firewall_ipv4_lega
                             b'a', b'b', b'c', b'socks_good_end', b'recovery_after', b'udp_ok_end',
                             b'transfer_full_end', b'transfer_cutoff_end', b'transfer_corrupt_end',
                             b'transfer_recovery_end', b'cycle_1_end', b'cycle_2_end', b'cycle_3_end',
+                            b'auth_before_end', b'auth_restore_end',
                         )
                         or direction == b'tx' and stage in (
-                            b'probes', b'socks_bad_end', b'udp_disabled_end', b'udp_refuse_end')):
+                            b'probes', b'socks_bad_end', b'udp_disabled_end', b'udp_refuse_end',
+                            b'auth_deny_end')):
                     return fail('counter_stalled')
                 counters[direction] = current
                 stage_bytes[(direction, stage)] = current
@@ -937,6 +1221,18 @@ def verify_console(raw: bytes, nonce: str, *, firewall=False, firewall_ipv4_lega
             if not _valid_lifecycle_metric(metric_name, current):
                 return fail('unexpected_lifecycle_metric')
             lifecycle_metrics.setdefault(int(cycle_num), {})[metric_name] = current
+        elif expected is _AUTH_FDS:
+            if not _NUMBER.fullmatch(value) or int(value) > _AUTH_MAX_FDS:
+                return fail('invalid_fd_count')
+            auth_fds[name.decode('ascii')] = int(value)
+        elif expected is _AUTH_METRIC:
+            if not _BYTES.fullmatch(value) or int(value) >= 1 << 64:
+                return fail('invalid_auth_metric')
+            current = int(value)
+            _, stage_name, metric_name = name.decode('ascii').split('_', 2)
+            if not _valid_auth_metric(stage_name, metric_name, current):
+                return fail('unexpected_auth_metric')
+            auth_metrics.setdefault(stage_name, {})[metric_name] = current
         elif expected is _EXIT_METRIC:
             if not _BYTES.fullmatch(value) or int(value) >= 1 << 64:
                 return fail('invalid_exit_bytes')
@@ -963,6 +1259,8 @@ def verify_console(raw: bytes, nonce: str, *, firewall=False, firewall_ipv4_lega
         return fail('incomplete')
     if lifecycle_check:
         return _verify_lifecycle_check(samples, stage_bytes, lifecycle_metrics, lifecycle_fds)
+    if auth_check:
+        return _verify_auth_check(samples, counters, stage_bytes, auth_metrics, auth_fds)
     if transfer_check:
         return _verify_transfer_check(samples, counters, stage_bytes, transfer_metrics, transfer_digests)
     if udp_check:
@@ -1204,6 +1502,7 @@ def _parser():
     for flag in (
         '--firewall', '--firewall-ipv4-legacy', '--firewall-tcp-legacy',
         '--tun-legacy', '--recovery', '--udp-check', '--transfer-check', '--lifecycle-check',
+        '--auth-check',
     ):
         modes.add_argument(flag, action='store_true')
     parser.add_argument('--nonce', required=True)
@@ -1221,13 +1520,15 @@ def main(argv=None):
     udp_check = bool(argv) and argv[0] == '--udp-check'
     transfer_check = bool(argv) and argv[0] == '--transfer-check'
     lifecycle_check = bool(argv) and argv[0] == '--lifecycle-check'
+    auth_check = bool(argv) and argv[0] == '--auth-check'
     if (firewall or legacy or tcp_legacy or tun_legacy or recovery or udp_check
-            or transfer_check or lifecycle_check):
+            or transfer_check or lifecycle_check or auth_check):
         argv = argv[1:]
     err = ((lambda code: _recovery_error(code, phase='capture')) if recovery
            else _udp_check_error if udp_check
            else _transfer_check_error if transfer_check
            else (lambda code: _lifecycle_check_error(code, phase='capture')) if lifecycle_check
+           else (lambda code: _auth_check_error(code, phase='capture')) if auth_check
            else _error)
     if len(argv) != 3 or argv[0] != '--nonce':
         report = err('invalid_arguments')
@@ -1243,13 +1544,13 @@ def main(argv=None):
                                     firewall_tcp_legacy=tcp_legacy, tun_legacy=tun_legacy,
                                     recovery=recovery, udp_check=udp_check,
                                     transfer_check=transfer_check,
-                                    lifecycle_check=lifecycle_check)
+                                    lifecycle_check=lifecycle_check, auth_check=auth_check)
     print(json.dumps(report, sort_keys=True))
     if not report['experiment_complete']:
         return 2
     return 0 if report['code'] in (
         'stable', 'firewall_verified', 'recovery_verified', 'udp_check_verified',
-        'transfer_check_verified', 'lifecycle_check_verified',
+        'transfer_check_verified', 'lifecycle_check_verified', 'auth_check_verified',
     ) else 1
 
 

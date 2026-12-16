@@ -1,0 +1,482 @@
+# Sourced only by /init in the disposable, NIC-less Linux ARM64 guest.
+[ "$$" = 1 ] && [ "$PWD" = /run/pwb ] && [ "$(uname -m)" = aarch64 ] &&
+    [ "$(ls /sys/class/net)" = lo ] && [ -f nonce ] && [ -x ./core ] || exit 64
+
+auth_teardown() {
+    if [ -n "${auth_fixture_pid:-}" ] && kill -0 "$auth_fixture_pid" 2>/dev/null; then
+        kill -TERM "$auth_fixture_pid" 2>/dev/null
+        wait "$auth_fixture_pid" 2>/dev/null
+    fi
+    if [ -n "${pid:-}" ] && kill -0 "$pid" 2>/dev/null; then
+        kill -TERM "$pid" 2>/dev/null
+        wait "$pid" 2>/dev/null
+    fi
+    rm -f auth-fifo-* auth-routes-*.tmp auth-direct-out
+}
+
+auth_files_equal() {
+    [ -f "$1" ] && [ -f "$2" ] || return 1
+    auth_hex_a=$(od -An -v -tx1 <"$1" | tr -d '[:space:]') || return 1
+    auth_hex_b=$(od -An -v -tx1 <"$2" | tr -d '[:space:]') || return 1
+    [ "$auth_hex_a" = "$auth_hex_b" ]
+}
+
+auth_no_direct_target() {
+    ip addr show >auth_addrs 2>/dev/null && ! grep -q '192[.]0[.]2[.]1/' auth_addrs || return 1
+    awk '
+        FNR == 1 {
+            if ($1 != "sl" || $2 != "local_address" || $4 != "st") exit 1
+            tables++
+            next
+        }
+        NF < 10 { exit 1 }
+        $2 ~ /010200C0:/ || $2 ~ /:0050$/ { exit 1 }
+        END { if (tables != 2) exit 1 }
+    ' /proc/net/tcp /proc/net/tcp6 2>/dev/null
+}
+
+auth_no_listeners() {
+    awk '
+        FNR == 1 {
+            if ($1 != "sl" || $2 != "local_address" || $4 != "st") exit 1
+            tables++
+            next
+        }
+        NF < 10 || $4 !~ /^[0-9A-F][0-9A-F]$/ { exit 1 }
+        $4 == "0A" { exit 1 }
+        END { if (tables != 2) exit 1 }
+    ' /proc/net/tcp /proc/net/tcp6 2>/dev/null || return 1
+    awk '
+        FNR == 1 {
+            if ($1 != "sl" || $2 != "local_address" || $4 != "st") exit 1
+            tables++
+            next
+        }
+        { exit 1 }
+        END { if (tables != 2) exit 1 }
+    ' /proc/net/udp /proc/net/udp6 2>/dev/null
+}
+
+auth_stub_listening() {
+    grep -Eq ' 0100007F:4DAF +00000000:0000 +0A ' /proc/net/tcp
+}
+
+auth_no_leftover_procs() {
+    auth_tab=$(printf '\t')
+    for pdir in /proc/[0-9]*; do
+        [ -d "$pdir" ] || continue
+        pnum=${pdir##*/}
+        case "$pnum" in
+            ''|*[!0-9]*) continue ;;
+            1|2) continue ;;
+        esac
+        [ -r "$pdir/status" ] || continue
+        auth_ppid=''
+        auth_kthread=''
+        while IFS=" ${auth_tab}" read -r key val _rest; do
+            case "$key" in
+                PPid:) auth_ppid=$val ;;
+                Kthread:) auth_kthread=$val ;;
+            esac
+        done <"$pdir/status" 2>/dev/null || continue
+        if [ "$auth_kthread" = 1 ] || [ "$auth_ppid" = 2 ]; then
+            continue
+        fi
+        return 1
+    done
+    return 0
+}
+
+auth_check_fds() {
+    # Call directly (never in command substitution) so /proc/1/fd reflects PID 1 only.
+    auth_fd_count=0
+    for fd in /proc/1/fd/*; do
+        [ -L "$fd" ] || continue
+        target=$(readlink "$fd" 2>/dev/null) || return 1
+        case "$target" in
+            socket:*|pipe:*|*"(deleted)"*|*/auth-fifo-*|*/api_input) return 1 ;;
+        esac
+        auth_fd_count=$((auth_fd_count + 1))
+    done
+    [ "$auth_fd_count" -ge 1 ]
+}
+
+auth_snapshot_routes() {
+    auth_out=$1
+    auth_tmp="${auth_out}.tmp"
+    : >"$auth_out" || return 1
+
+    awk '
+        NR == 1 {
+            if ($1 != "Iface" || $2 != "Destination") exit 1
+            next
+        }
+        NF < 8 { exit 1 }
+        { print "v4", $1, $2, $3, $4, $7, $8 }
+    ' /proc/net/route >"$auth_tmp" 2>/dev/null || { rm -f "$auth_tmp"; return 1; }
+    LC_ALL=C sort "$auth_tmp" >>"$auth_out" || { rm -f "$auth_tmp"; return 1; }
+
+    if [ -r /proc/net/ipv6_route ]; then
+        awk '
+            NF < 10 { exit 1 }
+            { print "v6", $1, $2, $3, $4, $5, $6, $9, $10 }
+        ' /proc/net/ipv6_route >"$auth_tmp" 2>/dev/null || { rm -f "$auth_tmp"; return 1; }
+        LC_ALL=C sort "$auth_tmp" >>"$auth_out" || { rm -f "$auth_tmp"; return 1; }
+    fi
+
+    ip -4 route >"$auth_tmp" 2>/dev/null || { rm -f "$auth_tmp"; return 1; }
+    LC_ALL=C sort "$auth_tmp" >>"$auth_out" || { rm -f "$auth_tmp"; return 1; }
+
+    if [ -e /proc/net/if_inet6 ]; then
+        ip -6 route >"$auth_tmp" 2>/dev/null || { rm -f "$auth_tmp"; return 1; }
+        LC_ALL=C sort "$auth_tmp" >>"$auth_out" || { rm -f "$auth_tmp"; return 1; }
+    fi
+
+    ip addr show >"${auth_tmp}.raw" 2>/dev/null || { rm -f "$auth_tmp" "${auth_tmp}.raw"; return 1; }
+    awk '
+        /^[0-9]+:/ { print "link", $2 }
+        /inet/ { print "addr", $1, $2 }
+    ' "${auth_tmp}.raw" >"$auth_tmp" || { rm -f "$auth_tmp" "${auth_tmp}.raw"; return 1; }
+    rm -f "${auth_tmp}.raw"
+    LC_ALL=C sort "$auth_tmp" >>"$auth_out" || { rm -f "$auth_tmp"; return 1; }
+
+    if [ "${auth_has_ip_rule:-0}" = 1 ]; then
+        ip -4 rule >"$auth_tmp" 2>/dev/null || { rm -f "$auth_tmp"; return 1; }
+        LC_ALL=C sort "$auth_tmp" >>"$auth_out" || { rm -f "$auth_tmp"; return 1; }
+        if [ -e /proc/net/if_inet6 ]; then
+            ip -6 rule >"$auth_tmp" 2>/dev/null || { rm -f "$auth_tmp"; return 1; }
+            LC_ALL=C sort "$auth_tmp" >>"$auth_out" || { rm -f "$auth_tmp"; return 1; }
+        fi
+    fi
+
+    if [ "${auth_has_table_all:-0}" = 1 ]; then
+        ip -4 route show table all >"$auth_tmp" 2>/dev/null || { rm -f "$auth_tmp"; return 1; }
+        LC_ALL=C sort "$auth_tmp" >>"$auth_out" || { rm -f "$auth_tmp"; return 1; }
+        if [ -e /proc/net/if_inet6 ]; then
+            ip -6 route show table all >"$auth_tmp" 2>/dev/null || { rm -f "$auth_tmp"; return 1; }
+            LC_ALL=C sort "$auth_tmp" >>"$auth_out" || { rm -f "$auth_tmp"; return 1; }
+        fi
+    fi
+
+    rm -f "$auth_tmp"
+    return 0
+}
+
+auth_snapshot_dns() {
+    auth_out=$1
+    : >"$auth_out" || return 1
+    for auth_dns_path in /etc/resolv.conf /etc/hosts /etc/nsswitch.conf; do
+        if [ -L "$auth_dns_path" ]; then
+            auth_target=$(readlink "$auth_dns_path" 2>/dev/null) || return 1
+            printf 'symlink %s %s\n' "$auth_dns_path" "$auth_target" >>"$auth_out" || return 1
+        elif [ -f "$auth_dns_path" ]; then
+            auth_hex=$(od -An -v -tx1 <"$auth_dns_path" | tr -d '[:space:]') || return 1
+            printf 'file %s %s\n' "$auth_dns_path" "$auth_hex" >>"$auth_out" || return 1
+        elif [ ! -e "$auth_dns_path" ]; then
+            printf 'absent %s\n' "$auth_dns_path" >>"$auth_out" || return 1
+        else
+            return 1
+        fi
+    done
+}
+
+auth_direct_unreachable() {
+    ! ip -4 route get 192.0.2.1 >/dev/null 2>&1 || return 1
+    ! ip -6 route get 2001:db8::1 >/dev/null 2>&1 || return 1
+    if timeout 3 nc -n -w 1 192.0.2.1 80 </dev/null >auth-direct-out 2>/dev/null; then
+        rm -f auth-direct-out
+        return 1
+    fi
+    [ ! -s auth-direct-out ] || { rm -f auth-direct-out; return 1; }
+    rm -f auth-direct-out
+    return 0
+}
+
+# Pure stdin/stdout exchange for a single fixed SOCKS5 destination (192.0.2.1:80).
+# Never interpret raw binary as shell text, and never connect to the requested host.
+auth_socks_exchange() {
+    stage=$1
+    meter_file=${2:-}
+    case "$(read_hex 3)" in
+        050102) socks_rx=3 ;;
+        050200) [ "$(read_hex 1)" = 02 ] || return 11; socks_rx=4 ;;
+        050202) [ "$(read_hex 1)" = 00 ] || return 11; socks_rx=4 ;;
+        *) printf '\005\377'; return 11 ;;
+    esac
+    printf '\005\002' || return 12
+    socks_tx=2
+    frame=$(read_hex 42)
+    socks_rx=$((socks_rx + ${#frame} / 2))
+    if [ "${#frame}" != 84 ] || [ "$frame" != "$(cat auth-allow)" ]; then
+        printf '\001\001' || return 12
+        socks_tx=$((socks_tx + 2))
+        if [ "${#frame}" = 84 ] && [ "$frame" = "$(cat auth-deny)" ]; then
+            if [ -n "$meter_file" ]; then
+                printf '%s %s 0 0 0\n' "$socks_rx" "$socks_tx" >"$meter_file" || return 12
+            fi
+            return 13
+        fi
+        return 14
+    fi
+    if [ "$stage" = deny ]; then
+        printf '\001\001' || return 12
+        return 18
+    fi
+    printf '\001\000' || return 12
+    socks_tx=$((socks_tx + 2))
+    # CONNECT, IPv4 192.0.2.1:80 only. Report synthetic loopback bind 127.0.0.1:19887.
+    connect=$(read_hex 10)
+    socks_rx=$((socks_rx + ${#connect} / 2))
+    [ "$connect" = 05010001c00002010050 ] || return 15
+    printf '\005\000\000\001\177\000\000\001\115\257' || return 12
+    socks_tx=$((socks_tx + 10))
+    cr=$(printf '\r')
+    nl=$(printf '\n_')
+    nl=${nl%_}
+    IFS= read -r line && [ "$line" = "GET /auth-$stage HTTP/1.1$cr" ] || return 16
+    http_rx=$((${#line} + 1))
+    blank=no
+    while IFS= read -r line; do
+        case "$line" in
+            *"$cr") ;;
+            *) return 16 ;;
+        esac
+        http_rx=$((http_rx + ${#line} + 1))
+        if [ "$line" = "$cr" ]; then
+            blank=yes
+            break
+        fi
+    done
+    [ "$blank" = yes ] || return 16
+    http_body=$(cat "marker-$stage") || return 19
+    [ "${#http_body}" = 16 ] || return 19
+    http_head="HTTP/1.1 200 OK${cr}${nl}Content-Length: 16${cr}${nl}Connection: close${cr}${nl}${cr}${nl}"
+    http_tx=$((${#http_head} + ${#http_body}))
+    printf '%s%s' "$http_head" "$http_body" || return 12
+    if [ -n "$meter_file" ]; then
+        printf '%s %s %s %s %s\n' "$socks_rx" "$socks_tx" "$http_rx" "$http_tx" "${#http_body}" >"$meter_file" || return 12
+    fi
+    return 0
+}
+
+auth_socks_serve() {
+    stage=$1
+    fifo="auth-fifo-$stage"
+    : >"auth-meter-$stage" || return 17
+    mkfifo "$fifo" || return 17
+    nc -n -l -w 10 -s 127.0.0.1 -p 19887 <"$fifo" 2>/dev/null | auth_socks_exchange "$stage" "auth-meter-$stage" >"$fifo"
+}
+
+auth_prepare() {
+    note experiment tun_auth_check
+    [ "$(ls /sys/class/net)" = lo ] || fail not_isolated
+    auth_no_leftover_procs || fail baseline_procs
+    auth_no_listeners || fail baseline_listeners
+    auth_no_direct_target || fail baseline_direct
+    auth_direct_unreachable || fail baseline_direct
+
+    if [ ! -e /etc/resolv.conf ] && [ ! -L /etc/resolv.conf ]; then
+        mkdir -p /etc || fail baseline_dns
+        printf 'nameserver 192.0.2.53\noptions ndots:1\n' >/etc/resolv.conf || fail baseline_dns
+    fi
+    [ -f /etc/resolv.conf ] && [ ! -L /etc/resolv.conf ] || fail baseline_dns
+
+    auth_has_ip_rule=0
+    if ip -4 rule >/dev/null 2>&1; then
+        auth_has_ip_rule=1
+    fi
+    auth_has_table_all=0
+    if ip -4 route show table all >/dev/null 2>&1; then
+        auth_has_table_all=1
+    fi
+
+    auth_snapshot_routes auth-routes-baseline || fail baseline_routes
+    auth_snapshot_dns auth-dns-baseline || fail baseline_dns
+    auth_check_fds || fail baseline_fds
+    auth_baseline_fds=$auth_fd_count
+
+    note baseline_routes captured
+    note baseline_dns captured
+    note baseline_fds "$auth_baseline_fds"
+    note baseline_listeners none
+    note baseline_procs clean
+    note baseline_direct unreachable
+}
+
+auth_emit_meter() {
+    stage=$1
+    note "auth_${stage}_proxy_rx" "$m_prx"
+    note "auth_${stage}_proxy_tx" "$m_ptx"
+    note "auth_${stage}_http_rx" "$m_hrx"
+    note "auth_${stage}_http_tx" "$m_htx"
+    note "auth_${stage}_http_body_tx" "$m_hbody"
+    note "auth_${stage}_client_rx" "$c_rx"
+}
+
+auth_run_allow_stage() {
+    stage=$1
+    ip -4 route get 192.0.2.1 2>/dev/null | grep -Eq ' dev pwbtest0( |$)' || fail "auth_${stage}_no_tun_route"
+    auth_no_direct_target || fail "auth_${stage}_direct_target"
+
+    sample_bytes "auth_${stage}_start"
+    before_tx=$(cat /sys/class/net/pwbtest0/statistics/tx_packets) || fail tx_before
+    before_rx=$(cat /sys/class/net/pwbtest0/statistics/rx_packets) || fail rx_before
+
+    auth_socks_serve "$stage" &
+    auth_fixture_pid=$!
+    for turn in $(seq 1 40); do
+        auth_stub_listening && break
+        kill -0 "$auth_fixture_pid" 2>/dev/null || fail "auth_${stage}_fixture_exited"
+        sleep 0.05
+    done
+    auth_stub_listening || fail "auth_${stage}_stub_listener"
+
+    printf 'GET /auth-%s HTTP/1.1\r\nHost: 192.0.2.1\r\nConnection: close\r\n\r\n' "$stage" >"auth-req-$stage" || fail "auth_${stage}_req"
+    {
+        printf 'HTTP/1.1 200 OK\r\nContent-Length: 16\r\nConnection: close\r\n\r\n'
+        cat "marker-$stage"
+    } >"auth-expected-$stage" || fail "auth_${stage}_expected"
+
+    cat "auth-req-$stage" | timeout 6 nc -n -w 4 192.0.2.1 80 >"auth-receipt-$stage" 2>/dev/null
+    wait "$auth_fixture_pid"
+    result=$?
+    auth_fixture_pid=''
+    rm -f "auth-fifo-$stage"
+    ! auth_stub_listening || fail "auth_${stage}_stub_leftover"
+
+    case "$result" in
+        0) ;;
+        11) fail "auth_${stage}_greeting" ;;
+        13|14|18) fail "auth_${stage}_credentials" ;;
+        15) fail "auth_${stage}_connect" ;;
+        16|19) fail "auth_${stage}_request" ;;
+        *) fail "auth_${stage}_fixture" ;;
+    esac
+
+    after_tx=$(cat /sys/class/net/pwbtest0/statistics/tx_packets) || fail tx_after
+    after_rx=$(cat /sys/class/net/pwbtest0/statistics/rx_packets) || fail rx_after
+    [ "$after_tx" -gt "$before_tx" ] && [ "$after_rx" -gt "$before_rx" ] || fail "auth_${stage}_no_tun"
+
+    auth_files_equal "auth-receipt-$stage" "auth-expected-$stage" || fail "auth_${stage}_marker"
+    auth_no_direct_target || fail "auth_${stage}_direct_leak"
+    verify_exit_meter "auth_${stage}" "auth-meter-$stage" "auth-receipt-$stage" "auth-req-$stage" "auth-client-rx-$stage"
+    sample_bytes "auth_${stage}_end"
+
+    note "auth_${stage}_outcome" delivered
+    note "auth_${stage}_rfc1929_status" 0
+    note "auth_${stage}_marker" matched
+    auth_emit_meter "$stage"
+
+    sample "$stage"
+    controller_check "$stage"
+}
+
+auth_run_deny_stage() {
+    cp provider-auth-deny.json approved.json || fail auth_deny_install
+    api PUT "$members" 204 && check_member auth-deny auth-allow || fail auth_deny_provider
+    ip -4 route get 192.0.2.1 2>/dev/null | grep -Eq ' dev pwbtest0( |$)' || fail auth_deny_no_tun_route
+    auth_no_direct_target || fail auth_deny_direct_target
+
+    sample_bytes auth_deny_start
+    before_tx=$(cat /sys/class/net/pwbtest0/statistics/tx_packets) || fail tx_before
+
+    auth_socks_serve deny &
+    auth_fixture_pid=$!
+    for turn in $(seq 1 40); do
+        auth_stub_listening && break
+        kill -0 "$auth_fixture_pid" 2>/dev/null || fail auth_deny_fixture_exited
+        sleep 0.05
+    done
+    auth_stub_listening || fail auth_deny_stub_listener
+
+    printf 'GET /auth-deny HTTP/1.1\r\nHost: 192.0.2.1\r\nConnection: close\r\n\r\n' >auth-req-deny || fail auth_deny_req
+    cat auth-req-deny | timeout 6 nc -n -w 4 192.0.2.1 80 >auth-receipt-deny 2>/dev/null
+    wait "$auth_fixture_pid"
+    result=$?
+    auth_fixture_pid=''
+    rm -f auth-fifo-deny
+    ! auth_stub_listening || fail auth_deny_stub_leftover
+
+    after_tx=$(cat /sys/class/net/pwbtest0/statistics/tx_packets) || fail tx_after
+    [ "$after_tx" -gt "$before_tx" ] || fail auth_deny_no_tun
+
+    case "$result" in
+        11) fail auth_deny_greeting ;;
+        14) fail auth_deny_credentials ;;
+        15) fail auth_deny_connect ;;
+        16) fail auth_deny_request ;;
+        18) fail auth_deny_unexpected_allow ;;
+    esac
+    [ "$result" = 13 ] && [ ! -s auth-receipt-deny ] || fail auth_deny_not_rejected
+
+    ip -4 route get 192.0.2.1 2>/dev/null | grep -Eq ' dev pwbtest0( |$)' || fail auth_deny_no_tun_route
+    auth_no_direct_target || fail auth_deny_direct_leak
+    verify_exit_meter auth_deny auth-meter-deny auth-receipt-deny '' auth-client-rx-deny
+    sample_bytes auth_deny_end
+
+    note auth_deny_outcome rejected
+    note auth_deny_rfc1929_status 1
+    note auth_deny_direct_blocked 1
+    auth_emit_meter deny
+
+    sample deny
+    controller_check deny
+}
+
+auth_run() {
+    check_member auth-allow auth-deny || fail auth_before_provider
+    ip -4 route get 192.0.2.1 2>/dev/null | grep -Eq ' dev pwbtest0( |$)' || fail auth_before_no_tun_route
+    note route_tun 1
+    auth_no_direct_target || fail auth_before_direct_target
+    note no_direct_listener 1
+
+    auth_run_allow_stage before
+    auth_run_deny_stage
+
+    cp provider-auth-allow.json approved.json || fail auth_restore_install
+    api PUT "$members" 204 && check_member auth-allow auth-deny || fail auth_restore_provider
+    auth_run_allow_stage restore
+
+    old_pid=$pid
+    kill -TERM "$pid" || fail shutdown
+    wait "$pid" || fail exit_code
+    pid=''
+    pinned_listener=''
+    endpoint=''
+    port=''
+
+    for turn in $(seq 1 60); do
+        [ ! -e "/proc/$old_pid" ] && [ ! -e /sys/class/net/pwbtest0 ] &&
+            [ "$(ls /sys/class/net)" = lo ] && auth_no_listeners && auth_no_leftover_procs && break
+        sleep 0.05
+    done
+
+    [ ! -e "/proc/$old_pid" ] || fail process_leftover
+    auth_no_leftover_procs || fail process_leftover
+    [ ! -e /sys/class/net/pwbtest0 ] && [ "$(ls /sys/class/net)" = lo ] || fail tun_leftover
+    auth_no_listeners || fail listener_leftover
+
+    rm -f auth-fifo-* auth-req-* auth-receipt-* auth-expected-* auth-meter-* auth-client-rx-* response approved.json
+
+    auth_snapshot_routes auth-routes-after || fail route_drift
+    auth_files_equal auth-routes-baseline auth-routes-after || fail route_drift
+    auth_snapshot_dns auth-dns-after || fail dns_drift
+    auth_files_equal auth-dns-baseline auth-dns-after || fail dns_drift
+    auth_check_fds || fail fd_leak
+    [ "$auth_fd_count" = "$auth_baseline_fds" ] || fail fd_leak
+    auth_no_direct_target || fail direct_after
+    auth_direct_unreachable || fail direct_after
+
+    rm -f auth-routes-baseline auth-routes-after auth-dns-baseline auth-dns-after auth_addrs
+
+    note core_exit clean
+    note tun_removed 1
+    note procs_after clean
+    note listeners_after none
+    note routes_restored 1
+    note dns_restored 1
+    note fds_after "$auth_fd_count"
+    note direct_after unreachable
+    note cleanup 1
+    note done 1
+}

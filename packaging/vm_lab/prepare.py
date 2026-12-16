@@ -53,6 +53,13 @@ TRANSFER_CORRUPT_SHA256 = '9152d01bcafbd7460c67d4992c3703f0e2298cb4dffbcb4382bee
 LIFECYCLE_CYCLES = 3
 LIFECYCLE_MARKER_BYTES = 16
 LIFECYCLE_STUB_PORT = 19886
+AUTH_STUB_PORT = 19887
+AUTH_MARKER_BYTES = 16
+AUTH_FIXTURE_USERNAME = 'fixture'
+AUTH_FIXTURE_ALLOW_PASSWORD = 'synthetic-allow-fixture-00000001'
+AUTH_FIXTURE_DENY_PASSWORD = 'synthetic-deny--fixture-00000002'
+AUTH_MARKER_BEFORE = b'pwbauthallow0001'
+AUTH_MARKER_RESTORE = b'pwbauthrestor002'
 
 
 def verified(raw, digest):
@@ -330,17 +337,75 @@ def lifecycle_check_files(token: str, password: str) -> dict[str, bytes]:
     return files
 
 
+def auth_check_files(token: str) -> dict[str, bytes]:
+    """Private guest files for the separate --auth-check experiment only."""
+    if type(token) is not str or not re.fullmatch('[0-9a-f]{32}', token):
+        raise ValueError('invalid_lab_credentials')
+
+    def encode(document):
+        return (json.dumps(document, sort_keys=True, separators=(',', ':')) + '\n').encode('ascii')
+
+    def socks(name, credential):
+        return encode({'proxies': [{
+            'name': name, 'type': 'socks5', 'server': '127.0.0.1',
+            'port': AUTH_STUB_PORT, 'username': AUTH_FIXTURE_USERNAME,
+            'password': credential, 'udp': False,
+        }]})
+
+    def rfc1929_hex(credential):
+        prefix = bytes([1, len(AUTH_FIXTURE_USERNAME)]) + AUTH_FIXTURE_USERNAME.encode('ascii') + bytes([len(credential)])
+        return (prefix + credential.encode('ascii')).hex().encode('ascii')
+
+    destination = '192.0.2.1/32'
+    config = {
+        'mode': 'rule', 'allow-lan': False, 'bind-address': '127.0.0.1',
+        'external-controller': '127.0.0.1:0', 'secret': token,
+        'log-level': 'info', 'geo-auto-update': False, 'profile': {'store-selected': False},
+        'ipv6': True, 'dns': {'enable': False}, 'sniffer': {'enable': False},
+        'tun': {
+            'enable': True, 'device': 'pwbtest0', 'stack': 'gvisor',
+            'auto-route': True, 'route-address': [destination, '2001:db8::1/128'],
+            'inet6-address': ['fd00:7777::1/126'],
+            'auto-detect-interface': False, 'auto-redirect': False, 'dns-hijack': [],
+        },
+        'proxy-providers': {
+            'Approved': {'type': 'file', 'path': './approved.json', 'health-check': {'enable': False}},
+        },
+        'proxy-groups': [{'name': 'Personal', 'type': 'select', 'use': ['Approved']}],
+        'rules': [
+            'NETWORK,UDP,REJECT',
+            'DST-PORT,53,REJECT',
+            'IP-CIDR6,2001:db8::1/128,REJECT,no-resolve',
+            f'IP-CIDR,{destination},Personal,no-resolve',
+            'MATCH,REJECT',
+        ],
+    }
+    return {
+        'config.json': encode(config),
+        'provider-auth-allow.json': socks('lab-auth-allow', AUTH_FIXTURE_ALLOW_PASSWORD),
+        'provider-auth-deny.json': socks('lab-auth-deny', AUTH_FIXTURE_DENY_PASSWORD),
+        'auth-allow': rfc1929_hex(AUTH_FIXTURE_ALLOW_PASSWORD),
+        'auth-deny': rfc1929_hex(AUTH_FIXTURE_DENY_PASSWORD),
+        'marker-before': AUTH_MARKER_BEFORE,
+        'marker-restore': AUTH_MARKER_RESTORE,
+        'auth-check-lab': (HERE / 'auth-check-lab').read_bytes(),
+    }
+
+
 def prepare(boot, archive, parent, *, firewall=None, recovery=None, udp_check=False,
-            transfer_check=False, lifecycle_check=False):
+            transfer_check=False, lifecycle_check=False, auth_check=False):
     if type(udp_check) is not bool:
         raise ValueError('udp_check must be a bool')
     if type(transfer_check) is not bool:
         raise ValueError('transfer_check must be a bool')
     if type(lifecycle_check) is not bool:
         raise ValueError('lifecycle_check must be a bool')
-    if sum((firewall is not None, recovery is not None, udp_check, transfer_check, lifecycle_check)) > 1:
+    if type(auth_check) is not bool:
+        raise ValueError('auth_check must be a bool')
+    if sum((firewall is not None, recovery is not None, udp_check, transfer_check, lifecycle_check, auth_check)) > 1:
         raise ValueError(
-            'firewall, recovery, udp-check, transfer-check and lifecycle-check experiments are mutually exclusive'
+            'firewall, recovery, udp-check, transfer-check, lifecycle-check and auth-check '
+            'experiments are mutually exclusive'
         )
     kernel, base, modules = [local(boot / n, PINS[n]) for n in ('vmlinuz-virt', 'initramfs-virt', 'modloop-virt')]
     start, size = struct.unpack_from('<II', kernel, 8)
@@ -351,30 +416,33 @@ def prepare(boot, archive, parent, *, firewall=None, recovery=None, udp_check=Fa
     if len(packed) != pin['archive_size'] or len(core) != pin['size']:
         raise ValueError('unexpected core size')
     nonce, token = secrets.token_hex(16), secrets.token_hex(16)
-    password = secrets.token_hex(16)
     programs = ['init', 'run/pwb/core']
-    if udp_check:
-        payload = udp_check_files(token, password)
-        payload['udp-check-helper'] = udp_check_helper()
-        programs.append('run/pwb/udp-check-helper')
-    elif transfer_check:
-        payload = transfer_check_files(token, password)
-        payload['transfer-check-helper'] = transfer_check_helper()
-        programs.append('run/pwb/transfer-check-helper')
-    elif lifecycle_check:
-        payload = lifecycle_check_files(token, password)
+    if auth_check:
+        payload = auth_check_files(token)
     else:
-        payload = render_lab(token, password)
-        payload.update(probe_payloads())
-        payload.update(socks_frames(password))
-        payload['basic'] = base64.b64encode(('fixture:' + password).encode())
-        guard_root = recovery if recovery is not None else firewall
-        if guard_root is not None:
-            payload.update(firewall_files(guard_root))
-            payload['udp-marker'] = udp_marker(payload['libc.musl-aarch64.so.1'])
-            programs.extend(('run/pwb/ld-musl-aarch64.so.1', 'run/pwb/nft', 'run/pwb/udp-marker'))
-            if recovery is not None:
-                payload['recovery-lab'] = (HERE / 'recovery-lab').read_bytes()
+        password = secrets.token_hex(16)
+        if udp_check:
+            payload = udp_check_files(token, password)
+            payload['udp-check-helper'] = udp_check_helper()
+            programs.append('run/pwb/udp-check-helper')
+        elif transfer_check:
+            payload = transfer_check_files(token, password)
+            payload['transfer-check-helper'] = transfer_check_helper()
+            programs.append('run/pwb/transfer-check-helper')
+        elif lifecycle_check:
+            payload = lifecycle_check_files(token, password)
+        else:
+            payload = render_lab(token, password)
+            payload.update(probe_payloads())
+            payload.update(socks_frames(password))
+            payload['basic'] = base64.b64encode(('fixture:' + password).encode())
+            guard_root = recovery if recovery is not None else firewall
+            if guard_root is not None:
+                payload.update(firewall_files(guard_root))
+                payload['udp-marker'] = udp_marker(payload['libc.musl-aarch64.so.1'])
+                programs.extend(('run/pwb/ld-musl-aarch64.so.1', 'run/pwb/nft', 'run/pwb/udp-marker'))
+                if recovery is not None:
+                    payload['recovery-lab'] = (HERE / 'recovery-lab').read_bytes()
     payload.update(nonce=nonce.encode(), token=token.encode(), core=core, modloop=modules)
     files = {'run/pwb/' + name: raw for name, raw in payload.items()}
     files['init'] = (HERE / 'guest-init').read_bytes()
@@ -401,6 +469,8 @@ def _parser():
                              help='prepare the separate guest TUN 256 KiB transfer test')
     experiments.add_argument('--lifecycle-check', action='store_true',
                              help='prepare the separate guest TUN repeated start/stop lifecycle test')
+    experiments.add_argument('--auth-check', action='store_true',
+                             help='prepare the separate guest TUN SOCKS5 exit authorization allow/deny/restore test')
     return parser
 
 
@@ -408,7 +478,7 @@ def main(argv=None):
     args = _parser().parse_args(argv)
     print(prepare(args.boot, args.archive, args.parent, firewall=args.firewall, recovery=args.recovery,
                   udp_check=args.udp_check, transfer_check=args.transfer_check,
-                  lifecycle_check=args.lifecycle_check))
+                  lifecycle_check=args.lifecycle_check, auth_check=args.auth_check))
     return 0
 
 
