@@ -259,6 +259,16 @@ before you judge their current condition.
 
 ## Acceptance summary (`purchase-acceptance/1`)
 
+Open **Sources → Review a purchase**, select **Assess the batch using saved checks**,
+choose a maximum age in hours (24 by default), then choose **Build report**.
+The table shows availability and the additional checks you requested for each
+numbered entry. The final column flags entries that need another check.
+Review the refund and traffic warning before spending any of your allowance.
+No requests to providers or target services are made here.
+**Save report as JSON** includes the detailed reasons. Editing the form
+removes the previous result and the download button.
+
+
 To include the anonymous `acceptance_summary` section, set
 `"acceptance_summary": true` in the `purchase-history` request. Omitting the
 option leaves the historical report unchanged. No check, claim, payment or

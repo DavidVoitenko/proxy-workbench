@@ -144,3 +144,75 @@ class GroupPurchaseBrowser(unittest.TestCase):
         expect(area).to_contain_text('The local denylist is unreadable or has changed.')
         expect(details.filter(has_text='Listed entry IP')).to_have_count(0)
         expect(details.filter(has_text='Incomplete data')).to_have_count(4)
+
+    def _open_assessment(self):
+        desk = self.server.app.personal
+        ticket = desk.handle('preview', {'text': 'http://Private-Name:Private-Key@192.0.2.5:8080'})['ticket']
+        saved = desk.handle('import', dict(ticket=ticket, storage='session', provider='Private-Batch'))
+        area = self.page.locator('#provider-comparison')
+        self.button(area, 'Review a purchase').click()
+        area.get_by_label('Added through (UTC)', exact=True).fill(
+            (datetime.now(timezone.utc) + timedelta(hours=1)).strftime('%Y-%m-%dT%H:%M:%S'))
+        return area, saved['items'][0]['id']
+
+    def test_batch_assessment_saved_checks_and_download(self):
+        from playwright.sync_api import expect
+        area, key = self._open_assessment()
+        age = area.locator('input[name=acceptance_stale_hours]')
+        toggle = area.locator('input[name=acceptance_summary]')
+        expect(age).to_be_disabled()
+        expect(toggle).not_to_be_checked()
+        toggle.check()
+        age.fill('48')
+        area.get_by_label('Expected country code, optional', exact=True).fill('DE')
+        area.locator('input[name=public_overlap]').check()
+        with self.page.expect_response('**/api/personal/purchase-history') as response:
+            self.button(area, 'Build report').click()
+        body = response.value.request.post_data_json
+        self.assertIs(body['acceptance_summary'], True)
+        self.assertEqual(body['acceptance_stale_hours'], 48)
+        region = area.get_by_role('region', name='Batch assessment', exact=True)
+        expect(region.locator('tbody tr')).to_have_count(1)
+        expect(region).to_contain_text('Insufficient evidence')
+        expect(region).to_contain_text('Needs another check')
+        expect(area).to_contain_text('Confirm the refund deadline and remaining traffic')
+        save = self.button(area, 'Save report as JSON')
+        with self.page.expect_download() as downloading:
+            save.click()
+        raw = downloading.value.path().read_text()
+        assessment = json.loads(raw)['acceptance_summary']
+        self.assertEqual(assessment['recheck']['items'], [1])
+        self.assertEqual(assessment['freshness']['stale_after_seconds'], 48 * 3600)
+        self.assertEqual(assessment['summary']['missing'], 1)
+        for marker in ('Private-', '192.0.2.', key, str(self.home)):
+            self.assertNotIn(marker, raw)
+        age.fill('72')
+        expect(region).to_have_count(0)
+        expect(save).to_have_count(0)
+        toggle.uncheck()
+        with self.page.expect_response('**/api/personal/purchase-history') as legacy:
+            self.button(area, 'Build report').click()
+        self.assertNotIn('acceptance_summary', legacy.value.request.post_data_json)
+        self.assertNotIn('acceptance_summary', legacy.value.json())
+        expect(save).to_be_visible()
+        expect(region).to_have_count(0)
+
+    def test_inconsistent_batch_assessment_is_not_downloadable(self):
+        from playwright.sync_api import expect
+        area, _ = self._open_assessment()
+        area.locator('input[name=acceptance_summary]').check()
+        from proxy_workbench import purchase_history
+        build = purchase_history.build
+
+        def invalid(*args, **kwargs):
+            report = build(*args, **kwargs)
+            report['acceptance_summary']['summary']['missing'] = 0
+            return report
+
+        self.enterContext(patch.object(purchase_history, 'build', side_effect=invalid))
+        with self.page.expect_response('**/api/personal/purchase-history') as response:
+            self.button(area, 'Build report').click()
+        self.assertEqual(response.value.json()['acceptance_summary']['summary']['missing'], 0)
+        expect(self.button(area, 'Build report')).to_be_enabled()
+        expect(area.get_by_role('region', name='Batch assessment', exact=True)).to_have_count(0)
+        expect(self.button(area, 'Save report as JSON')).to_have_count(0)

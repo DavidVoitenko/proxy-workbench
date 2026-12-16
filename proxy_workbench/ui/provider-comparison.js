@@ -723,6 +723,65 @@ ${node('h1', '', title).outerHTML}${hint(label('scope')).outerHTML}${content.out
     } catch { /* A manually entered label still works when suggestions are unavailable. */ }
   }
 
+  // Compare counts with the numbered rows before displaying or exporting a verdict.
+  function batchAssessment(report, request, text) {
+    const data = report.acceptance_summary;
+    if (!request.acceptance_summary) {
+      if (data !== undefined) throw new Error();
+      return null;
+    }
+    const states = {sufficient:'acceptSufficient', disputed:'acceptDisputed', stale:'acceptStale',
+      missing:'acceptMissing', order_mismatch:'acceptMismatch'};
+    const recommendations = {not_needed:'acceptNone', blocked:'acceptBlocked',
+      needed_with_caution:'acceptCaution', recommended:'acceptReady'};
+    const size = report.summary.items;
+    if (data?.schema !== 'purchase-acceptance/1' || data.generated_at !== report.generated_at ||
+        report.conditions.acceptance_summary !== true ||
+        report.conditions.acceptance_stale_hours !== request.acceptance_stale_hours ||
+        data.freshness?.stale_after_seconds !== request.acceptance_stale_hours * 3600 ||
+        !Array.isArray(data.items) || !Array.isArray(report.items) || data.items.length !== size ||
+        report.items.length !== size || data.summary?.items !== size || !Array.isArray(data.recheck?.items))
+      throw new Error();
+    if (!size) return null;
+    const checks = [['availability', 'acceptAvailability']];
+    if (request.country) checks.push(['country', 'country']);
+    if (request.network_type) checks.push(['network_type', 'networkExpected']);
+    if (request.public_overlap) checks.push(['public_overlap', 'checkPublic']);
+    if (request.blacklist_overlap) checks.push(['blacklist_overlap', 'checkDeny']);
+    const totals = Object.fromEntries(Object.keys(states).map(key => [key, 0]));
+    const needed = [];
+    const show = key => {
+      if (typeof key !== 'string' || !Object.hasOwn(states, key)) throw new Error();
+      return text(states[key]);
+    };
+    const rows = node('tbody');
+    for (const [index, item] of data.items.entries()) {
+      if (item.item !== index + 1 || item.item !== report.items[index].item ||
+          typeof item.recheck?.needed !== 'boolean') throw new Error();
+      const cells = [count(item.item), show(item.status), ...checks.map(([key]) => show(item.checks[key].status))];
+      totals[item.status]++;
+      if (item.recheck.needed) needed.push(item.item);
+      cells.push(item.recheck.needed ? text('acceptRequested') : '—');
+      rows.append(node('tr', '', ...cells.map(value => node('td', '', value))));
+    }
+    const review = data.recheck;
+    if (Object.keys(totals).some(key => totals[key] !== data.summary[key]) ||
+        needed.length !== data.summary.recheck_needed || needed.length !== review.items.length ||
+        needed.some((id, i) => review.items[i] !== id) || review.needed !== (needed.length > 0) ||
+        typeof review.status !== 'string' || !Object.hasOwn(recommendations, review.status) ||
+        (review.status === 'not_needed') !== !needed.length) throw new Error();
+    const columns = ['itemNumber', 'acceptReason', ...checks.map(([, title]) => title), 'acceptRecheck'];
+    const table = node('table', '', node('thead', '', node('tr', '',
+      ...columns.map(key => node('th', '', text(key))))), rows);
+    const region = node('div', 'table-wrap', table);
+    region.tabIndex = 0;
+    region.setAttribute('role', 'region');
+    region.setAttribute('aria-label', text('acceptTitle'));
+    return node('section', '', node('h3', '', text('acceptTitle')),
+      hint(text('acceptScope')), node('p', '', text('acceptRecheck') + ' · ' + count(needed.length)),
+      hint(text(recommendations[review.status])), region);
+  }
+
   async function purchase() {
     const text = key => uiLabel('purchase.' + key);
     const area = node('div'), status = hint(uiLabel('provider.loading')), result = node('div');
@@ -788,6 +847,19 @@ ${node('h1', '', title).outerHTML}${hint(label('scope')).outerHTML}${content.out
     days.value = '7';
     days.required = true;
     field(text('renewalDays'), days);
+    const assess = node('input'), age = node('input');
+    assess.type = 'checkbox';
+    assess.name = 'acceptance_summary';
+    field(text('acceptReview'), assess);
+    age.type = 'number';
+    age.name = 'acceptance_stale_hours';
+    age.min = '1';
+    age.max = '8784';
+    age.value = '24';
+    age.required = true;
+    age.disabled = true;
+    field(text('acceptFresh'), age);
+    assess.addEventListener('change', () => { age.disabled = !assess.checked; });
     const build = button(label('build'), () => form.requestSubmit());
     form.append(rows, hint(text('addressHint')), hint(text('denyScope')), hint(text('renewalHint')), build);
     area.append(hint(text('hint')), form);
@@ -807,6 +879,10 @@ ${node('h1', '', title).outerHTML}${hint(label('scope')).outerHTML}${content.out
       if (country.value) request.country = country.value;
       if (network.value) request.network_type = network.value;
       if (overlap.checked) request.public_overlap = true;
+      if (assess.checked) {
+        request.acceptance_summary = true;
+        request.acceptance_stale_hours = age.valueAsNumber;
+      }
       if (deny.checked) request.blacklist_overlap = true;
       if (limit.value) request.traffic_limit_mb = limit.valueAsNumber;
       const current = ++revision;
@@ -825,6 +901,7 @@ ${node('h1', '', title).outerHTML}${hint(label('scope')).outerHTML}${content.out
             Boolean(report.blacklist_overlap) !== Boolean(request.blacklist_overlap) ||
             Boolean(report.network) !== Boolean(request.network_type) ||
             Boolean(report.public_overlap) !== Boolean(request.public_overlap)) throw new Error();
+        const assessment = batchAssessment(report, request, text);
         const rules = report.blacklist_overlap;
         const denyLabels = {matched:'denyMatch', not_listed:'notListed', unknown_ip:'denyUnknown',
           incomplete:'denyIncomplete', no_data:'denyEmpty'};
@@ -890,6 +967,7 @@ ${node('h1', '', title).outerHTML}${hint(label('scope')).outerHTML}${content.out
         row(text('traffic'), count(report.traffic.total_bytes));
         if (report.refund) row(text('deadline'), report.refund.deadline);
         result.append(node('table', '', body));
+        if (assessment) result.append(assessment);
         if (report.network || report.public_overlap || rules) {
           const claims = report.network, listing = report.public_overlap;
           if (!Array.isArray(report.items) || report.items.length !== summary.items) throw new Error();
@@ -970,6 +1048,7 @@ ${node('h1', '', title).outerHTML}${hint(label('scope')).outerHTML}${content.out
           }
         }));
       } catch (error) {
+        if (active()) result.replaceChildren();
         if (active()) status.textContent = error?.code === 'too_many_items' ? text('tooMany') :
           error?.code?.startsWith('invalid_') ? text('invalid') : label('failed');
       } finally {
