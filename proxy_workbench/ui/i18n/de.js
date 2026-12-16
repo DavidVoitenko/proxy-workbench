@@ -1201,6 +1201,7 @@
     'maint.retentionLead': 'Vorschau der Messungen und Ergebnisse, die zu Ihren Einstellungen passen. Die Bereinigung kürzt außerdem ältere Quelldaten anhand eigener Limits pro Quelle.',
     'maint.keepDays': 'Messungen behalten, die jünger als N Tage sind',
     'maint.keepNewest': 'Die N neuesten Zeilen behalten',
+    'maint.protectHistory': "Nur nicht referenzierte Messungen aus dem öffentlichen Archiv löschen. Ergebnisse und Quellenverlauf behalten.",
     'maint.expiredOnly': 'Ergebnisse erst nach Ablauf löschen',
     'maint.vacuum': 'Datenbankdatei danach verdichten',
     'maint.retentionRows': "{table}: {rows} Zeilen",

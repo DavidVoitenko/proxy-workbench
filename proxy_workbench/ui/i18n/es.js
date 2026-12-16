@@ -1201,6 +1201,7 @@
     'maint.retentionLead': 'Previsualiza las mediciones y los resultados que coinciden con la configuración. La limpieza también recorta el historial antiguo de cada fuente según límites independientes.',
     'maint.keepDays': 'Guardar mediciones de menos de N días',
     'maint.keepNewest': 'Guardar las N filas más recientes',
+    'maint.protectHistory': "Eliminar solo las mediciones sin referencias del archivo público. Conservar los resultados y el historial de fuentes.",
     'maint.expiredOnly': 'Eliminar resultados solo cuando hayan caducado',
     'maint.vacuum': 'Compactar el archivo después',
     'maint.retentionRows': "{table}: {rows} filas",

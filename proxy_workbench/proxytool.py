@@ -8901,6 +8901,9 @@ def parser(*, defaults=True):
     p.add_argument('--include-fresh', action='store_true',
                    help=tr('backup retention: удалять и ещё не истёкшие строки по возрасту',
                            'backup retention: delete rows that have not expired yet, by age'))
+    p.add_argument('--protect-history', action='store_true',
+                   help=tr('backup retention: только старые самостоятельные измерения в архиве, без связей',
+                           'backup retention: only unreferenced measurements in the public archive'))
     p.add_argument('--keep-newest', type=int, default=0,
                    help=tr('backup retention: сохранить N самых свежих строк',
                            'backup retention: keep the N newest rows'))
@@ -10751,6 +10754,9 @@ def _cmd_backup(workbench, args, action):
     happen, the second applies it only with ``--apply``.
     """
     from . import db as store
+    if getattr(args, 'protect_history', False) and action != 'retention':
+        raise WorkbenchError(tr('Для --protect-history выберите backup retention.',
+                                'Use --protect-history with backup retention.'), 'E_VALIDATION_FIELD')
     backup_dir = workbench.backup_dir
     if action in ('create', 'now'):
         manifest = workbench.backup_create(reason='manual')
@@ -10835,7 +10841,14 @@ def _retention_policy(args):
     include = tuple(name.strip() for name in (getattr(args, 'target', '') or '').split(',')
                     if name.strip()) or ('observations', 'results')
     hours = getattr(args, 'retention_hours', 0) or 0
+    protect = bool(getattr(args, 'protect_history', False))
+    if protect:
+        if (getattr(args, 'target', '') and include != ('observations',)) or getattr(args, 'include_fresh', False):
+            raise WorkbenchError(tr('В этом режиме можно удалять только архивные измерения.',
+                                    'Protected cleanup accepts only archived observations.'), 'E_VALIDATION_FIELD')
+        include = ('observations',)
     return store.RetentionPolicy(
+        protect_history=protect,
         max_age_seconds=(hours * 3600 if hours > 0 else None),
         expired_only=not bool(getattr(args, 'include_fresh', False)),
         include=include,

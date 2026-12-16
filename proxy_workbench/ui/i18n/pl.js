@@ -1201,6 +1201,7 @@
     'maint.retentionLead': 'Wyświetl podgląd pomiarów i wyników pasujących do ustawień. Czyszczenie skraca też starszą historię każdego źródła według osobnych limitów.',
     'maint.keepDays': 'Zachowaj pomiary młodsze niż N dni',
     'maint.keepNewest': 'Zachowaj N najnowszych wierszy',
+    'maint.protectHistory': "Usuń tylko pomiary bez odwołań z archiwum publicznego. Zachowaj wyniki i historię źródeł.",
     'maint.expiredOnly': 'Usuwaj wyniki dopiero po ich wygaśnięciu',
     'maint.vacuum': 'Po tym ściśnij plik bazy',
     'maint.retentionRows': "{table}: {rows} wierszy",

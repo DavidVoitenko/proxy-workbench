@@ -1201,6 +1201,7 @@
     'maint.retentionLead': '設定に一致する測定データと結果をプレビューします。クリーンアップでは、ソースごとの個別の上限に従って古いソース履歴も削減します。',
     'maint.keepDays': 'N 日より新しい測定を残す',
     'maint.keepNewest': '最新の N 行を残す',
+    'maint.protectHistory': "公開アーカイブから参照されていない測定記録だけを削除します。結果とソースの履歴は保持します。",
     'maint.expiredOnly': '期限が切れてから結果を削除する',
     'maint.vacuum': 'その後データベースを圧縮',
     'maint.retentionRows': "{table}：{rows} 行",

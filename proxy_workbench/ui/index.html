@@ -2833,6 +2833,10 @@ with httpx.Client(proxy="socks5://127.0.0.1:8899") as client:
             <input id="retention-keep" type="number" required value="0" min="0" max="1000000">
           </label>
           <label class="check-label">
+            <input type="checkbox" id="retention-protect">
+            <span data-i18n="maint.protectHistory">Only remove unreferenced measurements from the public archive. Keep results and source history.</span>
+          </label>
+          <label class="check-label">
             <input type="checkbox" id="retention-expired" checked>
             <span data-i18n="maint.expiredOnly">Delete results only after they expire</span>
           </label>

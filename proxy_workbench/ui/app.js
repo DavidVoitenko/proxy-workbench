@@ -1855,6 +1855,7 @@ const messages = {
     'maint.retentionLead': 'Preview the measurements and results matching your settings. Cleanup also trims older source history according to separate per-source limits.',
     'maint.keepDays': 'Keep measurements newer than, days (0 = any age)',
     'maint.keepNewest': 'Keep the newest N rows (0 = no reserve)',
+    'maint.protectHistory': "Only remove unreferenced measurements from the public archive. Keep results and source history.",
     'maint.expiredOnly': 'Delete results only after they expire',
     'maint.vacuum': 'Compact the database file afterwards',
     'maint.retentionRows': '{table}: {rows} rows',
@@ -5222,6 +5223,7 @@ const messages = {
     'maint.retentionLead': 'Проверьте, какие измерения и результаты подходят под заданные условия. Очистка также сокращает историю каждого источника по отдельным лимитам.',
     'maint.keepDays': 'Хранить измерения не старше, дней (0 = любой возраст)',
     'maint.keepNewest': 'Оставить N новейших строк (0 = без запаса)',
+    'maint.protectHistory': "Удалять только измерения без ссылок в общем архиве. Сохранить результаты и историю источников.",
     'maint.expiredOnly': 'Удалять результаты только после истечения срока действия',
     'maint.vacuum': 'Сжать файл базы после удаления',
     'maint.retentionRows': '{table}: строк — {rows}',
@@ -12918,11 +12920,13 @@ function retentionPolicy() {
   const days = $('retention-days');
   const keep = $('retention-keep');
   if (!days.reportValidity() || !keep.reportValidity()) return null;
+  const protect = $('retention-protect').checked;
   return {
-    include: ['observations', 'results'],
+    include: protect ? ['observations'] : ['observations', 'results'],
+    protect_history: protect,
     max_age_seconds: days.valueAsNumber > 0 ? days.valueAsNumber * 86400 : null,
     keep_newest: keep.valueAsNumber,
-    expired_only: $('retention-expired').checked,
+    expired_only: protect || $('retention-expired').checked,
     vacuum: $('retention-vacuum').checked
   };
 }
@@ -12941,9 +12945,11 @@ function setupRetention() {
     box.hidden = true;
     applyButton.disabled = true;
   }
-  for (const id of ['retention-days', 'retention-keep', 'retention-expired', 'retention-vacuum']) {
+  const updateProtection = () => { $('retention-expired').disabled = $('retention-protect').checked; };
+  updateProtection();
+  for (const id of ['retention-days', 'retention-keep', 'retention-protect', 'retention-expired', 'retention-vacuum']) {
     $(id).addEventListener('input', invalidate);
-    $(id).addEventListener('change', invalidate);
+    $(id).addEventListener('change', () => { updateProtection(); invalidate(); });
   }
 
   previewButton.onclick = async () => {
@@ -12956,6 +12962,7 @@ function setupRetention() {
     try {
       const preview = await api('/api/maintenance/retention-preview', request);
       if (request !== policy) return;
+      if (request.protect_history && preview.protect_history !== true) throw new Error(t('error.unexpected'));
       const history = preview.source_history || {};
       const items = [
         ...preview.targets,

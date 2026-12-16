@@ -1201,6 +1201,7 @@
     'maint.retentionLead': 'Prévisualisez les mesures et les résultats correspondant à vos paramètres. Le nettoyage réduit aussi l’historique ancien de chaque source selon des limites qui lui sont propres.',
     'maint.keepDays': 'Garder les mesures de moins de N jours',
     'maint.keepNewest': 'Garder les N lignes les plus récentes',
+    'maint.protectHistory': "Supprimer uniquement les mesures sans référence des archives publiques. Conserver les résultats et l’historique des sources.",
     'maint.expiredOnly': 'Supprimer les résultats seulement après leur expiration',
     'maint.vacuum': 'Compacter le fichier après',
     'maint.retentionRows': "{table} : {rows} lignes",

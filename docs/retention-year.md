@@ -6,6 +6,33 @@ in the active public collection. The database continued to grow in two
 and results associated with jobs. Moving a public membership to the
 archive keeps those records available for later use.
 
+## Remove archived observations without trimming results or source history
+
+In **Help → Keep only fresh measurements**, select **Only remove
+unreferenced measurements from the public archive**. Choose the age
+and reserve, then preview. Changing either the policy or the checkbox
+invalidates the preview. The final action deletes the eligible rows.
+
+For a command-line preview on a stopped workspace, run
+
+~~~sh
+python -m proxy_workbench backup retention --data ./data --protect-history --retention-hours 720 --keep-newest 100 --json
+~~~
+
+After checking the preview and your backup, append `--apply` to remove
+eligible records. The command recomputes eligibility on the current data.
+The reserve protects the newest observations across the table. The
+protected policy applies only to standalone observations in the public
+archive that pass the existing partition checks. It excludes measurements
+linked to jobs, results, checkpoints, audit entries or exports. Missing or
+ambiguous protection data can block the operation. Expiry of results and
+source-history pruning are disabled for this policy. The ordinary cleanup
+policy remains separate.
+
+Deleted observations cannot be restored by this command. For reversible archiving use
+the [offline cleanup workflow](orphans.md) and retain recovery copies. A
+row reserve does not impose a storage limit on a workspace.
+
 ## Reproduce the measurement
 
 From the repository root with the project's Python dependencies installed, run

@@ -7612,8 +7612,11 @@ class App:
     def retention_policy_of(self, payload):
         payload = payload or {}
         include = payload.get('include')
+        protect = payload.get('protect_history', False)
+        if type(protect) is not bool:
+            raise ValueError('Проверьте режим сохранения истории.')
         if include is None:
-            include = ('observations', 'results')
+            include = ('observations',) if protect else ('observations', 'results')
         if isinstance(include, str):
             include = [item.strip() for item in include.split(',') if item.strip()]
         if not isinstance(include, (list, tuple)) or not include:
@@ -7639,7 +7642,9 @@ class App:
         for option in ('expired_only', 'vacuum'):
             if option in payload and payload[option] not in (True, False):
                 raise ValueError('%s должен быть логическим значением.' % option)
-        return schema.RetentionPolicy(max_age_seconds=age,
+        if protect and (tuple(include) != ('observations',) or not payload.get('expired_only', True)):
+            raise ValueError('В этом режиме можно удалять только архивные измерения.')
+        return schema.RetentionPolicy(max_age_seconds=age, protect_history=protect,
                                       expired_only=bool(payload.get('expired_only', True)),
                                       include=tuple(include), keep_newest=keep)
 
@@ -7660,6 +7665,8 @@ class App:
         payload = payload or {}
         policy = self.retention_policy_of(payload)
         counts = payload.get('preview_counts')
+        if policy.protect_history and (not counts or 'preview_now' not in payload):
+            raise ValueError('Сначала проверьте список архивных измерений.')
         if 'preview_counts' in payload and (not isinstance(counts, dict) or any(
                 type(value) is not int or value <= 0 for value in counts.values())):
             raise ValueError('Проверьте параметры очистки ещё раз.')

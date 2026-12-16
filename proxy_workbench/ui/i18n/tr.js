@@ -1201,6 +1201,7 @@
     'maint.retentionLead': 'Ayarlarınıza uyan ölçüm ve sonuçları önizleyin. Temizleme, her kaynak için ayrı sınırlar doğrultusunda eski kaynak geçmişini de kısaltır.',
     'maint.keepDays': 'N günden yeni ölçümleri sakla',
     'maint.keepNewest': 'En yeni N satırı sakla',
+    'maint.protectHistory': "Yalnızca genel arşivdeki başvurulmayan ölçümleri sil. Sonuçları ve kaynak geçmişini sakla.",
     'maint.expiredOnly': 'Sonuçları yalnızca süreleri dolduktan sonra sil',
     'maint.vacuum': 'Sonra veritabanı dosyasını sıkıştır',
     'maint.retentionRows': "{table}: {rows} satır",

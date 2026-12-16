@@ -1201,6 +1201,7 @@
     'maint.retentionLead': 'Visualizza in anteprima le misurazioni e i risultati corrispondenti alle impostazioni. La pulizia riduce anche la cronologia meno recente di ogni fonte secondo limiti specifici.',
     'maint.keepDays': 'Tieni le misurazioni più recenti di N giorni',
     'maint.keepNewest': 'Tieni le N righe più recenti',
+    'maint.protectHistory': "Elimina solo le misure senza riferimenti dall’archivio pubblico. Mantieni i risultati e la cronologia delle fonti.",
     'maint.expiredOnly': 'Elimina i risultati solo dopo la loro scadenza',
     'maint.vacuum': 'Compatta il file dopo',
     'maint.retentionRows': "{table}: {rows} righe",

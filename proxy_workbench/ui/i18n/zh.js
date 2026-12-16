@@ -1201,6 +1201,7 @@
     'maint.retentionLead': '预览符合设置的测量数据和结果。清理还会按照每个来源各自的限制，缩减较早的来源历史记录。',
     'maint.keepDays': '保留 N 天以内的测量',
     'maint.keepNewest': '保留最新的 N 行',
+    'maint.protectHistory': "仅删除公共归档中未被引用的测量记录。保留结果和来源历史。",
     'maint.expiredOnly': '仅在结果过期后删除',
     'maint.vacuum': '之后压缩数据库文件',
     'maint.retentionRows': "{table}：{rows} 行",
