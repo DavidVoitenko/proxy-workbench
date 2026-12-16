@@ -899,7 +899,7 @@ def desktop(app, payload):
             shipped = {item['id'] for item in items}
             for identifier, digest, title, entry in signed_gallery.installed(app.data):
                 if identifier not in shipped:
-                    items.append(dict(id=identifier, title=title, name=entry.name, summary=entry.summary,
+                    items.append(dict(id=identifier, title=title, name=entry.name, summary=entry.summary, signed=True,
                                       kind=entry.entry_class, sha256=digest,
                                       targets=[target.id for target in entry.spec.targets]))
         return dict(items=items)

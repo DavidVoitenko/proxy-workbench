@@ -52,7 +52,10 @@ def _read(path, limit):
 
 
 def _public(path):
-    raw = _read(path, 66)
+    return _parse_public(_read(path, 66))
+
+
+def _parse_public(raw):
     if not re.fullmatch(rb'[A-Fa-f0-9]{64}(?:\r?\n)?', raw):
         raise ReleaseError('invalid_public_key')
     return bytes.fromhex(raw.decode('ascii'))
@@ -191,19 +194,41 @@ def _plan(folder, doc, file_digest):
                                       previous=_sha(_bytes(head)) if head else None)))
 
 
-def _run(args):
-    public = _public(args.public_key_file)
-    if args.command == 'sign':
-        return _sign(args, public)
-    raw = _read(args.bundle, _LIMIT)
+def _review(raw, publisher, public):
     envelope = bundles._strict_json(raw, 'release')
-    doc = _verified(envelope, args.publisher, public)
+    doc = _verified(envelope, publisher, public)
     _window(doc)
     entries = _entries(doc, roundtrip=True)
     _window(doc)
     result = dict(ok=True, compatible=True, publisher=doc['publisher'], revision=doc['revision'],
                   issued_at=doc['issued_at'], expires_at=doc['expires_at'], key_sha256=_sha(public),
                   sha256=_sha(raw), count=len(entries))
+    return envelope, doc, entries, result
+
+
+def _check_lock(folder):
+    lock = folder.parent / 'workbench.lock'
+    if lock.is_symlink() or lock.exists() and (not lock.is_file() or lock.stat().st_nlink != 1):
+        raise ReleaseError('unsafe_storage')
+    return lock
+
+
+def _commit(data, folder, envelope, doc, public, digest, confirmation):
+    """Caller holds the Workbench data lock."""
+    if _folder(data) != folder or _plan(folder, doc, digest) != confirmation:
+        raise ReleaseError('confirmation_changed')
+    folder.mkdir(mode=0o700, exist_ok=True)
+    receipt = _bytes(dict(trusted_key=public.hex(), release=envelope))
+    _window(doc)
+    _publish(folder / f"{doc['revision']:016d}-{_sha(receipt)}.json", receipt)
+
+
+def _run(args):
+    public = _public(args.public_key_file)
+    if args.command == 'sign':
+        return _sign(args, public)
+    raw = _read(args.bundle, _LIMIT)
+    envelope, doc, entries, result = _review(raw, args.publisher, public)
     if args.command == 'signed-verify':
         return dict(result, entries=[entry.as_dict() for entry in entries])
     folder = _folder(args.data)
@@ -212,17 +237,10 @@ def _run(args):
         return dict(result, confirm_sha256=confirmation, entries=[entry.as_dict() for entry in entries])
     if args.confirm_sha256 != confirmation:
         raise ReleaseError('confirmation_changed')
-    lock = folder.parent / 'workbench.lock'
-    if lock.is_symlink() or lock.exists() and (not lock.is_file() or lock.stat().st_nlink != 1):
-        raise ReleaseError('unsafe_storage')
-    with exclusive_lock(lock):
-        if (_folder(args.data) != folder or _plan(folder, doc, result['sha256']) != confirmation
-                or _read(args.bundle, _LIMIT) != raw or _public(args.public_key_file) != public):
+    with exclusive_lock(_check_lock(folder)):
+        if _read(args.bundle, _LIMIT) != raw or _public(args.public_key_file) != public:
             raise ReleaseError('confirmation_changed')
-        folder.mkdir(mode=0o700, exist_ok=True)
-        receipt = _bytes(dict(trusted_key=public.hex(), release=envelope))
-        _window(doc)
-        _publish(folder / f"{doc['revision']:016d}-{_sha(receipt)}.json", receipt)
+        _commit(args.data, folder, envelope, doc, public, result['sha256'], confirmation)
     return dict(result, installed=True)
 
 
