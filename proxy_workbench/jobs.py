@@ -94,7 +94,9 @@ UNFINISHED_ITEM_STATES = tuple(state for state in ITEM_STATES if state not in TE
 # still discovers states written by another version of the workbench.
 # The final NULL also counts legacy rows with no state through SQL IS.
 # If the two index seeks find no other job, SQLite can count the whole
-# B-tree by page. Skip one common state and derive it from that exact total.
+# B-tree by page. Derive a common state from that exact total. A bounded
+# probe avoids spending the shortcut on a nearly empty pending range when
+# a running job is finishing. The threshold affects cost only.
 _INDEXED_PROGRESS = """
     WITH RECURSIVE states(value) AS (
         SELECT (SELECT state FROM job_item
@@ -103,15 +105,18 @@ _INDEXED_PROGRESS = """
         SELECT (SELECT state FROM job_item
                 WHERE job_id=?1 AND state>states.value ORDER BY state LIMIT 1)
         FROM states WHERE value IS NOT NULL
-    ), queue(total) AS (
+    ), queue(skipped) AS (
         SELECT CASE WHEN NOT EXISTS (SELECT 1 FROM job_item WHERE job_id<?1)
                      AND NOT EXISTS (SELECT 1 FROM job_item WHERE job_id>?1)
-                     AND EXISTS (SELECT 1 FROM job_item WHERE job_id=?1 AND state=?2)
-                    THEN (SELECT count(*) FROM job_item) END
+                    THEN (SELECT value FROM states
+                          WHERE EXISTS (SELECT 1 FROM job_item
+                                        WHERE job_id=?1 AND state=states.value LIMIT 1 OFFSET 31)
+                          ORDER BY value=?2 DESC LIMIT 1) END
     )
-    SELECT value, CASE WHEN total IS NOT NULL AND value=?2 THEN NULL
+    SELECT value, CASE WHEN value=skipped THEN NULL
                        ELSE (SELECT count(*) FROM job_item WHERE job_id=?1 AND state IS states.value) END,
-           total, (SELECT max(seq) FROM job_event WHERE job_id=?1)
+           CASE WHEN value=skipped THEN (SELECT count(*) FROM job_item) END,
+           (SELECT max(seq) FROM job_event WHERE job_id=?1)
     FROM states CROSS JOIN queue"""
 
 #: Job state machine of the shared contract.
@@ -1956,6 +1961,7 @@ class JobStore:
             if seq is not None:
                 last_seq = int(seq)
             if count is None:
+                common = state
                 single_total = size
             elif count:
                 counts[state] = int(count)
