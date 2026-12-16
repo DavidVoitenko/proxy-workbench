@@ -29,8 +29,46 @@ The file is JSON, which is also valid YAML 1.2. You can name it `.json`, `.yaml`
 - `id` must name a group that already exists. Use `export` to get the identifiers.
 - Optional fields are `name`, `port`, `protocol`, `country`, `max_latency`, `tag`, `pool_id`, `limit_bytes` and `period`. The same rules apply as in the app. A missing field keeps its current value.
 - Groups that are not listed stay as they are. The file never creates, deletes or starts a group.
-- Selected members, the checked target (`target_id`), access rules, usage counters and reservations stay with the local group. The exported plan omits them. The file cannot set or clear them. An attempt to supply `target_id`, even as an empty string, returns `unsupported_field`.
+- Selected members, the checked target (`target_id`), usage counters and reservations stay with the local group. The exported plan omits them and all destination rules. The file cannot set or clear `target_id`, even with an empty string.
+- The optional `destinations` object replaces the group's ordered rules after a separate approval. Omitting it keeps the installed policy. The internal `route_policy` field is always refused.
 - Proxy addresses, passwords and keys are refused with `secret_in_file`. Names and tags are public labels.
+
+## Review destination rules
+
+Start with the IDs from `export`. Add the complete rule set for each group you intend to change. This example blocks one subdomain and permits the others under `demo.invalid`.
+
+```json
+{
+  "schema": 1,
+  "groups": [{
+    "id": "0123456789abcdef",
+    "max_latency": 800,
+    "limit_bytes": 1000000000,
+    "period": "month",
+    "destinations": {
+      "schema": 1,
+      "rules": [
+        {"match": "admin.demo.invalid", "action": "block"},
+        {"match": "*.demo.invalid", "action": "allow"}
+      ]
+    }
+  }]
+}
+```
+
+The first matching rule wins. Use a domain, wildcard subdomain, IP or CIDR in `match`. The two actions are `allow` and `block`. An installed policy blocks unmatched destinations, including the parent domain in this example. An empty `rules` list blocks all destinations. The plan cannot remove an installed policy. A null value, a string containing JSON or more than 256 rules in one policy fails validation.
+
+1. Run `proxy-workbench group-plan check groups.yaml`. The `policy_change` entry under `unverified` means that the file alone cannot tell whether a policy would change.
+2. Run `proxy-workbench group-plan plan --data DATA groups.yaml`. Under `changes.destinations` for the group, compare the default actions and counts. Each edit gives a one-based position, the old and new actions and whether the match changed. Review the actual destinations in the local file. The report omits them for privacy. A rule reorder can change access even when the counts match.
+3. If the plan prints both `plan_id` and `policy_id`, review both changes and supply both values. Copy the identifiers from the same preview.
+
+```sh
+proxy-workbench group-plan apply --data DATA groups.yaml --confirm PLAN_ID --approve-policy POLICY_ID
+```
+
+All policy changes require this second acknowledgement, including the first installation. A missing approval returns `policy_confirmation_required`. An incorrect or unnecessary approval returns `stale_policy`. A changed configuration or plan returns `stale_plan`. Generate and review a new plan before applying again. Equivalent normalized rules produce no policy edit and need no second approval.
+
+These settings govern existing groups only. The gateway still requires fresh published results. The file cannot increase the lifetime of a measurement, start a listener, or create a source, profile, pool or schedule.
 
 ## Plan and apply
 
@@ -71,7 +109,7 @@ It prints one JSON report to stdout and exits with `0` when the file is clean or
 
 - `index` is the position in `groups`. `field` is the field name. Unknown keys are input text, so their `field` is `null`. Findings never contain values, addresses or secrets. `invalid_json` reports only `line` and `column`.
 - File codes: `invalid_file`, `file_too_large`, `invalid_encoding`, `json_subset_required`, `invalid_json`.
-- Document and group codes: `invalid_document` (with `reason`), `duplicate_field` (a key repeated in one object, `nested` when deeper inside a field), `secret_in_file`, `invalid_group` (no `id`, a bad `id` or a group that is not an object), `unsupported_field`, `duplicate_group` (with `first`).
+- Document and group codes include `invalid_document` (with `reason`), `duplicate_field` (a key repeated in one object, `nested` when deeper inside a field), `secret_in_file`, `invalid_group` (no `id`, a bad `id` or a group that is not an object), `unsupported_field`, `invalid_policy` (invalid `destinations`) and `duplicate_group` (with `first`).
 - Value codes: `invalid_type` and `invalid_value`, judged by the same rules as the app. `plan` reports these as `invalid_group`.
 - `duplicate_port`: two listed groups ask for the same port. `first` is the earlier index.
 - Warnings: `no_groups` for an empty list, `no_fields` for a group that only has an `id`.
@@ -88,7 +126,11 @@ It prints one JSON report to stdout and exits with `0` when the file is clean or
 
 Безопасные настройки существующих групп можно хранить в одном файле. Закройте приложение, выгрузите текущие настройки командой `export`, отредактируйте файл, посмотрите изменения командой `plan` и примените их командой `apply --confirm PLAN_ID`.
 
-Файл пишется в JSON. Это подмножество YAML 1.2, поэтому подходит и расширение `.yaml`. Синтаксис, который есть только в YAML, не поддерживается. Можно менять имя, порт, протокол, страну, задержку, метку, пул, лимит и период уже созданных групп. Состав группы, правила доступа, счётчики и резервы файл не меняет. Группы, которых нет в файле, остаются без изменений. Новые группы файл не создаёт и не удаляет существующие.
+Файл пишется в JSON. Это подмножество YAML 1.2, поэтому подходит и расширение `.yaml`. Синтаксис, который есть только в YAML, не поддерживается. Можно менять имя, порт, протокол, страну, задержку, метку, пул, лимит и период уже созданных групп. Состав группы, счётчики и резервы напрямую задавать нельзя. Группы, которых нет в файле, остаются без изменений. Новые группы файл не создаёт и не удаляет существующие.
+
+В поле `destinations` можно задать полный список правил доступа по образцу выше. Первое совпадение определяет решение `allow` или `block`. Если совпадения нет, установленная политика блокирует доступ. Пустой список запрещает всё. Если пропустить поле, действующие правила сохранятся. Выгрузка не содержит адресов назначения. Команда `plan` показывает номера изменённых правил с единицы, действия до и после правки и признак смены адресного условия. Сверьте сами адреса с локальным файлом. Порядок важен даже при одинаковом количестве правил.
+
+Для изменения правил укажите оба значения из одного вывода `plan` в команде `proxy-workbench group-plan apply --data DATA groups.yaml --confirm PLAN_ID --approve-policy POLICY_ID`. При отсутствии второго подтверждения программа вернёт `policy_confirmation_required`. Неверное или лишнее подтверждение даст `stale_policy`. Если с момента просмотра изменились настройки или план, появится `stale_plan`. Повторите просмотр перед применением. Удалять политику через файл нельзя. Шлюз по-прежнему принимает только свежие результаты проверки.
 
 Фильтр по проверенной цели остаётся у группы при смене имени, лимита или порта. Команда `export` не включает в план поле `target_id`. Если добавить его вручную, даже с пустым значением, файл будет отклонён с кодом `unsupported_field`. Смена цели после `plan` требует нового подтверждения. При отсутствии подходящих проверок фильтр сохраняется.
 
