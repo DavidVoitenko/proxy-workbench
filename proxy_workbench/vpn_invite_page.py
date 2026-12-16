@@ -73,8 +73,16 @@ _PAGE = """<!doctype html>
 
 _SCRIPT = r"""(() => {
   'use strict';
+  function localHost(host) {
+    const parts = host.split('.');
+    if (parts.length !== 4 || parts.some(p => !/^[0-9]{1,3}$/.test(p) ||
+        Number(p) > 255 || String(Number(p)) !== p)) return false;
+    const [a, b] = parts.map(Number);
+    return a === 10 || (a === 172 && b >= 16 && b <= 31) ||
+      (a === 192 && b === 168) || host === '127.0.0.1';
+  }
   let ticket = location.hash.slice(1);
-  const valid = location.protocol === 'https:' && location.pathname === '/invite' &&
+  const valid = location.protocol === 'https:' && localHost(location.hostname) && location.pathname === '/invite' &&
     !location.search && /^inv_[A-Za-z0-9_-]{43}$/.test(ticket);
   history.replaceState(null, '', '/invite');
   if (!valid) ticket = '';
@@ -90,7 +98,10 @@ _SCRIPT = r"""(() => {
       invalid: 'Open the full invitation link sent by the owner.',
       failed: 'Activation failed. Ask the owner for a new invitation.',
       ready: 'Subscription ready.', format: 'Profile format', links: 'Proxy links', base64: 'Base64 links',
-      install: 'Open the profile in the app and confirm the import. You can also copy the URL and add it as a remote profile.',
+      verify: 'Check the subscription first to enable import. The check verifies the response format.',
+      install: 'The app registered on this device will receive your private subscription URL. Continue only if you trust that app.',
+      openClash: 'Open in Clash', openSingBox: 'Open in sing-box',
+      sent: 'Confirm the import in the app. If nothing opens, copy the URL and add a remote profile manually.',
       paste: 'Copy the URL. In a client that supports this format, add a subscription by URL and confirm the import.',
       mismatch: 'The selected client does not match the profile. Choose a matching client or import the URL manually.',
       open: 'Open in app', copy: 'Copy subscription URL', check: 'Check subscription',
@@ -113,7 +124,10 @@ _SCRIPT = r"""(() => {
       invalid: 'Откройте полную ссылку на приглашение от владельца.',
       failed: 'Не удалось активировать приглашение. Попросите владельца прислать новое.',
       ready: 'Подписка готова.', format: 'Формат профиля', links: 'Ссылки на прокси', base64: 'Ссылки в Base64',
-      install: 'Откройте профиль в приложении и подтвердите импорт. Можно также скопировать ссылку и добавить удалённый профиль вручную.',
+      verify: 'Сначала нажмите «Проверить подписку». После проверки формата ответа станет доступен импорт.',
+      install: 'Приложение на этом устройстве получит личную ссылку на подписку. Продолжайте, только если доверяете ему.',
+      openClash: 'Открыть в Clash', openSingBox: 'Открыть в sing-box',
+      sent: 'Подтвердите импорт в приложении. Если оно не открылось, скопируйте ссылку и добавьте удалённый профиль вручную.',
       paste: 'Скопируйте ссылку. В приложении с поддержкой этого формата добавьте подписку по ссылке и подтвердите импорт.',
       mismatch: 'Выбранное приложение не соответствует формату профиля. Выберите подходящее или импортируйте ссылку вручную.',
       open: 'Открыть в приложении', copy: 'Скопировать ссылку', check: 'Проверить подписку',
@@ -132,7 +146,11 @@ _SCRIPT = r"""(() => {
     ['sing-box', 'sing-box://import-remote-profile?url='],
     ['clash', 'clash://install-config?url=']
   ]);
-  let url = '', kind = '', deadline = 0, timer;
+  const media = new Map([
+    ['sing-box', 'application/json'], ['clash', 'application/yaml'],
+    ['links', 'text/plain; charset=utf-8'], ['base64', 'text/plain; charset=us-ascii']
+  ]);
+  let url = '', kind = '', deadline = 0, timer, checked = false;
   let status = valid ? '' : 'invalid';
   const controller = new AbortController();
   const options = {mode:'same-origin', credentials:'omit', cache:'no-store', redirect:'error',
@@ -142,7 +160,9 @@ _SCRIPT = r"""(() => {
     id('status').textContent = key ? messages[id('language').value][key] : '';
   }
   function canOpen() {
-    return imports.has(kind) && (id('client').value === 'auto' || id('client').value === kind);
+    const platform = id('platform').value;
+    return imports.has(kind) && (platform === 'android' || (platform === 'ios' && kind === 'sing-box')) &&
+      (id('client').value === 'auto' || id('client').value === kind);
   }
   function update() {
     const lang = id('language').value;
@@ -155,13 +175,19 @@ _SCRIPT = r"""(() => {
       const format = kind === 'sing-box' ? 'sing-box' : kind === 'clash' ? 'Clash' : text[kind];
       id('format').textContent = text.format + ' · ' + format;
       const manual = ['auto', 'manual'].includes(id('client').value);
-      id('steps').textContent = canOpen() ? text.install : manual ? text.paste : text.mismatch;
-      id('open').hidden = !canOpen();
+      const supported = canOpen();
+      id('steps').textContent = supported ? (checked ? text.install : text.verify) : manual ? text.paste : text.mismatch;
+      const button = id('open');
+      button.hidden = !supported;
+      button.disabled = !checked || !supported;
+      button.textContent = supported ? (kind === 'clash' ? text.openClash : text.openSingBox) : text.open;
     }
     show(status);
   }
   function clear() {
     ticket = url = kind = '';
+    checked = false;
+    id('open').disabled = true;
     clearTimeout(timer);
     controller.abort();
     id('actions').hidden = id('setup').hidden = true;
@@ -173,7 +199,7 @@ _SCRIPT = r"""(() => {
   }
   function accept(result) {
     if (!result || typeof result.url !== 'string' ||
-        !['sing-box', 'clash', 'links', 'base64'].includes(result.kind)) return false;
+        !media.has(result.kind)) return false;
     const parsed = new URL(result.url);
     const path = parsed.pathname;
     if (parsed.protocol !== 'https:' || parsed.origin !== location.origin ||
@@ -196,7 +222,7 @@ _SCRIPT = r"""(() => {
       const result = await reply.json();
       if (controller.signal.aborted) return;
       if (!accept(result)) throw new Error();
-      url = result.url;
+      url = new URL(result.url).href;
       kind = result.kind;
       deadline = Date.now() + 60000;
       timer = setTimeout(clear, 60000);
@@ -228,19 +254,32 @@ _SCRIPT = r"""(() => {
         if (active()) show('copyFailed');
       }
     });
-    id('open').addEventListener('click', () => {
-      if (!active() || !canOpen()) return;
-      try { location.assign(imports.get(kind) + encodeURIComponent(url)); }
-      catch { show('openFailed'); }
+    id('open').addEventListener('click', event => {
+      if (!event.isTrusted || navigator.userActivation?.isActive === false || document.hidden ||
+          !active() || !checked || !canOpen()) return;
+      // Use the original user gesture. Never put the secret-bearing URI in
+      // an anchor, a web redirect, a history state object or a status message.
+      const name = kind === 'sing-box' ? '#Proxy%20Workbench' : '';
+      try {
+        location.replace(imports.get(kind) + encodeURIComponent(url) + name);
+        if (active()) show('sent');
+      } catch { if (active()) show('openFailed'); }
     });
     id('check').addEventListener('click', async () => {
       if (!active() || id('check').disabled) return;
       id('check').disabled = true;
+      checked = false;
+      update();
       show('checking');
       try {
         const response = await fetch(url, {...options, method:'GET', referrerPolicy:'no-referrer'});
         if (response.body) await response.body.cancel();
-        if (active()) show(response.status === 200 && !response.redirected ? 'available' : 'unavailable');
+        if (!active()) return;
+        checked = response.status === 200 && !response.redirected && response.url === url &&
+          response.headers.get('Content-Type') === media.get(kind) &&
+          /^[1-9][0-9]*$/.test(response.headers.get('Content-Length'));
+        update();
+        show(checked ? 'available' : 'unavailable');
       } catch {
         if (active()) show('unavailable');
       } finally {
