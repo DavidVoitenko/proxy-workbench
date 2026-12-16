@@ -113,3 +113,30 @@ clock prevent access. A listing limit never removes billing records.
 The ledger retains old session identities to reject replay, so its
 on-disk size can grow with use. Current-period totals include measured
 traffic and conservative allowances for incomplete and overlapping data.
+
+
+## Checking the same grant in a local subscription
+
+Use the public grant ID of a [single-access subscription](vpn-subscription.md)
+when setting the measured policy. Choose that grant when starting the
+[private gateway](listener-usage.md). The selector omits grants with an open
+session or an exhausted allowance. Admission checks the current balance again.
+
+While the gateway is open, `listener-status` shows the live remaining device
+balance. A subscription GET omits the directional counters until the session
+has settled. Disconnect to record the final totals, including bytes forwarded
+on failed requests. For a complete measured period and a positive device
+limit, the next successful GET includes `upload`, `download` and `total`
+in `subscription-userinfo`. Downloading the profile does not charge the meter.
+The separate gateway allowance can cover the same bytes across several devices.
+Do not add those two counters together.
+
+A lost acknowledgement after a successful settlement can cause
+`device_usage_unavailable`. Retry disconnect. The listener accepts a previous
+settlement only when the device, local gateway session, meter, final counters
+and verification flag all match. A discrepancy still blocks reopening.
+
+Exhausting the device budget stops further transfers on that metered gateway.
+The owner can still read the final counters through an active subscription.
+Revoking the subscription grant ends profile delivery. Reading or renewing
+a profile does not reset device traffic, and a new grant has a separate meter.

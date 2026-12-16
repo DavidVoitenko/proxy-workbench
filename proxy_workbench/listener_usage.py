@@ -165,12 +165,23 @@ def options(desk, body):
             result = []
             for device, expiry in matches:
                 policy = conn.execute(
-                    "SELECT expires_at FROM device_policies WHERE device_id=? AND state='active' "
+                    "SELECT expires_at,period,limit_bytes FROM device_policies WHERE device_id=? AND state='active' "
                     "AND limit_source='measured' AND (expires_at IS NULL OR expires_at>?) "
                     "AND NOT EXISTS (SELECT 1 FROM sessions WHERE device_id=? AND state='open')",
                     (device, now, device)).fetchone()
                 if policy is not None:
-                    until = expiry if policy[0] is None else min(expiry, policy[0])
+                    # Use the same measured period as admission. Neither an
+                    # unfinished session nor a boundary overlap refunds bytes.
+                    limit = policy['limit_bytes']
+                    if limit is not None:
+                        if type(limit) is not int or not 0 < limit <= device_usage.MAX_BYTES:
+                            continue
+                        start, end = device_usage.period_window(now, policy['period'])
+                        measured, _ = usage._evaluate_buckets_for_budget(conn, device, start, end, 'measured')
+                        charged = measured['total_bytes'] + measured['unfinished_bytes'] + measured['overlap_bytes']
+                        if charged >= limit:
+                            continue
+                    until = expiry if policy['expires_at'] is None else min(expiry, policy['expires_at'])
                     if math.isfinite(until) and now < until < 253402300800:
                         result.append(dict(id=device, expires_at=until))
             return result
@@ -209,7 +220,7 @@ def start(data, pinned):
         # Public status omits the vault identity. Compare the exact single
         # grant binding without authorizing a token or reading its verifier.
         expires_at = _grant_expires_at(data, pinned)
-        usage = ListenerUsage(device_usage.DeviceUsageStore(data))
+        usage = ListenerUsage(device_usage.DeviceUsageStore(data), device)
         result = usage.store.start_session(device, usage.session, source_kind='local_gateway',
                                            meter_id=usage.meter, require_access=True)
         # Only an explicit null permits an unlimited session. Never re-read
@@ -234,8 +245,10 @@ def start(data, pinned):
 class ListenerUsage:
     """Retain just the final counters for a retry if the usage store is busy."""
 
-    def __init__(self, store):
+    def __init__(self, store, device):
         self.store = store
+        self.device = device
+        self.retrying = False
         self.session = 'ses_' + secrets.token_hex(16)
         self.meter = 'gw-' + secrets.token_hex(16)
         self.counts = None
@@ -247,13 +260,25 @@ class ListenerUsage:
         self.counts = {key: counts[key] for key in ('bytes_up', 'bytes_down', 'failed_bytes', 'requests', 'errors')}
         self.counts['verified'] = counts['verified'] is True and counts['bytes_up'] + counts['bytes_down'] == observed
 
+    def _settled(self):
+        # A previous disconnect may have committed and then lost the
+        # acknowledgement. Never accept another device's settlement.
+        with self.store._transaction(write=False) as conn:
+            row = conn.execute('''SELECT acc_up,acc_down,acc_failed,acc_requests,acc_errors,verified
+                FROM sessions WHERE session_id=? AND device_id=? AND meter_id=?
+                AND source_kind='local_gateway' AND state='settled' ''',
+                               (self.session, self.device, self.meter)).fetchone()
+            fields = ('bytes_up', 'bytes_down', 'failed_bytes', 'requests', 'errors', 'verified')
+            return row is not None and tuple(row) == tuple(self.counts[key] for key in fields)
+
     def finish(self):
         if self.guard is not None:
             self.guard.revoke()
         try:
             if self.counts is None:  # Binding the port failed.
                 self.store.mark_interrupted(self.session)
-            else:
+            elif not self.retrying or not self._settled():
                 self.store.end_session(self.session, meter_id=self.meter, **self.counts)
         except Exception:
+            self.retrying = True
             raise PersonalError('device_usage_unavailable') from None
