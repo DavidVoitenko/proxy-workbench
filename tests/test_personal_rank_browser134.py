@@ -20,7 +20,8 @@ class PersonalRankBrowser(unittest.TestCase):
         self.rank = self.button(self.panel, 'Keep the best selected exits')
         self.limit = self.panel.get_by_label('Number of exits to keep')
         self.trust = self.panel.get_by_label(restore.TRUST, exact=True)
-        self.include = self.panel.get_by_label('Include passwords', exact=True)
+        # UDP and router export have separate checkboxes in collapsed sections.
+        self.include = self.panel.get_by_role('checkbox', name='Include passwords', exact=True)
         self.link = self.panel.locator('input[type=password][readonly]')
         self.keys = {}
 
@@ -59,8 +60,9 @@ class PersonalRankBrowser(unittest.TestCase):
         self.assertIs(type(body['limit']), int)
         self.assertEqual(body['limit'], len(expected))
         self.assertCountEqual(body['selection'], [self.keys[name] for name in selected])
-        self.assertCountEqual(reply.json()['selection'], [self.keys[name] for name in expected])
+        self.assertEqual(reply.json()['selection'], [self.keys[name] for name in expected])
         self.assertFalse(any(value in reply.text() for value in ('PRIVATE-', '.invalid', 'pwg_')))
+        expect(self.panel).to_contain_text('Selection updated. Confirm the remaining exits before using them.')
         for name, box in self.boxes.items():
             if name in expected:
                 expect(box).to_be_checked()
@@ -88,10 +90,25 @@ class PersonalRankBrowser(unittest.TestCase):
         expect(self.link).to_be_visible()
         self.trust.check()
         self.include.check()
+        expect(issue).to_be_enabled()
+        expect(self.link).to_be_visible()
         self.keep(['Alpha', 'Beta'], ['Beta'])
         expect(self.link).to_have_count(0)
         expect(issue).to_be_disabled()
         expect(self.button(self.panel, 'Save device profile')).to_be_disabled()
+        formats = self.button(self.panel, 'Check export formats')
+        expect(formats).to_be_disabled()
+        self.trust.check()
+        with self.request('formats') as pending:
+            formats.click()
+        reply = pending.value
+        self.assertEqual(reply.status, 200)
+        body = reply.request.post_data_json
+        self.assertEqual(body['selection'], [self.keys['Beta']])
+        self.assertIs(body['include_credentials'], False)
+        self.assertIs(body['confirm_credentials'], False)
+        expect(self.panel).to_contain_text('Compatible entries 1')
+        expect(self.trust).not_to_be_checked()
         self.page.once('dialog', lambda dialog: dialog.accept())
         self.button(self.panel, 'Revoke all subscriptions').click()
         expect(self.panel).to_contain_text('No active subscriptions.')
