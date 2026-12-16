@@ -50,6 +50,7 @@ from __future__ import annotations
 
 import argparse
 import contextlib
+import errno
 import hashlib
 import ipaddress
 import json
@@ -60,6 +61,7 @@ import sqlite3
 import stat
 import sys
 import tempfile
+import time
 import unicodedata
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -112,6 +114,7 @@ E_GALLERY_CONFIRM = 'E_GALLERY_CONFIRM'
 
 # How long ``apply_install`` waits for another writer of the same database.
 INSTALL_BUSY_TIMEOUT_MS = 5000
+DESKTOP_LOCK_WAIT_S = 0.4
 _SHA256 = re.compile(r'^[0-9a-f]{64}$')
 
 _ENTRY_ID = re.compile(r'^[a-z0-9][a-z0-9-]{1,47}$')
@@ -843,6 +846,34 @@ def _write_install(conn, entry, on_conflict, catalog=None):
     return action, record, ref
 
 
+@contextlib.contextmanager
+def _desktop_writer(app, source):
+    """Wait briefly for an idle polling tick. Never retry a database operation."""
+    deadline = time.monotonic() + DESKTOP_LOCK_WAIT_S
+    with contextlib.ExitStack() as stack:
+        while True:
+            if app.running():
+                raise RuntimeError('active check')
+            try:
+                stack.enter_context(app.data_lock())
+                break
+            except RuntimeError as exc:
+                # maintenance.exclusive_lock wraps a failed nonblocking OS lock.
+                cause = exc.__cause__
+                remaining = deadline - time.monotonic()
+                if (not isinstance(cause, OSError) or cause.errno not in (errno.EAGAIN, errno.EWOULDBLOCK, errno.EACCES)
+                        or remaining <= 0):
+                    raise
+                time.sleep(min(0.025, remaining))
+                if time.monotonic() >= deadline:
+                    raise
+        if hashlib.sha256(_read_entry_bytes(source.path)).hexdigest() != source.sha256:
+            raise _fail(E_GALLERY_CONFIRM, 'changed')
+        # writable_connection also checks the running state under the mutex.
+        with app.writable_connection() as conn:
+            yield conn
+
+
 def desktop(app, payload):
     """Only bundled IDs can be resolved. Never accept a file or database path."""
     if payload == {'action': 'list'}:
@@ -879,7 +910,7 @@ def desktop(app, payload):
                         raise _fail(E_GALLERY_ROUNDTRIP, 'profile content mismatch')
                     return dict(action='reuse', profile_id=existing.ref.profile_id,
                                 revision=existing.ref.revision)
-    with app.collection_write() as conn:
+    with _desktop_writer(app, source) as conn:
         profiles.verify_schema(conn)
         action, _, ref = _write_install(conn, source.entry, 'reuse')
     return dict(action=action, profile_id=ref.profile_id, revision=ref.revision)
