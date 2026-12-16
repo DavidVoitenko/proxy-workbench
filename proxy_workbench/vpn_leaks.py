@@ -1,13 +1,19 @@
 """Offline comparison of an owner's paired observations. Never probe or echo addresses."""
 from __future__ import annotations
 
+from datetime import datetime, timedelta, timezone
+from functools import lru_cache
+from importlib.resources import files
 import ipaddress
 import json
 import re
 import sys
 import time
+from zoneinfo import ZoneInfo
 
 
+_ZONE_FIELDS = ('expected', 'observed', 'captured_at', 'offset_minutes')
+_ZONE_EXITS = {'match': 0, 'mismatch': 1, 'incomplete': 2, 'invalid_input': 3}
 CHANNELS = ('ipv4', 'ipv6', 'dns', 'webrtc')
 SECTIONS = ('expected', 'before', 'after')
 EXIT_CODES = {'no_leak_observed': 0, 'leak_signal': 1, 'incomplete': 2, 'invalid_input': 3}
@@ -23,6 +29,64 @@ _POLICY = _COMMON | {'valid_from', 'valid_until', 'expected'}
 _EXAMPLES = tuple(map(ipaddress.ip_network, (
     '192.0.2.0/24', '198.51.100.0/24', '203.0.113.0/24', '2001:db8::/32',
 )))
+
+
+@lru_cache(maxsize=1)
+def _zone_names():
+    """Use the bundled IANA zones and links, never a path supplied by the caller."""
+    names = {}
+    with files('tzdata.zoneinfo').joinpath('tzdata.zi').open('r', encoding='utf-8') as stream:
+        for line in stream:
+            fields = line.split()
+            if len(fields) >= 2 and fields[0] == 'Z':
+                names[fields[1]] = fields[1]
+            elif len(fields) == 3 and fields[0] == 'L':
+                names[fields[2]] = fields[1]
+    if not names:
+        raise ValueError
+    return names
+
+
+def _zone_result(verdict, reason, zone_matches=None, offset_matches=None):
+    return dict(verdict=verdict, reason=reason, zone_matches=zone_matches, offset_matches=offset_matches)
+
+
+def evaluate_timezone(payload):
+    """Compare a consented tab reading offline. Never infer a network leak from local time."""
+    if type(payload) is not dict or payload.keys() - {'consent', *_ZONE_FIELDS}:
+        return _zone_result('invalid_input', 'invalid_timezone_input')
+    if payload.get('consent') is not True:
+        return _zone_result('incomplete', 'consent_required')
+    for key in _ZONE_FIELDS:
+        if payload.get(key) in (None, ''):
+            return _zone_result('incomplete', 'missing_' + key)
+    stamp, minutes = payload['captured_at'], payload['offset_minutes']
+    if type(stamp) is not int or not 0 < stamp < _TIME_LIMIT:
+        return _zone_result('invalid_input', 'invalid_captured_at')
+    if type(minutes) is not int or not -840 <= minutes <= 840:
+        return _zone_result('invalid_input', 'invalid_offset_minutes')
+    try:
+        names = _zone_names()
+        for key in ('expected', 'observed'):
+            name = payload[key]
+            if type(name) is not str or len(name) > 128 or name not in names:
+                return _zone_result('invalid_input', 'invalid_' + key)
+        expected = names[payload['expected']]
+        zone_matches = expected == names[payload['observed']]
+        path = files('tzdata.zoneinfo').joinpath(*expected.split('/'))
+        with path.open('rb') as stream:
+            zone = ZoneInfo.from_file(stream)
+    except (ImportError, OSError, ValueError):
+        return _zone_result('incomplete', 'timezone_data_unavailable')
+    try:
+        instant = datetime.fromtimestamp(stamp, timezone.utc).astimezone(zone)
+    except (ValueError, OverflowError, OSError):
+        return _zone_result('invalid_input', 'invalid_captured_at')
+    offset_matches = instant.utcoffset() == timedelta(minutes=minutes)
+    if zone_matches and offset_matches:
+        return _zone_result('match', 'timezone_match', True, True)
+    reason = 'zone_mismatch' if offset_matches else 'offset_mismatch' if zone_matches else 'zone_and_offset_mismatch'
+    return _zone_result('mismatch', reason, zone_matches, offset_matches)
 
 
 def _example(address):
@@ -104,7 +168,7 @@ def evaluate(document):
 
 def _evaluate(document, *, stale):
     if (type(document) is not dict or type(document.get('version')) is not int
-            or document['version'] != 1 or document.keys() - {'version', *SECTIONS}):
+            or document['version'] != 1 or document.keys() - {'version', 'timezone', *SECTIONS}):
         return _invalid('invalid_document')
     data = {}
     for section in SECTIONS:
@@ -137,7 +201,10 @@ def _evaluate(document, *, stale):
     verdicts = {check['verdict'] for check in checks.values()}
     # A missing baseline cannot erase a known out-of-policy observation.
     verdict = next(v for v in ('leak_signal', 'incomplete', 'no_leak_observed') if v in verdicts)
-    return dict(version=1, verdict=verdict, address_kind=address_kind, checks=checks)
+    report = dict(version=1, verdict=verdict, address_kind=address_kind, checks=checks)
+    if 'timezone' in document:
+        report['timezone'] = evaluate_timezone(document['timezone'])
+    return report
 
 
 def _unique(pairs):
@@ -221,9 +288,11 @@ def main(argv=None):
     if argv in (['--help'], ['-h']):
         print('python -m proxy_workbench.vpn_leaks < observations.json\n'
               'python -m proxy_workbench.vpn_leaks --before PATH --after PATH --policy PATH\n'
+              'python -m proxy_workbench.vpn_leaks --timezone < tab.json\n'
               'Offline only. See docs/vpn-leaks.md for the v1 JSON contract.')
         return 0
-    if argv:
+    timezone_only = argv == ['--timezone']
+    if argv and not timezone_only:
         report = _from_files(argv)
     else:
         try:
@@ -231,9 +300,15 @@ def main(argv=None):
         except (OSError, ValueError, AttributeError):
             report = _invalid('read_failed')
         else:
-            report = evaluate_json(raw)
+            if timezone_only:
+                try:
+                    report = evaluate_timezone(_decode(raw))
+                except ValueError as exc:
+                    report = _zone_result('invalid_input', str(exc))
+            else:
+                report = evaluate_json(raw)
     print(json.dumps(report, sort_keys=True))
-    return EXIT_CODES[report['verdict']]
+    return (_ZONE_EXITS if timezone_only else EXIT_CODES)[report['verdict']]
 
 
 if __name__ == '__main__':
