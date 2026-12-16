@@ -2,7 +2,20 @@
 
 Use `host-vpn` from your normal Linux login. Choose a saved VPN or WireGuard profile you control in NetworkManager. The profile must already have a working plugin, suitable base network and any credentials it needs. Workbench requires the system versions of `nmcli` and `busctl` with JSON support, the NetworkManager system service and permission to use the profile. It refuses root and elevated IDs.
 
-## Choose a profile and connect
+## Use the Desktop panel
+
+On Linux, set `PROXY_WORKBENCH_HOST_VPN=1` in the environment of the Desktop process before starting it. The panel is off by default. It uses the authenticated local Desktop on 127.0.0.1. The gateway may be off or listening on loopback. Turn off gateway LAN access before using the panel.
+
+1. Open **Gateway → Linux VPN · NetworkManager** and press **Load VPN profiles**. Opening the page and regular Desktop updates do not query NetworkManager.
+2. Select the full UUID matching your own saved profile in system settings. The display is a snapshot. Use **Refresh VPN status** to update it.
+3. Choose **Review connection**. Read the UUID, type, state and routing warning. **Cancel** or Escape leaves the connection unchanged. Press **Connect VPN** only if you intend to change the computer's connection.
+4. To stop it, refresh the list, select the session marked **Started by Workbench**, choose **Review disconnection** and then **Disconnect VPN**. Closing Desktop leaves the VPN under NetworkManager control.
+
+Desktop and the CLI share the login's activation record. Either can stop a matching Workbench activation. Desktop uses a single-use, 60-second confirmation for the selected operation. Refreshing the list or preparing another review replaces the pending confirmation, including across tabs. Before connecting, Desktop compares the NetworkManager instance, UUID, settings object and its `VersionId`. If this property is unavailable, the panel refuses to connect. Before disconnecting it compares the recorded active object and its live state. Avoid editing the profile in another program during a change.
+
+If a request times out, refresh the snapshot and check NetworkManager before trying again. Enabling gateway LAN access blocks subsequent panel operations. It does not undo a change already submitted. The panel does not receive profile settings, credentials or raw tool errors.
+
+## Choose a profile and connect from the CLI
 
 ```sh
 proxy-workbench host-vpn list
