@@ -22,6 +22,36 @@ Changing a provider password for the same provider ID invalidates old results, k
 
 The implementation has been exercised against synthetic responses through the desktop API, both with an in-memory vault and the encrypted file. No production account was used.
 
+## Choose a refresh interval
+
+Each connection has its own interval in whole minutes from 15 to 1440.
+Previously connected accounts keep the one-hour default, their current
+automatic setting and their existing due date. When connecting an account,
+set its interval alongside the automatic refresh checkbox. Automatic
+refresh remains optional.
+
+To change an existing connection, open **Sources → Provider refresh
+calendar** and choose the interval in that account's schedule column.
+Edit the minutes and choose **Save refresh schedule**. A changed interval
+starts a new period at the time you save it. Changing the schedule sends
+no request to the provider. The schedule for a session account lasts only
+until Workbench closes. The system index and encrypted file retain their
+settings across restarts. An encrypted account runs only while unlocked.
+
+Clear the automatic refresh checkbox to pause. Pausing preserves the
+saved interval and due date. Check it again and confirm to resume. A
+previously overdue account can run promptly after resuming. Pausing does
+not prevent a separate manual refresh. A provider's HTTP 429 hold applies
+to both kinds of refresh even if you shorten the interval or pause and
+resume. A longer chosen interval can postpone the automatic attempt beyond
+the end of the provider hold.
+
+The local `provider-connect` and `provider-configure` actions accept the
+optional integer `interval_minutes`. An interval-only change preserves
+the automatic setting. The status and connected calendar rows report the
+saved value. Saving changed settings invalidates earlier batch selections
+and clears that account's previous retry offer.
+
 ## Provider refresh calendar
 
 Open **Sources → Provider refresh calendar** to compare the next manual and scheduled refreshes across providers and storage modes. **Refresh** rereads the local schedule. It sends no requests to providers, opens no password store and leaves approvals and timers alone. The calendar uses local time. Unlock the encrypted file separately to include its accounts.
@@ -66,7 +96,7 @@ in the provider panel. Completed changes stay in place if you stop the batch.
 
 **Stop batch refresh** discards the current uncommitted response and skips the
 remaining accounts. A request already in flight may take time to finish.
-Its next automatic attempt waits the usual hour or a longer provider delay.
+Its next automatic attempt waits the saved interval or a longer provider delay.
 Untouched accounts keep their existing automatic schedules. Closing the
 panel leaves the batch running. Reopen the calendar to see the result.
 
@@ -85,7 +115,7 @@ validation. Removing a managed ID still requires separate review.
 
 The button covers eligible failures from the last completed batch in this
 session. Network, format, size, timeout and empty-list failures can be
-retried manually before the next hourly run. A provider's HTTP 429 wait
+retried manually before the next scheduled run. A provider's HTTP 429 wait
 must expire first. Refresh the calendar to see which accounts are ready.
 Successful accounts, pending reviews, rejected credentials and cancelled
 batches are excluded. A later manual or automatic attempt supersedes the
