@@ -99,10 +99,93 @@ any system, gateway or VPN settings.
   attempt. Neither certificate details nor HTTP contents enter the report.
 
 To exercise the comparison without configuring a server, run
-`python -B -m unittest tests.test_dns_lab_encrypted` from the checkout.
+`python -B -m unittest tests.test_dns_lab_encrypted` or
+`python -B -m unittest tests.test_dns_baseline` from the checkout.
 The tests generate disposable certificates and start local fixtures.
 They also verify rejection of an untrusted self-signed server certificate
 and a trusted certificate for the wrong host.
+
+### Transport recommendation and per-case conditions (`--recommend`)
+
+Add `--recommend` to `compare` to add `run_conditions`, `recommendation` and
+`case_conditions` to the report without changing the default output when
+the flag is omitted:
+
+```sh
+python -m proxy_workbench dns-lab compare \
+  --server 127.0.0.1:5353 --dot 127.0.0.1:8853 --doh 127.0.0.1:8443 \
+  --ca-file lab-ca.pem --cases cases.json --rounds 3 --recommend
+```
+
+- **Eligibility**: only a transport that completes all cases correctly in
+  every round (`matched == queries`, zero mismatches, zero timeouts, zero
+  unexpected failures and zero `budget_exhausted` outcomes) can be
+  recommended.
+- **Priority order**: `correctness`, then fewer `unexpected_failures`
+  (transport timeouts, unreachable sockets, malformed/protocol errors,
+  TLS/HTTP failures, or non-UDP truncation), then median latency on common
+  successful queries across eligible transports (`common_latency`), then
+  stability (`p95 - median` tail spread and `pstdev`).
+- **Explicit outcomes**: `recommendation.status` is one of `recommended`,
+  `tie` (remaining contenders are within the configured latency and
+  stability tie margins, listed in `tied_transports`),
+  `no_eligible_transport`, or `insufficient_data` (fewer than two common
+  samples across multiple eligible transports, or any `budget_exhausted`
+  event).
+- **Separated diagnostics**: `recommendation.timeouts` isolates timeout
+  counts, rates and affected case indices per transport, and
+  `recommendation.uncomparable` lists `budget_exhausted_transports`,
+  `unmeasured_transports`, `ineligible_transports` and
+  `uncomparable_cases`.
+- **Per-case scenario report**: `case_conditions[i]` summarizes each
+  numbered case with `status` (`all_pass`, `partial_pass`, `none_pass` or
+  `incomplete`), closed-vocabulary `conditions` (such as `udp_truncated`,
+  `stream_only_matched`, `timeout_observed`, `tls_failure`, `http_failure`,
+  `answer_divergence`, `not_paired_comparable`), `passing_transports`,
+  `failing_transports`, `timed_out_transports`, `paired_samples` and
+  `fastest_passing_transport`.
+
+This report is purely advisory for testing a client stand: it never
+modifies system DNS settings, routing, gateways, VPN configuration or TLS
+trust.
+
+### Save and compare against a baseline (`--output`, `--baseline`)
+
+Save a `compare` report to a new local file with mode `0600` (existing
+files and symlinks are never overwritten) and later compare a new run
+against it:
+
+```sh
+python -m proxy_workbench dns-lab compare \
+  --server 127.0.0.1:5353 --dot 127.0.0.1:8853 --doh 127.0.0.1:8443 \
+  --ca-file lab-ca.pem --cases cases.json --rounds 3 --recommend \
+  --output baseline.json
+
+python -m proxy_workbench dns-lab compare \
+  --server 127.0.0.1:5353 --dot 127.0.0.1:8853 --doh 127.0.0.1:8443 \
+  --ca-file lab-ca.pem --cases cases.json --rounds 3 --recommend \
+  --baseline baseline.json
+```
+
+- `--baseline FILE` reads a regular local JSON file (not a symlink or UNC
+  path) up to 128 KiB and strictly validates schema, outcome codes, latency
+  ordering and internal count consistency before opening any socket.
+  Invalid inputs fail with `baseline_unreadable`, `baseline_too_large` or
+  `invalid_baseline` (exit code `2`).
+- **Task compatibility**: `baseline_comparison.status` is `comparable` only
+  when `rounds`, case count, per-case `(type, expected_rcode,
+  expected_count)` profile, and (when `run_conditions` is present in both
+  reports) `timeout_s` and `qps` match. Mismatches yield
+  `not_comparable` with explicit `reasons` (`rounds_differs`,
+  `case_count_differs`, `case_profile_differs`, `timeout_differs`,
+  `qps_differs`). `scope_verified` is always `false` because reports omit
+  query names, IP addresses, ports and file paths.
+- **Anonymous deltas**: when comparable, `baseline_comparison` reports
+  overall and per-transport changes for correctness, availability
+  (`queries - missing`), timeouts, `unexpected_failures`, `latency_ms`
+  (`median`, `p95`, `paired_median`, `paired_p95`), `outcome_deltas`,
+  `recommendation` changes and `regression_detected` /
+  `regression_reasons`.
 
 ## Single-server transport options
 
@@ -138,9 +221,15 @@ Invalid input produces `{"verdict": "invalid_input", "reason": "..."}`, with `ca
 
 ## Python interface
 
-`compare_lab(server, cases, *, dot, doh, ca_file, rounds=1, timeout=1.0, qps=20.0)`
-returns the comparison report. Use the same endpoint strings as on the
-command line. The four transports share the same validated cases.
+`compare_lab(server, cases, *, dot, doh, ca_file, rounds=1, timeout=1.0, qps=20.0, recommend=False, baseline=None, include_conditions=False)`
+returns the comparison report. Without `recommend`, `baseline` or
+`include_conditions`, its output is unchanged. Use the same endpoint
+strings as on the command line. The four transports share the same
+validated cases. `proxy_workbench.dns_lab_baseline` (also re-exported from
+`proxy_workbench.dns_lab`) provides `recommend_transport`,
+`build_case_conditions`, `build_run_conditions`, `load_baseline_file`,
+`load_baseline_json`, `validate_baseline_report`,
+`compare_with_baseline`, `validate_output_path` and `write_report_file`.
 
 `run_lab(server, cases, *, transport, rounds, timeout, qps)` returns the same report as the CLI. `load_cases(document)` and `load_cases_json(raw)` validate the cases. `LoopbackZone(records, zones=..., faults=...)` is the in-process fixture used by `self_test()` and the tests. It answers only for its zones, returns NXDOMAIN for unknown names in them, returns REFUSED outside them, and never recurses. Its `faults` simulate a faulty server in tests.
 
