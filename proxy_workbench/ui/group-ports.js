@@ -321,6 +321,7 @@
       ['slow-response', uiLabel('group.labSlow')], ['mid-stream-drop', uiLabel('group.labDrop')],
       ['stream-stalls', uiLabel('group.labStreamStalls')],
       ['recover-after-failures', uiLabel('group.labRecover')], ['periodic-outage', uiLabel('group.labOutage')],
+      ['custom', uiLabel('netPreset.custom')],
     ]);
     const info = node('p', 'hint');
     info.setAttribute('role', 'status');
@@ -328,9 +329,29 @@
     const profile = options(profiles, '3g');
     const change = button(uiLabel('group.labStart'), () => run(false), true);
     const stop = button(uiLabel('group.labStop'), () => run(true));
+    const preview = node('p', 'hint');
+    const custom = node('div', 'field-grid two');
+    const inputs = new Map();
+    for (const [name, label, initial, max] of [
+      ['delay_ms', uiLabel('netPreset.delay'), 80, 10000],
+      ['shared_rate_kib_s', uiLabel('netPreset.rate'), 256, 1048576],
+      ['loss_percent', uiLabel('netPreset.loss'), 10, 100],
+      ['disconnect_after_bytes', uiLabel('netPreset.cut'), 0, Number.MAX_SAFE_INTEGER],
+    ]) {
+      const input = node('input');
+      Object.assign(input, {name, type:'number', value:initial, required:true, min:0, max, step:1, autocomplete:'off'});
+      input.addEventListener('input', enable);
+      inputs.set(name, input);
+      custom.append(field(label, input));
+    }
+    const udp = button(uiLabel('netPreset.udp'), checkUdp);
+    const report = node('p', 'hint');
+    report.setAttribute('role', 'status');
+    const udpPanel = node('div', '', node('p', 'hint', uiLabel('netPreset.udpHint')), udp, report);
     const controls = node('section', '', node('p', 'hint', uiLabel('group.labHint')),
       node('div', 'field-grid two', field(uiLabel('group.group'), group), field(uiLabel('group.labProfile'), profile)),
-      node('div', 'button-row', change, stop));
+      custom, preview, node('p', 'hint', uiLabel('netPreset.lossHint')),
+      node('div', 'button-row', change, stop), udpPanel);
     controls.hidden = !labOpen;
     const toggle = button(uiLabel('group.lab'), () => {
       labSeen = true;
@@ -340,13 +361,46 @@
       if (labOpen) refresh();
     });
     toggle.setAttribute('aria-expanded', String(labOpen));
-    let choices = [], session = null, ready = false;
+    let choices = [], session = null, ready = false, presets = new Map(), udpBusy = false;
+    function customSettings() {
+      return Object.fromEntries(Array.from(inputs, ([key, input]) => [key, input.valueAsNumber]));
+    }
+    function describe(s) {
+      if (!s) return '';
+      const items = [];
+      if (s.delay_ms) items.push(uiLabel('netPreset.latency', {min:s.delay_ms, max:s.delay_ms + s.jitter_ms}));
+      if (s.shared_rate_kib_s) items.push(uiLabel('netPreset.shared', {n:s.shared_rate_kib_s}));
+      else if (s.rate_kib_s) items.push(uiLabel('netPreset.perDirection', {n:s.rate_kib_s}));
+      if (s.loss_percent) items.push(uiLabel('netPreset.pauses', {n:s.loss_percent}));
+      if (s.disconnect_after_bytes) items.push(s.disconnect_connections === 1
+        ? uiLabel('netPreset.cutFirst', {n:s.disconnect_after_bytes})
+        : uiLabel('netPreset.cutEvery', {n:s.disconnect_after_bytes}));
+      if (s.fail_first_connections) items.push(uiLabel('netPreset.initial', {n:s.fail_first_connections}));
+      if (s.outage_cycle && s.outage_cycle !== '0:0') {
+        const [period, count] = s.outage_cycle.split(':');
+        items.push(uiLabel('netPreset.cycle', {count, period}));
+      }
+      if (s.stall_ms) items.push(uiLabel('netPreset.stall', {ms:s.stall_ms, jitter:s.stream_jitter_ms}));
+      return items.join(' · ');
+    }
     function enable() {
       const allowed = ready && !labPending;
       group.disabled = profile.disabled = !allowed || !choices.length;
       stop.disabled = !allowed || !session;
-      change.disabled = group.disabled || !group.value ||
-        (session?.group_id === group.value && session.profile === profile.value);
+      const manual = profile.value === 'custom';
+      custom.hidden = !manual;
+      for (const input of inputs.values()) input.disabled = !manual || profile.disabled;
+      const values = customSettings();
+      const valid = !manual || (Array.from(inputs.values()).every(input => input.validity.valid) &&
+        Object.values(values).some(n => n > 0));
+      const same = session?.group_id === group.value && session.profile === profile.value &&
+        (!manual || Object.entries(values).every(([key, n]) => session.settings[key] === n));
+      preview.textContent = manual ? (valid ? uiLabel('netPreset.zero') : uiLabel('netPreset.invalid'))
+        : same ? '' : describe(presets.get(profile.value));
+      preview.hidden = !preview.textContent;
+      change.disabled = group.disabled || !group.value || !valid || same;
+      udpPanel.hidden = !session?.settings?.loss_percent;
+      udp.disabled = !allowed || udpBusy || udpPanel.hidden;
     }
     group.addEventListener('change', enable);
     profile.addEventListener('change', enable);
@@ -363,9 +417,14 @@
     }
     function display(reply) {
       const {active, available} = parse(reply);
+      presets = new Map((reply.profiles || []).map(p => [p.id, p.settings]));
       const changed = active?.binding !== session?.binding;
       const selected = choices.find(g => g.id === group.value);
+      if (changed) report.textContent = '';
       if (changed && active) profile.value = active.profile;
+      if (changed && active?.profile === 'custom') {
+        for (const [key, input] of inputs) input.value = active.settings[key];
+      }
       if (changed || JSON.stringify(choices) !== JSON.stringify(available)) {
         group.replaceChildren(...available.map(g => new Option(g.name + ' · ' + g.port, g.id)));
         if (changed && active) group.value = active.group_id;
@@ -387,6 +446,16 @@
           uiLabel('group.group') + ' · ' + active.group_port]
         : [uiLabel('group.off'), reason && reason !== 'manual' && uiLabel('group.labStopped'),
           !choices.length && uiLabel('group.labNone')];
+      if (active?.settings) {
+        status.push(describe(active.settings));
+        const counts = active.counters;
+        if (counts) {
+          status.push(uiLabel('netPreset.counters', {cut:counts.connections_cut_planned,
+            reset:counts.connections_reset_planned}));
+          if (active.settings.loss_percent) status.push(uiLabel('netPreset.total', {
+            n:counts.tcp_recovery_pauses, ms:counts.tcp_recovery_ms}));
+        }
+      }
       if (active?.profile === 'stream-stalls') {
         const {stream_stalls:stalls, stream_stall_ms:pause, stream_jitter_ms:jitter} = active.counters || {};
         if ([stalls,pause,jitter].every(n => Number.isSafeInteger(n) && n >= 0)) {
@@ -415,8 +484,29 @@
         if (current(version)) fail();
       }
     }
+    async function checkUdp() {
+      if (udp.disabled || !session || currentTab !== 'gateway') return;
+      const binding = session.binding;
+      const relevant = () => root.contains(info) && currentTab === 'gateway' && session?.binding === binding;
+      udpBusy = true;
+      report.textContent = t('common.busy');
+      enable();
+      try {
+        const result = await api(endpoint, {action:'udp-check', expected_session:binding, expected_port:session.listen_port});
+        if (relevant()) report.textContent = uiLabel('netPreset.result', {n:result.datagrams,
+          lost:result.intentional_losses, planned:result.planned_losses,
+          received:result.delivered, errors:result.unexpected_failures});
+      } catch {
+        if (relevant()) report.textContent = stale();
+      } finally {
+        udpBusy = false;
+        if (session?.binding === binding && !relevant()) report.textContent = '';
+        enable();
+      }
+    }
     async function run(stopping) {
-      if (labPending || !ready || !root.contains(info) || currentTab !== 'gateway') return;
+      if (labPending || !ready || !root.contains(info) || currentTab !== 'gateway' ||
+          (stopping ? stop.disabled : change.disabled)) return;
       const version = ++labVersion;
       const selected = choices.find(g => g.id === group.value);
       labPending = true;
@@ -437,6 +527,7 @@
           if (!target) throw Error();
           Object.assign(payload, {group_id:target.id, profile:profile.value,
             expected_port:target.port, expected_binding:target.binding});
+          if (profile.value === 'custom') payload.settings = customSettings();
         }
         const reply = await api(endpoint, payload);
         if (current(version)) display(reply);

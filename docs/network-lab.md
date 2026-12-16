@@ -14,6 +14,43 @@ stops its test session. The desktop never starts a stopped group on your
 behalf. It applies delays, limits and connection-level failures in user
 space. This does not model packet loss in the operating system.
 
+Choose **3G** or **Weak Wi-Fi** for the group presets below. Before starting,
+the panel previews the selected effects. **Custom settings** accepts four
+whole numbers. Set any effect to zero to disable it and leave at least one
+enabled.
+
+| Effect | Range | Application |
+| --- | --- | --- |
+| One-way delay | 0–10,000 ms | Each direction |
+| Shared speed limit | 0–1,048,576 KiB/s | All test clients and both directions combined |
+| Simulated loss | 0–100% | TCP recovery pauses, plus an optional isolated UDP check |
+| Disconnect after | 0–9,007,199,254,740,991 bytes | Close each connection when either direction reaches this count |
+
+For example, set just the loss to 10% and transfer 100 KiB through the
+test port. On the first connection each direction waits 200 ms before
+blocks 10, 20, …, 100. A block here is a logical 1 KiB of the TCP stream.
+The first byte triggers the wait, including in an incomplete block. The
+schedule advances one slot per admitted connection, so repeated short
+requests also encounter pauses. For other percentages the number of waits
+in the first N blocks of the first connection is floor(N × percentage / 100).
+Actual IP packets and retransmissions are outside the lab's control.
+Even at 100% TCP resumes after each wait. Use the byte cutoff for an
+interrupted transfer.
+
+The panel distinguishes planned connection resets, stream cuts and
+completed recovery pauses. The latter count only after forwarding resumes.
+Their total time sums programmed waits in both directions. Editing a
+setting leaves the current session intact until **Switch test**. Reconnect
+your client to the displayed test port after switching.
+
+While a session with nonzero simulated loss is running, choose **Check UDP
+loss locally** to exercise that percentage with the UDP self-check below.
+It sends 10–100 test markers in whole cycles with an eight-second budget.
+Only the loss percentage carries over. The panel reports received replies,
+deliberately skipped replies, the planned loss count and unexpected results.
+The check never sends UDP to the group, whose HTTP and SOCKS5 connections
+are TCP-only. Stopping or switching the session invalidates pending results.
+
 Use a separate loopback port to test how a client handles a slow proxy or a
 truncated TCP stream. Only traffic sent to this port goes through the lab.
 The usual gateway port stays available for comparison.
@@ -38,6 +75,10 @@ python -m proxy_workbench network-lab --self-check --udp --datagrams 7 \
   --outage-cycle 3:1 --delay-ms 20 --jitter-ms 10
 ```
 
+- `--loss-percent 7` with `--self-check --udp` skips seven replies per
+  100 attempts and defaults to 100 attempts. Use either a nonzero loss
+  percentage or an outage cycle for UDP. With a shorter run the number
+  of skipped replies rounds down.
 - `--datagrams` accepts 1–100 attempts. `--outage-cycle N:M` drops the
   last M replies of each N attempts, starting at attempt 1. Use
   `1 <= M < N <= 100`. Set `0:0` to turn off losses while keeping another
@@ -110,6 +151,9 @@ the cutoff disabled.
   forwarded N bytes. Each direction starts counting from zero on every new
   connection. The count includes proxy negotiation, headers and TLS records.
   Zero disables the cutoff. The receiving client may observe EOF or a reset.
+- `--loss-percent N` (0–100) applies the TCP recovery pauses described
+  above. It works alone or with delay, rate limits, cutoffs and resets.
+  The self-check compares delivered bytes, timing and pause counts.
 
 ## Fault scenarios
 
@@ -284,14 +328,15 @@ full connection-level impairments, including shared throughput across all
 active clients, a partial mid-stream cutoff, and periodic connection-level
 failures with recovery:
 
-| Profile | Delay + jitter | Per-connection / shared cap | Partial drop | Connection outage cycle |
-| --- | --- | --- | --- | --- |
-| `3g` | 120 ms + 0..60 ms | 128 KiB/s / 128 KiB/s | 1st stream cut at 32 KiB | Reset 1 of every 5 |
-| `poor-wifi` | 60 ms + 0..80 ms | 512 KiB/s / 512 KiB/s | 1st stream cut at 64 KiB | Reset 1 of every 4 |
+| Profile | Delay + jitter | Per-connection / shared cap | TCP recovery waits | Partial drop | Connection outage cycle |
+| --- | --- | --- | --- | --- | --- |
+| `3g` | 120 ms + 0..60 ms | 128 KiB/s / 128 KiB/s | 2% | 1st stream cut at 32 KiB | Reset 1 of every 5 |
+| `poor-wifi` | 60 ms + 0..80 ms | 512 KiB/s / 512 KiB/s | 5% | 1st stream cut at 64 KiB | Reset 1 of every 4 |
 
 - Individual options (`--delay-ms`, `--jitter-ms`, `--rate-kib-s`,
   `--shared-rate-kib-s`, `--disconnect-after-bytes`, `--disconnect-connections`,
-  `--fail-first-connections`, `--outage-cycle`) override the selected profile.
+  `--fail-first-connections`, `--outage-cycle`, `--loss-percent`) override the
+  selected profile. Use `--loss-percent 0` to omit the recovery pauses.
 - All scenarios (`slow-response`, `mid-stream-drop`, `recover-after-failures`,
   `periodic-outage`, `stream-stalls`) are also supported. Both group CLI
   entry points accept `--stream-jitter-ms` and `--stall-ms`.
@@ -319,7 +364,8 @@ failures with recovery:
   in the CLI stops both the lab port and any group listener it started, saves
   metered group traffic counters, and prints a counters summary (`connections_accepted`,
   `connections_completed`, `connections_reset_planned`, `connections_cut_planned`,
-  `connections_rejected_binding`, `bytes_up`, `bytes_down`, `duration_s`).
+  `connections_rejected_binding`, `bytes_up`, `bytes_down`, `tcp_recovery_pauses`,
+  `tcp_recovery_ms`, `duration_s`).
 
 ## HTTP recovery check
 
