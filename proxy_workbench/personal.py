@@ -909,14 +909,20 @@ class PersonalDesk:
                 _, workers = await asyncio.wait(workers, timeout=.1)
 
     def _open_listener(self, items, body):
-        from . import personal_usage, provider_budget
+        from . import personal_blocklist, personal_usage, provider_budget
         from .personal_gateway import MediaFilter, PersonalListener
         if self.listener or len(items) != 1 or body.get('confirm') is not True:
             raise PersonalError('confirmation_required')
+        if {'blocklist', 'blocklist_path', 'path', 'file'} & body.keys():
+            raise PersonalError('invalid_request')
         try:
             media_filter = MediaFilter.from_request(body)
         except ValueError:
             raise PersonalError('invalid_request') from None
+        try:
+            domain_blocklist = personal_blocklist.from_request(body)
+        except personal_blocklist.BlocklistChanged:
+            raise PersonalError('blocklist_changed') from None
         item = items[0]
         if not item['auth'] or item['status'] != 'passed' or (item.get('history') or {}).get('quarantined'):
             raise PersonalError('check_first')
@@ -956,7 +962,8 @@ class PersonalDesk:
             try:
                 self.listener = PersonalListener(self.path.parent, endpoint, access, store.vault, item['expires'],
                                                  traffic_budget=budget, provider_budget=reservation, provider_key=provider_key,
-                                                 provider_limit=provider_limit, media_filter=media_filter)
+                                                 provider_limit=provider_limit, media_filter=media_filter,
+                                                 domain_blocklist=domain_blocklist)
             except Exception:
                 with store.conn:
                     store.conn.execute('BEGIN IMMEDIATE')
@@ -1078,6 +1085,14 @@ class PersonalDesk:
     def handle(self, action, body, *, launch_limits=None, public_conn=None, asn_lookup=None):
         if type(body) is not dict:
             raise PersonalError('invalid_request')
+        if action == 'blocklist-review':
+            with self.lock:
+                if self.closed:
+                    raise PersonalError('unavailable')
+            if body:
+                raise PersonalError('invalid_request')
+            from . import personal_blocklist
+            return personal_blocklist.review()
         # Plans own a lock and re-enter the desk to verify a saved profile.
         # Never acquire that lock while holding the SQLite/desk lock.
         if action == 'schedule':
