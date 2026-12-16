@@ -100,3 +100,28 @@ The Windows GUI build includes the optional backend. For a Python installation o
 ## Tests
 
 `tests/test_platform_tray.py` runs offline with a fake backend and fake `pystray` and `PIL` modules. The instance is a real `ControlServer`, or a real `DesktopHost`, on a temporary local socket. No tray is drawn, no login item is touched, and nothing goes past `127.0.0.1`.
+
+### Linux graphical acceptance
+
+For the GTK backend, install the distribution's Python GObject bindings
+and GTK 3 introspection data in the Python environment used by Desktop.
+On Debian these are `python3-gi` and `gir1.2-gtk-3.0`. A virtual environment
+needs access to those bindings. The panel must support XEmbed. When the
+AppIndicator bindings are missing, Desktop tries GTK automatically.
+An explicit `PYSTRAY_BACKEND` still takes precedence.
+
+Run this check as an ordinary user in a disposable, headless Linux guest
+with only loopback, the tray extra, GTK 3, Xvfb, trayer, dex, xdotool and
+a session bus. Use a GTK-only image without AppIndicator or Ayatana for
+the fallback test. Leave both display variables and `PYSTRAY_BACKEND` unset.
+
+```sh
+dbus-run-session -- python3 packaging/verify_tray_linux.py
+```
+
+The check uses a temporary home, a private X display and the actual XDG
+autostart entry. It checks quiet launch with the gateway off and on, samples
+the icon, opens the menu, starts and pauses the loopback listener, removes
+the login entry and quits. A browser command records the URL from a left
+click and the test loads the interface over HTTP. It does not launch a full
+browser or exercise a display manager, Wayland or an AppIndicator panel.
