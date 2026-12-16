@@ -100,16 +100,16 @@ class TargetTools(unittest.TestCase):
         desired = dict(groups=[dict(id=IDS['settled'], name='Changed')])
         report = group_plan.plan(self.home, desired)
         before = self.path.read_bytes()
-        original = group_ports.GroupPorts.action
+        original = group_ports.GroupPorts._write
 
-        def lose_target(manager, payload):
-            result = original(manager, payload)
-            doc = json.loads(self.path.read_bytes())
-            doc['groups'][0].pop('target_id')
-            self.path.write_text(json.dumps(doc), encoding='utf-8')
-            return result
+        def lose_target(manager, identifier, group, **kwargs):
+            # A bug in our own write must still roll back. A later external
+            # replacement belongs to a different writer and must be preserved.
+            truncated = dict(group)
+            truncated.pop('target_id')
+            return original(manager, identifier, truncated, **kwargs)
 
-        with patch.object(group_ports.GroupPorts, 'action', lose_target):
+        with patch.object(group_ports.GroupPorts, '_write', lose_target):
             with self.assertRaisesRegex(group_plan.PlanError, 'verification_failed'):
                 group_plan.apply(self.home, desired, report['plan_id'])
         self.assertEqual(self.path.read_bytes(), before)

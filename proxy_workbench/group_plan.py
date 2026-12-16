@@ -1,11 +1,11 @@
-"""Declarative settings for existing, stopped group ports: plan, then apply.
+"""Declarative settings and stopped group creation for group ports: plan, then apply.
 
 Usage::
 
     python -m proxy_workbench.group_plan check  FILE [--strict]
     python -m proxy_workbench.group_plan export --data DIR
     python -m proxy_workbench.group_plan plan   --data DIR FILE
-    python -m proxy_workbench.group_plan apply  --data DIR FILE --confirm PLAN_ID [--approve-policy POLICY_ID]
+    python -m proxy_workbench.group_plan apply  --data DIR FILE --confirm PLAN_ID [--approve-create CREATE_ID] [--approve-policy POLICY_ID]
 
 FILE is JSON, the subset of YAML 1.2 that needs no new dependency. It may
 use a ``.json``, ``.yaml`` or ``.yml`` name, but YAML-only syntax is refused::
@@ -22,18 +22,20 @@ Integration interface (stable):
   ``unverified``. The CLI exits 0 when clean, 1 with findings.
 * ``plan(data, desired) -> dict`` is read-only. Its ``plan_id`` covers the
   data folder, the exact ``group-ports.json`` bytes and the desired settings.
-* ``apply(data, desired, confirm, *, approve_policy=None) -> dict`` holds ``gui-instance.lock`` (the
+* ``apply(data, desired, confirm, *, approve_policy=None, approve_create=None) -> dict`` holds ``gui-instance.lock`` (the
   GUI's owner lock) for the whole change, recomputes the plan, refuses a stale
-  ``confirm``, writes a private backup, saves each group through
-  ``GroupPorts.action`` using save and separately approved policy-set, verifies the result by
-  reopening the file and restores the backup on any failure.
+  ``confirm``, writes a private backup, creates missing stopped groups marked
+  ``create: true`` (with separate ``approve_create``) and saves each group through
+  ``GroupPorts`` using its validator/writer and separately approved destination
+  rules, verifies the result by reopening the file and rolls back only its own writes.
 * Errors are ``PlanError(code, index=None)``. The CLI prints
   ``{"error": code[, "index": n]}`` to stderr and exits with 2. Messages never
   contain input values, proxy addresses or counters.
 
-The file edits ``SAFE_FIELDS`` and optionally replaces ordered destination rules
-of existing groups. It cannot remove a policy, start listeners or supply
-selections, target IDs, usage counters or reservations.
+The file edits ``SAFE_FIELDS``, creates missing stopped groups when ``create``
+is explicitly ``true`` with ``id``, ``name`` and ``port``, and optionally sets or
+replaces ordered destination rules. It cannot remove a policy, start listeners
+or supply selections, target IDs, usage counters or reservations.
 """
 from __future__ import annotations
 
@@ -58,9 +60,12 @@ SCHEMA = 1
 MAX_BYTES = 256 * 1024
 MAX_GROUPS = 256
 SAFE_FIELDS = ('name', 'port', 'protocol', 'country', 'max_latency', 'tag', 'pool_id', 'limit_bytes', 'period')
+_REQUIRED_CREATE_FIELDS = ('name', 'port')
+_CREATE_DEFAULTS = dict(protocol='all', country='', max_latency=0, tag='', pool_id='',
+                        limit_bytes=None, period='total')
 # The internal route_policy field is never accepted directly. Destinations
 # go through the policy validator, a separate confirmation and policy-set.
-_INPUT_FIELDS = frozenset(('id', *SAFE_FIELDS, 'destinations'))
+_INPUT_FIELDS = frozenset(('id', 'create', *SAFE_FIELDS, 'destinations'))
 _KEPT = ('selection', 'route_policy', 'target_id', 'used_bytes', 'period_start')
 LOCK = 'gui-instance.lock'
 BACKUPS = 'group-plan-backups'
@@ -195,6 +200,12 @@ def _structure(doc):
         for key in item:
             if key not in _INPUT_FIELDS:
                 yield _finding('unsupported_field', index, key)
+        if 'create' in item and type(item['create']) is not bool:
+            yield _finding('invalid_group', index, 'create', reason='invalid_type')
+        elif item.get('create') is True:
+            for required in _REQUIRED_CREATE_FIELDS:
+                if required not in item:
+                    yield _finding('invalid_group', index, required, reason='missing')
         if 'destinations' in item:
             try:
                 # Reject encoded JSON strings and null. Neither may act as a
@@ -310,7 +321,8 @@ def _unverified(groups, skip):
     listed = [(index, item) for index, item in enumerate(groups)
               if isinstance(item, dict) and index not in skip]
     needs = (
-        ('group_exists', 'id', [index for index, _item in listed]),
+        ('group_exists', 'id', [index for index, item in listed if item.get('create') is not True]),
+        ('group_create', 'create', [index for index, item in listed if item.get('create') is True]),
         ('policy_change', 'destinations', [index for index, item in listed if 'destinations' in item]),
         ('port_unique_with_current', 'port', [index for index, item in listed if 'port' in item]),
         ('budget_usage_after_edit', 'limit_bytes',
@@ -340,7 +352,7 @@ def check(path):
     if not groups and isinstance(doc, dict) and isinstance(doc.get('groups'), list):
         report['warnings'].append(_finding('no_groups'))
     for index, item in enumerate(groups):
-        if isinstance(item, dict) and set(item) == {'id'}:
+        if isinstance(item, dict) and not (set(item) - {'id', 'create'}) and item.get('create') is not True:
             report['warnings'].append(_finding('no_fields', index))
     report['unverified'] = _unverified(groups, skip)
     report['ok'] = not errors
@@ -397,34 +409,45 @@ def _plan_id(data, raw, desired):
     return digest.hexdigest()
 
 
-def _steps(current, changes):
-    """Order saves so no intermediate file holds two groups on one port.
+def _steps(current, changes, creates=None):
+    """Order creates and saves so no intermediate file holds two groups on one port.
 
     A port swap is a cycle; one member is parked on an unused high port first.
     The parked value exists only in the file under the lock, never as a socket.
     """
+    creates = creates or {}
     ports = {identifier: group['port'] for identifier, group in current.items()}
-    final = set(ports.values()) | {fields['port'] for fields in changes.values() if 'port' in fields}
-    pending, steps, policies = {}, [], []
+    final = (set(ports.values())
+             | {fields['port'] for fields in changes.values() if 'port' in fields}
+             | {group['port'] for group in creates.values()})
+    pending_saves, pending_creates, steps, policies = {}, dict(creates), [], []
     for identifier, fields in changes.items():
         ordinary = fields.copy()
         if 'route_policy' in ordinary:
-            policies.append((identifier, {'route_policy': ordinary.pop('route_policy')}))
+            policies.append(('policy-set', identifier, {'route_policy': ordinary.pop('route_policy')}))
         if ordinary:
-            pending[identifier] = ordinary
-    while pending:
-        ready = [identifier for identifier in sorted(pending)
-                 if not any(port == pending[identifier].get('port', ports[identifier]) and other != identifier
-                            for other, port in ports.items())]
-        if ready:
-            for identifier in ready:
-                fields = pending.pop(identifier)
-                steps.append((identifier, fields))
+            pending_saves[identifier] = ordinary
+    while pending_saves or pending_creates:
+        ready_saves = [
+            identifier for identifier in sorted(pending_saves)
+            if not any(port == pending_saves[identifier].get('port', ports[identifier]) and other != identifier
+                       for other, port in ports.items())]
+        ready_creates = [
+            identifier for identifier in sorted(pending_creates)
+            if pending_creates[identifier]['port'] not in ports.values()]
+        if ready_saves or ready_creates:
+            for identifier in ready_saves:
+                fields = pending_saves.pop(identifier)
+                steps.append(('save', identifier, fields))
                 ports[identifier] = fields.get('port', ports[identifier])
+            for identifier in ready_creates:
+                group = pending_creates.pop(identifier)
+                steps.append(('create', identifier, group))
+                ports[identifier] = group['port']
             continue
-        identifier = sorted(pending)[0]
+        identifier = sorted(pending_saves)[0]
         park = next(port for port in _PARK_PORTS if port not in final and port not in ports.values())
-        steps.append((identifier, dict(port=park)))
+        steps.append(('save', identifier, dict(port=park)))
         ports[identifier] = park
     return steps + policies
 
@@ -455,13 +478,32 @@ def _compute(data, raw, current, desired):
     # Python callers may bypass read_desired. Recheck the same boundaries
     # and take a fresh copy before computing and executing the plan.
     desired = parse_desired({'schema': SCHEMA, **desired})
-    changes, report, untouched = {}, [], set(current) - {g['id'] for g in desired['groups']}
+    changes, creates, report = {}, {}, []
+    untouched = set(current) - {g['id'] for g in desired['groups']}
     final_ports = {identifier: group['port'] for identifier, group in current.items()}
     for index, item in enumerate(desired['groups']):
         identifier = item['id']
         if identifier not in current:
-            # Creating groups is out of scope; so is guessing which group was meant.
-            raise PlanError('unknown_group', index)
+            if item.get('create') is not True:
+                raise PlanError('unknown_group', index)
+            candidate = dict(id=identifier, **_CREATE_DEFAULTS, selection=None, used_bytes=0, period_start=None)
+            candidate.update({key: item[key] for key in SAFE_FIELDS if key in item})
+            # Publish the approved policy with the group itself. Even a crash
+            # immediately after creation must never leave an unrestricted port.
+            if 'destinations' in item:
+                candidate['route_policy'] = route_policy.Policy(item['destinations']).document()
+            try:
+                group_ports._validate(candidate)
+                group_ports._validate_window(candidate)
+            except (group_ports.GroupPortError, ValueError, TypeError, KeyError):
+                raise PlanError('invalid_group', index) from None
+            creates[identifier] = candidate
+            diff = {key: {'from': None, 'to': candidate[key]} for key in SAFE_FIELDS}
+            if 'route_policy' in candidate:
+                diff['destinations'] = _policy_change(None, candidate['route_policy'])
+            final_ports[identifier] = candidate['port']
+            report.append(dict(id=identifier, action='create', name=candidate['name'], stopped=True, changes=diff))
+            continue
         before = current[identifier]
         after = dict(before, **{key: item[key] for key in SAFE_FIELDS if key in item})
         try:
@@ -490,13 +532,18 @@ def _compute(data, raw, current, desired):
         if port in seen:
             raise PlanError('duplicate_port')
         seen[port] = identifier
+    step_list = _steps(current, changes, creates) if (changes or creates) else []
     result = dict(plan_id=_plan_id(data, raw, desired), changes=report,
                   unchanged=len(desired['groups']) - len(report), untouched=len(untouched),
-                  steps=len(_steps(current, changes)) if changes else 0)
-    if any('route_policy' in fields for fields in changes.values()):
+                  steps=len(step_list))
+    if creates:
+        result['created'] = len(creates)
+        result['create_id'] = hashlib.sha256(
+            b'proxy-workbench/group-plan/create/1\0' + result['plan_id'].encode('ascii')).hexdigest()
+    if any('destinations' in entry['changes'] for entry in report):
         result['policy_id'] = hashlib.sha256(
             b'proxy-workbench/group-plan/policy/1\0' + result['plan_id'].encode('ascii')).hexdigest()
-    return result, changes
+    return result, changes, creates
 
 
 def _load(data):
@@ -548,14 +595,28 @@ def _backup(data, raw, plan_id):
     raise PlanError('backup_failed')
 
 
-def _restore(data, raw):
+def _require_stamp(path, expected):
+    try:
+        if group_ports._config_stamp(path) != expected:
+            raise PlanError('config_changed')
+    except OSError:
+        raise PlanError('config_changed') from None
+
+
+def _restore(data, raw, expected_stamp):
     path = data / group_ports.CONFIG
+    if raw is None:
+        _require_stamp(path, expected_stamp)
+        path.unlink()
+        return not path.exists()
     handle = tempfile.NamedTemporaryFile('wb', dir=data, prefix=path.name + '.', suffix='.tmp', delete=False)
     try:
         with handle:
             handle.write(raw)
             handle.flush()
             os.fsync(handle.fileno())
+        # A writer could have replaced the file while the backup was staged.
+        _require_stamp(path, expected_stamp)
         os.replace(handle.name, path)
     except BaseException:
         try:
@@ -566,11 +627,33 @@ def _restore(data, raw):
     return path.read_bytes() == raw
 
 
-def _verify(data, before, held, changes):
+def _create_group(manager, group):
+    """Add one new stopped group through the manager's validator and atomic writer."""
+    with manager._lock:
+        if manager._closed:
+            raise group_ports.GroupPortError('closed')
+        if manager._damaged:
+            raise group_ports.GroupPortError('invalid_config')
+        identifier = group['id']
+        if identifier in manager._groups:
+            raise group_ports.GroupPortError('invalid_group')
+        if manager._listeners:
+            raise group_ports.GroupPortError('stop_first')
+        candidate = dict(group)
+        group_ports._validate(candidate)
+        if any(other['port'] == candidate['port'] for other in manager._groups.values()):
+            raise group_ports.GroupPortError('duplicate_port')
+        manager._write(identifier, candidate)
+
+
+def _verify(data, before, held, changes, creates=None):
+    creates = creates or {}
     _raw, after, held_after = _read_config(data)
-    with closing(_open_manager(data)):
-        pass
-    if after is None or set(after) != set(before):
+    with closing(_open_manager(data)) as reopened:
+        status = reopened.status()
+        if any(item.get('running') for item in status['groups']) or reopened._listeners:
+            return False
+    if after is None or set(after) != set(before) | set(creates):
         return False
     for identifier, group in before.items():
         if (identifier in held) != (identifier in held_after) and not (
@@ -592,11 +675,16 @@ def _verify(data, before, held, changes):
                 and after[identifier]['period_start'] == group['period_start']:
             # Only an expired window may start again from zero.
             return False
+    for identifier, group in creates.items():
+        if identifier in held_after:
+            return False
+        if after[identifier] != group:
+            return False
     return True
 
 
-def apply(data, desired, confirm, *, approve_policy=None):
-    """Apply a previewed plan under the GUI owner lock, or change nothing."""
+def apply(data, desired, confirm, *, approve_policy=None, approve_create=None):
+    """Apply a previewed plan under the GUI owner lock. Preserve concurrent edits."""
     data = _check_folder(data)
     if not isinstance(confirm, str) or len(confirm) != 64:
         raise PlanError('confirmation_required')
@@ -609,31 +697,37 @@ def apply(data, desired, confirm, *, approve_policy=None):
         except RuntimeError:
             # The GUI keeps its manager and any running listener for its whole life.
             raise PlanError('gui_or_manager_busy') from None
-        return _apply_locked(data, desired, confirm, approve_policy)
+        return _apply_locked(data, desired, confirm, approve_policy, approve_create)
 
 
-def _apply_locked(data, desired, confirm, approve_policy):
+def _apply_locked(data, desired, confirm, approve_policy, approve_create):
     raw, current, held = _load(data)
-    report, changes = _compute(data, raw, current, desired)
+    report, changes, creates = _compute(data, raw, current, desired)
     if report['plan_id'] != confirm:
         raise PlanError('stale_plan')
+    if 'create_id' in report and approve_create is None:
+        raise PlanError('create_confirmation_required')
+    if approve_create != report.get('create_id'):
+        raise PlanError('stale_create')
     if 'policy_id' in report and approve_policy is None:
         raise PlanError('policy_confirmation_required')
     if approve_policy != report.get('policy_id'):
         raise PlanError('stale_policy')
-    if not changes:
-        return dict(applied=False, plan_id=confirm, changed=0, backup=None)
-    backup = _backup(data, raw, confirm)
+    if not changes and not creates:
+        return dict(applied=False, plan_id=confirm, changed=0, created=0, backup=None)
+    backup = _backup(data, raw, confirm) if raw is not None else None
     manager = _open_manager(data)
-    if _read_config(data)[0] != raw:
-        manager.close()
-        raise PlanError('config_changed')
+    initial_stamp = manager._config_stamp
     failure = None
     try:
+        if _read_config(data)[0] != raw:
+            raise PlanError('config_changed')
         if manager._listeners:
             raise PlanError('stop_first')
-        for identifier, fields in _steps(current, changes):
-            if 'route_policy' in fields:
+        for operation, identifier, fields in _steps(current, changes, creates):
+            if operation == 'create':
+                _create_group(manager, fields)
+            elif operation == 'policy-set':
                 manager.action(dict(action='policy-set', id=identifier, policy=fields['route_policy']))
             else:
                 manager.action(dict(fields, action='save', id=identifier))
@@ -645,17 +739,25 @@ def _apply_locked(data, desired, confirm, approve_policy):
         manager.close()
     if failure is None:
         try:
-            if not _verify(data, current, held, changes):
+            if not _verify(data, current, held, changes, creates):
                 failure = 'verification_failed'
         except PlanError as exc:
             failure = exc.code
+    # _write updates this stamp only after a successful atomic replacement.
+    # A refused first write owns nothing, and external edits are never ours
+    # to delete or replace, even when they caused the verification failure.
+    last_stamp = manager._config_stamp
+    _require_stamp(manager.path, last_stamp)
     if failure is not None:
+        if last_stamp == initial_stamp:
+            raise PlanError(failure)
         try:
-            restored = _restore(data, raw)
+            restored = _restore(data, raw, last_stamp)
         except OSError:
             restored = False
         raise PlanError(failure if restored else 'rollback_failed')
-    return dict(applied=True, plan_id=confirm, changed=len(changes), backup=f'{BACKUPS}/{backup.name}')
+    return dict(applied=True, plan_id=confirm, changed=len(set(changes) | set(creates)),
+                created=len(creates), backup=f'{BACKUPS}/{backup.name}' if backup is not None else None)
 
 
 def export(data, *, group=None, tag=None):
@@ -697,6 +799,8 @@ def main(argv=None):
             command.add_argument('file', type=Path, help='JSON (YAML-compatible) settings file')
         if name == 'apply':
             command.add_argument('--confirm', required=True, help='plan_id printed by plan')
+            command.add_argument('--approve-create',
+                                 help='Separate create_id printed when new stopped groups will be created')
             command.add_argument('--approve-policy', help='Separate policy_id printed for destination rule changes')
     args = parser.parse_args(argv)
     if args.command == 'check':
@@ -709,7 +813,8 @@ def main(argv=None):
         elif args.command == 'plan':
             result = plan(args.data, read_desired(args.file))
         else:
-            result = apply(args.data, read_desired(args.file), args.confirm, approve_policy=args.approve_policy)
+            result = apply(args.data, read_desired(args.file), args.confirm,
+                           approve_policy=args.approve_policy, approve_create=args.approve_create)
     except PlanError as exc:
         print(json.dumps(exc.payload()), file=sys.stderr)
         return 2
