@@ -30,6 +30,7 @@ MAX_NO_PROXY_ENTRIES = 64
 OPT_IN_KEY = 'proxy-workbench.local/workload-proxy'
 OPT_IN_VALUE = 'enabled'
 CONTAINERS_ANNOTATION = 'proxy-workbench.local/proxy-containers'
+SCOPE_KEY = 'proxy-workbench.local/scope'
 
 KYVERNO_API_VERSION = 'kyverno.io/v1'
 KYVERNO_AUTOGEN_ANNOTATION = 'pod-policies.kyverno.io/autogen-controllers'
@@ -493,13 +494,26 @@ def generate_kyverno_policy(
     containers: Sequence[str],
     no_proxy: Sequence[str] = (),
     policy_name: str | None = None,
+    gateway_selector: dict[str, str] | None = None,
 ) -> dict[str, Any]:
     """Generate an opt-in Kyverno ClusterPolicy limited to one labeled namespace and containers."""
     ns = validate_namespace(namespace)
     canonical_url, proxy_host, _port = validate_proxy_url(proxy_url, mode='k8s', namespace=ns)
-    target_containers = validate_container_names(containers)
+    wide = gateway_selector is not None
+    if wide:
+        if containers or not isinstance(gateway_selector, dict) or not gateway_selector:
+            raise WorkloadProxyError('invalid_scope', 'Namespace mode requires a gateway selector and no container list.')
+        for key, value in gateway_selector.items():
+            prefix, sep, label = key.rpartition('/') if isinstance(key, str) else ('', '', '')
+            if ((sep and not _is_rfc1123_subdomain(prefix)) or
+                    any(not isinstance(part, str) or not re.fullmatch(
+                        r'[A-Za-z0-9](?:[A-Za-z0-9_.-]{0,61}[A-Za-z0-9])?', part)
+                        for part in (label, value))):
+                raise WorkloadProxyError('invalid_gateway_selector', 'Expected exact Kubernetes gateway labels.')
+    target_containers = () if wide else validate_container_names(containers)
     no_proxy_str = build_no_proxy(mode='k8s', proxy_host=proxy_host, extra=no_proxy)
-    resolved_name = _validate_policy_name(policy_name) if policy_name is not None else _default_policy_name(ns)
+    resolved_name = _validate_policy_name(policy_name) if policy_name is not None else _default_policy_name(
+        'all-' + ns if wide else ns)
 
     rule_specs = (
         ('inject-http-proxy', 'HTTP_PROXY', 'http_proxy', canonical_url),
@@ -610,7 +624,7 @@ def generate_kyverno_policy(
             },
         })
 
-    return {
+    policy = {
         'apiVersion': KYVERNO_API_VERSION,
         'kind': 'ClusterPolicy',
         'metadata': {
@@ -638,6 +652,32 @@ def generate_kyverno_policy(
             'rules': rules,
         },
     }
+
+
+    if wide:
+        annotations = policy['metadata']['annotations']
+        annotations[SCOPE_KEY] = 'namespace'
+        annotations['policies.kyverno.io/description'] = (
+            'Inject missing proxy variables in regular containers of new Pods in one labeled namespace.'
+        )
+        for rule in rules:
+            resources = rule['match']['any'][0]['resources']
+            del resources['selector']
+            rule['exclude']['any'].append({'resources': {'selector': {'matchLabels': dict(gateway_selector)}}})
+            # Respect Pod-level opt-outs and any narrower container allowlist already present.
+            rule['preconditions']['all'].append({
+                'key': '{{ request.object.metadata.labels."' + OPT_IN_KEY + '" || \'enabled\' }}',
+                'operator': 'Equals', 'value': OPT_IN_VALUE,
+            })
+            guards = rule['mutate']['foreach'][0]['preconditions']['all']
+            del guards[0]
+            guards[0]['key'] = (
+                "{{ contains(keys(request.object.metadata.annotations || `{}`), '"
+                + CONTAINERS_ANNOTATION + "') == `false` || "
+                + 'contains(split(request.object.metadata.annotations."'
+                + CONTAINERS_ANNOTATION + "\" || '', ','), element.name) }}"
+            )
+    return policy
 
 
 def _parse_kv_mapping(raw: Any, *, field_name: str) -> dict[str, str]:
@@ -721,6 +761,8 @@ def generate_compose_override(
         if name not in base_services:
             raise WorkloadProxyError('unknown_base_service', 'Requested service is missing from base Compose file.')
         svc_def = base_services[name]
+        if name == proxy_host:
+            raise WorkloadProxyError('gateway_target', 'A Compose gateway cannot proxy itself.')
         if _opaque_service(svc_def) or _service_opted_out(svc_def):
             continue
         existing_env = _parse_kv_mapping(svc_def.get('environment'), field_name='environment')
@@ -831,6 +873,7 @@ def lint_kyverno_policy(doc: Any) -> dict[str, Any]:
         if len(rules) != 3:
             code = 'missing_no_proxy_rule' if len(rules) < 3 else 'unexpected_rules'
             raise WorkloadProxyError(code, 'Expected exactly three proxy environment rules.')
+        wide = metadata.get('annotations', {}).get(SCOPE_KEY) == 'namespace'
         for rule in rules:
             if any(key in rule for key in ('validate', 'generate', 'verifyImages', 'context')):
                 raise WorkloadProxyError('forbidden_rule_type', 'Only generated mutate rules are supported.')
@@ -840,6 +883,8 @@ def lint_kyverno_policy(doc: Any) -> dict[str, Any]:
                 raise WorkloadProxyError('wildcard_namespace_forbidden', 'Wildcards in namespaces are forbidden.')
             validate_namespace(ns)
             for selector, code in (('namespaceSelector', 'missing_namespace_selector'), ('selector', 'missing_pod_selector')):
+                if wide and selector == 'selector':
+                    continue
                 if resources.get(selector) != {'matchLabels': {OPT_IN_KEY: OPT_IN_VALUE}}:
                     raise WorkloadProxyError(code, 'Namespace and Pod opt-in labels are required.')
             fe = rule['mutate']['foreach'][0]
@@ -867,6 +912,7 @@ def lint_kyverno_policy(doc: Any) -> dict[str, Any]:
             no_proxy=params['vars']['NO_PROXY'].split(','),
             containers=params['containers'],
             policy_name=policy_name,
+            gateway_selector=params['gateway_selector'],
         )
         # JSON comparison also distinguishes true/false from 1/0.
         if json.dumps(doc, sort_keys=True) != json.dumps(expected, sort_keys=True):
@@ -877,6 +923,9 @@ def lint_kyverno_policy(doc: Any) -> dict[str, Any]:
             'containers': params['containers'],
             'injected_vars': sorted(params['vars']),
         }
+        if wide:
+            summary['scope'] = 'namespace'
+            summary['excluded_gateway'] = params['gateway_selector']
     except WorkloadProxyError as exc:
         _add_issue(errors, exc.code, '$.spec.rules', exc.message)
     except (AttributeError, IndexError, KeyError, TypeError):
@@ -982,6 +1031,8 @@ def lint_compose_override(doc: Any, *, base_compose: dict[str, Any] | None = Non
                                 f'NO_PROXY must include {base_entry}.',
                             )
 
+        if svc_name in proxy_hosts:
+            _add_issue(errors, 'gateway_target', s_path, 'A Compose gateway cannot proxy itself.')
         if proxy_hosts and no_proxy_parts:
             for host in proxy_hosts:
                 if host not in no_proxy_parts:
@@ -1035,6 +1086,8 @@ def _extract_k8s_policy_spec(policy_doc: dict[str, Any]) -> dict[str, Any]:
         vars_map[env_item['name']] = env_item['value']
     return {
         'policy_name': policy_doc['metadata']['name'],
+        'gateway_selector': (rules[0]['exclude']['any'][-1]['resources']['selector']['matchLabels']
+                             if policy_doc['metadata']['annotations'].get(SCOPE_KEY) == 'namespace' else None),
         'namespace': ns,
         'containers': containers,
         'vars': vars_map,
@@ -1082,6 +1135,8 @@ def evaluate_kyverno_pods(
     extracted = _extract_k8s_policy_spec(policy_doc)
     target_ns = extracted['namespace']
     allowed_containers = set(extracted['containers'])
+    gateway_selector = extracted['gateway_selector']
+    wide = gateway_selector is not None
     vars_map = extracted['vars']
 
     pods, ns_map = _collect_k8s_manifests(pods_doc, namespaces_map=namespaces_map)
@@ -1107,6 +1162,8 @@ def evaluate_kyverno_pods(
 
         opt_out_pod = (pod_annotations.get(OPT_IN_KEY) or OPT_IN_VALUE) != OPT_IN_VALUE
         pod_opted_in = pod_labels.get(OPT_IN_KEY) == OPT_IN_VALUE
+        if wide:
+            pod_opted_in = (pod_labels.get(OPT_IN_KEY) or OPT_IN_VALUE) == OPT_IN_VALUE
         annotation = pod_annotations.get(CONTAINERS_ANNOTATION, '')
         ann_containers = annotation.split(',') if isinstance(annotation, str) else []
 
@@ -1134,11 +1191,14 @@ def evaluate_kyverno_pods(
 
             if pod_ns != target_ns or not target_ns_enabled:
                 classification = 'unmatched_namespace'
+            elif wide and all(pod_labels.get(k) == v for k, v in gateway_selector.items()):
+                classification = 'gateway_skipped'
             elif opt_out_pod or not pod_opted_in:
                 classification = 'opt_out'
             elif host_network:
                 classification = 'host_network_skipped'
-            elif cname not in allowed_containers or cname not in ann_containers:
+            elif ((not wide and cname not in allowed_containers) or
+                  ((not wide or CONTAINERS_ANNOTATION in pod_annotations) and cname not in ann_containers)):
                 classification = 'unmatched_container'
             elif container.get('envFrom'):
                 classification = 'env_from_skipped'
@@ -1448,7 +1508,11 @@ def _parser() -> argparse.ArgumentParser:
     )
     k8s.add_argument('--namespace', required=True, help='Single non-system Kubernetes namespace')
     k8s.add_argument('--proxy-url', required=True, help='Same-namespace internal HTTP proxy Service URL')
-    k8s.add_argument('--container', action='append', required=True, help='Explicit container name (repeatable)')
+    scope = k8s.add_mutually_exclusive_group(required=True)
+    scope.add_argument('--container', action='append', help='Explicit container name (repeatable)')
+    scope.add_argument('--namespace-wide', action='store_true',
+                       help='Include unlabeled Pods in the selected labeled namespace. Requires --gateway-service.')
+    k8s.add_argument('--gateway-service', type=Path, help='Local Service JSON for excluding the gateway Pods')
     k8s.add_argument('--no-proxy', action='append', default=[], help='Additional NO_PROXY entries (repeatable)')
     k8s.add_argument('--policy-name', default=None, help='Optional ClusterPolicy metadata.name')
     k8s.add_argument('--output', type=Path, default=None, help='Optional output file path')
@@ -1512,13 +1576,28 @@ def main(argv: list[str] | None = None) -> int:
             return 0
 
         if args.command == 'k8s':
+            selector = None
+            if args.namespace_wide != (args.gateway_service is not None):
+                raise WorkloadProxyError('invalid_scope', 'Use --namespace-wide and --gateway-service together.')
+            if args.namespace_wide:
+                service = _mapping(load_json_yaml(args.gateway_service))
+                meta = _mapping(service.get('metadata'))
+                _, host, port = validate_proxy_url(args.proxy_url, mode='k8s', namespace=args.namespace)
+                if (service.get('apiVersion') != 'v1' or service.get('kind') != 'Service'
+                        or meta.get('namespace') != args.namespace or meta.get('name') != host.split('.')[0]):
+                    raise WorkloadProxyError('invalid_gateway_service', 'Service must match proxy URL and namespace.')
+                _check_proxy_service(service, port)
+                selector = service['spec']['selector']
             doc = generate_kyverno_policy(
                 namespace=args.namespace,
                 proxy_url=args.proxy_url,
-                containers=args.container,
+                containers=args.container or (),
+                gateway_selector=selector,
                 no_proxy=args.no_proxy,
                 policy_name=args.policy_name,
             )
+            if args.namespace_wide and not lint_kyverno_policy(doc)['ok']:
+                raise WorkloadProxyError('invalid_policy', 'Generated policy failed lint. Check gateway labels and URL.')
             if args.output is not None:
                 receipt = write_yaml_json(args.output, doc)
                 print(json.dumps({'ok': True, 'kind': 'kyverno', **receipt}, ensure_ascii=False, indent=2))

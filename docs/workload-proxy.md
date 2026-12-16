@@ -2,6 +2,38 @@
 
 Команда `workload-proxy` создаёт дополнение для Docker Compose, политику Kyverno или отдельный каталог Kustomize. Она работает локально, без обращения к Docker, кластеру и прокси. Команда не устанавливает политику, не запускает сервисы и не создаёт слушатели.
 
+## Kyverno для всех новых Pod без изменения шаблонов
+
+При установленном Kyverno с поддержкой `kyverno.io/v1` используйте `k8s --namespace-wide`. Для каждого выбранного пространства имён создайте отдельную политику. Нужна только метка Namespace `proxy-workbench.local/workload-proxy=enabled`. Если метка уже есть, политика начнёт действовать после установки. Не совмещайте несколько политик прокси в одном пространстве.
+
+Из корня проекта подготовьте ClusterPolicy и просмотрите результат на локальных примерах. Все входы здесь в формате JSON. Файл Service описывает существующий внутренний шлюз, генератор его не создаёт.
+
+```sh
+sample=examples/workload-proxy
+python -m proxy_workbench workload-proxy k8s --namespace-wide \
+  --namespace workbench-workloads --gateway-service "$sample/k8s-gateway-service.yaml" \
+  --proxy-url http://workbench-gateway.workbench-workloads.svc:8899 \
+  --no-proxy db --output namespace-proxy.yaml
+python -m proxy_workbench workload-proxy lint --strict --kyverno namespace-proxy.yaml
+python -m proxy_workbench workload-proxy evaluate --kyverno namespace-proxy.yaml \
+  --namespace-manifest "$sample/k8s-namespace.yaml" --pods "$sample/k8s-namespace-pods.yaml"
+```
+
+Ожидается, что `reports/worker` получит три переменные, `reports/metrics` сохранит свой `no_proxy`, а `gateway` попадёт в `gateway_skipped`. При наличии аннотации `proxy-workbench.local/proxy-containers` остаётся ограничение по именам. Явный отказ через метку или аннотацию Pod сохраняется. Обрабатываются только обычные контейнеры при создании Pod, включая Pod контроллеров. Исключаются hostNetwork, контейнеры с envFrom и Pod, совпадающие со всем селектором Service. Состав переменных в образе не виден. При ошибке вебхука действует `failurePolicy: Ignore`, поэтому прокси нельзя считать обязательным средством контроля трафика.
+
+Для своего стенда подставьте актуальный JSON Service, имя пространства и URL разрешённого шлюза. При несовпадении имени, пространства, TCP-порта или отсутствии селектора генерация прервётся. При смене селектора заранее обновите политику. Уточните адреса API и внутренних сервисов для `--no-proxy`. Существующие исключения не расширяются автоматически.
+
+**Установка оператором.** Сверьте контекст кластера, действующие политики, исходную метку Namespace и права на изменение ClusterPolicy. Выполняйте команды по одной. После успешного серверного просмотра создайте новую политику и сохраните её UID. Дождитесь готовности Kyverno, затем добавьте метку только если её не было. При конфликте имён или меток остановитесь.
+
+```sh
+kubectl create --dry-run=server -f namespace-proxy.yaml
+kubectl create -f namespace-proxy.yaml -o jsonpath='{.metadata.uid}'
+kubectl wait --for=condition=Ready -f namespace-proxy.yaml --timeout=90s
+kubectl label namespace workbench-workloads proxy-workbench.local/workload-proxy=enabled
+```
+
+**Откат.** Сверьте UID и содержимое с созданной вами политикой. Удалите только её командой `kubectl delete -f namespace-proxy.yaml`. Если метку добавили вы и другие политики её не используют, снимите её командой `kubectl label namespace workbench-workloads proxy-workbench.local/workload-proxy-`. Для уже запущенных Pod потребуется штатное поэтапное пересоздание.
+
 ## Отдельный каталог Kustomize
 
 Используйте `workload-proxy kustomize`, если в репозитории есть локальная база Kustomize с вашими приложениями и внутренним шлюзом. Результат можно хранить рядом с базой и выбирать только для нужного развёртывания. Kyverno для этого варианта не требуется.
@@ -97,7 +129,9 @@ docker compose -f examples/workload-proxy/compose.workloads.yaml \
 | `app-optout`, `pod-opt-out/app`, `pod-unlabeled/app` | `opt_out` — без изменений |
 | `pod-clean/metrics`, `pod-other-namespace/app` | `unmatched_container` или `unmatched_namespace` — без изменений |
 
-## Как ограничена область действия
+Для своего проекта Compose подставьте свою базу, точные имена сервисов и сетевое имя разрешённого HTTP-шлюза. Выбор самого шлюза по его имени отклоняется. Убедитесь, что алиасы шлюза также не указывают на выбранные сервисы. После просмотра дополнения и слияния в обычной команде развёртывания добавьте второе `-f workload-override.yaml` после базового файла. Для отката повторите развёртывание тех же сервисов с тем же именем проекта без второго файла. Останавливать весь проект и удалять тома не требуется.
+
+## Как ограничена область действия Compose и режима Kyverno с явным выбором через --container
 
 **Compose.** Для генерации, проверки и сравнения обязателен один базовый файл. Имена из `--service` должны существовать в его `services`. Дополнение содержит только `services.<имя>.environment`. Имена `preflight`, `check`, `api`, `gateway` и `workspace` зарезервированы для [Workbench](../compose.yml). Метка `proxy-workbench.local/workload-proxy` со значением, отличным от `enabled`, исключает сервис.
 
