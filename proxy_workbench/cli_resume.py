@@ -65,6 +65,7 @@ class CollectionRun:
         self.ids = []
         self.cost = {}
         self.failed_cost = None
+        self.collection_done = False
         saved = {}
         with store._write():
             for stale in store.jobs(state='running'):
@@ -124,6 +125,7 @@ class CollectionRun:
                 self.root = self.store.submit('run', self.scope).id
                 self.store.start(self.root)
                 self.save_batches()
+                self._save_progress('running')
 
     def save_batches(self):
         if self.batches is not None and self.batches.deadline is not None:
@@ -185,6 +187,15 @@ class CollectionRun:
 
     def restore_checks(self, batches):
         self.batches = batches
+        self.prior_seconds = 0.0
+        if self.root is not None:
+            previous = (self.store.checkpoint(self.root, 'cli_progress') or {}).get('state', {})
+            # Old journals only timed work with a deadline. An untimed
+            # previous segment must not be presented as zero seconds.
+            recorded = (previous.get('seconds'), self.cost.get('seconds'))
+            self.prior_seconds = max((value for value in recorded
+                                      if type(value) in (float, int) and 0 <= value < 2**63), default=None)
+            self._save_progress('running')
         for key in ('requests', 'bytes'):
             batches.summary[key] = self.cost.get(key, 0)
         batches.expensive_requests = self.cost.get('expensive', 0)
@@ -192,8 +203,20 @@ class CollectionRun:
             batches.deadline_s -= self.cost.get('seconds', 0)
             batches.deadline = batches.started_at + batches.deadline_s
 
+    def _save_progress(self, state, summary=None):
+        # Recovery replays each immutable batch to rebuild the distinct
+        # result sets. Retain the previous snapshot until replay catches up.
+        if summary is None or (self.pending and state == 'running'):
+            summary = (self.store.checkpoint(self.root, 'cli_progress') or {}).get('state', {})
+        snapshot = {k: summary[k] for k in ('checked', 'pending', 'found', 'requests', 'bytes') if k in summary}
+        if self.prior_seconds is not None:
+            snapshot['seconds'] = self.prior_seconds + max(0, time.monotonic() - self.batches.started_at)
+        snapshot.update(state=state, collection_done=self.collection_done and not self.pending)
+        self.store.save_checkpoint(self.root, 'cli_progress', snapshot, emit=False)
+
     def save_checks(self, counters):
         batches = self.batches
+        self._save_progress('running', batches.combined(counters))
         for key in ('requests', 'bytes'):
             self.cost[key] = batches.summary.get(key, 0) + counters.get(key, 0)
         self.cost['expensive'] = batches.expensive_requests + counters.get('expensive', 0)
@@ -245,6 +268,7 @@ class CollectionRun:
                     count = self.store.unfinished(job_id)
                     summary['pending'] += count
                     summary['scope_candidates'] += count
+            self._save_progress('succeeded' if summary.get('state') == 'complete' else 'partial', summary)
             self.store.drop_checkpoint(self.root, 'cli_resume')
 
     def interrupt(self):
@@ -258,3 +282,4 @@ class CollectionRun:
         for job_id in self.ids or [self.root]:
             if self.store.job(job_id).state == 'running':
                 self.store.pause(job_id, reason_code='E_DATA_WRITE' if self.failed_cost else jobs.CODE_INTERRUPTED)
+        self._save_progress('paused')
