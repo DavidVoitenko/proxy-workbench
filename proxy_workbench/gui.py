@@ -53,7 +53,7 @@ from . import gateway_recovery, gui_rechecks
 from .i18n import tr, utf8_output, state_detail_text
 from . import paths
 from . import personal
-from . import version_notice
+from . import desktop_updates
 from . import geoip
 from . import importer
 from . import import_history
@@ -1157,7 +1157,7 @@ class App:
             network_trust_panel.attach(self)
         self.group_ports = None
         self._group_lab = None
-        self.version_notice = version_notice.VersionNotice(self.data)
+        self.version_notice = desktop_updates.DesktopUpdates(self.data)
         self.settings_import_key = secrets.token_bytes(32)
         # One memory-hard transfer at a time. Never hold the view lock during scrypt.
         self._view_transfer = threading.Lock()
@@ -8520,7 +8520,7 @@ UI_ASSETS = {
     **{f'/{name}.js': (ROOT / 'ui' / f'{name}.js', 'text/javascript')
        for name in ('bootstrap', 'source-compare', 'start-guide', 'quick-start', 'check-plan', 'quality-report', 'quality-changes', 'quality', 'compare',
                     'personal', 'share-report', 'alerts', 'thresholds', 'selection', 'providers',
-                    'gateway-traffic', 'gateway-connections', 'local-failures', 'gateway-lan', 'client-examples', 'developer-export', 'region-options', 'issue-report', 'version-notice', 'glossary',
+                    'gateway-traffic', 'gateway-connections', 'local-failures', 'gateway-lan', 'client-examples', 'developer-export', 'region-options', 'issue-report', 'version-notice', 'desktop-updates', 'glossary',
                     'group-ports', 'allowlist-from-usage', 'attempt-report', 'network-trust',
                     'collection-find', 'desktop-batch', 'scrapoxy-import', 'archive-panel',
                     'workspace-panel', 'outage-retry', 'renewal-panel',

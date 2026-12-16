@@ -26,7 +26,7 @@ def verify(path):
                        'vpn_controller', 'vpn_personal', 'portable_wheels', 'vpn_app_routes',
                        'vpn_invites', 'vpn_invite_page', 'vpn_share_tls', 'vpn_share', 'device_attention', 'run_eta',
                        'dns_lab', 'dns_lab_profile', 'integrity_pair', 'update_preflight',
-                       'update_preflight_recovery', 'update_preflight_rehearsal', 'personal_pair_default',
+                       'update_preflight_recovery', 'update_preflight_rehearsal', 'desktop_updates', 'personal_pair_default',
                        'mcp_budget', 'mcp_robots', 'redirect_report', 'har_report_compare', 'allowlist_from_usage_run',
                        'group_network_lab', 'network_lab', 'network_recovery', 'proposal_sample', 'source_sample',
                        'corporate_pac_status', 'dev_user_check', 'dev_user_profile', 'oci_cache',
@@ -71,7 +71,7 @@ def verify(path):
                          'phone-control.js', 'grants-panel.js', 'host-vpn.js', 'purchase-claim.js',
                          'personal-ca-panel.js', 'observe-panel.js', 'device-replacement.js', 'tray-settings.js', 'blocklist-panel.js', 'error-help.js',
                          'connection-review.js', 'tailnet-panel.js',
-                         'version-notice.js', 'quick-start.js', 'glossary.js'):
+                         'version-notice.js', 'desktop-updates.js', 'quick-start.js', 'glossary.js'):
             if not resource(f'proxy_workbench/ui/{filename}'):
                 raise ValueError(f'ui/{filename} is empty')
         for language in ('de', 'es', 'fr', 'it', 'ja', 'pl', 'pt', 'tr', 'uk', 'zh'):

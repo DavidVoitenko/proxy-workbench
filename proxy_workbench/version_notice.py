@@ -82,9 +82,10 @@ def _load(path):
 class VersionNotice:
     """One local GUI instance owns the cache and at most one scheduled worker."""
 
-    def __init__(self, data, *, transport=None, clock=time.time, current_version=PRODUCT_VERSION):
-        self._path = Path(data) / STATE_NAME
-        self._state = _load(self._path)
+    def __init__(self, data, *, transport=None, clock=time.time, current_version=PRODUCT_VERSION,
+                 state_name=STATE_NAME, load_state=_load):
+        self._path = Path(data) / state_name
+        self._state = load_state(self._path)
         self._clock = clock
         self._transport = transport
         self._current = current_version
