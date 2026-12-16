@@ -3375,8 +3375,10 @@ class WorkbenchService(apiv1.Service):
             raise apiv1.field_error('Idempotency-Key', 'expected a nonempty key of at most 128 characters')
         body = apiv1.validate_job_batch(call.body)
         action, ids = body['action'], body['job_ids']
-        identity = apiv1.digest_of(('jobs.batch', call.principal.key_id, key))
-        digest = apiv1.digest_of((action, ids))
+        desktop = isinstance(call, apiv1.DesktopBatchCall)
+        namespace = 'desktop.jobs.batch' if desktop else 'jobs.batch'
+        identity = apiv1.digest_of((namespace, call.principal.key_id, key))
+        digest = apiv1.digest_of((action, ids, call.snapshots) if desktop else (action, ids))
         collections = _scope_values(call.principal, 'collections')
         pools = _scope_values(call.principal, 'pools')
 
@@ -3399,6 +3401,10 @@ class WorkbenchService(apiv1.Service):
                 beat = store.checkpoint(job.id, 'heartbeat') or {}
                 if beat.get('state', {}).get('runner') != 'durable':
                     return 'owner'
+            # Compare inside the same write transaction as the transition.
+            # A replay above this layer must instead recover its first receipt.
+            if desktop and not call.current(store, job):
+                return 'stale'
             try:
                 if action == 'pause':
                     updated = store.pause(job.id, reason_code='paused_by_user')
@@ -3445,6 +3451,7 @@ class WorkbenchService(apiv1.Service):
                 jobrunner.notify_queued(self.db_path, wake[0])
             target = {'pause': 'paused', 'resume': 'queued', 'cancel': 'cancelled'}[action]
             failures = {'missing': (404, 'E_STATE_NOT_FOUND'), 'owner': (409, 'E_CONFLICT_REVISION'),
+                        'stale': (409, 'E_STALE_SELECTION'),
                         'conflict': (409, 'E_STATE_JOB_TRANSITION')}
             items = []
             for job_id, outcome in zip(ids, outcomes):

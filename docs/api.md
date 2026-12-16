@@ -271,6 +271,27 @@ or apply a previously refused action after a permission change. Changing
 the action or ordered list under that key returns HTTP 409. Use a new key
 for a new decision.
 
+### Control selected jobs in Desktop
+
+Open the jobs card and select individual rows or all eligible rows on
+the current page. Choose **Pause**, **Resume** or **Cancel**. An action
+is available when it applies to every selected state. Review the job IDs
+and states in the confirmation dialog before applying the action.
+Changing pages removes selections that are no longer visible.
+
+The authenticated Desktop route calls the same `jobs.batch` operation.
+It binds each selection to the creation time, state and last event number
+shown in the table. The service compares these fields inside the write
+transaction. A changed job gets an individual 409 with
+`E_STALE_SELECTION`. Other eligible jobs can still change. The results
+remain visible while Desktop refreshes the queue. CLI-owned jobs have no
+selection checkbox, and the same ownership protections apply on the server.
+
+If delivery of the response is uncertain, review **Repeat same request**.
+It keeps the original selection, expected values and request ID. It can
+complete an uncommitted request or retrieve the original outcome.
+Desktop never repeats the request automatically.
+
 ### Retry during a service cooldown
 
 If a check has a future service deadline, `POST /v1/jobs/{id}/retry`
