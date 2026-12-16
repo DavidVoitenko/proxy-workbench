@@ -12,27 +12,30 @@ from .traffic_budget import TrafficBudget, TrafficLimit, _window, usage_after_ed
 
 _MAX = 2**53 - 1
 _DAY = 86400
+_PROVIDER_TABLE = 'private_provider_budget'
+_ACCOUNT_TABLE = 'private_login_budget'
 _SCHEMA = """CREATE TABLE IF NOT EXISTS private_provider_budget(
     digest BLOB PRIMARY KEY NOT NULL, period TEXT NOT NULL, limit_bytes INTEGER,
     period_start INTEGER NOT NULL, spent_until INTEGER NOT NULL,
     used_bytes INTEGER NOT NULL, hold BLOB)"""
 
 
-def _read_many(conn, digests):
+def _read_many(conn, digests, *, individual=False):
     """Missing settings are unlimited. Validate every row even if unrequested."""
     if conn is None:
         return {}
     wanted = set(digests)
+    name = _ACCOUNT_TABLE if individual else _PROVIDER_TABLE
     try:
-        table = conn.execute("SELECT type FROM sqlite_master WHERE name='private_provider_budget' COLLATE NOCASE").fetchone()
+        table = conn.execute("SELECT type FROM sqlite_master WHERE name=? COLLATE NOCASE", (name,)).fetchone()
         if table is None:
             return {}
         if table[0] != 'table':
             raise PersonalError('invalid_limits')
         seen = set()
         found = {}
-        for row in conn.execute("""SELECT digest,period,limit_bytes,period_start,spent_until,used_bytes,hold
-                                   FROM private_provider_budget LIMIT ?""", (MAX_ROWS + 1,)):
+        for row in conn.execute(f"""SELECT digest,period,limit_bytes,period_start,spent_until,used_bytes,hold
+                                   FROM {name} LIMIT ?""", (MAX_ROWS + 1,)):
             key, period, limit, start, floor, used, hold = row
             if (type(key) is not bytes or len(key) != 32 or key in seen or len(seen) >= MAX_ROWS
                     or period not in ('day', 'month')
@@ -67,14 +70,18 @@ def _budget(row, **options):
                          used_bytes=_charged(row), spent_until=row['spent_until'], clock=time.time, **options)
 
 
-def _edit(conn, digest, body):
+def _edit(conn, digest, body, *, update_login=None):
+    individual = update_login is not None
+    name = _ACCOUNT_TABLE if individual else _PROVIDER_TABLE
     with conn:
         conn.execute('BEGIN IMMEDIATE')
-        prior = _read(conn, digest)
+        if individual:
+            update_login()
+        prior = _read_many(conn, (digest,), individual=individual).get(digest)
         limit = body['limit_bytes']
         if prior is None and limit is None:
             return
-        period = body.get('period') or prior['period']
+        period = prior['period'] if limit is None else body['period']
         now = time.time()
         start, _ = _window(now, period)
         used, floor = 0, start
@@ -88,10 +95,10 @@ def _edit(conn, digest, body):
             elif charged and period != prior['period']:
                 floor = max(floor, before)
             used, start = usage_after_edit(charged, prior['period'], before, period, max(floor, now))
-        conn.execute(_SCHEMA)
-        if not prior and conn.execute('SELECT count(*) FROM private_provider_budget').fetchone()[0] >= MAX_ROWS:
+        conn.execute(_SCHEMA.replace(_PROVIDER_TABLE, name))
+        if not prior and conn.execute(f'SELECT count(*) FROM {name}').fetchone()[0] >= MAX_ROWS:
             raise PersonalError('invalid_limits')
-        conn.execute('''INSERT OR REPLACE INTO private_provider_budget
+        conn.execute(f'''INSERT OR REPLACE INTO {name}
                         (digest,period,limit_bytes,period_start,spent_until,used_bytes,hold)
                         VALUES(?,?,?,?,?,?,NULL)''', (digest, period, limit, start, floor, used))
 
@@ -158,6 +165,14 @@ def _forecast(conn, storage, label, days, budget):
                   reset_at=budget['reset_at'] if budget else None, reasons=reasons,
                   state='insufficient', daily_bytes=None, projected_bytes=None,
                   excess_bytes=None, exhaust_at=None)
+    return project(result, budget)
+
+
+def project(result, budget):
+    """Same conservative extrapolation for a shared label and a bound login."""
+    reasons = result['reasons']
+    total, days = result['measured_bytes'], result['days']
+    now, start, end = result['as_of'], result['start'], result['end']
     if reasons:
         return result
     result['daily_bytes'] = (total + days - 1) // days
@@ -252,23 +267,32 @@ def action(desk, body):
     return result
 
 
-def reserve(desk, storage, key, total):
+def reserve(desk, storage, key, total, *, access_id=None, revision=None):
     """The caller owns BEGIN IMMEDIATE for this hold, the access hold and usage marker."""
-    if not key:
-        return None
-    digest = _limit_digest(key)
-    row = _read(desk._db[storage], digest)
-    if row is None or row['limit_bytes'] is None:
-        return None
-    return Reservation(desk, storage, digest, row, total)
+    conn = desk._db[storage]
+    shared = login = None
+    if key:
+        digest = _limit_digest(key)
+        row = _read(conn, digest)
+        if row and row['limit_bytes'] is not None:
+            shared = Reservation(desk, storage, digest, row, total)
+    if access_id is not None:
+        from . import provider_ledger
+        account_id = provider_ledger.identity(conn, storage, access_id, revision, key)
+        digest = provider_ledger.limit_key(account_id)
+        row = _read_many(conn, (digest,), individual=True).get(digest)
+        if row and row['limit_bytes'] is not None:
+            login = Reservation(desk, storage, digest, row, None if shared else total, individual=True)
+    return LoginReservation(shared, login) if login else shared
 
 
 class Reservation:
     """The private listener owns the current period until its final settlement."""
 
-    def __init__(self, desk, storage, digest, row, total):
+    def __init__(self, desk, storage, digest, row, total, *, individual=False):
         self.desk, self.storage, self.digest = desk, storage, digest
         self.conn = desk._db[storage]
+        self.table = _ACCOUNT_TABLE if individual else _PROVIDER_TABLE
         self.hold = secrets.token_bytes(16)
         self.budget = _budget(row, reserve_window=self._rollover, total_budget=total)
         try:
@@ -281,7 +305,7 @@ class Reservation:
         return dict(self.budget.snapshot(period_only=True), unconfirmed=False)
 
     def _write(self, state, old, new):
-        changed = self.conn.execute('''UPDATE private_provider_budget
+        changed = self.conn.execute(f'''UPDATE {self.table}
             SET period_start=?, spent_until=?, used_bytes=?, hold=? WHERE digest=? AND hold IS ?''',
                                     (state['period_start'], state['spent_until'], state['used_bytes'],
                                      new, self.digest, old))
@@ -312,3 +336,94 @@ class Reservation:
             return False
         finally:
             self.desk.lock.release()
+
+
+class LoginReservation:
+    """Settle both UTC windows in the caller's existing transaction."""
+
+    def __init__(self, shared, login):
+        self.shared, self.login = shared, login
+        self.budget = _PairedBudget(shared.budget, login.budget) if shared else login.budget
+
+    def snapshot(self):
+        return self.shared.snapshot() if self.shared else None
+
+    def settle(self):
+        self.login.settle()
+        if self.shared:
+            self.shared.settle()
+
+
+class _PairedBudget:
+    """The shared meter also owns any lifetime and device ceilings."""
+
+    def __init__(self, shared, login):
+        self.shared, self.login = shared, login
+
+    def pin_session_limit(self, amount):
+        self.shared.pin_session_limit(amount)
+
+    def session_snapshot(self):
+        return self.shared.session_snapshot()
+
+    def total_snapshot(self):
+        return self.shared.total_snapshot()
+
+    @property
+    def remaining_bytes(self):
+        return min(self.shared.remaining_bytes, self.login.remaining_bytes)
+
+    @property
+    def exhausted(self):
+        return self.shared.exhausted or self.login.exhausted
+
+    def snapshot(self, *, period_only=False):
+        return min(self.shared.snapshot(period_only=period_only), self.login.snapshot(),
+                   key=lambda row: row['remaining_bytes'])
+
+    def attach(self):
+        return _PairedTransfer(self, self.shared.attach(), self.login.attach())
+
+
+class _ExactWriter:
+    def __init__(self, writer, size):
+        self.writer, self.size = writer, size
+
+    def write(self, data):
+        # If a concurrent transfer spent some of the inner allowance between
+        # admission and write, fail before sending an unaccounted prefix.
+        if len(data) != self.size:
+            raise TrafficLimit
+        self.writer.write(data)
+
+
+class _LoginWriter:
+    def __init__(self, login, writer):
+        self.login, self.writer = login, writer
+
+    def write(self, data):
+        if self.login.write(_ExactWriter(self.writer, len(data)), data) != len(data):
+            raise TrafficLimit
+
+
+class _PairedTransfer:
+    """One synchronous write under the shared lock, then the login lock."""
+
+    def __init__(self, budget, shared, login):
+        self.budget, self.shared, self.login = budget, shared, login
+
+    @property
+    def stopped(self):
+        return self.shared.stopped or self.login.stopped
+
+    def close(self):
+        self.shared.close()
+        self.login.close()
+
+    def write(self, writer, data):
+        if type(data) is not bytes:
+            data = memoryview(data).cast('B')
+        available = self.budget.remaining_bytes
+        if not available or self.stopped:
+            raise TrafficLimit
+        return self.shared.write(_LoginWriter(self.login, writer), data[:available])

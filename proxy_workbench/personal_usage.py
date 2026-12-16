@@ -23,7 +23,7 @@ def _digest(provider):
     return hashlib.sha256(_provider_name(label).casefold().encode('utf-8')).digest()
 
 
-def begin(conn, provider):
+def begin(conn, provider, *, storage=None, access_id=None, revision=None):
     """The caller commits this marker with the hold, before opening the port."""
     try:
         key = _digest(provider)
@@ -31,8 +31,12 @@ def begin(conn, provider):
         # Unlabelled accounts can still use their gateway and byte budget.
         return None
     conn.execute(_SCHEMA)
-    return conn.execute('INSERT INTO private_gateway_usage(provider,started) VALUES(?,?)',
-                        (key, int(time.time()))).lastrowid
+    seq = conn.execute('INSERT INTO private_gateway_usage(provider,started) VALUES(?,?)',
+                       (key, int(time.time()))).lastrowid
+    if access_id is not None:
+        from . import provider_ledger
+        provider_ledger.bind_session(conn, seq, storage, access_id, revision, _provider_name(provider).casefold())
+    return seq
 
 
 def cancel(conn, seq):
@@ -93,6 +97,11 @@ def summary(conn, body):
     if storage == 'file' and conn is None:
         raise PersonalError('vault_locked')
     rows = _sessions(conn, key)
+    return summarize_rows(rows, storage, start, end, now)
+
+
+def summarize_rows(rows, storage, start, end, now, *, measurements=None):
+    """Apply identical settlement and time-boundary rules to a provider or login."""
     if len(rows) > MAX_SESSIONS + 1:
         raise PersonalError('unavailable')
     reasons = set()
@@ -125,6 +134,8 @@ def summary(conn, body):
         requests += count
         errors += bad
         sessions += 1
+        if measurements is not None:
+            measurements.append((began, closed))
     if max(uploaded + downloaded, requests) > _MAX:
         raise PersonalError('unavailable')
     observed_from = rows[0][0] if rows and type(rows[0][0]) is int and 0 <= rows[0][0] <= now else None

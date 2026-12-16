@@ -196,7 +196,8 @@ def _meter_snapshot(conn, plan):
     if not replaced:
         return []
     saved = []
-    for table, field in (('private_traffic', 'bytes'), ('private_holds', 'ceiling')):
+    for table, field in (('private_traffic', 'bytes'), ('private_holds', 'ceiling'),
+                         ('private_login_identity', 'account_id')):
         if conn.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name=?", (table,)).fetchone():
             saved.append((table, field, {key: value for key, value in conn.execute(
                 f'SELECT id,{field} FROM {table}') if key in replaced}))
