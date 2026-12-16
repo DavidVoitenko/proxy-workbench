@@ -197,6 +197,35 @@ def install(data, path, public_key, *, confirmed=False, now=None):
         raise PresetError('confirmation_required')
     raw = _read(path)
     payload = _current(_verified(raw, public_key), _clock(now))
+    return _publish(data, raw, payload, public_key, now)
+
+
+def desktop_package(data, encoded, country, public_key, *, install_digest=None):
+    """Review a local upload or install exactly the previously reviewed bytes."""
+    if type(encoded) is not str or not 0 < len(encoded) <= 4 * ((_MAX_FILE + 2) // 3):
+        raise PresetError('invalid_file')
+    try:
+        raw = base64.b64decode(encoded, validate=True)
+    except ValueError:
+        raise PresetError('invalid_file') from None
+    if not 0 < len(raw) <= _MAX_FILE:
+        raise PresetError('invalid_file')
+    if type(country) is not str or not re.fullmatch('[A-Za-z]{2}', country):
+        raise PresetError('invalid_country')
+    code = country.upper()
+    payload = _current(_verified(raw, public_key), _clock(None))
+    if code not in payload['countries']:
+        raise PresetError('country_unavailable')
+    digest = hashlib.sha256(raw).hexdigest()
+    if install_digest is not None:
+        if digest != install_digest:
+            raise PresetError('revision_changed')
+        _publish(data, raw, payload, public_key, None)
+    return dict(country=code, revision=payload['revision'], expires_at=payload['expires_at'],
+                digest=digest, countries=sorted(payload['countries']), **payload['countries'][code])
+
+
+def _publish(data, raw, payload, public_key, now):
     try:
         folder = _directory(data, create=True)
         lock = folder / '.install.lock'
