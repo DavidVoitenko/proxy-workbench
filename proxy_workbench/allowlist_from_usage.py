@@ -142,7 +142,9 @@ def _parser(command=None):
         parser.add_argument('--group', required=True, action=_Once, metavar='ID', help='stopped group ID')
         if command == 'run':
             parser.description = ('Start one trusted HTTP proxy client with a temporary subset of the group policy. '
-                                  'Append -- PROGRAM [ARG ...]. Direct traffic is outside this policy.')
+                                  'Append -- PROGRAM [ARG ...]. By default direct traffic is outside this policy.')
+            parser.add_argument('--strict-linux', action='store_true',
+                                help='isolate the command and descendants on private loopback or fail closed')
             parser.add_argument('--allow', action='append', required=True, metavar='NAME',
                                 help='permit this exact name if the group allows it, repeatable')
             parser.add_argument('--max-bytes', required=True, type=int, action=_Once, help='relay budget in both directions')
