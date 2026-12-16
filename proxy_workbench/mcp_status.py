@@ -105,7 +105,7 @@ def _dashboard(value, now):
 class Monitor:
     """Bounded access to fixed loopback listeners. No URL or port is a tool argument."""
 
-    def __init__(self, *, api_port=8765, gateway_port=8899, group_metrics_port=None, per_minute=30,
+    def __init__(self, *, api_port=8765, gateway_port=8899, group_metrics_port=None, queue_status=False, per_minute=30,
                  max_bytes=8_000_000, now=time.monotonic):
         if (not all(type(n) is int and 1 <= n <= 65535 for n in (api_port, gateway_port))
                 or gateway_port == api_port or not 1 <= per_minute <= 600 or not 1 <= max_bytes <= 500_000_000):
@@ -117,6 +117,9 @@ class Monitor:
                 or group_metrics_port in (api_port, gateway_port)):
             raise ValueError('invalid group metrics port')
         self.group_metrics_port = group_metrics_port
+        if type(queue_status) is not bool:
+            raise ValueError('invalid queue monitor setting')
+        self.queue_status = queue_status
         self._now = now
         self._minutes = deque()
         self._rate = per_minute
@@ -124,8 +127,9 @@ class Monitor:
         self._lock = threading.Lock()
 
     def _read(self, path, *, gateway=False, key=False, dashboard=False):
-        deadline = time.monotonic() + _DASHBOARD_TIMEOUT if dashboard else None
-        if not self._lock.acquire(timeout=_DASHBOARD_TIMEOUT if dashboard else -1):
+        strict = dashboard or path == '/v1/queue'
+        deadline = time.monotonic() + _DASHBOARD_TIMEOUT if strict else None
+        if not self._lock.acquire(timeout=_DASHBOARD_TIMEOUT if strict else -1):
             return {'error': 'unavailable'}
         try:
             now = self._now()
@@ -137,23 +141,23 @@ class Monitor:
             port = self.gateway_port if gateway else self.api_port
             if dashboard:
                 port = self.group_metrics_port
-            timeout = deadline - time.monotonic() if dashboard else 3
+            timeout = deadline - time.monotonic() if strict else 3
             if timeout <= 0:
                 return {'error': 'unavailable'}
             conn = HTTPConnection('127.0.0.1', port, timeout=timeout)
             watchdog = None
             try:
                 headers = {'Accept': 'application/json', 'Accept-Encoding': 'identity'}
-                if dashboard:
+                if key and not dashboard:
+                    token = os.environ.get('PROXY_WORKBENCH_MCP_KEY', '')
+                    if not re.fullmatch(r'[!-~]{1,4096}', token):
+                        return {'error': 'job_key_required'}
+                    headers['Authorization'] = 'Bearer ' + token
+                if strict:
                     conn.connect()
                     watchdog = threading.Timer(max(0, deadline - time.monotonic()), _abort, args=(conn.sock,))
                     watchdog.daemon = True
                     watchdog.start()
-                elif key:
-                    token = os.environ.get('PROXY_WORKBENCH_MCP_KEY', '')
-                    if not token:
-                        return {'error': 'job_key_required'}
-                    headers['Authorization'] = 'Bearer ' + token
                 if gateway and not dashboard:
                     secret = os.environ.get('PROXY_WORKBENCH_MCP_GATEWAY_TOKEN')
                     if secret:
@@ -166,7 +170,7 @@ class Monitor:
                         return {'error': 'service_limit'}
                     if response.status != 200:
                         return {'error': 'service_unavailable'}
-                    if dashboard and (response.headers.get_content_type() != 'application/json'
+                    if strict and (response.headers.get_content_type() != 'application/json'
                                       or response.getheader('Transfer-Encoding') is not None
                                       or response.getheader('Content-Encoding', 'identity').lower() != 'identity'):
                         return dict(_INVALID)
@@ -178,7 +182,7 @@ class Monitor:
                     payload = response.read(int(length))
                     if len(payload) != int(length):
                         return {'error': 'invalid_response'}
-                    if dashboard:
+                    if strict:
                         from .route_policy import unique_fields
                         if time.monotonic() >= deadline:
                             return {'error': 'unavailable'}
@@ -227,6 +231,25 @@ class Monitor:
             return self._project(value, ())
         return _dashboard(value, int(time.time()))
 
+    def queue(self):
+        if not self.queue_status:
+            return {'error': 'disabled'}
+        value = self._read('/v1/queue', key=True)
+        if 'error' in value:
+            return self._project(value, ())
+        depth, capacity = value.get('depth'), value.get('capacity')
+        if not _count(depth) or not _count(capacity) or capacity == 0:
+            return dict(_INVALID)
+        result = dict(depth=depth, capacity=capacity, full=depth >= capacity)
+        # Older services reported every occupied slot as "running".
+        # Never pass this number off as a measured worker count.
+        if 'queued' not in value and 'paused' not in value:
+            return dict(result, breakdown=False)
+        parts = {field: value.get(field) for field in ('queued', 'running', 'paused')}
+        if not all(map(_count, parts.values())) or sum(parts.values()) != depth:
+            return dict(_INVALID)
+        return dict(result, breakdown=True, **parts)
+
     def gateway(self):
         result = self._project(self._read('/status', gateway=True),
                                ('connections', 'failed', 'retries', 'active', 'proxies', 'available', 'resting',
@@ -253,6 +276,14 @@ class Monitor:
                     counters['collect'] = phase
             if value.get('stop_reason') in ('E_PUBLIC_QUARANTINE', 'E_STATE_NO_OBSERVATION'):
                 counters['stop_reason'] = value['stop_reason']
+            if state == 'partial' and value.get('stop_reason') in ('RATE_LIMITED', 'TARGET_UNAVAILABLE'):
+                from .http_outcomes import service_stop
+                stop = service_stop(value)
+                counters['stop_reason'] = stop['stop_reason']
+                if 'target_status' in stop:
+                    counters['target_status'] = stop['target_status']
+                if stop['next_attempt_at'] is not None:
+                    counters['next_attempt_at'] = stop['next_attempt_at']
         return counters
 
     def jobs(self, state=None, limit=20):
@@ -332,6 +363,12 @@ def build_server(monitor):
         """
         return monitor.jobs(state, limit)
 
+    if getattr(monitor, 'queue_status', False):
+        @server.tool(annotations=policy)
+        def queue_status() -> dict:
+            """Read service-wide queue occupancy. Paused jobs occupy slots. No IDs are returned."""
+            return monitor.queue()
+
     if getattr(monitor, 'group_metrics_port', None) is not None:
         @server.tool(annotations=policy)
         def group_dashboard() -> dict:
@@ -346,6 +383,8 @@ def main(argv=None):
     parser.add_argument('--api-port', type=int, default=8765)
     parser.add_argument('--gateway-port', type=int, default=8899)
     parser.add_argument('--group-metrics-port', type=int, help='enable group_dashboard for this local metrics port')
+    parser.add_argument('--queue-status', action='store_true',
+                        help='enable queue_status for a local API key with read.status')
     parser.add_argument('--per-minute', type=int, default=30)
     parser.add_argument('--max-bytes', type=int, default=8_000_000)
     try:

@@ -6,9 +6,12 @@ For a known job, `job_status` can return `sources_reused` and the
 numeric fields `quarantine_skipped`, `quarantine_before_queue` and
 `quarantine_in_queue`. A combined run can include `phase` and a small
 `collect` object with source, request, byte and membership counts.
-The only stop reasons forwarded here are `E_PUBLIC_QUARANTINE` and
-`E_STATE_NO_OBSERVATION`. The monitor never forwards source identities,
-the resume cursor or the raw checkpoint. See [job counters](api.md#source-reuse-and-scheduled-skips).
+For a partial job, `RATE_LIMITED` and `TARGET_UNAVAILABLE` may include the
+HTTP `target_status` (429, 502, 503 or 504) and a saved `next_attempt_at`
+in Unix seconds. A missing deadline gives no recommendation about when to
+retry. The monitor also recognizes `E_PUBLIC_QUARANTINE` and
+`E_STATE_NO_OBSERVATION`. It never forwards target indices, URLs, source
+identities, the resume cursor or the raw checkpoint. See [job counters](api.md#source-reuse-and-scheduled-skips).
 
 ## Start the server
 
@@ -42,6 +45,24 @@ Keep keys out of command arguments, configuration files and prompts. Only set cr
 The defaults are 30 upstream requests per rolling minute and 8,000,000 bytes of response bodies per process. Adjust them with `--per-minute` and `--max-bytes`. Each body needs a known length of at most 256 KiB. Redirects are refused. A missing job key returns `job_key_required`, denied credentials return `access_denied`, and unavailable services return a short error code.
 
 `job_list` reads `GET /v1/jobs?compact=true` in at most 4 pages of 250 rows, oldest first. Each page counts against the request and byte limits above. Up to `limit` (1 to 50) of the newest matching rows are returned, newest first, as `items` of `{"id", "state"}`. `state` keeps only one of `created`, `queued`, `running`, `paused`, `succeeded`, `partial`, `failed`, `cancelled` or `timed_out`. `total` is the number of visible jobs reported by the API, `scanned` the number read, and `states` the counts per state among them. When `complete` is `false`, newer jobs were not read, so `items` and `states` describe only the oldest 1000 jobs. Kinds, collections, profiles, filters, times and stream names are dropped. A malformed row, an unknown state, a duplicate ID or an unexpected cursor rejects the whole answer with `invalid_response`. Invalid arguments return `invalid_state` or `invalid_limit` without a request.
+
+## Optional queue monitor
+
+Run `python -m proxy_workbench.mcp_status --queue-status` to expose
+`queue_status()`. Supply a key with `read.status` through
+`PROXY_WORKBENCH_MCP_KEY`. The queue is **service-wide**. It does not filter
+counts by the client's collections. The tool has no arguments, returns no
+job identifiers and does not start, resume or cancel anything. To list
+individual jobs the key must separately have `jobs.read`.
+
+Each call reads `GET /v1/queue` once. `depth` includes waiting, running
+and paused jobs. `capacity` is the service limit, and `full` is true when
+the occupied count reaches or exceeds it. A snapshot with `breakdown: true`
+has separate `queued`, `running` and `paused` counts. Older services provide
+only `depth` and `capacity` reliably, so the monitor returns
+`breakdown: false` and omits the individual counts. Inconsistent totals
+produce `invalid_response`. A busy or unavailable service can still decline
+work even when the last snapshot showed a free slot.
 
 ## Optional group dashboard
 
