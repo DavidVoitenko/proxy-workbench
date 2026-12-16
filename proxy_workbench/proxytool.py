@@ -8489,7 +8489,7 @@ Additional commands (use COMMAND --help)
   provider-audit, exit-audit, research-report    private reports and aggregate studies
   pool-alerts, home-metrics                      monitor saved publications
   orphans                                        review or restore offline memberships
-  corporate-ca, corporate-check                 inspect a CA bundle or check one HTTPS origin
+  corporate-ca, corporate-chain, corporate-check inspect certificates or check one HTTPS origin
   settings-transfer                             encrypt, decrypt or merge saved views
   vpn, offline-kit                              verify or stage the separate core
   vpn-policy, vpn-conflicts, vpn-readiness       review policies and prerequisites
@@ -8527,7 +8527,7 @@ EPILOG_RU = """примеры:
   provider-audit, exit-audit, research-report    стоимость и статистика проверок
   pool-alerts, home-metrics                      мониторинг сохранённых публикаций
   orphans                                        архив и возврат адресов на отдельной копии
-  corporate-ca, corporate-check                 проверка сертификатов и одного HTTPS-адреса
+  corporate-ca, corporate-chain, corporate-check сертификаты и проверка одного HTTPS-адреса
   settings-transfer                             шифрование, расшифровка и объединение представлений
   vpn, offline-kit                              проверка и установка отдельного ядра
   vpn-policy, vpn-conflicts, vpn-readiness       правила, конфликты и готовность

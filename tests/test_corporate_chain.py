@@ -622,7 +622,7 @@ class CorporateChainTests(unittest.TestCase):
         env = {key: value for key, value in os.environ.items() if not key.startswith('PROXY_WORKBENCH_')}
 
         ok_proc = subprocess.run(
-            [sys.executable, '-B', '-m', 'proxy_workbench.corporate_chain',
+            [sys.executable, '-B', '-m', 'proxy_workbench', 'corporate-chain',
              '--chain', str(self.chain_path), '--host', 'service.private-marker.test',
              '--ca', str(self.ca_other_path), '--ca', str(self.ca_corp_path)],
             env=env, capture_output=True, text=True, timeout=15,
@@ -633,7 +633,7 @@ class CorporateChainTests(unittest.TestCase):
         self.assertEqual(json.loads(ok_proc.stdout)['code'], 'matched')
 
         bad_proc = subprocess.run(
-            [sys.executable, '-B', '-m', 'proxy_workbench.corporate_chain',
+            [sys.executable, '-B', '-m', 'proxy_workbench', 'corporate-chain',
              '--chain', str(self.chain_path), '--host', 'service.private-marker.test',
              '--ca', str(self.ca_corp_path), '--unknown-flag=secret-private-marker-value'],
             env=env, capture_output=True, text=True, timeout=15,
@@ -642,7 +642,7 @@ class CorporateChainTests(unittest.TestCase):
         self.assertNotIn('secret-private-marker-value', bad_proc.stdout + bad_proc.stderr)
 
         help_proc = subprocess.run(
-            [sys.executable, '-B', '-m', 'proxy_workbench.corporate_chain', '--help'],
+            [sys.executable, '-B', '-m', 'proxy_workbench', 'corporate-chain', '--help'],
             env=env, capture_output=True, text=True, timeout=15,
         )
         self.assertEqual(help_proc.returncode, 0)

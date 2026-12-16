@@ -242,6 +242,9 @@ def main(argv=None):
     if argv[:1] == ['exit-audit']:
         from . import exit_audit
         return exit_audit.main(argv[1:])
+    if argv[:1] == ['corporate-chain']:
+        from . import corporate_chain
+        return corporate_chain.main(argv[1:])
     if argv[:1] == ['corporate-check']:
         from . import corporate_check
         return corporate_check.main(argv[1:])

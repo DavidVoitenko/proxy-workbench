@@ -77,7 +77,7 @@ _TOOLS = {
 
 
 def _grammar(names):
-    from . import browser_check, workspace_plan, workspace_transfer
+    from . import browser_check, corporate_chain, workspace_plan, workspace_transfer
     from . import check_bundle, dashboard_widgets, offline_kit, source_bundle
     from . import apiv1, diagnostics, dns_lab, doctor, doctor_explain, domain_blocklist
     from . import audit_compare, dev_clients, group_metrics, trusted_networks
@@ -132,6 +132,7 @@ def _grammar(names):
     flags(source_bundle._parser(), 'source-bundle')
     flags(offline_kit._parser(), 'offline-kit')
     flags(browser_check._parser(), 'browser-check')
+    flags(corporate_chain._parser(), 'corporate-chain')
     flags(workspace_plan._parser(), 'workspace-plan')
     flags(workspace_transfer._parser(), 'workspace-transfer')
     for path, spec in _TOOLS.items():
