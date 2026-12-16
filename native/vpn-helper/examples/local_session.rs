@@ -4,53 +4,37 @@
 #![cfg(unix)]
 
 use std::os::unix::net::UnixStream;
-use std::sync::mpsc::{sync_channel, SyncSender};
-use std::thread::{spawn, JoinHandle};
+use std::time::Duration;
 use vpn_helper::{
-    confirm_pair, Command, Denied, End, Revision, Role, Runtime, Session, KERNEL_PEER_CHECK,
+    confirm_pair, is_worker, serve_worker, Command, Denied, End, ProcessRuntime, Revision, Role,
+    Runtime, Session, KERNEL_PEER_CHECK,
 };
 
 const FIXTURE: &[u8] = b"synthetic-profile/1\ncredential-revision=7\n";
 const PIN: &str = "2186c96a35aa697ed6e63c1b81bae0a7abdbc8b3ba83026bc768a0541515e7ff";
 
-// The only runtime here is a local worker. Its channel is private to this process.
-// It accepts the fixed synthetic profile and reports the number of loads on exit.
+// The cooperating child only accepts the reviewed synthetic bytes. It never
+// interprets profile content as a program, path or instruction.
 #[derive(Default)]
 struct Worker {
-    sender: Option<SyncSender<Vec<u8>>>,
-    thread: Option<JoinHandle<usize>>,
+    loads: usize,
 }
 
 impl Runtime for Worker {
     fn start(&mut self, snapshot: &[u8]) -> Result<(), Denied> {
-        let (sender, receiver) = sync_channel::<Vec<u8>>(0);
-        self.thread = Some(spawn(move || {
-            receiver
-                .into_iter()
-                .filter(|bytes| bytes == FIXTURE)
-                .count()
-        }));
-        self.sender = Some(sender);
         self.apply_profile(snapshot)
     }
 
     fn apply_profile(&mut self, snapshot: &[u8]) -> Result<(), Denied> {
-        self.sender
-            .as_ref()
-            .ok_or(Denied)?
-            .send(snapshot.to_vec())
-            .map_err(|_| Denied)
+        if snapshot != FIXTURE {
+            return Err(Denied);
+        }
+        self.loads += 1;
+        Ok(())
     }
 
     fn stop(&mut self) -> Result<(), Denied> {
-        self.sender.take();
-        let loads = self
-            .thread
-            .take()
-            .ok_or(Denied)?
-            .join()
-            .map_err(|_| Denied)?;
-        if loads == 2 {
+        if self.loads == 2 {
             Ok(())
         } else {
             Err(Denied)
@@ -59,6 +43,9 @@ impl Runtime for Worker {
 }
 
 fn main() -> Result<(), &'static str> {
+    if is_worker() {
+        return serve_worker(Worker::default()).map_err(|_| "worker failed");
+    }
     // The owner retains this endpoint across every single-use confirmation.
     let (control, _owner) = UnixStream::pair().map_err(|_| "pair unavailable")?;
     let uid = KERNEL_PEER_CHECK(&control).ok_or("identity unavailable")?;
@@ -68,7 +55,7 @@ fn main() -> Result<(), &'static str> {
         Role::Operator,
         pin,
         || Ok(FIXTURE.to_vec()),
-        Worker::default(),
+        ProcessRuntime::new(Duration::from_secs(2)).map_err(|_| "invalid timeout")?,
     );
     // No command or transport error may skip the explicit cleanup result.
     let outcome = (|| -> Result<(), Denied> {

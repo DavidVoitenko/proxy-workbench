@@ -5,7 +5,8 @@ Unix-only component under the repository's [MIT license](../LICENSE).
 `Gate` checks one operation on an already connected Unix stream. The
 [session adapter](../native/vpn-helper/src/session.rs) owns a gate and
 dispatches admitted operations to a trusted local `Runtime`. The library
-has no built-in listener, service, launcher, tunnel or host network changes.
+can run a cooperating child process under the same ordinary account. It
+installs no service and creates no public listener, tunnel or host network changes.
 
 ## Run the local example
 
@@ -17,11 +18,48 @@ cargo run --offline --locked --manifest-path native/vpn-helper/Cargo.toml --exam
 
 The [example](../native/vpn-helper/examples/local_session.rs) keeps a
 dedicated owner socket open across the session and uses a fresh unnamed
-Unix socket pair for each operation. It starts an in-process worker,
-checks the session state, reapplies a fixed synthetic snapshot and joins
-the worker on stop. The worker must receive the expected bytes twice.
+Unix socket pair for each operation. It starts a child copy of the example,
+checks the session state, reapplies a fixed synthetic snapshot and waits
+for the child to exit on stop. The worker must receive the expected bytes twice.
 The last line is `Closed`. No client connection, personal profile, VPN core,
 system privileges or service installation is needed.
+
+## Process runtime
+
+Call `is_worker()` at the very beginning of the executable. In that branch
+run `serve_worker` on a fixed, trusted implementation of `Runtime`, then exit.
+The example worker accepts only its compiled synthetic profile. In the parent
+pass `ProcessRuntime::new(Duration::from_secs(2))?` as the runtime argument
+to `Session::new`. Bind the separate owner connection before the first
+command. The existing command protocol is unchanged.
+
+Only the current executable is launched, with one constant argument,
+a cleared environment, the filesystem root as working directory and
+discarded stdout and stderr. Both endpoints check the kernel UID on
+a private Unix socket pair. The child uses the inherited standard input
+descriptor for both directions. No shell is involved. The command client
+cannot supply an executable, arguments, working directory or environment.
+The child receives a bounded snapshot (at most 8 MiB) for start or apply.
+The child implementation must enforce its own accepted profile format and
+must not interpret bytes as paths or instructions.
+
+A single positive timeout of at most 30 seconds covers each operation.
+The parent checks the owner signal and deadline while writing, waiting
+for acknowledgment and waiting for normal exit on stop. Polling pauses
+are 5 ms. On owner loss or failure the parent terminates its direct child
+and allows one additional second to collect the exit status. It retains
+an unconfirmed child handle for cleanup retries. A timeout does not
+produce a successful operation receipt. The idle monitor also detects an
+unexpected child exit. A process that hangs without exiting is detected
+at its next operation or on owner loss.
+
+Use a trusted executable location that cannot change during the session.
+This is a same-user lifecycle mechanism. It neither pins an external VPN
+binary nor provides privilege separation. The worker must not start
+descendants or retain copies of other descriptors. The timeout cannot
+interrupt a blocked kernel process creation call. The supervisor must
+stay alive to terminate a stuck child. A crash of the supervisor itself
+cannot guarantee termination inside a blocked callback.
 
 ## Bind one reviewed profile
 
@@ -75,8 +113,9 @@ The runtime lock is released during confirmation and profile loading, so
 a disconnected owner can stop an active runtime even during those waits.
 Owner checks before dispatch and after start or apply prevent a late
 success receipt once loss is detected. Runtime calls are serialized.
-A blocked runtime callback delays cleanup until it returns. Use bounded
-callbacks, and ensure the runtime can stop on the monitor thread
+For a direct in-process runtime a blocked callback delays cleanup until
+it returns. The process runtime checks for owner loss during those waits.
+Ensure the runtime can stop on the monitor thread
 (`Send + 'static`). The profile loader stays on the controller thread.
 
 Call `session.finish()` on every exit path, including a rejected command.
@@ -97,8 +136,8 @@ returns to `Stopped` and needs no additional stop during cleanup.
 Drop makes a best-effort attempt and cannot report failure.
 
 Without `watch_owner`, the existing caller-managed lifetime still applies.
-Neither mode detects a process that keeps its socket open but hangs.
-The adapter does not validate an executable or implement privileged execution.
+Neither mode can infer a hung owner that keeps its silent descriptor open.
+The adapter does not implement privileged execution.
 
 ## Trust boundary
 
@@ -250,7 +289,10 @@ scans all bytes but has no audited constant-time guarantee.
 
 ## Verification and limits
 
-The workspace tests include the session transitions, refusal after close,
+The process tests re-execute the local Rust test binary with the fixed
+worker argument. They exercise real child hangs and unexpected exits during
+start, apply and stop, an idle exit and owner loss during each blocked call.
+The workspace tests also include the session transitions, refusal after close,
 cancellation, profile drift after confirmation, failed starts and applies,
 stop retry and cleanup on drop. SHA-256 checks include standard single-block,
 padding-boundary and million-byte vectors. These checks are local and do
