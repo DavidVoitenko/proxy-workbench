@@ -1,0 +1,57 @@
+# Native Linux, trusted host only. The Workbench personal listener runs on the host.
+services:
+  monitor:
+    image: ghcr.io/dgtlmoon/changedetection.io:0.71.3
+    pull_policy: never
+    network_mode: host
+    user: "${MONITOR_UID:?set the export owner UID}:${MONITOR_GID:?set the export owner GID}"
+    restart: "no"
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    read_only: true
+    tmpfs:
+      - /tmp:rw,nosuid,nodev,size=128m
+    environment:
+      HOME: /tmp
+      DISABLE_VERSION_CHECK: "true"
+      LLM_FEATURES_DISABLED: "true"
+      HIDE_REFERER: "true"
+      FETCH_WORKERS: "1"
+      MINIMUM_SECONDS_RECHECK_TIME: "300"
+      LISTEN_HOST: "127.0.0.1"
+      PYTHONDONTWRITEBYTECODE: "1"
+    volumes:
+      - type: bind
+        source: ${MONITOR_DATA:?set an absolute private datastore directory}
+        target: /datastore
+        bind:
+          create_host_path: false
+      - type: bind
+        source: ${MONITOR_PROXIES:?set the absolute path of the exported proxies.json}
+        target: /datastore/proxies.json
+        read_only: true
+        bind:
+          create_host_path: false
+    # Create an empty datastore without the upstream demonstration watches.
+    # Always start paused so the operator can recheck the temporary port.
+    command:
+      - python
+      - -c
+      - |
+        from pathlib import Path
+        import changedetectionio
+        from changedetectionio.store import ChangeDetectionStore
+        if not Path('/datastore/changedetection.json').exists():
+            ChangeDetectionStore(datastore_path='/datastore', include_default_watches=False,
+                                 version_tag=changedetectionio.__version__)
+            if not Path('/datastore/changedetection.json').is_file():
+                raise SystemExit('Empty datastore initialization failed')
+        changedetectionio.main()
+      - -d
+      - /datastore
+      - -h
+      - "127.0.0.1"
+      - -p
+      - "5050"
+      - -P
+      - "true"
