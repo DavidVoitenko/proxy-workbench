@@ -13165,7 +13165,13 @@ function activeQuickFilter() {
 
 function isAttemptFilter(value) {
   return ['blocked', 'transport_error', 'proxy_auth', 'rate_limit', 'http_5xx', 'hash_mismatch',
-    'reference_matched', 'reference_changed'].includes(value);
+    'reference_matched', 'reference_changed', 'reference_unverified'].includes(value);
+}
+
+function quickFilterLabel(chip, view) {
+  if (chip === 'reference_matched' && view === 'fresh') return uiLabel('integrityNow.honest');
+  if (chip === 'reference_unverified') return uiLabel('verify.uncertain');
+  return t('filter.' + (chip === 'speed' ? 'withSpeed' : chip));
 }
 
 const collectFeedback = {pending: false, jobId: null, status: null, ignoreState: false};
@@ -13323,12 +13329,17 @@ function anonymityDetails(row) {
   return ` · <strong>${esc(t('anon.details'))}</strong> ${esc(label)}${signals ? ' (' + esc(t('anon.signals', {signals})) + ')' : ''}${judged.error ? ' · ' + esc(judged.error) : ''}`;
 }
 
+function referenceLabel(state) {
+  if (state === 'changed') return uiLabel('integrityNow.changed');
+  if (state === 'unverified') return uiLabel('verify.uncertain');
+  return state === 'matched' ? t('filter.reference_matched') : '';
+}
+
 function referenceBadge(row) {
-  const state = row.reference_state;
-  if (!['matched', 'changed', 'unverified'].includes(state)) return '';
-  const label = state === 'matched' ? t('filter.reference_matched') :
-    state === 'changed' ? t('filter.reference_changed') : uiLabel('verify.uncertain');
-  return `<small class="reference-state" title="${esc(uiLabel('verify.info'))}">${esc(label)}</small>`;
+  const label = referenceLabel(row.reference_state);
+  if (!label) return '';
+  const style = row.reference_state === 'changed' ? 'badge warn' : 'badge subtle';
+  return `<br><span class="reference-state ${style}" title="${esc(uiLabel('verify.info'))}">${esc(label)}</span>`;
 }
 
 function reputationBadge(row) {
@@ -15057,7 +15068,7 @@ function renderResultFilters(data) {
     mark: selected('result-mark'), tag: query.tag || '', note_q: t('personal.active'),
     country_basis:t('viewEdit.' + query.country_basis), country_unknown:t('viewEdit.' + query.country_unknown),
     q: query.q.slice(0, 100), country: query.country, protocol: query.protocol.toUpperCase(),
-    quick: query.quick && t('filter.' + (query.quick === 'speed' ? 'withSpeed' : query.quick)),
+    quick: query.quick && quickFilterLabel(query.quick, query.view),
     max_latency: query.max_latency > 0 ? t('recovery.latency', {value:fmt(query.max_latency)}) : '',
     min_anonymity: selected('result-anon'), hosting: selected('result-hosting'),
     network_type: selected('result-network-type'), stable_only: selected('result-stable-only'),
@@ -15078,6 +15089,8 @@ function renderResultFilters(data) {
       const heading = $('diag-heading');
       heading.focus({preventScroll:true});
       heading.scrollIntoView({block:'center'});
+    } else if (target?.dataset.resultFilter === 'reference-issues') {
+      $('open-local-failures')?.dispatchEvent(new CustomEvent('pwb:reference-issues', {detail:query.quick}));
     } else if (target) changeResultFilter(target.dataset.resultFilter);
   };
   summary.onclick = help.onclick = handle;
@@ -15085,8 +15098,11 @@ function renderResultFilters(data) {
   const counts = data?.counts || {};
   const messages = [];
   const byAttempt = query.quick && isAttemptFilter(query.quick);
-  if (usable && byAttempt && ['reference_matched','reference_changed'].includes(query.quick)) {
+  if (usable && byAttempt && query.quick.startsWith('reference_')) {
     messages.push(esc(uiLabel('verify.info')));
+    if (data.published && query.quick !== 'reference_matched') {
+      messages.push(esc(uiLabel('failures.hint')), button('reference-issues', uiLabel('failures.title')));
+    }
   } else if (usable && byAttempt) {
     messages.push(esc(t(data.published ? 'filter.publishedAttempts' : 'filter.localAttempts')));
     messages.push(button('diagnostics', t('diag.inspect')));
@@ -18367,6 +18383,13 @@ function renderColumnsMenu() {
 }
 
 function renderViewTabs(data) {
+  const matched = document.querySelector('#results-filter-chips [data-filter="reference_matched"]');
+  if (matched) {
+    // Switching to a diagnostic view removes the fresh admission requirement.
+    matched.dataset.i18n = matched.classList.contains('active') && resultState.view !== 'fresh'
+      ? 'filter.reference_matched' : 'workspace.integrityNow.honest';
+    matched.textContent = t(matched.dataset.i18n);
+  }
   const counts = (data && data.counts) || {};
   document.querySelectorAll('#results-view-tabs [data-view]').forEach(button => {
     const view = button.dataset.view;
@@ -19420,7 +19443,7 @@ function savedViewRows(view) {
     ['output.ranking', option('result-sort', q.sort || 'quality')],
     ['col.success', option('result-min', minimum) === String(minimum)
       ? fmt(Number(minimum) * 100) + '%' : option('result-min', minimum)],
-    ['recovery.quick', chip && chip !== 'all' ? t('filter.' + (chip === 'speed' ? 'withSpeed' : chip)) : ''],
+    ['recovery.quick', chip && chip !== 'all' ? quickFilterLabel(chip, q.view || 'fresh') : ''],
     ['col.country', q.country],
     ['viewEdit.basis', q.country_basis && q.country_basis !== 'endpoint' ? t('viewEdit.' + q.country_basis) : ''],
     ['viewEdit.unknown', q.country_unknown && q.country_unknown !== 'exclude' ? t('viewEdit.' + q.country_unknown) : ''],
@@ -20305,7 +20328,7 @@ function setupEnhancedListeners() {
       chip.classList.add('active');
       const f = chip.dataset.filter;
       if (isAttemptFilter(f)) {
-        resultState.view = 'all';
+        resultState.view = f === 'reference_matched' ? 'fresh' : 'all';
       } else if (f === 'all') {
         if ($('result-protocol')) $('result-protocol').value = 'all';
         if ($('result-anon')) $('result-anon').value = 'any';

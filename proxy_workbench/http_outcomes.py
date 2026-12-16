@@ -134,7 +134,7 @@ ATTEMPT_FILTERS = {
     'http_5xx': ('http_5xx',),
     'hash_mismatch': ('hash_mismatch',),
 }
-REFERENCE_FILTERS = ('reference_matched', 'reference_changed')
+REFERENCE_FILTERS = ('reference_matched', 'reference_changed', 'reference_unverified')
 QUICK_FILTERS = ('', 'clean', 'speed', 'http', *ATTEMPT_FILTERS, *REFERENCE_FILTERS)
 
 

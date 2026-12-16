@@ -8,6 +8,7 @@ from . import check_explanation, db, http_outcomes, jobrunner, jobs, quality
 
 
 FILTERS = (*http_outcomes.ATTEMPT_FILTERS, 'other', 'unavailable')
+REFERENCE_ISSUES = ('reference_changed', 'reference_unverified')
 _PATTERN = 'job-' + '[0-9a-f]' * 16
 
 
@@ -177,7 +178,7 @@ def build(conn, body):
     offset, limit = body.get('offset', 0), body.get('limit', 25)
     include = body.get('include_attempts', False)
     if (type(key) is not str or not re.fullmatch('job-[0-9a-f]{16}', key)
-            or type(quick) is not str or quick not in ('', *FILTERS)
+            or type(quick) is not str or quick not in ('', *FILTERS, *REFERENCE_ISSUES)
             or type(offset) is not int or not 0 <= offset <= 2**53-1
             or type(limit) is not int or not 1 <= limit <= 50 or type(include) is not bool):
         raise LocalFailureError('invalid_request')
@@ -193,11 +194,19 @@ def build(conn, body):
                 continue
             for reason in reasons:
                 counts[reason] += 1
-            if quick and quick not in reasons:
+            # A comparison is separate from the failure reason. Only report
+            # evidence on this job's own failed rows, never a later result.
+            comparison = http_outcomes.reference_state(saved)
+            issue = 'reference_' + comparison
+            if issue in REFERENCE_ISSUES:
+                counts[issue] = counts.get(issue, 0) + 1
+            if quick and quick not in reasons and quick != issue:
                 continue
             if offset <= total < offset + limit:
                 row = dict(item=index, checked_at=saved['checked_at'] if saved else None,
                            attempts=attempts, reasons=reasons)
+                if comparison:
+                    row['reference_state'] = comparison
                 if include:
                     samples = saved['samples'] if attempts else ()
                     numbers = (n for n, sample in enumerate(samples, 1) if _eligible(sample))

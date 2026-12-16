@@ -57,7 +57,7 @@ class ReferenceViews(unittest.TestCase):
             page = self.table(view='all', **params)
             self.assertEqual({r['proxy']:r.get('reference_state', '') for r in page['rows']}, expected)
             self.assertTrue(all('samples' not in row for row in page['rows']))
-        for key in ('matched', 'changed'):
+        for key in ('matched', 'changed', 'unverified'):
             quick = 'reference_' + key
             wanted = [address for address, verdict in expected.items() if verdict == key]
             query = dict(view='all', quick=quick, sort='recommended')
@@ -81,7 +81,7 @@ class ReferenceViews(unittest.TestCase):
         download = self.client.post('/api/results/fresh-download',
                                     json=dict(format='txt',query=query,scope_digest=page['scope_digest']))
         self.assertEqual(download.text.splitlines(), [endpoint(1)])
-        for state, expected in [('matched',[1,8]), ('changed',[2,5,6])]:
+        for state, expected in [('matched',[1,8]), ('changed',[2,5,6]), ('unverified',[3,7])]:
             key = 'reference_' + state
             parsed = proxytool.parser().parse_args(['export','--export-quick',key])
             with closing(proxytool.open_db(self.home / 'proxies.sqlite3')) as conn:
@@ -99,12 +99,18 @@ class ReferenceBrowser(unittest.TestCase):
         fixture(self)
         page = chrome(self,'results')
         badges = page.locator('#result-rows .reference-state')
-        page.locator('[data-filter=reference_matched]').click()
+        page.get_by_role('button', name='Only honest proxies', exact=True).click()
+        expect(page.locator('#results-view-tabs [data-view=fresh]')).to_have_attribute('aria-pressed', 'true')
         expect(badges).to_have_count(1)
         expect(badges).to_have_text('Matches reference')
+        page.locator('#results-view-tabs [data-view=all]').click()
+        expect(page.locator('[data-filter=reference_matched]')).to_have_text('Matches reference')
         page.locator('[data-filter=reference_changed]').click()
         expect(badges).to_have_count(3)
-        expect(badges.first).to_have_text('Differs from reference')
+        expect(badges.first).to_have_text('Content modified')
+        page.locator('[data-filter=reference_unverified]').click()
+        expect(badges).to_have_count(2)
+        expect(badges.first).to_have_text('Reference check incomplete')
         page.locator('.filter-chip[data-filter=all]').click()
         expect(badges.filter(has_text='Reference check incomplete')).to_have_count(2)
         expect(badges).to_have_count(6)
