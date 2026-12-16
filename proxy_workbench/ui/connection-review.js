@@ -201,25 +201,39 @@
     if (live) observations(result, live, browser, exit);
     if (channels.state === 'missing' && live) return result;
     result.append(node('h3', '', label('independent')));
+    const evidence = node('div');
+    result.append(evidence);
+    if (channels.state === 'paired') {
+      // The file window can close while the tab is still measuring, or while
+      // the result is visible. Keep the independent live observations intact.
+      const remaining = channels.valid_until * 1000 - Date.now();
+      const expire = () => evidence.replaceChildren(hint(label('unmatched')));
+      if (!(remaining > 0)) {
+        expire();
+        return result;
+      }
+      evidenceExpiry = setTimeout(expire, remaining);
+    }
     for (const [key, title] of [['dns', 'DNS'], ['ipv6', 'IPv6']]) {
       const row = channels[key];
-      result.append(hint(title, ' · ', row ? label(row.verdict) + ' · ' +
+      evidence.append(hint(title, ' · ', row ? label(row.verdict) + ' · ' +
         label('observed', {before:row.before_count, after:row.after_count}) : label('unknown')));
     }
-    result.append(hint(label(channels.state)));
+    evidence.append(hint(label(channels.state)));
     return result;
   }
 
   const root = node('section', 'card');
   root.id = 'connection-review';
   anchor.before(root);
-  let generation = 0, controller, expiry;
+  let generation = 0, controller, expiry, evidenceExpiry;
 
   function close() {
     generation++;
     controller?.abort();
     controller = null;
     clearTimeout(expiry);
+    clearTimeout(evidenceExpiry);
     const open = button('open', load);
     open.setAttribute('aria-expanded', 'false');
     root.replaceChildren(node('div', 'card-title', node('h2', '', label('title')), open));
@@ -281,6 +295,7 @@
       if (event.target !== consent) consent.checked = false;
       if (![consent, dns, ipv6].includes(event.target)) dns.checked = ipv6.checked = false;
       status.textContent = '';
+      clearTimeout(evidenceExpiry);
       output.replaceChildren();
       if (event.target === select) {
         stats.replaceChildren();
@@ -309,6 +324,7 @@
       consent.checked = dns.checked = ipv6.checked = false;
       for (const control of controls) control.disabled = true;
       run.disabled = true;
+      clearTimeout(evidenceExpiry);
       output.replaceChildren();
       clearTimeout(expiry);
       status.textContent = label('busy');
