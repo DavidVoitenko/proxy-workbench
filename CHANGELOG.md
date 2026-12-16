@@ -6,6 +6,12 @@ The format follows Keep a Changelog and semantic versioning.
 
 ### Integrated source changes awaiting acceptance
 
+- Choose a local adapter before enabling password-protected sharing. Compare an authorized exit observation with the current browser and review content comparisons for a private list.
+- Schedule regional redirect reports and select desktop, narrow or touch-enabled mobile layouts. Configure delay, shared bandwidth and interruption effects for a local group.
+- Carry portable application data on Windows and Linux. Create a family kit with an encrypted profile and a printable PDF. Select a personal Tailscale exit from Linux Desktop.
+- Configure persistent Docker services, apply a Kyverno policy to selected namespaces and connect a Proxmox installation to Home Assistant. The OpenWrt SDK recipe includes an optional local service.
+- Find downloads and the first check in the compact English and Russian READMEs. The bilingual manual covers the local API, exports and questions raised in the issue tracker.
+
 - Use Quick start with a private collection, preview an API search before running it, filter personal accounts and receive expiry reminders three days before payment is due. Encrypted check plans commit pending results in batches.
 - Open a reviewed source suggestion in GitHub or enable an existing catalog entry. Run a reversible archive pass without creating a schedule.
 - Manage system tray and login preferences on Windows and Linux. Measure the browser address through an explicitly configured origin. Request a local explanation or save an attempt walkthrough in the interface language.

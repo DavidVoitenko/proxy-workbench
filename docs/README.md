@@ -52,6 +52,11 @@ The guides cover the current checkout. The downloadable 3.1.0 builds predate pri
 
 ## New in this checkout
 
+- [Choose the LAN adapter](gateway-lan.md) and [review a personal or group connection](connection-review.md). Live checks require an authorized HTTPS service.
+- [Schedule a redirect comparison](region-report.md#monitor-redirects-continuously), [review a static response](integrity.md#read-a-result-in-my-proxies) or [model an unstable connection](network-lab.md).
+- [Install in LXC](proxmox.md), [connect Home Assistant](home-assistant.md), [set up Docker](docker.md) or [configure selected Kubernetes workloads](workload-proxy.md).
+- [Carry the app on removable media](portable.md), [create an offline handover](family-kit.md) or [select an owned Tailscale exit](tailnet-exit.md).
+
 - [Requirements and acceptance status](implementation.ru.md) · [Quick start for a private collection](quick-find.md#быстрый-старт-со-своей-коллекцией) · [Preview a private API run](api.md#preview-and-approve-one-private-search).
 - [Install a signed gallery](gallery-bundle.md#desktop), [review country settings](region-presets.md), [explain one saved attempt](check-explanation.md) or [manage service-specific trust](personal-ca.md#desktop).
 - [Set up the system tray](platform-tray.md), [measure a browser address](browser-extension.md#optional-manual-ip-measurement), [use n8n](n8n.md#find-approved-endpoints-by-country) or [get fresh private results over MCP](mcp-status.md#give-an-agent-fresh-results-from-one-private-search).
