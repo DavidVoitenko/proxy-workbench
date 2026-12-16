@@ -23,12 +23,13 @@ Integration interface (no other module needs to change):
         a registry; probes ignore stored credentials.  pip has no network probe.
     project_plan(tool, project, target, port) -> dict
         Preview a single project command. Only the user runs the resulting text.
+    profile-create, profile-run, profile-rollback -- persistent project settings.
     main(argv) -- CLI: ``plan``, ``restore``, ``project`` and ``check`` subcommands.
 
 Rules: loopback only, passwordless gateway only (a nonempty
 PROXY_WORKBENCH_GATEWAY_TOKEN stops everything, as in launch_local), no shell,
-no arbitrary programs or arguments, no TLS changes, no installs, no writes
-outside a temporary directory, and raw tool output is never returned.
+no arbitrary programs or arguments, no TLS changes, no installs, writes only
+in a temporary directory or a confirmed new profile, and no raw tool output.
 """
 from __future__ import annotations
 
@@ -66,6 +67,9 @@ USAGE = ('python -m proxy_workbench.dev_clients plan --port N --tool TOOL [--too
          'python -m proxy_workbench.dev_clients restore --tool TOOL [--shell posix|powershell]\n'
          'python -m proxy_workbench.dev_clients check --port N --tool TOOL [--url http(s)://host/path] [--json]\n'
          'python -m proxy_workbench.dev_clients project --tool gradle|apt --project DIR --target NAME --port N [--json]\n'
+         'python -m proxy_workbench.dev_clients profile-create --directory DIR --project DIR --port N --confirm\n'
+         'python -m proxy_workbench.dev_clients profile-run --directory DIR --tool git|pip|npm [--url URL] --confirm\n'
+         'python -m proxy_workbench.dev_clients profile-rollback --directory DIR --project DIR --confirm\n'
          f'TOOL: {", ".join(TOOLS)} or all')
 
 
@@ -374,6 +378,89 @@ def project_plan(tool, project, target, port):
                 restore=restore, executed=False)
 
 
+def _profile_run(tool, port, files, url, package):
+    """Run only fixed, read-only client actions from a verified snapshot."""
+    if url is not None:
+        url = _url(url)
+    if tool == 'pip' and url:
+        if (not url.startswith('https://') or not package
+                or not re.fullmatch(r'[A-Za-z0-9][A-Za-z0-9._-]{0,100}', package)):
+            raise DevClientError('usage', USAGE)
+    elif package is not None:
+        raise DevClientError('usage', USAGE)
+    program = _program(tool)
+    if not program:
+        raise DevClientError('locate', tr('Программа не найдена.', 'Program not found.'))
+    endpoint = f'http://{HOST}:{port}'
+    with tempfile.TemporaryDirectory(prefix='workbench-tool-') as work:
+        # Never pass live profile paths to an external process. A change after
+        # validation cannot substitute a config file or redirect a write.
+        for name, value in files.items():
+            if name != 'profile.json':
+                (Path(work) / name).write_text(value, encoding='utf-8')
+        env = {key: os.environ[key] for key in KEEP if key in os.environ and key.upper() != 'NO_PROXY'}
+        env.update(HOME=work, GIT_CONFIG_GLOBAL=work + '/gitconfig', GIT_CONFIG_NOSYSTEM='1',
+                   GIT_CEILING_DIRECTORIES=os.path.dirname(work), GIT_TERMINAL_PROMPT='0',
+                   GIT_ALLOW_PROTOCOL='http:https', PIP_CONFIG_FILE=work + '/pip.conf',
+                   npm_config_userconfig=work + '/npmrc', npm_config_globalconfig=work + '/empty-npmrc',
+                   npm_config_cache=work + '/npm-cache', npm_config_audit='false')
+        # No proxy variables: the client must read its persistent settings.
+        config = {'git': ['config', '--get', 'http.proxy'],
+                  'pip': ['config', 'list'],
+                  'npm': ['config', 'get', 'proxy']}
+
+        def run(args):
+            return subprocess.run([program, *args], env=env, cwd=work, shell=False, timeout=TIMEOUT,
+                                  stdin=subprocess.DEVNULL, capture_output=True, text=True,
+                                  encoding='utf-8', errors='replace')
+
+        result = run(config[tool])
+        # pip config get ignores PIP_CONFIG_FILE in some versions.
+        loaded = (f"global.proxy='{endpoint}'" in result.stdout.splitlines()
+                  if tool == 'pip' else result.stdout.strip() == endpoint)
+        if result.returncode or not loaded:
+            raise DevClientError('config', tr('Клиент не прочитал профиль.', 'Client did not load profile.'))
+        if not url:
+            return dict(action='config', tool=tool, proxy=endpoint)
+        clients.check_gateway(port=port)
+        if tool == 'git':
+            args = ['ls-remote', '--', url]
+        elif tool == 'npm':
+            args = ['ping', '--registry', url]
+        else:
+            args = ['index', 'versions', '--retries', '0', '--no-cache-dir',
+                    '--index-url', url, package]
+        reply = run(args)
+        if reply.returncode:
+            raise DevClientError('probe', tr('Запрос клиента не выполнен.', 'Client request failed.'))
+        return dict(action='probe', tool=tool, proxy=endpoint)
+
+
+def _profile(options):
+    from . import dev_profile
+    action = options['command'].removeprefix('profile-')
+    if action != 'rollback':
+        _passwordless()
+    port = _port(options['port']) if action == 'create' else None
+    try:
+        project = Path.cwd() if action == 'run' else options['project']
+        port, files = dev_profile.manage(action, options['directory'], project,
+                                         confirm=options['confirm'], port=port)
+        if action == 'run':
+            return _profile_run(options['tool'], port, files, options['url'], options['package'])
+        return dict(action=action, port=port)
+    except DevClientError:
+        raise
+    except clients.GatewayError as exc:
+        raise DevClientError(exc.code, str(exc)) from None
+    except subprocess.TimeoutExpired:
+        raise DevClientError('timeout', tr('Превышено время.', 'Timed out.')) from None
+    except (OSError, ValueError, RecursionError):
+        raise DevClientError('profile', tr(
+            'Проверьте папку профиля, проект, права и целостность файлов. Нужна система POSIX.',
+            'Check profile directory, project, permissions and file integrity. POSIX required.')) from None
+
+
 class _Parser(argparse.ArgumentParser):
     def error(self, message):
         # Never echo an untrusted URL or value from argv.
@@ -401,6 +488,22 @@ def _parser():
     project.add_argument('--target', required=True, help='Gradle task or Debian package name')
     project.add_argument('--port', required=True)
     project.add_argument('--json', action='store_true')
+    for verb, help_text in (
+            ('create', 'Save a private Git, pip and npm profile outside a POSIX project.'),
+            ('run', 'Read client settings from the bound project, or probe a URL.'),
+            ('rollback', 'Remove an unchanged project profile.')):
+        sub = commands.add_parser('profile-' + verb, allow_abbrev=False, help=help_text)
+        sub.add_argument('--directory', required=True)
+        sub.add_argument('--confirm', action='store_true', required=True)
+        sub.add_argument('--json', action='store_true')
+        if verb == 'run':
+            sub.add_argument('--tool', required=True, choices=('git', 'pip', 'npm'))
+            sub.add_argument('--url', help='Remote, registry or HTTPS package index')
+            sub.add_argument('--package', help='Package for a pip index lookup')
+        else:
+            sub.add_argument('--project', required=True)
+        if verb == 'create':
+            sub.add_argument('--port', required=True)
     return parser
 
 
@@ -411,6 +514,10 @@ def main(argv=None):
         except SystemExit as exc:
             return exc.code
         command = options['command']
+        if command.startswith('profile-'):
+            result = _profile(options)
+            print(json.dumps(result) if options['json'] else 'OK ' + ' '.join(map(str, result.values())))
+            return 0
         if command == 'project':
             preview = project_plan(options['tool'], options['project'], options['target'], options['port'])
             if options['json']:

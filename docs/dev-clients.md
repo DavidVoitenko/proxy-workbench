@@ -1,8 +1,8 @@
 # Developer tools through a local gateway
 
 `proxy_workbench.dev_clients` routes trusted developer tools through your own
-passwordless gateway on `127.0.0.1` **for one terminal or one command**. It
-writes no file: `~/.gitconfig`, `.npmrc`, `pip.conf`, `~/.curlrc`, shell
+passwordless gateway on `127.0.0.1` **for one terminal or one command**.
+The optional project profile stores separate settings. Existing `~/.gitconfig`, `.npmrc`, `pip.conf`, `~/.curlrc`, shell
 profiles and system proxy settings stay as they are. To route an arbitrary
 program, use [launch_local](launch-local.md) instead.
 
@@ -74,6 +74,52 @@ percent escapes or special characters. Local names and IP addresses are refused
 because `NO_PROXY` sends them past the gateway. Output shows `OK`/`FAIL` per
 action. Raw tool output is not shown, and only the first redacted error line
 appears on failure. Exit status: 0 all OK, 1 failure, 2 invalid input.
+
+## Persistent project profiles on POSIX
+
+Choose a trusted project and a new directory outside it. Use real paths
+without symlinks. The parent of the profile directory must already exist.
+Each command requires `--confirm` and accepts `--json`.
+
+```sh
+project="$HOME/src/example"
+profile="$HOME/example-tool-profile"
+proxy-workbench dev-clients profile-create --project "$project" --directory "$profile" --port 8899 --confirm
+```
+
+The new private directory contains `gitconfig`, `pip.conf`, `npmrc` and
+`profile.json`. The last file binds it to the project path and directory
+identity. A second create refuses to overwrite an existing directory.
+
+From that project's root, run one command to load the settings. This works
+again after closing the terminal. Without a URL the client reads its proxy
+setting offline.
+
+```sh
+cd "$HOME/src/example" || exit 1
+proxy-workbench dev-clients profile-run --directory "$HOME/example-tool-profile" --tool git --confirm
+```
+
+For a live check, add `--url` for a service you control. Git runs
+`ls-remote`, npm runs `ping`, and pip runs `index versions` with an HTTPS
+index URL and a required `--package NAME`. A live check first checks the
+gateway. It reports success or failure without printing raw tool output.
+It installs no package. This interface supports only those fixed operations.
+
+Each client reads a verified copy of the saved settings from a private
+temporary home. The command leaves the terminal, the original project and
+user configuration unchanged. Other projects cannot select the profile.
+
+To remove the profile, use the same project and directory.
+
+```sh
+proxy-workbench dev-clients profile-rollback --project "$HOME/src/example" --directory "$HOME/example-tool-profile" --confirm
+```
+
+Before running or removing a profile, Workbench checks the complete file
+list, contents, owner, permissions and project identity. Missing, changed,
+linked or extra files stop the operation. Inspect any rejected directory
+manually. Removing the profile does not require the gateway to be online.
 
 ## Gradle and apt project previews
 
