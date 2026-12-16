@@ -33,14 +33,26 @@ def _parser():
     return parser
 
 
-def _selection(conn, collection, protocol, countries, geo):
+def _selection(conn, collection, protocol, countries, geo, *, owned_only=False, finished_job=None):
     """Freeze local eligibility before starting any probes. Never infer an exit country."""
     items, selected = [], {}
     size = 0
-    for endpoint, address, declared in conn.execute(
-            'SELECT m.endpoint_id,e.canonical,c.country FROM membership m '
-            'JOIN endpoints e ON e.id=m.endpoint_id LEFT JOIN candidate_meta c ON c.proxy=e.canonical '
-            'WHERE m.collection_id=? ORDER BY e.canonical', (collection,)):
+    query = ('SELECT m.endpoint_id,e.canonical,c.country FROM membership m '
+             'JOIN endpoints e ON e.id=m.endpoint_id LEFT JOIN candidate_meta c ON c.proxy=e.canonical '
+             'WHERE m.collection_id=?')
+    params = (collection,)
+    if owned_only:
+        query += " AND m.origin IN ('manual','import')"
+    if finished_job is not None:
+        # A later measurement can replace a result with the same endpoint.
+        # Only the observation attached to the original verdict is exportable.
+        query += """ AND m.endpoint_id IN (
+            SELECT j.endpoint_id FROM job_item j JOIN results r ON r.endpoint_id=j.endpoint_id
+            AND r.observation_id IS j.observation_id
+            WHERE j.job_id=? AND j.state IN ('done','partial')
+            AND r.profile_id=? AND r.profile_revision=? AND r.access_id=? AND r.access_revision=1)"""
+        params += (finished_job.id, finished_job.profile_id, finished_job.profile_revision, engine.PUBLIC_ACCESS_ID)
+    for endpoint, address, declared in conn.execute(query + ' ORDER BY e.canonical', params):
         size += 1
         if not isinstance(address, str) or not address or '@' in address or engine.normalize_custom(address) != address:
             continue
@@ -53,11 +65,12 @@ def _selection(conn, collection, protocol, countries, geo):
         if countries and country not in countries:
             continue
         selected[address] = country
-        items.append(jobs.QueueItem(endpoint, access_id=engine.PUBLIC_ACCESS_ID, access_revision=1))
+        if finished_job is None:
+            items.append(jobs.QueueItem(endpoint, access_id=engine.PUBLIC_ACCESS_ID, access_revision=1))
     return size, items, selected
 
 
-def _queue(wb, args, countries, geo, started):
+def _queue(wb, args, countries, geo, started, *, desktop=False):
     store = wb.jobs()
     with store._write() as conn:
         if store.jobs(state='running', limit=1):
@@ -72,14 +85,19 @@ def _queue(wb, args, countries, geo, started):
         if not config.get('targets'):
             raise Refusal('invalid_profile')
         minimum = jobrunner._saved_min_success(raw) if named is None else 0.0
-        size, items, selected = _selection(conn, args.collection, args.protocol, countries, geo)
+        size, items, selected = _selection(conn, args.collection, args.protocol, countries, geo,
+                                           owned_only=desktop)
         # Bound speculative work by the goal and never lift per-host limits.
         limits = dict(workers=min(args.workers, args.want, args.max_requests), rate=args.rate,
                       max_requests=args.max_requests,
                       max_bytes=args.max_bytes, max_seconds=args.deadline)
         filters = dict(no_sources=True, reuse_fresh=True, max_per_host=1, protocol=args.protocol,
                        countries=countries, want=args.want, count_what='endpoint', cancel_on_goal=True)
-        scope = jobs.Scope(args.collection, profile, revision, filters=filters, budgets=limits)
+        if desktop:
+            filters['desktop_find'] = True
+        scope = jobs.Scope(args.collection, profile, revision,
+                           profile_digest=jobrunner._sample_profile_digest(raw) if desktop else '',
+                           filters=filters, budgets=limits)
         job = store.submit('run', scope, items)
         # Publish only the durable queue checkpoint in the same transaction.
         # A restarted worker must never rebuild it from unfiltered membership.
