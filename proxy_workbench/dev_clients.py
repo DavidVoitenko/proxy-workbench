@@ -146,7 +146,9 @@ def plan(tools, port):
                         'git: a URL-specific http.<url>.proxy in your config still wins; check reports its scope.'))
     if 'pip' in tools:
         variables['PIP_PROXY'] = proxy  # pip: environment beats pip.conf
-        commands['pip'] = ('pip',)
+        commands['pip'] = ('pip3' if shutil.which('pip3') else 'pip',)
+        notes.append(tr('pip: PIP_PROXY может направить через шлюз даже адреса из NO_PROXY.',
+                        'pip: PIP_PROXY can route even NO_PROXY addresses through the gateway.'))
     if 'npm' in tools:
         # npm: environment beats project, user and global .npmrc.
         variables.update(npm_config_proxy=proxy, npm_config_https_proxy=proxy, npm_config_noproxy=EXCLUSIONS)
@@ -209,8 +211,10 @@ def _url(url):
     match = URL.fullmatch(url) if isinstance(url, str) and len(url) <= 512 else None
     port = match.group(3) if match else None
     host = match.group(2).lower().rstrip('.') if match else ''
+    # Some clients normalize mixed decimal/hex IPv4 spellings before NO_PROXY.
+    numeric = all(re.fullmatch(r'0x[0-9a-f]+|[0-9]+', part) for part in host.split('.'))
     if (not match or (port is not None and not 1 <= int(port) <= 65535) or CREDENTIAL.search(url)
-            or host == 'localhost' or host.endswith('.localhost') or re.fullmatch(r'[0-9.]+', host)):
+            or host == 'localhost' or host.endswith('.localhost') or numeric):
         raise DevClientError('invalid_url', tr(
             'Укажите http(s)://имя-хоста/путь без логина, параметров и спецсимволов. '
             'Локальные адреса и IP идут мимо шлюза и не подходят.',
@@ -244,15 +248,15 @@ def _actions(tool, proxy, url, work):
                  'GIT_CONFIG_COUNT': '3', 'GIT_CONFIG_KEY_1': 'credential.helper', 'GIT_CONFIG_VALUE_1': '',
                  'GIT_CONFIG_KEY_2': 'http.followRedirects', 'GIT_CONFIG_VALUE_2': 'false'}
     quiet_npm = {'npm_config_update_notifier': 'false', 'npm_config_fund': 'false',
-                 'npm_config_audit': 'false'}
+                 'npm_config_audit': 'false', 'npm_config_cache': os.path.join(work, 'npm-cache')}
     if tool == 'curl':
         yield 'version', ['-q', '--version'], {}, lambda out: {'ok': out.startswith('curl ')}
         if url:
             def fetched(out):
                 parts = out.split()
-                code = parts[0] if parts and parts[0].isdigit() else '000'
+                code = int(parts[0]) if parts and re.fullmatch('[0-9]{3}', parts[0]) else 0
                 used = parts[1] if len(parts) > 1 and parts[1] in ('0', '1') else None
-                return {'ok': code != '000' and used != '0', 'http_status': int(code),
+                return {'ok': 200 <= code < 400 and used != '0', 'http_status': code,
                         'proxy_used': None if used is None else used == '1'}
             yield 'probe', ['-q', '-sS', '--proto', '=http,https', '--max-redirs', '0', '--max-time', '10',
                             '-o', os.devnull, '-w', '%{http_code} %{proxy_used}', url], {}, fetched
@@ -282,7 +286,7 @@ def _actions(tool, proxy, url, work):
             # Empty user and global .npmrc: stored registry tokens are never sent.
             isolated = {**quiet_npm, 'npm_config_userconfig': os.path.join(work, 'user-npmrc'),
                         'npm_config_globalconfig': os.path.join(work, 'global-npmrc'),
-                        'npm_config_cache': os.path.join(work, 'npm-cache')}
+                        'npm_config_fetch_retries': '0'}
             yield 'probe', ['ping', '--registry', url], isolated, lambda out: {'ok': True}
 
 
@@ -311,8 +315,12 @@ def check(tools, port, url=None, *, runner=subprocess.run, timeout=TIMEOUT, veri
                 continue
             for action, args, extra, parse in _actions(tool, current.proxy, url, work):
                 record = {'tool': tool, 'action': action}
+                # A global config override alone does not isolate ~/.netrc.
+                env = {**base, **extra}
+                if action == 'probe':
+                    env.update(HOME=work, USERPROFILE=work, APPDATA=work, LOCALAPPDATA=work)
                 try:
-                    done = runner([program, *args], env={**base, **extra}, cwd=work, shell=False,
+                    done = runner([program, *args], env=env, cwd=work, shell=False,
                                   stdin=subprocess.DEVNULL, capture_output=True, text=True,
                                   encoding='utf-8', errors='replace', timeout=timeout)
                 except subprocess.TimeoutExpired:
