@@ -28,6 +28,20 @@ def _failure(exc):
     return 'vault_unavailable' if isinstance(exc, vaults.SecretError) else 'provider_unavailable'
 
 
+def _rate_deadline(account, now):
+    if account and account['failure'] == 'provider_rate':
+        until = account['next_sync']
+        if type(until) in (int, float) and max(0, now) < until <= 253402300799:
+            return until
+    return None
+
+
+def _rate_error(until):
+    error = personal.PersonalError('provider_rate')
+    error.retry_at = until
+    return error
+
+
 def _exists(conn):
     return conn is not None and conn.execute(
         "SELECT 1 FROM sqlite_master WHERE type='table' AND name='provider_account'").fetchone() is not None
@@ -334,6 +348,12 @@ class Sync:
                           next_sync=account['next_sync'] if account['automatic'] else None,
                           error=account['failure'] if account['failure'] in _FETCH_CODES else '',
                           count=len(_links(conn, source)))
+            if status['error'] == 'provider_rate':
+                until = _rate_deadline(account, time.time())
+                if until is None:
+                    status['error'] = ''
+                else:
+                    status['rate_limited_until'] = until
         return status
 
     def _ready(self, plan):
@@ -356,12 +376,17 @@ class Sync:
                 return
             if self.busy or self.desk.running:
                 if scheduled:
-                    conn.execute('UPDATE provider_account SET next_sync=? WHERE source=?', (time.time() + 60, source))
+                    # A local reschedule after an expired 429 must not turn
+                    # the extra minute into a new provider-imposed pause.
+                    conn.execute("""UPDATE provider_account SET next_sync=?,
+                        failure=CASE WHEN failure='provider_rate' THEN '' ELSE failure END
+                        WHERE source=?""", (now + 60, source))
                 raise personal.PersonalError('busy')
             if bool(account) != (key is None):
                 raise personal.PersonalError('provider_conflict')
-            if account and account['failure'] == 'provider_rate' and time.time() < account['next_sync']:
-                raise personal.PersonalError('provider_rate')
+            until = _rate_deadline(account, now)
+            if until is not None:
+                raise _rate_error(until)
             self.busy = True
         pause_key = pause_until = None
         try:
@@ -430,11 +455,13 @@ class Sync:
                     # never restart the hour or erase a longer server delay.
                     next_sync = pause_until if pause_until is not None else time.time() + INTERVAL
                     if pause_key is not None and isinstance(exc, provider_lists.ProviderRate):
-                        next_sync = max(next_sync, exc.retry_at)
-                        self._pauses[pause_key] = next_sync
+                        next_sync = max(next_sync, getattr(exc, 'retry_at', 0))
+                        self._pauses[pause_key] = pause_until = next_sync
                     if account:
                         conn.execute('UPDATE provider_account SET failure=?,next_sync=? WHERE ref=?',
                                      (code, next_sync, account['ref']))
+            if code == 'provider_rate' and pause_until is not None:
+                raise _rate_error(pause_until) from None
             raise personal.PersonalError(code) from None
         finally:
             with self.desk.lock:
