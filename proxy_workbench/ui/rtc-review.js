@@ -60,6 +60,88 @@
     return a.size === b.size && [...a].every(ip => b.has(ip)) ? 'rtcSame' : 'rtcChanged';
   }
 
+  // Both panels use the same local-only ICE collection and address filters.
+  function gather(peer, sample, live, finish, fail) {
+    let ready = false, complete = false;
+    function done() {
+      if (live() && ready && complete) finish();
+    }
+    peer.onicecandidateerror = fail;
+    peer.onicecandidate = event => {
+      if (!live()) return;
+      if (event.candidate === null) {
+        complete = true;
+        done();
+      } else observe(sample, event.candidate);
+    };
+    peer.onicegatheringstatechange = () => {
+      if (live() && peer.iceGatheringState === 'complete') {
+        complete = true;
+        done();
+      }
+    };
+    peer.createDataChannel('local');
+    peer.createOffer().then(offer => {
+      if (live()) return peer.setLocalDescription(offer);
+    }).then(() => {
+      ready = true;
+      done();
+    }).catch(fail);
+  }
+
+  // A pair lives in one tab. Its consumer sees only bounded counts and
+  // comparison codes. Never serialize a host candidate or session offer.
+  window.pwbRtcPair = () => {
+    let baseline, pending, closed = false;
+    function clear() {
+      closed = true;
+      pending?.();
+      baseline = null;
+    }
+    function capture(phase) {
+      if (closed || pending || phase !== (baseline ? 'after' : 'before')) return Promise.resolve(null);
+      return new Promise(resolve => {
+        const sample = {IPv4:new Set(), IPv6:new Set(), hidden:false, unknown:false};
+        let peer, timer;
+        const live = () => pending === fail;
+        function settle(success) {
+          if (!live()) return;
+          pending = null;
+          clearTimeout(timer);
+          if (peer) {
+            peer.onicecandidate = peer.onicecandidateerror = peer.onicegatheringstatechange = null;
+            peer.close();
+          }
+          if (closed) return resolve(null);
+          if (!success || families.some(family => sample[family].size > 64)) {
+            for (const family of families) sample[family].clear();
+            sample.unknown = true;
+            success = false;
+          }
+          const visible = !sample.hidden && !sample.unknown && (sample.IPv4.size || sample.IPv6.size);
+          const summary = {captured_at:Math.floor(Date.now()/1000), comparison:{},
+            state:!success ? 'unavailable' : visible ? 'visible' : 'partial'};
+          for (const family of families) {
+            const key = family.toLowerCase();
+            summary[key] = sample[family].size;
+            summary.comparison[key] = baseline ? compare(baseline, sample, family) : 'rtcUnknown';
+          }
+          if (phase === 'before') baseline = sample;
+          else clear();
+          resolve(summary);
+        }
+        function fail() { settle(false); }
+        pending = fail;
+        try {
+          timer = setTimeout(fail, 5000);
+          peer = new window.RTCPeerConnection({iceServers:[], iceCandidatePoolSize:0});
+          gather(peer, sample, live, () => settle(true), fail);
+        } catch { fail(); }
+      });
+    }
+    return {capture, clear};
+  };
+
   function node(tag, className, ...children) {
     const element = document.createElement(tag);
     if (className) element.className = className;
@@ -110,7 +192,7 @@
         output.append(label('rtcUnavailable'));
         return;
       }
-      let peer, timer, ready = false, complete = false;
+      let peer, timer;
       const sample = {IPv4:new Set(), IPv6:new Set(), hidden:false, unknown:false};
       function cancel() {
         clearTimeout(timer);
@@ -126,7 +208,7 @@
         output.append(label('rtcFailed'));
       }
       function finish() {
-        if (pending !== cancel || !ready || !complete) return;
+        if (pending !== cancel) return;
         if (!panel.isConnected || !panel.open || !consent.checked) return reset();
         cancel();
         if (!second) {
@@ -153,27 +235,7 @@
         }
         timer = setTimeout(fail, 5000);
         peer = new window.RTCPeerConnection({iceServers:[], iceCandidatePoolSize:0});
-        peer.onicecandidateerror = fail;
-        peer.onicecandidate = event => {
-          if (pending !== cancel) return;
-          if (event.candidate === null) {
-            complete = true;
-            finish();
-          } else observe(sample, event.candidate);
-        };
-        peer.onicegatheringstatechange = () => {
-          if (pending === cancel && peer.iceGatheringState === 'complete') {
-            complete = true;
-            finish();
-          }
-        };
-        peer.createDataChannel('local');
-        peer.createOffer().then(offer => {
-          if (pending === cancel) return peer.setLocalDescription(offer);
-        }).then(() => {
-          ready = true;
-          finish();
-        }).catch(fail);
+        gather(peer, sample, () => pending === cancel, finish, fail);
       } catch {
         fail();
       }

@@ -188,15 +188,20 @@ def _request(origin, host, port, family, peer, challenge):
     return address, dns
 
 
-def _measure(origin, policy, phase):
+def _measure(origin, policy, phase, *, active=None):
     host, port = _origin(origin)
     started = time.time()
+    def continuing():
+        _require(started <= time.time() < policy['valid_until'], 'outside_policy_window')
+        _require(active is None or active(), 'run_expired')
+
     _require(policy['valid_from'] <= started < policy['valid_until'], 'outside_policy_window')
+    continuing()
     try:
         peers = _resolve(host, port)
     except OSError:
         raise ObservationError('origin_unavailable') from None
-    _require(started <= time.time() < policy['valid_until'], 'outside_policy_window')
+    continuing()
     challenge = secrets.token_hex(16)
     # One fresh, absolute name in the approved origin's zone. We never
     # connect to the answers. Negative answers can also reach the authority.
@@ -205,7 +210,7 @@ def _measure(origin, policy, phase):
     channels = dict.fromkeys(leaks.CHANNELS, 'unknown')
     resolvers = set()
     for family, peer in peers.items():
-        _require(started <= time.time() < policy['valid_until'], 'outside_policy_window')
+        continuing()
         try:
             address, dns = _request(origin, host, port, family, peer, challenge)
         except (OSError, HTTPException, ValueError):
@@ -214,6 +219,7 @@ def _measure(origin, policy, phase):
         resolvers.update(dns)
     if resolvers and len(resolvers) <= leaks.MAX_ADDRESSES:
         channels['dns'] = sorted(resolvers)
+    continuing()
     finished = time.time()
     _require(started <= finished < policy['valid_until'], 'outside_policy_window')
     _require(any(type(channels[name]) is list for name in _FAMILIES), 'no_verified_response')
