@@ -17,6 +17,8 @@ activate a profile, contact a provider or change an existing workspace.
    APK SHA-256 and the trusted mobile kit manifest SHA-256 separately.
 2. Set `APK_HASH` and `MOBILE_HASH` to those values. Choose a new destination
    outside both source folders under an existing, trusted private parent.
+   For a handover with a PDF, create an empty parent such as `./handover`
+   on the sender's computer first.
 3. To transfer the two kits without any personal configuration, run
 
 ```sh
@@ -25,18 +27,19 @@ proxy-workbench family-kit create --kit ./family \
   --apk-sha256 "$APK_HASH" --mobile-manifest-sha256 "$MOBILE_HASH"
 ```
 
-To include one private device profile, use this alternative command.
+To include one private device profile and a printable import sheet, use
+this alternative command.
 Review the exact export first. `--confirm-profile` authorizes sharing
 **all** its contents, including any embedded credentials. Use only a
 profile intended for this recipient. An offline copy can keep working
 after an invitation expires.
 
 ```sh
-proxy-workbench family-kit create --kit ./family-private \
+proxy-workbench family-kit create --kit ./handover/family-private \
   --mobile-kit ./android-kit --offline-kit ./my-kit \
   --apk-sha256 "$APK_HASH" --mobile-manifest-sha256 "$MOBILE_HASH" \
   --profile ./private/personal-device.json --profile-format sing-box \
-  --confirm-profile
+  --confirm-profile --print-guide
 ```
 
 The hidden prompt requests a new passphrase twice. Use a unique, strong
@@ -59,9 +62,10 @@ the entire folder without adding files.
 | Item | Purpose |
 | --- | --- |
 | `START.txt` | English and Russian instructions |
-| `mobile/` | Original APK, license, mobile guide and manifest |
+| `mobile/` | Original `client.apk`, `LICENSE.txt`, source URL in `READ-ME.txt` and APK hash in `MOBILE-KIT.json` |
 | `cores/` | Original pinned archives and listing |
 | `profile.sealed` | Optional encrypted profile |
+| `PRINT.html` | Optional bilingual print sheet with an offline import QR |
 | `FAMILY-KIT.json` | Component digests, platform selection and integrity information |
 
 Send the receipt's **`manifest_sha256`** to the recipient through a
@@ -69,15 +73,48 @@ separate trusted channel. This is the family manifest digest. Keep it
 distinct from `mobile_manifest_sha256`. Communicate the passphrase privately
 and separately from the transfer medium.
 
+### Print or save the PDF
+
+`--print-guide` requires a confirmed profile. The receipt includes
+`print_guide: "PRINT.html"` and `pdf_requires_print: true`. Workbench embeds
+its own QR encoder in the local document. **Saving the PDF is a manual
+browser step.** No web server or internet connection is needed.
+
+1. On the sender's computer, open the newly created
+   `./handover/family-private/PRINT.html` locally. Enable local JavaScript
+   for rendering the QR. Check that the code appears in print preview.
+2. Choose **Print → Save as PDF**, A4, with browser headers and footers
+   off. Save as `./handover/PRINT.pdf` beside `family-private/`. Keep the
+   PDF outside the verified subfolder. Extra files there fail verification.
+3. Copy the single `handover/` folder to the transfer medium. For Bluetooth
+   or Quick Share, preserve the complete directory structure. Give a printed
+   copy directly to the intended recipient or send the family digest over
+   a separate trusted channel. A PDF travelling with the files is only a
+   convenience copy and is outside the verified inventory.
+
+The QR is plain text, `PWBFAMILY1-` followed by the 64 lowercase hex digits
+of the **family** manifest SHA-256. It has no password, profile data, service
+address, command or network link. Use it with Workbench's `receive --scan`
+on the computer. A phone's VPN client cannot import this QR directly.
+The profile stays encrypted in the folder until `receive` succeeds.
+
+The printable format (v2) commits to the HTML template with the 64 receipt
+digits zeroed. Verification regenerates the page using the actual family
+digest and checks every byte, including the embedded QR encoder. Use the
+same Workbench build on both computers. Omitting `--print-guide` retains
+the original format (v1), including for sealed profiles.
+
 ## Recipient
 
 Obtain the APK hash independently and the family digest from the sender.
 Use those values for `APK_HASH` and `FAMILY_HASH`. Before relying on any
 instructions inside the folder, run the following command on your trusted
-computer. Replace `./family-private` with the actual folder.
+computer. Replace `./handover/family-private` with the actual verified
+subfolder. With a trusted paper copy, the 64 digits after `PWBFAMILY1-`
+are `FAMILY_HASH`.
 
 ```sh
-proxy-workbench family-kit verify --kit ./family-private \
+proxy-workbench family-kit verify --kit ./handover/family-private \
   --apk-sha256 "$APK_HASH" --manifest-sha256 "$FAMILY_HASH"
 ```
 
@@ -98,8 +135,21 @@ transfer folder. The following command repeats verification before it
 asks for the passphrase.
 
 ```sh
-proxy-workbench family-kit receive --kit ./family-private \
+proxy-workbench family-kit receive --kit ./handover/family-private \
   --apk-sha256 "$APK_HASH" --manifest-sha256 "$FAMILY_HASH" \
+  --profile-into ./my-private-import --confirm-plaintext
+```
+
+Alternatively, scan the separately trusted sender's sheet as text into a
+plain text field. Expect only `PWBFAMILY1-` and 64 lowercase hex digits.
+Do not scan into a shell or execute the scan. Set `CODE` to that complete
+string and use this command. It performs the same verification, including
+the independently obtained APK hash, before prompting for the passphrase.
+Use exactly one of `--scan` and `--manifest-sha256`.
+
+```sh
+proxy-workbench family-kit receive --kit ./handover/family-private \
+  --apk-sha256 "$APK_HASH" --scan "$CODE" \
   --profile-into ./my-private-import --confirm-plaintext
 ```
 
@@ -107,5 +157,7 @@ The command writes one plaintext file under the new directory, using
 the standard Workbench export filename. On Windows this requires Python
 3.13 or later for private directory creation. Use a filesystem that
 enforces private permissions and supports exclusive directory publication.
-Import only into the intended client. Keep the plaintext off shared
-storage and out of synchronization folders. The family kit remains sealed.
+Transfer that file directly to your device over a cable and use the
+intended client's local file import for the selected format. Keep the
+plaintext off shared storage and out of synchronization folders. The
+family kit remains sealed.
