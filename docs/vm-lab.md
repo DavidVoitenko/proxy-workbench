@@ -473,3 +473,59 @@ It demonstrates protected interruption and harness-assisted recovery for
 the tested destinations. It cannot establish automatic recovery after sleep,
 physical network switching, uninterrupted protection between observations
 or host VPN behavior.
+
+## Separate guest route recovery on a TUN link event
+
+This opt-in experiment runs a **one-shot guest supervisor**. The fault
+injector still lowers and raises the TUN link. Only the supervisor can
+decide to restart the core after the link comes up. The supervisor image
+excludes the manual IPv4 route repair from [the link outage control](#separate-guest-tun-link-outage-experiment).
+
+Use the same pinned Alpine libraries, AArch64 cross-build tools, core
+archive, boot files and diskless launcher as the link outage control.
+Never run or source any guest program on the host.
+
+```sh
+set -eu
+umask 077
+guest=$(python3 packaging/vm_lab/prepare.py --boot "$lab/boot" --archive "$archive" \
+    --parent "$lab" --link-supervisor "$alpine_root")
+"$lab/IsolatedLinux" --kernel "$guest/Image" --initramfs "$guest/tests.cpio.gz" \
+    --timeout 180 > "$guest/serial" 2> "$guest/launcher.log"
+python3 packaging/vm_lab/verify_console.py --link-supervisor --nonce "$(cat "$guest/nonce")" "$guest/serial"
+```
+
+1. After an authenticated delivery over the original TUN, an independent
+   process starts a read-only Linux rtnetlink subscription before fault
+   injection. The observer accepts kernel `RTM_NEWLINK` notifications for
+   the original interface index and requires `IFF_UP` to clear and then
+   return. Interface deletion, missing events and notification loss fail
+   the trial.
+2. While the link is down, two rounds of IPv4 and IPv6 TCP and UDP probes
+   must reach the guard's drop counters. The four local fallback receivers
+   stay empty and TUN byte counters stay unchanged during the probes.
+   The harness removes those receivers and addresses before raising TUN.
+3. On the up event the supervisor verifies the original process, controller
+   socket and link identity. Three successive guest route lookups must
+   explicitly report the IPv4 test destination unreachable. A route already
+   available or an unrelated command failure cannot demonstrate this restart.
+4. The supervisor checks guard rules and SHA-256 digests of the core,
+   configuration and provider. It sends SIGTERM to the original core,
+   waits for its process, TUN and controller to disappear, rechecks the
+   guard and digests, then replaces itself with the verified core via
+   `exec`. The core's normal route setup must restore the IPv4 test path.
+5. The replacement must have the previously recorded supervisor PID,
+   a new interface index and a new controller socket. Controller ownership,
+   authentication, the approved provider, the TUN route and a fresh marker
+   delivery must all pass. Guard rules stay in place through delivery.
+   Cleanup repeats the direct positive controls and checks for residual
+   TCP listeners, test tables, TUN and guest loopback aliases.
+
+Require normal shutdown and `link_supervisor_verified: true`. The report
+separates `link_restored_by_fixture: true` from
+`route_written_by_fixture: false` and `route_recovery: core_restart`.
+The guest supervisor reacted to the observed event and restarted the core.
+The link toggle and probes were synthetic. No direct delivery was observed
+during the tested outage window. This does not establish protection between
+samples, autonomous recovery by the core alone, recovery after physical
+sleep or a network switch, or a running supervisor on the host.

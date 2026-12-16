@@ -1,0 +1,16 @@
+# Manual route control, never packaged in the supervisor experiment.
+[ "$$" = 1 ] && [ "$PWD" = /run/pwb ] && [ "$(uname -m)" = aarch64 ] &&
+    [ "$(ls /sys/class/net)" = lo ] && [ -f nonce ] && [ -x ./core ] || exit 64
+
+link_resume() {
+    link_state 1
+    # Linux may remove routes on link-down. Report an explicit repair
+    # separately from a route already present after bringing the link up.
+    if link_routed; then
+        note route_recovery present
+    else
+        ip -4 route replace 192.0.2.1/32 dev pwbtest0 || fail link_route_repair
+        link_routed || fail link_route_after
+        note route_recovery fixture
+    fi
+}

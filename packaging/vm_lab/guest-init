@@ -53,6 +53,12 @@ if [ -f ./recovery-lab ]; then
     if [ -f ./link-check-lab ]; then
         . ./link-check-lab || fail link_script
         link_check_lab=1
+        if [ -f ./link-supervisor ]; then
+            . ./link-supervisor || fail supervisor_script
+            supervised_link=1
+        else
+            . ./link-repair-lab || fail repair_script
+        fi
     fi
     rec_prepare
 elif [ -f ./firewall-lab ]; then
