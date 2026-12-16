@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import argparse
+from contextlib import contextmanager
 import hashlib
 import json
 import os
@@ -62,6 +63,12 @@ def _location(data, origin_id, *, create=False):
     return folder / (origin_id + '.json')
 
 
+def _valid_reference(ref):
+    return (type(ref) is dict and ref.keys() == {'sha256', 'bytes'}
+            and type(ref['sha256']) is str and _DIGEST.fullmatch(ref['sha256']) is not None
+            and type(ref['bytes']) is int and 1 <= ref['bytes'] <= _MAX_BYTES)
+
+
 def _load(path):
     if path is None:
         return 0, {}
@@ -81,9 +88,7 @@ def _load(path):
                 or type(doc['references']) is not dict or len(doc['references']) > integrity.MAX_BUNDLE_FILES):
             raise ValueError
         for key, ref in doc['references'].items():
-            if (not _DIGEST.fullmatch(key) or type(ref) is not dict or ref.keys() != {'sha256', 'bytes'}
-                    or type(ref['sha256']) is not str or not _DIGEST.fullmatch(ref['sha256'])
-                    or type(ref['bytes']) is not int or not 1 <= ref['bytes'] <= _MAX_BYTES):
+            if not _DIGEST.fullmatch(key) or not _valid_reference(ref):
                 raise ValueError
         return doc['revision'], doc['references']
     except (ValueError, RecursionError):
@@ -132,9 +137,7 @@ def indexed(config):
     for target, ref in zip(targets, refs):
         if ref is None:
             continue
-        if (type(ref) is not dict or set(ref) != {'bytes', 'sha256'} or type(ref['bytes']) is not int
-                or not 1 <= ref['bytes'] <= _MAX_BYTES or type(ref['sha256']) is not str
-                or not _DIGEST.fullmatch(ref['sha256']) or target.get('method') != 'GET'
+        if (not _valid_reference(ref) or target.get('method') != 'GET'
                 or target.get('contains') is not None or target.get('sha256') is not None
                 or target.get('headers') or 200 not in target.get('statuses', ())
                 or not proxytool._RESPONSE_CHECKS.isdisjoint(target)):
@@ -156,6 +159,78 @@ def _save(path, revision, refs):
         Path(pending).unlink(missing_ok=True)
         raise
     _sync_directory(path.parent)
+
+
+@contextmanager
+def _edit(data, origin_id, expected, *, create):
+    """CLI and desktop writers share the same lock and origin revision."""
+    location = _location(data, origin_id, create=create)
+    if location is None:
+        raise ReferenceError('not_configured')
+    lock = location.parent / '.write.lock'
+    if lock.is_symlink() or lock.exists() and (not lock.is_file() or lock.stat().st_nlink != 1):
+        raise ReferenceError('unsafe_storage')
+    with exclusive_lock(lock, blocking=True):
+        revision, refs = _load(location)
+        if revision != expected or revision >= 2**53 - 1:
+            raise ReferenceError('revision_changed')
+        yield location, revision, refs
+
+
+def _binding(origin_id, key, revision):
+    # A revision number alone is shared by every path at the same origin.
+    return _digest(f'reference-v1:{origin_id}:{key}:{revision}')
+
+
+def _status(origin_id, key, revision, refs):
+    return dict(configured=key in refs, revision=revision, binding=_binding(origin_id, key, revision))
+
+
+def action(data, body):
+    """Local authenticated desk action. Accept fingerprints only, never local file paths."""
+    from .personal import PersonalError
+    if type(body) is not dict or body.get('action') not in ('status', 'save', 'remove'):
+        raise PersonalError('invalid_request')
+    operation = body['action']
+    fields = {'action', 'target'}
+    if operation != 'status':
+        fields.update(('revision', 'binding', 'confirm'))
+    if operation == 'save':
+        fields.add('reference')
+    if body.keys() != fields:
+        raise PersonalError('invalid_request')
+    try:
+        origin_id, path = _split(body['target'])
+        key = _path_key(path)
+    except ValueError:
+        raise PersonalError('invalid_target') from None
+    try:
+        if operation == 'status':
+            revision, refs = _load(_location(data, origin_id))
+            return _status(origin_id, key, revision, refs)
+        if body['confirm'] is not True:
+            raise PersonalError('confirmation_required')
+        revision = body['revision']
+        if (type(revision) is not int or not 0 <= revision < 2**53 - 1 or type(body['binding']) is not str
+                or body['binding'] != _binding(origin_id, key, revision)):
+            raise PersonalError('revision_changed')
+        if operation == 'save' and not _valid_reference(body['reference']):
+            raise PersonalError('invalid_request')
+        with _edit(data, origin_id, revision, create=operation == 'save') as (location, current, refs):
+            if operation == 'save':
+                if key not in refs and len(refs) >= integrity.MAX_BUNDLE_FILES:
+                    raise PersonalError('reference_limit')
+                refs[key] = body['reference'].copy()
+            else:
+                if key not in refs:
+                    raise PersonalError('revision_changed')
+                del refs[key]
+            _save(location, current + 1, refs)
+            return _status(origin_id, key, current + 1, refs)
+    except ReferenceError as error:
+        raise PersonalError(error.args[0]) from None
+    except OSError:
+        raise PersonalError('unavailable') from None
 
 
 def _run(args):
@@ -186,16 +261,7 @@ def _run(args):
             except ValueError:
                 raise ReferenceError('invalid_reference') from None
             refs[key] = dict(sha256=hashlib.sha256(raw).hexdigest(), bytes=len(raw))
-    location = _location(args.data, origin_id, create=bool(refs))
-    if location is None:
-        raise ReferenceError('not_configured')
-    lock = location.parent / '.write.lock'
-    if lock.is_symlink() or lock.exists() and (not lock.is_file() or lock.stat().st_nlink != 1):
-        raise ReferenceError('unsafe_storage')
-    with exclusive_lock(lock, blocking=True):
-        revision, old = _load(location)
-        if revision != args.revision or revision >= 2**53 - 1:
-            raise ReferenceError('revision_changed')
+    with _edit(args.data, origin_id, args.revision, create=bool(refs)) as (location, revision, old):
         if not refs and not old:
             raise ReferenceError('not_configured')
         _save(location, revision + 1, refs)

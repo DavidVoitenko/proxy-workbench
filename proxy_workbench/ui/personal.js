@@ -379,6 +379,74 @@
       if (reference.message) return reference.message;
       return echo.checked || (expected.value && Number(expected.value) !== 200) ? 'personal.referenceRule' : '';
     }
+    const savedNotice = hint('');
+    savedNotice.setAttribute('role', 'status');
+    const inspectSaved = button(uiLabel('personal.referenceDefaultRefresh'), () => savedAction('status'));
+    const saveDefault = button(uiLabel('personal.referenceDefaultSave'), () => savedAction('save'));
+    const removeDefault = button(uiLabel('personal.referenceDefaultRemove'), () => savedAction('remove'));
+    const savedControls = node('div', 'button-row', inspectSaved, saveDefault, removeDefault);
+    let savedURL = '', savedState = null, savedBusy = false, savedRequest = 0;
+    function savedEligible() {
+      // Never send a query, fragment, userinfo, local filename or file bytes for a lookup.
+      return target.value.length <= 2048 &&
+        /^https?:\/\/[a-z\d.-]+(?::\d+)?(?:\/[a-z\d._~-]+)+$/i.test(target.value) &&
+        !/\/\.{1,2}(?:\/|$)/.test(target.value) &&
+        !/\/\.well-known\/proxy-workbench\/v1\/check\.(txt|js)$/.test(target.value);
+    }
+    function syncSaved() {
+      if (savedURL !== target.value) {
+        savedRequest++;
+        savedURL = target.value;
+        savedState = null;
+        savedBusy = false;
+        savedNotice.textContent = '';
+      }
+      const blocked = target.disabled || savedBusy || !savedEligible();
+      inspectSaved.disabled = blocked;
+      saveDefault.disabled = blocked || !savedState || !reference?.data || !!referenceIssue();
+      removeDefault.disabled = blocked || !savedState?.configured;
+      savedNotice.hidden = !savedNotice.textContent;
+    }
+    async function savedAction(action) {
+      syncSaved();
+      if (!active() || savedBusy || target.disabled || !savedEligible()) return;
+      const url = target.value;
+      const body = {action, target:url};
+      if (action !== 'status') {
+        const saving = action === 'save';
+        if (!savedState || (saving ? saveDefault.disabled : removeDefault.disabled)) return;
+        const question = saving ? 'personal.referenceDefaultConfirm' : 'personal.referenceDefaultDelete';
+        if (!confirm(uiLabel(question) + '\n\n' + url)) return;
+        Object.assign(body, {revision:savedState.revision, binding:savedState.binding, confirm:true});
+        if (saving) body.reference = {sha256:reference.data.sha256, bytes:reference.data.bytes};
+      }
+      const request = ++savedRequest;
+      const current = () => active() && request === savedRequest && target.value === url;
+      savedBusy = true;
+      savedNotice.textContent = uiLabel('personal.working');
+      syncSaved();
+      try {
+        const result = await post('reference-store', body);
+        if (!current()) return;
+        if (typeof result?.configured !== 'boolean' || !Number.isSafeInteger(result.revision) ||
+            result.revision < 0 || !/^[a-f0-9]{64}$/.test(result.binding)) throw new Error();
+        savedState = result;
+        savedNotice.textContent = uiLabel(result.configured ?
+          'personal.referenceDefaultPresent' : 'personal.referenceDefaultAbsent');
+        if (action !== 'status') savedNotice.textContent += ' ✓';
+      } catch (error) {
+        if (!current()) return;
+        savedState = null;
+        savedNotice.textContent = uiLabel(error?.code === 'revision_changed' ?
+          'personal.referenceDefaultStale' : 'personal.referenceDefaultError');
+      } finally {
+        if (current()) {
+          savedBusy = false;
+          syncSaved();
+        }
+      }
+    }
+    target.addEventListener('change', () => savedAction('status'));
     target.addEventListener('input', () => {
       if (reference && reference.url !== target.value) setReference(null, 'personal.referenceReset');
       else syncChecks();
@@ -402,6 +470,7 @@
         if (target.value !== pending.url) return setReference(null, 'personal.referenceReset');
         const sha256 = Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, '0')).join('');
         setReference({sha256, bytes:bytes.byteLength});
+        if (!savedState && !savedBusy) savedAction('status');
       } catch {
         if (active() && pending === reference) setReference(null, 'personal.referenceError');
       }
@@ -478,7 +547,7 @@
       box.append(node('div', 'field-grid', label(uiLabel('personal.targetStatus'), expected),
         label(uiLabel('personal.targetRule'), contains), label(uiLabel('personal.targetMinInterval'), interval)),
         siteFiles(), label(uiLabel('personal.referenceFile'), file), fileNotice, hint(uiLabel('personal.referenceHelp')),
-        hint(uiLabel('personal.referenceRule')), hint(uiLabel('personal.profileHelp')),
+        hint(uiLabel('personal.referenceRule')), savedControls, hint(uiLabel('personal.profileHelp')),
         node('div', 'field-grid', label(uiLabel('personal.profileName'), name),
           label(uiLabel('personal.passwordStorage'), storage)), save);
       for (const entry of data.profiles || []) {
@@ -492,6 +561,7 @@
           expected.value = spec.expected_status || '';
           contains.value = spec.contains || '';
           setReference(spec.reference);
+          savedAction('status');
           target.focus();
         });
         const remove = button(uiLabel('personal.delete'), () => {
@@ -992,6 +1062,7 @@
       for (const control of [target, echo, expected, contains, interval, hardLimit]) control.disabled = !!running;
       referenceRow.inert = !!running;
       syncChecks = () => {
+        syncSaved();
         const issue = referenceIssue();
         file.disabled = running || !target.value;
         referenceRow.hidden = fileNotice.hidden = !reference;
@@ -1432,7 +1503,7 @@
         label(uiLabel('media.save'), saver), media, review, listInfo,
         label(uiLabel('assetCache.enable'), useCache), cacheOptions,
         label(uiLabel('personal.grantLink'), metered), grantBox, connect);
-      area.append(hint(warning()), label(uiLabel('personal.siteToCheck'), target), referenceRow,
+      area.append(hint(warning()), label(uiLabel('personal.siteToCheck'), target), referenceRow, savedNotice,
         node('div', 'button-row', checkAll, checkChosen), count, node('div', 'imp-counters', change, rotate, download, remove),
         edit, node('div', 'table-wrap', node('table', 'imp-table', node('thead', '', head), rows)),
         label(uiLabel('personal.useThisHttpsTargetAsAn'), echo),
