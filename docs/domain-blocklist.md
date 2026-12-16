@@ -71,15 +71,49 @@ and a new `sha256` for the text file. For example, the input
 `|*.ads.example.test|`. An exception for the exact parent removes
 the first line and leaves the subdomains blocked.
 
-Review the text and import it into your own DNS filter's custom rules.
-Use [AdGuard DNS rule syntax](https://adguard-dns.io/kb/general/dns-filtering-syntax/)
-on a compatible installation. Exact names are separate from wildcard
-subdomains. An exception under a broader block can override other
+Review the [AdGuard DNS rules](https://adguard-dns.io/kb/general/dns-filtering-syntax/)
+before importing. An exception inside a broader block, such as
+`pixel.ads.example.test` under `*.ads.example.test`, could override other
 filters if written as a global allow. Workbench refuses that export.
-Keep such exceptions in the personal gateway list or prepare a separate
-DNS policy with an explicit scope. To undo, remove only the imported
-rules. No DNS server, host resolver or device setting is changed by
-the export. Only devices already using the relevant resolver are affected.
+Keep those exceptions in the personal gateway list or prepare a separate
+DNS policy with an explicit scope.
+
+### Import and refresh a local file in AdGuard Home
+
+1. On your own AdGuard Home server, put the reviewed text file at a path
+   already allowed by `filtering.safe_fs_patterns`. The server needs read
+   access to the file. If you have no approved location, you can paste
+   the reviewed lines into **Custom filtering rules** instead.
+2. In **DNS blocklists**, add a custom blocklist named **Workbench**.
+   Enter the absolute path on the server. Check the imported rule count
+   and test a listed name and an exception using that resolver.
+3. For an update, export to a **new file**, review it and keep a copy of
+   the previous file. Replace the server file at the registered path and
+   refresh the blocklists. Check both names again. For pasted rules,
+   replace only the lines you added.
+4. To undo the import, disable or remove the Workbench blocklist or
+   remove the pasted lines. Other filters may still block the same names.
+
+Workbench never changes DNS settings or updates the server itself.
+A server-wide list can affect every device using that resolver. DNS
+filtering does not assign devices to family profiles.
+
+### Reproduce the local integration check
+
+From a source checkout on Apple silicon, supply the
+[AdGuard Home v1.0.2 macOS arm64 ZIP](https://github.com/AdguardTeam/AdGuardHome/releases/download/v1.0.2/AdGuardHome_darwin_arm64.zip).
+
+```sh
+python packaging/verify_adguard.py --archive /path/to/AdGuardHome_darwin_arm64.zip
+```
+
+The check verifies the pinned SHA-256 before extraction and requires
+`sandbox-exec`. It runs a temporary instance on loopback with a local
+DNS fixture, without installing a service. It compares both imported
+files with the CLI digests and checks 14 A and AAAA answers per stage
+before import, after import and after refresh. In the last stage the
+parent name resolves while its subdomains remain blocked. The test
+uses NXDOMAIN for blocks. Your resolver may use another blocking mode.
 
 ## Desktop walkthrough
 
