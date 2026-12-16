@@ -7819,6 +7819,27 @@
               }
             },
             "description": "Comma-separated job IDs in response order"
+          },
+          {
+            "name": "wait_s",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 15,
+              "default": 0
+            },
+            "description": "Wait for a changed snapshot only when If-None-Match matches"
+          },
+          {
+            "name": "If-None-Match",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Quoted ETag of the previous snapshot"
           }
         ],
         "responses": {
