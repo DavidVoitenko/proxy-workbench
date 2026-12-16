@@ -10,7 +10,7 @@ Monitor a Proxy Workbench instance on the same machine from [n8n](https://n8n.io
 | Node.js | 18.17 or later, CommonJS |
 | Proxy Workbench | Local API with `no_sources` and run ETA for Checks, `/v1/jobs/batch` for run controls, `/v1/health` for monitoring, `/status` on the local gateway |
 
-The package has no build step or runtime dependencies. Its entry points were tested in Node.js with stand-in execution contexts. Live n8n import and AI Agent discovery remain unverified.
+The package has no build step or runtime dependencies. Both packaged examples ran in manual mode with n8n-core 1.93.0, n8n-workflow 1.92.0 and the built-in nodes from n8n-nodes-base 1.93.1 against a temporary local API. Editor import and AI Agent discovery remain unverified.
 
 ## Install locally
 
@@ -32,7 +32,7 @@ Restart n8n. The package provides **Proxy Workbench**, **Proxy Workbench Trigger
 
 Import `examples/private-check.json` from the package as a workflow. It has a manual trigger and contains no credentials. Save it before running. Assign a collection-scoped Jobs API credential to each Workbench action. Use `collections.read`, `jobs.read` and `jobs.submit` for submission, `jobs.read` for progress, and the four read permissions below for results. Enable both opt-ins only after reviewing the workflow. Change `manual-001` before an intentional new check. The workflow waits five seconds between up to twelve progress reads. Only a successful run reaches the address output.
 
-For a country search import `examples/private-find.json` with the same credential scopes and opt-ins. **Private Find** selects approved manual and imported members. Set **Countries** identically on submission and output (default example `DE,NL`, blank for all). Use a new stable ID for each new search. The final **Get List** reads `?matches=true` on success, partial completion or timeout. Check `missing` before using `items`. Switch to **Take One** for a single address. Saved evidence can qualify while fresh. This example has not been run in n8n.
+For a country search import `examples/private-find.json` with the same credential scopes and opt-ins. **Private Find** selects approved manual and imported members. Set **Countries** identically on submission and output (default example `DE,NL`, blank for all). Use a new stable ID for each new search. The final **Get List** reads `?matches=true` on success, partial completion or timeout. Check `missing` before using `items`. Switch to **Take One** for a single address. Saved evidence can qualify while fresh.
 
 For an AI Agent use only **Proxy Workbench Run Status** with a separate `jobs.read` credential. Set **Pinned Job ID for Run Status Tool** to one stored-only run. The tool takes no model parameters. It reports counters and ETA, never addresses or job IDs. It cannot start jobs or choose a different collection.
 
