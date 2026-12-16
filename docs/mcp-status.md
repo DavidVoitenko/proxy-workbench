@@ -258,6 +258,78 @@ matching fresh rows in the key's scope. Country refers to the endpoint.
 No new check runs, so availability reflects the most recent saved measurements.
 An unavailable publication or malformed page produces an error.
 
+## Optional health report for one private collection
+
+The operator can bind one read-only tool to a private collection, the ID
+and exact revision of an approved saved profile, a minimum number of fresh
+published rows and a maximum age in seconds. Use a collection-scoped key
+with `collections.read` and `read.results` in `PROXY_WORKBENCH_MCP_KEY`.
+The optional `--health-job` adds a separate measurement from a specific
+completed job and requires `jobs.read`.
+
+~~~sh
+python -m proxy_workbench.mcp_status --collection-health \
+  --health-collection "$COLLECTION_ID" --health-profile "$PROFILE_ID" \
+  --health-revision 3 --health-minimum 5 --health-max-age 900 \
+  --health-job "$CHECK_JOB_ID"
+~~~
+
+Call `collection_health()` with no arguments. The tool refuses arguments
+that would change the scope or thresholds. The revision and minimum must
+be positive integers below 2⁵³. The maximum age is 1–2,592,000 seconds.
+The tool makes two or three GET requests to the configured API port on
+`127.0.0.1`, with a shared six-second deadline and the normal process
+budgets. It does not start a check, load a provider or change a schedule.
+
+This example shows three fresh rows against a minimum of five.
+
+~~~json
+{
+  "state": "below_minimum",
+  "publication": "complete",
+  "minimum": 5,
+  "max_age_seconds": 900,
+  "available": 3,
+  "enough": false,
+  "shortfall": 2,
+  "next_check_in_seconds": 0,
+  "next_check_basis": "below_minimum",
+  "checked": 8,
+  "passed": 4,
+  "success_rate": 0.5,
+  "rate_reason": null
+}
+~~~
+
+The monitor reads `GET /v1/collections/{id}` for the private, unarchived
+collection. It queries `GET /v1/results` with that collection, profile,
+revision and age cutoff. The report uses the API's filtered total.
+It describes published rows, including the publication state if partial.
+It cannot establish that every current member was measured or that the
+profile is still the newest version. The monitor verifies the profile
+identity on the returned rows without requesting shared profile settings.
+
+For `meets_minimum`, the recommended next review is due at the earliest
+of the publication deadline, the returned rows' recorded expiries and
+their age cutoffs, rounded down to whole seconds. A shortfall recommends
+review now. The monitor reads at most the first 100 rows and never follows
+a cursor. If the minimum exceeds this sample and is met, the deadline is
+`null` with `sample_limit`. The deadline is a conservative reminder.
+The schedules API does not bind its next run to a profile revision.
+
+An empty filtered page cannot show whether this profile was checked.
+Missing, stale, unverified or inconsistent results produce `unavailable`
+with a fixed `reason` and null availability counts. A missing deadline is
+never treated as fresh evidence.
+
+The optional `GET /v1/jobs/{id}?progress=true` contributes `passed / checked`
+only for a successful check, recheck or run bound to the same collection
+and profile revision, started within the age limit. This rate is independent
+of publication availability. It becomes `null` with a `rate_reason` when
+the job is absent, stale, incomplete, inconsistent or inaccessible.
+The local monitor discards names, IDs, raw addresses, cursors, targets
+and job details. Only numbers, booleans, nulls and fixed codes reach the tool.
+
 ## Optional queue monitor
 
 Run `python -m proxy_workbench.mcp_status --queue-status` to expose
