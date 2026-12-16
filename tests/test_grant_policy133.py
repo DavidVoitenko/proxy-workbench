@@ -1,8 +1,10 @@
 """Private per-device destination policies on disposable v1 and v2 stores."""
 
+from concurrent.futures import ThreadPoolExecutor
 from contextlib import closing
 import json
 import sqlite3
+import threading
 import unittest
 from unittest.mock import patch
 
@@ -113,14 +115,64 @@ class GrantPolicyTests(unittest.TestCase):
         self.assertEqual(self.store._path.read_bytes(), before)
         self.assertEqual(self.store.journal(), [])
 
+    def test_first_two_policy_writers_preserve_live_v1_authorization_and_reader_snapshot(self):
+        original, token = self.issue()
+        active = self.store.authorize(token, available=fixture.LIVE)
+        reader, other = self.reader(), self.reopen()
+        policies = (policy(), dict(schema=1, rules=[]))
+        start = threading.Barrier(2, timeout=5)
+        staged = threading.Event()
+        upgrade = vpn_grants._upgrade_policies
+
+        def migrate(conn):
+            upgrade(conn)
+            staged.set()
+
+        def issue(store, document):
+            start.wait()
+            return store.issue([fixture.A], available=fixture.LIVE, confirm=True, destination_policy=document)
+
+        with patch.object(vpn_grants, '_upgrade_policies', side_effect=migrate) as migration, \
+                ThreadPoolExecutor(max_workers=2) as workers:
+            # Hold a real read transaction across the first ALTER TABLE. It must
+            # see only the original row, even after the writer staged schema v2.
+            with reader._transaction(write=False) as snapshot:
+                futures = [workers.submit(issue, store, doc)
+                           for store, doc in zip((self.store, other), policies)]
+                self.assertTrue(staged.wait(5))
+                self.assertEqual(snapshot.execute("SELECT value FROM meta WHERE key='schema'").fetchone()[0], 1)
+                self.assertEqual([row[0] for row in snapshot.execute('SELECT id FROM grants')], [original['id']])
+            grants = [future.result(timeout=10) for future in futures]
+            migration.assert_called_once()
+
+        self.assertTrue(reader._still_active(active))
+        self.assertIsNone(other.authorize(token, available=fixture.LIVE).destination_policy())
+        self.assertEqual(reader.status()['active'], 3)
+        for issued, document in zip(grants, policies):
+            auth = other.authorize(issued.take(), available=fixture.LIVE)
+            self.assertEqual(auth.destination_policy().document(), document)
+            self.assertEqual(reader.destination_policy(auth.grant_id).document(), document)
+
     def test_rolled_back_upgrade_leaves_original_grant_usable(self):
         original, token = self.issue()
-        with patch.object(self.store, '_log', side_effect=sqlite3.OperationalError()):
-            with self.assertRaises(VpnError):
-                self.issue(policy())
-        with closing(sqlite3.connect(self.store._path)) as conn:
+        active = self.store.authorize(token, available=fixture.LIVE)
+        other = self.reopen()
+        before = other.journal()
+        # Fail the actual SQLite write after both schema and grant were staged.
+        with closing(sqlite3.connect(self.store._path)) as conn, conn:
+            conn.execute("""CREATE TRIGGER fail_issue BEFORE INSERT ON journal
+                            WHEN NEW.event='issued' AND (SELECT value FROM meta WHERE key='schema')=2
+                            BEGIN SELECT RAISE(ABORT, 'fixture write failure'); END""")
+        self.assertEqual(fixture.code(self, self.issue, policy()), 'store_unavailable')
+        with closing(sqlite3.connect(self.store._path)) as conn, conn:
             self.assertEqual(conn.execute("SELECT value FROM meta WHERE key='schema'").fetchone(), (1,))
             self.assertNotIn('destination_policy', {row[1] for row in conn.execute('PRAGMA table_info(grants)')})
+            conn.execute('DROP TRIGGER fail_issue')
+        self.assertEqual(other.journal(), before)
+        self.assertTrue(other._still_active(active))
+        retry = other.issue([fixture.A], available=fixture.LIVE, confirm=True, destination_policy=policy())
+        self.assertEqual(self.store.destination_policy(retry.grant['id']).document(), policy())
+        self.assertEqual(self.store.status()['active'], 2)
         self.assertEqual(self.reopen().authorize(token, available=fixture.LIVE).grant_id, original['id'])
 
     def test_missing_or_changed_document_never_falls_back_to_unrestricted(self):
