@@ -6,7 +6,7 @@ from contextlib import suppress
 import threading
 import time
 
-from . import personal, vpn_devices, vpn_distribution
+from . import personal, vpn_devices, vpn_distribution, vpn_udp
 from .vpn_core import Mihomo
 from .vpn_exits import VpnError
 from .vpn_personal import PersonalPool, _safe_fields, _selection
@@ -112,6 +112,7 @@ class Preview:
                                       record_ttl=record_ttl, confirmation_ttl=confirmation_ttl)
         self.subscriptions = self._new_server()
         self._reviewed = {}
+        self._udp = vpn_udp.Measurements(self._now)
         self.closed = False
 
     def _now(self):
@@ -158,6 +159,7 @@ class Preview:
             if self.closed:
                 return
             self._reviewed.clear()
+            self._udp.clear()
             try:
                 if not permanent:
                     # Only grants still active in the authoritative store
@@ -195,6 +197,60 @@ class Preview:
             self.subscriptions.revoke(grant_id)
         self.share.revoke(grant_id)
         self.restore.forget_active(grant_id)
+
+    def _udp_action(self, pool, body):
+        action = body['action']
+        fields = {'action', 'selection', 'confirm'}
+        document = None
+        if body.get('confirm') is not True:
+            raise VpnError('confirmation_required')
+        if action == 'udp-export':
+            fields.update(('format', 'include_credentials', 'confirm_credentials'))
+            if body.get('format') not in ('links', 'base64', 'clash'):
+                raise VpnError('invalid_kind')
+            if body['format'] == 'clash':
+                fields.add('destination_policy')
+                document = normalized_policy('clash', body.get('destination_policy'))
+                if document is None:
+                    raise VpnError('invalid_policy')
+        elif action == 'udp-import':
+            fields.update(('document', 'confirm_measurement'))
+            if body.get('confirm_measurement') is not True:
+                raise VpnError('confirmation_required')
+        elif action == 'udp-probe':
+            fields.add('confirm_probe')
+            if body.get('confirm_probe') is not True:
+                raise VpnError('confirmation_required')
+        if set(body) != fields:
+            raise VpnError('invalid_request')
+        if self.desk.running or self.desk.sync.busy:
+            raise VpnError('busy')
+        try:
+            pool.approve(body['selection'], confirm=body['confirm'])
+            if action == 'udp-export':
+                kind = body['format']
+                with self.desk.lock:
+                    exits = tuple(self._udp.resolve(pool))
+                    profile = vpn_devices.render_udp_selection(
+                        exits, kind, destination_policy=document, include_credentials=body['include_credentials'],
+                        confirm=body['confirm_credentials'])
+                    if tuple(self._udp.resolve(pool)) != exits:
+                        raise VpnError('approval_expired')
+                    filename = 'udp-only.yaml' if kind == 'clash' else vpn_devices.FILENAMES[kind]
+                    return dict(filename=filename, content=profile.to_bytes().decode('utf-8'))
+            if len(pool._approved) != 1:
+                raise VpnError('invalid_selection')
+            grant, = pool._approved
+            if action == 'udp-template':
+                return self._udp.template(pool, grant)
+            if action == 'udp-import':
+                raw = _evidence(body['document'], vpn_udp.MAX_FILE)
+                if raw is None:
+                    raise VpnError('invalid_evidence')
+                return self._udp.annotate(pool, grant, raw)
+            return self._udp.probe(pool, grant, self.delivery)
+        finally:
+            pool.revoke()
 
     def _action(self, body):
         action = body.get('action')
@@ -249,6 +305,8 @@ class Preview:
             return dict(version=1, can_enable_tunnel=False, checks=checks)
         pool = PersonalPool(self.desk, clock=self._now)
         data = self.desk.path.parent
+        if action in ('udp-template', 'udp-import', 'udp-probe', 'udp-export'):
+            return self._udp_action(pool, body)
         if action == 'rank':
             if set(body) != {'action', 'selection', 'limit'}:
                 raise VpnError('invalid_request')
@@ -260,12 +318,15 @@ class Preview:
             # and expose only the protocol in addition to the chooser fields.
             with self.desk.lock:
                 try:
+                    available = pool._available()
                     candidates = [dict(_safe_fields(item, self._now()), scheme=item['proxy'].partition('://')[0])
-                                  for _, item in pool._available().values()]
+                                  for _, item in available.values()]
+                    self._udp.decorate(candidates, available)
                 except Exception:
                     raise VpnError('unavailable') from None
             return dict(running=False, tunnel=False, core=vpn_distribution.status(data),
                         candidates=candidates, devices=self._devices(),
+                        **({'udp_probe_ready': True} if self._udp.configured() else {}),
                         **({'share': self.share.ready} if self.share.ready != 'off' else {}),
                         udp_policy=vpn_devices.udp_policy(), restore=self.restore.summary())
         if action == 'restore-status':
@@ -484,8 +545,8 @@ class Preview:
                 if country_plan is not None:
                     for kind in ('clash', 'sing-box'):
                         country_plan.render(pool, kind, document, body['include_credentials'], body['confirm_credentials'])
-                return vpn_devices.compatibility(pool.resolve(), include_credentials=body['include_credentials'],
-                                                 confirm=body['confirm_credentials'], recheck=pool.resolve,
+                return vpn_devices.compatibility(self._udp.resolve(pool), include_credentials=body['include_credentials'],
+                                                 confirm=body['confirm_credentials'], recheck=lambda: self._udp.resolve(pool),
                                                  destination_policy=document)
             if action == 'readiness':
                 from . import vpn_readiness

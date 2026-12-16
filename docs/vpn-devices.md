@@ -208,8 +208,87 @@ appear as `passed` or `failed`. A changed measurement on recheck invalidates
 the report. Entries without such evidence are `untested`, including SOCKS5
 and SOCKS5h entries with successful TCP checks.
 
-The ordinary desktop selection currently supplies no UDP measurements.
-The panel counts the selected entries without evidence and clears previous
-results on selection changes. The device-level `udp` field remains
-`unknown`. Previewing a format sends no test packets, enables no direct
-fallback and makes no changes to system routing.
+### Measuring one approved SOCKS exit
+
+The UDP panel separates your own notes from a live measurement. The
+ordinary format preview sends no test packets. An explicit measurement
+requires an eligible personal SOCKS5 or SOCKS5h entry, an echo server
+you control and a fresh confirmation. It does not start a system tunnel
+or change the local TCP gateway.
+
+1. On your server and on the computer running Workbench, set
+   `PROXY_WORKBENCH_UDP_ECHO` to the server's own public IPv4 address
+   followed by a colon and port 1024–65535. The address must be assigned
+   to the server. Set `PROXY_WORKBENCH_UDP_ECHO_KEY` on both sides to
+   the same 32 random bytes encoded as 64 hexadecimal digits. Use a
+   private environment and keep the key out of command lines and files
+   you share. The machines' clocks must agree within 30 seconds.
+2. With the package available on the echo server, run
+   `python -m proxy_workbench.vpn_udp --serve-once`. This is a separate
+   server action. The responder waits up to 120 seconds for one packet,
+   verifies its size, timestamp and HMAC, answers only a valid request
+   with a different authenticated response and exits. It cannot relay
+   traffic. A malformed packet consumes this attempt too.
+3. In **VPN setup**, select one exit and confirm ownership. Leave the
+   application, country and destination restrictions off for the probe.
+   Open **Your UDP results** and choose **Check UDP once**. Confirm that
+   the configured service is yours and authorized. The SOCKS connection
+   uses the selected account's normal authentication. SOCKS5
+   username/password authentication does not encrypt the credentials.
+4. Repeat with a fresh responder for each additional exit. The panel
+   permits one attempt every three seconds. The exchange has an
+   eight-second budget. A new measurement replaces any previous pass.
+
+The client uses a pinned public IPv4 proxy address. It requests UDP
+ASSOCIATE and accepts only that same relay IP or an unspecified IPv4
+address interpreted as the same peer. Ports below 1024 are refused.
+One connected UDP socket sends at most one fixed-size marker to that
+relay. There is no direct retry. A pass requires the exact unfragmented
+return frame for the configured echo address, port and fresh challenge.
+An explicit unsupported-command response counts as failed. Timeouts,
+different relay hosts, invalid replies and other inconclusive attempts
+produce no usable measurement. A pass covers that exchange only.
+
+### Keeping a manual note
+
+Select one eligible SOCKS exit and choose **Save UDP template**. Keep
+`schema`, `binding` and `revision` unchanged. Set `result` to `passed` or
+`failed`. Use whole Unix seconds for `measured_at` and `expires_at`.
+The measurement must postdate creation or rotation of the current
+access. It cannot be in the future. Expiry must be later than now and
+within 15 minutes of both the measurement and the saved personal check.
+Choose the edited local JSON file (maximum 4096 bytes), confirm its
+origin and select **Import UDP result**. Each template is single-use.
+Saving a new template replaces the previous binding for that entry.
+
+The panel labels imported results as owner-reported. They never change
+the measured count, authorize a UDP export or override a failed probe.
+Both kinds of result stay in memory and are tied to the exact access,
+revision, storage session and saved check. Rechecking, rotating the
+account, locking the vault, a delivery interruption, expiry or restart
+can require a new measurement. Changing the echo settings also invalidates
+live results. No credentials, relay address or echo key enter the report.
+
+### Separate measured exports
+
+Every selected exit must have a current measured pass. If any result
+is missing, expired or failed, Workbench refuses the complete export.
+The usual profiles, subscriptions and router downloads retain their
+existing UDP restrictions.
+
+- **Save measured SOCKS links** produces a URI list. This option requires
+  no site, country or application restrictions. Links retain their
+  original scheme but cannot enforce destination rules or enable UDP in
+  the receiving client.
+- **Save UDP-only Clash profile** requires an explicit list of exact
+  allowed domain names. The dedicated file enables UDP on the selected
+  SOCKS exits and rejects TCP, IPv6 destinations and unmatched traffic.
+  It does not accept country assignments or application restrictions.
+  The receiving client must support these rules and supply destination
+  names to its rule engine. There is no direct route in the profile.
+
+The separate credentials checkbox starts off. Including passwords
+requires an additional plaintext warning. Files are static. A later
+expiry or revocation cannot recall copies already saved. The device-level
+`udp` field stays `unknown` because the receiving device, its DNS handling
+and compatibility with particular games or calls have not been measured.

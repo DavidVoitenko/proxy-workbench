@@ -382,6 +382,7 @@
   }
 
   let generation = 0;
+  let udpExpiryTimer;
   let activeLink, disposeInvite;
   function clearLink() {
     disposeInvite?.();
@@ -394,11 +395,13 @@
   }
   function reset() {
     clearLink();
+    clearTimeout(udpExpiryTimer);
     generation++;
     root.replaceChildren(button(title('open'), load));
   }
   async function load() {
     clearLink();
+    clearTimeout(udpExpiryTimer);
     const current = ++generation;
     const message = hint(uiLabel('provider.loading'));
     message.setAttribute('role', 'status');
@@ -735,14 +738,122 @@
     transportReport.setAttribute('role','status');
     const udpReport = node('div', 'vpn-udp');
     udpReport.setAttribute('role','status');
+    const udpFile = node('input'), udpRows = node('div');
+    Object.assign(udpFile, {type:'file', accept:'.json,application/json'});
+    const udpTemplate = button(title('udpTemplate'), () => udpAction('udp-template'));
+    const udpImport = button(title('udpImport'), () => udpAction('udp-import'));
+    const udpProbe = button(title('udpProbe'), () => udpAction('udp-probe'));
+    const udpSave = button(title('udpSave'), () => udpAction('udp-export', 'links'));
+    const udpClash = button(title('udpClashSave'), () => udpAction('udp-export', 'clash'));
+    const udpPasswords = checkbox(uiLabel('personal.includePasswords'));
+    const udpPanel = node('details', 'advanced-accordion',
+      node('summary', '', title('udpImportTitle')), hint(title('udpImportHint')),
+      node('div', 'button-row', udpTemplate, node('label', '', title('udpFile'), udpFile), udpImport),
+      hint(title('udpFields')), udpProbe, udpRows, hint(title('udpOnly')), udpPasswords.label,
+      node('div', 'button-row', udpSave, udpClash));
+    udpPanel.id = 'vpn-udp-measurements';
+    udpPanel.insertBefore(node('code', '', 'python -m proxy_workbench.vpn_udp --serve-once'), udpProbe);
+    if (!status.udp_probe_ready) udpPanel.insertBefore(hint(title('udpSetup')), udpProbe);
+    udpFile.addEventListener('change', update);
+    const freshUdp = item => item && item.measured_at <= Date.now()/1000 && Date.now()/1000 < item.expires_at;
+    function updateUdp(confirmed) {
+      const entries = [...selected.keys()];
+      const single = confirmed && entries.length === 1 && ['socks5','socks5h'].includes(entries[0].scheme);
+      const measured = confirmed && entries.every(row => freshUdp(row.udp_measured) &&
+        row.udp_measured.source === 'probe' && row.udp_measured.result === 'passed');
+      const limited = byCountry.input.checked || !!appNames.value.trim();
+      udpTemplate.disabled = !single;
+      udpImport.disabled = !single || !udpFile.files.length;
+      udpProbe.disabled = !single || !status.udp_probe_ready || limited || restrict.input.checked;
+      udpSave.disabled = !measured || limited || restrict.input.checked;
+      udpClash.disabled = !measured || limited || !restrict.input.checked;
+      udpRows.replaceChildren();
+      clearTimeout(udpExpiryTimer);
+      let expiry = Infinity;
+      for (const row of entries) {
+        for (const [result, label] of [[row.udp_manual,'udpRecorded'], [row.udp_measured,'udpLive']]) {
+          if (!freshUdp(result)) continue;
+          expiry = Math.min(expiry, result.expires_at * 1000);
+          udpRows.append(hint(candidateLabel(row) + ' · ' +
+            title(result.result === 'passed' ? 'udpPassed' : 'udpFailed') + ' · ' + title(label) +
+            ' ' + new Date(result.expires_at * 1000).toLocaleString(lang)));
+        }
+      }
+      if (Number.isFinite(expiry)) udpExpiryTimer = setTimeout(() => {
+        if (current !== generation) return;
+        report.replaceChildren();
+        showTransport(null);
+        update();
+      }, Math.max(1, expiry - Date.now() + 10));
+    }
+
+    async function udpAction(action, kind) {
+      if (current !== generation || controls.inert || !trust.input.checked || !selected.size) return;
+      const body = {action, selection:[...selected.values()], confirm:true};
+      const row = selected.keys().next().value;
+      const live = action === 'udp-probe';
+      const importing = action === 'udp-import';
+      const exporting = action === 'udp-export';
+      if (exporting) {
+        const restricted = kind === 'clash';
+        if (restricted ? udpClash.disabled : udpSave.disabled) return;
+        if (restricted) {
+          const policy = sites.policy();
+          if (!policy) return;
+          body.destination_policy = policy;
+        }
+        if (!confirm(title(restricted ? 'udpClashConfirm' : 'udpOnly'))) return;
+        const credentials = udpPasswords.input.checked;
+        if (credentials && !confirm(title('passwordWarning'))) return;
+        Object.assign(body, {format:kind, include_credentials:credentials, confirm_credentials:credentials});
+      } else if (live) {
+        if (udpProbe.disabled || !confirm(candidateLabel(row) + '\n\n' + title('udpProbeConsent'))) return;
+        body.confirm_probe = true;
+        row.udp_measured = null;
+      } else if (importing) {
+        if (udpImport.disabled || !confirm(candidateLabel(row) + '\n\n' + title('udpConfirm'))) return;
+        body.confirm_measurement = true;
+      } else if (udpTemplate.disabled) return;
+      clearLink();
+      controls.inert = restores.inert = true;
+      message.textContent = uiLabel('personal.working');
+      report.replaceChildren();
+      showTransport(null);
+      updateUdp(false);
+      try {
+        if (importing) body.document = await read(udpFile, 4096);
+        if (current !== generation) return;
+        const result = await post(confirmed(body));
+        if (current !== generation) return;
+        if (live || importing) {
+          if (result.source !== (live ? 'probe' : 'owner') ||
+              !['passed','failed'].includes(result.result) || !freshUdp(result)) throw new Error();
+          row[live ? 'udp_measured' : 'udp_manual'] = result;
+          showTransport(null);
+        } else {
+          await saveAsFallback(new Blob([result.content], {type:'application/octet-stream'}), result.filename);
+        }
+        message.textContent = '';
+      } catch (error) {
+        message.textContent = title(error?.code === 'preview_expired' ? 'interrupted' :
+          error?.code === 'invalid_target' ? 'udpSetup' : live || exporting ? 'udpUnavailable' : 'udpInvalid');
+      } finally {
+        controls.inert = restores.inert = false;
+        udpFile.value = '';
+        trust.input.checked = include.input.checked = routerSecrets.input.checked = udpPasswords.input.checked = false;
+        if (current === generation) update();
+      }
+    }
     let transport;
     function showUdp() {
       udpReport.replaceChildren();
       if (!selected.size) return;
       const tests = transport?.udp_checks;
-      const results = Array.isArray(tests) && tests.length === selected.size &&
-        tests.every(value => ['passed', 'failed', 'untested'].includes(value))
-        ? tests : Array(selected.size).fill('untested');
+      const results = [...selected.keys()].map((row, i) => {
+        if (row.udp_measured !== undefined) return freshUdp(row.udp_measured) ? row.udp_measured.result : 'untested';
+        return Array.isArray(tests) && tests.length === selected.size && ['passed', 'failed'].includes(tests[i])
+          ? tests[i] : 'untested';
+      });
       const counts = [];
       for (const [result, key] of [['untested','udpUntested'], ['failed','udpFailed'], ['passed','udpPassed']]) {
         const n = results.filter(value => value === result).length;
@@ -798,6 +909,8 @@
       showTransport(null);
       trust.input.checked = include.input.checked = false;
       routerSecrets.input.checked = false;
+      udpPasswords.input.checked = false;
+      udpFile.value = '';
       message.textContent = '';
       report.replaceChildren();
       update();
@@ -852,6 +965,8 @@
     if (status.candidates.some(item => item.exit_quality)) details.append(hint(title('exitQualityScope')));
     function update() {
       const confirmed = trust.input.checked && selected.size && selected.size <= 30;
+      updateUdp(confirmed);
+      if (!confirmed) udpPasswords.input.checked = false;
       const incompatible = (restrict.input.checked || byCountry.input.checked) && !portableRules();
       const single = byCountry.input.checked && selected.size < 2;
       rank.disabled = keep.disabled = byCountry.input.checked || selected.size < 2;
@@ -872,6 +987,7 @@
       const {id, revision, storage} = candidate;
       const entry = checkbox(candidateLabel(candidate));
       entry.input.addEventListener('change', () => {
+        udpFile.value = '';
         report.replaceChildren();
         if (entry.input.checked) selected.set(candidate, {id, revision, storage});
         else selected.delete(candidate);
@@ -1062,7 +1178,7 @@
     const ranking = node('div', 'vpn-rank', hint(title('rankNote')),
       node('label', '', title('rankLimit'), keep), rank);
     controls.append(hint(title('trust')), choices, count, ranking, trust.label, check, hint(title('note')),
-      node('label', '', node('span', '', title('format')), output), udpReport, restrict.label, byCountry.label,
+      node('label', '', node('span', '', title('format')), output), udpReport, udpPanel, restrict.label, byCountry.label,
       ruleArea, modeNote, include.label, formats, transportReport, report, download,
       node('label', '', node('span', '', title('duration')), minutes), issue);
     controls.append(node('details', 'advanced-accordion',
