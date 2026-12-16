@@ -326,3 +326,50 @@ invalid or incomplete evidence. The report identifies the plan as
 `offline_replay`. The guest does not run the Python scheduler or detect
 expiry itself. This experiment does not test host VPN operation, sleep,
 wake or external network connectivity.
+
+## Separate HTTPS exit trust experiment
+
+This mode tests the TLS connection from the guest core to a local HTTPS
+proxy fixture. The inner HTTP request targets the same documentation address
+as the original TUN experiment. The fixture accepts one connection on guest
+loopback and returns its own marker without forwarding traffic.
+
+Use the same pinned Alpine ISO, boot files, core archive and isolated launcher
+as above. Preparation uses the project's Python environment with
+`cryptography`, macOS `bsdtar`, `clang` and `ld.lld`. It checks the ISO
+and the extracted ARM64 musl and OpenSSL 3.5.10 library digests, then
+cross-builds the responder. Never run the responder or guest scripts on the
+host. Use a private lab directory because the ramdisk contains a disposable
+server key. Both CA private keys stay in preparation memory.
+
+```sh
+set -eu
+umask 077
+guest=$(PYTHONPATH="$PWD" python3 packaging/vm_lab/prepare.py --boot "$lab/boot" \
+    --archive "$archive" --parent "$lab" --https-check "$iso")
+"$lab/IsolatedLinux" --kernel "$guest/Image" --initramfs "$guest/tests.cpio.gz" \
+    --timeout 90 > "$guest/serial" 2> "$guest/launcher.log"
+python3 packaging/vm_lab/verify_console.py --https-check --nonce "$(cat "$guest/nonce")" "$guest/serial"
+```
+
+The provider comes from `vpn_core.render_provider` with TLS enabled and
+`skip-cert-verify` false. The guest trusts the disposable test root. The
+negative control presents the same server public key, loopback IP SAN and
+validity period under a different issuer. No trust store on the host changes.
+
+1. With the trusted signature, require TLS 1.2 or newer, authenticated
+   CONNECT and delivery of marker A through TUN.
+2. With the foreign signature, require an incoming fatal TLS
+   `bad_certificate` or `unknown_ca` alert during the handshake, no
+   application response and traffic on TUN. An unrelated error or a timeout
+   cannot pass. The guest checks the TUN route and absence of a direct target.
+3. Restore the original certificate and require marker B. Recheck controller
+   authentication, PID and interface index at each stage. Stop the core and
+   verify removal of TUN, restoration of guest routes and DNS files, and
+   absence of leftover listeners and child processes.
+
+Require normal VM shutdown and `https_check_verified: true`. The verifier
+returns 1 on a sampled PID or interface change and 2 for invalid evidence.
+This experiment covers a foreign issuer with a matching IP identity. It
+does not exercise certificate expiry, a mismatched hostname, remote services
+or host VPN operation.

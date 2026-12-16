@@ -1,0 +1,48 @@
+# Sourced only by /init in the disposable ARM64 guest.
+[ "$$" = 1 ] && [ "$PWD" = /run/pwb ] && [ "$(uname -m)" = aarch64 ] &&
+    [ "$(ls /sys/class/net)" = lo ] && [ -f nonce ] && [ -x ./core ] || exit 64
+
+https_stage() {
+    api GET "$members" 200 && grep -q "\"name\":\"$(cat https-name)\"" response || fail https_provider
+    ip -4 route get 192.0.2.1 2>/dev/null | grep -Eq ' dev pwbtest0( |$)' || fail https_route
+    auth_no_direct_target || fail https_direct
+    printf '%s' "$1" >https-stage
+    ./https-fixture <https-stage >fixture-private 2>&1 &
+    auth_fixture_pid=$!
+    for turn in $(seq 1 60); do
+        grep -Eq ' 0100007F:4DB2 +00000000:0000 +0A ' /proc/net/tcp && break
+        if ! kill -0 "$auth_fixture_pid" 2>/dev/null; then
+            wait "$auth_fixture_pid"
+            fail "https_start_$?"
+        fi
+        sleep 0.05
+    done
+    grep -Eq ' 0100007F:4DB2 +00000000:0000 +0A ' /proc/net/tcp || fail https_listener
+    sample_bytes "$2"
+    printf 'GET /%s HTTP/1.1\r\nHost: 192.0.2.1\r\nConnection: close\r\n\r\n' "$1" |
+        timeout 6 nc -n -w 4 192.0.2.1 80 >receipt 2>/dev/null
+    wait "$auth_fixture_pid"
+    result=$?
+    auth_fixture_pid=''
+    sample_bytes "$3"
+    if [ "$1" = X ]; then
+        [ "$result" = 42 ] && [ ! -s receipt ] || fail "https_negative_$result"
+        note certificate_alert fatal
+        note rejected_payload 0
+    else
+        [ "$result" = 0 ] || fail "https_fixture_$result"
+        printf 'HTTP/1.1 200 OK\r\nContent-Length: 1\r\nConnection: close\r\n\r\n%s' "$1" >expected
+        auth_files_equal receipt expected || fail https_marker
+        note "marker_$4" matched
+    fi
+    auth_no_direct_target || fail https_direct
+    sample "$4"
+    controller_check "$4"
+}
+
+https_run() {
+    https_stage A start a before
+    https_stage X auth_deny_start auth_deny_end foreign
+    https_stage B provider b restore
+    auth_cleanup
+}
