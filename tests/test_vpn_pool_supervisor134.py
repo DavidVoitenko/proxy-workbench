@@ -27,7 +27,7 @@ class SupervisorTests(unittest.TestCase):
     def start(self, interval=60):
         self.approve(self.first, self.second)
         self.exits = self.pool.resolve()
-        self.controller.provider_ids.return_value = tuple(sorted(e.id for e in self.exits))
+        self.controller.verify_provider.return_value = True
         self.prepare(interval)
         self.watch.start()
         self.assertEqual(self.watch.status(), dict(state='running', members=2, reason='', updates=0))
@@ -55,12 +55,26 @@ class SupervisorTests(unittest.TestCase):
                 if approved:
                     self.approve(self.first, self.second)
                 self.prepare()
-                self.controller.provider_ids.return_value = ('secret-other-provider',)
+                self.controller.verify_provider.return_value = False
                 with self.assertRaisesRegex(PoolStopRequired, '^pool_stop_required$') as error:
                     self.watch.start()
                 self.assertIsNone(error.exception.__context__)
                 self.assert_stopped()
-        self.controller.provider_ids.assert_called_once_with()
+        self.controller.verify_provider.assert_called_once()
+        self.controller.provider_ids.assert_not_called()
+        self.controller.replace.assert_not_called()
+
+    def test_controller_cannot_confirm_with_ids_alone_or_a_truthy_value(self):
+        for reply in (None, 1, 'verified'):
+            with self.subTest(reply=reply):
+                self.approve(self.first, self.second)
+                self.controller.provider_ids.return_value = tuple(sorted(e.id for e in self.pool.resolve()))
+                self.controller.verify_provider.return_value = reply
+                self.prepare()
+                with self.assertRaises(PoolStopRequired):
+                    self.watch.start()
+                self.assert_stopped()
+        self.controller.provider_ids.assert_not_called()
         self.controller.replace.assert_not_called()
 
     def test_no_idle_writes_then_timer_expires_members_without_notifications(self):
@@ -209,16 +223,16 @@ class SupervisorTests(unittest.TestCase):
 
     def test_close_while_checking_starting_provider_never_launches_watcher(self):
         self.approve(self.first, self.second)
-        ids = tuple(sorted(e.id for e in self.pool.resolve()))
+        expected = self.pool.resolve()
         self.prepare()
         entered, release = threading.Event(), threading.Event()
 
-        def provider_ids():
+        def verify_provider(exits):
             entered.set()
             release.wait(5)
-            return ids
+            return exits == expected
 
-        self.controller.provider_ids.side_effect = provider_ids
+        self.controller.verify_provider.side_effect = verify_provider
         with ThreadPoolExecutor(2) as executor:
             start = executor.submit(self.watch.start)
             try:

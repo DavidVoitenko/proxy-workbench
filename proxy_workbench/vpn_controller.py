@@ -7,6 +7,7 @@ Integration interface (stand and future supervisor)::
     controller = Controller(bindings, provider_dir, confirm_owner, expected_version='v1.19.35')
     controller.verify()            # None, or raises ControllerError
     controller.provider_ids()      # tuple of Exit.id currently loaded in provider "Approved"
+    controller.verify_provider(exits)  # True only for the exact approved file and live IDs
     controller.counters()          # Counters(upload_total, download_total, connections)
     rows = controller.connections()  # private, short-lived selection for the local UI
     controller.close_connection(rows[i], confirm=True)  # after explicit confirmation
@@ -37,6 +38,7 @@ from dataclasses import dataclass
 from datetime import datetime
 from enum import Enum
 import hashlib
+import hmac
 import http.client
 import json
 import os
@@ -489,6 +491,28 @@ class Controller:
     def provider_ids(self):
         self.verify()
         return self._loaded()
+
+    def verify_provider(self, exits) -> bool:
+        """Confirm the pinned private bytes and the running provider without reloading."""
+        try:
+            expected = vpn_core.render_provider(exits).to_bytes()
+        except VpnError as error:
+            raise ControllerError(error.code) from None
+        expected_ids = _provider_ids(_json(expected), 'invalid_pool')
+        with self._lock:
+            directory_fd = self._directory.open()
+            try:
+                _lock_provider(directory_fd, shared=True)
+                # The public IDs deliberately survive password changes. A
+                # mismatch here must stop startup, never trigger a replacement.
+                if not hmac.compare_digest(self._checked_file(directory_fd, self._provider), expected):
+                    raise ControllerError('state_mismatch')
+                if self.provider_ids() != expected_ids:
+                    raise ControllerError('state_mismatch')
+                self._checked_file(directory_fd, self._provider)
+                return True
+            finally:
+                os.close(directory_fd)
 
     def counters(self) -> Counters:
         """Totals only. Connection details (hosts, rules, chains) are discarded."""

@@ -30,13 +30,15 @@ class LocalReply(BaseHTTPRequestHandler):
 
 class RecordingController:
     def __init__(self, exits):
+        self.exits = tuple(exits)
         self.ids = tuple(sorted(item.id for item in exits))
         self.writes = []
 
-    def provider_ids(self):
-        return self.ids
+    def verify_provider(self, exits):
+        return self.exits == tuple(exits)
 
     def replace(self, exits):
+        self.exits = tuple(exits)
         self.ids = tuple(sorted(item.id for item in exits))
         self.writes.append(self.ids)
         return UpdateStatus.APPLIED

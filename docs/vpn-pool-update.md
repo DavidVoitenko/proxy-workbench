@@ -20,9 +20,15 @@ finally:
     watch.close()
 ```
 
-- `start()` runs once, after `pool.approve(..., confirm=True)`. It compares
-  the approved IDs with the controller's loaded provider and revalidates
-  the grants. Mismatch or missing approval raises `PoolStopRequired`.
+- `start()` runs once, after `pool.approve(..., confirm=True)`. It calls
+  `controller.verify_provider(exits)` and revalidates the grants. The
+  controller compares the full private provider file with the approved
+  entries, including passwords. It checks the pinned file revision before
+  and after a single provider read and verifies the IDs loaded by the core.
+  A password change can leave those IDs unchanged. Startup never rewrites
+  or reloads the file. A mismatch or missing approval raises `PoolStopRequired`.
+  Test controllers must implement the same check and return exactly `True`
+  on success. A list of IDs alone cannot confirm the approved credentials.
 - `changed()` wakes one worker. A timer also checks freshness, local rules
   and eligibility every `interval` seconds. It starts no network checks.
   When the approved membership is unchanged, it makes no provider write.
