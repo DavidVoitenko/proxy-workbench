@@ -59,6 +59,7 @@ class _ActiveMeta:
     grant_expires_at: float
     owner_proof: bytes
     access_proofs: dict
+    policy_proof: bytes | None = None
 
     def __repr__(self):
         return f'_ActiveMeta(grant_label={self.grant_label!r}, format={self.format!r})'
@@ -97,6 +98,7 @@ class _InterruptedRecord:
     expires_at: float
     owner_proof: bytes
     access_proofs: dict
+    policy_proof: bytes | None = None
     pending: _PendingConfirmation | None = None
 
     def __repr__(self):
@@ -186,7 +188,16 @@ class RestoreJournal:
 
     # -- lifecycle tracking ----------------------------------------------
 
-    def track_issued(self, *, grant, selection, fmt, minutes, include_credentials, device_name=''):
+    def _policy_proof(self, document):
+        if document is None:
+            return None
+        text = vpn_grants._policy_text(document)
+        return hmac.digest(self._key, b'destinations\0' + text.encode('ascii'), 'sha256')
+
+    def track_issued(self, *, grant, selection, fmt, minutes, include_credentials, device_name='',
+                     destination_policy=None):
+        if bool(grant.get('destination_restricted')) != (destination_policy is not None):
+            raise VpnError('invalid_policy')
         keys = vpn_personal._selection(selection)
         with self._desk.lock, self._lock:
             items_by_key = {(item['id'], item['revision'], item['storage']): item
@@ -212,6 +223,7 @@ class RestoreJournal:
                 grant_expires_at=float(grant['expires_at']),
                 owner_proof=owner_proof,
                 access_proofs=access_proofs,
+                policy_proof=self._policy_proof(destination_policy),
             )
 
     def track_renewed(self, grant_id, *, minutes, expires_at):
@@ -260,6 +272,7 @@ class RestoreJournal:
                     expires_at=expires_at,
                     owner_proof=meta.owner_proof,
                     access_proofs=dict(meta.access_proofs),
+                    policy_proof=meta.policy_proof,
                     pending=None,
                 )
             self._active.clear()
@@ -535,6 +548,7 @@ class RestoreJournal:
             owner_verified=owner_verified,
             vault_ready=vault_ready,
             old_subscription_revivable=False,
+            **({'destination_restricted': True} if record.policy_proof is not None else {}),
             selection_count=len(record.selection),
             resumable_selection=[dict(zip(vpn_personal._FIELDS, key)) for key in resumable_keys],
             missing=missing,
@@ -604,7 +618,7 @@ class RestoreJournal:
             )
 
     def prepare_issue(self, *, body, delivery_guard, delivery_revision):
-        if set(body) != _ISSUE_FIELDS:
+        if set(body) - {'destination_policy'} != _ISSUE_FIELDS:
             raise VpnError('invalid_request')
         if body.get('confirm') is not True:
             raise VpnError('confirmation_required')
@@ -685,6 +699,12 @@ class RestoreJournal:
             # subscription. Broader access needs a separate, new approval.
             if (include_creds and not record.include_credentials) or fmt != record.format or minutes > record.minutes:
                 raise VpnError('invalid_selection')
+            # The journal retains a keyed digest, never the device's list of
+            # domains. A fresh confirmation cannot silently remove that list.
+            proof = self._policy_proof(body.get('destination_policy'))
+            if (proof is None) != (record.policy_proof is None) or (
+                    proof is not None and not hmac.compare_digest(proof, record.policy_proof)):
+                raise VpnError('invalid_policy')
             allowed_keys = set(record.selection)
             if any(key not in allowed_keys for key in keys):
                 raise VpnError('invalid_selection')
@@ -709,7 +729,8 @@ class RestoreJournal:
 
             return record, body['selection'], fmt, minutes, include_creds, confirm_creds
 
-    def complete_issue(self, entry_id, *, grant, selection, fmt, minutes, include_credentials):
+    def complete_issue(self, entry_id, *, grant, selection, fmt, minutes, include_credentials,
+                       destination_policy=None):
         with self._lock:
             old = self._records.pop(entry_id, None)
             device_name = old.device_name if old is not None else ''
@@ -720,6 +741,7 @@ class RestoreJournal:
             minutes=minutes,
             include_credentials=include_credentials,
             device_name=device_name,
+            destination_policy=destination_policy,
         )
 
     def discard(self, *, entry_id=None, confirm=False) -> dict:

@@ -49,7 +49,7 @@ import re
 import threading
 import time
 
-from . import vpn_devices, vpn_grants
+from . import device_policy_review, route_policy, vpn_devices, vpn_grants
 from .local_network import LocalHTTPServer
 from .vpn_exits import VpnError
 from .vpn_personal import PersonalPool
@@ -80,10 +80,41 @@ def _digest(token):
     return hashlib.sha256(b'pwb-vpn-subscription-v1\0' + token.encode('ascii')).digest()
 
 
-class _Served:
-    __slots__ = ('grant_id', 'kind', 'credentials', 'identities')
+def normalized_policy(kind, document):
+    """Restrict portable profiles to the exact-host subset both clients implement."""
+    if document is None:
+        return None
+    if kind not in ('sing-box', 'clash') or type(document) is not dict:
+        raise VpnError('invalid_policy')
+    try:
+        policy = route_policy.Policy(document).document()
+    except (ValueError, TypeError, RecursionError):
+        raise VpnError('invalid_policy') from None
+    rules = vpn_devices._destination_rules(policy)
+    if len({host for host, _ in rules}) != len(rules):
+        raise VpnError('invalid_policy')
+    return policy
 
-    def __init__(self, grant, kind, credentials, available):
+
+def _policy_digest(document):
+    if document is None:
+        return None
+    return hashlib.sha256(vpn_grants._policy_text(document).encode('ascii')).digest()
+
+
+def render_profile(exits, kind, credentials, confirm, document):
+    options = {} if document is None else {'destination_policy': document}
+    content = _RENDER[kind](exits, include_credentials=credentials, confirm=confirm, **options).to_bytes()
+    if document is not None and not device_policy_review.verify(content, kind, document):
+        raise VpnError('invalid_policy')
+    return content
+
+
+class _Served:
+    __slots__ = ('grant_id', 'kind', 'credentials', 'identities', 'policy_digest')
+
+    def __init__(self, grant, kind, credentials, available, policy):
+        self.policy_digest = _policy_digest(policy)
         self.grant_id = grant['id']
         self.kind = kind
         self.credentials = credentials
@@ -93,6 +124,13 @@ class _Served:
         for row in grant['selection']:
             key = row['id'], row['revision'], row['storage']
             self.identities[key] = available.identities[key]
+
+
+    def checked_policy(self, policy):
+        document = policy.document() if policy is not None else None
+        if _policy_digest(document) != self.policy_digest:
+            raise VpnError('denied')
+        return document
 
 
 class _Server(LocalHTTPServer):
@@ -133,7 +171,8 @@ class Subscriptions:
 
     # -- owner actions ---------------------------------------------------
 
-    def issue(self, selection, *, kind, ttl, confirm, include_credentials=False, confirm_credentials=False) -> dict:
+    def issue(self, selection, *, kind, ttl, confirm, include_credentials=False, confirm_credentials=False,
+              destination_policy=None) -> dict:
         """Owner action: grant one device the current approved selection. The
         returned 'url' carries the only copy of the token."""
         if confirm is not True or type(include_credentials) is not bool or type(confirm_credentials) is not bool:
@@ -142,6 +181,7 @@ class Subscriptions:
             raise VpnError('confirmation_required')
         if type(kind) is not str or kind not in KINDS:
             raise VpnError('invalid_kind')
+        policy = normalized_policy(kind, destination_policy)
         with self._lock, self._desk.lock:
             if self._closed or self._desk.closed:
                 raise VpnError('closed')
@@ -150,10 +190,11 @@ class Subscriptions:
             try:
                 available = self._pool.candidates()
                 self._pool.approve(selection, confirm=True)
-                self._render(self._pool.resolve(), kind, include_credentials)
+                self._render(self._pool.resolve(), kind, include_credentials, policy)
             finally:
                 self._pool.revoke()
-            issued = store.issue(selection, available=available, ttl=ttl, confirm=True)
+            issued = store.issue(selection, available=available, ttl=ttl, confirm=True,
+                                 destination_policy=policy)
             grant = issued.grant
             try:
                 port = self._listen()
@@ -161,7 +202,7 @@ class Subscriptions:
                 self._end(grant['id'])
                 raise
             token = issued.take()
-            self._served[_digest(token)] = _Served(grant, kind, include_credentials, available)
+            self._served[_digest(token)] = _Served(grant, kind, include_credentials, available, policy)
             return dict(grant=grant, url=f'http://{HOST}:{port}/sub/{token}')
 
     def renew(self, grant_id, *, ttl, confirm) -> dict:
@@ -182,6 +223,7 @@ class Subscriptions:
             grant = next((row for row in grants if row['id'] == grant_id), None)
             available = []
             if grant is not None and grant['state'] == 'active':
+                document = served.checked_policy(self._store.destination_policy(grant_id))
                 rows = grant['selection']
                 available = self._pool.candidates()
                 # Missing or rotated accesses go straight to the store so it
@@ -189,7 +231,7 @@ class Subscriptions:
                 if all(available.identities.get(key) == proof for key, proof in served.identities.items()):
                     try:
                         self._pool.approve(rows, confirm=True)
-                        self._render(self._pool.resolve(), served.kind, served.credentials)
+                        self._render(self._pool.resolve(), served.kind, served.credentials, document)
                     finally:
                         self._pool.revoke()
                     # A credential prompt or rendering can outlast a check.
@@ -256,8 +298,8 @@ class Subscriptions:
         return self._store
 
     @staticmethod
-    def _render(exits, kind, credentials):
-        return _RENDER[kind](exits, include_credentials=credentials, confirm=credentials).to_bytes()
+    def _render(exits, kind, credentials, document=None):
+        return render_profile(exits, kind, credentials, credentials, document)
 
     def _end(self, grant_id):
         try:
@@ -294,13 +336,14 @@ class Subscriptions:
             grant = self._store.authorize(token, available=available)
             if grant.grant_id != served.grant_id:
                 raise VpnError('denied')
+            document = served.checked_policy(grant.destination_policy())
             rows = grant.rows()
             try:
                 self._pool.approve(rows, confirm=True)
                 exits = self._pool.resolve()
             finally:
                 self._pool.revoke()
-        return grant, self._render(exits, served.kind, served.credentials)
+        return grant, self._render(exits, served.kind, served.credentials, document)
 
     def _device_traffic(self, grant_id):
         """Only verified directional counts for this grant's own measured period."""

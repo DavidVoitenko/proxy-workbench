@@ -2188,7 +2188,8 @@ class Gateway:
                 if not url.lower().startswith('http://'):
                     raise ValueError('absolute http:// URL expected')
                 authority, separator, rest = url[7:].partition('/')
-                if self._domain_blocklist is not None and '?' in authority:
+                if ('?' in authority and
+                        (self._domain_blocklist is not None or getattr(self.pool, 'route_policy', None) is not None)):
                     authority, _, query = authority.partition('?')
                     rest = '?' + query + separator + rest
                 host, port = split_target(authority, 80)

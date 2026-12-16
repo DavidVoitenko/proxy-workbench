@@ -268,7 +268,9 @@ class PersonalPool:
         with self._desk.lock:
             try:
                 grant = store.authorize(token, available=request.candidates())
-                if expected_id is not None and grant.grant_id != expected_id:
+                # Raw exits carry no access rules. Only a scoped renderer may
+                # redeem a grant that requires a destination policy.
+                if grant.destination_restricted or (expected_id is not None and grant.grant_id != expected_id):
                     raise VpnError('denied')
                 rows = grant.rows()
                 request.approve(rows, confirm=True)

@@ -11,7 +11,7 @@ from .vpn_core import Mihomo
 from .vpn_exits import VpnError
 from .vpn_personal import PersonalPool, _safe_fields, _selection
 from .vpn_restore import DEFAULT_CONFIRMATION_TTL, DEFAULT_RECORD_TTL, RestoreJournal
-from .vpn_subscription import Subscriptions
+from .vpn_subscription import Subscriptions, normalized_policy, render_profile
 from .vpn_wake import DeliveryGuard
 
 
@@ -255,6 +255,12 @@ class Preview:
             else:
                 self._reviewed.pop(entry_id, None)
             return result
+        document = None
+        if 'destination_policy' in body:
+            if action not in ('issue', 'restore-issue', 'export') or body['destination_policy'] is None:
+                raise VpnError('invalid_policy')
+            document = normalized_policy(body.get('format'), body['destination_policy'])
+            body = dict(body, destination_policy=document)
         if action == 'restore-issue':
             revision = self.delivery.state()['revision']
             record, selection, fmt, minutes, include_creds, confirm_creds = self.restore.prepare_issue(
@@ -266,7 +272,7 @@ class Preview:
                 raise VpnError('preview_expired')
             issued = self.subscriptions.issue(
                 selection, kind=fmt, ttl=minutes * 60, confirm=True,
-                include_credentials=include_creds, confirm_credentials=confirm_creds)
+                include_credentials=include_creds, confirm_credentials=confirm_creds, destination_policy=document)
             if not self.delivery.matches_revision(revision):
                 with suppress(VpnError):
                     self.subscriptions.revoke(issued['grant']['id'])
@@ -277,7 +283,7 @@ class Preview:
                     GrantStore(data, clock=self._now).set_label(issued['grant']['id'], record.device_name, confirm=True)
             self.restore.complete_issue(
                 record.entry_id, grant=issued['grant'], selection=selection,
-                fmt=fmt, minutes=minutes, include_credentials=include_creds)
+                fmt=fmt, minutes=minutes, include_credentials=include_creds, destination_policy=document)
             return dict(grant=issued['grant'], url=issued['url'], restored_from=record.entry_id,
                         reused_token=False, can_enable_tunnel=False, tunnel=False,
                         routes_changed=False, auto_activated=False)
@@ -320,6 +326,8 @@ class Preview:
                 raise VpnError('invalid_request')
             return self._devices()
         allowed = {'action', 'selection', 'confirm'}
+        if document is not None:
+            allowed.add('destination_policy')
         if action == 'formats':
             allowed.update(('include_credentials', 'confirm_credentials'))
         if action in ('export','issue'):
@@ -339,11 +347,19 @@ class Preview:
             revision = self.delivery.state()['revision']
             issued = self.subscriptions.issue(
                 body['selection'], kind=body['format'], ttl=body['minutes'] * 60, confirm=body['confirm'],
-                include_credentials=body['include_credentials'], confirm_credentials=body['confirm_credentials'])
-            if self.delivery.matches_revision(revision):
+                include_credentials=body['include_credentials'], confirm_credentials=body['confirm_credentials'],
+                destination_policy=document)
+            try:
+                if not self.delivery.matches_revision(revision):
+                    raise VpnError('preview_expired')
                 self.restore.track_issued(
                     grant=issued['grant'], selection=body['selection'], fmt=body['format'],
-                    minutes=body['minutes'], include_credentials=body['include_credentials'])
+                    minutes=body['minutes'], include_credentials=body['include_credentials'],
+                    destination_policy=document)
+            except Exception:
+                with suppress(VpnError):
+                    self.subscriptions.revoke(issued['grant']['id'])
+                raise
             return issued
         try:
             if action == 'check':
@@ -363,11 +379,9 @@ class Preview:
                 pool.resolve()
                 return result.public()
             kind = body['format']
-            render = vpn_devices.RENDERERS[kind]
             with self.desk.lock:
-                profile = render(pool.resolve(), include_credentials=body['include_credentials'],
-                                 confirm=body['confirm_credentials'])
-                return dict(filename=vpn_devices.FILENAMES[kind],
-                            content=profile.to_bytes().decode('utf-8'))
+                content = render_profile(pool.resolve(), kind, body['include_credentials'],
+                                         body['confirm_credentials'], document)
+                return dict(filename=vpn_devices.FILENAMES[kind], content=content.decode('utf-8'))
         finally:
             pool.revoke()
