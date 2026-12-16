@@ -4,6 +4,7 @@ import json
 import os
 from pathlib import Path
 import stat
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -41,6 +42,16 @@ class ZipTests(unittest.TestCase):
         digest = hashlib.sha256(self.path.read_bytes()).hexdigest()
         self.assertEqual(first['zip_sha256'], digest)
         self.assertEqual(first, self.invoke('--verify-zip', self.path, '--sha256', digest))
+        # A separately carried verifier needs no checkout, installed app or core.
+        verifier = self.work / 'portable_verify.py'
+        shutil.copyfile(ROOT / 'proxy_workbench/portable_verify.py', verifier)
+        self.assertEqual(first, self.invoke('--verify-zip', self.path, '--sha256', digest, script=verifier))
+        self.invoke('--verify-zip', self.path, script=verifier, expected=2)
+        cli = subprocess.run([sys.executable, '-B', '-m', 'proxy_workbench', 'offline-kit',
+                              'verify-portable', '--app', self.path, '--app-sha256', digest],
+                             env=self.env, cwd=ROOT, capture_output=True, text=True, timeout=40)
+        self.assertEqual(cli.returncode, 0, cli.stderr)
+        self.assertEqual(json.loads(cli.stdout)['portable_zip'], first)
         self.invoke('--verify-zip', self.path, '--sha256', '0' * 64, expected=2)
         app = self.work / 'Proxy Workbench'
         self.assertFalse(app.exists())
@@ -76,6 +87,8 @@ class ZipTests(unittest.TestCase):
         self.assertEqual(before, set(self.work.iterdir()))
 
     def test_untrusted_zip_members_and_limits(self):
+        from proxy_workbench import portable_verify as bundle
+
         files = {name: b'fixture' for name in bundle.REQUIRED}
         files[bundle.MANIFEST] = bundle.manifest_for(files)
         canonical = bundle.archive_bytes(files)

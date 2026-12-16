@@ -125,6 +125,56 @@ python -m proxy_workbench.offline_kit verify-delivery \
     --details
 ```
 
+### Verify a portable source ZIP
+
+Use `--portable-zip` on both delivery commands for a
+[portable source ZIP](portable.md#transfer-a-reproducible-linux-source-zip).
+Set `TRUSTED_APP_SHA256` to the independently obtained `zip_sha256` of
+the **entire ZIP** on each computer. Keep that value separate from the
+folder and its guides.
+
+```sh
+python -m proxy_workbench offline-kit create-delivery \
+    --portable-zip --delivery ./my-delivery --app "./Proxy Workbench.zip" \
+    --app-sha256 "$TRUSTED_APP_SHA256" ./downloads/mihomo-linux-amd64-v1.19.35.gz
+
+python -m proxy_workbench offline-kit verify-delivery \
+    --portable-zip --delivery ./my-delivery --app-name "Proxy Workbench.zip" \
+    --app-sha256 "$TRUSTED_APP_SHA256" --details
+```
+
+The extra check compares the exact ZIP structure, allowed paths, metadata,
+file contents and reconstructed SHA-256 manifest without extracting or
+executing the app. It runs before creation can publish a folder and after
+the ordinary delivery checks succeed on the receiving side. The flag is
+local to each invocation. The format-1 delivery files remain compatible.
+Without the flag, generic ZIPs retain the basic header and whole-file hash
+checks.
+
+A successful result includes `portable_zip` with `zip_sha256`, `manifest_sha256`,
+`files` and `bytes`. A missing application gives `app_missing` in the delivery
+report. A digest mismatch gives `app_mismatch`. A matching digest with a
+noncanonical ZIP gives `invalid_portable_zip`. If another delivery check
+failed, `components.portable_zip` can be `not_checked`. Require top-level
+`ok: true` before using the delivery.
+
+For the application alone, without any cores, use either command below.
+The second needs only Python 3.11+ and one trusted copy of
+[`portable_verify.py`](../proxy_workbench/portable_verify.py) obtained separately.
+It works without installing Workbench. Neither command checks the surrounding
+guides or core files.
+
+```sh
+python -m proxy_workbench offline-kit verify-portable \
+    --app "./Proxy Workbench.zip" --app-sha256 "$TRUSTED_APP_SHA256"
+python3 -I -B portable_verify.py --verify-zip "./Proxy Workbench.zip" \
+    --sha256 "$TRUSTED_APP_SHA256"
+```
+
+After successful ZIP verification, unpack into an empty private folder.
+Use the returned `manifest_sha256` with [`--verify-bundle`](portable.md#transfer-a-linux-source-folder)
+to check the unpacked files and dependency metadata.
+
 ### Signature, update and license limits
 
 - `offline_kit` does not verify OS code signatures (`Developer ID` / `Authenticode`) or Apple notarization (`code_signature_verified: false`, `notarization_verified: false`). Use [`verify_release.py`](../packaging/verify_release.py) with the complete original release. For signed updates, `python -m proxy_workbench.update_preflight` needs a separately trusted publisher key.

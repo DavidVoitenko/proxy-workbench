@@ -13,9 +13,19 @@ python3 -B packaging/build_linux_portable.py --verify-zip "Proxy Workbench.zip" 
 Keep the build receipt separately. Replace `ZIP_HASH` with its `zip_sha256`.
 The receipt also lists the archive size in `bytes`, the number of application
 `files` excluding the manifest and the `manifest_sha256` for the unpacked
-folder. On another machine the verifier needs only Python 3.11+ and trusted
-copies of `build_linux_portable.py` and `linux_portable.py` in the same folder.
-Verification reads no Git checkout and extracts or executes no archive code.
+folder. On another machine, take a separately trusted copy of
+[`portable_verify.py`](../proxy_workbench/portable_verify.py) and the independently
+obtained ZIP digest. This one-file verifier requires only Python 3.11+.
+
+```sh
+python3 -I -B portable_verify.py --verify-zip "Proxy Workbench.zip" --sha256 ZIP_HASH
+```
+
+The standalone verifier requires the digest and reads no Git checkout. It
+extracts and executes no archive code. Keep the verifier outside the delivery
+folder. Using a script from the ZIP under review would require trusting it
+before verification. For a transfer with pinned core archives see
+[offline delivery with a portable ZIP](offline-kit.md#verify-a-portable-source-zip).
 
 The builder reads the same committed files as `--into`, including the
 launcher, and uses the fixed prefix `Proxy Workbench/`. It stores entries in

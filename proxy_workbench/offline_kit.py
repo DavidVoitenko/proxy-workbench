@@ -9,6 +9,8 @@ hashes, names or links. Nothing here downloads, executes or repacks a core.
 
 Integration interface (all paths are local; results contain no paths):
 
+* ``verify_portable(app, app_sha256) -> dict`` checks a portable source ZIP
+  against an external digest and the canonical archive format, without extraction.
 * ``create(kit, archives) -> dict`` copies verified archives into a new folder
   ``kit``. An existing ``kit`` path is refused and never overwritten.
 * ``verify(kit) -> dict`` checks the folder before installation. It refuses
@@ -386,6 +388,29 @@ def install(kit: Path, data: Path) -> dict:
     return dist.install(data, archive=path)
 
 
+def verify_portable(app: Path, app_sha256: str) -> dict:
+    """Check a canonical source ZIP, never using a digest or path supplied by it."""
+    from . import offline_delivery, portable_verify
+
+    trusted = offline_delivery._trusted_sha256(app_sha256)
+    with _errors('app_unavailable'):
+        path = dist._local(app)
+        if path.suffix.lower() != '.zip':
+            raise VpnError('invalid_portable_zip')
+        with dist._read(path, private=False) as (stream, info):
+            if info.st_size > portable_verify.MAX_ARCHIVE:
+                raise VpnError('invalid_portable_zip')
+            content = stream.read(info.st_size + 1)
+            if len(content) != info.st_size:
+                raise VpnError('changed_file')
+            try:
+                return portable_verify.inspect_zip(content, trusted)
+            except portable_verify.DigestMismatch:
+                raise VpnError('app_mismatch') from None
+            except portable_verify.ZIP_ERRORS:
+                raise VpnError('invalid_portable_zip') from None
+
+
 def _parser():
     parser = dist._Parser(
         prog='proxy-workbench offline-kit',
@@ -402,6 +427,10 @@ def _parser():
     setup = commands.add_parser('install', allow_abbrev=False)
     setup.add_argument('--kit', required=True, type=Path)
     setup.add_argument('--data', required=True, type=Path)
+
+    portable = commands.add_parser('verify-portable', allow_abbrev=False)
+    portable.add_argument('--app', required=True, type=Path)
+    portable.add_argument('--app-sha256', required=True, help='independently trusted SHA-256 of the entire ZIP')
 
     make_delivery = commands.add_parser('create-delivery', allow_abbrev=False)
     make_delivery.add_argument('--delivery', required=True, type=Path)
@@ -422,6 +451,9 @@ def _parser():
                                 help='expected application filename inside app/')
     check_delivery.add_argument('--details', action='store_true',
                                 help='report individual delivery components even if incomplete')
+    for command in (make_delivery, check_delivery):
+        command.add_argument('--portable-zip', action='store_true',
+                             help='require the canonical Workbench portable source ZIP format')
     return parser
 
 
@@ -434,8 +466,13 @@ def main(argv=None):
             result = verify(args.kit, details=args.details)
         elif args.command == 'install':
             result = install(args.kit, args.data)
+        elif args.command == 'verify-portable':
+            result = dict(ok=True, code='ok', portable_zip=verify_portable(args.app, args.app_sha256))
         elif args.command == 'create-delivery':
             from . import offline_delivery
+            # Refuse before staging. The existing copier and verifier both
+            # require exactly these same bytes via the external digest.
+            portable = verify_portable(args.app, args.app_sha256) if args.portable_zip else None
             result = offline_delivery.create_delivery(
                 args.delivery,
                 app=args.app,
@@ -443,6 +480,8 @@ def main(argv=None):
                 archives=args.archives,
                 app_version=args.app_version,
             )
+            if portable is not None:
+                result['portable_zip'] = portable
         else:
             from . import offline_delivery
             result = offline_delivery.verify_delivery(
@@ -452,6 +491,19 @@ def main(argv=None):
                 app_name=args.app_name,
                 details=args.details,
             )
+            if args.portable_zip and result['ok']:
+                # Use only the validated filename discovered by the delivery
+                # inventory. No path is taken from the delivery manifest.
+                path = args.delivery / offline_delivery.APP_DIR / result['app']['filename']
+                try:
+                    result['portable_zip'] = verify_portable(path, args.app_sha256)
+                except VpnError as exc:
+                    if not args.details or exc.code == 'changed_file':
+                        raise
+                    result = dict(ok=False, code=exc.code, format=result['format'],
+                                  components={**result['components'], 'portable_zip': exc.code})
+            if args.portable_zip and args.details:
+                result['components'].setdefault('portable_zip', 'canonical' if result['ok'] else 'not_checked')
     except VpnError as exc:
         result = dict(ok=False, code=exc.code)
     print(json.dumps(result, sort_keys=True))
