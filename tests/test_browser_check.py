@@ -678,7 +678,9 @@ class ChromeLoopbackTests(unittest.TestCase):
             ready_selector='#never-appears',
             ports=[p_hang, p_closed],
             delay_ms=0,
-            timeout=1.5,
+            # The per-port budget includes cold context setup and navigation.
+            # Leave time to reach the HTTP 200 page before testing DOM expiry.
+            timeout=8.0,
             now=1_800_000_000,
             _allow_test_http_invalid=True,
         )
