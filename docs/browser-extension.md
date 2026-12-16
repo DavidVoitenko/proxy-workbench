@@ -26,13 +26,21 @@ to `3.2.0.65535`. The package report includes this as `browser_version`.
 - **Chrome / Chromium MV3** — open `chrome://extensions`, enable Developer mode, choose **Load unpacked** and select `dist/chrome/`.
 - **Firefox MV2** — open `about:debugging#/runtime/this-firefox`, choose **Load Temporary Add-on**, and select `dist/firefox/manifest.json`. Firefox removes a temporary extension on restart. The browser proxy setting covers private windows too. The popup checks for permission before enabling the proxy. If you want this scope, open **Add-ons and themes → Extensions → Proxy Workbench → Run in Private Windows → Allow**, then reopen the popup. Otherwise leave it disabled.
 
-Both packages request `proxy`, `storage` and `alarms`. They use the browser’s proxy settings, local extension storage and a browser wake-up alarm for timed sessions. There are no content scripts, host permissions, page URL listeners, history or cookie readers, external IP checks, or OS network changes.
+Both packages request `proxy`, `storage` and `alarms`. They use the browser’s proxy settings, local extension storage and a browser wake-up alarm for timed sessions. There are no content scripts, host permissions, page URL listeners, history or cookie readers, or OS network changes. The default build blocks network requests from extension pages.
+
+## Optional manual IP measurement
+
+If you run an HTTPS echo endpoint, add `--echo-host ip.example.org` to **both** the build and verify commands above, replacing the placeholder with your own lowercase DNS name. Use a fresh output directory. This pins the extension connection policy to a single HTTPS URL on port 443 at `/ip`. The unmodified verifier command rejects a network-enabled build. No endpoint comes from imported settings.
+
+Serve a GET response with status 200, `Content-Type: text/plain`, `Access-Control-Allow-Origin: *` and only the observed client IPv4 or IPv6 address (64 bytes maximum). Use a dedicated endpoint without authentication, redirects or user-specific content.
+
+Connect in whole-profile mode. Check the URL shown in the popup and click **Проверить IP сейчас**. The popup checks browser control and the group endpoint before and after the request. Timed connections need more than six seconds remaining. The request omits credentials and referrer, bypasses cache, refuses redirects and has a five-second timeout with no application retry. The server sees the request address and may receive the extension origin. A browser setting cannot guarantee the actual network path, especially if settings change during a request. The timestamped reply describes this request alone. The extension never stores it or switches groups on failure. Live measurement in Chrome and Firefox has not been tested.
 
 ## Export and connect
 
 1. In Workbench, open **Group ports → Export for extension**, select the [local group ports](browser-groups.md) and save JSON. The exit address is omitted by default. When you opt in, the file may include the last confirmed address and time for a running group. This measurement may be out of date. For the CLI, run `python -m proxy_workbench browser-groups preview --data DATA_DIR --id GROUP_ID`. Repeat `--id` for additional groups. Inspect the document and copy its confirmation digest. Run `python -m proxy_workbench browser-groups export --data DATA_DIR --id GROUP_ID --confirm DIGEST --out groups.json` with the same IDs in the same order and a new filename.
 2. Open the extension and choose **Импорт JSON**. Check **Страна**, **Группа** and the displayed `127.0.0.1` port. Import alone leaves a disconnected profile disconnected.
-3. Choose **Срок подключения** and click **Включить**. **Подключено** means the browser reports this extension's selected proxy setting. The extension sends no probe. Use your own approved test page to verify the route. Workbench on localhost stays reachable.
+3. Choose **Срок подключения** and click **Включить**. **Подключено** means the browser reports this extension's selected proxy setting. Connecting sends no automatic probe. Workbench on localhost stays reachable.
 4. Click **Выключить** before changing group or country. Reimporting a changed or removed active endpoint releases the old setting first. A failed release keeps the previous group available for retry. **Очистить** releases the setting and forgets the imported list.
 
 Reopen the popup after browser restart or a control change. The extension checks browser ownership and the actual endpoint. It never silently reapplies stored settings. If the browser retained the setting, use **Выключить** to release it. If the browser dropped it, reconnect explicitly. Policy and other extensions can prevent changes.
@@ -169,7 +177,7 @@ The import accepts UTF-8 JSON up to 256 KiB with 1–200 groups. IDs and ports m
 }
 ```
 
-The current exporter writes `exit_ip: null`, displayed as **Неизвестно**. When an imported record contains a valid literal `address`, `confirmed: true`, `source: "local_measurement"` and optionally `measured_at`, the popup shows the last measurement from that file. It cannot authenticate the file or tell whether the address is still current.
+The default `exit_ip: null` is displayed as **Неизвестно**. When an imported record contains a valid literal `address`, `confirmed: true`, `source: "local_measurement"` and optionally `measured_at`, the popup shows the last measurement under **IP из файла**. It cannot authenticate the file or tell whether the address is still current.
 
 ## Verification coverage
 
@@ -177,7 +185,9 @@ Earlier coverage used synthetic loopback endpoints for the Chromium popup and HT
 
 ## Кратко по-русски
 
-Запустите группу в Workbench и экспортируйте выбранные локальные порты. В отдельном профиле откройте расширение, выберите **Импорт JSON**, страну и группу. Сверьте номер порта и нажмите **Включить**. Статус показывает настройку браузера. Последний IP берётся только из локального измерения в файле. Текущий экспорт оставляет его неизвестным.
+Запустите группу в Workbench и экспортируйте выбранные локальные порты. В отдельном профиле откройте расширение, выберите **Импорт JSON**, страну и группу. Сверьте номер порта и нажмите **Включить**. Статус показывает настройку браузера. **IP из файла** может устареть.
+
+Для ручной проверки добавьте к командам сборки и проверки архива `--echo-host ip.example.org`, заменив пример доменом своего HTTPS-сервера. Требования к ответу описаны выше. Подключите весь профиль, сверьте адрес сервера и нажмите **Проверить IP сейчас**. Сервер увидит адрес запроса. Результат с отметкой времени остаётся только в открытой панели. Без своего сервера проверка отключена.
 
 Перед включением выберите **Срок подключения**. По умолчанию сеанс длится
 до ручного отключения. Для сеанса с таймером панель показывает оставшееся

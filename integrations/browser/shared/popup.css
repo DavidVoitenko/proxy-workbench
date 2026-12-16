@@ -101,6 +101,11 @@ body {
   font-size: 12px;
 }
 
+#echo-notice {
+  overflow-wrap: anywhere;
+  margin: 6px 0;
+}
+
 .mono {
   font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   font-size: 12px;

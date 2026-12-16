@@ -165,6 +165,91 @@
     let currentState = null;
     let countdown = null;
     let expiredAt = null;
+    const browserApi = root.browser || root.chrome;
+    const policy = browserApi?.runtime?.getManifest?.()?.content_security_policy;
+    const csp = typeof policy === "string" ? policy : policy?.extension_pages;
+    const echoUrl = csp?.match(/(?:^|;)\s*connect-src (https:\/\/[a-z0-9.-]+\/ip)\s*(?:;|$)/)?.[1];
+    const check = doc.getElementById("echo-check");
+    const result = doc.getElementById("echo-result");
+    let pending = null;
+
+    function route(state) {
+      const group = state?.activeGroup;
+      if (!group || state.status !== "connected" || state.control !== "controlled_by_self" ||
+          !state.enabled || state.mode !== "all" || state.lastError || state.invalidSettings ||
+          state.activeGroupId !== group.id || group.host !== "127.0.0.1" ||
+          (state.session && !(state.session.startedAt <= Date.now() &&
+            state.session.expiresAt > Date.now() + 6000))) return null;
+      return JSON.stringify([group.id, group.port, group.scheme, state.session]);
+    }
+
+    function resetEcho() {
+      if (!echoUrl || !check) return;
+      pending?.abort();
+      pending = null;
+      check.disabled = !route(currentState);
+      result.textContent = check.disabled
+        ? "Нужно подтверждённое подключение всего профиля с запасом более 6 секунд."
+        : "IP не проверен";
+    }
+
+    async function readAddress(response) {
+      if (response.status !== 200 || !response.body ||
+          !/^text\/plain(?:;|$)/i.test(response.headers.get("content-type") || "")) throw new Error();
+      const reader = response.body.getReader();
+      const decoder = new TextDecoder("utf-8", {fatal:true});
+      let text = "", size = 0;
+      while (true) {
+        const {value, done} = await reader.read();
+        if (done) break;
+        size += value.byteLength;
+        if (size > 64) throw new Error();
+        text += decoder.decode(value, {stream:true});
+      }
+      const address = (text + decoder.decode()).trim();
+      if (!contract.isValidIpLiteral(address)) throw new Error();
+      return address;
+    }
+
+    if (echoUrl && check) {
+      doc.getElementById("echo-panel").hidden = false;
+      doc.getElementById("echo-notice").textContent =
+        "По нажатию ваш сервер увидит адрес запроса. Проверьте адрес сервера — " + echoUrl;
+      browserApi.proxy?.settings?.onChange?.addListener(resetEcho);
+      root.addEventListener("pagehide", resetEcho);
+      check.addEventListener("click", async () => {
+        const expected = route(currentState);
+        if (!expected || pending || check.disabled) return;
+        const controller = new AbortController();
+        pending = controller;
+        check.disabled = true;
+        result.textContent = "Проверяем IP…";
+        const timer = root.setTimeout(() => controller.abort(), 5000);
+        async function confirmRoute() {
+          const res = await request({type:"get_state"});
+          if (controller.signal.aborted || !res?.ok || route(res.state) !== expected) throw new Error();
+        }
+        try {
+          await confirmRoute();
+          const response = await root.fetch(echoUrl, {
+            mode:"cors", credentials:"omit", cache:"no-store", redirect:"error",
+            referrerPolicy:"no-referrer", signal:controller.signal,
+          });
+          const address = await readAddress(response);
+          await confirmRoute();
+          result.textContent = "IP в " + new Date().toLocaleTimeString() + " — " + address;
+        } catch (_err) {
+          if (pending === controller) result.textContent = "IP не подтверждён. Проверьте подключение и свой сервер.";
+        } finally {
+          root.clearTimeout(timer);
+          controller.abort();
+          if (pending === controller) {
+            pending = null;
+            check.disabled = !route(currentState);
+          }
+        }
+      });
+    }
 
     function showDuration(state) {
       if (!els.durationSelect || !els.sessionRow || !els.remaining) return;
@@ -212,6 +297,8 @@
     }
 
     async function sendMessage(message) {
+      resetEcho();
+      if (echoUrl && check) check.disabled = true;
       try {
         const response = await request(message);
         if (response?.state) return response;
@@ -239,6 +326,7 @@
 
     function render(state, notice, isErrorNotice) {
       currentState = state;
+      resetEcho();
       showDuration(state);
       if (els.mode) showSettings(state);
       const badge = statusInfo(state);
