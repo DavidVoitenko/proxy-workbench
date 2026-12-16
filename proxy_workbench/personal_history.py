@@ -77,6 +77,14 @@ def _profile(target):
                 or method != 'GET' or set(statuses) != {200}):
             raise ValueError('invalid_target')
         key.extend((ref['sha256'], ref['bytes']))
+    if '_personal_ca_id' in spec:
+        # A manual CA approval is independent of ordinary checks and cannot
+        # inherit another approval's per-site history, cooldown or resume key.
+        binding = spec['_personal_ca_id']
+        if (type(binding) is not str or not re.fullmatch('[a-f0-9]{64}', binding)
+                or parsed.scheme != 'https' or method != 'GET'):
+            raise ValueError('invalid_target')
+        key.extend(('personal-ca/1', binding))
     return origin, hashlib.sha256(json.dumps(key, separators=(',', ':')).encode()).hexdigest()[:24]
 
 

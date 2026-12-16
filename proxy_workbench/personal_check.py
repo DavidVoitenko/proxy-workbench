@@ -24,6 +24,38 @@ def with_saved_reference(data, body):
     return body if reference is None else dict(body, reference=reference)
 
 
+def bind_manual_ca(data, task, config):
+    """Pin only an owner-approved manual check. Never load a CA from the request body."""
+    from . import corporate_personal_ca, personal_history
+    if len(config['targets']) != 1 or '_manual_ca' in config:
+        raise ValueError('invalid_target_tls')
+    target = config['targets'][0]
+    if '_personal_ca_id' in target:
+        raise ValueError('invalid_target_tls')
+    if config.get('exit_lookup') is not False:
+        return task
+    binding = corporate_personal_ca.binding_for(data, target)
+    if binding is None:
+        return task
+    target['_personal_ca_id'] = binding.identity
+    config['_manual_ca'] = binding
+    return personal_history.profile_id(target)
+
+
+def require_current_ca(config):
+    """Fail closed if a bound run has lost its approval or changed its destination."""
+    from .corporate_personal_ca import Binding
+    binding = config.get('_manual_ca')
+    if type(binding) is not Binding or len(config['targets']) != 1 or config.get('exit_lookup') is not False:
+        raise ValueError('invalid_target_tls')
+    target = config['targets'][0]
+    if (target.get('_personal_ca_id') != binding.identity or target.get('method') != 'GET'
+            or target.get('headers') or any(not 200 <= n < 300 for n in target['statuses'])):
+        raise ValueError('invalid_target_tls')
+    binding.require_current(target['url'])
+    return binding
+
+
 def check_config(target, *, status=None, contains=None):
     if not isinstance(target, str) or not 1 <= len(target) <= 2048:
         raise ValueError('target')
@@ -103,9 +135,15 @@ class _PinnedBackend:
 def private_client(endpoint, address, auth, config, *, target_context=None, target_url=None):
     """Only an explicitly scoped request can use separate trust inside the proxy tunnel."""
     hooks = {}
+    binding = None
+    if '_manual_ca' in config:
+        if target_context is not None or target_url is not None:
+            raise ValueError('invalid_target_tls')
+        binding = require_current_ca(config)
+        target_context, target_url = binding.context, binding.url
     if target_context is not None or target_url is not None:
         if (not isinstance(target_context, ssl.SSLContext) or not target_context.check_hostname
-                or target_context.verify_mode != ssl.CERT_REQUIRED or auth is not None
+                or target_context.verify_mode != ssl.CERT_REQUIRED or (auth is not None and binding is None)
                 or target_context.minimum_version < ssl.TLSVersion.TLSv1_2 or not target_url):
             raise ValueError('invalid_target_tls')
         expected = httpx.URL(target_url)
@@ -114,7 +152,7 @@ def private_client(endpoint, address, auth, config, *, target_context=None, targ
 
         async def restrict(request):
             if (request.method != 'GET' or request.url != expected
-                    or request.headers.get('host') != expected.netloc.decode('ascii')
+                    or request.headers.get_list('host') != [expected.netloc.decode('ascii')]
                     or any(name in request.headers for name in ('authorization', 'proxy-authorization', 'cookie'))
                     or 'sni_hostname' in request.extensions):
                 raise ValueError('unexpected_target')
@@ -236,6 +274,11 @@ class _Measurement(tuple):
 async def check_one(store, access, endpoint, config, limiter, rules, *, countries=None, exit_observer=None):
     country = family = None
     target = config['targets'][0]
+    bound = '_manual_ca' in config
+    if bound:
+        require_current_ca(config)
+    elif '_personal_ca_id' in target:
+        raise ValueError('invalid_target_tls')
     observe_exit = config.get('exit_lookup') is True and target['url'].lower().startswith('https://')
 
     def observe(body):
@@ -265,6 +308,10 @@ async def check_one(store, access, endpoint, config, limiter, rules, *, countrie
 
     async def trace(event, info):
         nonlocal connecting, tcp_failure
+        if bound and event.endswith(('.connect_tcp.started', '.start_tls.started')):
+            # HTTPX dispatch can wait for pacing after the initial client hooks.
+            # No trace payload or upstream credential enters the approval record.
+            require_current_ca(config)
         if event.endswith('.connect_tcp.started'):
             connecting = info.get('host') in (endpoint.host, address) and info.get('port') == endpoint.port
             tcp_failure = None
@@ -297,6 +344,10 @@ async def check_one(store, access, endpoint, config, limiter, rules, *, countrie
             sample = await engine.request_once(endpoint.canonical, target, config,
                                                limiter, client_factory=client,
                                                body_observer=observe if observe_exit else None, **extra)
+            if bound:
+                # The engine catches transport exceptions as failed samples.
+                # Revocation must instead stop the batch before recording one.
+                require_current_ca(config)
             # Preserve the last completed evidence during an outage, even
             # when the reference service gave no explicit Retry-After.
             refusal = sample.get('proxy_status') or sample.get('status')
