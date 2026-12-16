@@ -301,6 +301,9 @@ selected rows. A moving `max_age_seconds` cutoff or an expired record can
 change the answer without a new publication. A changed total also changes
 the ETag even if the visible items stay the same. The server remembers
 up to 32 successful page validators with no payloads or access tokens.
+When the validator matches, the HTTP handler can return 304 without
+copying or encoding the selected rows. A cache miss still produces the
+usual response, including the same field order and privacy checks.
 
 ### Page through a filtered result list
 
