@@ -22,7 +22,8 @@
       "credentials/ProxyWorkbenchGatewayApi.credentials.js"
     ],
     "nodes": [
-      "nodes/ProxyWorkbench/ProxyWorkbench.node.js"
+      "nodes/ProxyWorkbench/ProxyWorkbench.node.js",
+      "nodes/ProxyWorkbench/ProxyWorkbenchTrigger.node.js"
     ]
   }
 }

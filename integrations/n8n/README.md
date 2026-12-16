@@ -23,15 +23,17 @@ mkdir -p ~/.n8n/custom && cd ~/.n8n/custom
 npm install /absolute/path/to/n8n-nodes-proxy-workbench-0.1.0.tgz
 ```
 
-Restart n8n. For another directory, set `N8N_CUSTOM_EXTENSIONS` to it before starting n8n. The node appears as **Proxy Workbench**.
+Restart n8n. For another directory, set `N8N_CUSTOM_EXTENSIONS` to it before starting n8n. The package provides **Proxy Workbench** and **Proxy Workbench Trigger**.
 
 ## Operations
 
 | Operation | Request | Output fields |
 | --- | --- | --- |
 | Pool Health | `GET http://127.0.0.1:<API port>/v1/health` | `state` (`ok` or `error`), `available` |
+| Check Publication Event | Same health request for an export Webhook item | `current`, `firstSeen`, plus `available`, `minimum`, `below` for current events |
+| Proxy Workbench Trigger | Same health request on a polling schedule | `event` (`below`, `recovered`, or manual `sample`), `available`, `minimum`, `below` |
 | Gateway Counters | `GET http://127.0.0.1:<gateway port>/status` | `available`, and when present `proxies`, `resting`, `active`, `connections`, `failed`, `retries` |
 
 Default ports are 8765 and 8899. If the gateway has a password, choose **Authentication: Gateway Password** and store it as a **Proxy Workbench Gateway API** credential in n8n. It is sent only as `Proxy-Authorization` to the gateway port.
 
-Errors are short codes: `invalid_port`, `monitor_limit`, `access_denied`, `service_limit`, `service_unavailable`, `response_limit`, `invalid_response`, `unavailable`. With the node setting *On Error: Continue*, each failed item becomes `{"error": "<code>"}`.
+Errors use short codes including `invalid_port`, `invalid_minimum`, `invalid_event`, `monitor_limit`, `access_denied`, `service_limit`, `service_unavailable`, `response_limit`, `invalid_response`, `unavailable`. With the action node setting *On Error: Continue*, each failed item becomes `{"error": "<code>"}`.

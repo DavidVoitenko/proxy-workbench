@@ -9,6 +9,7 @@
  * followed and environment proxy settings are not used.
  */
 const http = require('node:http');
+const { createHash } = require('node:crypto');
 
 const HOST = '127.0.0.1';
 const MAX_BODY = 256 * 1024;
@@ -19,7 +20,7 @@ const GATEWAY_USER = 'workbench';
 
 const ERRORS = new Set([
 	'invalid_port', 'monitor_limit', 'access_denied', 'service_limit', 'service_unavailable',
-	'response_limit', 'invalid_response', 'unavailable',
+	'response_limit', 'invalid_response', 'unavailable', 'invalid_event', 'invalid_minimum',
 ]);
 const GATEWAY_FIELDS = ['connections', 'failed', 'retries', 'active', 'proxies', 'available', 'resting'];
 const HEALTH_STATES = new Set(['ok', 'error']);
@@ -152,7 +153,35 @@ async function gatewayStatus(port, password) {
 	return result;
 }
 
+function publicationKey(input) {
+	const key = input?.headers?.['idempotency-key'];
+	const body = input?.body;
+	if (typeof key !== 'string' || !/^[0-9a-f]{64}$/.test(key) ||
+			!body || typeof body !== 'object' || Array.isArray(body) || Object.keys(body).length !== 5 ||
+			!Number.isFinite(body.published_at) || body.published_at <= 0 || body.published_at >= 8.64e12 ||
+			!['scope_candidates', 'checked', 'passed', 'exported'].every(
+				field => Number.isSafeInteger(body[field]) && body[field] >= 0) || body.passed > body.checked) {
+		throw new MonitorError('invalid_event');
+	}
+	return key;
+}
+
 class ProxyWorkbench {
+	// Shared with the polling trigger. A missing or unreadable publication
+	// must never look like a verified empty pool.
+	static async currentPool(port, minimum) {
+		if (!Number.isSafeInteger(minimum) || minimum < 1) throw new MonitorError('invalid_minimum');
+		const value = await readLocal(port, '/v1/health', null);
+		if (value.state !== 'ok' || value.reader_state !== 'ok') throw new MonitorError('unavailable');
+		const { available, generation } = value;
+		if (!Number.isSafeInteger(available) || available < 0 || typeof generation !== 'string' ||
+				generation.length > 128 || !/^\.generation-[A-Za-z0-9-]{8,}$/.test(generation)) {
+			throw new MonitorError('invalid_response');
+		}
+		const key = createHash('sha256').update(generation, 'ascii').digest('hex');
+		return { key, counts: { available, minimum, below: available < minimum } };
+	}
+
 	constructor() {
 		this.description = {
 			displayName: 'Proxy Workbench',
@@ -160,7 +189,7 @@ class ProxyWorkbench {
 			icon: 'fa:heartbeat',
 			group: ['input'],
 			version: 1,
-			subtitle: '={{$parameter["operation"] === "gateway" ? "Gateway counters" : "Pool health"}}',
+			subtitle: '={{$parameter["operation"] === "gateway" ? "Gateway counters" : $parameter["operation"] === "publication" ? "Check publication event" : "Pool health"}}',
 			description: 'Read health and aggregate counters from Proxy Workbench on 127.0.0.1',
 			defaults: { name: 'Proxy Workbench' },
 			inputs: ['main'],
@@ -190,6 +219,12 @@ class ProxyWorkbench {
 							description: 'GET /status: aggregate gateway counters, without addresses',
 							action: 'Read gateway counters',
 						},
+						{
+							name: 'Check Publication Event',
+							value: 'publication',
+							description: 'Check a local export event against the active pool and its fresh count',
+							action: 'Check a publication event',
+						},
 					],
 				},
 				{
@@ -199,7 +234,15 @@ class ProxyWorkbench {
 					default: 8765,
 					typeOptions: { minValue: 1, maxValue: 65535, numberPrecision: 0 },
 					description: 'Port of the local Workbench API on 127.0.0.1',
-					displayOptions: { show: { operation: ['pool'] } },
+					displayOptions: { show: { operation: ['pool', 'publication'] } },
+				},
+				{
+					displayName: 'Minimum Available',
+					name: 'minimum',
+					type: 'number',
+					default: 5,
+					typeOptions: { minValue: 1, numberPrecision: 0 },
+					displayOptions: { show: { operation: ['publication'] } },
 				},
 				{
 					displayName: 'Gateway Port',
@@ -234,6 +277,17 @@ class ProxyWorkbench {
 				let json;
 				if (operation === 'pool') {
 					json = await poolStatus(this.getNodeParameter('apiPort', index));
+				} else if (operation === 'publication') {
+					const key = publicationKey(items[index].json);
+					const pool = await ProxyWorkbench.currentPool(this.getNodeParameter('apiPort', index),
+						this.getNodeParameter('minimum', index));
+					if (pool.key !== key) {
+						json = { current: false, firstSeen: false };
+					} else {
+						const state = this.getWorkflowStaticData('node');
+						json = { current: true, firstSeen: state.lastPublication !== key, ...pool.counts };
+						state.lastPublication = key;
+					}
 				} else if (operation === 'gateway') {
 					let password = null;
 					if (this.getNodeParameter('authentication', index) === 'gatewayPassword') {

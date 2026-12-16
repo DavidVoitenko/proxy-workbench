@@ -4,6 +4,7 @@ n8n itself is not required: the harness below supplies the parts of
 `IExecuteFunctions` the node uses. Without a `node` binary the tests are skipped.
 """
 import base64
+import hashlib
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
 import os
@@ -13,9 +14,10 @@ import shutil
 import subprocess
 import tempfile
 import threading
+import time
 import unittest
 
-from proxy_workbench import api, gateway
+from proxy_workbench import api, core, export_events, exportsvc, gateway
 from tests.offline_guard import offline_network
 
 ROOT = Path(__file__).resolve().parents[1] / 'integrations' / 'n8n'
@@ -28,6 +30,7 @@ const [modulePath, credentialPath, raw] = process.argv.slice(1);
 const config = JSON.parse(raw);
 (async () => {
   const { ProxyWorkbench } = require(modulePath);
+  const { ProxyWorkbenchTrigger } = require(modulePath.replace('.node.js', 'Trigger.node.js'));
   const { ProxyWorkbenchGatewayApi } = require(credentialPath);
   if (config.describe) {
     const node = new ProxyWorkbench();
@@ -36,8 +39,11 @@ const config = JSON.parse(raw);
     return;
   }
   const asked = [];
+  const state = config.state || {};
   const context = {
-    getInputData: () => Array.from({ length: config.items || 1 }, () => ({ json: {} })),
+    getInputData: () => (config.input || Array(config.items || 1).fill({})).map(json => ({json})),
+    getWorkflowStaticData: (scope) => { if (scope !== 'node') throw new Error('bad scope'); return state; },
+    getMode: () => config.mode || 'trigger',
     getNodeParameter: (name, index) => {
       if (!(name in config.params)) throw new Error('unknown parameter ' + name);
       return config.params[name];
@@ -52,10 +58,11 @@ const config = JSON.parse(raw);
     helpers: {},
   };
   try {
-    const result = await new ProxyWorkbench().execute.call(context);
-    process.stdout.write(JSON.stringify({ result, asked }));
+    const result = config.poll ? await new ProxyWorkbenchTrigger().poll.call(context)
+                               : await new ProxyWorkbench().execute.call(context);
+    process.stdout.write(JSON.stringify({ result, asked, state: config.poll ? state : undefined }));
   } catch (error) {
-    process.stdout.write(JSON.stringify({ thrown: error.message, asked }));
+    process.stdout.write(JSON.stringify({ thrown: error.message, asked, state: config.poll ? state : undefined }));
   }
 })();
 """
@@ -229,6 +236,81 @@ class N8nNodeTest(unittest.TestCase):
         self.assertEqual(self.gateway(runner.port)['thrown'], 'access_denied')
         self.assertEqual(self.gateway(runner.port, credentials={'password': 'wrong'})['thrown'], 'access_denied')
 
+    def test_publication_event_uses_current_generation_and_fresh_count(self):
+        home = Path(self.enterContext(tempfile.TemporaryDirectory()))
+        root = home / 'exports'
+        now = time.time()
+        scope = exportsvc.ExportScope(core.Scope('fixture', 'fixture', 1))
+        rows = [dict(proxy=f'http://192.0.2.{i}:8080', checked_at=now - 60, valid_until=now + ttl)
+                for i, ttl in enumerate((-5, 600), 1)]
+
+        def publish():
+            artifact = exportsvc.write_snapshot(root, rows, scope=scope, now=now,
+                                                options=exportsvc.ExportOptions(readonly=False))
+            exportsvc.publish(artifact, root, confirm=True)
+            return dict(headers={'idempotency-key': export_events._event_id(artifact.generation),
+                                 'authorization': 'private-marker'},
+                        body=export_events._event(root, export_events._pointer(root)))
+
+        older, active = publish(), publish()
+        self.assertEqual(older['body'], active['body'])
+        self.assertEqual(active['body']['exported'], 2)
+        server = self.start(api.make_api_server(home, host='127.0.0.1', port=0))
+        config = dict(params=dict(operation='publication', apiPort=server.server_port, minimum=2),
+                      input=[older, active, older, active])
+        out = self.run_node(config)
+        self.assertEqual(out['asked'], [])
+        stale = dict(current=False, firstSeen=False)
+        current = dict(current=True, firstSeen=True, available=1, minimum=2, below=True)
+        self.assertEqual(out['result'][0], [
+            dict(json=row, pairedItem=dict(item=i))
+            for i, row in enumerate((stale, current, stale, dict(current, firstSeen=False)))])
+
+    def test_publication_rejects_bad_inputs_and_unverified_readers(self):
+        server = self.stub()
+        generation = '.generation-abcdefgh'
+        event = dict(headers={'idempotency-key': hashlib.sha256(generation.encode()).hexdigest()},
+                     body=dict(published_at=123, scope_candidates=2, checked=2, passed=1, exported=1))
+        config = dict(params=dict(operation='publication', apiPort=server.server_port, minimum=1),
+                      continueOnFail=True)
+        invalid = [dict(event, headers={}), dict(event, body=dict(event['body'], checked=True)),
+                   dict(event, body=dict(event['body'], passed=3))]
+        self.assertEqual([x['json'] for x in self.run_node(dict(config, input=invalid))['result'][0]],
+                         [dict(error='invalid_event')] * len(invalid))
+        self.assertEqual(server.calls, [])
+        self.reply(server, 200, dict(state='ok', reader_state='missing', available=0, generation=generation))
+        out = self.run_node(dict(config, input=[event]))
+        self.assertEqual(out['result'][0][0]['json'], dict(error='unavailable'))
+        self.assertEqual(server.calls, [('GET', '/v1/health', None, None)])
+
+    def test_poll_crossings_survive_errors_without_leaking_state(self):
+        server = self.stub()
+        state = {}
+
+        def poll(available, *, code=200, mode='trigger', minimum=5):
+            self.reply(server, code, dict(state='ok', reader_state='ok', available=available,
+                                          generation='.generation-private-marker', secret='private-marker'))
+            out = self.run_node(dict(poll=True, params=dict(apiPort=server.server_port, minimum=minimum),
+                                     state=state, mode=mode))
+            self.assertNotIn('private-marker', json.dumps(out))
+            self.assertEqual(out['asked'], [])
+            state.update(out['state'])
+            return out.get('thrown') or out['result']
+
+        self.assertIsNone(poll(5))
+        self.assertEqual(poll(1, mode='manual')[0][0]['json']['event'], 'sample')
+        self.assertEqual(poll(4), [[dict(json=dict(event='below', available=4, minimum=5, below=True))]])
+        self.assertEqual(poll(9, code=302), 'service_unavailable')
+        self.assertEqual(poll(9, code=403), 'access_denied')
+        self.assertEqual(poll(-1), 'invalid_response')
+        self.assertIsNone(poll(0))
+        self.assertEqual(poll(5)[0][0]['json']['event'], 'recovered')
+        self.assertIsNone(poll(6))
+        self.assertEqual(poll(2)[0][0]['json']['event'], 'below')
+        self.assertEqual(poll(1, minimum=0), 'invalid_minimum')
+        self.assertEqual(server.calls, [('GET', '/v1/health', None, None)] * 10)
+        self.assertEqual(self.trap.calls, [])
+
 
 class PackageTest(unittest.TestCase):
     def test_manifest_points_at_loadable_commonjs_files(self):
@@ -249,7 +331,9 @@ class PackageTest(unittest.TestCase):
 
     def test_source_has_no_other_network_or_process_access(self):
         source = NODE_FILE.read_text(encoding='utf-8') + CREDENTIAL_FILE.read_text(encoding='utf-8')
-        self.assertEqual(sorted(set(re.findall(r"require\('([^']+)'\)", source))), ['n8n-workflow', 'node:http'])
+        source += NODE_FILE.with_name('ProxyWorkbenchTrigger.node.js').read_text(encoding='utf-8')
+        self.assertEqual(sorted(set(re.findall(r"require\('([^']+)'\)", source))),
+                         ['./ProxyWorkbench.node.js', 'n8n-workflow', 'node:crypto', 'node:http'])
         for word in ('https', 'fetch(', 'httpRequest', 'child_process', 'eval(', 'process.env', 'writeFile'):
             self.assertNotIn(word, source)
         self.assertEqual(re.findall(r"host: (\w+)", source), ['HOST'])
@@ -265,9 +349,10 @@ class PackageTest(unittest.TestCase):
         description, credential = data['description'], data['credential']
         self.assertEqual(description['name'], 'proxyWorkbench')
         self.assertEqual({p['name']: p['type'] for p in description['properties']},
-                         dict(operation='options', apiPort='number', gatewayPort='number', authentication='options'))
+                         dict(operation='options', apiPort='number', gatewayPort='number',
+                              authentication='options', minimum='number'))
         operation = next(p for p in description['properties'] if p['name'] == 'operation')
-        self.assertEqual([o['value'] for o in operation['options']], ['pool', 'gateway'])
+        self.assertEqual([o['value'] for o in operation['options']], ['pool', 'gateway', 'publication'])
         self.assertEqual([c['name'] for c in description['credentials']], [credential['name']])
         self.assertEqual([(p['name'], p['type'], p['typeOptions']) for p in credential['properties']],
                          [('password', 'string', {'password': True})])
