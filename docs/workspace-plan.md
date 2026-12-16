@@ -185,6 +185,28 @@ target cannot safely become a broader rule on another machine. Use
 [workspace transfer](workspace-transfer.md) when you need the original
 data and history.
 
+### Export from the Compose volume
+
+Stop the workspace API and any other writers before exporting. Use the same
+project name as during setup. For the YAML example, run the following
+commands and review the preview before replacing `EXPORT_ID`.
+
+```sh
+docker compose -p workbench-plan -f compose.workspace.yml --profile api-yaml stop api-yaml
+docker compose -p workbench-plan -f compose.workspace.yml run --rm workspace-yaml export --yaml --data /app/data/workspace --output /app/data/portable.yaml
+docker compose -p workbench-plan -f compose.workspace.yml run --rm workspace-yaml export --yaml --data /app/data/workspace --output /app/data/portable.yaml --confirm EXPORT_ID
+```
+
+For JSON use `api`, `workspace` and `portable.json` and omit `--yaml`.
+The file stays in the named volume, outside the active workspace. Restore
+into a new directory. Export omits API keys and the runtime binding.
+To use `api-yaml` again, add the [variable reference](#optional-api-token-reference)
+before previewing the new installation.
+
+Both API services now stop with `SIGINT` so the server can close SQLite.
+If export reports `pending_wal_changes`, check for active writers and keep
+the whole volume intact. Never delete SQLite journal files to force an export.
+
 ## File format
 
 By default (without `--yaml`), the plan file uses UTF-8 JSON, the dependency-free subset of YAML 1.2 (`.json`, `.yaml`, or `.yml` filenames are accepted). In default mode, YAML-only syntax (comments, block lists, `---`), duplicate JSON keys, `NaN`/`Infinity`, BOM, symlinks, includes (`include`, `$ref`, `path`), environment interpolation (`${VAR}`), executable code, secrets, private links, and arbitrary client URLs are refused.
@@ -414,6 +436,28 @@ python -m proxy_workbench workspace-plan plan --data ./new-workspace ./portable.
 частные коллекции. Существующие файлы и ссылки не перезаписываются.
 Для создания нового рабочего пространства нужен отдельный `apply`
 с подтверждениями из его собственного предпросмотра.
+
+### Экспорт из тома Compose
+
+Остановите API и другие процессы, которые пишут в базу. Укажите то же имя
+проекта, что при установке. Для YAML выполните команды ниже. Перед последней
+командой сверьте предпросмотр и подставьте полученный `EXPORT_ID`.
+
+```sh
+docker compose -p workbench-plan -f compose.workspace.yml --profile api-yaml stop api-yaml
+docker compose -p workbench-plan -f compose.workspace.yml run --rm workspace-yaml export --yaml --data /app/data/workspace --output /app/data/portable.yaml
+docker compose -p workbench-plan -f compose.workspace.yml run --rm workspace-yaml export --yaml --data /app/data/workspace --output /app/data/portable.yaml --confirm EXPORT_ID
+```
+
+Для JSON используйте `api`, `workspace` и `portable.json`, опустите `--yaml`.
+Файл останется в именованном томе за пределами рабочей папки. Восстанавливайте
+настройки в новый каталог. Ключи API и ссылка на переменную окружения
+не переносятся. Если нужен `api-yaml`, верните в план ссылку из следующего
+раздела до предпросмотра новой установки.
+
+При остановке оба сервиса API получают `SIGINT`, чтобы сервер успел закрыть
+SQLite. При ошибке `pending_wal_changes` проверьте, остались ли процессы,
+которые пишут в базу. Сохраните весь том. Не удаляйте журналы SQLite вручную.
 
 ### Ссылка на переменную для API
 
