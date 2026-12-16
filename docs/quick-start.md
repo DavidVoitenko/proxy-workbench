@@ -23,9 +23,11 @@ depend on the sources, connection and target.
 ## Use or refine the results
 
 The list comes from the current published results. **Copy** copies the
-displayed addresses. **Results** opens the full table. For Telegram the
-connection button opens the gateway instructions. Other goals offer a
-Clash file. Review any client configuration before using it.
+displayed addresses. If the browser blocks clipboard access, the list
+is selected so you can copy it manually. **Results** opens the full table.
+For Telegram, the connection button opens the gateway instructions.
+Other goals offer a Clash file. Review any client configuration before
+using it.
 
 - **Fewer matches than requested.** Keep the shorter list or broaden the
   country filter. To try more sources, select **All enabled sources** and
@@ -56,7 +58,9 @@ runs the normal CLI with a synthetic feed, documentation addresses and
 simulated TCP and HTTP responses. The application computes the counts,
 writes the publication and serves the download. The test compares the
 20 displayed addresses with the file and captures copying inside Chrome.
-It also checks progress at 7 of 20, a shorter list of 3, a service outage,
+It checks that the public scan leaves the personal search panel closed
+and sends no requests to its API. It also checks progress at 7 of 20,
+a shorter list of 3, blocked clipboard access, a service outage,
 the saved files and the wizard messages in all 12 interface languages.
 The native goal picker is automated with one selection operation counted
 as two clicks. This test does not measure internet performance or establish

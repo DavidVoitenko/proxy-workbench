@@ -31,12 +31,15 @@ def fixture_worker(argv):
         raise AssertionError('Unexpected fixture service')
     calls, feeds = [], []
     sources = json.loads((home / 'gui-sources.json').read_text())
-    feed_url = next(core.source_spec(item)[1] for item in sources if core.source_spec(item)[0] == 'http')
+    formats = {address: kind for kind, address in map(core.source_spec, sources)}
+    feed_url = next(address for address, kind in formats.items() if kind == 'http')
+    empty_page = json.dumps({'data': [], 'page': 1, 'total': 0})
+    empty_feeds = {'geonode': empty_page, 'page-json': empty_page, 'json-records': '[]'}
 
     @asynccontextmanager
     async def feed(client, current, *args, **kwargs):
         feeds.append(current)
-        body = '\n'.join(ENDPOINTS) if current == feed_url else ''
+        body = '\n'.join(ENDPOINTS) if current == feed_url else empty_feeds.get(formats[current], '')
         yield httpx.Response(200, content=body.encode(), request=httpx.Request('GET', current))
 
     async def reachable(proxy, timeout):
@@ -76,6 +79,9 @@ def fixture_worker(argv):
 class QuickStartBrowser(unittest.TestCase):
     def setUp(self):
         from playwright.sync_api import sync_playwright
+        # Playwright may be supplied on a separate PYTHONPATH. The CLI needs
+        # its own environment, this checkout and the guard's sitecustomize.
+        self.enterContext(patch.dict(os.environ, PYTHONPATH=str(Path(__file__).resolve().parents[1])))
         guard = self.enterContext(offline_network())
         self.addCleanup(self.assertEqual, guard, [])
         self.addCleanup(guard.collect_children)
@@ -113,6 +119,10 @@ class QuickStartBrowser(unittest.TestCase):
         }, true);""")
         self.page = context.new_page()
         self.page.set_default_timeout(20000)
+        private_requests = []
+        self.page.on('request', lambda request: private_requests.append(request.method)
+                     if request.url.startswith(self.base + 'api/collection-find') else None)
+        self.addCleanup(self.assertEqual, private_requests, [])
         errors = []
         self.page.on('pageerror', lambda error: errors.append(type(error).__name__))
         self.addCleanup(self.assertEqual, errors, [])
@@ -132,6 +142,8 @@ class QuickStartBrowser(unittest.TestCase):
         expect(self.page.locator('#quick-count')).to_have_value('20')
         expect(self.page.locator('#quick-countries')).to_have_value('')
         expect(self.run_button).to_be_enabled()
+        expect(self.page.locator('#quick-private')).to_be_visible()
+        expect(self.page.locator('#collection-find')).to_have_js_property('open', False)
 
     def submit(self, url):
         self.goal.select_option('youtube' if url == PRESET else 'site')
@@ -187,7 +199,9 @@ class QuickStartBrowser(unittest.TestCase):
         self.assertEqual(published.status_code, 200)
         self.assertEqual(published.text.splitlines(), shown)
         self.page.locator('#quick-copy').click()
-        self.page.wait_for_function('() => window.copied === document.querySelector("#quick-list").value')
+        expect(self.page.locator('#toast .toast-msg')).to_have_text('Copied')
+        self.assertEqual(self.page.evaluate('window.copied'), '\n'.join(shown))
+        self.assertEqual(self.rows.input_value(), '\n'.join(shown))
         # select_option dispatches change directly. Budget two physical clicks
         # for opening the native picker and choosing the preset.
         clicks = self.page.evaluate('window.clicks')
@@ -242,8 +256,17 @@ class QuickStartBrowser(unittest.TestCase):
         expect(self.status).to_have_text('Found 3 / 20 · Try more countries or sources, or keep these results.',
                                          timeout=15000)
         expect(self.rows).to_be_visible(timeout=15000)
-        self.assertCountEqual(self.rows.input_value().splitlines(), ENDPOINTS[:3])
+        short_list = self.rows.input_value()
+        self.assertCountEqual(short_list.splitlines(), ENDPOINTS[:3])
         self.assertEqual([file.read_bytes() for file in files], original)
+        self.page.evaluate("""() => {
+            navigator.clipboard.writeText = async () => { throw new DOMException('Denied', 'NotAllowedError'); };
+        }""")
+        self.page.locator('#quick-copy').click()
+        expect(self.page.locator('#toast.error .toast-msg')).to_have_text('The browser blocked clipboard access.')
+        expect(self.rows).to_be_focused()
+        self.assertEqual(self.rows.evaluate('el => el.value.slice(el.selectionStart, el.selectionEnd)'), short_list)
+        self.assertIsNone(self.page.evaluate('window.copied'))
         self.languages()
         published = (self.home / 'exports' / 'current.json').read_bytes()
         self.submit(OUTAGE)
