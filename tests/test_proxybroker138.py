@@ -78,6 +78,58 @@ class BrokerTests(unittest.TestCase):
         self.cli('serve', '--file', self.file, error='invalid_arguments')
         self.cli('find', '--providers', 'PRIVATE', error='invalid_arguments')
 
+    def test_resume_saved_queue_across_processes(self):
+        opts = ('--file', self.file, '--page-size', '1', '-p', 'HTTP', 'HTTPS', '-c', 'DE')
+        first = json.loads(self.cli('find', *opts))
+        self.assertEqual([row['host'] for row in first['items']], ['192.0.2.1'])
+        token = first['next_cursor']
+        self.assertRegex(token, r'^q1[0-9a-f]{84}$')
+        last = json.loads(self.cli('grab', '--file', self.file, '--page-size', '10', '--cursor', token,
+                                   '-p', 'https', 'http', '-c', 'de', '--json'))
+        self.assertEqual([row['host'] for row in last['items']], ['owner.invalid'])
+        self.assertIsNone(last['next_cursor'])
+        changed = token[:-1] + ('1' if token[-1] == '0' else '0')
+        self.cli('find', *opts, '--cursor', changed, error='invalid_cursor')
+        self.cli('grab', *opts[:-1], 'NL', '--cursor', token, error='invalid_cursor')
+        # A byte change outside the selected records still invalidates the cursor.
+        self.file.write_bytes(self.file.read_bytes() + b' ')
+        self.cli('find', *opts, '--cursor', token, error='invalid_cursor')
+
+    def test_resume_skips_expiry_without_shifting_or_promoting_duplicates(self):
+        first = self.rows[5]
+        rows = [dict(first, valid_until=self.now + 1), dict(first, proxy='http://stale.invalid:80',
+                                                           checked_at=self.now - 899),
+                self.rows[1], first, self.rows[-1]]
+        self.file.write_text(json.dumps(rows), encoding='utf-8')
+
+        async def collect():
+            queue = asyncio.Queue()
+            broker = proxybroker.Broker(queue, file=self.file)
+            with patch.object(proxybroker, 'time') as clock:
+                clock.time.return_value = self.now
+                token = await broker.find(page_size=1)
+                self.assertIsInstance(token, str)
+                self.assertEqual(queue.get_nowait().host, '192.0.2.1')
+                self.assertIsNone(queue.get_nowait())
+                clock.time.return_value += 110
+                self.assertIsNone(await broker.grab(page_size=2, cursor=token))
+                self.assertEqual(queue.get_nowait().host, 'owner.invalid')
+                self.assertIsNone(queue.get_nowait())
+                clock.time.return_value = self.now + 300
+                self.assertIsNone(await broker.find(page_size=1, cursor=token))
+                self.assertIsNone(queue.get_nowait())
+                for kwargs, error in ((dict(page_size=101), 'invalid_page_size'),
+                                      (dict(page_size=True), 'invalid_page_size'),
+                                      (dict(page_size=1, limit=1), 'invalid_page_size'),
+                                      (dict(cursor=token), 'invalid_cursor'),
+                                      (dict(cursor='PRIVATE', page_size=1), 'invalid_cursor')):
+                    with self.assertRaisesRegex(proxybroker.BrokerError, f'^{error}$'):
+                        await broker.grab(**kwargs)
+                    self.assertIsNone(queue.get_nowait())
+                self.assertTrue(queue.empty())
+
+        asyncio.run(collect())
+
     def test_malformed_or_secret_rows_are_refused_before_any_output(self):
         first = self.rows[5]
         for edit in (dict(proxy='http://user:PRIVATE@owner.invalid:8080'), dict(password='PRIVATE'),
