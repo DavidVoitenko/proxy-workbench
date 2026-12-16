@@ -257,6 +257,33 @@ For example, 20 expiring entries can include 6 repeated faults, 10 recent
 passes, 2 stale and 2 unchecked entries. The last four need fresh evidence
 before you judge their current condition.
 
+### Renewal alert summary
+
+`proxy_workbench.renewal_alerts.summarize(connections, *, days=7, now=None)`
+summarizes upcoming and overdue expirations across all active current-revision
+entries in the open private stores (`PersonalDesk._db`, a mapping of storage
+name to `sqlite3.Connection` or an iterable of connections), without filtering by
+provider or purchase interval.
+
+It returns a flat JSON-ready dict with ten integer counts:
+
+| Field | Meaning |
+| --- | --- |
+| `days` | Requested UTC calendar window length (`1`–`366`, default `7` including today). |
+| `due` | Sum of the six status counts below for active entries expiring from today through `today + days - 1` UTC. |
+| `working`, `fault_confirmed`, `stale`, `unchecked`, `inconclusive`, `incomplete` | Classifications of `due` entries using the same 24-hour `purchase_history._renewal_state` rules above. |
+| `unknown_expiry` | Active entries with an empty, missing or invalid expiration date. |
+| `expired` | Active entries whose saved expiration date is earlier than today UTC. |
+
+Entries marked `delete_pending` or with mismatched credential revisions are
+excluded; multiple logins sharing an entry address are counted separately. The
+function is strictly read-only, creates no tables, makes no network, DNS,
+provider or payment calls, reads no secrets, endpoints, provider labels, URLs
+or IDs, decodes retained history only for due entries, and fails closed on
+corrupt rows (`incomplete` or `unknown_expiry`). Callers sharing live
+`PersonalDesk._db` connections across threads must hold the desk lock around the
+call.
+
 ## Acceptance summary (`purchase-acceptance/1`)
 
 Open **Sources → Review a purchase**, select **Assess the batch using saved checks**,
