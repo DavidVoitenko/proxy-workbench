@@ -365,12 +365,16 @@ class CacheEntry:
         self.expires_at = meta.expires_at
         self.size_bytes = meta.size_bytes
 
-    def render(self, now):
+    def is_fresh(self, now):
         if now >= self.expires_at:
+            return False
+        current_age = int(self.initial_age + max(0.0, now - self.stored_at))
+        return current_age < self.max_age_limit
+
+    def render(self, now):
+        if not self.is_fresh(now):
             return None
         current_age = int(self.initial_age + max(0.0, now - self.stored_at))
-        if current_age >= self.max_age_limit:
-            return None
         head = (
             b'HTTP/1.1 200 OK\r\n'
             + self.stored_headers
@@ -385,7 +389,7 @@ class CacheEntry:
 
 @dataclass(frozen=True)
 class LookupResult:
-    action: str  # 'hit', 'wait', 'leader', 'bypass'
+    action: str  # 'hit', 'wait', 'leader', 'bypass', 'offline_miss'
     response: bytes | None = None
     inflight: _InFlight | None = None
     capture: CacheCapture | None = None
@@ -564,6 +568,9 @@ class CacheCapture:
     def inspect_head(self, status, head, proxy):
         if self._finished:
             return False
+        if self._cache.replay_only:
+            self.abort()
+            return False
         if proxy != self._cache.config.pinned_upstream:
             self.abort()
             return False
@@ -581,6 +588,9 @@ class CacheCapture:
 
     def feed(self, chunk):
         if self._finished or self._meta is None:
+            return
+        if self._cache.replay_only:
+            self.abort()
             return
         if not chunk:
             return
@@ -680,11 +690,13 @@ class HttpAssetCache:
         self._policy_epoch = 1
         self._last_policy_stamp = None
         self._has_policy_stamp = False
+        self._replay_only = False
         self._stats = {
             'hits': 0,
             'misses': 0,
             'coalesced_hits': 0,
             'bypasses': 0,
+            'offline_misses': 0,
             'evictions': 0,
             'expirations': 0,
             'invalidations': 0,
@@ -694,6 +706,34 @@ class HttpAssetCache:
     @property
     def enabled(self):
         return self.config.enabled
+
+    @property
+    def replay_only(self) -> bool:
+        with self._lock:
+            return self._replay_only
+
+    def enter_replay(self) -> bool:
+        """Irreversibly switch an enabled cache with live entries to replay-only mode."""
+        with self._lock:
+            if not self.config.enabled or self._replay_only or self._inflight:
+                return False
+            # A committed entry always carries its original policy stamp.
+            # Reuse the lookup check for revocation and version changes.
+            if not self._has_policy_stamp or not self._sync_policy_locked(self._last_policy_stamp[0]):
+                return False
+            now = self._clock()
+            has_live = False
+            for key, entry in list(self._entries.items()):
+                if entry.epoch != self._policy_epoch:
+                    self._remove_entry_locked(key, reason='evicted')
+                elif not entry.is_fresh(now):
+                    self._remove_entry_locked(key, reason='expired')
+                else:
+                    has_live = True
+            if not has_live:
+                return False
+            self._replay_only = True
+            return True
 
     def _resolve_inflight(self, inflight, value):
         if inflight.done:
@@ -973,13 +1013,18 @@ class HttpAssetCache:
         validated = self.validate_request(method, url, authority, path, host, port, version, body_size, fields)
         if validated is None:
             with self._lock:
+                if self._replay_only:
+                    self._stats['offline_misses'] += 1
+                    return LookupResult('offline_miss')
                 self._stats['bypasses'] += 1
             return LookupResult('bypass')
 
         key = (validated.origin, validated.clean_path, scope_key)
-        loop = asyncio.get_running_loop()
         with self._lock:
             if not self._sync_policy_locked(policy_stamp):
+                if self._replay_only:
+                    self._stats['offline_misses'] += 1
+                    return LookupResult('offline_miss')
                 self._stats['bypasses'] += 1
                 return LookupResult('bypass')
 
@@ -996,6 +1041,10 @@ class HttpAssetCache:
                         return LookupResult('hit', response=rendered)
                     self._remove_entry_locked(key, reason='expired')
 
+            if self._replay_only:
+                self._stats['offline_misses'] += 1
+                return LookupResult('offline_miss')
+
             inflight = self._inflight.get(key)
             if inflight is not None and not inflight.done and inflight.epoch == self._policy_epoch:
                 if inflight.waiters >= self.config.max_waiters_per_key:
@@ -1004,6 +1053,7 @@ class HttpAssetCache:
                 inflight.waiters += 1
                 return LookupResult('wait', inflight=inflight)
 
+            loop = asyncio.get_running_loop()
             inflight = _InFlight(
                 key=key,
                 epoch=self._policy_epoch,
@@ -1058,11 +1108,13 @@ class HttpAssetCache:
         entry_to_publish = None
         with self._lock:
             try:
+                if self._replay_only:
+                    return False
                 if not self._sync_policy_locked(policy_stamp) or epoch != self._policy_epoch:
                     return False
                 now = self._clock()
                 entry = CacheEntry(key, epoch, meta, body)
-                if entry.render(now) is None:
+                if not entry.is_fresh(now):
                     return False
 
                 if key in self._entries:
@@ -1070,7 +1122,7 @@ class HttpAssetCache:
 
                 # Evict expired entries first, then LRU entries until count and RAM limits hold.
                 for existing_key, existing_entry in list(self._entries.items()):
-                    if existing_entry.render(now) is None:
+                    if not existing_entry.is_fresh(now):
                         self._remove_entry_locked(existing_key, reason='expired')
                 while self._entries and (
                     len(self._entries) >= self.config.max_entries
@@ -1096,6 +1148,7 @@ class HttpAssetCache:
         with self._lock:
             return {
                 'enabled': self.config.enabled,
+                'replay_only': self._replay_only,
                 'entries': len(self._entries),
                 'bytes': self._total_bytes,
                 'max_entries': self.config.max_entries,
