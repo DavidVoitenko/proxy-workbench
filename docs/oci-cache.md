@@ -122,6 +122,53 @@ first admit the desired platform manifest as a separate root. All selected
 content, including annotations and opaque layers, travels unchanged.
 Neither machine needs a registry connection, a listener or Docker.
 
+## Transfer a set of images to offline runners
+
+Use `pack` once on the source runner and `unpack` on each isolated runner.
+Give every runner the approved names and digests independently. Choose
+1–64 distinct `--allow NAME@sha256:HEX` pairs already admitted to the
+source cache. Set `DIGEST` and `TEST_DIGEST` to the approved values,
+including the `sha256:` prefix.
+
+On the source machine, choose a new directory outside the cache under
+an existing private parent and run
+
+```sh
+proxy-workbench oci-cache pack --cache ./ci-cache --layout ./transfer-set \
+  --allow "ci/build/base@$DIGEST" --allow "ci/build/test@$TEST_DIGEST"
+```
+
+Copy the entire `transfer-set` directory unchanged to each runner. The
+OCI layout contains one copy of each selected object, including shared
+layers and all platforms of selected indexes. It omits cache records,
+tag bindings and unselected images. The index includes a checksum of the
+selection and its descriptors. It provides no proof of origin. Keep the
+directory private and stable while copying and importing it.
+
+On each receiver, choose a **new cache path** outside the layout under
+an existing private parent. Use the same approved pairs in any order.
+
+```sh
+proxy-workbench oci-cache unpack --layout ./transfer-set --cache ./ci-next \
+  --allow "ci/build/base@$DIGEST" --allow "ci/build/test@$TEST_DIGEST"
+proxy-workbench oci-cache verify --cache ./ci-next \
+  --allow "ci/build/base@$DIGEST" --allow "ci/build/test@$TEST_DIGEST"
+```
+
+`unpack` requires the exact layout produced by `pack`. It checks the
+selection, layout metadata, file list, sizes and SHA-256 digests of all
+graphs before staging the cache. An extra file, a missing layer, a link
+or a mismatched selection stops the import. Both commands recheck staged
+copies and publish the complete directory in one step. Neither command
+overwrites an existing destination. If a transfer fails, keep using the
+old cache and recopy the approved layout to a fresh directory.
+
+The two receipts should match. `roots` counts approved pairs, `objects`
+and `bytes` count unique content, and `saved_bytes` shows how much smaller
+the selection is than copying each graph separately. The counts exclude
+layout metadata and cache records. Switch the CI job to `./ci-next` only
+after verification succeeds. A running listener keeps using its old cache.
+
 ## Fill missing objects through one private gateway
 
 Use this only for an image and a registry you are authorized to access.
@@ -393,9 +440,9 @@ Run `python -m unittest tests.test_oci_cache164` to check authorized
 and anonymous pulls against a synthetic HTTPS registry inside a loopback
 CONNECT tunnel. The tests use a temporary CA and a synthetic token.
 
-Run `python -m unittest tests.test_oci_cache158 tests.test_oci_cache159`
-to check transfers and compaction between temporary caches with socket
-creation blocked.
+Run `python -m unittest tests.test_oci_cache158 tests.test_oci_cache159 tests.test_oci_transfer167`
+to check transfers, compaction and delivery to two independent temporary
+caches with socket creation blocked.
 
 Run `python -m unittest tests.test_oci_cache140 tests.test_oci_tags147 tests.test_oci_cache154`
 for synthetic offline imports and real loopback requests. The Docker case

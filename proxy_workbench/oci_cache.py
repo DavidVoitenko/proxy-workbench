@@ -151,14 +151,17 @@ def _reference(folder, name, digest):
 
 def _verified(folder, name, digest, *, verified=None):
     desc = _reference(folder, name, digest)
+    return _verified_graph(folder, desc, verified)
 
+
+def _verified_graph(folder, desc, verified, *, private=True):
     def read(key, size, media):
-        # A compact plan can reuse opaque layers already hashed in this pass.
+        # A selection can reuse opaque layers already hashed in this pass.
         # Always walk JSON again to account for every root's descendants.
         if media in LAYERS and verified is not None and verified.get(key) == (size, media):
             return None
         buf = None if media in LAYERS else io.BytesIO()
-        _checked(folder / key[7:], key, size, buf)
+        _checked(folder / key[7:], key, size, buf, private=private)
         return buf.getvalue() if buf is not None else None
 
     return _graph(desc, read)
@@ -249,12 +252,49 @@ def _publication(target, before, prefix, exists_code):
             raise VpnError(exists_code) from None
 
 
-def _copy_object(folder, path, key, size):
+def _copy_object(folder, path, key, size, *, private=True):
     with path.open('xb') as output:
         os.chmod(path, 0o600)
-        _checked(folder / key[7:], key, size, output)
+        _checked(folder / key[7:], key, size, output, private=private)
         output.flush()
         os.fsync(output.fileno())
+
+
+def _record(desc):
+    return json.dumps(desc, sort_keys=True).encode()
+
+
+def _layout_metadata(roots, approved=None):
+    index = dict(schemaVersion=2, mediaType=INDEX, manifests=roots)
+    if approved is not None:
+        # Detect a mismatched selection without exporting repository names.
+        index['annotations'] = {'workbench.allow.v1': hashlib.sha256(_record([approved, roots])).hexdigest()}
+    return {'oci-layout': b'{"imageLayoutVersion":"1.0.0"}', 'index.json': _record(index)}
+
+
+def _check_layout(layout, nodes, metadata, *, private):
+    blobs = layout / 'blobs/sha256'
+    for folder, expected in ((layout, {'oci-layout', 'index.json', 'blobs'}),
+                             (blobs.parent, {'sha256'}), (blobs, {key[7:] for key in nodes})):
+        files._safe(files._local(folder).lstat(), directory=True, private=private)
+        # Reject the first extra entry without listing an unbounded input directory.
+        with os.scandir(folder) as entries:
+            for entry in entries:
+                if entry.name not in expected:
+                    raise VpnError('unexpected_layout')
+                expected.remove(entry.name)
+        if expected:
+            raise VpnError('incomplete_layout')
+    if any(_small(layout / key, private=private) != raw for key, raw in metadata.items()):
+        raise VpnError('changed_file')
+
+
+def _finish_layout(stage, nodes, metadata):
+    for filename, raw in metadata.items():
+        corporate_bundle.publish_private_file(stage / filename, raw)
+    for key, (size, _) in nodes.items():
+        _checked(stage / 'blobs/sha256' / key[7:], key, size, None)
+    _check_layout(stage, nodes, metadata, private=True)
 
 
 def export(cache, layout, name, digest):
@@ -281,43 +321,34 @@ def export(cache, layout, name, digest):
         # Never pass through unpinned reference metadata or sibling descriptors.
         size, media = nodes[digest]
         root = dict(mediaType=media, size=size, digest=digest)
-        index = dict(schemaVersion=2, mediaType=INDEX, manifests=[root])
-        metadata = {'oci-layout': b'{"imageLayoutVersion":"1.0.0"}',
-                    'index.json': json.dumps(index, sort_keys=True).encode()}
-        for filename, raw in metadata.items():
-            corporate_bundle.publish_private_file(stage / filename, raw)
-        for key, (size, _) in nodes.items():
-            _checked(blobs / key[7:], key, size, None)
-        if (set(os.listdir(stage)) != {'oci-layout', 'index.json', 'blobs'}
-                or set(os.listdir(blobs.parent)) != {'sha256'}
-                or set(os.listdir(blobs)) != {key[7:] for key in nodes}
-                or any(_small(stage / key, private=True) != raw for key, raw in metadata.items())):
-            raise VpnError('changed_file')
+        _finish_layout(stage, nodes, _layout_metadata([root]))
     return dict(ok=True, objects=len(nodes), bytes=sum(size for size, _ in nodes.values()))
 
 
-def _record(desc):
-    return json.dumps(desc, sort_keys=True).encode()
-
-
-def compact(cache, output, allow, max_bytes, confirm=None):
-    """Plan a verified subset or materialize exactly the confirmed plan offline."""
-    if type(max_bytes) is not int or max_bytes < 1:
-        raise VpnError('invalid_limit')
+def _approved(allow):
     if not 1 <= len(allow) <= 64:
         raise VpnError('allow_list_required')
     if len(set(allow)) != len(allow):
         raise VpnError('duplicate_reference')
-    folder, output = _layout_paths(cache, output)
-    folder = _cache(folder)
-    before = _new_destination(folder, output, 'cache_exists')
+    approved = []
+    for reference in sorted(allow):
+        name, _, digest = reference.partition('@')
+        _validate(name, digest)
+        approved.append((name, digest))
+    return approved
+
+
+def _selection(folder, approved, *, layout_roots=None):
+    """Verify every approved graph before writing anything, sharing layer checks."""
     objects = {}
     records = {}
     shared = set()
     logical = 0
-    for reference in sorted(allow):
-        name, _, digest = reference.partition('@')
-        nodes = _verified(folder, name, digest, verified=objects)
+    for name, digest in approved:
+        if layout_roots is None:
+            nodes = _verified(folder, name, digest, verified=objects)
+        else:
+            nodes = _verified_graph(folder, layout_roots[digest], objects, private=False)
         for key, descriptor in nodes.items():
             logical += descriptor[0]
             if key in objects:
@@ -328,16 +359,93 @@ def compact(cache, output, allow, max_bytes, confirm=None):
         size, media = nodes[digest]
         ref = _ref(folder, name, digest)
         record = _record(dict(digest=digest, size=size, mediaType=media))
-        if _small(ref, private=True) != record:
+        if layout_roots is None and _small(ref, private=True) != record:
             raise VpnError('wrong_reference')
         records[ref.name] = record
 
     unique = sum(size for size, _ in objects.values())
+    counts = dict(roots=len(records), objects=len(objects), logical_bytes=logical, bytes=unique,
+                  shared_bytes=sum(objects[key][0] for key in shared), saved_bytes=logical - unique)
+    return objects, records, counts
+
+
+def _stage_cache(folder, stage, objects, records, *, from_layout=False):
+    for key, (size, _) in objects.items():
+        _copy_object(folder, stage / key[7:], key, size, private=not from_layout)
+    for filename, record in records.items():
+        corporate_bundle.publish_private_file(stage / filename, record)
+    for key, (size, _) in objects.items():
+        _checked(stage / key[7:], key, size, None)
+    for filename, record in records.items():
+        if ((not from_layout and _small(folder / filename, private=True) != record)
+                or _small(stage / filename, private=True) != record):
+            raise VpnError('changed_file')
+    if set(os.listdir(stage)) != set(records) | {key[7:] for key in objects}:
+        raise VpnError('changed_file')
+
+
+def pack(cache, layout, allow):
+    """Write one portable OCI layout containing exactly the approved graphs."""
+    approved = _approved(allow)
+    cache, layout = _layout_paths(cache, layout)
+    folder = _cache(cache)
+    before = _new_destination(folder, layout, 'layout_exists')
+    objects, _, counts = _selection(folder, approved)
+    roots = []
+    for digest in sorted({digest for _, digest in approved}):
+        size, media = objects[digest]
+        roots.append(dict(digest=digest, size=size, mediaType=media))
+    with _publication(layout, before, '.pack-', 'layout_exists') as stage:
+        blobs = stage / 'blobs/sha256'
+        for directory in (blobs.parent, blobs):
+            directory.mkdir(mode=0o700)
+        for key, (size, _) in objects.items():
+            _copy_object(folder, blobs / key[7:], key, size)
+        _finish_layout(stage, objects, _layout_metadata(roots, approved))
+    return dict(counts, ok=True)
+
+
+def unpack(cache, layout, allow):
+    """Check a complete pack against local pins before publishing a fresh cache."""
+    approved = _approved(allow)
+    cache, layout = _layout_paths(cache, layout)
+    before = _new_destination(layout, cache, 'cache_exists')
+    index = _small(layout / 'index.json')
+    children = _document(_json(index), INDEX)
+    digests = sorted({digest for _, digest in approved})
+    if len(children) != len(digests):
+        raise VpnError('selection_mismatch')
+    roots = {}
+    for expected, child in zip(digests, children):
+        digest, size, media = _descriptor(child, DOCUMENTS)
+        if digest != expected:
+            raise VpnError('selection_mismatch')
+        roots[digest] = dict(digest=digest, size=size, mediaType=media)
+    metadata = _layout_metadata(list(roots.values()), approved)
+    if index != metadata['index.json'] or _small(layout / 'oci-layout') != metadata['oci-layout']:
+        raise VpnError('selection_mismatch')
+
+    blobs = layout / 'blobs/sha256'
+    objects, records, counts = _selection(blobs, approved, layout_roots=roots)
+    _check_layout(layout, objects, metadata, private=False)
+    with _publication(cache, before, '.unpack-', 'cache_exists') as stage:
+        _stage_cache(blobs, stage, objects, records, from_layout=True)
+        _check_layout(layout, objects, metadata, private=False)
+    return dict(counts, ok=True)
+
+
+def compact(cache, output, allow, max_bytes, confirm=None):
+    """Plan a verified subset or materialize exactly the confirmed plan offline."""
+    if type(max_bytes) is not int or max_bytes < 1:
+        raise VpnError('invalid_limit')
+    approved = _approved(allow)
+    folder, output = _layout_paths(cache, output)
+    folder = _cache(folder)
+    before = _new_destination(folder, output, 'cache_exists')
+    objects, records, counts = _selection(folder, approved)
     reference_bytes = sum(map(len, records.values()))
-    total = unique + reference_bytes
-    result = dict(ok=total <= max_bytes, published=False, roots=len(records), objects=len(objects),
-                  logical_bytes=logical, bytes=unique, shared_bytes=sum(objects[key][0] for key in shared),
-                  saved_bytes=logical - unique, reference_bytes=reference_bytes,
+    total = counts['bytes'] + reference_bytes
+    result = dict(counts, ok=total <= max_bytes, published=False, reference_bytes=reference_bytes,
                   total_bytes=total, max_bytes=max_bytes)
     if total > max_bytes:
         return dict(result, code='byte_limit')
@@ -352,19 +460,7 @@ def compact(cache, output, allow, max_bytes, confirm=None):
         raise VpnError('plan_mismatch')
 
     with _publication(output, before, '.compact-', 'cache_exists') as stage:
-        # Copy each digest once, with no intermediate per-image layouts.
-        for key, (size, _) in objects.items():
-            _copy_object(folder, stage / key[7:], key, size)
-        for filename, record in records.items():
-            corporate_bundle.publish_private_file(stage / filename, record)
-        for key, (size, _) in objects.items():
-            _checked(stage / key[7:], key, size, None)
-        for filename, record in records.items():
-            if (_small(folder / filename, private=True) != record
-                    or _small(stage / filename, private=True) != record):
-                raise VpnError('changed_file')
-        if set(os.listdir(stage)) != set(records) | {key[7:] for key in objects}:
-            raise VpnError('changed_file')
+        _stage_cache(folder, stage, objects, records)
     return dict(result, published=True)
 
 
@@ -887,18 +983,23 @@ class _Once(argparse.Action):
 def _parser() -> argparse.ArgumentParser:
     parser = files._Parser(prog='proxy-workbench oci-cache', description=__doc__, allow_abbrev=False)
     actions = parser.add_subparsers(dest='command', required=True)
-    for action in ('add', 'export', 'compact', 'pull', 'verify', 'serve'):
-        sub = actions.add_parser(action, allow_abbrev=False)
-        single = _Once if action in ('export', 'compact', 'pull') else 'store'
-        sub.add_argument('--cache', type=Path, required=True, action=single)
+    transfer_help = {
+        'pack': 'Copy 1–64 approved references into one new offline OCI layout. Repeat --allow for each.',
+        'unpack': 'Verify a pack against the same --allow references and publish a new cache directory.',
+    }
+    for action in ('add', 'export', 'pack', 'unpack', 'compact', 'pull', 'verify', 'serve'):
+        sub = actions.add_parser(action, allow_abbrev=False, description=transfer_help.get(action))
+        single = _Once if action in ('export', 'pack', 'unpack', 'compact', 'pull') else 'store'
+        sub.add_argument('--cache', type=Path, required=True, action=single,
+                         help='new local cache directory' if action == 'unpack' else 'local cache directory')
         if action in ('add', 'export', 'pull'):
             sub.add_argument('--name', required=True, action=single)
             sub.add_argument('--digest', required=True, action=single)
         else:
             sub.add_argument('--allow', action='append', required=True, metavar='NAME@sha256:HEX')
-        if action in ('add', 'export'):
+        if action in ('add', 'export', 'pack', 'unpack'):
             sub.add_argument('--layout', type=Path, required=True, action=single,
-                             help='new output directory' if action == 'export' else 'local OCI image layout')
+                             help='new output directory' if action in ('export', 'pack') else 'local OCI image layout')
         if action == 'compact':
             sub.add_argument('--output', type=Path, required=True, action=_Once, help='new local cache directory')
             sub.add_argument('--max-bytes', type=int, required=True, action=_Once,
@@ -938,6 +1039,10 @@ def main(argv=None):
             result = add(args.cache, args.layout, args.name, args.digest)
         elif args.command == 'export':
             result = export(args.cache, args.layout, args.name, args.digest)
+        elif args.command == 'pack':
+            result = pack(args.cache, args.layout, args.allow)
+        elif args.command == 'unpack':
+            result = unpack(args.cache, args.layout, args.allow)
         elif args.command == 'compact':
             result = compact(args.cache, args.output, args.allow, args.max_bytes, args.confirm)
         elif args.command == 'pull':
