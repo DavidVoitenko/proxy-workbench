@@ -193,9 +193,11 @@
   }
 
   window.pwbDeviceInvite = (container, link, minutes, details) => {
-    const {format, expiresAt, credentials} = details || {};
+    const {format, issuedAt, expiresAt, credentials} = details || {};
     current?.();
-    const created = Date.now();
+    // A delayed owner status request must not restart the QR lifetime.
+    const created = Number.isFinite(issuedAt) && issuedAt > 0
+      ? Math.min(Date.now(), issuedAt * 1000) : Date.now();
     const panel = document.createElement('div');
     const events = new AbortController();
     const options = {signal: events.signal};

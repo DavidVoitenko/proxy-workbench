@@ -120,7 +120,7 @@ class PhoneCheck(unittest.TestCase):
         self.wait_closed()
 
     def test_independent_lifetimes_for_check_and_profile(self):
-        self.selection = self.grant()
+        self.selection = self.grant(scheme='https')
         self.options = dict(
             selection=self.selection,
             confirm=True,

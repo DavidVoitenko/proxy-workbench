@@ -578,6 +578,10 @@ class Preview:
             if type(body['minutes']) is not int or not 1 <= body['minutes'] <= 1440:
                 raise VpnError('invalid_lifetime')
             revision = self.delivery.state()['revision']
+            if invite and body['confirm'] is True:
+                # Reject plaintext before creating a grant, listener or budget.
+                # offer() checks again in case the selection changed meanwhile.
+                self.share.require_https_exits(body['selection'])
             issued = self.subscriptions.issue(
                 body['selection'], kind=body['format'], ttl=body['minutes'] * 60, confirm=body['confirm'],
                 include_credentials=body['include_credentials'], confirm_credentials=body['confirm_credentials'],
