@@ -527,7 +527,13 @@ class PersonalDesk:
         ids = body.get('ids')
         if not isinstance(ids, list) or not ids or any(type(i) is not str for i in ids):
             raise PersonalError('invalid_selection')
-        records = {row['id']: row for row in self._items()}
+        records = {}
+        for row in self._items():
+            key = row['id']
+            if key in records and 'asset_cache_origins' in body and key in ids:
+                # A session cache must pin exactly one identity across open stores.
+                raise PersonalError('invalid_selection')
+            records[key] = row
         if len(set(ids)) != len(ids) or any(i not in records for i in ids):
             raise PersonalError('invalid_selection')
         return [records[i] for i in ids]
@@ -916,7 +922,7 @@ class PersonalDesk:
 
     def _open_listener(self, items, body):
         from . import personal_blocklist, personal_usage, provider_budget
-        from .personal_gateway import MediaFilter, PersonalListener
+        from .personal_gateway import MediaFilter, PersonalListener, asset_cache_from_request
         if self.listener or len(items) != 1 or body.get('confirm') is not True:
             raise PersonalError('confirmation_required')
         if {'blocklist', 'blocklist_path', 'path', 'file'} & body.keys():
@@ -947,6 +953,10 @@ class PersonalDesk:
         store = self._store(item['storage'])
         access = self._access(store, item)
         endpoint = vaults.parse_endpoint(item['proxy'], normalizer=engine.normalize_custom)
+        try:
+            asset_cache = asset_cache_from_request(body, endpoint, access, item.get('country'))
+        except ValueError:
+            raise PersonalError('invalid_request') from None
         rules = engine.load_local_denylist(self.path.parent)
         if rules.error or rules.match(endpoint.canonical):
             raise PersonalError('blocked')
@@ -969,7 +979,7 @@ class PersonalDesk:
                 self.listener = PersonalListener(self.path.parent, endpoint, access, store.vault, item['expires'],
                                                  traffic_budget=budget, provider_budget=reservation, provider_key=provider_key,
                                                  provider_limit=provider_limit, media_filter=media_filter,
-                                                 domain_blocklist=domain_blocklist)
+                                                 domain_blocklist=domain_blocklist, asset_cache=asset_cache)
             except Exception:
                 with store.conn:
                     store.conn.execute('BEGIN IMMEDIATE')
