@@ -1842,10 +1842,19 @@ def _redact(value, principal):
     """A subscription or legacy identity never sees private fields."""
     if principal is None or not principal.redacted:
         return value
+    return _redact_fields(value)
+
+
+_JSON_SCALAR_TYPES = frozenset((str, int, float, bool, type(None)))
+
+
+def _redact_fields(value):
+    """Apply the same field policy throughout a response, recursing only into containers."""
     if isinstance(value, dict):
-        return {k: _redact(v, principal) for k, v in value.items() if k not in REDACTED_FIELDS}
+        return {k: v if type(v) in _JSON_SCALAR_TYPES else _redact_fields(v)
+                for k, v in value.items() if k not in REDACTED_FIELDS}
     if isinstance(value, list):
-        return [_redact(item, principal) for item in value]
+        return [item if type(item) in _JSON_SCALAR_TYPES else _redact_fields(item) for item in value]
     return value
 
 
@@ -1897,7 +1906,7 @@ def _redact_file(data, content_type, principal):
         value = json.loads(bytes(data).decode('utf-8'))
     except (ValueError, UnicodeDecodeError):
         return data
-    return json.dumps(_redact(value, principal), ensure_ascii=False, default=str).encode('utf-8')
+    return json.dumps(_redact_fields(value), ensure_ascii=False, default=str).encode('utf-8')
 
 
 def _guard_scope(principal, body):
