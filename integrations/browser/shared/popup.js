@@ -215,7 +215,11 @@
       doc.getElementById("echo-panel").hidden = false;
       doc.getElementById("echo-notice").textContent =
         "По нажатию ваш сервер увидит адрес запроса. Проверьте адрес сервера — " + echoUrl;
-      browserApi.proxy?.settings?.onChange?.addListener(resetEcho);
+      browserApi.proxy?.settings?.onChange?.addListener(() => {
+        // Another panel or controller may have switched routes. Re-read the
+        // effective setting before allowing a new check on this open panel.
+        if (pending || !check.disabled) refresh().catch(() => undefined);
+      });
       root.addEventListener("pagehide", resetEcho);
       check.addEventListener("click", async () => {
         const expected = route(currentState);
@@ -225,18 +229,18 @@
         check.disabled = true;
         result.textContent = "Проверяем IP…";
         const timer = root.setTimeout(() => controller.abort(), 5000);
-        async function confirmRoute() {
-          const res = await request({type:"get_state"});
-          if (controller.signal.aborted || !res?.ok || route(res.state) !== expected) throw new Error();
+        function confirmRoute(res) {
+          if (pending !== controller || controller.signal.aborted || !res?.ok ||
+              route(res.state) !== expected || route(currentState) !== expected) throw new Error();
         }
         try {
-          await confirmRoute();
+          confirmRoute(await request({type:"get_state"}));
           const response = await root.fetch(echoUrl, {
             mode:"cors", credentials:"omit", cache:"no-store", redirect:"error",
             referrerPolicy:"no-referrer", signal:controller.signal,
           });
           const address = await readAddress(response);
-          await confirmRoute();
+          confirmRoute(await request({type:"get_state"}));
           result.textContent = "IP в " + new Date().toLocaleTimeString() + " — " + address;
         } catch (_err) {
           if (pending === controller) result.textContent = "IP не подтверждён. Проверьте подключение и свой сервер.";
@@ -267,6 +271,8 @@
       function tick() {
         const now = Date.now();
         const seconds = Math.ceil((expiresAt - now) / 1000);
+        // An open panel can outlive the window in which a check is allowed.
+        if (echoUrl && check && (pending || !check.disabled) && !route(state)) resetEcho();
         if (seconds <= 0 || now < startedAt) {
           els.remaining.textContent = "Срок истёк";
           if (countdown !== null) root.clearInterval(countdown);

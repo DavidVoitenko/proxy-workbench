@@ -1,12 +1,17 @@
 """Opt-in extension checks with disposable profiles. See docs/browser-extension.md."""
+import base64
 from contextlib import contextmanager
+from datetime import datetime, timedelta, timezone
+import hashlib
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+import io
 import json
 import os
 from pathlib import Path
 import queue
 import shutil
 import socket
+import ssl
 import subprocess
 import tempfile
 import threading
@@ -37,10 +42,75 @@ class LoopbackHandler(BaseHTTPRequestHandler):
         pass
 
 
+ECHO_HOST = 'ip.workbench.test'
+
+
+def echo_certificate(root):
+    """One disposable key. Only the test Chromium process receives its SPKI hash."""
+    from cryptography import x509
+    from cryptography.hazmat.primitives import hashes, serialization
+    from cryptography.hazmat.primitives.asymmetric import ec
+
+    key = ec.generate_private_key(ec.SECP256R1())
+    name = x509.Name([x509.NameAttribute(x509.NameOID.COMMON_NAME, ECHO_HOST)])
+    now = datetime.now(timezone.utc)
+    cert = (x509.CertificateBuilder().subject_name(name).issuer_name(name)
+            .serial_number(x509.random_serial_number()).public_key(key.public_key())
+            .not_valid_before(now - timedelta(minutes=1)).not_valid_after(now + timedelta(hours=1))
+            .add_extension(x509.SubjectAlternativeName([x509.DNSName(ECHO_HOST)]), critical=False)
+            .sign(key, hashes.SHA256()))
+    pem = serialization.Encoding.PEM
+    tls = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
+    with tempfile.NamedTemporaryFile(dir=root) as file:
+        file.write(cert.public_bytes(pem))
+        file.write(key.private_bytes(pem, serialization.PrivateFormat.PKCS8, serialization.NoEncryption()))
+        file.flush()
+        tls.load_cert_chain(file.name)
+    spki = key.public_key().public_bytes(serialization.Encoding.DER,
+                                         serialization.PublicFormat.SubjectPublicKeyInfo)
+    return tls, base64.b64encode(hashlib.sha256(spki).digest()).decode('ascii')
+
+
+class EchoGroup(LoopbackHandler):
+    """Terminate one exact CONNECT locally. There is no upstream socket."""
+
+    def do_CONNECT(self):
+        if self.path != f'{ECHO_HOST}:443':
+            self.send_error(403)
+            return
+        self.send_response_only(200, 'Connection Established')
+        self.end_headers()
+        self.connection.settimeout(8)
+        try:
+            with self.server.tls.wrap_socket(self.connection, server_side=True) as conn:
+                EchoReply(conn, self.client_address, self.server)
+        except (ssl.SSLError, ConnectionError):
+            pass  # The browser can reject the certificate or cancel a pending check.
+
+
+class EchoReply(LoopbackHandler):
+    def do_GET(self):
+        if self.path != '/ip' or self.headers['Host'] != ECHO_HOST:
+            self.send_error(404)
+            return
+        self.server.echo_requests.put((self.server.server_port, self.headers.get('Cookie'),
+                                       self.headers.get('Referer'), self.headers.get('Authorization')))
+        self.send_response(200)
+        self.send_header('Content-Type', 'text/plain')
+        self.send_header('Cache-Control', 'no-store')
+        self.send_header('Access-Control-Allow-Origin', '*')
+        self.end_headers()
+        self.wfile.write(self.server.reply)
+
+
 @contextmanager
-def listener(requests=None):
-    with ThreadingHTTPServer(('127.0.0.1', 0), LoopbackHandler) as server:
-        server.requests = requests
+def listener(requests=None, *, tls=None, reply=None):
+    handler = EchoGroup if tls else LoopbackHandler
+    with ThreadingHTTPServer(('127.0.0.1', 0), handler) as server:
+        server.tls = tls
+        server.reply = reply
+        server.requests = None if tls else requests
+        server.echo_requests = requests if tls else None
         thread = threading.Thread(target=server.serve_forever, kwargs={'poll_interval': 0.1})
         thread.start()
         try:
@@ -66,10 +136,16 @@ class BrowserExtensionLive(unittest.TestCase):
         self.profile = self.root / 'profile'
         self.profile.mkdir()
 
-    def package(self, target):
-        result = builder.build_extension(target, out_dir=self.root / 'dist', unpack=True)
+    def package(self, target, *, echo_host=None):
+        def cli(*args):
+            stdout = io.StringIO()
+            host = ['--echo-host', echo_host] if echo_host else []
+            self.assertEqual(builder.main([*args, '--target', target, *host], stdout=stdout), 0)
+            return json.loads(stdout.getvalue())
+
+        result = cli('build', '--out', str(self.root / 'dist'), '--unpack')
         item, = result['artifacts']
-        verification = builder.verify_archive(item['zip'], target=target, expected_sha256=item['sha256'])
+        verification = cli('verify', item['zip'], '--sha256', item['sha256'])
         self.assertTrue(verification['ok'], verification)
         print(target, 'SHA-256', verification['sha256'])
         folder = Path(item['unpacked_dir'])
@@ -92,6 +168,31 @@ class BrowserExtensionLive(unittest.TestCase):
         browser_groups.export(self.root, ids, confirm=plan['confirm'], out=groups)
         return groups
 
+    def chromium(self, playwright, folder, *extra_args):
+        context = playwright.chromium.launch_persistent_context(
+            self.profile, executable_path=os.environ['PWB_EXTENSION_CHROMIUM'],
+            chromium_sandbox=True, ignore_default_args=True, args=[
+                *extra_args, '--headless', '--enable-automation', '--remote-debugging-pipe', '--use-mock-keychain',
+                '--no-first-run', '--no-default-browser-check', '--disable-sync', '--disable-component-update',
+                '--disable-background-networking', '--no-proxy-server',
+                f'--host-resolver-rules=MAP {ECHO_HOST} ~NOTFOUND, MAP *.test 127.0.0.1, '
+                'MAP * ~NOTFOUND, EXCLUDE localhost, EXCLUDE 127.0.0.1',
+                f'--user-data-dir={self.profile}', f'--load-extension={folder}',
+                f'--disable-extensions-except={folder}', 'about:blank',
+            ])
+        self.addCleanup(context.close)
+        print('Chromium', context.browser.version)
+        return context
+
+    def chromium_popup(self, context):
+        popup = context.new_page()
+        popup.goto('chrome://extensions/')
+        item = popup.locator('extensions-item').filter(has_text='Proxy Workbench Local Port')
+        extension_id = item.get_attribute('id', timeout=15000)
+        url = f'chrome-extension://{extension_id}/popup.html'
+        popup.goto(url)
+        return popup
+
     @unittest.skipUnless(os.getenv('PWB_EXTENSION_CHROMIUM'), 'set PWB_EXTENSION_CHROMIUM to a test executable')
     def test_chromium_routes(self):
         from playwright.sync_api import expect, sync_playwright
@@ -100,24 +201,9 @@ class BrowserExtensionLive(unittest.TestCase):
         origin, first, second = [self.enterContext(listener()) for _ in range(3)]
         groups = self.export_groups(first, second)
         playwright = self.enterContext(sync_playwright())
-        context = playwright.chromium.launch_persistent_context(
-            self.profile, executable_path=os.environ['PWB_EXTENSION_CHROMIUM'],
-            chromium_sandbox=True, ignore_default_args=True, args=[
-                '--headless', '--enable-automation', '--remote-debugging-pipe', '--use-mock-keychain',
-                '--no-first-run', '--no-default-browser-check', '--disable-sync', '--disable-component-update',
-                '--disable-background-networking', '--no-proxy-server',
-                '--host-resolver-rules=MAP *.test 127.0.0.1, MAP * ~NOTFOUND, EXCLUDE localhost, EXCLUDE 127.0.0.1',
-                f'--user-data-dir={self.profile}', f'--load-extension={folder}',
-                f'--disable-extensions-except={folder}', 'about:blank',
-            ])
-        self.addCleanup(context.close)
-        print('Chromium', context.browser.version)
-        popup = context.new_page()
-        popup.goto('chrome://extensions/')
-        item = popup.locator('extensions-item').filter(has_text='Proxy Workbench Local Port')
-        extension_id = item.get_attribute('id', timeout=15000)
-        url = f'chrome-extension://{extension_id}/popup.html'
-        popup.goto(url)
+        context = self.chromium(playwright, folder)
+        popup = self.chromium_popup(context)
+        url = popup.url
         field = popup.locator
         endpoint, toggle, badge = field('#endpoint-value'), field('#toggle-btn'), field('#status-badge')
         expect(field('#country-select option')).to_have_count(1)
@@ -202,6 +288,121 @@ class BrowserExtensionLive(unittest.TestCase):
         field('#apply-settings').click()
         expect(field('#endpoint-value')).to_have_text('Не выбран')
         expect(field('#toggle-btn')).to_be_disabled()
+
+    @unittest.skipUnless(os.getenv('PWB_EXTENSION_CHROMIUM'), 'set PWB_EXTENSION_CHROMIUM to a test executable')
+    def test_chromium_restart_and_echo(self):
+        from playwright.sync_api import expect, sync_playwright
+
+        folder = self.package('chrome', echo_host=ECHO_HOST)
+        origin = self.enterContext(listener())
+        tls, pin = echo_certificate(self.root)
+        requests = queue.Queue()
+        first, second = [self.enterContext(listener(requests, tls=tls, reply=reply))
+                         for reply in (b'192.0.2.31', b'2001:db8::32')]
+        groups = self.export_groups(first, second)
+        playwright = self.enterContext(sync_playwright())
+
+        def start():
+            return self.chromium(playwright, folder, f'--ignore-certificate-errors-spki-list={pin}')
+
+        def measure(port, address):
+            field('#echo-check').click()
+            expect(field('#echo-result')).to_contain_text(' — ' + address)
+            self.assertEqual(requests.get(timeout=2), (port, None, None, None))
+            self.assertNotIn(address, json.dumps(popup.evaluate('chrome.storage.local.get(null)')))
+            print('HTTPS', ECHO_HOST, 'received by', port, 'displayed', address)
+
+        context = start()
+        popup = self.chromium_popup(context)
+        field = popup.locator
+        expect(field('#echo-notice')).to_contain_text(f'https://{ECHO_HOST}/ip')
+        expect(field('#echo-check')).to_be_disabled()
+        expect(field('#country-select option')).to_have_count(1)
+        field('#import-input').set_input_files(groups)
+        expect(field('#endpoint-value')).to_contain_text(str(first))
+        field('#country-select').select_option('PL')
+        expect(field('#endpoint-value')).to_contain_text(str(second))
+        field('#duration-select').select_option('5')
+        field('#toggle-btn').click()
+        expect(field('#status-badge')).to_have_text('Подключено')
+        self.assertTrue(requests.empty())
+        measure(second, '2001:db8::32')
+        alarm, = popup.evaluate('chrome.alarms.getAll()')
+        url = popup.url
+        context.close()
+
+        context = start()
+        page = context.new_page()
+        address = f'http://route.test:{origin}/check'
+        page.goto(address, timeout=10000)
+        actual = page.locator('body').inner_text()
+        self.assertIn(actual, (f'{origin} /check', f'{second} {address}'))
+        print('Before reopening popup after restart:', actual)
+        popup = self.chromium_popup(context)
+        self.assertEqual(url, popup.url)
+        field = popup.locator
+        expect(field('#country-select')).to_have_value('PL')
+        expect(field('#endpoint-value')).to_contain_text(str(second))
+        expect(field('#echo-result')).not_to_contain_text('2001:db8::32')
+        if actual == f'{origin} /check':
+            # Command-line unpacked extensions can lose ownership on restart.
+            expect(field('#status-badge')).to_have_text('Отключено')
+            expect(field('#echo-check')).to_be_disabled()
+            self.assertEqual(popup.evaluate('chrome.alarms.getAll()'), [])
+            field('#toggle-btn').click()
+        else:
+            restored, = popup.evaluate('chrome.alarms.getAll()')
+            self.assertEqual(restored['scheduledTime'], alarm['scheduledTime'])
+        expect(field('#status-badge')).to_have_text('Подключено')
+        expect(field('#echo-result')).to_have_text('IP не проверен')
+        self.assertTrue(requests.empty())
+        measure(second, '2001:db8::32')
+        field('#toggle-btn').click()
+        expect(field('#status-badge')).to_have_text('Отключено')
+        expect(field('#echo-result')).not_to_contain_text('2001:db8::32')
+        expect(field('#echo-check')).to_be_disabled()
+        field('#country-select').select_option('DE')
+        expect(field('#endpoint-value')).to_contain_text(str(first))
+        field('#toggle-btn').click()
+        expect(field('#status-badge')).to_have_text('Подключено')
+        # Age the saved five-minute session without changing the system clock.
+        # The real popup countdown must invalidate the result and release it.
+        popup.evaluate('''async () => {
+          const key = 'pwb_local_port_state_v1';
+          const state = (await chrome.storage.local.get(key))[key];
+          if (state.session.expiresAt - state.session.startedAt !== 300000) throw Error('duration');
+          const expiresAt = Date.now() + 11000;
+          state.session = {startedAt: expiresAt - 300000, expiresAt};
+          await chrome.storage.local.set({[key]: state});
+        }''')
+        popup.reload()
+        measure(first, '192.0.2.31')
+        expect(field('#echo-check')).to_be_disabled(timeout=8000)
+        expect(field('#echo-result')).not_to_contain_text('192.0.2.31')
+        expect(field('#status-badge')).to_have_text('Отключено', timeout=9000)
+        self.assertEqual(popup.evaluate('chrome.alarms.getAll()'), [])
+        page.goto(address, timeout=10000)
+        expect(page.locator('body')).to_have_text(f'{origin} /check')
+        self.assertTrue(requests.empty())
+        print('After expiry: direct, manual IP check disabled')
+        context.close()
+
+        # The same profile in a new process must not retain the TLS exception.
+        context = self.chromium(playwright, folder)
+        popup = self.chromium_popup(context)
+        field = popup.locator
+        expect(field('#endpoint-value')).to_contain_text(str(first))
+        expect(field('#status-badge')).to_have_text('Отключено')
+        field('#toggle-btn').click()
+        with popup.expect_event('requestfailed', predicate=lambda r: r.url == f'https://{ECHO_HOST}/ip',
+                                timeout=8000) as failed:
+            field('#echo-check').click()
+        self.assertIn('ERR_CERT_AUTHORITY_INVALID', failed.value.failure)
+        expect(field('#echo-result')).to_contain_text('IP не подтверждён')
+        self.assertTrue(requests.empty())
+        print('Without temporary SPKI:', failed.value.failure)
+        field('#toggle-btn').click()
+        expect(field('#status-badge')).to_have_text('Отключено')
 
     @unittest.skipUnless(os.getenv('PWB_EXTENSION_FIREFOX'), 'set PWB_EXTENSION_FIREFOX to a test executable')
     def test_firefox_routes(self):
