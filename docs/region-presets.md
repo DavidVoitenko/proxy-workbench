@@ -61,6 +61,26 @@ language="en")` for use. Refusals raise `PresetError` with a fixed `.code`.
 No country, language or profile fallback is applied. The optional `now`
 argument exists for deterministic tests.
 
+## Apply a preset to the scan form
+
+1. Install the signed package in the data folder used by the desktop app.
+   Open **Signed regional presets** under the scan parameters.
+2. Enter the two-letter country code and the operator's independently
+   obtained Ed25519 public key. Keep the signing key offline.
+3. Choose **Preview preset**. Read the operator's warning and expiry date.
+   Compare the current and proposed timeout, request rate, worker count,
+   response byte limit and request profile. The warning appears in Russian
+   for the Russian interface and in English for other interface languages.
+4. Choose **Apply to form** and confirm the country and revision. The app
+   reopens the signed release and checks the reviewed values again. If the
+   release or any of the five fields changed, preview again.
+
+The change affects only the current form. The target list, country filter,
+connection timeout and system network settings stay unchanged. Save the
+form or start a check separately. **Undo changes** restores the last five
+values while those fields still match the applied preset. Editing another
+field keeps that edit. Undo does not change settings already saved on disk.
+
 ## Run with a reviewed revision
 
 The main CLI accepts the reviewed country, public key and revision for
