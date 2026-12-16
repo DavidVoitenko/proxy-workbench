@@ -40,7 +40,8 @@ _LIST_INPUT = '--format= --plain= --except-file= --except-name='
 _TOOLS = {
     'wireguard-profile': '--conf= --stdin',
     'vpn': '--data= --archive= --repair= --download --status --inventory --rollback',
-    'vpn-leaks': '--before= --after= --policy=',
+    'vpn-leaks': '--before= --after= --policy= --timezone',
+    'history-snapshots': '--point= --keep-latest= --pin= --retired= --budget-bytes=',
     'vpn-grants': '--data=',
     'vpn-grants/status': '',
     'vpn-grants/activity': '',
@@ -145,6 +146,7 @@ def _grammar(names):
     flags(region_run._parser(), 'region-run')
     flags(exit_sample._parser(), 'exit-sample')
     flags(corporate_chain._parser(), 'corporate-chain')
+    flags(corporate_chain._live_parser(), 'corporate-chain/live')
     flags(local_explanation._parser(), 'explain-local')
     flags(device_usage._parser(), 'device-usage')
     flags(provider_cost._parser(), 'provider-cost')

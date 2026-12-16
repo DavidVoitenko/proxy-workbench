@@ -8582,6 +8582,7 @@ Additional commands (use COMMAND --help)
   gallery-bundle                                 review and install local profile batches
   source-bundle, check-bundle                    inspect and convert local declarations
   dashboard-widgets                             prepare local group summaries and widgets
+  history-snapshots                              verify recovery points and estimate retained storage
   workspace-plan, workspace-transfer            set up or securely move a local workspace
   browser-check, region-run, region-report     test your site and compare regional results
   explain-local, evidence-self-check            local model and diagnostic evidence
@@ -8628,6 +8629,7 @@ EPILOG_RU = """примеры:
   gallery-bundle                                 сверка и установка локальных профилей
   source-bundle, check-bundle                    проверка пакетов источников и проверок
   dashboard-widgets                             сводки и виджеты для локальных групп
+  history-snapshots                              сверка точек восстановления и оценка объёма копий
   workspace-plan, workspace-transfer            создание и перенос рабочей папки
   browser-check, region-run, region-report     проверка сайта и сравнение по странам
   explain-local, evidence-self-check            локальная модель и данные для диагностики

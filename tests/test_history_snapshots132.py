@@ -82,7 +82,7 @@ class SnapshotReview(unittest.TestCase):
             bench.benchmark(keep_originals=0, compress_cold=True)
 
     def run_cli(self, points, *flags, expected=0):
-        args = [sys.executable, '-m', 'proxy_workbench.history_snapshots']
+        args = [sys.executable, '-m', 'proxy_workbench', 'history-snapshots']
         for point in points:
             args.extend(('--point', str(point.original_dir), str(point.partition_dir)))
         reply = subprocess.run([*args, *flags], text=True, capture_output=True, timeout=40)
