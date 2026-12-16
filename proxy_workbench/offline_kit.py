@@ -421,8 +421,12 @@ def _parser():
     make = commands.add_parser('create', allow_abbrev=False)
     make.add_argument('--kit', required=True, type=Path)
     make.add_argument('archives', nargs='+', type=Path)
+    make.add_argument('--python-wheels', action='store_true', help='use one trusted local wheelhouse directory')
+    make.add_argument('--requirements', type=Path, help='local exact Python requirements for --python-wheels')
     check = commands.add_parser('verify', allow_abbrev=False)
     check.add_argument('--kit', required=True, type=Path)
+    check.add_argument('--python-wheels', action='store_true', help='verify the Python wheels for this interpreter')
+    check.add_argument('--lock-sha256', help='independently trusted digest for --python-wheels')
     check.add_argument('--details', action='store_true', help='report individual archives even if the kit is incomplete')
     setup = commands.add_parser('install', allow_abbrev=False)
     setup.add_argument('--kit', required=True, type=Path)
@@ -458,9 +462,22 @@ def _parser():
 
 
 def main(argv=None):
-    args = _parser().parse_args(argv)
+    parser = _parser()
+    args = parser.parse_args(argv)
     try:
-        if args.command == 'create':
+        if args.command == 'create' and args.python_wheels:
+            if len(args.archives) != 1 or args.requirements is None:
+                parser.error('expected one wheelhouse and --requirements')
+            from . import portable_wheels
+            result = portable_wheels.run(portable_wheels.create, args.kit, args.archives[0], args.requirements)
+        elif args.command == 'verify' and args.python_wheels:
+            if not args.lock_sha256 or args.details:
+                parser.error('expected --lock-sha256')
+            from . import portable_wheels
+            result = portable_wheels.run(portable_wheels.verify, args.kit, args.lock_sha256)
+        elif getattr(args, 'requirements', None) is not None or getattr(args, 'lock_sha256', None) is not None:
+            parser.error('expected --python-wheels')
+        elif args.command == 'create':
             result = create(args.kit, args.archives)
         elif args.command == 'verify':
             result = verify(args.kit, details=args.details)
