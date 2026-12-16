@@ -22,6 +22,8 @@ from .i18n import utf8_output
 FIELDS = frozenset(('product', 'version', 'url', 'size', 'sha256', 'channel', 'min_data_schema',
                     'max_data_schema', 'target_data_schema', 'key_id', 'signature'))
 MAX_MANIFEST = 64 * 1024
+TARGETS = ('macos-arm64.dmg', 'macos-x86_64.dmg', 'windows-x64-setup.exe')
+CATALOG = 'proxy-workbench-update-catalog-v1'
 VERSION = re.compile(r'(?:0|[1-9][0-9]{0,8})(?:\.(?:0|[1-9][0-9]{0,8})){2}')
 ROLLBACK = (
     'Before any change, stop all writers and verify a separate backup of the database and settings.',
@@ -90,13 +92,14 @@ def _digest(stream, size):
     return digest.hexdigest()
 
 
-def _signed_fields(payload):
+def _signed_fields(payload, *, catalog=False):
     fields = {key: value for key, value in payload.items() if key != 'signature'}
-    return b'proxy-workbench-update-v1\0' + json.dumps(
+    prefix = CATALOG.encode('ascii') if catalog else b'proxy-workbench-update-v1'
+    return prefix + b'\0' + json.dumps(
         fields, sort_keys=True, separators=(',', ':'), ensure_ascii=False, allow_nan=False).encode('utf-8')
 
 
-def _verify_publisher(payload, publisher_key):
+def _verify_publisher(payload, publisher_key, *, catalog=False):
     # The trust anchor comes from the caller, never the download or its metadata.
     if not isinstance(publisher_key, str) or not re.fullmatch('[a-fA-F0-9]{64}', publisher_key):
         raise Refusal('trusted_public_key_required')
@@ -112,9 +115,55 @@ def _verify_publisher(payload, publisher_key):
         signature = base64.b64decode(payload['signature'], validate=True)
         if base64.b64encode(signature).decode('ascii') != payload['signature']:
             raise Refusal('invalid_publisher_signature')
-        Ed25519PublicKey.from_public_bytes(public).verify(signature, _signed_fields(payload))
+        Ed25519PublicKey.from_public_bytes(public).verify(signature, _signed_fields(payload, catalog=catalog))
     except (InvalidSignature, UnsupportedAlgorithm, ValueError, TypeError):
         raise Refusal('invalid_publisher_signature') from None
+
+
+def _verify_pointer(payload, publisher_key, *, require_newer):
+    if not isinstance(payload, dict) or not payload.get('signature') or not payload.get('key_id'):
+        raise Refusal('signed_update_manifest_required')
+    if set(payload) != FIELDS or payload['product'] != 'proxy-workbench' or payload['channel'] != 'stable':
+        raise Refusal('invalid_manifest')
+    candidate = desktop.read_manifest(payload)
+    if not VERSION.fullmatch(candidate.version) or (
+            require_newer and desktop.compare_versions(candidate.version, PRODUCT_VERSION) <= 0):
+        raise Refusal('newer_stable_version_required')
+    target = payload['target_data_schema']
+    if (candidate.size is None or candidate.min_data_schema is None or candidate.max_data_schema is None
+            or type(target) is not int or not 1 <= candidate.min_data_schema <= target <= candidate.max_data_schema):
+        raise Refusal('invalid_schema_contract')
+    _verify_publisher(payload, publisher_key)
+    return candidate
+
+
+def _verify_catalog(payload, publisher_key, *, require_newer):
+    """Authenticate membership and every v1 pointer before selecting a local path."""
+    if (not isinstance(payload, dict) or set(payload) != {'format', 'version', 'entries', 'key_id', 'signature'}
+            or payload['format'] != CATALOG or not isinstance(payload['version'], str)
+            or not VERSION.fullmatch(payload['version']) or not isinstance(payload['entries'], dict)
+            or not 1 <= len(payload['entries']) <= len(TARGETS)):
+        raise Refusal('invalid_catalog')
+    _verify_publisher(payload, publisher_key, catalog=True)
+    version = payload['version']
+    allowed = {f'proxy-workbench-{version}-{suffix}' for suffix in TARGETS}
+    candidates = {}
+    schemas = set()
+    for name, entry in payload['entries'].items():
+        candidate = _verify_pointer(entry, publisher_key, require_newer=require_newer)
+        if (name not in allowed or candidate.version != version
+                or candidate.url != f'{PROJECT_URL}/releases/download/v{version}/{name}'):
+            raise Refusal('wrong_artifact_pointer')
+        schemas.add((candidate.min_data_schema, candidate.max_data_schema, entry['target_data_schema']))
+        candidates[name] = candidate
+    if len(schemas) != 1:
+        raise Refusal('invalid_schema_contract')
+    return candidates
+
+
+def _require_release_dir(directory):
+    if str(directory).startswith(('//', '\\\\')) or directory.is_symlink() or not directory.is_dir():
+        raise Refusal('local_release_directory_required')
 
 
 def _target(version):
@@ -190,8 +239,8 @@ def _database(data):
     return version
 
 
-def preview(manifest, artifact, data, *, publisher_key=None):
-    """Return a decision about the candidate only. No installation capability."""
+def preview(manifest, artifact, data, *, publisher_key=None, catalog=False):
+    """Preview one pointer/file pair, or a signed catalog and local release directory."""
     result = dict(ok=False, publisher_verified=False, package_verified=False, applied=False,
                   backup_created=False, rollback_plan=ROLLBACK, current_version=PRODUCT_VERSION)
     try:
@@ -202,22 +251,23 @@ def preview(manifest, artifact, data, *, publisher_key=None):
         if len(raw) > MAX_MANIFEST:
             raise Refusal('invalid_manifest')
         payload = json.loads(raw.decode('utf-8'), object_pairs_hook=_unique)
-        if not isinstance(payload, dict) or not payload.get('signature') or not payload.get('key_id'):
-            raise Refusal('signed_update_manifest_required')
-        if set(payload) != FIELDS or payload['product'] != 'proxy-workbench' or payload['channel'] != 'stable':
-            raise Refusal('invalid_manifest')
-        candidate = desktop.read_manifest(payload)
-        if not VERSION.fullmatch(candidate.version) or desktop.compare_versions(candidate.version, PRODUCT_VERSION) <= 0:
-            raise Refusal('newer_stable_version_required')
-        target = payload['target_data_schema']
-        if (candidate.size is None or candidate.min_data_schema is None or candidate.max_data_schema is None
-                or type(target) is not int or not 1 <= candidate.min_data_schema <= target <= candidate.max_data_schema):
-            raise Refusal('invalid_schema_contract')
-        _verify_publisher(payload, publisher_key)
+        if catalog:
+            candidates = _verify_catalog(payload, publisher_key, require_newer=True)
+            name = _target(payload['version'])
+            if name not in candidates:
+                raise Refusal('target_not_in_catalog')
+            _require_release_dir(artifact)
+            artifact = artifact / name
+            candidate = candidates[name]
+            result['artifact'] = name
+        else:
+            candidate = _verify_pointer(payload, publisher_key, require_newer=True)
+        target = candidate.extra['target_data_schema']
         result.update(publisher_verified=True, version=candidate.version, target_data_schema=target)
-        name = _target(candidate.version)
-        if artifact.name != name or candidate.url != f'{PROJECT_URL}/releases/download/v{candidate.version}/{name}':
-            raise Refusal('wrong_artifact_pointer')
+        if not catalog:
+            name = _target(candidate.version)
+            if artifact.name != name or candidate.url != f'{PROJECT_URL}/releases/download/v{candidate.version}/{name}':
+                raise Refusal('wrong_artifact_pointer')
         original = _stamp(artifact)
         if original[2] != candidate.size:
             raise Refusal('artifact_mismatch')
@@ -250,12 +300,19 @@ def preview(manifest, artifact, data, *, publisher_key=None):
 def main(argv=None):
     utf8_output()
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--manifest', required=True, type=Path)
-    parser.add_argument('--artifact', required=True, type=Path)
+    source = parser.add_mutually_exclusive_group(required=True)
+    source.add_argument('--manifest', type=Path, help='one signed update pointer, used with --artifact')
+    source.add_argument('--catalog', type=Path, help='signed desktop catalog, used with --release-dir')
+    files = parser.add_mutually_exclusive_group(required=True)
+    files.add_argument('--artifact', type=Path)
+    files.add_argument('--release-dir', type=Path, help='directory containing the local package for this host')
     parser.add_argument('--data', required=True, type=Path)
     parser.add_argument('--publisher-key', help='independently trusted Ed25519 public key, 64 hexadecimal digits')
     args = parser.parse_args(argv)
-    result = preview(**vars(args))
+    if bool(args.catalog) != bool(args.release_dir):
+        parser.error('use --manifest with --artifact or --catalog with --release-dir')
+    result = preview(args.catalog or args.manifest, args.release_dir or args.artifact, args.data,
+                     publisher_key=args.publisher_key, catalog=args.catalog is not None)
     print(json.dumps(result, indent=2))
     return 0 if result['ok'] else 1
 

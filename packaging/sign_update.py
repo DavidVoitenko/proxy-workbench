@@ -1,11 +1,11 @@
-"""Prepare the signed update pointer read by ``proxy_workbench.update_preflight``.
+"""Prepare a signed desktop update pointer or a catalog of signed pointers.
 
-Maintainer tool. Offline only: it reads one local release artifact, never
-downloads, uploads, opens or installs it. Without ``--sign`` it only prints the
+Maintainer tool. Offline only: it reads local release artifacts, never
+downloads, uploads, opens or installs them. Without ``--sign`` it only prints the
 fields it would sign and writes nothing.
 
     python packaging/sign_update.py --artifact dist/proxy-workbench-3.2.0-macos-arm64.dmg \\
-        --min-data-schema 18 --max-data-schema 21 --target-data-schema 21 \\
+        --min-data-schema 18 --max-data-schema 20 --target-data-schema 20 \\
         --public-key "$PUBLIC_KEY_HEX"
     ... --sign --output dist/update.json            # key typed at a hidden prompt
     ... --sign --output dist/update.json --key-stdin  # key piped on stdin
@@ -35,7 +35,7 @@ from proxy_workbench.i18n import utf8_output
 
 
 #: Release filenames ``update_preflight._target`` accepts, by host.
-TARGETS = ('macos-arm64.dmg', 'macos-x86_64.dmg', 'windows-x64-setup.exe')
+TARGETS = preflight.TARGETS
 ARTIFACT_NAME = re.compile(r'proxy-workbench-(?P<version>[0-9.]+)-(?P<target>%s)'
                            % '|'.join(map(re.escape, TARGETS)))
 HEX_KEY = re.compile('[a-fA-F0-9]{64}')
@@ -89,22 +89,30 @@ def sign(fields, seed_hex, public_key):
         seed[:] = bytes(len(seed))
     if key.public_key().public_bytes_raw().hex() != public_key.lower():
         raise Refusal('private_key_mismatch')
-    payload = dict(fields)
-    payload['signature'] = base64.b64encode(key.sign(preflight._signed_fields(payload))).decode('ascii')
-    return payload
+
+    def signed(values, *, envelope=False):
+        message = preflight._signed_fields(values, catalog=envelope)
+        return dict(values, signature=base64.b64encode(key.sign(message)).decode('ascii'))
+
+    if 'entries' in fields:
+        entries = {name: signed(entry) for name, entry in fields['entries'].items()}
+        return signed(dict(fields, entries=entries), envelope=True)
+    return signed(fields)
 
 
-def encode(payload, public_key):
+def encode(payload, public_key, *, catalog=False):
     """Serialize, then re-read the bytes exactly as the preview does before anything is written."""
     raw = (json.dumps(payload, indent=2, sort_keys=True, ensure_ascii=False, allow_nan=False) + '\n').encode('utf-8')
     if len(raw) > preflight.MAX_MANIFEST:
         raise Refusal('invalid_manifest')
     parsed = json.loads(raw.decode('utf-8'), object_pairs_hook=preflight._unique)
-    if parsed != payload or set(parsed) != preflight.FIELDS:
+    if parsed != payload:
         raise Refusal('invalid_manifest')
-    desktop.read_manifest(parsed)
     try:
-        preflight._verify_publisher(parsed, public_key)
+        if catalog:
+            preflight._verify_catalog(parsed, public_key, require_newer=False)
+        else:
+            preflight._verify_pointer(parsed, public_key, require_newer=False)
     except preflight.Refusal as exc:
         raise Refusal(str(exc)) from None
     return raw
@@ -160,21 +168,54 @@ def read_private_key(from_stdin):
         raise Refusal('private_key_required') from None
 
 
+def _release_artifacts(directory):
+    preflight._require_release_dir(directory)
+    artifacts = []
+    versions = set()
+    suffixes = tuple('-' + s for s in TARGETS)
+    for path in directory.iterdir():
+        if path.name.startswith('proxy-workbench-') and path.name.endswith(suffixes):
+            match = ARTIFACT_NAME.fullmatch(path.name)
+            if not match or not preflight.VERSION.fullmatch(match['version']):
+                raise Refusal('unsupported_artifact_name')
+            versions.add(match['version'])
+            if len(versions) > 1:
+                raise Refusal('mixed_release_versions')
+            artifacts.append(path)
+    if not artifacts:
+        raise Refusal('no_desktop_artifacts')
+    return sorted(artifacts)
+
+
 def run(args):
     result = dict(ok=False, signed=False, written=False)
     try:
-        fields, stamp = describe(args.artifact, min_data_schema=args.min_data_schema,
-                                 max_data_schema=args.max_data_schema,
-                                 target_data_schema=args.target_data_schema, public_key=args.public_key)
+        catalog = args.release_dir is not None
+        artifacts = _release_artifacts(args.release_dir) if catalog else [args.artifact]
+        entries, stamps = {}, {}
+        for path in artifacts:
+            entries[path.name], stamps[path] = describe(
+                path, min_data_schema=args.min_data_schema, max_data_schema=args.max_data_schema,
+                target_data_schema=args.target_data_schema, public_key=args.public_key)
+        first = entries[artifacts[0].name]
+        if catalog:
+            fields = dict(format=preflight.CATALOG, version=first['version'], entries=entries)
+            if args.public_key:
+                fields['key_id'] = first['key_id']
+        else:
+            fields = first
         result['fields'] = fields
         if args.sign:
             output = args.output
             _check_destination(output)  # before asking for a secret
-            if output.absolute() == args.artifact.absolute():
+            if any(output.absolute() == path.absolute() for path in artifacts):
                 raise Refusal('output_exists')
             payload = sign(fields, read_private_key(args.key_stdin), args.public_key)
-            raw = encode(payload, args.public_key)
-            preflight._require_unchanged(args.artifact, stamp)
+            raw = encode(payload, args.public_key, catalog=catalog)
+            if catalog and artifacts != _release_artifacts(args.release_dir):
+                raise Refusal('changed_during_check')
+            for path, stamp in stamps.items():
+                preflight._require_unchanged(path, stamp)
             write_new(output, raw)
             result.update(signed=True, written=True, fields=payload)
         result.update(ok=True, code='signed' if args.sign else 'dry_run')
@@ -192,14 +233,16 @@ def run(args):
 def main(argv=None):
     utf8_output()
     parser = argparse.ArgumentParser(description=__doc__.split('\n\n')[0], allow_abbrev=False)
-    parser.add_argument('--artifact', required=True, type=Path,
+    source = parser.add_mutually_exclusive_group(required=True)
+    source.add_argument('--artifact', type=Path,
                         help='local release file named proxy-workbench-VERSION-{%s}' % ','.join(TARGETS))
+    source.add_argument('--release-dir', type=Path, help='build a catalog of all desktop targets in one local release')
     parser.add_argument('--min-data-schema', required=True, type=int)
     parser.add_argument('--max-data-schema', required=True, type=int)
     parser.add_argument('--target-data-schema', required=True, type=int)
     parser.add_argument('--public-key', help='published Ed25519 public key, 64 hexadecimal digits')
     parser.add_argument('--sign', action='store_true', help='sign and write --output; prompts for the private key')
-    parser.add_argument('--output', type=Path, help='new manifest file; an existing file is never replaced')
+    parser.add_argument('--output', type=Path, help='new pointer or catalog file; existing files are never replaced')
     parser.add_argument('--key-stdin', action='store_true',
                         help='read the private key from the first line of standard input instead of a prompt')
     args, unknown = parser.parse_known_args(argv)
