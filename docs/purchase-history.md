@@ -17,6 +17,13 @@ checks, resolves no credentials and sends no data to outside services.
 Open **Sources → Review a purchase**. Select one provider and the time when you added
 the entries to the app. Choose the check interval and enter a refund deadline if known.
 Choose how many days of upcoming expirations to review. The default is seven including today.
+Select **Include the UTC time and status of each saved check in the JSON report**
+to share the detailed timeline. Leave this unchecked to keep the smaller
+report. If a deadline was supplied, the panel counts down in hours, minutes
+and seconds while the report is open. At expiry the panel withdraws any
+recommendation to repeat checks. Saving still exports the original snapshot.
+Build the report again for current numbers.
+
 All times are UTC. The optional country field accepts two letters and does not
 look up the country. Click **Build report** and review the counts before choosing
 **Save report as JSON**. Changing an input clears the previous result. The authenticated

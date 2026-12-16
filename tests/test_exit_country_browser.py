@@ -1,5 +1,6 @@
 """One saved HTTPS observation with conflicting country evidence, without a live check."""
 
+from datetime import datetime, timezone
 import json
 import os
 import time
@@ -77,3 +78,33 @@ class ExitCountryBrowser(unittest.TestCase):
         for marker in ('private-login', 'private-password', 'private-supplier', '192.0.2.5',
                        'observation.invalid', row['id'], str(self.home)):
             self.assertNotIn(marker.casefold(), raw.casefold())
+
+    def test_deadline_expires_in_place_without_contacting_the_provider_or_rewriting_the_report(self):
+        from playwright.sync_api import expect
+
+        desk = self.server.app.personal
+        ticket = desk.handle('preview', {'text': 'http://192.0.2.6:8080'})['ticket']
+        desk.handle('import', dict(ticket=ticket, storage='session', provider='Local'))
+        page = self.page
+        page.clock.install()
+        area = page.locator('#provider-comparison')
+        self.button(area, 'Review a purchase').click()
+        stamp = lambda t: datetime.fromtimestamp(t, timezone.utc).strftime('%Y-%m-%dT%H:%M:%S')
+        now = time.time()
+        area.get_by_label('Added through (UTC)', exact=True).fill(stamp(now + 4))
+        area.get_by_label('Refund deadline (UTC)', exact=True).fill(stamp(now + 100))
+        area.get_by_label('Traffic limit (MB)', exact=True).fill('1')
+        area.locator('input[name=acceptance_summary]').check()
+        self.button(area, 'Build report').click()
+        timer = area.get_by_role('timer')
+        expect(timer).to_be_visible()
+        self.assertRegex(timer.inner_text(), r'^00:01:[0-5][0-9]$')
+        expect(area).to_contain_text('Review these entries again before the refund deadline.')
+        page.clock.fast_forward(120_000)
+        expect(timer).to_contain_text('The refund deadline you entered has passed.')
+        expect(area).to_contain_text('Do not repeat checks.')
+        with page.expect_download() as downloaded:
+            self.button(area, 'Save report as JSON').click()
+        original = json.loads(downloaded.value.path().read_text(encoding='utf-8'))
+        self.assertGreater(original['refund']['remaining_seconds'], 0)
+        self.assertFalse(desk.running)

@@ -777,9 +777,37 @@ ${node('h1', '', title).outerHTML}${hint(label('scope')).outerHTML}${content.out
     region.tabIndex = 0;
     region.setAttribute('role', 'region');
     region.setAttribute('aria-label', text('acceptTitle'));
-    return node('section', '', node('h3', '', text('acceptTitle')),
+    const recommendation = hint(text(recommendations[review.status]));
+    const section = node('section', '', node('h3', '', text('acceptTitle')),
       hint(text('acceptScope')), node('p', '', text('acceptRecheck') + ' · ' + count(needed.length)),
-      hint(text(recommendations[review.status])), region);
+      recommendation, region);
+    return {section, expire() {
+      if (review.needed) recommendation.textContent = text('acceptBlocked');
+    }};
+  }
+
+  function refundClock(refund, text, assessment) {
+    // Count down locally. Keep the report's timestamps and export intact.
+    const clock = node('span', 'mono');
+    clock.setAttribute('role', 'timer');
+    clock.setAttribute('aria-label', text('deadline'));
+    const end = Math.min(1000 * refund.deadline_at, Date.now() + 1000 * refund.remaining_seconds);
+    const two = n => String(n).padStart(2, '0');
+    function update() {
+      if (!clock.isConnected) return;
+      const seconds = Math.max(0, Math.ceil((end - Date.now()) / 1000));
+      if (!seconds) {
+        clock.textContent = text('expired');
+        clock.className = 'badge warn';
+        assessment?.expire();
+        return;
+      }
+      clock.textContent = [Math.floor(seconds / 3600), Math.floor(seconds / 60) % 60, seconds % 60]
+        .map(two).join(':');
+      setTimeout(update, 1000);
+    }
+    queueMicrotask(update);
+    return clock;
   }
 
   async function purchase() {
@@ -986,9 +1014,15 @@ ${node('h1', '', title).outerHTML}${hint(label('scope')).outerHTML}${content.out
             'not_attributable', 'unchecked']) row(text(key), count(summary[key]));
         if (report.conditions.country) row(text('mismatch'), count(summary.country_mismatch));
         row(text('traffic'), count(report.traffic.total_bytes));
-        if (report.refund) row(text('deadline'), report.refund.deadline);
+        if (report.refund) {
+          if (!Number.isFinite(report.refund.deadline_at) || !Number.isFinite(report.refund.remaining_seconds)
+              || report.refund.remaining_seconds < 0)
+            throw new Error();
+          row(text('deadline'), node('div', '', report.refund.deadline, ' · ',
+            refundClock(report.refund, text, assessment)));
+        }
         result.append(node('table', '', body));
-        if (assessment) result.append(assessment);
+        if (assessment) result.append(assessment.section);
         const hasExitComparison = report.items?.some(entry =>
           entry.country_evidence && (entry.country_evidence.status !== 'single' ||
             entry.country_evidence.counts?.conflict > 0));
@@ -1075,7 +1109,6 @@ ${node('h1', '', title).outerHTML}${hint(label('scope')).outerHTML}${content.out
         }
         if (!report.coverage.complete || report.traffic.lower_bound) result.append(hint(text('partial')));
         if (report.traffic.exceeded) result.append(hint(text('limit')));
-        if (report.refund?.passed) result.append(hint(text('expired')));
         result.append(hint(text('note')), button(label('saveJson'), async () => {
           if (!active()) return;
           try {
