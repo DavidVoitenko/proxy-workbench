@@ -149,3 +149,62 @@ class CountryQueryTests(unittest.TestCase):
             self.assertEqual(page['filter_stats']['hidden']['country'], 4)
             self.assertTrue(all(row['detail_token'] for row in page['rows']))
         self.assertEqual(cache.saved[-1], 4)
+
+    def test_cold_fresh_gate_reads_only_candidates_and_preserves_duplicate_keys(self):
+        index = self.indexed()
+        with closing(sqlite3.connect(self.path)) as conn, conn:
+            self.store(conn, 1, '"min_target_reliability":0,')
+            second = self.store(conn, 2, '"min_target_reliability":"1text",')
+            third = self.store(conn, 3, country='CH', suffix=b',"country":"DE"')
+            self.store(conn, 4, country='CH', suffix=b',"proxy":"different"')
+            self.store(conn, 5, country='CH', suffix=b',"broken":')
+        self.enterContext(patch.object(ws.gui.time, 'time', return_value=ws.gui.time.time()))
+        options = dict(sort='recommended', detail_tokens=1, matrix=1)
+        with index.lock:
+            expected = self.page(**options)
+        self.page(sort='recommended', country='FR')
+        trace = []
+        index.conn.set_trace_callback(trace.append)
+        page = self.page(**options)
+        self.assertEqual({row['proxy'] for row in page['rows']}, {second, third})
+        self.assertEqual((page['counts']['all'], page['skipped_invalid']), (3, 2))
+        for key in ('filter_stats', 'counts', 'rows', 'matrix'):
+            self.assertEqual(page[key], expected[key])
+        self.assertEqual(index.saved[-1], 3)
+        gates = [sql for sql in trace if '$.min_target_reliability' in sql]
+        self.assertEqual(len(gates), 1)
+        self.assertIn('json_each(', gates[0])
+        self.assertIn(index.saved[2], gates[0])
+
+    def test_overflow_keeps_exact_counts_for_misses_before_and_after_the_cutoff(self):
+        index = self.indexed()
+        with closing(sqlite3.connect(self.path)) as conn, conn:
+            self.store(conn, 1, country='CH')
+            self.store(conn, 5, country=' DE ')
+            self.store(conn, 6, country='CH', suffix=b',"note":"\xff"')
+            self.store(conn, 7, country='DE')
+        self.enterContext(patch.object(ws.gui.time, 'time', return_value=ws.gui.time.time()))
+        options = dict(sort='recommended', detail_tokens=1, matrix=1)
+        with index.lock:
+            expected = self.page(**options)
+        with patch.object(index, 'capacity', 1):
+            page = self.page(**options)
+        self.assertIsNone(index.saved)
+        self.assertEqual((page['total'], page['skipped_invalid']), (3, 1))
+        self.assertEqual(page['filter_stats']['hidden']['country'], 4)
+        for key in ('filter_stats', 'counts', 'rows', 'matrix'):
+            self.assertEqual(page[key], expected[key])
+        self.assertFalse(index.conn.in_transaction)
+
+    def test_failed_candidate_read_keeps_the_previous_index_and_releases_the_reader(self):
+        index = self.indexed()
+        self.page(sort='recommended', country='FR')
+        previous = index.saved
+        app = self.server.app
+        with patch.object(app, 'matches_filters', side_effect=ValueError('interrupted')):
+            with self.assertRaisesRegex(ValueError, 'interrupted'):
+                app.results(dict(country=['DE'], sort=['recommended'], view=['fresh']))
+        self.assertIs(index.saved, previous)
+        self.assertFalse(index.conn.in_transaction)
+        self.assertFalse(index.lock.locked())
+        self.assertEqual(self.page(sort='recommended')['total'], 2)

@@ -4119,25 +4119,66 @@ class App:
         # missing and ambiguous facts still use the full geography policy.
         country_first = (criterion.basis == 'endpoint' and bool(criterion.include)
                          and not search and not plan['quick'] and 'annotation_entries' not in plan)
+        identity = "json_type(payload,'$.proxy')='text' AND json_extract(payload,'$.proxy')=proxy"
+        country = "CAST(json_extract(payload,'$.country') AS BLOB)"
+        visible = plan['visible']
+        if country_first:
+            included_codes = frozenset(code.encode('utf-8') for code in criterion.include)
+
+        def country_miss(raw, proxy, projected):
+            # SQLite takes the first duplicate key, Python the last. Leave
+            # ambiguous keys and invalid UTF-8 to the full decoder.
+            if (projected and len(projected) == 2 and projected.isalpha()
+                    and projected.upper() not in included_codes and isinstance(proxy, str) and proxy.strip()
+                    and raw.count(b'"proxy"') == 1 and raw.count(b'"country"') == 1
+                    and (b'\\' not in raw or b'\\u' not in raw) and b'\0' not in raw):
+                if not raw.isascii():
+                    try:
+                        raw.decode('utf-8')
+                    except UnicodeDecodeError:
+                        return False
+                return True
+            return False
+
         index = getattr(self, '_country_pages', None)
-        candidates = None
+        pending_index = None
+        saved_ids = resume_after = None
         if (country_first and index is not None and conn is index.conn and not excluded
                 and not collection and counts is not None and (by_rowid or self._has_result_rowid(conn))):
             signature, saved_ids, misses = index.lookup(plan, criterion.include)
             if saved_ids is None:
+                # The first page needs neither the Fresh gate nor the samples
+                # of a definitive miss. Reuse the normal indexed query for the
+                # remaining IDs in this snapshot. Fall back for broad filters.
                 candidates = []
-                locator = 'results.rowid'
-            else:
+                scan = ('SELECT CAST(payload AS BLOB), proxy, rowid, '
+                        f'CASE WHEN json_valid(payload) AND {identity} THEN {country} END '
+                        'FROM results WHERE profile=? ORDER BY rowid')
+                for raw, proxy, rowid, projected in conn.execute(scan, (plan['profile'],)):
+                    if proxy not in visible:
+                        continue
+                    if country_miss(raw, proxy, projected):
+                        misses += 1
+                    else:
+                        candidates.append(rowid)
+                        if len(candidates) > index.capacity:
+                            # Keep the prefix bounded. Scan the rest normally
+                            # without reevaluating any definitive misses.
+                            resume_after = rowid
+                            break
+                if misses:
+                    saved_ids = json.dumps(candidates, separators=(',', ':')) if candidates else ''
+                    if resume_after is None:
+                        pending_index = signature, weakref.ref(visible), saved_ids, misses
+            if saved_ids is not None:
                 if hidden is not None:
                     filter_stats['in_scope'] += misses
                     hidden['country'] += misses
                 if not saved_ids:
+                    if pending_index is not None:
+                        index.saved = pending_index
                     return
-                # Fetch the current measurements, including all ambiguous and
-                # malformed ones. Admission, ranking and time are always live.
-                country_first = False
-        else:
-            saved_ids = None
+                country_first = resume_after is not None
         sql_order = ordered and plan['sort'] != 'recommended'
         # Sorting and Fresh eligibility both use json_extract before Python
         # sees a row. Leave an invalid payload as NULL so its key can still
@@ -4157,20 +4198,19 @@ class App:
         else:
             source += 'WHERE profile=?'
             if saved_ids is not None:
-                source += ' AND results.rowid IN (SELECT value FROM json_each(?))'
+                prefix = source + ' AND results.rowid IN (SELECT value FROM json_each(?))'
                 params.append(saved_ids)
+                if resume_after is not None:
+                    prefix += ' UNION ALL ' + source + ' AND results.rowid > ?'
+                    params.extend((plan['profile'], resume_after))
+                source = prefix
             if collection:
                 members = frozenset(row[0] for row in conn.execute(
                     'SELECT e.canonical FROM membership m JOIN endpoints e ON e.id=m.endpoint_id '
                     'WHERE m.collection_id=?', (collection,)))
-        identity = "json_type(payload,'$.proxy')='text' AND json_extract(payload,'$.proxy')=proxy"
         projection = identity if search else 'NULL'
-        included_codes = frozenset()
         if country_first:
-            projection = (f"CASE WHEN {identity} THEN CAST(json_extract(payload,'$.country') AS BLOB) END")
-            # The projection already holds bytes. Convert the small filter once
-            # instead of allocating a decoded string for every excluded row.
-            included_codes = frozenset(code.encode('utf-8') for code in criterion.include)
+            projection = f"CASE WHEN {identity} THEN {country} END"
         # Keep SQLite from flattening the subquery and repeating json_valid
         # for each sort key and filter. Decode the bytes per row so invalid
         # UTF-8 inside a stored JSON string cannot abort the SQLite iterator.
@@ -4187,7 +4227,7 @@ class App:
                 params.insert(0, search)
         elif omit_samples:
             needed = '1'
-            if country_first and len(criterion.include) <= 32:
+            if (country_first or pending_index is not None) and len(criterion.include) <= 32:
                 # A shorter copy only helps a row Python decodes. Rows with a
                 # foreign endpoint country are nearly all definitive misses.
                 # Any row without the copy still decodes the full payload.
@@ -4202,7 +4242,6 @@ class App:
                f'FROM ({source} LIMIT -1 OFFSET 0)')
         if sql_order:
             sql += ' ORDER BY ' + plan['order']
-        visible = plan['visible']
         for raw, short, eligible, proxy, rowid, projected in conn.execute(sql, params):
             if not eligible and counts is None:
                 continue
@@ -4210,24 +4249,8 @@ class App:
                 continue
             if (members is not None and proxy not in members) or proxy in excluded:
                 continue
-            if candidates is not None:
-                candidates.append(rowid)
-            # SQLite takes the first duplicate key, Python the last. Leave
-            # ambiguous keys to the full decoder. The single-character
-            # check avoids a substring scan on ordinary unescaped JSON.
             try:
-                # For a definitive country miss the bytes suffice. Still
-                # validate non-ASCII text before counting it as in scope.
-                if (country_first and projected and len(projected) == 2 and projected.isalpha()
-                        and projected.upper() not in included_codes
-                        and isinstance(proxy, str) and proxy.strip()
-                        and raw.count(b'"proxy"') == 1 and raw.count(b'"country"') == 1
-                        and (b'\\' not in raw or b'\\u' not in raw) and b'\0' not in raw):
-                    if not raw.isascii():
-                        raw.decode('utf-8')
-                    if candidates is not None:
-                        candidates.pop()
-                        misses += 1
+                if country_first and country_miss(raw, proxy, projected):
                     if hidden is not None:
                         filter_stats['in_scope'] += 1
                         hidden['country'] += 1
@@ -4248,8 +4271,6 @@ class App:
                         row = _decode_measurement(payload)
             except (TypeError, ValueError, RecursionError):
                 row = None
-            if candidates is not None and len(candidates) > index.capacity:
-                candidates = None
             if (not isinstance(row, dict) or not isinstance(proxy, str) or not proxy.strip()
                     or row.get('proxy') != proxy):
                 if diagnostics is not None:
@@ -4294,9 +4315,8 @@ class App:
                 yield row, verdict, bucket
         # Publish only a completely consumed scan. Abandoned generators and
         # failed queries cannot replace a known-good index.
-        if candidates is not None and misses:
-            ids = json.dumps(candidates, separators=(',', ':')) if candidates else ''
-            index.saved = signature, weakref.ref(visible), ids, misses
+        if pending_index is not None:
+            index.saved = pending_index
 
     @staticmethod
     def region_code(country):
