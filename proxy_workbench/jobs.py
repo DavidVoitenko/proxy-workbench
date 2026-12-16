@@ -26,6 +26,7 @@ from __future__ import annotations
 import contextlib
 import hashlib
 import json
+import math
 import re
 import secrets
 import sqlite3
@@ -197,6 +198,16 @@ class Busy(JobError):
 
 class Conflict(JobError):
     code = 'E_CONFLICT_REVISION'
+
+
+class RetryDeferred(Conflict):
+    """The target requested a wait that has not expired yet."""
+
+    def __init__(self, until, now, status):
+        super().__init__('wait for the target retry window before retrying this job')
+        self.next_attempt_at = until
+        self.retry_after = max(1, math.ceil(until - now))
+        self.target_status = status
 
 
 class IdempotencyConflict(Conflict):
@@ -1226,6 +1237,17 @@ class JobStore:
                     return existing, details.get('excluded_blocked', 0)
             if scope is not None and scope.canonical() != job.scope.canonical():
                 raise Conflict('a changed scope is a new job, not a retry of this one')
+            # Replay an existing successful retry above. A new retry must
+            # honor a persisted service deadline even after an API restart.
+            # Refuse before scanning or copying the queue or binding a key.
+            if job.kind in ('check', 'scan', 'quick_test', 'recheck', 'pool_recheck', 'run'):
+                from .http_outcomes import service_stop
+                execution = self._get_checkpoint(conn, job_id, 'execution')
+                if execution:
+                    now = self._now()
+                    stop = service_stop(execution['state'], now=now, started=job.created_at)
+                    if stop.get('next_attempt_at') is not None:
+                        raise RetryDeferred(stop['next_attempt_at'], now, stop.get('target_status'))
             excluded = 0
             if items is None:
                 # The digest and the copy use the same order and the same

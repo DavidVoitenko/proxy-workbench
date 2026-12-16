@@ -4,7 +4,8 @@ from __future__ import annotations
 import asyncio
 import sqlite3
 
-from . import http_outcomes, jobrunner, overlap
+from . import jobrunner, overlap
+from .http_outcomes import service_stop
 
 
 def restore_costs(saved, limits, *, collecting=False):
@@ -23,31 +24,6 @@ def restore_costs(saved, limits, *, collecting=False):
                 # Both parts of a finite allowance are gone. Never assume
                 # the whole cap is available again or invent a spent count.
                 limits['max_' + unit] = 0
-
-
-def service_stop(saved, *, now=None, started=0):
-    """Keep only safe stop metadata, even if a checkpoint lost a field."""
-    status = saved.get('target_status')
-    reason = saved.get('stop_reason')
-    if reason not in ('RATE_LIMITED', 'TARGET_UNAVAILABLE'):
-        if status == 429:
-            reason = 'RATE_LIMITED'
-        elif status in http_outcomes.TRANSIENT_TARGET_STATUSES or saved.get('next_attempt_at') is not None:
-            reason = 'TARGET_UNAVAILABLE'
-        else:
-            return {}
-    until = saved.get('next_attempt_at')
-    if type(until) not in (int, float) or not started < until <= 253402300799:
-        until = None
-    elif now is not None and until <= now:
-        return {}
-    result = dict(stop_reason=reason, next_attempt_at=until)
-    if type(status) is int and (status == 429 or status in http_outcomes.TRANSIENT_TARGET_STATUSES):
-        result['target_status'] = status
-    index = saved.get('target_index')
-    if type(index) is int and index >= 0:
-        result['target_index'] = index
-    return result
 
 
 class RunStream:

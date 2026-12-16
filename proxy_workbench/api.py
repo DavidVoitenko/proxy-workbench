@@ -2533,7 +2533,7 @@ class WorkbenchService(apiv1.Service):
     def _job_store_of(self, workbench, call, *, background=False):
         """Apply the same collection boundary to job control as to job reads."""
         from . import jobs as jobs_module
-        store = jobs_module.JobStore(workbench.conn)
+        store = jobs_module.JobStore(workbench.conn, clock=self.clock)
         allowed = _scope_values(call.principal, 'collections')
         if allowed is not None:
             try:
@@ -2574,7 +2574,19 @@ class WorkbenchService(apiv1.Service):
         def action(workbench):
             store = self._job_store_of(workbench, call, background=True)
             job_id = str(call.params.get('id'))
-            retried, excluded = store.retry_in_collection(job_id, idempotency_key=call.idempotency_key)
+            from .jobs import RetryDeferred
+            try:
+                retried, excluded = store.retry_in_collection(job_id, idempotency_key=call.idempotency_key)
+            except RetryDeferred as exc:
+                details = {'next_attempt_at': exc.next_attempt_at}
+                if exc.target_status is not None:
+                    details['target_status'] = exc.target_status
+                raise apiv1.ApiError(
+                    'E_CONFLICT_REVISION', status=409, retry_after=exc.retry_after, details=details,
+                    message=tr('Срок ожидания ответа сервиса ещё не истёк.',
+                               'The service retry window has not opened yet.'),
+                    action=tr('Повторите запрос после указанного срока.',
+                              'Retry after the indicated delay.')) from None
             if retried is None:
                 raise apiv1.ApiError(
                     'E_CONFLICT_REVISION', status=409,

@@ -16,6 +16,7 @@ import time
 from types import SimpleNamespace
 
 from . import db, jobs, scheduler
+from .http_outcomes import service_stop
 from .maintenance import exclusive_lock
 
 
@@ -359,7 +360,6 @@ def _pause_lost_batch(conn, store, job, failure):
         if failure.name == 'execution' and job.kind == 'run' and job.scope.filters.get('check_as_collected') is True:
             # A rolled-back verdict is uncommitted. A received Retry-After
             # remains binding even if it arrived during a manual pause.
-            from .run_stream import service_stop
             saved.update(service_stop(failure.counters))
         saved['active_requests'] = 0
         balance = dict(failure.counters.get('budget_remaining') or {})
@@ -719,7 +719,7 @@ class JobRunner:
         previous_cost = (execution or {}).get('state') or {}
         interleaved = job.kind == 'run' and filters.get('check_as_collected') is True
         if interleaved:
-            from .run_stream import restore_costs, service_stop
+            from .run_stream import restore_costs
             # Both clocks start together. The producer may have saved a
             # newer timestamp while the checker was waiting for candidates.
             source_cost = (store.checkpoint(job.id, 'collection') or {}).get('state') or {}
@@ -730,7 +730,6 @@ class JobRunner:
         # profile activation, queue submission or any transport work.
         deferred = {}
         if checking and not interleaved and previous_cost:
-            from .run_stream import service_stop
             deferred = service_stop(previous_cost, now=workbench.clock(), started=job.created_at)
         collecting = job.kind in ('collect', 'source')
         if collecting and limits.get('max_items') is not None:
