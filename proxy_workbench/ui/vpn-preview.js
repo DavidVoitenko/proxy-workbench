@@ -746,6 +746,7 @@
     const portableRules = () => output.value === 'clash' || output.value === 'sing-box';
     function policyChanged() {
       clearLink();
+      showTransport(null);
       trust.input.checked = include.input.checked = false;
       message.textContent = '';
       report.replaceChildren();
@@ -799,6 +800,11 @@
       if (current !== generation || controls.inert || !trust.input.checked || !selected.size || selected.size > 30) return;
       const body = {action, selection:[...selected.values()], confirm:true};
       if (action === 'formats') {
+        if (restrict.input.checked) {
+          const policy = sites.policy();
+          if (!policy) return;
+          body.destination_policy = policy;
+        }
         const credentials = include.input.checked;
         if (credentials && !confirm(title('passwordWarning'))) return;
         Object.assign(body, {include_credentials:credentials, confirm_credentials:credentials});
@@ -837,6 +843,10 @@
           report.append(hint(title('formatNote')));
           for (const option of output.options) {
             const info = result.formats[option.value];
+            if (info.refusal === 'unsupported_policy') {
+              report.append(node('strong','',option.textContent), hint(title('domainFormats')));
+              continue;
+            }
             report.append(node('strong','',option.textContent), hint(title('supported') + ' ' + info.included +
               ' · ' + title('skipped') + ' ' + info.skipped + (info.refusal ? ' · ' + info.refusal : '')));
             if (info.credentials_omitted) report.append(hint(uiLabel('personal.includePasswords') +

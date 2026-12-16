@@ -120,6 +120,31 @@ class DevicePolicyBrowser(unittest.TestCase):
         self.read(new, revoked=True)
         self.assertFalse(self.status()['devices']['listening'])
 
+    def test_incompatible_format_and_duplicate_domains_never_issue_unrestricted_profile(self):
+        from playwright.sync_api import expect
+
+        self.choose('clash')
+        field = self.panel.get_by_label(ALLOWED)
+        trust = self.panel.get_by_label(restore.TRUST)
+        issue = self.button(self.panel, 'Create local subscription')
+        fmt = self.panel.get_by_label('Device profile format')
+        fmt.select_option('base64')
+        trust.check()
+        expect(issue).to_be_disabled()
+        expect(self.panel).to_contain_text('Rules require Clash or sing-box.')
+        with self.request('formats') as response:
+            self.button(self.panel, 'Check export formats').click()
+        records = response.value.json()['formats']
+        self.assertEqual(records['base64']['refusal'], 'unsupported_policy')
+        self.assertEqual(records['sing-box']['export'], 'ready')
+        fmt.select_option('clash')
+        field.fill('site.invalid\nSITE.invalid.')
+        trust.check()
+        issue.click()
+        expect(self.panel).to_contain_text('Check the list of domains.')
+        self.assertNotIn('issue', self.actions)
+        self.assertFalse(self.status()['devices']['served'])
+
     def test_download_clash_file_includes_ordered_policy_and_issues_no_grant(self):
         self.choose('clash')
         self.page.once('dialog', lambda dialog: dialog.accept())

@@ -263,9 +263,10 @@ class Preview:
             return result
         document = None
         if 'destination_policy' in body:
-            if action not in ('issue', 'restore-issue', 'export') or body['destination_policy'] is None:
+            if action not in ('issue', 'restore-issue', 'export', 'formats') or body['destination_policy'] is None:
                 raise VpnError('invalid_policy')
-            document = normalized_policy(body.get('format'), body['destination_policy'])
+            document = normalized_policy('clash' if action == 'formats' else body.get('format'),
+                                         body['destination_policy'])
             body = dict(body, destination_policy=document)
         if action == 'restore-issue':
             revision = self.delivery.state()['revision']
@@ -376,7 +377,8 @@ class Preview:
             pool.approve(body['selection'], confirm=body['confirm'])
             if action == 'formats':
                 return vpn_devices.compatibility(pool.resolve(), include_credentials=body['include_credentials'],
-                                                 confirm=body['confirm_credentials'], recheck=pool.resolve)
+                                                 confirm=body['confirm_credentials'], recheck=pool.resolve,
+                                                 destination_policy=document)
             if action == 'readiness':
                 from . import vpn_readiness
                 return vpn_readiness.assess(data, exits=pool.resolve())

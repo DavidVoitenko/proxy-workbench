@@ -49,7 +49,7 @@ import re
 import threading
 import time
 
-from . import device_policy_review, route_policy, vpn_devices, vpn_grants
+from . import route_policy, vpn_devices, vpn_grants
 from .local_network import LocalHTTPServer
 from .vpn_exits import VpnError
 from .vpn_personal import PersonalPool
@@ -107,8 +107,8 @@ def render_profile(exits, kind, credentials, confirm, document):
     # the original approved rules even if a renderer mutates its argument.
     options = {} if document is None else {'destination_policy': route_policy.Policy(document).document()}
     content = _RENDER[kind](exits, include_credentials=credentials, confirm=confirm, **options).to_bytes()
-    if document is not None and not device_policy_review.verify(content, kind, document):
-        raise VpnError('invalid_policy')
+    if document is not None:
+        vpn_devices.verify_restricted_profile(kind, content, exits, credentials, document)
     return content
 
 

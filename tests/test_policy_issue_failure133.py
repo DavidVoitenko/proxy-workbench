@@ -80,3 +80,11 @@ class PolicyIssueFailureTests(unittest.TestCase):
         self.assert_revoked(failed)
         self.assertEqual(GrantStore(self.home, read_only=True).status()['active'], 0)
         self.assertIn(self.client.post(wake.URL, json=restore).status_code, (400, 409))
+        reviewed = self.post(dict(action='restore-status')).json()
+        renewed, = reviewed['entries']
+        self.assertTrue(renewed['destination_restricted'] and renewed['can_resume'])
+        self.assertNotEqual(renewed['restore_revision'], entry['restore_revision'])
+        replacement = self.post(dict(restore, restore_revision=renewed['restore_revision'])).json()
+        self.assertEqual(self.reader.get(replacement['url']).status_code, 200)
+        self.assert_revoked(failed)
+        self.assertEqual(GrantStore(self.home, read_only=True).status()['active'], 1)
