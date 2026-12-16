@@ -11,6 +11,7 @@
 
   function createFirefoxAdapter(browserApi) {
     const settings = browserApi.proxy.settings;
+    const inlinePolicy = script => "data:application/x-ns-proxy-autoconfig," + encodeURIComponent(script);
 
     async function getControlState() {
       try {
@@ -32,8 +33,12 @@
     return {
       getControlState,
 
-      async matchesProxy(group) {
+      async matchesProxy(group, script) {
         const { value, levelOfControl } = await settings.get({});
+        if (script) {
+          return levelOfControl === "controlled_by_this_extension" && value?.proxyType === "autoConfig" &&
+            value.autoConfigUrl === inlinePolicy(script);
+        }
         const endpoint = "127.0.0.1:" + group.port;
         if (levelOfControl !== "controlled_by_this_extension" || value?.proxyType !== "manual") {
           return false;
@@ -44,7 +49,7 @@
         return value.http === endpoint && value.ssl === endpoint;
       },
 
-      async enableProxy(group) {
+      async enableProxy(group, script) {
         if (group?.host !== "127.0.0.1" || !Number.isInteger(group.port) ||
             group.port < 1 || group.port > 65535 || !["http", "socks5"].includes(group.scheme)) {
           return { ok: false, error: "invalid_group" };
@@ -61,20 +66,21 @@
           Object.assign(value, { http: endpoint, ssl: endpoint });
         }
         try {
-          if (await settings.set({ value }) !== false) return { ok: true };
+          const config = script ? {proxyType:"autoConfig", autoConfigUrl:inlinePolicy(script)} : value;
+          if (await settings.set({ value:config }) !== false) return { ok: true };
         } catch (_err) {
           // Browser errors may include configuration details. Only return a stable code.
         }
         return { ok: false, error: "proxy_apply_failed" };
       },
 
-      async disableProxy(expected) {
+      async disableProxy(expected, script) {
         const control = await getControlState();
         if (control !== "controlled_by_self") {
           return { ok: false, error: control };
         }
         try {
-          if (expected && !await this.matchesProxy(expected)) {
+          if (expected && !await this.matchesProxy(expected, script)) {
             return { ok: false, error: "proxy_state_mismatch" };
           }
           if (await settings.clear({}) !== false) return { ok: true };

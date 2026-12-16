@@ -25,6 +25,13 @@
     invalid_port: "Некорректный номер порта (1..65535).",
     invalid_scheme: "Неподдерживаемый протокол группы (только http или socks5).",
     invalid_duration: "Выберите срок подключения из списка.",
+    invalid_settings: "Нужен файл настроек Proxy Workbench без активных подключений и лишних полей.",
+    invalid_sites: "Проверьте точные доменные имена и номера портов. Повторы, адреса с путём и маски недопустимы.",
+    assigned_group_changed: "Новый список заменит порт назначенного сайта. Сначала измените назначения в настройках.",
+    undo_unavailable: "Нет сохранённого состояния для отмены.",
+    same_settings: "В файле уже сохранены текущие настройки.",
+    stale_settings: "Настройки изменились или прошло пять минут. Откройте сравнение заново.",
+    confirmation_required: "Подтвердите изменения после сравнения.",
     alarm_unavailable: "Не удалось установить таймер. Подключение не включено.",
     session_expired: "Срок подключения истёк.",
     invalid_country: "Некорректный код страны (ISO-3166-1 alpha-2).",
@@ -129,6 +136,23 @@
       countrySelect: doc.getElementById("country-select"),
       groupSelect: doc.getElementById("group-select"),
       durationSelect: doc.getElementById("duration-select"),
+      mode: doc.getElementById("mode-select"),
+      scope: doc.getElementById("active-scope"),
+      sites: doc.getElementById("site-list"),
+      save: doc.getElementById("save-settings"),
+      export: doc.getElementById("export-settings"),
+      open: doc.getElementById("choose-settings"),
+      file: doc.getElementById("settings-file"),
+      undo: doc.getElementById("undo-settings"),
+      plan: doc.getElementById("settings-plan"),
+      heading: doc.getElementById("plan-heading"),
+      diff: doc.getElementById("settings-diff"),
+      conflicts: doc.getElementById("settings-conflicts"),
+      warning: doc.getElementById("scope-warning"),
+      acceptScope: doc.getElementById("confirm-scope"),
+      accept: doc.getElementById("confirm-settings"),
+      apply: doc.getElementById("apply-settings"),
+      cancel: doc.getElementById("cancel-settings"),
       sessionRow: doc.getElementById("session-row"),
       remaining: doc.getElementById("session-remaining"),
       toggleBtn: doc.getElementById("toggle-btn"),
@@ -150,7 +174,7 @@
       els.sessionRow.hidden = !state.session;
       if (!state.session) {
         expiredAt = null;
-        if (state.enabled) els.durationSelect.value = "0";
+        els.durationSelect.value = String(state.durationMinutes || 0);
         return;
       }
       const { startedAt, expiresAt } = state.session;
@@ -216,6 +240,7 @@
     function render(state, notice, isErrorNotice) {
       currentState = state;
       showDuration(state);
+      if (els.mode) showSettings(state);
       const badge = statusInfo(state);
       els.statusBadge.textContent = badge.text;
       els.statusBadge.className = badge.cls;
@@ -227,8 +252,9 @@
       } else {
         els.endpointValue.textContent = "Не выбран";
       }
+      if (state.mode === "sites") els.endpointValue.textContent = "По назначениям сайтов";
 
-      if (state.exitIp && state.exitIp.known && state.exitIp.address) {
+      if (state.mode !== "sites" && state.exitIp && state.exitIp.known && state.exitIp.address) {
         els.exitIpValue.textContent = state.exitIp.address;
         els.exitIpNote.textContent = state.exitIp.measuredAt
           ? "Локальное измерение: " + state.exitIp.measuredAt
@@ -272,14 +298,14 @@
       const blocked =
         state.control !== "controllable" && state.control !== "controlled_by_self";
       const hasGroups = state.groups.length > 0;
-      els.countrySelect.disabled = state.enabled || !hasGroups;
-      els.groupSelect.disabled = state.enabled || filteredGroups.length === 0;
+      els.countrySelect.disabled = state.enabled || !hasGroups || state.mode === "sites";
+      els.groupSelect.disabled = state.enabled || filteredGroups.length === 0 || state.mode === "sites";
       els.lockHint.hidden = !state.enabled;
       els.clearBtn.disabled = !hasGroups;
 
       els.toggleBtn.textContent = state.enabled ? "Выключить" : "Включить";
       els.toggleBtn.className = state.enabled ? "primary-btn is-active" : "primary-btn";
-      els.toggleBtn.disabled = blocked || (!state.enabled && !state.selectedGroupId);
+      els.toggleBtn.disabled = blocked || (!state.enabled && (!state.selectedGroupId || state.invalidSettings));
 
       if (blocked && !isErrorNotice) {
         setFeedback(formatError(state.control), true);
@@ -301,12 +327,155 @@
       }
     }
 
+    let plan = null;
+    let reviewNumber = 0;
+    const modeText = mode => mode === "sites"
+      ? "Через шлюз идут только назначенные сайты. Остальные адреса — напрямую."
+      : "Весь профиль через выбранную группу, кроме локальных адресов.";
+
+    function linesFor(state) {
+      const groups = new Map(state.groups.map(g => [g.id, g.port]));
+      return state.sites.map(s => s.host + " " + groups.get(s.groupId)).join("\n");
+    }
+
+    function discardPlan() {
+      reviewNumber++;
+      plan = null;
+      els.plan.hidden = true;
+      els.apply.disabled = true;
+      els.diff.textContent = els.conflicts.textContent = "";
+      els.accept.checked = els.acceptScope.checked = false;
+    }
+
+    function showSettings(state) {
+      discardPlan();
+      const blocked = state.control !== "controllable" || state.enabled || Boolean(state.session);
+      els.mode.value = state.mode;
+      els.sites.value = linesFor(state);
+      els.scope.textContent = state.invalidSettings ? formatError("invalid_settings") : modeText(state.mode);
+      els.mode.disabled = els.sites.disabled = els.save.disabled = blocked || !state.groups.length;
+      els.export.disabled = blocked || !state.groups.length || state.invalidSettings;
+      els.open.disabled = blocked;
+      els.undo.disabled = blocked || !state.canUndoSettings;
+      els.durationSelect.disabled = blocked;
+    }
+
+    function needsSave(includeTime) {
+      return els.mode && (els.mode.value !== currentState.mode || els.sites.value !== linesFor(currentState) ||
+        (includeTime && Number(els.durationSelect.value) !== currentState.durationMinutes));
+    }
+
+    function describe(settings) {
+      const groups = settings.groups.map(g =>
+        g.name + " [" + g.id + "] " + (g.country || "—") + " · " + g.scheme + " · " + g.host + ":" + g.port);
+      const duration = settings.durationMinutes ? settings.durationMinutes + " мин" : "до ручного отключения";
+      return [modeText(settings.mode), "Срок — " + duration, "Группы (" + groups.length + ")",
+        ...groups, "Назначения (" + settings.sites.length + ")", linesFor(settings) || "—"].join("\n");
+    }
+
+    function updateConfirmation() {
+      els.apply.disabled = !plan || !els.accept.checked || (plan.broader && !els.acceptScope.checked);
+    }
+
+    async function review(operation, rawText) {
+      discardPlan();
+      const requestNumber = reviewNumber;
+      if (needsSave(true)) return setFeedback("Сначала сохраните изменения режима, сайтов и срока.", true);
+      const res = await sendMessage({type:"preview_settings", operation, rawText});
+      if (requestNumber !== reviewNumber) return;
+      if (!res.ok || !res.plan) return setFeedback(formatError(res.error), true);
+      plan = {...res.plan, operation, rawText};
+      els.heading.textContent = operation === "undo" ? "Отмена импорта" : "Замена настроек";
+      els.diff.textContent = "Сейчас\n" + describe(plan.before) + "\n\nПосле замены\n" + describe(plan.after);
+      els.conflicts.textContent = [
+        plan.ports.length ? "Изменённые или занятые порты — " + plan.ports.join(", ") + "." : "",
+        plan.reassigned.length ? "Новая группа для сайтов — " + plan.reassigned.join(", ") + "." : "",
+        plan.broader ? "Обратите внимание на охват и длительность следующего подключения." : "",
+        "Проверьте, что эти порты работают на этом устройстве.",
+      ].filter(Boolean).join(" ");
+      els.warning.hidden = !plan.broader;
+      els.plan.hidden = false;
+      els.heading.focus();
+      setFeedback("", false);
+    }
+
+    if (els.mode) {
+      for (const control of [els.mode, els.sites, els.durationSelect]) {
+        control.addEventListener("input", discardPlan);
+      }
+      els.save.addEventListener("click", async () => {
+        if (!currentState) return;
+        const byPort = new Map(currentState.groups.map(g => [String(g.port), g.id]));
+        const sites = [];
+        for (const line of els.sites.value.split(/\r?\n/)) {
+          if (!line.trim()) continue;
+          const parts = line.trim().split(/\s+/);
+          if (parts.length !== 2 || !byPort.has(parts[1])) return setFeedback(formatError("invalid_sites"), true);
+          sites.push({host:parts[0].toLowerCase(), groupId:byPort.get(parts[1])});
+        }
+        const mode = els.mode.value;
+        if (!contract.validSites(currentState.groups, mode, sites)) return setFeedback(formatError("invalid_sites"), true);
+        if (!root.confirm(modeText(mode) + "\nПодтверждаю свои сайты и порты. Сохранить настройки?")) return;
+        const res = await sendMessage({type:"configure", mode, sites,
+          durationMinutes:Number(els.durationSelect.value), confirm:true});
+        if (res.ok) render(res.state, "Настройки сохранены. Подключение выключено.");
+        else setFeedback(formatError(res.error), true);
+      });
+      els.export.addEventListener("click", async () => {
+        if (needsSave(true)) return setFeedback("Сначала сохраните изменения режима, сайтов и срока.", true);
+        const res = await sendMessage({type:"export_settings"});
+        if (!res.ok) return setFeedback(formatError(res.error), true);
+        const url = URL.createObjectURL(new Blob([res.text], {type:"application/json"}));
+        const link = doc.createElement("a");
+        link.download = "workbench-settings.json";
+        link.href = url;
+        doc.body.appendChild(link);
+        link.click();
+        link.remove();
+        root.setTimeout(() => URL.revokeObjectURL(url), 1000);
+      });
+      els.open.addEventListener("click", () => { discardPlan(); els.file.click(); });
+      els.file.addEventListener("change", async () => {
+        const file = els.file.files?.[0];
+        els.file.value = "";
+        if (!file) return;
+        if (file.size > contract.MAX_FILE_BYTES) return setFeedback(formatError("file_too_large"), true);
+        const number = reviewNumber;
+        try {
+          const text = new TextDecoder("utf-8", {fatal:true}).decode(await file.arrayBuffer());
+          if (number === reviewNumber) await review("import", text);
+        } catch (_err) {
+          setFeedback(formatError("invalid_settings"), true);
+        }
+      });
+      els.undo.addEventListener("click", () => review("undo"));
+      els.cancel.addEventListener("click", discardPlan);
+      els.acceptScope.addEventListener("change", updateConfirmation);
+      els.accept.addEventListener("change", updateConfirmation);
+      els.apply.addEventListener("click", async () => {
+        if (!plan || els.apply.disabled) return;
+        const {operation, rawText, digest, issued} = plan;
+        const confirmScope = els.acceptScope.checked;
+        discardPlan();
+        const res = await sendMessage({type:"apply_settings", operation, rawText, digest, issued,
+          confirm:true, confirmScope});
+        if (res.state) render(res.state, res.ok ? (operation === "undo" ? "Импорт отменён." :
+          "Настройки перенесены. Подключение выключено.") : formatError(res.error), !res.ok);
+      });
+    }
+
     els.toggleBtn.addEventListener("click", async function () {
       if (!currentState) return;
+      if (!currentState.enabled && needsSave(false)) {
+        setFeedback("Сначала сохраните изменения режима и сайтов.", true);
+        return;
+      }
+      if (!currentState.enabled && currentState.mode === "sites" &&
+          !root.confirm(modeText("sites") + "\nПодключить мои сайты через указанные локальные порты?")) return;
       const action = currentState.enabled
         ? { type: "disable" }
         : { type: "enable", groupId: currentState.selectedGroupId };
-      if (!currentState.enabled && els.durationSelect && els.durationSelect.value !== "0") {
+      if (!currentState.enabled && els.durationSelect) {
         action.durationMinutes = Number(els.durationSelect.value);
       }
       const res = await sendMessage(action);

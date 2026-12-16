@@ -205,6 +205,49 @@ select:disabled {
   color: #991b1b;
 }
 
+details.settings-box {
+  display: block;
+}
+
+.settings-box summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.settings-box > :not(summary),
+#settings-plan > * {
+  margin-top: 9px;
+}
+
+.settings-box button, .settings-box textarea {
+  width: 100%;
+}
+
+.settings-box textarea, #settings-diff {
+  font: 12px/1.5 ui-monospace, monospace;
+  padding: 6px;
+  border: 1px solid #94a3b8;
+  border-radius: 6px;
+}
+
+#settings-diff {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  max-height: 220px;
+  overflow: auto;
+}
+
+#settings-plan h2 {
+  font-size: 13px;
+}
+
+.ack:not([hidden]) {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  font-size: 12px;
+}
+
 .footer {
   font-size: 11px;
   color: #64748b;
