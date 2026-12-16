@@ -66,6 +66,21 @@
     node('div','accordion-content', limits, text('p','quotaNote','hint')));
   const confirm = node('input');
   Object.assign(confirm, {type:'checkbox', required:true, autocomplete:'off', id:'find-desk-permission'});
+  const recent = node('select');
+  const recentBox = node('label', '', text('span','history'), recent);
+  recentBox.hidden = true;
+  recent.addEventListener('change', () => {
+    if (busy || !recent.value || recent.value === job) return;
+    clearTimeout(timer);
+    ++ticket;
+    confirm.checked = false;
+    last = null;
+    job = recent.value;
+    running = true;
+    render();
+    poll();
+  });
+  const resume = button('resume','primary', resumeSearch);
   const refresh = button('refresh','light', load);
   const run = text('button','start','button primary');
   run.type = 'submit';
@@ -82,21 +97,21 @@
   const metrics = node('p','hint');
   const scope = node('p','hint');
   const message = node('p','hint');
-  const report = node('div','',scope,progress,summary,metrics,message);
+  const report = node('div','',scope,progress,summary,metrics,message,resume);
   const list = node('textarea','mono-textarea');
   Object.assign(list, {readOnly:true, rows:6, spellcheck:false, autocomplete:'off'});
   const txt = button('saveText','light', () => save(false));
   const json = button('saveJson','light', () => save(true));
   const output = node('div','',list,node('div','button-row',txt,json),text('p','privacy','hint'));
   report.hidden = output.hidden = true;
-  panel.append(title, node('div','accordion-content', form, notice, report, output));
+  panel.append(title, node('div','accordion-content', recentBox, form, notice, report, output));
   const anchor = document.getElementById('quick-start');
   if (anchor) anchor.after(panel);
   else page.querySelector('.page-heading')?.after(panel);
 
   let ticket = 0, timer = null, job = null, running = false, busy = false;
   let catalog = null, last = null, toast = '';
-  const errors = new Set(['permission','invalid','countries','worker','busy','changed','unavailable','invalid_profile']);
+  const errors = new Set(['cooldown','permission','invalid','countries','worker','busy','changed','unavailable','invalid_profile']);
   const visible = () => panel.open && !document.hidden && page.classList.contains('active');
   async function send(body) {
     const reply = await api('/api/collection-find', body, {timeoutMs:120000});
@@ -113,6 +128,12 @@
   }
   function fill() {
     if (!catalog) return;
+    const history = catalog.recent || [];
+    recentBox.hidden = !history.length;
+    choices(recent, history.map(r => new Option(label('historyItem', {
+      name:r.name, time:new Date(r.created_at * 1000).toLocaleString(), id:r.id.slice(-8),
+      state:label('state_' + r.state)
+    }), r.id)), job || catalog.current);
     const previous = profile.selectedOptions[0]?.dataset.ref;
     choices(collection, catalog.collections.map(c => new Option(label('collectionOption',
       {name:c.name, count:c.size}), c.id)), collection.value);
@@ -132,6 +153,9 @@
     stop.hidden = !running;
     stop.disabled = busy || !job;
     refresh.disabled = busy;
+    recent.disabled = busy;
+    resume.hidden = last?.state !== 'paused' || !catalog?.worker;
+    resume.disabled = busy || running;
     txt.disabled = json.disabled = busy || running;
     const hint = toast || (catalog && (!catalog.worker ? 'error_worker' :
       !catalog.collections.length ? 'noLists' : !catalog.profiles.length ? 'noProfiles' : ''));
@@ -197,7 +221,7 @@
       catalog = data;
       fill();
       toast = '';
-      if (job !== data.current) {
+      if (job !== data.current && !data.recent?.some(row => row.id === job)) {
         last = null;
         job = data.current;
         running = Boolean(job);
@@ -226,6 +250,11 @@
         if (serial !== ticket || snap.job_id !== job) return;
       }
       last = snap;
+      const row = catalog?.recent?.find(item => item.id === job);
+      if (row && row.state !== snap.state) {
+        row.state = snap.state;
+        fill();
+      }
       toast = '';
     } catch (e) {
       if (serial !== ticket) return;
@@ -259,6 +288,10 @@
     try {
       const reply = await send(body);
       job = reply.job_id;
+      catalog.current = job;
+      catalog.recent = [{id:job, name:catalog.collections.find(c => c.id === body.collection_id)?.name ||
+        body.collection_id, created_at:Date.now()/1000, state:reply.state}, ...(catalog.recent || [])].slice(0,20);
+      fill();
       running = true;
       toast = '';
     } catch (e) {
@@ -269,6 +302,28 @@
       if (running) poll();
     }
   });
+  async function resumeSearch() {
+    if (busy || running || !job || last?.state !== 'paused' || last.job_id !== job) return;
+    const name = catalog.collections.find(c => c.id === last.collection_id)?.name || last.collection_id;
+    if (!window.confirm(label('resumePrompt', {name}))) return;
+    ++ticket;
+    busy = true;
+    confirm.checked = false;
+    toast = 'resuming';
+    render();
+    try {
+      await send({action:'resume',job_id:job,last_seq:last.last_seq,confirm:true});
+      running = true;
+      toast = '';
+      last = null;
+    } catch (e) {
+      toast = explain(e);
+    } finally {
+      busy = false;
+      render();
+      if (running) poll();
+    }
+  }
   async function cancel() {
     if (busy || !job || !running) return;
     clearTimeout(timer);

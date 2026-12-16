@@ -81,6 +81,19 @@ def _check_sample_queue(conn, job):
         raise jobs.Validation('sample queue changed')
 
 
+def check_desktop_queue(conn, job):
+    """A recovered private search may neither collect sources nor adopt another list."""
+    if (job.scope.filters.get('no_sources') is not True or job.scope.collection_id != job.collection_id
+            or not conn.execute("SELECT 1 FROM collections WHERE id=? AND kind='private' AND archived_at IS NULL",
+                                (job.collection_id,)).fetchone()):
+        raise jobs.Validation('private search scope changed')
+    if conn.execute("""
+            SELECT 1 FROM job_item j WHERE j.job_id=? AND NOT EXISTS (
+                SELECT 1 FROM membership m WHERE m.collection_id=? AND m.endpoint_id=j.endpoint_id
+                AND m.origin IN ('manual','import')) LIMIT 1""", (job.id, job.collection_id)).fetchone():
+        raise jobs.Validation('private search membership changed')
+
+
 def _saved_min_success(config):
     """URL profiles persist the per-target threshold in their fail-fast policy."""
     policy = config.get('fail_fast')
@@ -772,6 +785,7 @@ class JobRunner:
             return {'job_id': job.id, 'state': store.job(job.id).state}
         filters, limits = dict(job.scope.filters), dict(job.scope.budgets)
         sample = job.kind == 'check' and filters.get('source_sample') is True
+        desktop_find = job.kind == 'run' and filters.get('desktop_find') is True
         if job.cli_owned:
             # Older clients could queue a CLI batch. The API execution
             # checkpoint excludes costs recorded in the CLI run journal.
@@ -863,9 +877,14 @@ class JobRunner:
             if checking and not deferred and (finish_only or not _budget_spent(limits)):
                 if sample:
                     _check_sample_queue(workbench.conn, job)
+                if desktop_find:
+                    check_desktop_queue(workbench.conn, job)
+                    frozen = (store.checkpoint(job.id, 'collection') or {}).get('state') or {}
+                    if frozen.get('queue_ready') is not True:
+                        raise jobs.Validation('private search queue unavailable')
                 profile, revision, raw = resolve_profile(workbench, job.scope.profile_id,
                                                          job.scope.profile_revision, active=sample or job.kind == 'run')
-                if sample and (profile != job.profile_id or revision != job.profile_revision
+                if (sample or desktop_find) and (profile != job.profile_id or revision != job.profile_revision
                                or _sample_profile_digest(raw) != job.scope.profile_digest):
                     raise jobs.Validation('sample profile changed')
                 config, named, groups = _scan_config(workbench, raw)

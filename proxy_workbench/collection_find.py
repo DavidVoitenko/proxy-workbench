@@ -1,4 +1,4 @@
-"""Desktop quick-find. Only the current desktop's own frozen private queue is addressable."""
+"""Desktop quick-find. Use only frozen private queues created by the desktop."""
 from __future__ import annotations
 
 from contextlib import closing
@@ -56,6 +56,26 @@ def _settings(payload):
         workers=_integer(payload.get('workers', 8), 64), rate=_integer(payload.get('rate', 8), 100))
 
 
+def _recent(conn):
+    # Bound JSON work even for a long-lived installation. Use the existing
+    # creation index rather than decoding every retained scope on each visit.
+    if not conn.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='job'").fetchone():
+        return []
+    rows = conn.execute("""
+        WITH candidates AS (
+          SELECT id,state,collection_id,created_at,scope_json,kind FROM job
+          ORDER BY created_at DESC,id DESC LIMIT 200
+        )
+        SELECT j.id,j.state,c.name,j.created_at FROM candidates j
+        JOIN collections c ON j.collection_id=c.id AND c.archived_at IS NULL AND c.kind='private'
+        WHERE j.kind='run' AND CASE WHEN json_valid(j.scope_json) THEN
+          json_type(j.scope_json,'$.filters.desktop_find')='true' AND
+          json_type(j.scope_json,'$.filters.no_sources')='true' ELSE 0 END
+        ORDER BY j.created_at DESC,j.id DESC LIMIT 20""")
+    return [dict(id=key, state=state, name=name, created_at=created)
+            for key, state, name, created in rows]
+
+
 def _options(app):
     choices = dict(collections=[], profiles=[], worker=app._job_runner is not None,
                    current=getattr(app, '_collection_find_job', None))
@@ -63,6 +83,9 @@ def _options(app):
     if conn is None:
         return choices
     with closing(conn):
+        recent = choices['recent'] = _recent(conn)
+        if recent and not choices['current']:
+            choices['current'] = recent[0]['id']
         for key, name, size in conn.execute("""
                 SELECT c.id,c.name,count(m.endpoint_id) FROM collections c
                 JOIN membership m ON m.collection_id=c.id AND m.origin IN ('manual','import')
@@ -92,7 +115,8 @@ def _start(app, payload):
     with app.collection_write() as conn:
         wb = proxytool.Workbench(app.data, conn=conn)
         previous = getattr(app, '_collection_find_job', None)
-        if previous and wb.jobs().job(previous).state in ('queued', 'running'):
+        if (previous and wb.jobs().job(previous).state in ('queued', 'running')
+                or any(row['state'] in ('queued', 'running') for row in _recent(conn))):
             raise Refusal('busy')
         job, selected, _, _ = quick_find._queue(wb, args, args.countries, geo, started, desktop=True)
         app._collection_find_job = job.id
@@ -107,6 +131,34 @@ def _owned(store, key):
             or job.collection_id != job.scope.collection_id):
         raise Refusal('changed')
     return job
+
+
+def _resume(app, key, seq):
+    if app._job_runner is None:
+        raise Refusal('worker')
+    if type(seq) is not int or seq < 0:
+        raise Refusal('invalid')
+    with app.collection_write() as conn:
+        wb = proxytool.Workbench(app.data, conn=conn)
+        store = wb.jobs()
+        with store._write():
+            job = _owned(store, key)
+            if job.state != 'paused':
+                raise Refusal('changed')
+            if any(row['state'] in ('queued', 'running') for row in _recent(conn)):
+                raise Refusal('busy')
+            state = (store.checkpoint(key, 'execution') or {}).get('state') or {}
+            if (state.get('next_attempt_at') or 0) > time.time():
+                raise Refusal('cooldown')
+            jobrunner.check_desktop_queue(conn, job)
+            profile, revision, raw = jobrunner.resolve_profile(wb, job.profile_id, job.profile_revision, active=True)
+            if ((profile, revision) != (job.profile_id, job.profile_revision) or
+                    jobrunner._sample_profile_digest(raw) != job.scope.profile_digest):
+                raise Refusal('changed')
+            queued = store.resume(key, expected_seq=seq)
+        app._collection_find_job = key
+    jobrunner.notify_queued(app.data / db.DB_FILENAME, queued)
+    return dict(job_id=key, state=queued.state)
 
 
 def _stop(app, key):
@@ -163,7 +215,7 @@ def _read(app, key, *, result):
                   'deadline' if stop == 'DEADLINE_EXCEEDED' else
                   'budget' if stop == 'E_LIMIT_BUDGET' else
                   'empty' if progress['total'] == 0 else 'short')
-        report = dict(job_id=job.id, state=job.state, collection_id=job.collection_id, profile_id=job.profile_id,
+        report = dict(job_id=job.id, state=job.state, last_seq=progress['last_seq'], collection_id=job.collection_id, profile_id=job.profile_id,
                       profile_revision=job.profile_revision, protocol=flags['protocol'], countries=flags['countries'],
                       requested=target, eligible=progress['total'], checked=progress['finished'],
                       pending=progress['unfinished'], found=found, missing=max(0, target - found),
@@ -194,19 +246,27 @@ def handler(app, payload):
             value = _options(app)
         elif action == 'start':
             value = _start(app, payload)
+        elif action == 'resume' and set(payload) == {'action', 'job_id', 'last_seq', 'confirm'}:
+            if payload['confirm'] is not True:
+                raise Refusal('permission')
+            value = _resume(app, _identity(payload['job_id']), payload['last_seq'])
         elif action in ('status', 'result', 'stop') and set(payload) == {'action', 'job_id'}:
             key = _identity(payload['job_id'])
-            with app.mutex:
-                if key != getattr(app, '_collection_find_job', None):
+            if key != getattr(app, '_collection_find_job', None):
+                conn = app.read_connection()
+                if conn is None:
                     raise Refusal('changed')
-                value = _stop(app, key) if action == 'stop' else _read(app, key, result=action == 'result')
+                with closing(conn):
+                    if not any(row['id'] == key for row in _recent(conn)):
+                        raise Refusal('changed')
+            value = _stop(app, key) if action == 'stop' else _read(app, key, result=action == 'result')
         else:
             raise Refusal('invalid')
         return dict(ok=True, **value)
     except Refusal as exc:
         code = {'worker_busy': 'busy', 'unknown_collection': 'changed',
                 'unknown_profile_revision': 'changed'}.get(str(exc), str(exc))
-    except (jobs.JobNotFound, jobs.Validation):
+    except (jobs.JobNotFound, jobs.Validation, jobs.Conflict, jobs.StateConflict):
         code = 'changed'
     except (jobs.Busy, RuntimeError):
         code = 'busy'
