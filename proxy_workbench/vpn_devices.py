@@ -5,7 +5,7 @@ import base64
 import binascii
 import json
 
-from . import exportsvc, personal, vpn_core
+from . import exportsvc, personal, route_policy, vpn_core, vpn_sensitive
 from .vpn_exits import Exit, Trust, VpnError
 
 
@@ -91,10 +91,36 @@ def _structure_ok(document, version):
     return target.uses_rule_actions and exportsvc.check_singbox(document, target)[0]
 
 
-def render_sing_box(exits, *, include_credentials=False, confirm=False, version=None) -> vpn_core.PrivateConfig:
+def _destination_rules(document):
+    """Only exact qualified DNS names have matching semantics in both clients."""
+    try:
+        if type(document) is not dict:
+            raise ValueError
+        rules = route_policy.Policy(document).rules
+        for name, action in rules:
+            if (type(name) is not str or name.startswith('*.') or type(action) is not str
+                    or vpn_sensitive._name(name) != name):
+                raise ValueError
+        return rules
+    except (ValueError, TypeError, RecursionError):
+        raise VpnError('invalid_policy') from None
+
+
+def render_sing_box(exits, *, include_credentials=False, confirm=False, version=None,
+                    destination_policy=None) -> vpn_core.PrivateConfig:
     """Return a deterministic selector and routes for an owner's device."""
     _check_consent(include_credentials, confirm)
     document = _document(_approved(exits), include_credentials)
+    if destination_policy is not None:
+        # Keep the unconditional UDP rejection first. A supplied empty
+        # policy is a deny-all policy, unlike an absent policy.
+        route = document['route']
+        del route['final']
+        for name, action in _destination_rules(destination_policy):
+            rule = (dict(domain=[name], action='route', outbound=_GROUP) if action == 'allow'
+                    else dict(domain=[name], action='reject'))
+            route['rules'].append(rule)
+        route['rules'].append(dict(action='reject'))
     if not _structure_ok(document, version):
         raise VpnError('incompatible_target')
     return vpn_core._encode(document)
@@ -111,13 +137,21 @@ def render_links(exits, *, include_credentials=False, confirm=False) -> vpn_core
     return vpn_core.PrivateConfig(('\n'.join(lines) + '\n').encode('utf-8'))
 
 
-def render_clash(exits, *, include_credentials=False, confirm=False) -> vpn_core.PrivateConfig:
+def render_clash(exits, *, include_credentials=False, confirm=False, destination_policy=None) -> vpn_core.PrivateConfig:
     """Portable YAML-compatible JSON. No controller, inbound or automatic health URL."""
     _check_consent(include_credentials, confirm)
     members = vpn_core._proxies(_approved(exits), include_credentials=include_credentials)
     group = dict(name=_GROUP, type='select', proxies=[proxy['name'] for proxy in members])
+    rules = ['NETWORK,UDP,REJECT']
+    if destination_policy is None:
+        rules.append('MATCH,' + _GROUP)
+    else:
+        for name, action in _destination_rules(destination_policy):
+            target = _GROUP if action == 'allow' else 'REJECT'
+            rules.append(f'DOMAIN,{name},{target}')
+        rules.append('MATCH,REJECT')
     return vpn_core._encode({'mode':'rule','allow-lan':False,'ipv6':False,'proxies':members,
-                             'proxy-groups':[group], 'rules':['NETWORK,UDP,REJECT', 'MATCH,' + _GROUP]})
+                             'proxy-groups':[group], 'rules':rules})
 
 
 def render_base64(exits, *, include_credentials=False, confirm=False) -> vpn_core.PrivateConfig:

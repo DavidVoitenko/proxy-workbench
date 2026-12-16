@@ -48,6 +48,43 @@ in a URI is reversible. Protect a file containing these bytes like a password.
 
 `render_base64` encodes the output of `render_links`. It protects no secrets. The same two credential confirmations apply to all four formats. A file without credentials cannot authenticate by itself if the provider requires a password.
 
+## Restrict a device profile to exact destinations
+
+For Clash or sing-box, pass a reviewed [route policy](route-policy.md) as
+a schema 1 dictionary. The example uses reserved test names.
+
+```python
+from proxy_workbench import route_policy, vpn_devices
+
+policy = route_policy.Policy({
+    "schema": 1,
+    "rules": [
+        {"match": "blocked.invalid", "action": "block"},
+        {"match": "allowed.invalid", "action": "allow"},
+    ],
+}).document()
+clash = vpn_devices.render_clash(exits, destination_policy=policy)
+sing = vpn_devices.render_sing_box(exits, destination_policy=policy)
+```
+
+Both profiles reject UDP first. They then test the destination name against
+the rules in order. The first matching rule either rejects the request or
+routes it through the manual `Personal` selector. The final rule rejects
+everything else, including IP-only requests and unlisted subdomains. An
+empty rule list therefore rejects every destination. Omitting the argument
+or passing `None` preserves the usual unrestricted destination selection.
+
+Use only full ASCII DNS names, including valid ASCII IDNA labels. Wildcards,
+IP literals, CIDR ranges, direct routes, unsupported actions or extra fields
+reject the whole policy with `invalid_policy`. Links and Base64 cannot
+carry these rules. Never substitute them for a restricted profile.
+
+The policy adds no DNS resolver and changes no credentials or TLS settings.
+It depends on a client that receives the original name and honors the
+generated rules. The generic `compatibility` preview checks ordinary exports.
+It cannot prove that a client loaded the restricted profile. The profile
+itself contains the destination names and must stay private.
+
 ## Formats and compatibility
 
 | Personal input | URI scheme | sing-box outbound |
@@ -61,7 +98,8 @@ URIs retain the original scheme and bracket IPv6 addresses. Each line
 represents one access in exit ID order. Distinct logins at the same endpoint
 can produce identical lines when credentials are omitted. The sing-box
 fragment uses a manual `Personal` selector with the first sorted exit as
-default. Its final route selects that group. A rule rejects UDP. There is
+default. Without a destination policy, its final route selects that group.
+A rule rejects UDP. There is
 no direct outbound, automatic test URL, inbound or DNS configuration.
 
 `sing_box_structure` reports the local `exportsvc` version and routing checks.
