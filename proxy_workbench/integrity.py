@@ -708,10 +708,16 @@ def summarize_results(rows, target_index=None):
             continue
         holder = row
         if target_index is not None:
-            holder = next((t for t in row.get('targets') or row.get('probe_targets') or ()
-                           if isinstance(t, dict) and t.get('index', None) == target_index), None)
-            if holder is None and isinstance(row.get('probe_targets'), list) and 0 <= target_index < len(row['probe_targets']):
-                holder = row['probe_targets'][target_index]
+            targets = row.get('targets') or row.get('probe_targets') or []
+            if not isinstance(targets, list):
+                malformed += 1
+                continue
+            indexed = [t for t in targets if isinstance(t, dict) and 'index' in t]
+            matches = [t for t in indexed if type(t['index']) is int and t['index'] == target_index]
+            holder = matches[0] if len(matches) == 1 else None
+            if (not indexed and targets is row.get('probe_targets')
+                    and 0 <= target_index < len(targets)):
+                holder = targets[target_index]
         counts = _counts(holder)
         if isinstance(holder, dict) and isinstance(holder.get('outcomes'), dict):
             for name in ('hash_mismatch', 'response_limit', 'assertion'):
@@ -755,6 +761,8 @@ def _finding(code, severity, ru, en, **facts):
 
 def build_report(reference, *, sample=None, sample_complete=True, results=None, config=None,
                  expected_bytes=None, target_index=None, sample_encoding=None, max_bytes=DEFAULT_MAX_BYTES):
+    if target_index is not None and (type(target_index) is not int or target_index < 0):
+        raise IntegrityError('--target-index >= 0')
     findings = []
     if sample_encoding is not None:
         if sample is None or sample_complete is not True:
@@ -788,13 +796,17 @@ def build_report(reference, *, sample=None, sample_complete=True, results=None, 
 
     if config is not None:
         variants = _variants(reference)
-        rules = [t for t in config.get('targets', ()) if isinstance(t, dict) and t.get('sha256')]
+        targets = config.get('targets', ())
+        if target_index is not None and target_index >= len(targets):
+            raise IntegrityError(tr('Нет такой цели в конфигурации.', 'Target index is outside the configuration.'))
+        rules = [(index, target) for index, target in enumerate(targets)
+                 if (target_index is None or index == target_index)
+                 and isinstance(target, dict) and target.get('sha256')]
         if not rules:
-            findings.append(_finding('config_without_sha256', 'insufficient', 'В конфиге нет цели с sha256.',
-                                     'The config has no target with sha256.'))
-        for index, target in enumerate(config.get('targets', ())):
-            if not isinstance(target, dict) or not target.get('sha256'):
-                continue
+            findings.append(_finding('config_without_sha256', 'insufficient',
+                                     'Для выбранных целей нет sha256.',
+                                     'No selected target has a sha256 rule.'))
+        for index, target in rules:
             match = variants.get(str(target['sha256']).lower())
             length = target.get('max_body_bytes') if target.get('max_body_bytes') == target.get('min_body_bytes') else None
             if match is None:

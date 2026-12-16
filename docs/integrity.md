@@ -4,6 +4,11 @@
 
 Use it only for an HTTPS service you run yourself. The tool cannot verify ownership; you name the URL explicitly.
 
+When using `report` with a multi-target config, choose the zero-based
+`--target-index` for the supplied reference. This selects the same target
+in both `--config` and `--results`. An index outside the config is rejected.
+Without a selection, each configured hash is compared to the same reference.
+
 ## Build a rule
 
 ```sh

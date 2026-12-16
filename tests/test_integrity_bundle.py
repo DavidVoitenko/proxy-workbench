@@ -186,6 +186,33 @@ class IntegrityBundleTests(unittest.TestCase):
         self.assertEqual(rep_data['results']['reference_checks'], dict(matched=1, mismatch=1, unverified=2))
         self.assertEqual(rep_data['results']['reference_length_checks'], dict(longer=1, shorter=0))
 
+    def test_report_applies_the_target_index_to_the_config_and_the_results(self):
+        files = [self.file('text.txt', TEXT_BODY), self.file('app.js', JS_BODY)]
+        path = str(self.dir / 'config.json')
+        self.assertEqual(self.cli('--pair', URL_TEXT, files[0], '--pair', URL_JS, files[1],
+                                  '--out', path)[0], integrity.EXIT_CONSISTENT)
+        for index in (0, 1, -1, 2):
+            out, err = io.StringIO(), io.StringIO()
+            reference = files[index % 2]
+            with redirect_stdout(out), redirect_stderr(err):
+                code = integrity.main(['report', '--reference', reference, '--sample', reference,
+                                       '--config', path, '--target-index', str(index), '--json'])
+            if index not in (0, 1):
+                self.assertEqual((code, out.getvalue()), (integrity.EXIT_ERROR, ''))
+                continue
+            self.assertEqual(code, integrity.EXIT_CONSISTENT, err.getvalue())
+            findings = json.loads(out.getvalue())['findings']
+            self.assertEqual([x['target'] for x in findings if 'target' in x], [index])
+
+    def test_ambiguous_indices_do_not_claim_the_selected_target_matched(self):
+        passed = dict(reference_checks=dict(matched=1))
+        for targets in ([dict(passed, index=2)], [dict(passed, index=False)],
+                        [dict(passed, index=0)] * 2, 1):
+            report = integrity.build_report(TEXT_BODY, results=[dict(probe_targets=targets)], target_index=0)
+            self.assertEqual(report['status'], 'insufficient')
+        report = integrity.build_report(TEXT_BODY, results=[dict(probe_targets=[passed])], target_index=0)
+        self.assertEqual(report['results']['reference_checks']['matched'], 1)
+
     def test_max_eight_files_limit(self):
         args_eight = []
         for idx in range(integrity.MAX_BUNDLE_FILES):
