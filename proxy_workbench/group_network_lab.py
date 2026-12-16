@@ -5,6 +5,7 @@ import argparse
 import asyncio
 from contextlib import ExitStack, contextmanager
 import json
+from math import gcd
 from pathlib import Path
 import re
 import secrets
@@ -20,7 +21,7 @@ TRANSPORT_SCOPE = 'tcp_connection_level'
 TRANSPORT_NOTE = (
     'TCP connection-level impairments on 127.0.0.1 only '
     '(delay, jitter, per-connection and shared rate caps, mid-stream cutoffs, '
-    'connection resets and recovery). Does not emulate IP packet loss, '
+    'connection resets and recovery waits). Does not emulate IP packet loss, '
     'modify protocols, or log addresses, payloads or credentials.'
 )
 
@@ -33,6 +34,7 @@ GROUP_PROFILES = {
         'jitter_ms': 60,
         'rate_kib_s': 128,
         'shared_rate_kib_s': 128,
+        'loss_percent': 2,
         'disconnect_after_bytes': 32768,
         'disconnect_connections': 1,
         'fail_first_connections': 0,
@@ -43,6 +45,7 @@ GROUP_PROFILES = {
         'jitter_ms': 80,
         'rate_kib_s': 512,
         'shared_rate_kib_s': 512,
+        'loss_percent': 5,
         'disconnect_after_bytes': 65536,
         'disconnect_connections': 1,
         'fail_first_connections': 0,
@@ -53,11 +56,13 @@ GROUP_PROFILES = {
 PROFILE_META = {
     '3g': {
         'label': '3G mobile',
-        'summary': '120 ms delay + 0..60 ms jitter, 128 KiB/s shared cap, 1st stream cut at 32 KiB, 1/5 connection outage',
+        'summary': '120 ms delay + 0..60 ms jitter, 128 KiB/s shared cap, 2% TCP recovery waits, '
+                   '1st stream cut at 32 KiB, 1/5 connection outage',
     },
     'poor-wifi': {
         'label': 'Poor Wi-Fi',
-        'summary': '60 ms delay + 0..80 ms jitter, 512 KiB/s shared cap, 1st stream cut at 64 KiB, 1/4 connection outage',
+        'summary': '60 ms delay + 0..80 ms jitter, 512 KiB/s shared cap, 5% TCP recovery waits, '
+                   '1st stream cut at 64 KiB, 1/4 connection outage',
     },
     'slow-response': {
         'label': 'Slow response',
@@ -81,20 +86,9 @@ PROFILE_META = {
     },
 }
 
-_SETTING_KEYS = frozenset({
-    'delay_ms',
-    'jitter_ms',
-    'stream_jitter_ms',
-    'stall_ms',
-    'rate_kib_s',
-    'shared_rate_kib_s',
-    'disconnect_after_bytes',
-    'disconnect_connections',
-    'fail_first_connections',
-    'outage_cycle',
-})
 _INT_FIELDS = (
     'delay_ms',
+    'loss_percent',
     'jitter_ms',
     'stream_jitter_ms',
     'stall_ms',
@@ -104,6 +98,8 @@ _INT_FIELDS = (
     'disconnect_connections',
     'fail_first_connections',
 )
+_SETTING_KEYS = frozenset((*_INT_FIELDS, 'outage_cycle'))
+_DESKTOP_CUSTOM = {'delay_ms', 'shared_rate_kib_s', 'loss_percent', 'disconnect_after_bytes'}
 _GROUP_ID_RE = re.compile(r'^[a-f0-9]{16}$')
 _BINDING_RE = re.compile(r'^[a-f0-9]{32}$')
 _START_FIELDS = {
@@ -145,6 +141,7 @@ def _settings_dict(settings):
     period, resets = settings.outage_cycle
     return {
         'delay_ms': settings.delay_ms,
+        'loss_percent': settings.loss_percent,
         'jitter_ms': settings.jitter_ms,
         'stream_jitter_ms': settings.stream_jitter_ms,
         'stall_ms': settings.stall_ms,
@@ -183,6 +180,8 @@ def form_schema():
             {'name': 'listen_port', 'type': 'integer', 'min': 0, 'max': 65535, 'default': 0,
              'label': 'Lab loopback port (0 = auto)'},
             {'name': 'delay_ms', 'type': 'integer', 'min': 0, 'max': 10000, 'label': 'One-way delay (ms)'},
+            {'name': 'loss_percent', 'type': 'integer', 'min': 0, 'max': 100,
+             'label': 'Share of 1 KiB blocks with simulated TCP recovery waits (%)'},
             {'name': 'jitter_ms', 'type': 'integer', 'min': 0, 'max': 10000, 'label': 'Jitter (ms)'},
             {'name': 'stream_jitter_ms', 'type': 'integer', 'min': 0, 'max': 10000,
              'label': 'Jitter per 16 KiB (ms)'},
@@ -393,6 +392,7 @@ class GroupNetworkLab:
         self._max_clients = max_clients
         self._idle_seconds = idle_seconds
         self._transition_lock = threading.Lock()
+        self._udp_lock = threading.Lock()
         self._lock = threading.RLock()
         self._closed = False
         self._active = None
@@ -741,31 +741,69 @@ class GroupNetworkLab:
             with self._lock:
                 return self._status_locked()
 
+    def _desktop_udp(self, token, port):
+        """Reuse only the current loss pattern on the isolated UDP marker pair."""
+        if not self._udp_lock.acquire(blocking=False):
+            raise GroupNetworkLabError('busy', 'UDP check already running')
+        try:
+            with self._lock:
+                self._ensure_open_locked()
+                self._reap_finished_locked()
+                self._check_session(token, port)
+                percent = self._active.settings.loss_percent
+            if not percent:
+                raise GroupNetworkLabError('invalid_settings', 'Select a profile with loss first')
+            # Use whole cycles, at least ten attempts and never more than 100.
+            period = 100 // gcd(100, percent)
+            count = period * ((10 + period - 1) // period)
+            report = lab._udp_check(lab.Settings(1, loss_percent=percent), count, budget_seconds=8)
+            with self._lock:
+                self._ensure_open_locked()
+                self._reap_finished_locked()
+                self._check_session(token, port)
+            return {key: report[key] for key in ('verdict', 'datagrams', 'planned_losses',
+                                                  'intentional_losses', 'delivered', 'unexpected_failures')}
+        finally:
+            self._udp_lock.release()
+
     def desktop(self, payload):
-        """Only allow presets on already running groups, pinned to this view."""
+        """Allow presets and bounded custom effects on pinned, already running groups."""
         action = payload.get('action') if type(payload) is dict else None
         fields = {'action'}
-        if action in ('switch', 'stop'):
+        if action in ('switch', 'stop', 'udp-check'):
             fields.add('expected_session')
             token = payload.get('expected_session')
             if type(token) is not str or not _BINDING_RE.fullmatch(token):
                 raise GroupNetworkLabError('binding_mismatch', 'Missing test session')
-        if action in ('start', 'switch', 'stop'):
+        if action in ('start', 'switch', 'stop', 'udp-check'):
             fields.add('expected_port')
             port = payload.get('expected_port')
             if type(port) is not int or not 1 <= port <= 65535:
                 raise GroupNetworkLabError('port_mismatch', 'Missing port')
         if action in ('start', 'switch'):
             fields.update(('expected_binding', 'group_id', 'profile'))
+            if payload.get('profile') == 'custom':
+                fields.add('settings')
+                custom = payload.get('settings')
+                if (type(custom) is not dict or set(custom) != _DESKTOP_CUSTOM
+                        or any(type(n) is not int for n in custom.values())
+                        or custom['disconnect_after_bytes'] > 2**53 - 1):
+                    raise GroupNetworkLabError('invalid_settings', 'Invalid custom network profile')
             if (type(payload.get('expected_binding')) is not str or not _BINDING_RE.fullmatch(payload['expected_binding'])
-                    or type(payload.get('profile')) is not str or payload['profile'] not in PROFILE_META):
+                    or type(payload.get('profile')) is not str
+                    or (payload['profile'] != 'custom' and payload['profile'] not in PROFILE_META)):
                 raise GroupNetworkLabError('invalid_request', 'Missing binding or unsupported profile')
-        if action not in ('status', 'start', 'switch', 'stop') or set(payload) != fields:
+        if action not in ('status', 'start', 'switch', 'stop', 'udp-check') or set(payload) != fields:
             raise GroupNetworkLabError('invalid_request', 'Invalid test request')
+        if action == 'udp-check':
+            return self._desktop_udp(token, port)
         if action == 'stop':
             self.stop(expected_session=token, expected_port=port)
         elif action in ('start', 'switch'):
             options = {k: v for k, v in payload.items() if k != 'action'}
+            if options['profile'] == 'custom':
+                options['profile'] = None
+                options['overrides'] = options.pop('settings')
             (self.start if action == 'start' else self.switch)(**options)
 
         with self._lock:
@@ -773,6 +811,9 @@ class GroupNetworkLab:
             status = self._status_locked()
             if status['session'] is not None:
                 status['session']['binding'] = self._active.session_id
+            for entry in (status['session'], status['last_summary']):
+                if entry is not None and entry['profile'] is None:
+                    entry['profile'] = 'custom'
             for group in status['groups']:
                 checked = self._manager.get_listener_binding(group['id']) if group['running'] else None
                 selectable = bool(checked and checked.port == group['port'] and group['available'] > 0)
@@ -890,6 +931,8 @@ def _format_summary_line(summary):
         f"bytes_up={counters['bytes_up']} bytes_down={counters['bytes_down']} "
         f"stream_stalls={counters['stream_stalls']} stream_stall_ms={counters['stream_stall_ms']} "
         f"stream_jitter_ms={counters['stream_jitter_ms']} "
+        f"tcp_recovery_pauses={counters['tcp_recovery_pauses']} "
+        f"tcp_recovery_ms={counters['tcp_recovery_ms']} "
         f"duration={counters['duration_s']}s"
     )
 
