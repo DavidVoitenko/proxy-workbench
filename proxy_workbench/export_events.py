@@ -1,4 +1,4 @@
-"""Preview completed publications or explicitly post counts to a loopback webhook."""
+"""Preview completed publications, collect counts locally or post them to a loopback webhook."""
 from __future__ import annotations
 
 import argparse
@@ -21,6 +21,8 @@ from .maintenance import exclusive_lock
 WEBHOOK_ENV = 'PROXY_WORKBENCH_EXPORT_WEBHOOK'
 JOURNAL = 'export-events.sqlite3'
 LOCK = 'export-events.lock'
+INBOX = 'export-inbox.sqlite3'
+INBOX_LOCK = 'export-inbox.lock'
 POLL_SECONDS = 3
 TIMEOUT = 5
 # Journal schema 2 adds the last confirmed summary, a receiver backoff and a
@@ -296,12 +298,12 @@ def _resume(db, names, now, *, legacy=False):
     return names[-1:]
 
 
-def _pending(db, pointer, previous, pending, first):
+def _pending(db, pointer, previous, pending, first, inbox=None):
     """Keep the unsent suffix in publication order, bounded by the current pointer."""
     now = time.time()
     names = list(exportsvc._publication_window(pointer)) or [pointer['generation']]
     if first:
-        names = _resume(db, names, now)
+        names = _resume(db, names, now) if inbox is None else _resume_inbox(inbox, names)
     elif previous in names:
         start = names.index(previous) + 1
         names = [name for name in names[:start] if name in pending] + names[start:]
@@ -311,8 +313,8 @@ def _pending(db, pointer, previous, pending, first):
     return {name: pending.get(name, now) for name in names}
 
 
-def _watch(root, once, db=None, endpoint=None):
-    """Replay only the bounded, still committed window in continuous send mode."""
+def _watch(root, once, db=None, endpoint=None, *, inbox=None):
+    """Replay only the bounded, still committed window when sending or collecting."""
     first, waiting = True, False
     seen, pending = None, {}
     while True:
@@ -325,10 +327,10 @@ def _watch(root, once, db=None, endpoint=None):
             pending.clear()
         elif pointer != seen:
             active = pointer['generation']
-            if once or db is None:
+            if once or (db is None and inbox is None):
                 pending = {active: time.time()}
             else:
-                pending = _pending(db, pointer, seen and seen['generation'], pending, first)
+                pending = _pending(db, pointer, seen and seen['generation'], pending, first, inbox)
             waiting = False
         first, seen = False, pointer
         while pending:
@@ -354,6 +356,13 @@ def _watch(root, once, db=None, endpoint=None):
                 event = _read_event(root, pointer, name)
                 if event is None:
                     _log('incomplete')
+                elif inbox is not None:
+                    if _pointer(root) != pointer:
+                        if once:
+                            _superseded(None, name)
+                        break
+                    result, seq = _collect(inbox, key, event)
+                    _log(result, seq=seq, event_id=key)
                 elif db is None:
                     _log('preview', event=event)
                 else:
@@ -504,6 +513,63 @@ def _safe_key(key):
     return key if isinstance(key, str) and re.fullmatch('[0-9a-f]{64}', key) else None
 
 
+_INBOX_SCHEMA = """CREATE TABLE inbox(
+    seq INTEGER PRIMARY KEY, event_id TEXT NOT NULL UNIQUE,
+    received_at INTEGER NOT NULL, summary TEXT NOT NULL)"""
+
+
+def _check_inbox(db, *, create=False):
+    schema = db.execute("SELECT sql FROM sqlite_master WHERE sql IS NOT NULL").fetchall()
+    if not schema and create:
+        db.execute(_INBOX_SCHEMA)
+    elif schema != [(_INBOX_SCHEMA,)] or db.execute('PRAGMA quick_check').fetchall() != [('ok',)]:
+        raise ValueError
+
+
+def _resume_inbox(db, names):
+    # The receipt is the row itself. Catch up only from a known generation in
+    # the current publication window, even if several have identical times.
+    for index in range(len(names) - 1, -1, -1):
+        if db.execute('SELECT 1 FROM inbox WHERE event_id=?', (_event_id(names[index]),)).fetchone():
+            return names[index + 1:] or names[-1:]
+    return names[-1:]
+
+
+def _collect(db, key, event):
+    """Commit summary, receipt and retention together before reporting success."""
+    raw = json.dumps(event, sort_keys=True)
+    if not _safe_key(key) or _summary(raw) is None:
+        raise ValueError
+    with db:
+        db.execute('BEGIN IMMEDIATE')
+        existing = db.execute('SELECT seq, summary FROM inbox WHERE event_id=?', (key,)).fetchone()
+        if existing:
+            if _summary(existing[1]) != event:
+                raise ValueError
+            return 'already_collected', existing[0]
+        seq = db.execute('INSERT INTO inbox(event_id, received_at, summary) VALUES(?,?,?)',
+                         (key, int(time.time()), raw)).lastrowid
+        db.execute('DELETE FROM inbox WHERE seq <= ?', (seq - OUTCOME_LIMIT,))
+    return 'collected', seq
+
+
+def _inbox_report(path, limit):
+    if not path.exists():
+        return dict(result='inbox', retained=0, latest_seq=None, events=[])
+    with closing(sqlite3.connect(path.resolve().as_uri() + '?mode=ro', uri=True)) as db:
+        db.execute('BEGIN')
+        _check_inbox(db)
+        count, latest = db.execute('SELECT COUNT(*), MAX(seq) FROM inbox').fetchone()
+        events = []
+        for seq, key, at, raw in db.execute(
+                'SELECT seq, event_id, received_at, summary FROM inbox ORDER BY seq DESC LIMIT ?', (limit,)):
+            event = _summary(raw)
+            if not _safe_key(key) or _int(at) is None or event is None:
+                raise ValueError
+            events.append(dict(seq=seq, event_id=key, received_at=at, summary=event))
+        return dict(result='inbox', retained=count, latest_seq=latest, events=events[::-1])
+
+
 def _report(data, limit, *, diagnose=False):
     """Read the journal without creating, locking or changing it. Never prints the webhook."""
     journal = data / JOURNAL
@@ -580,12 +646,14 @@ def _parser():
     parser.add_argument('--once', action='store_true', help='inspect the current publication once and exit')
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument('--send', action='store_true', help=f'opt in to local delivery using {WEBHOOK_ENV}')
+    mode.add_argument('--collect', action='store_true', help='save verified summaries to the local inbox')
+    mode.add_argument('--inbox', action='store_true', help='read recent local summaries as JSON and exit')
     mode.add_argument('--status', action='store_true',
                       help='print the last confirmed summary, backoff and recent outcomes, then exit')
     mode.add_argument('--diagnose', action='store_true',
                       help='inspect the last confirmation and local delivery queue without sending')
     parser.add_argument('--limit', type=_limit, default=STATUS_LIMIT,
-                        metavar=f'0..{OUTCOME_LIMIT}', help='number of recent outcomes shown by --status')
+                        metavar=f'0..{OUTCOME_LIMIT}', help='recent entries shown by --status or --inbox')
     return parser
 
 
@@ -600,6 +668,16 @@ def main(argv=None):
             return 0 if report['journal'] in ('ok', 'missing', 'legacy') else 2
         if not args.data.is_dir():
             raise ValueError
+        if args.collect or args.inbox:
+            path, lock = args.data / INBOX, args.data / INBOX_LOCK
+            if path.is_symlink() or lock.is_symlink():
+                raise ValueError
+            if args.inbox:
+                print(json.dumps(_inbox_report(path, args.limit)), flush=True)
+                return 0
+            with exclusive_lock(lock), closing(sqlite3.connect(path)) as inbox:
+                _check_inbox(inbox, create=True)
+                return _watch(root, args.once, inbox=inbox)
         if not args.send:
             return _watch(root, args.once)
         endpoint = _endpoint(os.environ.get(WEBHOOK_ENV))

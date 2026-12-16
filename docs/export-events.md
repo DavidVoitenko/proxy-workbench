@@ -1,6 +1,6 @@
-# Local export events for n8n
+# Local export events and n8n
 
-Use this optional Python command with a local HTTP receiver. It runs separately from the GUI, scheduler and exporter. It never runs shell commands or installs an n8n node.
+Use this optional Python command to save completed export counts on disk or send them to a local HTTP receiver. It runs separately from the GUI, scheduler and exporter. It never runs shell commands or installs an n8n node.
 
 ## Preview without sending
 
@@ -11,6 +11,46 @@ python -m proxy_workbench.export_events --data ./data --once
 ```
 
 This reads the active publication and prints a JSON preview. It makes no requests and writes no receipt, even if a webhook is configured. Without `--once` the command watches for changes every three seconds. Stop with Ctrl+C.
+
+## Collect summaries on disk
+
+Use the built-in inbox to keep a local history without a webhook. These commands
+use the same data directory and publication checks as the preview. Neither
+command opens a network connection or reads the webhook setting.
+
+```sh
+proxy-workbench export-events --data ./data --collect --once
+proxy-workbench export-events --data ./data --inbox --limit 500 > summaries.json
+```
+
+The first command records the current eligible publication in
+`export-inbox.sqlite3`. Its receipt and counts share one row. The command
+prints `collected` only after the transaction commits. If the process exits
+before printing that result, repeat the command. An identical retry returns
+`already_collected` with the original `seq` and `event_id`. Different
+generations with equal counts and times get separate entries. A conflicting
+summary for a retained ID fails with exit code 2 and leaves the entry intact.
+Collection and webhook delivery have independent receipts and can run together.
+
+Omit `--once` to watch until Ctrl+C. One collector can run per data directory.
+On restart it looks for the newest known generation in the committed
+publication window and collects its retained successors in order. With no
+match it starts at the active publication. A publication that left this
+window before collection can be missed.
+
+The second command reads the inbox without changing it. The JSON object
+includes `retained`, `latest_seq` and `events` in collection order. Each
+entry contains its sequence number, hashed generation ID, `received_at`
+in Unix seconds and `summary` with only `published_at`, `scope_candidates`,
+`checked`, `passed` and `exported`. No proxy addresses, credentials or URLs
+are stored. The default limit returns the newest 20 records. Use
+`--limit 0` for the count and latest sequence number alone.
+
+The inbox keeps the newest **500** entries and their duplicate protection.
+Archive the JSON before older entries expire if you need a longer history.
+Republishing a generation after its entry expires can record it again.
+Readers can use `seq` to skip entries already read and detect gaps within
+the same inbox. A new database starts a new sequence.
 
 ## Enable local delivery explicitly
 
