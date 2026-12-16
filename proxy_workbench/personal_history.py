@@ -174,6 +174,13 @@ def country_evidence(event, facts):
     return None
 
 
+def exit_quality(event, facts):
+    """Only use labels bound to this exact successful, measured HTTPS echo."""
+    if country_evidence(event, facts):
+        return facts[event.at, event.task][3]
+    return None
+
+
 def _save_facts(conn, access_id, revision, facts, events):
     # Older applications can append or trim history without updating facts.
     # Only carry forward entries still represented in the retained suffix.
@@ -486,7 +493,7 @@ def summary(conn, now=None, *, access_ids=None):
                                    and streak == 0 and day.passed > 0),
                            stability_7d=_stability_window(events, week, now), sites=details)
         if evidence:
-            quality = facts[events[-1].at, events[-1].task][3]
+            quality = exit_quality(events[-1], facts)
             if quality:
                 result[key]['exit_quality'] = quality._asdict()
     return result

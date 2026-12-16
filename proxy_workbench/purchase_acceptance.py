@@ -523,6 +523,32 @@ def _validate_item(item, index, conditions):
         _validate_timeline(item)
 
 
+def exit_quality_cutoff(conditions, now):
+    """Freshness of labels in the original report, independent of later reevaluation."""
+    hours = conditions.get('acceptance_stale_hours', DEFAULT_STALE_HOURS)
+    if type(hours) is not int or not 1 <= hours <= MAX_STALE_HOURS:
+        raise AcceptanceError('invalid_interval')
+    return now - hours * 3600
+
+
+def _validate_exit_quality(item, cutoff):
+    labels = item['exit_quality']
+    if (not isinstance(labels, Mapping) or labels.keys() != {'network', 'denylist', 'at'}
+            or not history._number(labels['at']) or labels['at'] < cutoff
+            or labels['at'] != item['last_passed_at'] or labels['at'] != item['last_check_at']
+            or labels['at'] in item['access_failure_at'] or item.get('country_evidence') is None
+            or (item['observations'] > 1 and item['first_check_at'] == labels['at'])):
+        raise AcceptanceError('invalid_report')
+    timeline = item.get('timeline')
+    if timeline and (timeline[-1]['status'] != 'passed'
+                     or (len(timeline) > 1 and timeline[-2]['at'] == labels['at'])):
+        raise AcceptanceError('invalid_report')
+    try:
+        history.ExitQuality.parse((labels['network'], labels['denylist']))
+    except ValueError:
+        raise AcceptanceError('invalid_report') from None
+
+
 def _validate_report(report, item_details):
     if (not isinstance(report, Mapping) or report.get('schema') != 'purchase-history/1'
             or not history._number(report.get('generated_at'))
@@ -562,6 +588,8 @@ def _validate_report(report, item_details):
         raise AcceptanceError('invalid_report')
     for index, item in enumerate(items, 1):
         _validate_item(item, index, conditions)
+        if 'exit_quality' in item:
+            _validate_exit_quality(item, exit_quality_cutoff(conditions, now))
     for check, section, field in (('network_type', 'network', 'network_match'),
                                   ('public_overlap', 'public_overlap', 'public_overlap'),
                                   ('blacklist_overlap', 'blacklist_overlap', 'blacklist_overlap')):
