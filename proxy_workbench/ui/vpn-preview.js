@@ -288,9 +288,10 @@
     box.append(analyze,output);
     return box;
   }
-  function candidateLabel({id, country, provider, latency_ms, exit_quality:quality}) {
+  function candidateLabel({id, country, provider, latency_ms, exit_quality:quality, verified_country:verified}) {
     const parts = [provider, country, id.slice(-10),
       Number.isFinite(latency_ms) ? Math.round(latency_ms) + ' ' + t('unit.ms') : ''];
+    if (verified) parts.push(title('countryVerified') + ' · ' + verified);
     if (quality) {
       const kind = ['mobile', 'hosting', 'residential', 'isp'].includes(quality.network)
         ? quality.network : 'unspecified';
@@ -312,37 +313,53 @@
     const policy = transport?.udp_policy?.[format] ?? snapshot.udp_policy?.[format];
     return title(policy === 'blocked' ? 'udpBlocked' : 'udpUnknown');
   }
-  function siteList(restoring, changed) {
+  function siteList(restoring, changed, byCountry = false) {
     const field = node('textarea');
     field.rows = 3;
     field.maxLength = 65536;
     field.autocomplete = 'off';
     field.spellcheck = false;
-    field.placeholder = 'service.example.test';
+    field.placeholder = byCountry ? 'DE shop.example.test\nNL news.example.test' : 'service.example.test';
     const feedback = hint('');
     feedback.setAttribute('role','status');
-    const box = node('div', 'vpn-sites', node('label', '', node('span', '', title('domainInput')), field),
-      hint(title(restoring ? 'domainRestore' : 'domainNote')), hint(title('domainScope')), feedback);
+    const note = byCountry ? (restoring ? 'countryRestore' : 'countryNote') :
+      (restoring ? 'domainRestore' : 'domainNote');
+    const box = node('div', 'vpn-sites', node('label', '',
+      node('span', '', title(byCountry ? 'countryInput' : 'domainInput')), field),
+      hint(title(note)), feedback);
+    if (!byCountry) box.append(hint(title('domainScope')));
     field.addEventListener('input', () => {
       feedback.textContent = '';
       changed();
     });
     function policy() {
-      const names = field.value.split(/\r?\n/).map(x => x.trim().toLowerCase().replace(/\.$/, '')).filter(Boolean);
+      const rows = field.value.split(/\r?\n/).map(x => x.trim()).filter(Boolean);
+      const codes = [];
+      const names = rows.map(row => {
+        if (byCountry) {
+          const pair = /^([a-zA-Z]{2})\s+([^\s]+)$/.exec(row);
+          if (!pair) return '';
+          codes.push(pair[1].toUpperCase());
+          row = pair[2];
+        }
+        return row.toLowerCase().replace(/\.$/, '');
+      });
       const label = /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/;
       if (!names.length || names.length > 256 || new Set(names).size !== names.length ||
           names.some(name => name.length > 253 || !name.includes('.') ||
             !name.split('.').every(part => label.test(part)) || /\.(?:[0-9]+|0x[\da-f]+)$/.test(name))) {
-        feedback.textContent = title('domainInvalid');
+        feedback.textContent = title(byCountry ? 'countryMismatch' : 'domainInvalid');
         field.focus();
         return null;
       }
+      if (byCountry) return names.map((domain, i) => ({domain, country:codes[i]}));
       return {schema:1, rules:names.map(match => ({match, action:'allow'}))};
     }
     return {box, field, policy};
   }
   function restoreHint(code) {
     switch (code) {
+      case 'country_unverified': case 'country_minimum': return title('countryMismatch');
       case 'invalid_policy': return title('domainMismatch');
       case 'sleeping': return title('sleeping');
       case 'network_offline': case 'captive_portal': case 'network_unsettled': return title('restoreOffline');
@@ -501,7 +518,8 @@
           node('label', '', node('span', '', title('deviceName')), name),
           button(title('saveName') + ' · ' + cut, () => rename(grant, name)),
           hint(kind + ' · ' + title('expires') + ' ' + expires +
-            (grant.destination_restricted ? ' · ' + title('domainRestricted') : '')),
+            (grant.country_routed ? ' · ' + title('countrySaved') :
+              grant.destination_restricted ? ' · ' + title('domainRestricted') : '')),
           node('label', '', node('span', '', title('renewMinutes')), ttl),
           button(title('renew') + ' · ' + cut, () => renew(grant, ttl)),
           button(title('revoke') + ' · ' + cut, () => revoke(grant.id))));
@@ -542,7 +560,8 @@
         const live = state.devices.served.find(item => item.grant.id === result.grant.id);
         if ((state.delivery?.revision ?? null) !== (body.delivery_revision ?? null) || state.delivery?.sleeping ||
             live?.grant.state !== 'active' || !body.selection.every(key => candidateFor(state, key)) ||
-            Boolean(live.grant.destination_restricted) !== Boolean(body.destination_policy) ||
+            Boolean(live.grant.destination_restricted) !== Boolean(body.destination_policy || body.country_routes) ||
+            Boolean(live.grant.country_routed) !== Boolean(body.country_routes) ||
             (body.entry_id && (result.restored_from !== body.entry_id || result.reused_token !== false ||
               live.credentials !== body.include_credentials || live.kind !== body.format))) {
           throw {code:'preview_expired'};
@@ -650,7 +669,7 @@
           trust.input.checked = false;
           if (include) include.input.checked = false;
           update();
-        }) : null;
+        }, Boolean(entry.country_routed)) : null;
         const issue = button(title('restoreIssue'), () => {
           const policy = sites?.policy();
           if (sites && !policy) return;
@@ -661,12 +680,13 @@
           const credentials = include?.input.checked === true;
           if (credentials && !confirm(title('restoreSecret'))) return;
           run({action:'restore-issue', entry_id, format, minutes, restore_revision,
-            ...(policy ? {destination_policy:policy} : {}),
+            ...(entry.country_routed ? {country_routes:policy} : policy ? {destination_policy:policy} : {}),
             delivery_revision:report.delivery.revision, selection, confirm:true,
             include_credentials:credentials, confirm_credentials:credentials});
         });
         function update() {
-          issue.disabled = !trust.input.checked || !options.some(item => item.input.checked);
+          issue.disabled = !trust.input.checked || !options.some(item => item.input.checked) ||
+            (entry.country_routed && (missing.length > 0 || !options.every(item => item.input.checked)));
         }
         trust.input.addEventListener('change', update);
         update();
@@ -740,9 +760,9 @@
     minutes.max = '1440';
     minutes.value = '15';
     minutes.step = '1';
-    const restrict = checkbox(title('domainLimit'));
+    const restrict = checkbox(title('domainLimit')), byCountry = checkbox(title('countryRouting'));
     const ruleArea = node('div'), modeNote = hint('');
-    const sites = siteList(false, policyChanged);
+    const sites = siteList(false, policyChanged), routes = siteList(false, policyChanged, true);
     const portableRules = () => output.value === 'clash' || output.value === 'sing-box';
     function policyChanged() {
       clearLink();
@@ -752,21 +772,26 @@
       report.replaceChildren();
       update();
     }
-    restrict.input.addEventListener('change', () => {
-      if (restrict.input.checked) ruleArea.replaceChildren(sites.box);
-      else {
-        sites.field.value = '';
+    function chooseRules(current, other, editor) {
+      current.input.addEventListener('change', () => {
+        other.input.checked = false;
+        sites.field.value = routes.field.value = '';
         ruleArea.replaceChildren();
-      }
-      policyChanged();
-    });
+        if (current.input.checked) ruleArea.append(editor.box);
+        policyChanged();
+      });
+    }
+    chooseRules(restrict, byCountry, sites);
+    chooseRules(byCountry, restrict, routes);
     const choices = node('div','imp-counters');
     if (status.candidates.some(item => item.exit_quality)) details.append(hint(title('exitQualityScope')));
     function update() {
       const confirmed = trust.input.checked && selected.size && selected.size <= 30;
-      const incompatible = restrict.input.checked && !portableRules();
-      modeNote.textContent = incompatible ? title('domainFormats') : '';
-      download.disabled = issue.disabled = !confirmed || incompatible;
+      const incompatible = (restrict.input.checked || byCountry.input.checked) && !portableRules();
+      const single = byCountry.input.checked && selected.size < 2;
+      modeNote.textContent = incompatible ? title('domainFormats') : single ? title('countryMinimum') : '';
+      download.disabled = !confirmed || incompatible;
+      issue.disabled = download.disabled || single;
       formats.disabled = !confirmed;
       check.disabled = !confirmed || !status.core.ok;
       count.textContent = uiLabel('personal.selected') + ' ' + selected.size + ' / 30';
@@ -794,11 +819,25 @@
       include.input.checked = false;
       report.replaceChildren();
       showTransport(transport);
-      if (restrict.input.checked) policyChanged();
+      if (restrict.input.checked || byCountry.input.checked) policyChanged();
     });
     async function submit(action) {
       if (current !== generation || controls.inert || !trust.input.checked || !selected.size || selected.size > 30) return;
       const body = {action, selection:[...selected.values()], confirm:true};
+      if (byCountry.input.checked && action !== 'check') {
+        if (action !== 'formats' && !portableRules()) return;
+        const rules = routes.policy();
+        if (!rules) return;
+        const countries = new Set(rules.map(row => row.country));
+        const codes = new Set([...selected.keys()].map(row => row.verified_country));
+        if (codes.size !== selected.size || countries.size !== codes.size ||
+            [...countries].some(code => !codes.has(code))) {
+          message.textContent = title('countryMismatch');
+          return;
+        }
+        body.country_routes = rules;
+        if (action === 'export') body.action = 'country-export';
+      }
       if (action === 'formats') {
         if (restrict.input.checked) {
           const policy = sites.policy();
@@ -864,6 +903,8 @@
         }
       } catch (error) {
         message.textContent = title(error?.code === 'preview_expired' ? 'interrupted' :
+          error?.code === 'country_unverified' ? 'countryMismatch' :
+          error?.code === 'country_minimum' ? 'countryMinimum' :
           error?.code === 'invalid_policy' ? 'domainInvalid' : 'failed');
       } finally {
         controls.inert = restores.inert = false;
@@ -872,7 +913,7 @@
       }
     }
     controls.append(hint(title('trust')), choices, count, trust.label, check, hint(title('note')),
-      node('label', '', node('span', '', title('format')), output), udpReport, restrict.label,
+      node('label', '', node('span', '', title('format')), output), udpReport, restrict.label, byCountry.label,
       ruleArea, modeNote, include.label, formats, transportReport, report, download,
       node('label', '', node('span', '', title('duration')), minutes), issue);
     details.append(controls);

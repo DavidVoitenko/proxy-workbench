@@ -319,6 +319,7 @@
     const profiles = new Map([
       ['3g', '3G'], ['poor-wifi', uiLabel('group.labWifi')],
       ['slow-response', uiLabel('group.labSlow')], ['mid-stream-drop', uiLabel('group.labDrop')],
+      ['stream-stalls', uiLabel('group.labStreamStalls')],
       ['recover-after-failures', uiLabel('group.labRecover')], ['periodic-outage', uiLabel('group.labOutage')],
     ]);
     const info = node('p', 'hint');
@@ -386,6 +387,13 @@
           uiLabel('group.group') + ' · ' + active.group_port]
         : [uiLabel('group.off'), reason && reason !== 'manual' && uiLabel('group.labStopped'),
           !choices.length && uiLabel('group.labNone')];
+      if (active?.profile === 'stream-stalls') {
+        const {stream_stalls:stalls, stream_stall_ms:pause, stream_jitter_ms:jitter} = active.counters || {};
+        if ([stalls,pause,jitter].every(n => Number.isSafeInteger(n) && n >= 0)) {
+          status.push(uiLabel('group.labStalls') + ' ' + stalls + ' (' + pause + ' ms)',
+            uiLabel('group.labJitter') + ' ' + jitter + ' ms');
+        }
+      }
       const message = [uiLabel('group.lab'), ...status].filter(Boolean).join(' · ');
       if (info.textContent !== message) info.textContent = message;
       enable();
