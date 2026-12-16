@@ -1,0 +1,444 @@
+# Provider trial
+
+Controlled comparative sampling across your own saved personal proxy accounts for
+one explicitly saved HTTPS profile. Each run uses the desk's standard personal
+checker (`PersonalDesk.handle('check', ...)`) and records observations in the
+local private history so they can also be reviewed later in
+[Provider report](provider-report.md).
+
+## Scope and guarantees
+
+- **Single storage and single saved HTTPS profile:** selects accesses from one
+  explicitly chosen storage (`session` or `file`) against one saved HTTPS profile
+  with no query string. Clients cannot supply target URLs, search strings,
+  access IDs, credentials, import batches, or `retry_quarantined`.
+- **Equal-size sample without duplicates:** selects the exact same number of
+  distinct, eligible accesses (`sample`) per requested provider (2–5 providers),
+  preferring accesses checked least recently on that profile.
+- **Two-step confirmed launch:** `preview` computes the exact selection,
+  request ceiling, and byte ceiling, returning a single-use `ticket` and
+  `selection_digest` valid for 120 seconds. `start` requires `confirm: true` and
+  re-verifies the profile fingerprint, access revisions, provider labels,
+  expiry, quarantine, cooldown, local denylist, active listener, concurrency
+  limits, and traffic budgets under `desk.lock`. If a selected ID occurs in a
+  different open store, the desk rejects the launch with `selection_changed`.
+- **No leaks:** responses never contain URLs, target origins, IP addresses,
+  passwords, keys, usernames, notes, or access IDs—only local provider labels,
+  opaque 24-hex `profile_id`, opaque tokens/IDs, and numeric counters.
+
+## Limits
+
+| Limit | Value | Notes |
+| --- | --- | --- |
+| `min_providers` | 2 | Distinct saved provider labels |
+| `max_providers` | 5 | Distinct normalized provider keys |
+| `max_sample_per_provider` | 40 | Distinct valid accesses per provider |
+| `max_total_requests` | 200 | `len(providers) * sample <= 200` |
+| `max_bytes_per_request` | 262144 | Enforced by `personal_check.check_config` |
+| `max_total_bytes` | 52428800 | `200 * 262144` bytes |
+| `global_concurrency` | 8 | Shared desk check worker ceiling (`CHECK_WORKERS`) |
+| `rate_limit_per_sec` | 10 | Shared desk check rate ceiling (`CHECK_RATE`) |
+| `preview_seconds` | 120 | Preview ticket lifetime (`PREVIEW_SECONDS`) |
+
+At preview and again at admission, Workbench compares the maximum response
+body size with the remaining access and provider gateway budgets. These are
+point-in-time checks. The trial reserves no gateway bytes. Checks run through
+the personal checker and their response bytes appear in the check history and
+trial report. They do not count toward gateway usage or reduce its budget.
+The provider may still charge for the requests, headers and transport overhead.
+
+## Local API
+
+Authenticated local route: `POST /api/personal/provider-trial` (dispatched to
+`PersonalDesk.handle('provider-trial', body)`).
+
+HTTP status mapping from `gui.py`: `200` on success, `409` for `busy` and
+`preview_expired`, `400` for other `PersonalError` codes.
+
+### 1. List available providers and HTTPS profiles (`options`)
+
+Request:
+
+```json
+{"action": "options", "storage": "session"}
+```
+
+Response:
+
+```json
+{
+  "schema": "provider-trial/1",
+  "storage": "session",
+  "running": false,
+  "providers": [
+    {"provider": "Alpha", "total": 5, "eligible_base": 4},
+    {"provider": "Beta", "total": 4, "eligible_base": 4}
+  ],
+  "profiles": [
+    {"profile_id": "3f0c9e2b7a1d4c5e6f708192", "interval_min": 0}
+  ],
+  "limits": {
+    "min_providers": 2,
+    "max_providers": 5,
+    "max_sample_per_provider": 40,
+    "max_total_requests": 200,
+    "max_bytes_per_request": 262144,
+    "max_total_bytes": 52428800,
+    "global_concurrency": 8,
+    "rate_limit_per_sec": 10,
+    "preview_seconds": 120
+  }
+}
+```
+
+### 2. Preview sample and budget ceiling (`preview`)
+
+Request (`max_bytes` is optional, `1..52428800`):
+
+```json
+{
+  "action": "preview",
+  "storage": "session",
+  "providers": ["Alpha", "Beta"],
+  "profile_id": "3f0c9e2b7a1d4c5e6f708192",
+  "sample": 3,
+  "max_bytes": 2097152
+}
+```
+
+Response when ready (`ready: true`):
+
+```json
+{
+  "schema": "provider-trial/1",
+  "ready": true,
+  "reason": null,
+  "storage": "session",
+  "profile_id": "3f0c9e2b7a1d4c5e6f708192",
+  "providers": ["Alpha", "Beta"],
+  "sample": 3,
+  "max_equal_sample": 4,
+  "ticket": "opaque-preview-token",
+  "selection_digest": "a1b2c3d4e5f60718",
+  "expires_at": 1765850120.0,
+  "expires_in_s": 120,
+  "estimates": {
+    "requests_per_provider": 3,
+    "total_requests": 6,
+    "max_bytes_per_request": 262144,
+    "max_bytes_per_provider": 786432,
+    "max_total_bytes": 1572864,
+    "applied_max_bytes": 2097152,
+    "global_concurrency": 8,
+    "rate_limit_per_sec": 10
+  },
+  "per_provider": [
+    {
+      "provider": "Alpha",
+      "selected": 3,
+      "eligible": 4,
+      "total": 5,
+      "concurrency_limit": 2,
+      "budget_remaining_bytes": null,
+      "skipped": {
+        "unusable": 0,
+        "quarantined": 1,
+        "busy": 0,
+        "cooldown": 0,
+        "budget": 0,
+        "denied": 0
+      }
+    },
+    {
+      "provider": "Beta",
+      "selected": 3,
+      "eligible": 4,
+      "total": 4,
+      "concurrency_limit": null,
+      "budget_remaining_bytes": 10000000,
+      "skipped": {
+        "unusable": 0,
+        "quarantined": 0,
+        "busy": 0,
+        "cooldown": 0,
+        "budget": 0,
+        "denied": 0
+      }
+    }
+  ]
+}
+```
+
+Response when insufficient eligible accesses exist (`ready: false`, no ticket is issued):
+
+```json
+{
+  "schema": "provider-trial/1",
+  "ready": false,
+  "reason": "insufficient_accesses",
+  "storage": "session",
+  "profile_id": "3f0c9e2b7a1d4c5e6f708192",
+  "providers": ["Alpha", "Beta"],
+  "sample": 5,
+  "max_equal_sample": 4,
+  "ticket": null,
+  "selection_digest": null,
+  "expires_at": null,
+  "expires_in_s": 0,
+  "estimates": {
+    "requests_per_provider": 0,
+    "total_requests": 0,
+    "max_bytes_per_request": 262144,
+    "max_bytes_per_provider": 0,
+    "max_total_bytes": 0,
+    "applied_max_bytes": 2097152,
+    "global_concurrency": 8,
+    "rate_limit_per_sec": 10
+  },
+  "per_provider": [
+    {
+      "provider": "Alpha",
+      "selected": 0,
+      "eligible": 4,
+      "total": 5,
+      "concurrency_limit": 2,
+      "budget_remaining_bytes": null,
+      "skipped": {"unusable": 0, "quarantined": 1, "busy": 0, "cooldown": 0, "budget": 0, "denied": 0}
+    },
+    {
+      "provider": "Beta",
+      "selected": 0,
+      "eligible": 4,
+      "total": 4,
+      "concurrency_limit": null,
+      "budget_remaining_bytes": 10000000,
+      "skipped": {"unusable": 0, "quarantined": 0, "busy": 0, "cooldown": 0, "budget": 0, "denied": 0}
+    }
+  ]
+}
+```
+
+### 3. Confirmed start (`start`)
+
+Request (`selection_digest` is optional; when provided it must match the active preview):
+
+```json
+{
+  "action": "start",
+  "ticket": "opaque-preview-token",
+  "confirm": true,
+  "selection_digest": "a1b2c3d4e5f60718"
+}
+```
+
+Response while running (`state` is `"running"`):
+
+```json
+{
+  "schema": "provider-trial/1",
+  "state": "running",
+  "trial_id": "9f8e7d6c5b4a3210",
+  "running": true,
+  "desk_running": true,
+  "storage": "session",
+  "profile_id": "3f0c9e2b7a1d4c5e6f708192",
+  "providers": ["Alpha", "Beta"],
+  "sample": 3,
+  "started_at": 1765850010.0,
+  "finished_at": null,
+  "estimates": {
+    "requests_per_provider": 3,
+    "total_requests": 6,
+    "max_bytes_per_request": 262144,
+    "max_bytes_per_provider": 786432,
+    "max_total_bytes": 1572864,
+    "applied_max_bytes": 2097152,
+    "global_concurrency": 8,
+    "rate_limit_per_sec": 10
+  },
+  "progress": {"checked": 0, "total": 6, "skipped": 0, "error": null},
+  "outcomes": {},
+  "results": null,
+  "has_preview": false,
+  "preview_expires_at": null
+}
+```
+
+### 4. Status and aggregated results (`status`, `result`, or `{}`)
+
+Request:
+
+```json
+{"action": "status"}
+```
+
+(`{"action": "result"}` and `{}` are accepted equivalents.)
+
+The worker freezes the completion time, counters and results when it finishes,
+after saving the encrypted file if applicable. Polling is optional. Only
+observations committed by that trial contribute to the snapshot. Later manual
+checks, password changes and deletions cannot change it. A service delay in
+`progress.retry_at` blocks a new preview or start for that storage and profile
+until the indicated Unix timestamp, even if nobody has polled the result.
+The snapshot and this delay live in the current desk session. Starting another
+trial replaces the snapshot. Locking the encrypted store hides its trial
+results even after the store is unlocked again.
+
+Response after completion (`state` may be `"idle"`, `"running"`, `"stopping"`, `"completed"`, `"partial"`, `"stopped"`, `"failed"`, or `"vault_locked"`):
+
+```json
+{
+  "schema": "provider-trial/1",
+  "state": "completed",
+  "trial_id": "9f8e7d6c5b4a3210",
+  "running": false,
+  "desk_running": false,
+  "storage": "session",
+  "profile_id": "3f0c9e2b7a1d4c5e6f708192",
+  "providers": ["Alpha", "Beta"],
+  "sample": 3,
+  "started_at": 1765850010.0,
+  "finished_at": 1765850012.5,
+  "estimates": {
+    "requests_per_provider": 3,
+    "total_requests": 6,
+    "max_bytes_per_request": 262144,
+    "max_bytes_per_provider": 786432,
+    "max_total_bytes": 1572864,
+    "applied_max_bytes": 2097152,
+    "global_concurrency": 8,
+    "rate_limit_per_sec": 10
+  },
+  "progress": {"checked": 6, "total": 6, "skipped": 0, "error": null},
+  "outcomes": {"passed": 5, "failed": 1},
+  "results": {
+    "schema": "provider-trial-result/1",
+    "profile_id": "3f0c9e2b7a1d4c5e6f708192",
+    "storage": "session",
+    "sample": 3,
+    "providers": ["Alpha", "Beta"],
+    "comparable": true,
+    "insufficient_cells": 0,
+    "rows": [
+      {
+        "profile_id": "3f0c9e2b7a1d4c5e6f708192",
+        "provider": "Alpha",
+        "accesses": 3,
+        "observations": 3,
+        "shortfall": 0,
+        "insufficient": false,
+        "truncated": false,
+        "oldest_at": 1765850011.1,
+        "newest_at": 1765850011.9,
+        "checks": 3,
+        "passed": 3,
+        "unknown": 0,
+        "success_rate": 1.0,
+        "traffic_bytes": 384,
+        "errors": {"proxy": 0, "site": 0, "network": 0, "other": 0},
+        "latency_ms": {"samples": 3, "median": 42.0, "p95": 51.0}
+      },
+      {
+        "profile_id": "3f0c9e2b7a1d4c5e6f708192",
+        "provider": "Beta",
+        "accesses": 3,
+        "observations": 3,
+        "shortfall": 0,
+        "insufficient": false,
+        "truncated": false,
+        "oldest_at": 1765850011.2,
+        "newest_at": 1765850012.0,
+        "checks": 3,
+        "passed": 2,
+        "unknown": 0,
+        "success_rate": 0.6666666666666666,
+        "traffic_bytes": 256,
+        "errors": {"proxy": 0, "site": 0, "network": 0, "other": 1},
+        "latency_ms": {"samples": 2, "median": 65.0, "p95": 70.0}
+      }
+    ],
+    "reliability": {
+      "schema": "provider-reliability/1",
+      "method": "wilson",
+      "confidence": 0.95,
+      "metric": "success_rate",
+      "denominator": "checks",
+      "independence": "assumed_not_verified",
+      "thresholds": {
+        "min_checks": 30,
+        "unknown_share": 0.2,
+        "unknown_gap": 0.2,
+        "dominant_access_share": 0.5,
+        "short_span_seconds": 3600
+      },
+      "rows": [
+        {"checks": 3, "passed": 3, "interval": {"low": 0.4385, "high": 1.0}, "warnings": ["few_checks", "short_span"]},
+        {"checks": 3, "passed": 2, "interval": {"low": 0.2076, "high": 0.9386}, "warnings": ["few_checks", "short_span"]}
+      ],
+      "totals": [
+        {"checks": 3, "passed": 3, "interval": {"low": 0.4385, "high": 1.0}, "warnings": ["few_checks", "short_span"]},
+        {"checks": 3, "passed": 2, "interval": {"low": 0.2076, "high": 0.9386}, "warnings": ["few_checks", "short_span"]}
+      ],
+      "comparisons": [
+        {
+          "profile": 0,
+          "a": 0,
+          "b": 1,
+          "status": "overlap",
+          "higher": null,
+          "reasons": [],
+          "cautions": ["few_checks", "short_span"]
+        }
+      ]
+    }
+  },
+  "has_preview": false,
+  "preview_expires_at": null
+}
+```
+
+### 5. Stop running trial (`stop`)
+
+Request:
+
+```json
+{"action": "stop", "trial_id": "9f8e7d6c5b4a3210"}
+```
+
+Pass the `trial_id` returned by `start` for the displayed trial. A stop request
+for an active trial returns its status with state `stopping`. Once the worker
+finishes, the state becomes `stopped`. For an already finished trial with
+the same ID, the response keeps its original state. A stale request cannot
+stop a newer trial or an unrelated manual check. The separate desk-wide
+`POST /api/personal/stop` stops whichever personal check is active.
+
+## Error codes
+
+| Code | Meaning |
+| --- | --- |
+| `invalid_request` | Malformed body, unknown action, disallowed keys, or a missing or non-string `trial_id` for `stop`. |
+| `stale_trial` | No current trial or the given `trial_id` belongs to a different trial. |
+| `select_storage` | `storage` is neither `"session"` nor `"file"`. |
+| `vault_locked` | Encrypted `file` vault is locked or was relocked after preview/start. |
+| `invalid_providers` | Fewer than 2 or more than 5 providers, duplicate normalized keys, or unsafe/IP/URL labels. |
+| `invalid_selection` | Unknown `profile_id` in the chosen storage. |
+| `selection_changed` | Mismatched `selection_digest`, ambiguous access ID, removed or quarantined access, or changed selection before `start`. |
+| `invalid_target` | Selected profile is not a valid HTTPS profile without a query string. |
+| `invalid_sample` | `sample` is not an integer `1..40` or `len(providers) * sample > 200`. |
+| `invalid_limits` | Invalid `max_bytes` or damaged saved provider concurrency/budget settings. |
+| `confirmation_required` | `start` was called without `"confirm": true`. |
+| `preview_expired` | Missing, mismatched, already consumed, or expired preview `ticket`. |
+| `profile_changed` | The saved HTTPS profile was modified or deleted between `preview` and `start`. |
+| `revision_changed` | An access revision changed, expired, or became unavailable between `preview` and `start`. |
+| `disconnect_first` | The personal listener connected to one of the previewed accesses before `start`. |
+| `interval_active` | Profile cooldown or service `Retry-After` backoff prevents running now. |
+| `budget_exhausted` | Estimated bytes exceed `max_bytes`, per-access `limit_mb`, or remaining shared provider traffic budget. |
+| `busy` | Another personal check or provider sync is currently running (`HTTP 409`). |
+| `unavailable` | The personal desk has been closed. |
+
+## UI wiring summary
+
+1. Load storage choices (`options`) to populate provider checkboxes (2–5) and saved HTTPS profile selector.
+2. Call `preview` on selection/sample changes and display `estimates` (`total_requests`, `max_total_bytes`), `per_provider[].skipped`, and `max_equal_sample`.
+3. Require explicit user confirmation on the displayed preview (`ready: true`), then call `start` with `ticket`, `selection_digest`, and `confirm: true`.
+4. Poll `status` while `running: true`, bind the **Stop** button to the displayed `trial_id`, and render `results.rows` and `results.reliability` when available. Use `provider-report` for multi-profile and cost analysis.
