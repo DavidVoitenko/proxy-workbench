@@ -93,6 +93,62 @@ The report contains status codes, categories, counters, your region labels and i
 - Redirects served from the browser cache appear only if the browser wrote them to the HAR file.
 - If the same URL is requested again, each redirect is linked to the first unused later request, so a reloaded page forms a second chain.
 
+## Before and after a network change
+
+Compare two local HAR exports of the same workflow in your own application.
+This command includes direct requests and intermediate redirect steps. It works
+offline and never sends requests. Keep the original HAR files private.
+
+```sh
+python -m proxy_workbench.har_report_compare --domain example.test \
+    --before exports/before.har --after exports/after.har \
+    --output changes.json
+```
+
+Omit `--output` to print JSON. The output file must be new and is created with
+mode `0600` on POSIX. You can repeat `--domain` up to 16 times. Each UTF-8 HAR
+1.1 or 1.2 file can contain up to 200,000 entries and 64 MiB. Use `--max-bytes`
+to lower the per-file limit. The redirect chain limit is `--max-steps` (1–50,
+default 10).
+
+1. Check `before` and `after` for the number of in-scope requests, redirects,
+   broken chains, HTTP errors, unanswered requests and missing durations. Entries
+   with a missing URL or non-integer status are counted as `malformed` and skipped.
+   A non-positive status means `no_response`. A status of 400–599 means
+   `http_error`. Other positive codes outside 100–599 are rejected in scope.
+2. Check `totals` for added, removed, changed and unchanged requests. The command
+   pairs occurrences by method and normalized URL in the order described under
+   [How chains are built](#how-chains-are-built). Missing or blank methods
+   default to GET. The first occurrence matches the first, the second matches
+   the second, and so on. If a repeat disappears or a query changes, check the
+   original files before drawing conclusions. A gap describes what was recorded.
+   It cannot prove a network failure or identify its cause.
+3. Find each change using `before.entry` and `after.entry`, the **one-based
+   positions in the original HAR entries arrays**, even if timestamps changed
+   the comparison order. A null side means the request was added or removed.
+   For matched pairs, `new_failures` and `recovered` count transitions into
+   and out of the two failure categories. `redirect` in `fields` flags a changed
+   redirect code, destination or chain outcome. `redirect_target_changed` also
+   detects a new destination when both responses have the same redirect code.
+   Only chain starts carry a `chain_outcome`.
+4. Read `delta_ms` as the later HAR entry's `time` minus the earlier one.
+   A positive value means the request took longer. `phase_changes_ms` lists
+   changed values for blocked, DNS, connect, SSL, send, wait and receive.
+   Durations are in milliseconds rounded to three decimal places. Missing,
+   negative or unusable durations are `null`. They never count as zero or
+   contribute to `faster` or `slower`. A missing phase may simply be unmeasured.
+
+The report includes counts for all in-scope entries. `changes` lists up to
+200 rows by default (`--max-rows` accepts 1–5,000). Changes to status, redirects
+and request presence appear before timing-only differences. `totals.omitted`
+counts additional changed rows. No URLs, domain names, methods, headers, cookies,
+bodies, error strings, absolute timestamps or file names appear in the report.
+
+Exit `0` means no observed changes or warnings. Exit `1` writes a report with
+`review_required` set for any change, failure, broken chain, malformed entry,
+missing total duration or capture with no in-scope requests. Exit `2` signals an
+input or output error.
+
 ## Comparing regions
 
 `proxy_workbench.redirect_compare` compares redirect chains of **your own site** across **2–12 saved HAR files**, one per region, that you recorded beforehand (see [regional-qa.md](regional-qa.md)). It uses the same chain rules as above and works on the same terms: it only reads local files, never sends, repeats or replays a request and never intercepts anything.

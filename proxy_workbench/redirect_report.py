@@ -106,8 +106,11 @@ def read_har(path, max_bytes, name):
     except OSError as exc:
         raise InputError(f'{name}: cannot open the HAR file ({exc.strerror or "error"})') from None
     try:
-        if not stat.S_ISREG(os.fstat(fd).st_mode):
+        info = os.fstat(fd)
+        if not stat.S_ISREG(info.st_mode):
             raise InputError(f'{name}: the input is not a regular file')
+        if info.st_size > max_bytes:
+            raise InputError(f'{name}: the HAR file is larger than --max-bytes ({max_bytes})')
         handle = os.fdopen(fd, 'rb')
     except BaseException:
         os.close(fd)
@@ -122,13 +125,15 @@ def read_har(path, max_bytes, name):
     if not data.strip():
         raise InputError(f'{name}: the HAR file is empty')
     try:
-        document = json.loads(data.decode('utf-8-sig'))
+        document = json.loads(data.decode('utf-8-sig'), parse_constant=_reject_json_constant)
     except UnicodeDecodeError:
         raise InputError(f'{name}: the HAR file is not UTF-8 text') from None
     except RecursionError:
         raise InputError(f'{name}: the HAR file is nested too deeply') from None
     except json.JSONDecodeError as exc:
         raise InputError(f'{name}: the HAR file is not valid JSON (line {exc.lineno}, column {exc.colno})') from None
+    except ValueError:
+        raise InputError(f'{name}: invalid JSON number') from None
     return document
 
 
@@ -142,6 +147,7 @@ class Entry:
     status: int       # 0 or negative: no response recorded
     location: str | None
     in_scope: bool
+    source_index: int = 0  # zero-based position in log.entries, before sorting
 
 
 def normalize_url(url):
@@ -225,7 +231,7 @@ def parse_entries(document, domains, name):
         method = method.strip().upper() if isinstance(method, str) and method.strip() else 'GET'
         parsed.append((_started(item), position, Entry(
             0, method, normal[0], normal[1], normal[2], status,
-            _location(response), host_allowed(normal[2], domains))))
+            _location(response), host_allowed(normal[2], domains), position)))
     # HAR writers usually keep start order; sort by time only when every
     # entry carries a usable timestamp, keeping file order for ties.
     if parsed and all(started is not None for started, _, _ in parsed):
@@ -241,18 +247,18 @@ def parse_entries(document, domains, name):
 
 # --------------------------------------------------------------------------- analysis
 
-def _resolve(entry):
+def resolve_redirect(entry):
     """Return ``(target, kind)`` for a redirect entry, or ``(None, reason)``."""
     if entry.location is None:
         return None, 'missing_location'
     raw = entry.location
-    if raw.startswith('//'):
-        kind = 'scheme_relative'
-    elif urlsplit(raw).scheme:
-        kind = 'absolute'
-    else:
-        kind = 'relative'
     try:
+        if raw.startswith('//'):
+            kind = 'scheme_relative'
+        elif urlsplit(raw).scheme:
+            kind = 'absolute'
+        else:
+            kind = 'relative'
         target = normalize_url(urljoin(entry.url, raw))
     except ValueError:
         target = None
@@ -300,22 +306,29 @@ def collect_chains(entries, domains, max_steps=DEFAULT_MAX_STEPS):
     keys never leave the process.  ``related_orders`` holds every entry order
     that is a chain member or a linked redirect target."""
     redirects = [entry for entry in entries if entry.in_scope and entry.status in REDIRECT_STATUSES]
+    if not redirects:
+        return [], set()
     # Link each observed redirect to the first later, still unused request
     # for exactly the resolved target.
     by_url = {}
     for entry in entries:
         if entry.in_scope:
             by_url.setdefault(entry.url, []).append(entry.order)
+    # Redirects are visited in order. Discarding earlier and assigned
+    # candidates once avoids rescanning a busy target for every redirect.
+    for orders in by_url.values():
+        orders.reverse()
     used, successor = set(), {}
     for entry in redirects:
-        target, _ = _resolve(entry)
+        target, _ = resolve_redirect(entry)
         if target is None or not host_allowed(target[2], domains):
             continue
-        for order in by_url.get(target[0], ()):
-            if order > entry.order and order not in used:
-                used.add(order)
-                successor[entry.order] = order
-                break
+        orders = by_url.get(target[0])
+        while orders and orders[-1] <= entry.order:
+            orders.pop()
+        if orders:
+            successor[entry.order] = orders.pop()
+            used.add(successor[entry.order])
 
     chains, members = [], set()
     for start in redirects:
@@ -344,7 +357,7 @@ def _walk(start, entries, successor, domains, max_steps):
         if len(hops) >= max_steps:
             outcome = 'step_limit'
             break
-        target, kind = _resolve(current)
+        target, kind = resolve_redirect(current)
         if target is None:
             outcome = kind
             break
