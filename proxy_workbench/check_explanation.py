@@ -6,7 +6,7 @@ Input: the JSON the engine already writes, without any new fields:
   (``proxy``, ``samples[]``, ``probe_targets[]``, ``is_working``, ``code``,
   ``stage``, ``error``...), or a JSON array holding exactly one such row;
 * a ``probes.PlanOutcome.to_public()`` object (``endpoint``, ``ok``,
-  ``evidence``, ``targets[]``).
+  ``evidence``, ``targets[]``), or a completed one-endpoint ``test --json`` report.
 
 Output: ordered stages of every attempt with their status and the durations
 that were actually recorded, a verdict (positive, negative or undetermined)
@@ -203,6 +203,28 @@ def load_report(path):
     return parse_report(raw)
 
 
+def _direct_plan(data):
+    """Accept only a completed single-endpoint test --json envelope, never a filtered batch."""
+    items = data.get('items')
+    if (not isinstance(items, list) or len(items) != 1 or _count(data.get('unique')) != 1
+            or _count(data.get('checked')) != 1 or _count(data.get('pending')) != 0):
+        raise ReportFormatError('not_single_check')
+    item = items[0]
+    if (not isinstance(item, dict) or type(item.get('ok')) is not bool
+            or item.get('state') != ('passed' if item['ok'] else 'failed')
+            or not isinstance(item.get('proxy'), str) or not isinstance(item.get('targets'), list)):
+        raise ReportFormatError('unsupported_format')
+    targets = []
+    for index, target in enumerate(item['targets']):
+        if (not isinstance(target, dict) or type(target.get('ok')) is not bool
+                or _count(target.get('index')) != index or _count(target.get('attempts')) is None):
+            raise ReportFormatError('invalid_target')
+        # Direct test provides no target URL, scheme or per-stage timings.
+        targets.append({k: target[k] for k in ('ok', 'attempts', 'status', 'code', 'stage',
+                                               'bytes', 'total_ms', 'proxy_status', 'socks5_rep') if k in target})
+    return dict(endpoint=item['proxy'], ok=item['ok'], targets=targets)
+
+
 def _detect(data):
     if isinstance(data.get('endpoint'), str) and isinstance(data.get('targets'), list) and 'evidence' in data:
         for item in data['targets']:
@@ -223,6 +245,9 @@ def _detect(data):
         if not isinstance(targets, list) or any(not isinstance(item, dict) for item in targets):
             raise ReportFormatError('invalid_target')
         return 'result_row'
+    if 'items' in data and 'unique' in data:
+        _direct_plan(data)
+        return 'direct_test'
     raise ReportFormatError('unsupported_format')
 
 
@@ -393,6 +418,14 @@ def _has_conflicting_markers(raw, entry, proxy_scheme):
         return True
     if entry['proxy_status'] is not None and proxy_scheme in ('socks5', 'socks5h', 'socks4'):
         return True
+    if 'socks5_rep' in raw:
+        rep = raw['socks5_rep']
+        if (type(rep) is not int or not 1 <= rep <= 8 or proxy_scheme not in ('socks5', 'socks5h')
+                or raw.get('ok') is not False or entry['status'] is not None or entry['proxy_status'] is not None
+                or raw.get('error_stage') != 'handshake' or raw.get('outcome') not in (None, 'transport_error')
+                or raw.get('error') not in ('ProxyError', 'HANDSHAKE_ERROR')
+                or raw.get('error_code') not in (None, 'HANDSHAKE_ERROR') or raw.get('code') is not None):
+            return True
     for field in ('error', 'error_code'):
         code = raw.get(field)
         if not isinstance(code, str) or code not in _TUNNEL_CODES:
@@ -492,6 +525,12 @@ def _attempt(sample, index, target_scheme, known, timings, proxy_scheme):
             entry['integrity'] = 'unverified'
         entry['stages'] = _stages('other', None, None, None, {})
     else:
+        if 'socks5_rep' in sample:
+            # Preserve the engine's original error and outcome in the input.
+            # The walkthrough can interpret this additional refusal marker.
+            kind = 'protocol'
+            entry.update(kind=kind, code=f"SOCKS5_REJECTED_{sample['socks5_rep']}", owner='unknown',
+                         verdict='undetermined', help_code=None)
         if code == 'REFERENCE_UNVERIFIED' and entry['status'] is not None and kind == 'other':
             failed_at = 'transfer'
         entry['stages'] = _stages(kind, failed_at, target_scheme, code, timings,
@@ -646,6 +685,8 @@ def _plan_inputs(plan):
                           proxy_status=target.get('proxy_status'),
                           error_stage=target.get('stage') if not target['ok'] else None,
                           bytes=target.get('bytes'))
+            if 'socks5_rep' in target:
+                sample['socks5_rep'] = target['socks5_rep']
         timings = _target_timings(target, _ms(target.get('total_ms')) if single else None, single)
         yield sample, target, single, timings
 
@@ -790,7 +831,7 @@ def _text(kind, owner, verdict, lang, *, passed=0, failed=0, total=0, help_code=
 
 
 def _all_attempts(report, source, known):
-    if source == 'plan_outcome':
+    if source in ('plan_outcome', 'direct_test'):
         return _plan_attempts(report, known)
     return _row_attempts(report, known)
 
@@ -845,9 +886,11 @@ def explain(report, *, lang=None, attempt=None, include_evidence=False):
         raise ReportFormatError('unsupported_format')
     report = dict(report)
     source = _detect(report)
+    if source == 'direct_test':
+        report = _direct_plan(report)
     known = _known_codes()
     attempts = _all_attempts(report, source, known)
-    if source == 'plan_outcome':
+    if source in ('plan_outcome', 'direct_test'):
         working = report.get('ok') is True
         row_code = _safe_code(report.get('code'), known)
         proxy_scheme = _scheme(report.get('endpoint'), _PROXY_SCHEMES)
@@ -1223,7 +1266,7 @@ def _delta(before, after):
 
 
 def _targets_count(report, source):
-    items = report.get('targets' if source == 'plan_outcome' else 'probe_targets')
+    items = report.get('probe_targets' if source == 'result_row' else 'targets')
     return len(items) if isinstance(items, list) else 0
 
 
@@ -1298,6 +1341,8 @@ def compare(before, after, *, lang=None, attempt=None, include_evidence=False):
     for report in (before, after):
         body = explain(report, lang=lang)
         source = body['source_format']
+        if source == 'direct_test':
+            report = _direct_plan(report)
         summary = {key: body[key] for key in _SUMMARY_KEYS}
         summary['incomplete'] = body['verdict'] == 'undetermined'
         summary['targets'] = _targets_count(report, source)

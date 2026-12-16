@@ -53,6 +53,7 @@ The command reads the formats the engine already writes. It adds no fields to th
 | Result row | `samples`, `probe_targets` or `proxy` with `checked_at` | `results.payload`, written by a CLI or GUI check |
 | Array with exactly one result row | a single-element JSON array | the same row copied from an export |
 | Plan outcome | `endpoint`, `ok`, `evidence`, `targets` | `probes.PlanOutcome.to_public()` |
+| Direct test | One unique, completed item with target summaries and no pending items | `test --json` |
 
 Duplicate JSON keys are rejected as `invalid_json`. Out-of-range timestamps are omitted. Each attempt in `samples` and each entry in `targets` must be an object with a boolean `ok`. Other shapes return `unsupported_format`, `invalid_sample`, `invalid_target` or `invalid_verdict`.
 
@@ -69,6 +70,27 @@ Every attempt has the same seven stages in protocol order:
 7. `checks`: the response rules (status list, type, JSON, substring, hash and size).
 
 A stage is `passed`, `failed`, `stopped` (a limit of this run), `skipped`, `not_reached` or `unknown`. Earlier stages are marked `passed` only when implied by protocol order. A generic `ConnectError` or local network failure leaves DNS `unknown`. A saved `DNS_TIMEOUT` identifies the resolver timeout, even before an HTTP attempt. A later successful retry alone cannot locate a transient failure.
+
+### Explain one completed direct test
+
+You can pipe a single-endpoint test directly to the reader. Only the
+first command performs the requested measurement. Use a target profile
+and endpoint you are authorized to test.
+
+```sh
+python -m proxy_workbench test "$PROXY" --config targets.json --attempts 1 --json |
+  python -m proxy_workbench explain-check - --evidence --json
+```
+
+A rejected test returns exit code 1 and can still supply a completed
+report. The input from `test` contains the original proxy endpoint.
+Keep it private. The explanation retains only the proxy scheme.
+The direct report omits target URLs, so the reader cannot infer the
+target scheme or identify the origin of a site response. It can identify
+an explicit tunnel refusal. The reader reports `source_format: direct_test`.
+Only a target with one attempt can supply its tunnel status. Batched
+and pending endpoint reports are rejected, including a filtered batch
+with only one displayed item.
 
 ### Read a SOCKS5 or HTTP CONNECT handshake
 
@@ -91,10 +113,14 @@ corresponding fields are `handshake_before` and `handshake_after`.
 | `proxy_status` on HTTP CONNECT | The proxy response code, separate from a later target HTTP status. |
 | A later response through a tunnel, with no separate reply | Tunnel success follows from protocol order. No reply byte or HTTP CONNECT status is inferred. |
 
-The HTTP checker normally stores no SOCKS5 bytes. Only exact gateway
-refusal codes 1 through 8 in the saved attempt's error fields, or in a
-single-attempt plan target's code, can supply `reply_byte`. The reader
-never decodes arbitrary packet fields or searches error descriptions.
+The HTTP checker saves `socks5_rep` only for the eight exact SOCKS5
+refusal messages that HTTPcore generates from standard REP codes 1–8.
+A malformed reply, an unknown message or an authentication failure does
+not supply this number. The checker stores no packet or exception text.
+The original transport error, outcome and admission rules stay unchanged.
+A single-attempt target in direct JSON retains `proxy_status` or
+`socks5_rep`. The reader also recognizes the gateway's exact refusal codes.
+It never decodes arbitrary packet fields or searches error descriptions.
 A conflicting record leaves `reply_byte` and `proxy_status` null.
 `unrecorded_fields` lists the missing protocol values. The separate
 `protocol_reference` section is marked `reference_only` and explains

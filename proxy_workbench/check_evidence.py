@@ -86,7 +86,7 @@ TIMING_SOURCES = (
     'none',
 )
 TRUSTED_MARKS = (
-    'ok', 'status', 'proxy_status', 'error_stage', 'error_code', 'outcome',
+    'ok', 'status', 'proxy_status', 'socks5_rep', 'error_stage', 'error_code', 'outcome',
     'bytes', 'total_ms', 'connect_ms', 'handshake_ms', 'ttfb_ms',
     'transfer_ms', 'budget_limited', 'reference_status', 'reference', 'reference_length',
     'exact_length', 'target_scheme', 'row_error', 'reputation',
@@ -762,7 +762,7 @@ def _attempt_domain(entry):
 
 def _raw_entries(report, source):
     ce = _ce()
-    if source == 'plan_outcome':
+    if source in ('plan_outcome', 'direct_test'):
         yield from ce._plan_inputs(report)
     else:
         for sample, details, single in ce._row_inputs(report):
@@ -832,6 +832,8 @@ def _stage_marks_and_provenance(stage_entry, raw, entry, timings, distinct, shar
         elif name == 'handshake':
             if proxy_status is not None:
                 marks.append('proxy_status')
+            if 'socks5_rep' in raw:
+                marks.append('socks5_rep')
             if raw_stage in ('handshake', 'auth'):
                 marks.append('error_stage')
             if has_code:
@@ -1076,7 +1078,7 @@ def _protocol_reference(shown, lang):
 def _trace_attempts(report, source, entries, warnings, lang):
     ce = _ce()
     raw_items = _raw_entries(report, source)
-    proxy_scheme = ce._scheme(report.get('endpoint' if source == 'plan_outcome' else 'proxy'), ce._PROXY_SCHEMES)
+    proxy_scheme = ce._scheme(report.get('proxy' if source == 'result_row' else 'endpoint'), ce._PROXY_SCHEMES)
     traced = []
     any_timing = False
     any_per_stage = False
@@ -1106,7 +1108,7 @@ def _trace_attempts(report, source, entries, warnings, lang):
 
         shared_withheld = False
         if not single and isinstance(target_meta, Mapping):
-            if source == 'plan_outcome' or any(ce._ms(target_meta.get(k)) is not None for k in (
+            if source in ('plan_outcome', 'direct_test') or any(ce._ms(target_meta.get(k)) is not None for k in (
                     'ttfb_ms', 'transfer_ms', 'connect_ms', 'handshake_ms')):
                 shared_withheld = True
                 _add_warning(warnings, 'shared_target_timings_withheld')
@@ -1301,6 +1303,8 @@ def analyze(report, explanation, *, lang=None, attempt=None, _all=False):
     ce = _ce()
     lang = lang or explanation.get('lang') or i18n.LANG
     source = explanation['source_format']
+    if source == 'direct_test' and 'items' in report:
+        report = ce._direct_plan(report)
     known = ce._known_codes()
     warnings = set()
     _add_warning(warnings, 'no_network_control')
