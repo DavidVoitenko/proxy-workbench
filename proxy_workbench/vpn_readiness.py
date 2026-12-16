@@ -2,11 +2,12 @@
 from __future__ import annotations
 
 import argparse
+from dataclasses import dataclass
 import json
 import os
 from pathlib import Path
 
-from . import vpn_conflicts, vpn_distribution, vpn_leaks
+from . import vpn_conflicts, vpn_distribution, vpn_leaks, vpn_policy
 from .vpn_exits import Exit, Trust
 from .vpn_personal import MAX_SELECTION
 
@@ -66,6 +67,39 @@ def _selection(exits):
     return _item('passed', 'approved_selection', count=count)
 
 
+@dataclass(frozen=True, slots=True, repr=False, kw_only=True)
+class DestinationReview:
+    """Trusted application inputs, never a request body or a saved verdict."""
+    policy: vpn_policy.Policy
+    app: str
+    target: str
+    revision: int
+    profile_id: str
+    check: vpn_policy.ExitCheck
+    resolution: vpn_policy.Resolution
+    pinned_addresses: tuple[str, ...]
+
+
+def _destination(review, exits):
+    if (type(review) is not DestinationReview or type(review.policy) is not vpn_policy.Policy
+            or type(review.profile_id) is not str or type(review.resolution) is not vpn_policy.Resolution):
+        return _item('failed', 'invalid_destination_review')
+    if type(exits) not in (tuple, list) or len(exits) != 1:
+        return _item('failed', 'destination_exit_required')
+    # Re-evaluate the exact selected object with the current clock. An exit ID
+    # or a previously successful decision cannot establish today's binding.
+    result = review.policy.decide(review.target, app=review.app, exit=exits[0], revision=review.revision,
+                                  profile_id=review.profile_id, check=review.check, resolution=review.resolution)
+    if not result:
+        return _item('failed', result.reason)
+    pins = review.pinned_addresses
+    if (type(pins) is not tuple or len(pins) != len(result.addresses)
+            or any(type(pin) is not str or len(pin) > 45 for pin in pins)
+            or tuple(sorted(pins)) != result.addresses):
+        return _item('failed', 'destination_pins_changed')
+    return _item('passed', 'destination_checked')
+
+
 def _leaks(raw):
     if raw is None:
         return _item('unknown', 'not_supplied', channels={}, complete=False)
@@ -114,7 +148,7 @@ def evidence_checks(*, leaks=None, conflicts=None):
     return dict(leaks=_leaks(leaks), conflicts=_conflicts(conflicts))
 
 
-def assess(data, *, exits=None, leaks=None, conflicts=None):
+def assess(data, *, exits=None, leaks=None, conflicts=None, destination=None):
     """Assess a pinned installation, resolved Exit objects and original export bytes.
 
     The caller owns approval and revalidation. No credentials, pool handles,
@@ -124,9 +158,13 @@ def assess(data, *, exits=None, leaks=None, conflicts=None):
     checks = dict(core=_core(data),
                   checker=_item('passed', 'checker_supported') if checker else _item('failed', 'check_unavailable'),
                   exits=_selection(exits), **evidence_checks(leaks=leaks, conflicts=conflicts))
+    required = ['core', 'checker', 'exits']
+    if destination is not None:
+        checks['destination'] = _destination(destination, exits)
+        required.append('destination')
     checks.update({name: _item('failed', code) for name, code in _MISSING.items()})
     return dict(version=1, checks=checks,
-                can_check_config=all(checks[name]['state'] == 'passed' for name in ('core', 'checker', 'exits')),
+                can_check_config=all(checks[name]['state'] == 'passed' for name in required),
                 leak_evidence_complete=checks['leaks']['complete'],
                 can_enable_tunnel=False)
 

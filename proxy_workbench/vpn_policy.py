@@ -237,6 +237,14 @@ class Policy:
         except ValueError:
             if not _domain(host):
                 return Decision('block', 'unsafe_target', rule)
+            # The base parser accepts ASCII DNS labels. Apply the same IDNA
+            # round-trip check to every target label as to the protected list,
+            # including prefixes admitted by a broad wildcard.
+            if self._sensitive:
+                try:
+                    vpn_sensitive._name(host)
+                except ValueError:
+                    return Decision('block', 'invalid_target', rule)
             if self._blocklist is not None:
                 # A list can only narrow the base policy. Exceptions continue
                 # through all ordinary name, address and exit checks.
