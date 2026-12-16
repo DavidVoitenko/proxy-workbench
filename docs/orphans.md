@@ -102,6 +102,41 @@ every seven days. Enabling this policy authorizes future batches under
 the same rules, including entries that become eligible later. No new
 service or operating system task is installed.
 
+### Manage the schedule in Desktop
+
+Open **Weekly archive** below the database statistics. The panel reads
+only the current workspace. It shows the saved limit and next review
+when enabled, and the 12 most recent journal entries. **Refresh status**
+reads the journal again without asking the calendar to run.
+
+1. Choose a weekly limit from 1 to 10,000 and click **Calculate first**.
+   The estimate shows the public and archived counts, verified sources,
+   last verified scan, eligible entries and the number that would move
+   under the proposed limit. No entries move during the calculation.
+2. Read any blockers. A blocked review projects zero moves. Enabling the
+   schedule still authorizes **future batches** when evidence becomes
+   sufficient. Click **Enable weekly archive** or **Apply new limit** and
+   explicitly confirm. The existing calendar handles the next due pass.
+3. Use **Disable schedule** to stop future passes without changing existing
+   memberships. **Undo last batch** restores the latest weekly move as a
+   whole and disables the schedule. Both actions require confirmation.
+   The application refuses a partial restoration.
+
+Editing the limit discards the displayed calculation. Confirmations expire
+after ten minutes and are specific to the operation, workspace and current
+policy revision. Enabling repeats the evidence calculation inside the write
+transaction. Undo checks the original membership identities and addition times
+again. After an expired confirmation, a change to the underlying conditions or
+an interrupted request, refresh the journal before deciding whether to retry.
+
+The local `POST /api/archive-panel` accepts `{"action":"status"}` or
+`{"action":"preview","limit":100}`. For `enable`, send that same limit,
+`confirm: true` and the preview's `enable_token` as `token`. For `disable`
+or `undo`, send `confirm: true` and the corresponding `disable_token` or
+`undo_token` from the last status response as `token`. Only the application
+can select the data directory. Desktop confirmations are separate from
+the CLI digests below.
+
 ### Preview and enable
 
 ```sh

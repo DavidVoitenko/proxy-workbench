@@ -121,11 +121,21 @@ def _confirm(expected, supplied):
         raise orphans.ReportError(_CHANGED)
 
 
-def _archive(data, conn, action, limit, confirmation, now, before):
+def _desk_token(data, before, policy, action, detail=None):
+    # Lock files may first be created by a writer. Bind the actual database,
+    # the current journal head and the inputs that informed the decision.
+    inputs = before[1:1 + len(orphans.SIDECARS)] if action != 'disable' else ()
+    return _digest(['archive-desk-v1', str(data.resolve()), before[0][:2], inputs, policy, action, detail])
+
+
+def _archive(data, conn, action, limit, confirmation, now, before, *, desktop=False):
     policy = _policy(conn)
     if action == 'status':
         return _status(data, conn, policy, now)
     if action == 'disable':
+        if desktop:
+            _confirm(_desk_token(data, before, policy, 'disable') if policy and policy['enabled'] else None,
+                     confirmation)
         if policy and policy['enabled']:
             _record(conn, now, 'disable', dict(policy, enabled=0))
         return _status(data, conn, _policy(conn), now)
@@ -146,7 +156,10 @@ def _archive(data, conn, action, limit, confirmation, now, before):
     moved = []
     if action == 'undo':
         move, rows = _last_move(conn)
-        _confirm(_undo_token(data, policy, move, rows), confirmation)
+        expected = _undo_token(data, policy, move, rows)
+        if desktop and expected:
+            expected = _desk_token(data, before, policy, 'undo', expected)
+        _confirm(expected, confirmation)
         # Re-imported public rows and other archive batches must never
         # be overwritten or silently included in a partial reversal.
         if len(set(rows)) != len(rows) or not set(rows).issubset(restore):
@@ -159,10 +172,20 @@ def _archive(data, conn, action, limit, confirmation, now, before):
             raise orphans.ReportError('Invalid weekly archive limit.')
         binding = _binding(data, before)
         token = _digest(['weekly-enable', binding, limit, policy and policy['id'], latest, blockers, eligible])
+        if desktop:
+            if policy and policy['last_scan'] is not None and latest is not None and latest <= policy['last_scan']:
+                blockers.append('no_new_verified_scan')
+            token = _desk_token(data, before, policy, 'enable', [token, evidence])
         if action == 'preview':
-            return dict(mode='weekly_archive_preview', limit=limit, eligible=len(eligible),
-                        latest_verified_scan_at=latest, blockers=blockers, enable_preview=token,
-                        moved=0, deleted=0)
+            preview = dict(mode='weekly_archive_preview', limit=limit, eligible=len(eligible),
+                           latest_verified_scan_at=latest, blockers=blockers, enable_preview=token,
+                           moved=0, deleted=0)
+            if desktop:
+                preview.update(projected=0 if blockers else min(limit, len(eligible)),
+                               public=sum(evidence['public_groups'].values()), archived=evidence['archived'],
+                               verified_sources=evidence['verified_sources'],
+                               next_run_at=policy['due_at'] if policy and policy['due_at'] > now else None)
+            return preview
         _confirm(token, confirmation)
         if not policy:
             conn.execute(_DDL)
@@ -190,7 +213,7 @@ def _archive(data, conn, action, limit, confirmation, now, before):
     return result
 
 
-def _locked(data, action, limit=None, confirmation=None):
+def _locked(data, action, limit=None, confirmation=None, *, desktop=False):
     before = orphans._snapshot(data, writing=True)
     path = data / db.DB_FILENAME
     if path.stat().st_nlink != 1 or any(Path(str(path) + suffix).is_symlink()
@@ -205,7 +228,13 @@ def _locked(data, action, limit=None, confirmation=None):
         if (db.read_header(conn) != (20, db.APPLICATION_ID)
                 or conn.execute("SELECT 1 FROM sqlite_master WHERE type='trigger' LIMIT 1").fetchone()):
             raise orphans.ReportError('Unsupported database structure.')
-        result = _archive(data, conn, action, limit, confirmation, time.time(), before)
+        result = _archive(data, conn, action, limit, confirmation, time.time(), before, desktop=desktop)
+        if desktop and action != 'preview':
+            policy = _policy(conn)
+            if result['enabled']:
+                result['disable_preview'] = _desk_token(data, before, policy, 'disable')
+            if result['undo_preview']:
+                result['undo_preview'] = _desk_token(data, before, policy, 'undo', result['undo_preview'])
         after = orphans._snapshot(data, writing=True)
         if after[0][:2] != before[0][:2] or after[1:] != before[1:]:
             raise orphans.ReportError(_CHANGED)
@@ -213,18 +242,18 @@ def _locked(data, action, limit=None, confirmation=None):
         return result
 
 
-def command(directory, action, limit=None, confirmation=None):
+def command(directory, action, limit=None, confirmation=None, *, desktop=False):
     data = Path(directory).absolute()
     if data.is_symlink() or not data.is_dir():
         raise orphans.ReportError('Select an existing local Workbench folder.')
     orphans._snapshot(data, writing=True)
     if action == 'status':
-        return _locked(data, action)
+        return _locked(data, action, desktop=desktop)
     try:
         # Match the order of the calendar's locks, without acquiring the
         # GUI instance lock already held by desktop and headless workers.
         with maintenance.exclusive_lock(data / 'schedule-runtime.lock'), maintenance.exclusive_lock(data / 'workbench.lock'):
-            return _locked(data, action, limit, confirmation)
+            return _locked(data, action, limit, confirmation, desktop=desktop)
     except RuntimeError:
         raise orphans.ReportError('Workbench is busy. Retry when the worker is idle.') from None
 
