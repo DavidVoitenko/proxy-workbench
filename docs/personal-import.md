@@ -119,8 +119,43 @@ On a dedicated login or password line introduced with `:` or `=`, punctuation
 such as commas, semicolons, vertical bars and percent signs is literal.
 For example, `%40` stays three characters. A second field, service token or
 endpoint after a delimiter makes that line ambiguous. The importer rejects
-the block instead of splitting the credential. Use separate quoted CSV cells
-for spaces, padding or ambiguous delimiters.
+the block instead of splitting the credential.
+
+### Quoted logins and passwords
+
+Put double quotes around the entire value when it contains spaces or
+delimiters. Spaces inside the quotes are preserved, including leading and
+trailing spaces. Write `""` for one literal double quote. Keep each field
+on one line. The same quoting works in a labeled block, a single line of
+labeled fields, or four colon-separated fields.
+
+Paste this example into **Add my proxies**. The preview should show three
+valid entries with passwords and no rejected lines.
+
+```text
+Host: first.invalid
+Port: 8123
+Login: "demo user"
+Password: "blue, green | red; %40"
+
+Host=second.invalid | Port=8124 | Login="desk 2" | Password="two ""quoted"" words"
+third.invalid:8125:"desk 3":" padded: password "
+```
+
+In a table without headings, quoting identifies field boundaries but cannot
+identify which column is the password. For example, paste the following row,
+choose `host,port,password,user` in the preview and paste the same row again.
+Only the second preview should accept it.
+
+```text
+fourth.invalid,8126,"demo, password; 4","desk | 4"
+```
+
+An unclosed quote can hide subsequent lines until its closing quote. Fix
+the original text and repeat the preview. Unquoted prose, empty fields,
+control characters, a colon in the login and management URLs are rejected.
+For links with a protocol and embedded credentials, use URL percent encoding
+as described above.
 
 The importer never searches a sentence for a password or proxy. Keep action
 URLs and account tokens out of the selected text. Blank lines, comments,
