@@ -111,8 +111,17 @@ Exit code 2 with a diagnostic indicates a refused launch. The managed folders
 must belong to the current user, support mode 0700 and pass a write probe.
 Links in the profile, including hard-linked files, are refused. There is no
 fallback to the user's home. Use a trusted parent directory and avoid changing
-the profile during startup. The launcher rejects `--data`, `--portable` and
-`--autostart`. Use the regular entry point for those options.
+the profile during startup. The launcher rejects `--portable` and `--autostart`.
+
+Some reporting commands require an explicit `--data`. Supply the current
+copy’s `portable/data` directory, once, as an absolute path or a path relative
+to the calling directory. Other directories, aliases through symlinks,
+abbreviated options and repeated `--data` are refused. For example, from
+the folder containing the unpacked program run
+
+```sh
+python3 "Proxy Workbench/packaging/linux_portable.py" home-metrics --data "Proxy Workbench/portable/data"
+```
 
 ## Windows portable kit
 
