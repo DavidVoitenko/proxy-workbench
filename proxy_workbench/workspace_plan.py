@@ -1,7 +1,8 @@
-"""Single-file declarative Workbench configuration: check, plan, and apply.
+"""Single-file declarative Workbench configuration: export, check, plan, and apply.
 
 Usage::
 
+    python -m proxy_workbench.workspace_plan export --data DIR --output FILE [--yaml] [--confirm EXPORT_ID]
     python -m proxy_workbench.workspace_plan check FILE [--strict] [--yaml]
     python -m proxy_workbench.workspace_plan plan  --data DIR [--to NEW_DIR] [--yaml] FILE
     python -m proxy_workbench.workspace_plan apply --data DIR [--to NEW_DIR] [--yaml] FILE --confirm PLAN_ID [--approve-policy POLICY_ID]
@@ -1666,6 +1667,12 @@ def check_runtime(data: Any, path: Any, *, yaml: bool = False) -> dict[str, bool
     return {'ok': True}
 
 
+def export(data: Any, output: Any, *, yaml: bool = False, confirm: str | None = None) -> dict[str, Any]:
+    """Preview a portable configuration or exclusively create the confirmed file."""
+    from .workspace_export import export_plan
+    return export_plan(data, output, yaml=yaml, confirm=confirm)
+
+
 class _Parser(argparse.ArgumentParser):
     def error(self, message):
         # Argument values can be paths or sensitive strings.
@@ -1679,6 +1686,13 @@ def _parser() -> argparse.ArgumentParser:
         description='Validate, preview, and atomically stage a new Proxy Workbench data directory.',
     )
     commands = parser.add_subparsers(dest='command', required=True)
+
+    exporter = commands.add_parser('export', allow_abbrev=False,
+                                   help='Preview a stopped workspace or write its approved configuration')
+    exporter.add_argument('--data', required=True, help='Existing local workspace directory')
+    exporter.add_argument('--output', required=True, help='New configuration file outside the workspace')
+    exporter.add_argument('--yaml', action='store_true', help='Write restricted block YAML instead of JSON')
+    exporter.add_argument('--confirm', help='export_id printed by the preview')
 
     checker = commands.add_parser('check', allow_abbrev=False,
                                   help='Validate a workspace plan file offline without a data directory')
@@ -1718,6 +1732,10 @@ def main(argv: list[str] | None = None) -> int:
         print(json.dumps(report, ensure_ascii=False, indent=2))
         return 0 if report['ok'] and not (args.strict and report['warnings']) else 1
     try:
+        if args.command == 'export':
+            result = export(args.data, args.output, yaml=args.yaml, confirm=args.confirm)
+            print(json.dumps(result, ensure_ascii=False, indent=2))
+            return 0
         if args.command == 'check-runtime':
             print(json.dumps(check_runtime(args.data, args.file, yaml=args.yaml)))
             return 0

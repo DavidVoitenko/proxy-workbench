@@ -21,6 +21,46 @@ python -m proxy_workbench.workspace_plan apply --data /path/to/current-data --to
 
 The shipped example includes ordered destination rules. Use the two IDs from the same preview. For a plan without rules, omit `--approve-policy`. Choose an existing private parent and a new directory name. Run the application with `--data` pointing to the new directory after verification.
 
+## Export the current settings
+
+Stop the app and its workers. Select the existing workspace explicitly
+with `--data` and choose a **new file outside that directory**. The first
+command prints counts, warnings and an `export_id`. It creates no file.
+Use that ID only after reviewing the preview.
+
+```sh
+python -m proxy_workbench workspace-plan export --data ./current --output ./portable.yaml --yaml
+python -m proxy_workbench workspace-plan export --data ./current --output ./portable.yaml --yaml --confirm EXPORT_ID
+python -m proxy_workbench workspace-plan check --yaml ./portable.yaml
+python -m proxy_workbench workspace-plan plan --data ./new-workspace --yaml ./portable.yaml
+```
+
+For JSON choose `portable.json` and omit `--yaml` throughout. Export opens
+the current database in immutable read-only mode. It uses the same
+stopped-directory and file safety rules as an upgrade. It works with
+ordinary workspaces as well as workspaces created from a plan. The
+confirmation binds the source, destination, format and generated content.
+An existing file or link is refused. Creating the new workspace is a
+separate `apply` operation with its own confirmation and, for destination
+rules, separate policy approval.
+
+The file includes bundled source IDs and download pauses, the latest
+active named service profiles and their default choice, pool policies,
+schedule calendars and budgets, and stopped group settings including
+traffic limits and ordered destination rules. Schedules are exported
+disabled. System and external notifications are removed. The preview
+counts these changes. History, membership, usage counters, reservations,
+anonymous measurement profiles, account stores, API keys, runtime token
+references and active connections stay local. Keep the file private
+because it can contain your chosen names and destination rules.
+
+An unrepresentable link stops the export. For example, a pool pinned to
+an older profile revision, a private collection reference, a custom
+source, a group with selected members or a group bound to a specific
+target cannot safely become a broader rule on another machine. Use
+[workspace transfer](workspace-transfer.md) when you need the original
+data and history.
+
 ## File format
 
 By default (without `--yaml`), the plan file uses UTF-8 JSON, the dependency-free subset of YAML 1.2 (`.json`, `.yaml`, or `.yml` filenames are accepted). In default mode, YAML-only syntax (comments, block lists, `---`), duplicate JSON keys, `NaN`/`Infinity`, BOM, symlinks, includes (`include`, `$ref`, `path`), environment interpolation (`${VAR}`), executable code, secrets, private links, and arbitrary client URLs are refused.
@@ -159,6 +199,36 @@ python -m proxy_workbench.workspace_plan apply --data /path/to/current-data --to
 В примере используются два профиля штатного каталога. Проверяющий модуль должен уметь найти каждую цель по её идентификатору. Демонстрационные профили с отдельными описаниями запросов для этого режима не подходят. Коллекция расписания должна совпадать с коллекцией указанного пула.
 
 Если план не содержит правил назначения, опустите `--approve-policy`. Сохраните исходный файл без изменений. При повторном чтении сверяются его байты, определения каталогов, квитанция и записанные настройки. После первого запуска приложения в каталоге могут появиться служебные файлы. В таком случае команда сообщит о конфликте и сохранит каталог без изменений.
+
+### Экспорт текущей конфигурации
+
+Закройте приложение и фоновые обработчики. Укажите рабочую папку явно
+и выберите новый файл за её пределами. Первая команда показывает
+количество объектов, предупреждения и `export_id`. Вторая создаёт файл
+после подтверждения. Для блочного YAML используйте расширение `.yaml`
+и добавляйте `--yaml` на каждом шаге.
+
+```sh
+python -m proxy_workbench workspace-plan export --data ./current --output ./portable.json
+python -m proxy_workbench workspace-plan export --data ./current --output ./portable.json --confirm EXPORT_ID
+python -m proxy_workbench workspace-plan check ./portable.json
+python -m proxy_workbench workspace-plan plan --data ./new-workspace ./portable.json
+```
+
+Исходная база открывается только для чтения. Экспорт сохраняет выбор
+источников встроенного каталога, отключённые загрузки, текущие именованные
+профили сервисов, настройки пулов, расписания и их бюджеты, группы, лимиты
+трафика и правила назначения. В копии расписания отключены. Системные
+и внешние уведомления исключены. Счётчики расходов, история, адреса
+участников, ключи и личные хранилища остаются в исходной папке.
+Имена и правила назначения могут быть частными. Храните файл у себя.
+
+Если пул связан со старой ревизией профиля либо группа ограничена
+выбранными участниками или конкретной целью, экспорт остановится.
+Формат плана также не поддерживает произвольные источники и ссылки на
+частные коллекции. Существующие файлы и ссылки не перезаписываются.
+Для создания нового рабочего пространства нужен отдельный `apply`
+с подтверждениями из его собственного предпросмотра.
 
 ### Ссылка на переменную для API
 
