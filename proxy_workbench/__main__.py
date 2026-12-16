@@ -257,6 +257,21 @@ def main(argv=None):
     if argv[:1] == ['allowlist-from-usage']:
         from . import allowlist_from_usage
         return allowlist_from_usage.main(argv[1:])
+    if argv[:1] == ['watch-jobs']:
+        from . import watch_jobs
+        return watch_jobs.main(argv[1:])
+    if argv[:1] == ['vpn-observe']:
+        from . import vpn_observe
+        return vpn_observe.main(argv[1:])
+    if argv[:1] == ['tailnet-exit']:
+        from . import tailnet_exit
+        return tailnet_exit.main(argv[1:])
+    if argv[:1] == ['reference-pack']:
+        from . import reference_pack
+        return reference_pack.main(argv[1:])
+    if argv[:1] == ['personal-ca']:
+        from . import corporate_personal_ca
+        return corporate_personal_ca.main(argv[1:])
     if argv[:1] == ['host-vpn']:
         from . import host_vpn
         return host_vpn.main(argv[1:])

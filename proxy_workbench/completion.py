@@ -149,6 +149,13 @@ def _grammar(names):
     from . import history_archive, router_profile, region_presets, delivery_signature
     flags(history_archive._parser(), 'history-archive')
     flags(router_profile._parser(), 'router-profile')
+    from . import watch_jobs, tailnet_exit, reference_pack, corporate_personal_ca
+    flags(watch_jobs._parser(), 'watch-jobs')
+    flags(tailnet_exit._parser(), 'tailnet-exit')
+    from . import vpn_observe
+    flags(vpn_observe._parser(), 'vpn-observe')
+    flags(reference_pack._parser(), 'reference-pack')
+    flags(corporate_personal_ca._parser(), 'personal-ca')
     from . import host_vpn
     flags(host_vpn._parser(), 'host-vpn')
     flags(region_presets._parser(), 'region-presets')
@@ -248,7 +255,7 @@ def _grammar(names):
     # A transfer pack takes a confirmation switch. Plans and archive
     # operations require an explicit confirmation identifier instead.
     values.discard('--confirm')
-    for verb in ('wireguard-profile', 'mobile-kit/install', 'workspace-plan/apply', 'workspace-plan/export', 'allowlist-from-usage', 'device-bundle',
+    for verb in ('workspace-plan/bind-account', 'wireguard-profile', 'mobile-kit/install', 'workspace-plan/apply', 'workspace-plan/export', 'allowlist-from-usage', 'device-bundle',
                  'group-plan/apply', 'team-access/issue', 'browser-groups/export',
                  'orphans', 'history-archive', 'vpn-grants/revoke-batch', 'vpn-grants/shorten', 'vpn-grants/hours'):
         table['operand/' + verb] = ('--confirm',)

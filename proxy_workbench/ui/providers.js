@@ -52,7 +52,7 @@
   function pageProgress(progress, mode, onReset) {
     const box = el('div');
     if (progress.state === 'cancelling') {
-      box.append(hint(uiLabel('providerResume.stopping')));
+      box.append(hint(t('phase.stopping')));
       return box;
     }
     const paused = progress.state === 'paused';
