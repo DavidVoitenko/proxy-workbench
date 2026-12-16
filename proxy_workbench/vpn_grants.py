@@ -482,8 +482,8 @@ class GrantStore:
             raise VpnError(error)
         return IssuedGrant(public, token)
 
-    def destination_policy(self, grant_id) -> route_policy.Policy | None:
-        """Resolve the current rules for an active grant. Only an unrestricted grant returns None."""
+    def _active_grant(self, grant_id):
+        """One checked row from a fresh transaction. Keep the verifier inside this store."""
         grant_id = _grant_id(grant_id)
         with self._transaction(write=not self._read_only) as conn:
             now, rolled = self._tick(conn, write=not self._read_only)
@@ -494,7 +494,23 @@ class GrantStore:
         if (rolled or row['state'] != 'active' or type(expiry) not in (int, float)
                 or not math.isfinite(expiry) or now >= expiry):
             raise VpnError('not_active')
-        return _checked_policy(row)
+        return row
+
+    def listener_snapshot(self, grant_id, expected_key):
+        """Read the exact single-access binding and destination rules from the same row."""
+        try:
+            row = self._active_grant(grant_id)
+        except VpnError as exc:
+            if exc.code in ('unknown_grant', 'not_active'):
+                raise VpnError('denied') from None
+            raise
+        if _keys(row['selection']) != [expected_key]:
+            raise VpnError('denied')
+        return float(row['expires_at']), _checked_policy(row)
+
+    def destination_policy(self, grant_id) -> route_policy.Policy | None:
+        """Resolve the current rules for an active grant. Only an unrestricted grant returns None."""
+        return _checked_policy(self._active_grant(grant_id))
 
     def authorize(self, token, *, available) -> Authorization:
         """Check revocation, expiry and binding on every request; count the use."""

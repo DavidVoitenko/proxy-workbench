@@ -30,14 +30,17 @@ class ListenerDestinationPolicy(unittest.TestCase):
     wait = wire.PersonalBlocklistTests.wait
 
     def setUp(self):
-        def read(store, grant_id):
+        snapshot = vpn_grants.GrantStore.listener_snapshot
+
+        def read(store, grant_id, key):
+            expires_at, _ = snapshot(store, grant_id, key)
             self.assertTrue(store._read_only)
             self.assertEqual(grant_id, self.device)
             if isinstance(self.policy, Exception):
                 raise self.policy
-            return self.policy
+            return expires_at, self.policy
 
-        self.enterContext(patch.object(vpn_grants.GrantStore, 'destination_policy', read, create=True))
+        self.enterContext(patch.object(vpn_grants.GrantStore, 'listener_snapshot', read))
         base.ListenerRevocationTests.setUp(self)
         self.blocklist_path = self.home / 'private-rules.json'
         self.policy = allowed(wire.ALLOWED_HOST)
@@ -141,8 +144,14 @@ class ListenerDestinationPolicy(unittest.TestCase):
         self.assertEqual(self.listener.info()['asset_cache']['entries'], 0)
 
     def test_change_during_meter_admission_fails_before_port_is_opened(self):
-        with patch.object(vpn_grants.GrantStore, 'destination_policy',
-                          side_effect=[self.policy, allowed()], create=True):
+        read = vpn_grants.GrantStore.listener_snapshot
+        policies = iter((self.policy, allowed()))
+
+        def changed(store, grant_id, key):
+            expires_at, _ = read(store, grant_id, key)
+            return expires_at, next(policies)
+
+        with patch.object(vpn_grants.GrantStore, 'listener_snapshot', changed):
             with self.assertRaisesRegex(personal.PersonalError, '^device_denied$'):
                 self.start()
         self.assertIsNone(self.desk.listener)
