@@ -1,0 +1,116 @@
+# Sourced only by /init in the NIC-less Linux ARM64 guest.
+[ "$$" = 1 ] && [ "$PWD" = /run/pwb ] && [ "$(uname -m)" = aarch64 ] &&
+    [ "$(ls /sys/class/net)" = lo ] && [ -f nonce ] && [ -x ./service-gate ] || exit 64
+
+service_integrity() {
+    sha256sum -c service-pins >/dev/null 2>&1 || fail service_integrity
+    pair=$(sha256sum config.json switched.json | awk '{printf "%s", $1}')
+    [ "$pair" = "$(cat profile-revisions)" ] || fail service_revision
+}
+
+service_status() {
+    controller_owned && kill -0 "$pid" || fail service_process
+    ip -4 route get 192.0.2.1 2>/dev/null | grep -Eq ' dev pwbtest0( |$)' || fail service_route
+    auth_no_direct_target || fail service_direct
+    api GET /proxies/Personal 200 && grep -Fq "\"now\":\"lab-$1\"" response || fail service_selection
+}
+
+# Root-only worker. The gate sends only constant operation numbers, and
+# this fixed state machine cannot accept paths, commands or API payloads.
+service_worker() {
+    fail() { note fail "$1"; exit 91; }
+    state=idle
+    while IFS= read -r operation; do
+        case "$state/$operation" in
+            idle/1)
+                service_integrity
+                ./core -d "$HOME" -f "$HOME/config.json" </dev/null 3>&- >private.log 2>&1 &
+                pid=$!
+                echo "$pid" >service-old-pid
+                for n in $(seq 1 150); do
+                    kill -0 "$pid" || fail service_exited
+                    [ -f /sys/class/net/pwbtest0/ifindex ] && pinned_listener=$(socket_table listener) && break
+                    sleep 0.1
+                done
+                endpoint=${pinned_listener% *}
+                controller_owned || fail service_owner
+                port=$(printf '%d' "0x${endpoint#*:}") || fail service_port
+                [ "$port" -ge 1024 ] && [ "$port" -le 65535 ] || fail service_port
+                service_status a
+                sample start
+                controller_check start
+                note auth 401
+                note start active
+                state=started
+                reply=A ;;
+            started/4)
+                service_status a
+                note status_first active
+                sample_bytes start
+                deliver A 19881
+                sample_bytes a
+                note marker_first matched
+                state=checked
+                reply=A ;;
+            checked/3)
+                service_integrity
+                service_status a
+                api PUT /configs 204 '{"path":"/run/pwb/switched.json"}' || fail service_apply
+                service_status b
+                sample apply
+                controller_check apply
+                note apply active
+                state=applied
+                reply=B ;;
+            applied/4)
+                service_status b
+                note status_second active
+                sample_bytes provider
+                deliver B 19882
+                sample_bytes b
+                note marker_second matched
+                sample final
+                controller_check final
+                state=verified
+                reply=B ;;
+            verified/2)
+                service_status b
+                ! grep -Fq 'using DIRECT' private.log || fail service_direct
+                kill -TERM "$pid" && wait "$pid" || fail service_shutdown
+                note stop confirmed
+                state=stopped
+                reply=0 ;;
+            stopped/4)
+                [ ! -e "/proc/$pid" ] && [ "$(ls /sys/class/net)" = lo ] &&
+                    auth_no_listeners && auth_direct_unreachable || fail service_still_active
+                note status_final stopped
+                state=complete
+                reply=0 ;;
+            *) fail service_unexpected_command ;;
+        esac
+        printf '%s' "$reply" >&3 || fail service_ack
+    done
+    [ "$state" = complete ] || fail service_incomplete
+}
+
+service_run() {
+    service_integrity
+    for variant in config.json switched.json; do
+        ./core -t -d "$HOME" -f "$HOME/$variant" >syntax-private 2>&1 || fail service_preflight
+    done
+    note pinned_profiles 2
+    mkfifo service-commands service-replies || fail service_pipes
+    service_worker <service-commands 3>service-replies &
+    worker=$!
+    ./service-gate >service-commands <service-replies || fail "service_gate_$?"
+    wait "$worker" || fail service_worker
+    old_pid=$(cat service-old-pid) || fail service_pid
+    note client_uid 1200
+    note other_uid denied
+    note invalid_opcode denied
+    note stale_start denied
+    note replay denied
+    note stale_apply denied
+    note direct_deliveries 0
+    auth_stopped
+}
