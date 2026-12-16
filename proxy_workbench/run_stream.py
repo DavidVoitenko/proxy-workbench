@@ -37,7 +37,7 @@ class RunStream:
     restart, sweep membership once and let the job journal exclude duplicates.
     """
 
-    def __init__(self, runner, workbench, job, store, limits, started, scanner, config, options):
+    def __init__(self, runner, workbench, job, store, limits, started, scanner, config, options, *, finish_only=False):
         self.runner, self.workbench, self.job, self.store = runner, workbench, job, store
         self.conn = workbench.conn
         self.started, self.scanner, self.config, self.options = started, scanner, config, options
@@ -50,6 +50,7 @@ class RunStream:
         saved = store.checkpoint(job.id, 'collection')
         self.sources = (saved or {}).get('state') or {}
         self.sealed = bool(self.sources.get('queue_ready'))
+        self.finish_only = finish_only
         self.collect_limits = dict(job.scope.filters.get('collect_budget') or {})
         for unit in ('requests', 'bytes', 'items'):
             field = 'max_' + unit
@@ -111,7 +112,7 @@ class RunStream:
         return isinstance(feeds, list) and self.runner._feeds_settled(feeds)
 
     async def collect(self, batches):
-        if self.sealed:
+        if self.sealed or self.finish_only:
             return self.sources
         if ((jobrunner._budget_spent(self.collect_limits) or self.collect_limits.get('max_items') == 0)
                 and self._feeds_settled()):

@@ -575,6 +575,30 @@ class JobRunner:
             return False
         return bool(digests) and digests <= {value for value in completed if isinstance(value, str)}
 
+    def _can_finish_stream(self, job, conn, sources, saved, limits):
+        """A lost final queue seal can follow the last permitted check."""
+        checked = saved.get('checked')
+        want, found = job.scope.filters.get('want'), saved.get('found')
+        if (self.scan is not None or sources.get('queue_ready') or sources.get('state') == 'partial'
+                or limits.get('max_seconds') == 0 or saved.get('pending') != 0
+                or type(checked) is not int or checked <= 0 or checked != saved.get('scope_candidates')
+                or saved.get('store_failures') or service_stop(saved)
+                or saved.get('stop_reason') not in (None, 'complete', 'want_reached', 'E_LIMIT_BUDGET')
+                or (want and (type(found) is not int or found < want))):
+            return False
+        # A terminal item may be blocked or lack a committed observation.
+        # Neither is evidence that all the promised checks were saved.
+        # Observation access IDs name credentials, whereas queued IDs
+        # describe consumers. Match by observation, endpoint and profile.
+        total, measured = conn.execute("""
+            SELECT count(*), count(o.id) FROM job_item i LEFT JOIN observations o
+            ON i.state IN ('done','unreachable') AND o.id=i.observation_id AND o.endpoint_id=i.endpoint_id
+               AND o.profile_id=? AND o.profile_revision=? AND (o.job_id=i.job_id OR ?)
+               AND EXISTS (SELECT 1 FROM membership WHERE collection_id=? AND endpoint_id=i.endpoint_id)
+            WHERE i.job_id=?""", (job.profile_id, job.profile_revision, job.scope.filters.get('reuse_fresh', True),
+                                  job.collection_id, job.id)).fetchone()
+        return total == measured == checked and self._feeds_settled(sources.get('completed_feeds'))
+
     def _collect_segment(self, workbench, job, store, state, limits, previous_cost, started, *, name, want):
         return asyncio.run(self._collect_into(workbench, job, store, state, limits, previous_cost, started,
                                               name=name, want=want))
@@ -832,7 +856,11 @@ class JobRunner:
                 workbench.schedules().save_state(schedule_id, schedule_engine.state(schedule_id))
             store.start(job.id)
             store.heartbeat(job.id, runner='durable')
-            if checking and not deferred and not _budget_spent(limits):
+            # Keep zero transport limits. RunStream can replay committed
+            # observations, seal and publish without opening either transport.
+            finish_only = (interleaved and _budget_spent(limits)
+                           and self._can_finish_stream(job, workbench.conn, source_cost, previous_cost, limits))
+            if checking and not deferred and (finish_only or not _budget_spent(limits)):
                 if sample:
                     _check_sample_queue(workbench.conn, job)
                 profile, revision, raw = resolve_profile(workbench, job.scope.profile_id,
@@ -881,7 +909,7 @@ class JobRunner:
                               ('checked', 'passed', 'requests', 'bytes', 'seconds')})
                 state.update(state='partial', stop_reason=reason, scope_candidates=state['checked'], pending=0)
                 checkpoint = state
-            elif _budget_spent(limits):
+            elif _budget_spent(limits) and not finish_only:
                 state.update(state='partial', stop_reason='E_LIMIT_BUDGET')
                 if interleaved:
                     state.update(service_stop(previous_cost, now=workbench.clock(), started=job.created_at))
@@ -998,7 +1026,8 @@ class JobRunner:
                     kwargs['provider_of'] = proxytool.local_provider_resolver(self.data)
                 if interleaved:
                     from .run_stream import RunStream
-                    stream = RunStream(self, workbench, job, store, limits, started, scanner, config, kwargs)
+                    stream = RunStream(self, workbench, job, store, limits, started, scanner, config, kwargs,
+                                       finish_only=finish_only)
                     save_batch = stream.save_check
                     collected = stream.execute()
                     if store.job(job.id).state != 'running':
