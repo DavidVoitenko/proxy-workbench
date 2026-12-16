@@ -7,7 +7,11 @@ socks_watch_ready() {
 }
 
 socks_prepare() {
-    note experiment tun_socks5h
+    if [ "$policy_check_lab" = 1 ]; then
+        note experiment tun_device_policy
+    else
+        note experiment tun_socks5h
+    fi
     auth_baseline
     ! ip -4 route get 198.19.0.5 >/dev/null 2>&1 || fail alias_direct
     echo direct-probe >dns-command
@@ -58,7 +62,11 @@ socks_domain_serve() {
 
 socks_domain_stage() {
     socks_watch_ready || fail upstream_query
-    api GET "$members" 200 && grep -q "\"name\":\"$(cat socks-name)\"" response || fail socks_provider
+    if [ "$policy_check_lab" = 1 ]; then
+        policy_selected
+    else
+        api GET "$members" 200 && grep -q "\"name\":\"$(cat socks-name)\"" response || fail socks_provider
+    fi
     ip -4 route get "$alias_ip" 2>/dev/null | grep -Eq ' dev pwbtest0( |$)' || fail alias_route
     auth_no_direct_target && ! grep -Fq "$alias_ip/" auth_addrs || fail alias_direct
     socks_domain_serve "$1" &
@@ -68,6 +76,11 @@ socks_domain_stage() {
         sleep 0.05
     done
     auth_stub_listening || fail socks_listener
+    if [ "$policy_check_lab" = 1 ] && [ "$1" = B ]; then
+        # Both denials must leave this same one-shot responder unused.
+        policy_refuse down.dns.pwb.invalid "$denied_ip" explicit Domain
+        policy_refuse child.before.dns.pwb.invalid "$child_ip" default Match
+    fi
     sample_bytes "$2"
     printf 'GET /%s HTTP/1.1\r\nHost: before.dns.pwb.invalid\r\nConnection: close\r\n\r\n' "$1" |
         timeout 6 nc -n -w 4 "$alias_ip" 80 >receipt 2>/dev/null

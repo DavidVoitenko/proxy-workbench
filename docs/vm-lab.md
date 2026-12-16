@@ -529,3 +529,48 @@ The link toggle and probes were synthetic. No direct delivery was observed
 during the tested outage window. This does not establish protection between
 samples, autonomous recovery by the core alone, recovery after physical
 sleep or a network switch, or a running supervisor on the host.
+
+## Separate guest device destination policy experiment
+
+This test exercises an exported Clash profile in the pinned Linux ARM64
+Mihomo core. The client and non-forwarding SOCKS5h responder are separate
+processes in the same diskless guest. Use the same verified inputs and
+cross-build tools as the [SOCKS5h test](#separate-socks5h-domain-forwarding-experiment).
+Never execute the ramdisk scripts or DNS helper on the host.
+
+```sh
+set -eu
+umask 077
+guest=$(PYTHONPATH="$PWD" python3 packaging/vm_lab/prepare.py --boot "$lab/boot" \
+    --archive "$archive" --parent "$lab" --policy-check)
+"$lab/IsolatedLinux" --kernel "$guest/Image" --initramfs "$guest/tests.cpio.gz" \
+    --timeout 180 > "$guest/serial" 2> "$guest/launcher.log"
+python3 packaging/vm_lab/verify_console.py --policy-check --nonce "$(cat "$guest/nonce")" "$guest/serial"
+```
+
+Preparation calls `vpn_devices.render_clash` with an approved synthetic
+account, confirmed credentials and two exact destination rules. It keeps
+all exported fields, including proxies, group membership and rule order.
+The guest adds its TUN, synthetic DNS mapping, loopback controller and
+private logging settings. It has no network adapter. Packet sniffing stays
+off. The test checks the selected member through the controller.
+
+| Guest request | Required evidence |
+| --- | --- |
+| `before.dns.pwb.invalid` | Authenticated domain CONNECT to the selected exit and marker A. |
+| `down.dns.pwb.invalid` | A new `Domain` rejection for this exact host and zero response bytes. |
+| `child.before.dns.pwb.invalid` | A new `Match` rejection and zero response bytes. The exact permission does not include subdomains. |
+| `before.dns.pwb.invalid` again | The same one-shot responder left waiting through both denials accepts the authenticated CONNECT and delivers marker B. |
+
+The three DNS aliases must be distinct and routed through TUN. Each
+denial requires its own TUN counter increases, absence of a local target
+listener and a fresh matching rule decision in the private core log.
+A timeout cannot establish enforcement. The sole configured DNS upstream
+must receive no queries. The verifier checks PID and interface continuity,
+clean shutdown and restoration of guest routes and DNS files.
+
+Require normal launcher exit and `policy_check_verified: true`. Exit 1
+signals a sampled process or interface change and exit 2 rejects incomplete
+or inconsistent evidence. This is a Linux test of the exported rules.
+It does not cover an Android client, a separate physical device, public
+DNS, external routing, or the host's network policy.
