@@ -39,12 +39,16 @@ def classify_target_host(host):
     return 'ipv4' if address.version == 4 else 'ipv6'
 
 
+def _target_totals(counts):
+    return {kind: sum(row[kind] for row in counts.values()) for kind in TARGET_KINDS}
+
+
 def _dns_diagnostics_summary(counts):
     by_protocol = {
         protocol: dict(row, ip_literal=row['ipv4'] + row['ipv6'], total=sum(row.values()))
         for protocol, row in counts.items()
     }
-    totals = {kind: sum(row[kind] for row in counts.values()) for kind in TARGET_KINDS}
+    totals = _target_totals(counts)
     observed = sum(totals.values())
     ip_literal = totals['ipv4'] + totals['ipv6']
     status = 'hostnames_only' if observed else 'no_data'
@@ -249,6 +253,11 @@ class GatewayStats:
                 report['filtered_http_requests'] = self._filtered_http_requests
                 report['dns_diagnostics'] = _dns_diagnostics_summary(self._target_kinds)
             return report
+
+    def target_counts(self):
+        """Return just the three totals, without copying traffic windows or history."""
+        with self._lock:
+            return _target_totals(self._target_kinds)
 
     def billing_counts(self):
         """One consistent lifetime total, separate from public and time-window metrics."""

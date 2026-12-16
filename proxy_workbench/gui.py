@@ -8680,7 +8680,7 @@ class Handler(BaseHTTPRequestHandler):
             if path.path == '/api/gateway/traffic':
                 return self.respond(200, self.app.gateway_traffic())
             if path.path == '/api/group-ports':
-                return self.respond(200, self.app.groups().status())
+                return self.respond(200, self.app.groups().status(include_dns=True))
             if path.path == '/api/version-notice':
                 return self.respond(200, self.app.version_notice.status())
             if path.path == '/api/diagnostics':
@@ -9013,7 +9013,7 @@ class Handler(BaseHTTPRequestHandler):
             if path == '/api/group-ports':
                 from . import group_ports
                 try:
-                    result = self.app.groups().action(payload)
+                    result = self.app.groups().action(payload, include_dns=True)
                 except group_ports.GroupPortError as exc:
                     return self.respond(400, dict(error='Group port request failed.', code=exc.code))
                 return self.respond(200, result)

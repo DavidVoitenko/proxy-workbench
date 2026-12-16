@@ -171,6 +171,16 @@ listener reports the following fields.
 
 - `quality` judges recent finished requests. See the next section.
 
+## Destination formats on group ports
+
+In **Rotating Gateway → Group ports**, the **Traffic** column shows each
+running port’s hostname, IPv4 and IPv6 totals since its latest start.
+The authenticated desktop route `/api/group-ports` returns just these three
+counts in each running group’s `dns_diagnostics`. It uses the same completed
+relay criteria as the pool gateway. Stopping a port removes its summary.
+Restarting it resets its counts, even when the group ID and port are reused.
+The counts stay in memory and do not change saved traffic budgets or exports.
+
 ## Recent quality
 
 `quality.last_5m` and `quality.last_60m` count the requests that finished in

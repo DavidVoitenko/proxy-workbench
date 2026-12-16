@@ -443,11 +443,30 @@
     return {toggle, info, controls, refresh};
   }
 
+  // Keep the editor and its focus intact when the live readings expire.
+  const targetSummaries = [];
+  function clearTargetSummaries() {
+    for (const summary of targetSummaries) summary.replaceChildren();
+    targetSummaries.length = 0;
+  }
+
+  function trafficCell(group, budget) {
+    if (currentTab !== 'gateway' || !group.running || !group.dns_diagnostics) return budget;
+    const {hostname, ipv4, ipv6} = group.dns_diagnostics;
+    if (![hostname, ipv4, ipv6].every(n => Number.isSafeInteger(n) && n >= 0)) return budget;
+    const summary = node('div', 'hint', uiLabel('traffic.targetKind'), ' · ',
+      uiLabel('traffic.hostnames') + ' ' + hostname, ' · IPv4 ' + ipv4, ' · IPv6 ' + ipv6);
+    if (ipv4 || ipv6) summary.append(node('div', '', uiLabel('traffic.clientDns')));
+    targetSummaries.push(summary);
+    return node('div', '', budget, summary);
+  }
+
   function draw() {
     addGroup.disabled = exportButton.disabled = false;
     lab.refresh();
     const focused = table.contains(document.activeElement) && document.activeElement.dataset.groupAction;
     rowButtons.clear();
+    targetSummaries.length = 0;
     const empty = data.groups.filter(g => g.running && g.available === 0)
       .map(g => g.name + ' (' + g.port + ')');
     const warning = empty.length ? uiLabel('live.emptyGroups') + ' · ' + empty.join(', ') : '';
@@ -491,7 +510,7 @@
         budget ? (budget.exhausted ? errorText('budget_exhausted') :
         humanBytes(budget.used_bytes) + ' / ' + humanBytes(budget.limit_bytes)) : '—';
       return line('td', [group.name, node('code', '', group.host + ':' + group.port), state,
-        filters.join(' · ') || uiLabel('group.currentExport'), available, traffic, actions]);
+        filters.join(' · ') || uiLabel('group.currentExport'), available, trafficCell(group, traffic), actions]);
     });
     const headings = [uiLabel('group.group'), uiLabel('group.address'), uiLabel('group.port'), uiLabel('group.filters'),
       uiLabel('group.available'), uiLabel('group.traffic'), uiLabel('group.actions')];
@@ -518,6 +537,7 @@
       // the editor before its options exist or break the refresh timer.
       if (!Array.isArray(next?.groups) || !Array.isArray(next.pools) ||
           !Array.isArray(next.protocols) || next.groups.some(group => !group || typeof group.id !== 'string')) {
+        clearTargetSummaries();
         notice.textContent = errorText();
         return;
       }
@@ -525,7 +545,9 @@
       if (['save','delete','policy-set','policy-clear'].includes(payload?.action)) closeEditor(false);
       draw();
     } catch (error) {
-      if (id === revision) notice.textContent = (payload?.action === 'save' && error.code === 'invalid_target')
+      if (id !== revision) return;
+      clearTargetSummaries();
+      notice.textContent = (payload?.action === 'save' && error.code === 'invalid_target')
         ? uiLabel('group.targetInvalid') : errorText(error.code);
     } finally {
       if (payload) {
@@ -586,6 +608,7 @@
     if (currentTab === 'gateway') request();
     else {
       ++labVersion;
+      clearTargetSummaries();
       if (openerKey === 'export') closeEditor(false);
     }
   });

@@ -744,7 +744,7 @@ class GroupPorts:
         except (RuntimeError, OSError):
             return False
 
-    def status(self):
+    def status(self, *, include_dns=False):
         notifications = []
         try:
             with self._lock:
@@ -780,13 +780,18 @@ class GroupPorts:
                                        **quarantine,
                                        rule_count=len(pool.route_policy.rules) if pool.route_policy is not None else None,
                                        budget=counters))
+                    # Read under the lifecycle lock so even a restart on the
+                    # same port cannot attach an old listener's totals.
+                    if (include_dns and listener and self._connection_listener(identifier) is listener
+                            and listener.server.is_serving()):
+                        groups[-1]['dns_diagnostics'] = listener.gateway._traffic.target_counts()
                 return dict(groups=groups, pools=self._pool_ids(), protocols=list(proxytool.PROTOCOLS),
                             targets=self._targets())
         finally:
             for event, group_id in notifications:
                 self._notify_lifecycle(event, group_id)
 
-    def _policy_action(self, payload):
+    def _policy_action(self, payload, *, include_dns):
         identifier = payload.get('id')
         if not isinstance(identifier, str) or identifier not in self._groups:
             raise GroupPortError('unknown_group')
@@ -812,9 +817,9 @@ class GroupPorts:
         else:
             raise GroupPortError('invalid_policy')
         self._write(identifier, updated)
-        return self.status()
+        return self.status(include_dns=include_dns)
 
-    def action(self, payload):
+    def action(self, payload, *, include_dns=False):
         notifications = []
         try:
             with self._lock:
@@ -829,7 +834,7 @@ class GroupPorts:
                     self._check_config()
                 if action in ('policy-get', 'policy-test', 'policy-set', 'policy-clear'):
                     try:
-                        return self._policy_action(payload)
+                        return self._policy_action(payload, include_dns=include_dns)
                     except GroupPortError:
                         raise
                     except ValueError as exc:
@@ -854,7 +859,7 @@ class GroupPorts:
                     else:
                         self._write(identifier, None)
                         notifications.append(('delete', identifier))
-                return self.status()
+                return self.status(include_dns=include_dns)
         finally:
             for event, group_id in notifications:
                 self._notify_lifecycle(event, group_id)
