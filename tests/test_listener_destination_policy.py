@@ -32,13 +32,14 @@ class ListenerDestinationPolicy(unittest.TestCase):
     def setUp(self):
         snapshot = vpn_grants.GrantStore.listener_snapshot
 
-        def read(store, grant_id, key):
-            expires_at, _ = snapshot(store, grant_id, key)
+        def read(store, grant_id, key, *, include_hours):
+            self.assertTrue(include_hours)
+            expires_at, _, hours = snapshot(store, grant_id, key, include_hours=include_hours)
             self.assertTrue(store._read_only)
             self.assertEqual(grant_id, self.device)
             if isinstance(self.policy, Exception):
                 raise self.policy
-            return expires_at, self.policy
+            return expires_at, self.policy, hours
 
         self.enterContext(patch.object(vpn_grants.GrantStore, 'listener_snapshot', read))
         base.ListenerRevocationTests.setUp(self)
@@ -147,13 +148,14 @@ class ListenerDestinationPolicy(unittest.TestCase):
         read = vpn_grants.GrantStore.listener_snapshot
         policies = iter((self.policy, allowed()))
 
-        def changed(store, grant_id, key):
-            expires_at, _ = read(store, grant_id, key)
-            return expires_at, next(policies)
+        def changed(store, grant_id, key, *, include_hours):
+            expires_at, _, hours = read(store, grant_id, key, include_hours=include_hours)
+            return expires_at, next(policies), hours
 
         with patch.object(vpn_grants.GrantStore, 'listener_snapshot', changed):
             with self.assertRaisesRegex(personal.PersonalError, '^device_denied$'):
                 self.start()
+        self.assertEqual(list(policies), [])
         self.assertIsNone(self.desk.listener)
         self.assertEqual(self.usage.sessions(device_id=self.device, state='open'), [])
         self.assertFalse(select.select([self.upstream], [], [], 0)[0])
