@@ -256,10 +256,44 @@
       stats.observations <= passed && stats.unique_exits + stats.repeated_assignments === stats.observations &&
       Boolean(stats.observations) === Boolean(stats.unique_exits);
   }
+  const qualityFields = {
+    network:['mobile', 'hosting', 'residential', 'isp', 'unknown'],
+    denylist:['listed', 'not_listed', 'unknown']
+  };
+
+  function validQuality(row) {
+    const quality = row.exit_quality;
+    if (!quality || typeof quality !== 'object' || Array.isArray(quality) ||
+        Object.keys(quality).length !== 2 || !validDiversity(row.exit_diversity, row.passed)) return false;
+    return Object.entries(qualityFields).every(([name, keys]) => {
+      const counts = quality[name];
+      return counts && typeof counts === 'object' && !Array.isArray(counts) &&
+        Object.keys(counts).length === keys.length &&
+        keys.every(key => Number.isSafeInteger(counts[key]) && counts[key] >= 0) &&
+        keys.reduce((total, key) => total + counts[key], 0) === row.exit_diversity.unique_exits;
+    });
+  }
+
   function sameDiversity(row, base) {
+    if (Object.hasOwn(base, 'exit_quality') !== Object.hasOwn(row, 'exit_quality')) return false;
+    if (Object.hasOwn(row, 'exit_quality') && (!validQuality(row) ||
+        !Object.entries(qualityFields).every(([name, keys]) =>
+          keys.every(key => row.exit_quality[name][key] === base.exit_quality[name][key])))) return false;
     if (!Object.hasOwn(base, 'exit_diversity')) return !Object.hasOwn(row, 'exit_diversity');
     return validDiversity(row.exit_diversity, base.passed) &&
       exitFields.every(key => row.exit_diversity[key] === base.exit_diversity[key]);
+  }
+
+  function appendQuality(area, rows) {
+    if (!rows.some(row => Object.hasOwn(row, 'exit_quality'))) return;
+    if (!rows.every(validQuality)) throw new Error();
+    const counts = (row, group) => qualityFields[group].map(key => count(row.exit_quality[group][key]));
+    const header = uiLabel('personal.provider'), unknown = comparison('unspecified');
+    area.append(node('h3', '', label('exitQuality')), hint(label('exitScope')),
+      table([header, ...qualityFields.network.slice(0, -1).map(comparison), unknown],
+        rows.map(row => [row.provider, ...counts(row, 'network')])),
+      table([header, label('exitListed'), uiLabel('purchase.notListed'), unknown],
+        rows.map(row => [row.provider, ...counts(row, 'denylist')])));
   }
 
   function outcomeTable(rows, withCost = false) {
@@ -293,7 +327,7 @@
     'insufficient_cells', 'cost_basis', 'has_rates', 'progress', 'providers', 'reliability'
   ]);
   const providerExportKeys = new Set([
-    'exit_diversity', 'alias', 'order', 'accesses', 'observations', 'shortfall', 'insufficient', 'truncated',
+    'exit_diversity', 'exit_quality', 'alias', 'order', 'accesses', 'observations', 'shortfall', 'insufficient', 'truncated',
     'checks', 'passed', 'unknown', 'success_rate', 'errors', 'latency_ms', 'traffic_bytes',
     'rate_usd_per_gb', 'cost_usd', 'cost_per_success_usd'
   ]);
@@ -341,6 +375,8 @@
           Object.keys(entry).some(key => !providerExportKeys.has(key)) ||
           entry.alias !== 'provider-' + (i + 1) || entry.order !== i + 1 ||
           entry.checks !== base.checks || entry.passed !== base.passed || entry.traffic_bytes !== base.traffic_bytes ||
+          entry.unknown !== base.unknown || !entry.latency_ms || Object.keys(entry.latency_ms).length !== 3 ||
+          !['samples','median','p95'].every(key => entry.latency_ms[key] === base.latency_ms[key]) ||
           !sameDiversity(entry, base))
         return false;
       if (!isOptNonNeg(entry.rate_usd_per_gb) || !isOptNonNeg(entry.cost_usd) ||
@@ -348,6 +384,27 @@
       if (entry.passed === 0 && entry.cost_per_success_usd !== null) return false;
       return true;
     });
+  }
+
+  // Compose from known fields of the anonymized response. Never serialize
+  // the live panel, form controls, provider labels or the original profile.
+  function trialHtml(exp) {
+    const doc = document.implementation.createHTMLDocument(label('title'));
+    doc.documentElement.lang = lang;
+    const charset = node('meta'), policy = node('meta');
+    charset.setAttribute('charset', 'utf-8');
+    policy.httpEquiv = 'Content-Security-Policy';
+    policy.content = "default-src 'none'; base-uri 'none'; form-action 'none'; style-src 'unsafe-inline'";
+    doc.head.prepend(charset, policy);
+    doc.head.append(node('style', '', "body{font:15px/1.5 system-ui,sans-serif;max-width:84rem;margin:3vw auto;padding:0 2rem}table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}th,td{text-align:right;padding:.55rem;border-bottom:1px solid #bbb}th:first-child{text-align:left}.table-wrap{overflow:auto;margin:1.2rem 0}tr{break-inside:avoid}@media print{@page{size:landscape}body{font-size:10pt;padding:0}.table-wrap{overflow:visible}}"));
+    const rows = exp.providers.map(({alias, ...numbers}) => ({...numbers, provider:alias}));
+    doc.body.append(node('h1', '', label('title')),
+      hint(label('sample') + ' · ' + count(exp.sample)), hint(comparison('sampleHelp')));
+    if (exp.incomplete || !exp.comparable) doc.body.append(hint(comparison('partial')));
+    doc.body.append(outcomeTable(rows, exp.has_rates));
+    appendQuality(doc.body, rows);
+    doc.body.append(hint(label('costBasis')), hint(label('exportNote')));
+    return new Blob(['<!doctype html>\n', doc.documentElement.outerHTML], {type:'text/html;charset=utf-8'});
   }
 
   function costPanel(data, report, tableSlot, active, showError) {
@@ -370,12 +427,13 @@
     const calcBtn = button(label('costAction'), calculate);
     const exportBtn = button(label('exportJson'), () => downloadExport(false));
     const timedBtn = button(label('exportTimedJson'), () => downloadExport(true));
+    const htmlBtn = button(label('exportHtml'), () => downloadExport(false, true));
     function onRateChange() {
       costSeq++;
       tableSlot.replaceChildren(outcomeTable(report.rows));
       costStatus.textContent = '';
       calcBtn.disabled = false;
-      exportBtn.disabled = timedBtn.disabled = false;
+      exportBtn.disabled = htmlBtn.disabled = timedBtn.disabled = false;
     }
     function collectRates() {
       const rates = Object.create(null);
@@ -400,7 +458,7 @@
       const rates = collectRates();
       if (!rates) return;
       const seq = ++costSeq;
-      calcBtn.disabled = exportBtn.disabled = timedBtn.disabled = true;
+      calcBtn.disabled = exportBtn.disabled = htmlBtn.disabled = timedBtn.disabled = true;
       costStatus.textContent = uiLabel('provider.loading');
       try {
         const res = await trial({action:'cost', trial_id:data.trial_id, storage:data.storage, rates});
@@ -413,15 +471,15 @@
         if (error?.code === 'vault_locked' || error?.code === 'stale_trial') return showError(error);
         costStatus.textContent = message(error);
       } finally {
-        if (active() && seq === costSeq) calcBtn.disabled = exportBtn.disabled = timedBtn.disabled = false;
+        if (active() && seq === costSeq) calcBtn.disabled = exportBtn.disabled = htmlBtn.disabled = timedBtn.disabled = false;
       }
     }
-    async function downloadExport(timed) {
+    async function downloadExport(timed, html = false) {
       if (!active() || exportBtn.disabled) return;
       const rates = collectRates();
       if (!rates) return;
       const seq = ++costSeq;
-      calcBtn.disabled = exportBtn.disabled = timedBtn.disabled = true;
+      calcBtn.disabled = exportBtn.disabled = htmlBtn.disabled = timedBtn.disabled = true;
       costStatus.textContent = uiLabel('provider.loading');
       try {
         const request = {action:'export', trial_id:data.trial_id, storage:data.storage, rates};
@@ -429,7 +487,8 @@
         const res = await trial(request);
         if (!active() || seq !== costSeq) return;
         if (!validExportResponse(res, data, report, timed)) throw new Error();
-        await saveAsFallback(new Blob([JSON.stringify(res.export, null, 2) + '\n'],
+        if (html) await saveAsFallback(trialHtml(res.export), 'provider-trial.html');
+        else await saveAsFallback(new Blob([JSON.stringify(res.export, null, 2) + '\n'],
           {type:'application/json'}), res.filename);
         if (active() && seq === costSeq) costStatus.textContent = '';
       } catch (error) {
@@ -437,11 +496,11 @@
         if (error?.code === 'vault_locked' || error?.code === 'stale_trial') return showError(error);
         costStatus.textContent = message(error);
       } finally {
-        if (active() && seq === costSeq) calcBtn.disabled = exportBtn.disabled = timedBtn.disabled = false;
+        if (active() && seq === costSeq) calcBtn.disabled = exportBtn.disabled = htmlBtn.disabled = timedBtn.disabled = false;
       }
     }
     return node('div', '', hint(label('costBasis')), hint(comparison('formula')), grid,
-      node('div', 'button-row', calcBtn, exportBtn, timedBtn), costStatus, hint(label('exportNote')));
+      node('div', 'button-row', calcBtn, exportBtn, timedBtn, htmlBtn), costStatus, hint(label('exportNote')));
   }
 
   function panel() {
@@ -516,6 +575,7 @@
               row.provider === run.providers[i] && row.profile_id === run.profile_id)) throw new Error();
         const tableSlot = node('div', '', outcomeTable(report.rows));
         area.append(node('h3', '', label('result')), tableSlot);
+        appendQuality(area, report.rows);
         if (!report.comparable) area.append(hint(label('partial')));
         area.append(costPanel(data, report, tableSlot, active, showError));
       }

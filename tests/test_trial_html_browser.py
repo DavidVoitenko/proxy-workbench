@@ -3,8 +3,9 @@
 import gzip
 import os
 import unittest
+from unittest.mock import patch
 
-from proxy_workbench import geoip, personal_history
+from proxy_workbench import geoip, network_facts, personal_history, trial_exit_quality
 from tests import test_trial_cost_browser as fixture
 
 
@@ -35,6 +36,14 @@ class TrialHTMLBrowser(unittest.TestCase):
         countries = geoip.default_path(self.home)
         countries.parent.mkdir(exist_ok=True)
         countries.write_bytes(gzip.compress(b'11.22.33.1,11.22.33.3,DE\n'))
+        facts = self.home / 'Private-Network.csv'
+        facts.write_text('network,asn,as_name,network_type\n'
+                         '11.22.33.1/32,64496,Private-Org,mobile\n'
+                         '11.22.33.2/32,64497,Private-Org,hosting\n')
+        rules = self.home / 'Private-Rules.txt'
+        rules.write_text('11.22.33.1\n')
+        self.enterContext(patch.dict(os.environ, {network_facts.ENV_NAME: str(facts),
+                                                  trial_exit_quality.DENYLIST_ENV: str(rules)}))
         target = 'https://owner.invalid/echo'
         self.desk.handle('profile-save', dict(storage='session', name='Local echo', target=target, exit_lookup=True))
         self.profile = personal_history.profile_id(target)
@@ -52,6 +61,9 @@ class TrialHTMLBrowser(unittest.TestCase):
         expect(self.area).to_contain_text('Checks completed · 4 / 4')
         self.assertEqual(len(self.called), 4)
 
+        expect(self.area).to_contain_text('Observed exit IPs')
+        expect(self.area).to_contain_text('Local denylist matches')
+        self.assertNotIn('Private-Org', self.area.inner_html())
         save = self.control('Save anonymized HTML')
         downloads = []
         self.page.on('download', downloads.append)
@@ -75,7 +87,14 @@ class TrialHTMLBrowser(unittest.TestCase):
                 self.assertNotIn(marker, raw)
             self.assertNotRegex(raw, r'(?i)@import\b|url\s*\(|https?://')
             parsed = self.page.evaluate(READ_REPORT, raw)
+            self.assertNotIn('Private-', raw)
             self.assertIsNone(parsed['unsafe'])
+            networks = next(t for t in parsed['tables'] if 'Mobile' in t[0])
+            self.assertEqual(networks[1][1:], ['1', '0', '0', '0', '0'])
+            self.assertEqual(networks[2][1:], ['0', '1', '0', '0', '1'])
+            denylist = next(t for t in parsed['tables'] if 'Local denylist matches' in t[0])
+            self.assertEqual(denylist[1][1:], ['1', '0', '0'])
+            self.assertEqual(denylist[2][1:], ['0', '2', '0'])
             self.assertFalse(parsed['handlers'])
             headings, *rows = next(table for table in parsed['tables'] if table and 'Unique exit IPs' in table[0])
             self.assertEqual(len(rows), 2)
