@@ -172,6 +172,11 @@ def private_sample(sample, scheme, target_scheme):
     if type(sample) is not dict or type(sample.get('ok')) is not bool:
         return None
     item, = http_outcomes.direct_attempt_details([dict(sample, target=0, attempt=1)])
+    # The direct CLI only needs a single refusal. Keep separate CONNECT
+    # evidence here so re-reading a lesson cannot erase a contradiction.
+    status = sample.get('proxy_status')
+    if type(status) is int and 200 <= status <= 599:
+        item['proxy_status'] = status
     if sample.get('method') in ('GET', 'HEAD'):
         item['method'] = sample['method']
         if sample.get('headers_sent') is True:

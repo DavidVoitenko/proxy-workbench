@@ -51,6 +51,17 @@ class PrivateConnectRefusal(unittest.TestCase):
                 self.assertIsNone(history['https_connect'])
                 self.assertIsNone(history['score'])
                 self.assertEqual(history['failure_streak'], 0)
+                site, = history['sites']
+                self.assertTrue(site['has_lesson'])
+                identity = dict(ids=[self.key], expected_accesses=[[row['storage'], row['revision']]],
+                                profile_id=site['profile_id'], checked_at=site['checked_at'])
+                report = self.desk.handle('attempt-report', identity)
+                self.assertNotIn('private-marker', json.dumps(report))
+                attempt, = report['lesson']['attempts']
+                self.assertEqual(attempt['wire'], dict(connect=True, status=status, version='HTTP/1.1'))
+                self.assertEqual((attempt['proxy_status'], attempt['handshake']['proxy_status']), (status, status))
+                self.assertIsNone(attempt['status'])
+                self.assertEqual(attempt['sent'], 'sendStopped')
 
     def test_target_cooldown_still_stops_the_check(self):
         for status in (429, 503):

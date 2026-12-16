@@ -441,6 +441,17 @@ def _stages(kind, failed_at, target_scheme, code, timings, *, proxy_scheme=None,
     return result
 
 
+def _legacy_gateway_hash_error(sample):
+    """A legacy assertion identifies the failed rule, without a verified digest outcome."""
+    codes = [sample[k] for k in ('error', 'error_code', 'code') if sample.get(k) is not None]
+    return (_status(sample.get('status')) in _UNAVAILABLE_CODES and sample.get('ok') is False
+            and sample.get('outcome') is None and sample.get('error_stage') in (None, 'assertion', 'assert')
+            and bool(codes) and all(code == 'HASH_MISMATCH' for code in codes)
+            and sample.get('reference', 'mismatch') == 'mismatch'
+            and 'reference_length' not in sample and 'exact_length' not in sample
+            and sample.get('budget_limited', False) is False)
+
+
 def _has_conflicting_markers(raw, entry, proxy_scheme):
     if any(raw.get(k) is not None and _status(raw[k]) is None for k in ('status', 'proxy_status')):
         return True
@@ -450,7 +461,8 @@ def _has_conflicting_markers(raw, entry, proxy_scheme):
     if wire:
         if wire.get('conflict'):
             return True
-        if raw.get('error_stage') in ('dns', 'tcp', 'device_network'):
+        early_failures = ('dns', 'tcp', 'device_network')
+        if raw.get('error_stage') in early_failures or entry['kind'] in early_failures:
             return True
         if 'status' in wire and raw.get('proxy_status') not in (None, wire['status']):
             return True
@@ -492,10 +504,12 @@ def _has_conflicting_markers(raw, entry, proxy_scheme):
                 or raw.get('error_stage') in ('dns', 'tcp', 'device_network', 'auth', 'handshake')
                 or entry['status'] == 407 or entry['kind'] == 'proxy_auth'
                 or (entry['status'] is not None and raw.get('error_stage') == 'tls')
-                or (entry['status'] is None and entry['kind'] != 'tls')):
+                or (entry['status'] is None and entry['kind'] != 'tls' and 'status' not in wire)):
             return True
-    if raw.get('ok') is True and ((raw.get('proxy_status') is not None and not accepted)
-                                   or raw.get('outcome') not in (None, 'passed')):
+    if (entry['proxy_status'] is not None and not accepted
+            and (raw.get('ok') is True or raw.get('headers_sent') is True)):
+        return True
+    if raw.get('ok') is True and raw.get('outcome') not in (None, 'passed'):
         return True
     if raw.get('ok') is False and raw.get('outcome') == 'passed':
         return True
@@ -528,7 +542,7 @@ def _has_conflicting_markers(raw, entry, proxy_scheme):
                     or raw.get('error_stage') not in (None, 'assertion', 'assert')
                     or not (raw['ok'] or text_rule)):
                 return True
-    if entry.get('integrity') == 'unverified':
+    if entry.get('integrity') == 'unverified' and not _legacy_gateway_hash_error(raw):
         # A claimed match, mismatch or direction rejected by _integrity
         # conflicts with the other marks. A plain unverified result need not.
         if ('reference_length' in raw or ('reference' in raw and 'exact_length' in raw)
@@ -564,7 +578,7 @@ def _attempt(sample, index, target_scheme, known, timings, proxy_scheme):
         entry['wire'] = wire
         # A separate observation does not alter the engine's proxy_status,
         # which admission and retry logic reserve for tunnel refusals.
-        if 'status' in wire and (wire['status'] >= 300 or entry['status'] is not None or kind == 'tls'):
+        if 'status' in wire:
             entry['proxy_status'] = wire['status']
             if wire['status'] >= 300 and not sample['ok']:
                 kind, failed_at, owner, verdict, help_code = _classify(
@@ -578,7 +592,7 @@ def _attempt(sample, index, target_scheme, known, timings, proxy_scheme):
     if _has_conflicting_markers(sample, entry, proxy_scheme):
         if 'wire' in entry:
             entry['wire'] = {'conflict': True}
-            entry['proxy_status'] = _status(sample.get('proxy_status'))
+            entry['proxy_status'] = None
         entry.update(kind='other', owner='unknown', verdict='undetermined', help_code=None)
         if integrity is not None:
             entry['integrity'] = 'unverified'
@@ -597,6 +611,12 @@ def _attempt(sample, index, target_scheme, known, timings, proxy_scheme):
             failed_at = 'transfer'
         entry['stages'] = _stages(kind, failed_at, target_scheme, code, timings,
                                   proxy_scheme=proxy_scheme, proxy_status=entry['proxy_status'])
+        wire = entry.get('wire', {})
+        if 'status' in wire or 'reply' in wire:
+            handshake = next(s for s in entry['stages'] if s['stage'] == 'handshake')
+            if handshake['status'] == 'unknown':
+                refused = wire.get('status', 200) >= 300 or ('reply' in wire and wire['reply'][1])
+                handshake['status'] = 'failed' if refused else 'passed'
         if code == 'REFERENCE_UNVERIFIED' and kind == 'other':
             # Receipt of a status proves neither body completion nor a failed read.
             for stage in entry['stages'][-2:]:
@@ -619,10 +639,16 @@ def _integrity(sample):
     if ((sample.get('proxy_status') is not None and not _accepted_connect(_status(sample['proxy_status'])))
             or sample.get('budget_limited', False) is not False
             or (sample.get('status') is not None and status is None)
-            or status in (407, 429, 503)
+            or status in (407, 429)
             or any(not isinstance(code, str) or code != codes[0] for code in codes)):
         return 'unverified'
     ok, outcome = sample['ok'], sample.get('outcome')
+    # A gateway response may be allowed by the profile. Require a completed
+    # comparison outcome before using a failed attempt as digest evidence.
+    if status in _UNAVAILABLE_CODES and not ok and (
+            outcome not in ('assertion', 'hash_mismatch')
+            or sample.get('error_stage') not in (None, 'assertion', 'assert')):
+        return 'unverified'
     code = codes[0] if codes else None
     if 'exact_length' in sample:
         if 'reference' in sample or 'reference_length' in sample or status != 200:
@@ -1138,14 +1164,9 @@ def _observations(report, result, lang):
                 hs.update(step='connect_reply', reply_byte=rep, provenance='recorded_mark',
                           explanation=f'REP 0x{rep:02X} · ' + _t(*meaning, lang))
             hs['unrecorded_fields'] = [key for key in hs['unrecorded_fields'] if key not in fields]
-        if 'status' in wire and hs['proxy_status'] is None:
-            hs.update(step='connect_reply', proxy_status=wire['status'], provenance='recorded_mark',
-                      unrecorded_fields=[], explanation=f"CONNECT · HTTP {wire['status']}")
         if 'status' in wire or 'reply' in wire:
             stage = next(s for s in observed['stages'] if s['stage'] == 'handshake')
             stage['provenance'] = 'recorded_mark'
-            if stage['status'] == 'unknown':
-                stage['status'] = 'passed' if wire.get('status', 200) < 300 and not hs['reply_byte'] else 'failed'
             if 'status' in wire and 'proxy_status' not in stage['marks']:
                 stage['marks'].append('proxy_status')
 
