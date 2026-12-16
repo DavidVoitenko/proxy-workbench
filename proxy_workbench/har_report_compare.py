@@ -48,6 +48,9 @@ def _load(path, name, domains, max_bytes, max_steps):
     document = rr.read_har(path, max_bytes, name)
     entries, counts = rr.parse_entries(document, domains, name)
     raw = document['log']['entries']
+    namespace = document['log'].get('_workbenchAliasSet')
+    if namespace is not None and (type(namespace) is not str or len(namespace) != 32):
+        raise rr.InputError(f'{name}: invalid HAR alias set')
     chains, related = rr.collect_chains(entries, domains, max_steps)
     outcomes = {chain['_members'][0]: chain['outcome'] for chain in chains}
     del chains, related
@@ -62,7 +65,9 @@ def _load(path, name, domains, max_bytes, max_steps):
         if entry.status > 0 and not 100 <= entry.status <= 599:
             raise rr.InputError(f'{name}: invalid HTTP status')
         item = raw[entry.source_index]
-        timings = item.get('timings')
+        # Regional HAR exports use placeholders for required duration fields.
+        unavailable = item.get('_timingsUnavailable') is True
+        timings = None if unavailable else item.get('timings')
         if not isinstance(timings, dict):
             timings = {}
         target = None
@@ -71,7 +76,7 @@ def _load(path, name, domains, max_bytes, max_steps):
             resolved, kind = rr.resolve_redirect(entry)
             target = resolved[0] if resolved else kind
         sample = _Sample(entry.source_index + 1, entry.status if entry.status > 0 else None,
-                         target, outcomes.get(entry.order), _ms(item.get('time')),
+                         target, outcomes.get(entry.order), None if unavailable else _ms(item.get('time')),
                          tuple(_ms(timings.get(key)) for key in PHASES))
         if sample.failure:
             summary[sample.failure] += 1
@@ -80,7 +85,7 @@ def _load(path, name, domains, max_bytes, max_steps):
         key = (entry.method, entry.url)
         repeats[key] += 1
         samples[(*key, repeats[key])] = sample
-    return summary, samples
+    return summary, samples, namespace
 
 
 def _changes(before, after, max_rows):
@@ -155,8 +160,10 @@ def compare(before, after, domains, *, max_bytes=rr.DEFAULT_MAX_BYTES, max_steps
                                  ('max-steps', max_steps, rr.MAX_STEPS_LIMIT), ('max-rows', max_rows, MAX_ROWS)):
         if type(value) is not int or not 1 <= value <= limit:
             raise rr.InputError(f'--{option} must be between 1 and {limit}')
-    first, left = _load(before, 'before', allowed, max_bytes, max_steps)
-    last, right = _load(after, 'after', allowed, max_bytes, max_steps)
+    first, left, before_set = _load(before, 'before', allowed, max_bytes, max_steps)
+    last, right, after_set = _load(after, 'after', allowed, max_bytes, max_steps)
+    if before_set != after_set:
+        raise rr.InputError('incompatible aliases, export both regional runs together using har-export --after')
     totals, rows = _changes(left, right, max_rows)
     review = any(totals[key] for key in ('changed', 'added', 'removed'))
     warnings = ('malformed', 'broken_chains', 'no_response', 'http_error', 'missing_time')
