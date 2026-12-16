@@ -28,6 +28,8 @@ proxy-workbench
 
 Это способ установки для [задачи №3](https://github.com/DavidVoitenko/proxy-workbench/issues/3). Если команда недоступна после установки, выполните `pipx ensurepath` и откройте новый терминал. В папке с исходниками используйте `Start.bat`, `Start.command` или `./run.sh`.
 
+**Рабочая ветка.** Для [значка в Wayland](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/platform-tray.md#wayland-graphical-acceptance) нужны AppIndicator и панель с поддержкой StatusNotifier. Если панель не подтвердит регистрацию за 15 секунд, статус укажет на недоступность трея. После перезапуска панели значок восстанавливается автоматически.
+
 <a id="check"></a>
 
 ## Первая проверка

@@ -28,6 +28,8 @@ proxy-workbench
 
 This is the pinned install path for [issue 3](https://github.com/DavidVoitenko/proxy-workbench/issues/3). If the executable is missing after installation, run `pipx ensurepath`, then open a new terminal. In an existing source checkout use `Start.bat`, `Start.command` or `./run.sh`.
 
+**Source checkout.** The [Wayland tray](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/platform-tray.md#wayland-graphical-acceptance) requires AppIndicator and a panel with StatusNotifier support. If the panel does not confirm registration within 15 seconds, the tray is reported as unavailable. The icon recovers automatically when the panel restarts.
+
 <a id="check"></a>
 
 ## First check

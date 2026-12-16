@@ -292,7 +292,10 @@ class PystrayBackend:
                 and pystray.Icon.__module__ in ('pystray._gtk', 'pystray._appindicator')):
             # DISPLAY may also be set for XWayland. Check GTK's actual display.
             from gi.repository import Gdk
-            if Gdk.Display.get_default().__gtype__.name == 'GdkWaylandDisplay':
+            display = Gdk.Display.get_default()
+            if display is None:
+                return tr('GTK не удалось открыть дисплей', 'GTK could not open a display')
+            if display.__gtype__.name == 'GdkWaylandDisplay':
                 if pystray.Icon.__module__ == 'pystray._gtk':
                     return tr('для Wayland нужен AppIndicator и панель с поддержкой StatusNotifier',
                               'Wayland needs AppIndicator and a panel with StatusNotifier support')

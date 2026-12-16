@@ -528,6 +528,8 @@ class PystrayBackendTests(TrayTestCase):
             self.assertIn('AppIndicator', pt.PystrayBackend('linux', environ=env).probe())
             display.__gtype__.name = 'GdkX11Display'
             self.assertEqual(pt.PystrayBackend('linux', environ=env).probe(), '')
+            repository.Gdk.Display.get_default.return_value = None
+            self.assertIn('GTK', pt.PystrayBackend('linux', environ=env).probe())
 
     def test_wayland_waits_for_registration_and_recovers_after_panel_restart(self):
         fake = self.fake_pystray()
