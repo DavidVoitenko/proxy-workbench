@@ -2720,6 +2720,11 @@ const messages = {
     'workspace.redirectReview.error_invalid_har': 'One of the files is not a valid non-empty UTF-8 HAR 1.2 JSON file.',
     'workspace.redirectReview.error_too_many_starts': 'Too many distinct redirect starts (maximum 1,000). Split the recordings.',
     'workspace.redirectReview.error_failed': 'Could not compare the HAR files.',
+    'details.regionTitle': 'Exit region',
+    'details.regionLocale': 'Likely language',
+    'details.regionDefault': 'Country default. Local time and language can vary within this country.',
+    'details.regionCity': 'Time zone based on the saved exit city. The language is a country estimate.',
+    'details.regionUnknown': 'Exit country unknown. Time zone and language are unavailable.',
     'workspace.traffic.refresh': "Refresh",
     'workspace.traffic.gatewayTraffic': "Gateway traffic",
     'workspace.traffic.couldNotLoadGatewayStatistics': "Could not load gateway statistics.",
@@ -5947,6 +5952,11 @@ const messages = {
     'workspace.redirectReview.error_invalid_har': 'Один из файлов не является корректным непустым UTF-8 JSON-файлом HAR 1.2.',
     'workspace.redirectReview.error_too_many_starts': 'Слишком много уникальных стартов редиректов (максимум 1000). Разделите записи.',
     'workspace.redirectReview.error_failed': 'Не удалось выполнить сравнение HAR-файлов.',
+    'details.regionTitle': 'Регион выхода',
+    'details.regionLocale': 'Вероятный язык',
+    'details.regionDefault': 'Справочные данные по стране. В разных регионах время и язык могут отличаться.',
+    'details.regionCity': 'Часовой пояс определён по сохранённому городу выхода. Язык указан по стране.',
+    'details.regionUnknown': 'Страна выхода неизвестна. Часовой пояс и язык не определены.',
     'workspace.traffic.refresh': "Обновить",
     'workspace.traffic.gatewayTraffic': "Трафик шлюза",
     'workspace.traffic.couldNotLoadGatewayStatistics': "Не удалось получить статистику шлюза.",
@@ -10609,7 +10619,7 @@ function renderFreshFile(data, report) {
     renderFreshFile(data, state.export);
     try {
       const response = await api('/api/results/fresh-download',
-        {query, scope_digest:scope, format:fmtKey}, {download:true});
+        {query, scope_digest:scope, format:fmtKey, exit_region:fmtKey !== 'txt'}, {download:true});
       if (response.status === 409 || changed()) {
         if (revision === resultRevision) loadResults();
         toast(t('freshFile.changed'), true);
@@ -12153,7 +12163,15 @@ function renderDetails(row) {
     return `<span class="${cls}"><span class="dnsbl-zone">${esc(item.zone)}</span> <span class="dnsbl-status">${esc(label)}</span></span>`;
   }).join(' ') : `<span class="detail-val-dim">${esc(t('dnsbl.notChecked'))}</span>`;
 
+  const region = row.exit_timezone && row.exit_language
+    ? `<strong>${esc(row.exit_country)}</strong> · <code>${esc(row.exit_timezone)}</code> · ${esc(t('details.regionLocale'))} <code>${esc(row.exit_language)}</code>
+       <p class="hint">${esc(t(row.exit_timezone_basis === 'city' ? 'details.regionCity' : 'details.regionDefault'))}</p>`
+    : esc(t('details.regionUnknown'));
   let html = measurementHeader(row) + `<div class="detail-reputation-card">
+    <div class="rep-stat-col" data-exit-region>
+      <span class="rep-stat-label">${esc(t('details.regionTitle'))}</span>
+      <div>${region}</div>
+    </div>
     <div class="reputation-card-grid">
       <div class="rep-stat-col">
         <span class="rep-stat-label">${esc(t('details.cleanliness'))}</span>

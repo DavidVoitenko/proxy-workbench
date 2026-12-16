@@ -13,3 +13,4 @@ proxy_workbench/**
 !proxy_workbench/data/
 proxy_workbench/data/**
 !proxy_workbench/data/service_sets.json
+!proxy_workbench/data/exit-regions.json

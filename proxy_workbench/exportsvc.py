@@ -49,7 +49,7 @@ from pathlib import Path
 from typing import Any, Iterable, Sequence
 from urllib.parse import urlsplit
 
-from . import core, formats
+from . import core, exit_regions, formats
 from .i18n import tr
 from .proxytool import (PROTOCOL_ALIASES, PROTOCOL_EXPORTS, PROTOCOLS, PROXYCHAINS_TYPES,
                         _EncodedSamples, _FAST_IPV4_PROXY, normalize_custom, proxy_protocol,
@@ -111,7 +111,7 @@ ROW_FIELDS = (
     'recommended', 'checks', 'passes',
     # added by the snapshot contract
     'protocol', 'uptime', 'age_seconds', 'admission_reason', 'time_state', 'tags',
-    'access_id', 'access_revision',
+    'access_id', 'access_revision', *exit_regions.FIELDS,
 )
 
 # Codes outside the shared canon are defined here; the ones already in the
@@ -990,6 +990,8 @@ def _admission_rows(rows, selection):
                 decisions[key] = decision
     for row in rows:
         item = redact_row(row)
+        if 'exit_country' in item or any(k in item for k in exit_regions.FIELDS):
+            item.update(exit_regions.describe(item.get('exit_country'), item.get('exit_city')))
         key = _row_key(row)
         decision = decisions.get(key)
         if measurements:
@@ -1105,11 +1107,14 @@ def _encode_record(row, encode):
                     ', ' if after else '', encode(after)[1:]))
 
 
-def render_current_results(rows: Sequence[Mapping[str, Any]], fmt: str) -> str:
+def render_current_results(rows: Sequence[Mapping[str, Any]], fmt: str, *, exit_region=False) -> str:
     """Render already admitted measurements in order, without re-reading the clock."""
     if fmt not in ('txt', 'csv', 'json'):
         raise ValueError(tr('Неизвестный формат результатов.', 'Unknown results format.'))
     fields = ('proxy', 'country', 'checked_at', 'valid_until', 'latency_ms', 'min_target_reliability')
+
+    if exit_region:
+        fields += ('exit_country', *exit_regions.FIELDS)
 
     def number(value):
         # Also rejects bool, non-finite floats and integers too large for a double.
@@ -1134,6 +1139,10 @@ def render_current_results(rows: Sequence[Mapping[str, Any]], fmt: str) -> str:
             checked_at=checked, valid_until=until,
             latency_ms=number(row.get('latency_ms')),
             min_target_reliability=reliability if reliability is not None and reliability <= 1 else None))
+        if exit_region:
+            code = row.get('exit_country')
+            code = code.upper() if type(code) is str and re.fullmatch('[a-zA-Z]{2}', code) else None
+            projected[-1].update(exit_country=code, **exit_regions.describe(code, row.get('exit_city')))
     if fmt == 'txt':
         return render_txt(projected)
     if fmt == 'csv':

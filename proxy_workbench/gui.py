@@ -3962,10 +3962,14 @@ class App:
 
             def file_row(row, verdict):
                 country = row['country'] if endpoint_checked else core.row_country(row, policy.country_of)
-                return dict(proxy=row['proxy'], country=self.region_code(country),
+                record = dict(proxy=row['proxy'], country=self.region_code(country),
                             checked_at=verdict.checked_at, valid_until=verdict.valid_until,
                             latency_ms=row.get('latency_ms'), min_target_reliability=row.get('min_target_reliability'),
                             recommended=row.get('recommended'))
+                if plan.get('exit_region'):
+                    record['exit_country'] = admission.row_exit_country(row, policy)
+                    record['exit_city'] = row.get('exit_city')
+                return record
 
             window = candidates()
             if ranked:
@@ -4574,10 +4578,15 @@ class App:
         plan = self.result_plan(query)
         if (expected != plan['digest'] or not plan['published'] or not plan['snapshot'].admitted):
             raise CurrentResultsChanged('Обновите таблицу и выберите свежие результаты.')
+        include_region = payload.get('exit_region', False)
+        if type(include_region) is not bool:
+            raise ValueError('Invalid exit_region')
+        plan['exit_region'] = include_region and fmt != 'txt'
         rows, _, _, _ = self.scoped_rows(plan, current_file=True)
         if not rows:
             raise CurrentResultsChanged('Нет актуальных замеров для этих условий.')
-        content = exportsvc.render_current_results(rows, fmt).encode('utf-8')
+        options = {'exit_region': True} if plan['exit_region'] else {}
+        content = exportsvc.render_current_results(rows, fmt, **options).encode('utf-8')
         # A long sort or serialization can outlive a publication or measurement.
         publication, _ = self._publication()
         if (publication.generation != plan['generation'] or publication.state != plan['snapshot'].state
@@ -4818,7 +4827,10 @@ class App:
         except ValueError:
             # Keep diagnostics available when a damaged sidecar cannot be edited.
             annotation, editable = {}, False
+        from . import exit_regions
         payload = dict(row)
+        payload['exit_country'] = admission.row_exit_country(row, policy)
+        payload.update(exit_regions.describe(payload['exit_country'], row.get('exit_city')))
         payload.pop('network_type', None)
         if 'network_lookup' in plan:
             payload['network_type'] = plan['network_lookup'](proxy)

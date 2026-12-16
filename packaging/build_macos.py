@@ -213,6 +213,8 @@ def verify_bundle(bundle):
                          'show no catalog at all. The spec must copy it into the app.')
     if not _bundled_resource(bundle, 'openapi.json'):
         raise BuildError('openapi.json is not inside the bundle; API documentation would be unavailable.')
+    if not _bundled_resource(bundle, 'exit-regions.json'):
+        raise BuildError('The offline exit-region reference is missing.')
     if not _bundled_resource(bundle, 'service_sets.json'):
         raise BuildError('data/service_sets.json is not inside the bundle; service presets would be unavailable.')
     for translation in (Path(__file__).resolve().parents[1] / 'proxy_workbench' / 'ui' / 'i18n').glob('*.js'):
