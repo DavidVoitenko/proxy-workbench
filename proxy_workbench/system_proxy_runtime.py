@@ -9,7 +9,13 @@ import threading
 import time
 
 from . import system_proxy as sp
-from .system_proxy_gateway import select
+
+
+def select(app, *, allow_public=False):
+    # Recovery needs only the journal and adapter. Importing the gateway
+    # also initializes the scanner's TLS context and system trust store.
+    from . import system_proxy_gateway
+    return system_proxy_gateway.select(app, allow_public=allow_public)
 
 
 def default_dir():
