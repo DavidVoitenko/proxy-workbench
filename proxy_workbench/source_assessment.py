@@ -16,6 +16,7 @@ from .redirect_compare import write_new_file
 MAX_BYTES = 2 * 1024 * 1024
 MAX_RECORDS = 10_000
 MAX_CANDIDATES = 30_000
+MAX_COMPARE_INPUTS = 4
 BATCH = 400
 BASELINE_BYTES = 64 * 1024
 # Report fields of schema version 1. A baseline is another report of this
@@ -44,12 +45,17 @@ def _local(value):
     return path
 
 
-def _read(path, kind):
+def _read(path, kind, budget):
     if not path.is_file():
         raise Refusal('regular_file_required')
     with path.open('rb') as handle:
-        raw = handle.read(MAX_BYTES + 1)
-    if len(raw) > MAX_BYTES or max(raw.count(b'\n'), raw.count(b'\r')) > 2 * MAX_RECORDS:
+        raw = handle.read(budget['bytes'] + 1)
+    if len(raw) > budget['bytes']:
+        raise Refusal('input_limit')
+    budget['bytes'] -= len(raw)
+    budget['lf'] -= raw.count(b'\n')
+    budget['cr'] -= raw.count(b'\r')
+    if budget['lf'] < 0 or budget['cr'] < 0:
         raise Refusal('input_limit')
     # One page only. The parser sees neither a URL nor any transport.
     adapter = source_catalog._adapter({'kind': kind}, {})
@@ -57,24 +63,25 @@ def _read(path, kind):
         raise Refusal('input_limit')
     try:
         page = source_adapters.parse_page(raw, adapter, limits=dict(
-            max_bytes=MAX_BYTES, max_records=MAX_RECORDS + 1, max_depth=32,
+            max_bytes=MAX_BYTES, max_records=budget['records'] + 1, max_depth=32,
             max_nodes=100_000, max_columns=64, max_string=65536))
     except source_adapters.AdapterError as exc:
         raise Refusal('invalid_source') from exc
     rejected = sum(page['rejects'].values())
     records = len(page['records']) + rejected
-    if page.get('truncated') or records > MAX_RECORDS:
+    if page.get('truncated') or records > budget['records']:
         raise Refusal('input_limit')
+    budget['records'] -= records
     addresses = set()
-    occurrences = candidates = 0
+    occurrences = 0
     for record in page['records']:
         values = record['values']
         # A bare address in a legacy HTTPS list names an HTTPS proxy.
         # HTTPS in a structured protocol field means HTTP CONNECT support.
         if kind == 'https' and '://' not in record['value']:
             values = ['https://' + record['value']]
-        candidates += len(values)
-        if candidates > MAX_CANDIDATES:
+        budget['candidates'] -= len(values)
+        if budget['candidates'] < 0:
             raise Refusal('input_limit')
         accepted = False
         for value in values:
@@ -88,6 +95,12 @@ def _read(path, kind):
     counts = dict(records=records, rejected_records=rejected, unique=len(addresses),
                   duplicates=occurrences - len(addresses))
     return counts, addresses
+
+
+def _read_inputs(paths, kind):
+    budget = dict(bytes=MAX_BYTES, lf=2 * MAX_RECORDS, cr=2 * MAX_RECORDS,
+                  records=MAX_RECORDS, candidates=MAX_CANDIDATES)
+    return [_read(path, kind, budget) for path in paths]
 
 
 def _scope(conn, collection, profile, revision):
@@ -141,8 +154,9 @@ def _verdict(row, endpoint, scope, policy, now):
     return 'inconclusive'
 
 
-def _compare(conn, addresses, scope, policy, now):
-    counts = dict(known=0, passed=0, failed=0, expired=0, inconclusive=0)
+def _lookup(conn, addresses, scope, policy, now):
+    known = set()
+    verdicts = {}
     ids = [db.endpoint_id(address) for address in addresses]
     remaining_bytes = quality.BYTE_LIMIT
     access = proxytool.PUBLIC_ACCESS
@@ -161,19 +175,70 @@ def _compare(conn, addresses, scope, policy, now):
              scope.profile_id, scope.collection_id, *batch))
         for proxy, size in members:
             if proxy in addresses:
-                counts['known'] += 1
+                known.add(proxy)
                 remaining_bytes -= size or 0
                 if remaining_bytes < 0:
                     raise Refusal('measurement_limit')
         rows = proxytool._scoped_measurements(conn, scope.profile_id, scope, access, policy,
                                               frozen=addresses, compact=True, window=(marks, batch))
-        for _, row, endpoint, _ in rows:
-            counts[_verdict(row, endpoint, scope, policy, now)] += 1
+        for proxy, row, endpoint, _ in rows:
+            verdicts[proxy] = _verdict(row, endpoint, scope, policy, now)
+    return known, verdicts
+
+
+def _summarize(addresses, known, verdicts):
+    counts = dict(known=0, passed=0, failed=0, expired=0, inconclusive=0)
+    for address in addresses:
+        if address in known:
+            counts['known'] += 1
+        outcome = verdicts.get(address)
+        if outcome is not None:
+            counts[outcome] += 1
     measured = counts['passed'] + counts['failed']
     unknown = len(addresses) - measured
     return dict(counts, new=len(addresses) - counts['known'], unknown=unknown,
                 no_result=unknown - counts['expired'] - counts['inconclusive'],
                 pass_rate=round(counts['passed'] / measured, 4) if measured else None)
+
+
+def _compare_report(sources, address_sets, union_addresses, known, verdicts, source_format, profile_revision):
+    passed_sets = [{address for address in addresses if verdicts.get(address) == 'passed'}
+                   for addresses in address_sets]
+    membership_count = {}
+    for addresses in address_sets:
+        for address in addresses:
+            membership_count[address] = membership_count.get(address, 0) + 1
+    inputs = []
+    for index, (source, addresses, passed_addresses) in enumerate(zip(sources, address_sets, passed_sets), 1):
+        exclusive_unique = sum(1 for address in addresses if membership_count[address] == 1)
+        exclusive_passed = sum(1 for address in passed_addresses if membership_count[address] == 1)
+        inputs.append(dict(
+            input=index,
+            **source,
+            **_summarize(addresses, known, verdicts),
+            exclusive_unique=exclusive_unique,
+            exclusive_passed=exclusive_passed,
+        ))
+    union_source = dict(
+        records=sum(source['records'] for source in sources),
+        rejected_records=sum(source['rejected_records'] for source in sources),
+        unique=len(union_addresses),
+        duplicates=sum(source['unique'] + source['duplicates'] for source in sources) - len(union_addresses),
+    )
+    union_report = dict(**union_source, **_summarize(union_addresses, known, verdicts))
+    overlap_matrix = [[len(left & right) for right in address_sets] for left in address_sets]
+    passed_overlap_matrix = [[len(left & right) for right in passed_sets] for left in passed_sets]
+    return dict(
+        schema_version=1,
+        mode='saved_results_compare',
+        source_format=source_format,
+        profile_revision=profile_revision,
+        input_count=len(sources),
+        inputs=inputs,
+        union=union_report,
+        overlap_matrix=overlap_matrix,
+        passed_overlap_matrix=passed_overlap_matrix,
+    )
 
 
 def _no_duplicate_keys(pairs):
@@ -268,13 +333,20 @@ def _delta(baseline, current):
 
 
 def assess(args):
+    compare_inputs = list(getattr(args, 'compare_input', None) or [])
+    if compare_inputs and getattr(args, 'baseline', None) is not None:
+        raise Refusal('baseline_incompatible')
+    if len(compare_inputs) > MAX_COMPARE_INPUTS:
+        raise Refusal('too_many_inputs')
     data = _local(args.data)
     if not data.is_dir():
         raise Refusal('local_data_required')
     if not (1 <= args.profile_revision <= 2**31 - 1 and 0 < len(args.collection) <= 256
             and 0 < len(args.profile) <= 256 and '@' not in args.profile):
         raise Refusal('invalid_scope')
-    source, addresses = _read(_local(args.input), args.source_format)
+    paths = [_local(value) for value in (args.input, *compare_inputs)]
+    sources, address_sets = zip(*_read_inputs(paths, args.source_format))
+    addresses = set().union(*address_sets) if compare_inputs else address_sets[0]
     baseline = None if getattr(args, 'baseline', None) is None else _baseline(_local(args.baseline), data)
     before = orphans._snapshot(data)
     with ExitStack() as stack:
@@ -288,11 +360,15 @@ def assess(args):
         if db.read_header(conn) != (db.SCHEMA_VERSION, db.APPLICATION_ID):
             raise Refusal('unsupported_database')
         scope, policy = _scope(conn, args.collection, args.profile, args.profile_revision)
-        counts = _compare(conn, addresses, scope, policy, time.time())
+        known, verdicts = _lookup(conn, addresses, scope, policy, time.time())
         if orphans._snapshot(data) != before:
             raise Refusal('database_changed')
+    if compare_inputs:
+        return _compare_report(sources, address_sets, addresses, known, verdicts,
+                               args.source_format, args.profile_revision)
+    counts = _summarize(addresses, known, verdicts)
     report = dict(schema_version=1, mode='saved_results', source_format=args.source_format,
-                  profile_revision=args.profile_revision, **source, **counts)
+                  profile_revision=args.profile_revision, **sources[0], **counts)
     if baseline is not None:
         report['baseline_comparison'] = _delta(baseline, report)
     return report
@@ -302,6 +378,8 @@ def main(argv=None):
     parser = _Parser(prog='python -m proxy_workbench.source_assessment', description=__doc__, allow_abbrev=False)
     parser.add_argument('--data', required=True, help='closed local Workbench data directory')
     parser.add_argument('--input', required=True, help='one local UTF-8 source file')
+    parser.add_argument('--compare-input', action='append', default=[], metavar='FILE',
+                        help='additional local UTF-8 source file to compare (up to 4)')
     parser.add_argument('--source-format', choices=source_catalog.USER_SOURCE_FORMATS, default='line')
     parser.add_argument('--collection', required=True, help='collection ID')
     parser.add_argument('--profile', required=True, help='profile ID without a revision suffix')
