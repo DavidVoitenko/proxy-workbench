@@ -55,7 +55,28 @@ def project_wheel(work):
     return wheel, project['project']
 
 
-def vendor(lib, project, version):
+def sdk_versions(sdk):
+    """Resolve the target packages from the prepared SDK, never the build host."""
+    index = Path(sdk) / 'tmp/.packageinfo'
+    packages = {}
+    current = None
+    with index.open(encoding='utf-8') as stream:
+        for line in stream:
+            if line.startswith('Package: '):
+                current = line.split(':', 1)[1].strip()
+            elif line.startswith('Version: ') and current in ('python3', 'python3-cryptography'):
+                value = line.split(':', 1)[1].strip()
+                if current in packages or not re.fullmatch(r'\d+\.\d+\.\d+(?:-r?\d+)?', value):
+                    raise ValueError('ambiguous or unsupported SDK package version: ' + current)
+                packages[current] = value
+                current = None
+    for name in ('python3', 'python3-cryptography'):
+        if name not in packages:
+            raise ValueError('prepare SDK package feeds first: missing ' + name)
+    return packages
+
+
+def vendor(lib, project, version, sdk_packages):
     """Only recorded, hash-checked files of pure Python dependencies can cross to the router."""
     requirements, specifiers, _, utils, _ = portable_wheels._pep()
     target = dict(sys_platform='linux', platform_system='Linux', os_name='posix',
@@ -69,7 +90,8 @@ def vendor(lib, project, version):
             pin, = req.specifier
             if pin.operator != '==':
                 raise ValueError('expected pinned cryptography')
-            native = pin.version
+            native = (sdk_packages['python3-cryptography'].split('-', 1)[0]
+                      if sdk_packages else pin.version)
             continue
         if name == 'keyring':
             # No desktop keyring service in this headless package.
@@ -109,7 +131,8 @@ def vendor(lib, project, version):
             destination.parent.mkdir(exist_ok=True, parents=True)
             with destination.open('xb') as handle:
                 handle.write(data)
-    return dict(python=version, cryptography=native, packages=versions, version=__version__)
+    return dict(python=version, cryptography=native, sdk_packages=sdk_packages,
+                packages=versions, version=__version__)
 
 
 def inventory(folder):
@@ -126,16 +149,24 @@ def verify(folder):
     expected = json.loads((folder / 'manifest.json').read_text('utf-8'))
     if not expected or inventory(folder) != expected:
         raise ValueError('staged package changed')
-    launcher = folder / 'files/usr/bin/proxy-workbench'
-    if not os.access(launcher, os.X_OK):
-        raise ValueError('launcher is not executable')
+    for script in ('usr/bin/proxy-workbench', 'etc/init.d/proxy-workbench'):
+        if not os.access(folder / 'files' / script, os.X_OK):
+            raise ValueError('script is not executable: ' + script)
     return dict(files=len(expected), bytes=sum((folder / path).stat().st_size for path in expected),
                 version=__version__)
 
 
-def stage(folder, version):
+def stage(folder, version, sdk=''):
     if folder.exists() or folder.is_symlink():
         raise ValueError('output must be new')
+    sdk_packages = sdk_versions(sdk) if sdk else {}
+    if sdk_packages:
+        target = '.'.join(sdk_packages['python3'].split('.')[:2])
+        if version and version != target:
+            raise ValueError('TARGET_PYTHON disagrees with SDK')
+        version = target
+    elif not version:
+        version = f'{sys.version_info.major}.{sys.version_info.minor}'
     if not re.fullmatch(r'3\.[0-9]{2}', version):
         raise ValueError('use target Python major.minor')
     project = tomllib.loads((ROOT / 'pyproject.toml').read_text('utf-8'))['project']
@@ -149,12 +180,23 @@ def stage(folder, version):
         lib.mkdir(parents=True)
         with zipfile.ZipFile(wheel) as archive:
             archive.extractall(lib)  # all members checked by portable_wheels._wheel_metadata
-        runtime = vendor(lib, project, version)
+        runtime = vendor(lib, project, version, sdk_packages)
         (lib / 'runtime.json').write_text(json.dumps(runtime, sort_keys=True) + '\n', encoding='utf-8')
         launcher = staged / 'files/usr/bin/proxy-workbench'
         launcher.parent.mkdir()
         shutil.copyfile(HERE / 'launcher.py', launcher)
         launcher.chmod(0o755)
+        for name, destination, mode in (
+                ('proxy-workbench.init', 'etc/init.d/proxy-workbench', 0o755),
+                ('proxy_workbench.config', 'etc/config/proxy_workbench', 0o600)):
+            path = staged / 'files' / destination
+            path.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(HERE / name, path)
+            path.chmod(mode)
+        # A restrictive umask on the SDK host must not make the application
+        # unreadable to the service account after packaging.
+        for path in (lib, *lib.rglob('*')):
+            path.chmod(0o755 if path.is_dir() else 0o644)
         shutil.copyfile(HERE / 'Makefile', staged / 'Makefile')
         shutil.copyfile(ROOT / 'LICENSE', staged / 'LICENSE')
         pkg_version = re.sub(r'(a|b|rc)(\d+)$', lambda m: '_' + {'a':'alpha','b':'beta','rc':'rc'}[m[1]] + m[2], __version__)
@@ -169,13 +211,14 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--out', required=True)
     parser.add_argument('--target-python', default='')
+    parser.add_argument('--sdk', default='')
     parser.add_argument('--verify', action='store_true')
     args = parser.parse_args()
     if not args.out:
         parser.error('OUT must name a package directory')
     target = Path(args.out).absolute()
     if not args.verify:
-        stage(target, args.target_python or f'{sys.version_info.major}.{sys.version_info.minor}')
+        stage(target, args.target_python, args.sdk)
     print(json.dumps(verify(target), sort_keys=True))
 
 
