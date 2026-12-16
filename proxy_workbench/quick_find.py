@@ -5,6 +5,7 @@ from contextlib import closing
 import heapq
 import json
 import math
+from os.path import commonprefix
 import sys
 import time
 
@@ -70,6 +71,10 @@ def _restricted_member_sql(conn):
     return f"m.endpoint_id IN (SELECT endpoint_id FROM accesses WHERE {predicate})"
 
 
+def _owned_member_sql(conn):
+    return f"m.origin IN ('manual','import') AND NOT ({_restricted_member_sql(conn)})"
+
+
 def _selection(conn, collection, protocol, countries, geo, *, owned_only=False, finished_job=None, max_items=None):
     """Freeze local eligibility before starting any probes. Never infer an exit country."""
     items, selected = [], {}
@@ -79,7 +84,7 @@ def _selection(conn, collection, protocol, countries, geo, *, owned_only=False, 
              'WHERE m.collection_id=?')
     params = (collection,)
     if owned_only:
-        query += f" AND m.origin IN ('manual','import') AND NOT ({_restricted_member_sql(conn)})"
+        query += f" AND {_owned_member_sql(conn)}"
     if finished_job is not None:
         # A later measurement can replace a result with the same endpoint.
         # Only the observation attached to the original verdict is exportable.
@@ -196,6 +201,47 @@ def _matches(wb, identity, selected, policy, denylist, minimum, now, window, job
                    valid_until=verdict.valid_until, reused=job_id is None or row.get('job_id') != job_id)
 
 
+def _cached_candidates(conn, args, countries, geo, cap):
+    """Stop at the eligible prefix without building a job queue."""
+    # One ordered range includes aliases (socks5 and socks5h). The exact
+    # protocol and canonical identity are still checked by _eligible_member.
+    pattern = '*'
+    if args.protocol != 'all':
+        schemes = [args.protocol]
+        schemes.extend(alias for alias, group in engine.PROTOCOL_ALIASES.items() if group == args.protocol)
+        pattern = commonprefix([scheme + '://' for scheme in schemes]) + '*'
+    # Use canonical order directly for dense ranges. Small, sparse collections
+    # should sort their own members instead of probing unrelated endpoints.
+    metadata = 'LEFT JOIN candidate_meta c ON c.proxy=e.canonical'
+    if engine._prefer_protocol_index(conn, args.collection, [pattern]):
+        # Reject known country mismatches before looking up membership and access.
+        source = f'endpoints e {metadata} CROSS JOIN membership m ON m.endpoint_id=e.id'
+    else:
+        source = f'membership m CROSS JOIN endpoints e ON m.endpoint_id=e.id {metadata}'
+    query = (f'SELECT m.endpoint_id,e.canonical,c.country FROM {source} '
+             f'WHERE m.collection_id=? AND {_owned_member_sql(conn)}')
+    params = [args.collection]
+    if pattern != '*':
+        query += ' AND e.canonical GLOB ?'
+        params.append(pattern)
+    if countries:
+        # Only reject canonical country codes here. Preserve Python strip/upper
+        # semantics for legacy metadata and the optional GeoIP fallback.
+        marks = ','.join('?' * len(countries))
+        fallback = ' OR c.country IS NULL' if geo else ''
+        query += f" AND (c.country NOT GLOB '[A-Z][A-Z]' OR c.country IN ({marks}){fallback})"
+        params.extend(countries)
+    ids, selected = [], {}
+    for endpoint, address, declared in conn.execute(query + ' ORDER BY e.canonical', params):
+        eligible, country = _eligible_member(endpoint, address, declared, args.protocol, countries, geo)
+        if eligible:
+            selected[address] = country
+            ids.append(endpoint)
+            if len(ids) == cap:
+                break
+    return ids, selected
+
+
 def cached(wb, args, countries, *, cap, min_valid_seconds=0, timeout=15):
     """Read one private snapshot. No run, source fetch, measurement or cache write."""
     started = time.monotonic()
@@ -207,23 +253,25 @@ def cached(wb, args, countries, *, cap, min_valid_seconds=0, timeout=15):
         identity = core.Scope(args.collection, args.profile, args.profile_revision, engine.snapshot_network(config))
         policy, denylist = _policy(wb, config, minimum)
         geo = geoip.CountryDB.load_optional(geoip.default_path(wb.data)) if countries else None
-        _, candidates, selected = _selection(wb.conn, args.collection, args.protocol, countries, geo,
-                                              owned_only=True, max_items=cap)
+        candidates, selected = _cached_candidates(wb.conn, args, countries, geo, cap)
         now = wb.clock()
-        matches = []
-        # Bound each SQL window to stay below even older SQLite parameter limits.
-        for start in range(0, len(candidates), 400):
-            if time.monotonic() - started >= timeout:
-                raise Refusal('deadline')
-            ids = [row.endpoint_id for row in candidates[start:start + 400]]
-            window = (','.join('?' for _ in ids), ids)
-            matches.extend(_matches(wb, identity, selected, policy, denylist, minimum, now, window))
+
+        def matches():
+            # Bound each SQL window to stay below even older SQLite parameter limits.
+            for start in range(0, len(candidates), 400):
+                if time.monotonic() - started >= timeout:
+                    raise Refusal('deadline')
+                ids = candidates[start:start + 400]
+                window = (','.join('?' for _ in ids), ids)
+                yield from _matches(wb, identity, selected, policy, denylist, minimum, now, window)
+
+        # A later cutoff can only remove a suffix of the longest-lived matches.
+        best = heapq.nsmallest(args.want, matches(), key=lambda row: (-row['valid_until'], row['proxy']))
         # A long read must not return an address already expired at delivery.
         at = wb.clock()
         if at < now or time.monotonic() - started >= timeout:
             raise Refusal('deadline')
-        usable = (row for row in matches if row['valid_until'] > at + min_valid_seconds)
-        items = heapq.nsmallest(args.want, usable, key=lambda row: (-row['valid_until'], row['proxy']))
+        items = [row for row in best if row['valid_until'] > at + min_valid_seconds]
         missing = args.want - len(items)
         return dict(cached_only=True, collection_id=args.collection, profile_id=args.profile,
                     profile_revision=args.profile_revision, requested=args.want, found=len(items),
