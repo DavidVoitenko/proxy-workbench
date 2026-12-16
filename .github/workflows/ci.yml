@@ -220,7 +220,9 @@ jobs:
         env:
           PROXY_WORKBENCH_API_TOKEN: fixture-api
           PROXY_WORKBENCH_GATEWAY_TOKEN: fixture-gateway
-        run: docker compose config --quiet
+        run: |
+          docker compose config --quiet
+          docker compose -f compose.workspace.yml --profile api config --quiet
 
       - name: Build native CLI image
         run: docker buildx build --platform linux/${{ matrix.arch }} --load --tag proxy-workbench:ci .
@@ -234,6 +236,9 @@ jobs:
           "${image[@]}" proxy-workbench:ci clear-data --yes
           "${image[@]}" --entrypoint python proxy-workbench:ci -c "import os; from proxy_workbench import source_catalog; assert os.getuid() == os.getgid() == 10001 and source_catalog.load_bundled()['sources']"
           "${image[@]}" proxy-workbench:ci preset list --json > /dev/null
+          "${image[@]}" --entrypoint python --read-only --cap-drop ALL --tmpfs /tmp \
+            --mount "type=bind,src=$PWD/examples/workspace-plan.json,dst=/app/plan.json,readonly" \
+            proxy-workbench:ci -m proxy_workbench workspace-plan check --strict /app/plan.json
           "${image[@]}" --read-only --cap-drop ALL --tmpfs /tmp --entrypoint python \
             -e PROXY_WORKBENCH_API_TOKEN=fixture-api -e PROXY_WORKBENCH_GATEWAY_TOKEN=fixture-gateway \
             proxy-workbench:ci -m proxy_workbench.container_health preflight

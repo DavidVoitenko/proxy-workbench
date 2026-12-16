@@ -14,6 +14,7 @@ RUN python -m pip install --requirement requirements.txt
 
 COPY proxy_workbench/*.py proxy_workbench/*.json ./proxy_workbench/
 COPY proxy_workbench/data/*.json ./proxy_workbench/data/
+COPY examples/gallery/*.json ./proxy_workbench/gallery/
 COPY proxytool.py service.example.json ./
 RUN groupadd --gid 10001 workbench \
     && useradd --create-home --uid 10001 --gid 10001 --shell /usr/sbin/nologin workbench \

@@ -14,3 +14,10 @@ proxy_workbench/**
 proxy_workbench/data/**
 !proxy_workbench/data/service_sets.json
 !proxy_workbench/data/exit-regions.json
+!examples/
+examples/**
+!examples/gallery/
+!examples/gallery/demo-public-api.json
+!examples/gallery/demo-status-page.json
+!examples/gallery/service-basic.json
+!examples/gallery/service-search.json

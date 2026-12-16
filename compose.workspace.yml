@@ -1,0 +1,50 @@
+# Opt-in deployment from a reviewed declaration. No running service by default.
+x-local: &local
+  build: .
+  user: "10001:10001"
+  read_only: true
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+  tmpfs:
+    - /tmp:rw,nosuid,nodev,size=64m
+
+services:
+  workspace:
+    <<: *local
+    network_mode: none
+    entrypoint: ["python", "-m", "proxy_workbench", "workspace-plan"]
+    command: ["plan", "--data", "/app/data/workspace", "/app/plan.json"]
+    volumes:
+      - workspace-data:/app/data
+      - type: bind
+        source: ${PW_WORKSPACE_FILE:-./examples/workspace-plan.json}
+        target: /app/plan.json
+        read_only: true
+        bind:
+          create_host_path: false
+
+  api:
+    <<: *local
+    profiles: [api]
+    volumes:
+      - workspace-data:/app/data
+    environment:
+      PROXY_WORKBENCH_DATA: /app/data/workspace
+      PROXY_WORKBENCH_API_TOKEN: ${PROXY_WORKBENCH_API_TOKEN:-}
+    entrypoint: ["/bin/sh", "-ec"]
+    command:
+      - |
+        test -n "$$PROXY_WORKBENCH_API_TOKEN"
+        python -m proxy_workbench.container_health check
+        exec python -m proxy_workbench serve --data /app/data/workspace --host 0.0.0.0
+    ports:
+      - "127.0.0.1:${PW_API_PORT:-8765}:8765"
+    healthcheck:
+      test: ["CMD", "python", "-m", "proxy_workbench.container_health", "api"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 30s
+
+volumes:
+  workspace-data:
