@@ -28,7 +28,13 @@ DEPS = {
 }
 SCRIPTS = {'usr/bin/proxy-workbench', 'etc/init.d/proxy-workbench'}
 CONFIG = 'etc/config/proxy_workbench'
-OFFLINE = ['unshare', '--user', '--map-current-user', '--net', '--']
+# The SDK's TCP fakeroot client needs loopback. Bring up only lo inside
+# the fresh network namespace, then drop the namespace capabilities.
+OFFLINE = [
+    'unshare', '--user', '--map-current-user', '--net', '--keep-caps', '--',
+    'sh', '-ec', 'ip link set lo up; exec setpriv --inh-caps=-all --ambient-caps=-all -- "$@"',
+    'openwrt-build',
+]
 
 
 def run(sdk, *args, capture=False):
@@ -209,7 +215,9 @@ def build(source, out):
         for name in DEPS:
             if f'CONFIG_PACKAGE_{name}=m' not in config:
                 raise ValueError('SDK did not select ' + name)
-        run(sdk, 'make', 'package/proxy-workbench/compile', 'V=s')
+        # This pure Python recipe has no build dependencies. Rebuilding the
+        # router's Python and Rust stacks would require their source caches.
+        run(sdk, 'make', 'package/proxy-workbench/compile', 'NO_DEPS=1', 'V=s')
         if target(sdk) != info or stage.inventory(recipe) != manifest:
             raise ValueError('SDK target or staged files changed during build')
         result = work / 'verified'

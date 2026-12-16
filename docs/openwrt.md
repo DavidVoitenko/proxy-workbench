@@ -9,15 +9,16 @@ HomeProxy imports see [router profiles](router-profile.md).
 ## Build both packages offline
 
 Use a **trusted, self-contained OpenWrt SDK** for the router's supported
-release, target and subtarget. Prepare the official feeds, host tools,
-source cache and a working `make defconfig` in advance. The SDK needs
+release, target and subtarget. Prepare the official feeds, host tools
+and a working `make defconfig` in advance. The SDK needs
 `.config`, `tmp/.packageinfo`, the target Python packages, `ca-bundle`,
 `procd` and `uci`. Leave `package/proxy-workbench` vacant. Use a disposable
 build environment if your SDK contains absolute links or external build
 paths. The command runs SDK code and assumes a relocatable SDK.
 
-Run as a regular user on Linux with GNU make and util-linux `unshare`
-supporting unprivileged user and network namespaces. Have the
+Run as a regular user on Linux with GNU make, `ip` and util-linux
+(`unshare` with `--map-current-user` and `--keep-caps`, plus `setpriv`).
+The host must allow unprivileged user and network namespaces. Have the
 [project dependencies](../requirements.txt), pip, setuptools and wheel
 installed in the active Python environment. Set `SDK` to the prepared SDK
 path. From the project root, choose a **new output directory** outside the
@@ -29,11 +30,14 @@ python3 -B packaging/openwrt/build.py --sdk "$SDK" --out dist/openwrt
 
 The command stages the current checkout, verifies the inventory, selects
 both modules and runs `make defconfig` and
-`make package/proxy-workbench/compile V=s` in a private SDK copy without
-its previous `bin` tree. It runs SDK commands in a network namespace
-without external connectivity. Missing namespace support, unavailable
-sources or missing packages stop the build. No feed updates, router access
-or installation are part of this command.
+`make package/proxy-workbench/compile NO_DEPS=1 V=s` in a private SDK copy
+without its previous `bin` tree. The recipe bundles pure Python files, so
+the SDK can skip recompiling native dependencies. The target package
+manager still resolves them at installation. Each SDK command gets a fresh
+network namespace. The wrapper enables only loopback for the SDK's TCP
+`fakeroot` and drops the temporary capabilities before running the command.
+Missing namespace support or required packages stop the build. This command
+performs no feed updates, router access or installation.
 
 Success produces two package files and `dist/openwrt/report.json`. Check
 the SDK architecture and runtime versions in that report against the router.
@@ -56,10 +60,20 @@ Use a fresh destination for each rebuild.
   fails the check. Keep signature checks enabled during distribution and
   installation.
 
-**Validation boundary.** Only a simulated SDK, synthetic IPK archives and
-a mock APK tool contract have been tested. No binaries are published here.
-The real SDK, native dependencies, installation, service lifecycle and
-upgrades on a router still need validation. No firmware or CPU is certified.
+**Validation boundary.** The offline build produced both APKs with the
+[OpenWrt 25.12.6 armsr/armv8 SDK](https://downloads.openwrt.org/releases/25.12.6/targets/armsr/armv8/)
+and its apk-tools 3.0.5. The test used the SDK's packaging tools under
+x86-64 emulation in an isolated ARM64 Linux guest. In the corresponding
+OpenWrt root filesystem, `apk` installed the CLI with 38 dependencies from
+local signed indexes, then installed the optional service. The CLI passed
+`--version` and `geo status --json` with Python 3.13.18 and cryptography
+46.0.6. Checks covered file ownership and modes, the `pwb` account, disabled
+UCI defaults, and removal of the service and CLI separately.
+
+The test used a chroot without a running `ubus`, so service hooks reported
+that they could not reach it. Service operation under `procd`, upgrades and
+physical routers remain untested. IPK coverage uses simulated archives.
+No production signing or publication is part of this test.
 Allow room for Python, native dependencies, databases and exports. Consider
 RAM and flash write endurance before running workloads.
 
@@ -80,7 +94,10 @@ Staging reads `python3` and `python3-cryptography` from the SDK's generated
 `tmp/.packageinfo`. It records the distribution versions, Python minor
 and exact upstream cryptography version in `runtime.json`. Check these
 against the router's official packages before deployment. Python must
-satisfy [requires-python](../pyproject.toml). Missing or ambiguous package
+satisfy [requires-python](../pyproject.toml). Staging rejects cryptography
+older than 42 because the [X.509 verification API](https://cryptography.io/en/42.0.0/x509/verification/)
+first appeared in 42.0.0. This rules out feeds with 41.0.7, including the
+24.10 package feed checked for `aarch64_generic`. Missing or ambiguous package
 versions stop staging. Without `SDK`, staging is for local CLI development
 and retains the project's PyPI pin and host Python minor, optionally
 overridden with `TARGET_PYTHON` for Python.
@@ -116,9 +133,16 @@ apk update
 apk add proxy-workbench proxy-workbench-api
 ```
 
-For local installation, transfer the built packages through a trusted
-channel, then supply their exact local paths in place of the package names
-to `opkg install` or `apk add`. Keep package signature verification enabled.
+For a local IPK installation, transfer the packages through a trusted
+channel and supply their exact paths to `opkg install`.
+
+For an offline APK installation, put the two APK files and their signed
+`packages.adb` index together in a local directory. Configure the feed's
+trusted public key and use the exact index path in the local repository list.
+Keep the official dependency feeds available as local mirrors or preinstall
+the required packages. A raw APK from the SDK can be unsigned. On a
+RAM-backed root, `apk` may also reject files outside a repository.
+Keep signature checks enabled.
 Run `proxy-workbench --version` on the router before enabling the service.
 This exercises the actual native dependency checks.
 
