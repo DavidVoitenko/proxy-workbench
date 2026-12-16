@@ -1777,6 +1777,36 @@ def _source_state_row(db, source_id, endpoint_id=''):
     return dict(zip([item[0] for item in cursor.description], row))
 
 
+def _source_state_for_fetch(db, source_id):
+    """Recover refusals committed before interrupted source_state writes."""
+    state = _source_state_row(db, source_id)
+    # The indexed newest observation normally matches the saved state. Stop
+    # there so an explicit recovery isn't undone. Only a missing suffix of
+    # refusals is relevant, and the backoff saturates after a few attempts.
+    rows = db.execute('SELECT ended_at, status, retry_after FROM source_observation '
+                      'WHERE source_id=? ORDER BY id DESC LIMIT ?', (source_id, len(SOURCE_BACKOFF_S)))
+    missing = []
+    for row in rows:
+        if isinstance(row, dict):
+            row = (row['ended_at'], row['status'], row['retry_after'])
+        ended, status, retry = row
+        if (ended == (state or {}).get('last_attempt_at') or type(ended) not in (int, float)
+                or (status != 429 and status not in http_outcomes.TRANSIENT_TARGET_STATUSES)):
+            break
+        missing.append((ended, retry))
+    for ended, retry in reversed(missing):
+        state = state or {}
+        failures = (state.get('consecutive_failures') or 0) + 1
+        if type(retry) in (int, float) and 0 <= retry <= 253402300799:
+            state['retry_after'] = max(retry, state.get('retry_after') or 0)
+        state['backoff_until'] = max(ended + _source_backoff_seconds(failures), state.get('retry_after') or 0,
+                                     state.get('backoff_until') or 0)
+        if failures >= SOURCE_QUARANTINE_AFTER:
+            state['quarantine_until'] = max(ended + SOURCE_QUARANTINE_S, state.get('quarantine_until') or 0)
+        state.update(consecutive_failures=failures, last_attempt_at=ended)
+    return state
+
+
 def record_source_observation(db, run_id, plan, endpoint_url, *, started_at, ended_at,
                               http_state, parse_state, cache_state, outcome, status=None,
                               attempts=0, pages=0, nbytes=0, received=0, recognized=0,
@@ -2779,7 +2809,7 @@ async def collect(db, urls, inputs, timeout=60, on_progress=None, denylist=None,
             budget = {'used': 0}
             error = None
             started_at = clock()
-            state = _source_state_row(db, key) if record_provenance else None
+            state = _source_state_for_fetch(db, key) if record_provenance else None
             # The worker must refetch after a plan or local rule changes.
             # Legacy collectors share validators by catalog ID.
             feed_digest = digests[index - 1] if _completed_feeds is not None else None

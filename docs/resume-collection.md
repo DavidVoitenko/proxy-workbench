@@ -40,6 +40,8 @@ During overlapping collection and checking, a commit by either stage also saves 
 
 If a list has already returned HTTP 429 or HTTP 502, 503 or 504 with an active `Retry-After`, stopping while the response closes preserves the source cooldown. Repeating `run` during that interval skips the source without spending another request. A rate-limited response never marks the list as successfully collected.
 
+If a refusal reached the local observation history but saving the source state failed, the next collection uses the saved refusal to restore the wait. This also applies after restarting Workbench. A failed write that left no observation on disk cannot be recovered this way.
+
 If the CLI reports `E_DATA_WRITE` while saving collection progress, check database access and repeat the same command. A rolled-back batch leaves its lists eligible for retry and its membership slots available. Requests and bytes already spent still count toward the limits.
 
 Once the run finishes, even when it reaches its goal or limit, the next invocation starts a new collection. Unchanged lists can still use the usual HTTP cache validation. A separate `collect` command always starts a new collection.
