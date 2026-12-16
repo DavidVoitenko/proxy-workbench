@@ -291,6 +291,7 @@ class _ExportView:
         self._country_union = None
         self._by_name = None
         self._collections = None
+        self._uniform = {}
         # Not carried into the next window: a column is rebuilt from the
         # retained row order at most once per window, never once per page.
         self._latencies = {}
@@ -735,6 +736,35 @@ class _ExportView:
         with self._lock:
             self._country_union = key, selected
         return selected
+
+    def _uniform_field(self, field):
+        """One boolean per requested schema field for this freshness window."""
+        with self._lock:
+            if field not in self._uniform:
+                first = self.fresh[0].get(field)
+                self._uniform[field] = (type(first) in (str, int, type(None))
+                                        and all(row.get(field) == first for row in self.fresh))
+            return self._uniform[field]
+
+    def uniform_scope_match(self, query):
+        """Return a single verdict only when the entire fresh order agrees.
+
+        Publication metadata alone does not prove that the rows share a
+        scope. The collection check here never replaces caller authorization.
+        """
+        for field in ('collection_id', 'profile_id', 'profile_revision', 'anonymity'):
+            value = query.get(field)
+            if value is None or (not value and field != 'profile_revision') or (field == 'anonymity' and value == 'any'):
+                continue
+            if not self._uniform_field(field):
+                return None
+            actual = self.fresh[0].get(field)
+            if field == 'anonymity':
+                rank = anonymity.LEVEL_RANK
+                return rank.get(actual or 'unknown', -1) >= rank.get(value, 0)
+            if actual != (int(value) if field == 'profile_revision' else value):
+                return False
+        return True
 
     def collection_ids(self):
         """Every ``collection_id`` the generation carries, fresh or not."""
@@ -1769,11 +1799,15 @@ class WorkbenchService(apiv1.Service):
             age = float(query['max_age_seconds'])
             rows = [row for row in rows if clock - row['checked_at'] <= age]
             query = dict(query, max_age_seconds=None)
-        if (query.get('protocol') not in (None, '', 'all') or query.get('collection_id')
-                or query.get('profile_id') or query.get('profile_revision') is not None
-                or query.get('max_latency_ms') is not None or query.get('min_mbps')
-                or query.get('anonymity') not in (None, '', 'any') or _flag(query, 'exclude_hosting')
-                or query.get('max_age_seconds') is not None):
+        other_filters = (query.get('protocol') not in (None, '', 'all')
+                         or query.get('max_latency_ms') is not None or query.get('min_mbps')
+                         or _flag(query, 'exclude_hosting') or query.get('max_age_seconds') is not None)
+        if (other_filters or query.get('collection_id') or query.get('profile_id')
+                or query.get('profile_revision') is not None or query.get('anonymity') not in (None, '', 'any')):
+            if not other_filters and rows and in_scope and views == {'fresh'}:
+                matches = view.uniform_scope_match(query)
+                if matches is not None:
+                    return (rows if matches else ()), status, now
             rows = self._filter_rows(rows, query, now=clock)
         if in_scope:
             return rows, status, now
