@@ -452,7 +452,10 @@ auth_cleanup() {
     pinned_listener=''
     endpoint=''
     port=''
+    auth_stopped
+}
 
+auth_stopped() {
     for turn in $(seq 1 60); do
         [ ! -e "/proc/$old_pid" ] && [ ! -e /sys/class/net/pwbtest0 ] &&
             [ "$(ls /sys/class/net)" = lo ] && auth_no_listeners && auth_no_leftover_procs && break

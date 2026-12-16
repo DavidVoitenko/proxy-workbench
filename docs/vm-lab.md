@@ -761,3 +761,68 @@ inconsistent evidence. The test verifies Linux filename matching for new
 TCP connections while both clients stay alive. An executable name is not
 proof of application identity or code signing. Existing flows, other
 operating systems and host network enforcement remain untested here.
+
+## Separate guest helper and unprivileged client
+
+This opt-in experiment exercises a complete command cycle on the diskless
+Linux ARM64 guest. It uses a **guest-only C admission helper**, a fixed
+privileged worker and a client running as guest UID/GID 1200. The guest has
+no NIC, external command listener, host socket, disk or shared directory.
+The host performs only preparation, isolated launch and receipt verification.
+
+Use the same pinned inputs and launcher as the basic TUN experiment, with
+`/usr/bin/clang` and `/opt/homebrew/bin/ld.lld` for the static ARM64 helper.
+Keep the ramdisk private. Never run or source guest programs on the host.
+
+```sh
+set -eu
+umask 077
+guest=$(python3 packaging/vm_lab/prepare.py --boot "$lab/boot" --archive "$archive" \
+    --parent "$lab" --service-check)
+"$lab/IsolatedLinux" --kernel "$guest/Image" --initramfs "$guest/tests.cpio.gz" \
+    --timeout 180 > "$guest/serial" 2> "$guest/launcher.log"
+python3 packaging/vm_lab/verify_console.py --service-check --nonce "$(cat "$guest/nonce")" "$guest/serial"
+```
+
+Preparation creates two complete profiles for separate synthetic loopback
+responders. SHA-256 revisions bind the exact profile bytes including the
+fixture credentials. The worker checks both profiles with the pinned core's
+`-t` mode and verifies the hashes before start and apply. The client cannot
+supply a path, arbitrary configuration, executable, URL or API request.
+
+### Command admission in this experiment
+
+- The client closes unrelated descriptors, clears supplementary groups,
+  drops real, effective and saved IDs and enables `no_new_privs`. It checks
+  that it cannot read the private configuration.
+- The client inherits one unnamed Unix `SOCK_SEQPACKET` endpoint. The helper
+  checks Linux `SCM_CREDENTIALS` for the sender's PID, UID and GID on every
+  message. The socket pair predates the UID drop, so its original creator
+  identity alone cannot authenticate the sender.
+- The helper fixes the operation sequence in advance and uses the
+  [109-byte command fields](vpn-helper.md#wire-format), a fresh random
+  32-byte challenge, a monotonically increasing operation ID and a five-second
+  receive deadline. Only a matching reply can forward a fixed operation
+  number to the worker through private guest pipes. Each attempt consumes
+  its challenge. The worker enforces its own command order.
+- A different UID, unknown operation, mismatched start and apply revisions
+  and replayed status response must all be denied. The guest reports these
+  controls only after both clients and the helper exit successfully.
+
+### Lifecycle evidence
+
+The admitted sequence is **start → status → apply → status → stop → status**.
+At each active status the harness checks the selected exit and sends a fresh
+request through guest TUN to the same test address. The authenticated local
+responders must deliver different markers A and B. The worker applies the
+second profile through the verified core's configuration API. The sampled
+core PID, TUN index and controller listener must remain stable through apply.
+After stop, the guest requires a stopped status, removal of TUN, no remaining
+listeners or client processes, restoration of routes and DNS files, unchanged
+descriptor count and renewed direct unreachability.
+
+Require normal launcher exit and `service_check_verified: true`. Exit 1
+signals a sampled PID or interface change and exit 2 rejects incomplete or
+inconsistent evidence. The test uses a scripted approval sequence and its
+own Linux packet transport. It does not execute the Rust stream library,
+install a service or demonstrate host-wide VPN operation.
