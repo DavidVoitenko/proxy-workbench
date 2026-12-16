@@ -1,7 +1,10 @@
-"""A manual check's unfinished work, kept only while its desk is open."""
+"""Manual remainders in memory, or by explicit request in one persistent private store."""
 from __future__ import annotations
 
 import math
+import hashlib
+import hmac
+import json
 import secrets
 import time
 
@@ -19,6 +22,7 @@ class Remaining:
         self.total = len(items) if original is None else original.total
         self.retry_at = None
         self.until = None
+        self.saved = None
 
     @staticmethod
     def identity(row):
@@ -43,7 +47,7 @@ class Remaining:
         return result
 
     def select(self, desk, body):
-        from . import personal_profiles
+        from . import personal_check, personal_profiles
         if self.waiting():
             raise PersonalError('check_cooldown')
         if (body.get('confirm') is not True or body.get('retry_quarantined', False) is not self.retry or
@@ -52,6 +56,7 @@ class Remaining:
             raise PersonalError('invalid_request')
         try:
             task, config, minutes = personal_profiles.validate(body)
+            task = personal_check.bind_manual_ca(desk.path.parent, task, config)
         except (ValueError, KeyError, TypeError):
             raise PersonalError('invalid_target') from None
         if (task, config['exit_lookup'], minutes) != self.spec:
@@ -73,3 +78,212 @@ class Remaining:
         if desk.listener and desk.listener.access_id in records:
             raise PersonalError('disconnect_first')
         return [records[key] for key in wanted]
+
+
+def _digest(salt, *values):
+    return hashlib.sha256(salt + json.dumps(values, separators=(',', ':'), allow_nan=False).encode()).digest()
+
+
+def _bindings(conn, salt):
+    # The opaque access handle alone would not detect a replaced endpoint,
+    # credential rotation, metadata edit or a measurement made in another run.
+    for row in conn.execute("""SELECT p.id,p.revision,p.checked_at,p.status,p.expires,p.provider,p.limit_mb,
+                                      a.endpoint_id,a.mode,a.secret_ref,a.access_revision,a.created_at,a.rotated_at,
+                                      e.canonical
+                               FROM personal p JOIN accesses a ON a.id=p.id
+                               JOIN endpoints e ON e.id=a.endpoint_id"""):
+        yield row[0], _digest(salt, 'access', *row)
+
+
+def _has(conn, table):
+    return conn.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name=?", (table,)).fetchone()
+
+
+def _origin(config):
+    from . import personal_history
+    return personal_history._profile(config['targets'][0])[0]
+
+
+def check_delay(desk, items, config):
+    """Forgetting a selection must not cancel a service's Retry-After."""
+    origin = None
+    for storage in {item['storage'] for item in items} - {'session'}:
+        conn = desk._db[storage]
+        if not _has(conn, 'private_check_delay'):
+            continue
+        if origin is None:
+            origin = _origin(config)
+        for salt, tag, retry_at in conn.execute('SELECT salt,site,retry_at FROM private_check_delay'):
+            if (not isinstance(salt, bytes) or len(salt) != 16 or not isinstance(tag, bytes)
+                    or type(retry_at) not in (int, float) or not 0 < retry_at <= 253402300799):
+                raise PersonalError('invalid_record')
+            if (retry_at > time.time() or desk._check_waits.get(tag, 0) > time.monotonic()) and (
+                    hmac.compare_digest(_digest(salt, 'site', origin), tag)):
+                raise PersonalError('check_cooldown')
+
+
+class Saved:
+    """One private queue. Only salted identities and scheduling facts reach SQLite."""
+
+    def __init__(self, storage, salt, profile, total, retry, retry_at, count):
+        self.storage = storage
+        self.salt = salt
+        self.profile = profile
+        self.total = total
+        self.retry = bool(retry)
+        self.retry_at = retry_at
+        self.count = count
+        self.keys = {}
+        self.ceilings = {}
+        self.spec = None
+
+    @classmethod
+    def load(cls, desk, storage):
+        conn = desk._db.get(storage)
+        if conn is None or not _has(conn, 'private_check_plan'):
+            return None
+        row = conn.execute("""SELECT salt,profile,total,retry,retry_at,
+                              (SELECT count(*) FROM private_check_tail) FROM private_check_plan WHERE slot=1""").fetchone()
+        if row is None:
+            return None
+        salt, profile, total, retry, when, count = row
+        if (not isinstance(salt, bytes) or len(salt) != 16 or not isinstance(profile, bytes) or len(profile) != 32
+                or type(total) is not int or not 0 < count <= total or retry not in (0, 1)
+                or when is not None and (type(when) not in (int, float) or not 0 < when <= 253402300799)):
+            raise PersonalError('invalid_record')
+        return cls(storage, *row)
+
+    def summary(self, desk):
+        # A browser token cannot outlive this process or the current file unlock.
+        key = desk._check_seed if self.storage == 'system' else desk._file.unlock_id
+        message = _digest(self.salt, self.storage, self.count, self.total, self.retry, self.retry_at)
+        token = hmac.new(key, self.profile + message, hashlib.sha256).hexdigest()[:32]
+        result = dict(saved=True, storage=self.storage, total=self.total, pending=self.count,
+                      retry=self.retry, token=token)
+        if self.retry_at and self.retry_at > time.time():
+            result['retry_at'] = self.retry_at
+        return result
+
+    @classmethod
+    def create(cls, desk, items, remaining, limits):
+        from .personal import _provider_name
+        storage = items[0]['storage']
+        store = desk._store(storage)
+        conn = store.conn
+        salt = secrets.token_bytes(16)
+        plan = cls(storage, salt, _digest(salt, 'profile', remaining.spec, remaining.retry),
+                   len(items), remaining.retry, None, len(items))
+        with conn:
+            conn.execute('BEGIN IMMEDIATE')
+            if cls.load(desk, storage) is not None:
+                raise PersonalError('check_plan_exists')
+            conn.execute("""CREATE TABLE IF NOT EXISTS private_check_plan(
+                slot INTEGER PRIMARY KEY CHECK(slot=1),salt BLOB NOT NULL,profile BLOB NOT NULL,
+                total INTEGER NOT NULL,retry INTEGER NOT NULL,retry_at REAL)""")
+            conn.execute("""CREATE TABLE IF NOT EXISTS private_check_tail(
+                position INTEGER PRIMARY KEY,identity BLOB UNIQUE NOT NULL,ceiling INTEGER)""")
+            if conn.execute('SELECT 1 FROM private_check_tail LIMIT 1').fetchone():
+                raise PersonalError('invalid_record')
+            conn.execute('INSERT INTO private_check_plan VALUES(1,?,?,?,?,NULL)',
+                         (salt, plan.profile, plan.total, int(plan.retry)))
+            plan.keys = {key: tag for key, tag in _bindings(conn, salt) if key in remaining.pending}
+            if len(plan.keys) != len(items):
+                raise PersonalError('check_selection_changed')
+            for pos, item in enumerate(items):
+                desk._access(store, item)
+                ceiling = limits.get(_provider_name(item['provider']).casefold())
+                conn.execute('INSERT INTO private_check_tail VALUES(?,?,?)', (pos, plan.keys[item['id']], ceiling))
+        if storage == 'file':
+            desk._save_file()
+        return plan
+
+    def select(self, desk, body):
+        from . import personal_check, personal_profiles, secrets as vaults
+        from .personal import CHECK_WORKERS, _provider_name
+        if self.retry_at and self.retry_at > time.time():
+            raise PersonalError('check_cooldown')
+        if (body.get('confirm') is not True or body.get('retry_quarantined', False) is not self.retry or
+                set(body) - {'token', 'confirm', 'retry_quarantined', 'target', 'expected_status',
+                             'reference', 'contains', 'interval_min', 'exit_lookup'}):
+            raise PersonalError('invalid_request')
+        try:
+            task, config, minutes = personal_profiles.validate(body)
+            task = personal_check.bind_manual_ca(desk.path.parent, task, config)
+        except (ValueError, KeyError, TypeError):
+            raise PersonalError('invalid_target') from None
+        self.spec = task, config['exit_lookup'], minutes
+        if not hmac.compare_digest(self.profile, _digest(self.salt, 'profile', self.spec, self.retry)):
+            raise PersonalError('check_profile_changed')
+        store = desk._store(self.storage)
+        queue = list(store.conn.execute('SELECT identity,ceiling FROM private_check_tail ORDER BY position'))
+        wanted = {tag for tag, _ in queue}
+        by_tag = {tag: key for key, tag in _bindings(store.conn, self.salt) if tag in wanted}
+        if len(by_tag) != self.count or len(queue) != self.count:
+            raise PersonalError('check_selection_changed')
+        rows = desk._selected(dict(ids=[by_tag[tag] for tag, _ in queue], keep_remaining=True))
+        for item, (tag, old) in zip(rows, queue):
+            if item['storage'] != self.storage or item['status'] in ('expired', 'delete_pending'):
+                raise PersonalError('check_selection_changed')
+            access = desk._access(store, item)
+            if access.secret_ref and store.vault.state(access.secret_ref) != vaults.STATE_READY:
+                raise PersonalError('vault_unavailable')
+            if desk.listener and item['id'] == desk.listener.access_id:
+                raise PersonalError('disconnect_first')
+            self.keys[item['id']] = tag
+            if old is not None:
+                if type(old) is not int or not 1 <= old <= CHECK_WORKERS:
+                    raise PersonalError('invalid_record')
+                provider = _provider_name(item['provider']).casefold()
+                self.ceilings[provider] = min(old, self.ceilings.get(provider, old))
+        return rows
+
+    def consume(self, conn, item):
+        # Called in the same transaction as the personal history insert.
+        if conn.execute('DELETE FROM private_check_tail WHERE identity=? AND EXISTS '
+                        '(SELECT 1 FROM private_check_plan WHERE slot=1 AND salt=?)',
+                        (self.keys[item['id']], self.salt)).rowcount != 1:
+            raise PersonalError('check_selection_changed')
+        conn.execute('DELETE FROM private_check_plan WHERE slot=1 AND NOT EXISTS '
+                     '(SELECT 1 FROM private_check_tail)')
+
+    def delay(self, desk, config, when):
+        if not when or when <= time.time() or (self.retry_at and when <= self.retry_at):
+            return
+        conn = desk._db[self.storage]
+        tag = _digest(self.salt, 'site', _origin(config))
+        with conn:
+            conn.execute('BEGIN IMMEDIATE')
+            conn.execute("""CREATE TABLE IF NOT EXISTS private_check_delay(
+                salt BLOB NOT NULL,site BLOB PRIMARY KEY,retry_at REAL NOT NULL)""")
+            conn.execute('DELETE FROM private_check_delay WHERE retry_at<=?', (time.time(),))
+            conn.execute('INSERT OR REPLACE INTO private_check_delay VALUES(?,?,?)', (self.salt, tag, when))
+            conn.execute('UPDATE private_check_plan SET retry_at=? WHERE slot=1 AND salt=?', (when, self.salt))
+        self.retry_at = when
+        desk._check_waits[tag] = time.monotonic() + max(0, when - time.time())
+        if self.storage == 'file':
+            desk._save_file()
+
+    def forget(self, desk):
+        conn = desk._db[self.storage]
+        with conn:
+            conn.execute('BEGIN IMMEDIATE')
+            if conn.execute('DELETE FROM private_check_plan WHERE slot=1 AND salt=?', (self.salt,)).rowcount != 1:
+                raise PersonalError('check_selection_changed')
+            conn.execute('DELETE FROM private_check_tail')
+        if self.storage == 'file':
+            desk._save_file()
+
+
+def saved_checks(desk):
+    for storage in ('system', 'file'):
+        plan = Saved.load(desk, storage)
+        if plan is not None:
+            yield plan
+
+
+def resolve(desk, token):
+    if isinstance(token, str) and token.isascii():
+        for plan in saved_checks(desk):
+            if hmac.compare_digest(plan.summary(desk)['token'], token):
+                return plan
+    raise PersonalError('check_selection_changed')

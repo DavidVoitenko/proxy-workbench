@@ -340,6 +340,7 @@ class _PrivateCheckRun(engine._CheckRun):
     def __init__(self, rate, config, stop, items):
         super().__init__(rate, config)
         self._stop = stop
+        self.on_delay = None
         # Only repeated endpoints need the extra task for concurrent waiters.
         uses = Counter(item['proxy'] for item in items)
         self.pending_dns = {proxy: None for proxy, count in uses.items() if count > 1}
@@ -354,7 +355,11 @@ class _PrivateCheckRun(engine._CheckRun):
     def defer(self, target, status, headers, *, require_pause=False):
         # The desk already reports a target 503 as unavailable. Stop new
         # requests as soon as its headers arrive, even without Retry-After.
-        super().defer(target, status, headers, require_pause=require_pause or status == 503)
+        try:
+            super().defer(target, status, headers, require_pause=require_pause or status == 503)
+        finally:
+            if self.on_delay and self.backoff.get('next_attempt_at'):
+                self.on_delay(self.backoff['next_attempt_at'])
 
 
 class _CheckQueue:
@@ -435,6 +440,8 @@ class PersonalDesk:
         self.stop = threading.Event()
         self.progress = {}
         self._remaining = None
+        self._check_seed = secrets.token_bytes(32)
+        self._check_waits = {}
         self.closed = False
         self.sync = Sync(self)
         self.schedule = Schedule(self)
@@ -562,7 +569,7 @@ class PersonalDesk:
                     yield result
 
     def listing(self):
-        from . import personal_profiles
+        from . import personal_profiles, personal_recovery
         items = list(self._items())
         status = Counter(item['status'] for item in items)
         return dict(items=items, system_available=self._vault('system') is not None,
@@ -572,6 +579,7 @@ class PersonalDesk:
                                  expiring=sum(i['expiring'] for i in items)),
                     running=self.running, progress=dict(self.progress),
                     remaining=self._remaining.summary() if self._remaining and not self.running else None,
+                    saved_checks=[] if self.running else [p.summary(self) for p in personal_recovery.saved_checks(self)],
                     listener=self.listener.info() if self.listener else None)
 
     @property
@@ -592,7 +600,8 @@ class PersonalDesk:
         records = {}
         for row in self._items(access_ids=selected):
             key = row['id']
-            if key in records and key in wanted and ('asset_cache_origins' in body or 'device_id' in body
+                if key in records and key in wanted and (body.get('keep_remaining') is True
+                                                   or 'asset_cache_origins' in body or 'device_id' in body
                                                    or 'local_change_urls' in body):
                 # A cache or device meter must pin exactly one identity across open stores.
                 raise PersonalError('invalid_selection')
@@ -869,11 +878,22 @@ class PersonalDesk:
             listener.slots.set_limit(limits.get(key))
 
     def start(self, items, body, *, launch_limits=None, manual=False, original=None):
-        from . import personal_profiles
+        from . import personal_profiles, personal_recovery
+        keep = body.get('keep_remaining', False)
+        if type(keep) is not bool or (keep and (not manual or original is not None)):
+            raise PersonalError('invalid_request')
+        if keep and {row['storage'] for row in items} not in ({'system'}, {'file'}):
+            raise PersonalError('check_plan_storage')
         try:
             task, config, minutes = personal_profiles.validate(body)
+            if manual:
+                from . import personal_check
+                task = personal_check.bind_manual_ca(self.path.parent, task, config)
+                if original is not None and (task, config['exit_lookup'], minutes) != original.spec:
+                    raise PersonalError('check_profile_changed')
         except (ValueError, KeyError, TypeError):
             raise PersonalError('invalid_target') from None
+        personal_recovery.check_delay(self, items, config)
         rules = engine.load_local_denylist(self.path.parent)
         engine._require_readable_denylist(rules)
         if any(item['status'] in ('expired', 'delete_pending') for item in items):
@@ -889,8 +909,12 @@ class PersonalDesk:
         # Validate its own provider even when the selection is unrelated.
         self._refresh_listener_limit()
         limits = self._admission_limits(items)
-        from .personal_recovery import Remaining
-        remaining = Remaining(items, task, config, minutes, retry, original=original) if manual else None
+        remaining = personal_recovery.Remaining(items, task, config, minutes, retry, original=original) if manual else None
+        if keep:
+            remaining.saved = personal_recovery.Saved.create(self, items, remaining, limits)
+        elif isinstance(original, personal_recovery.Saved):
+            remaining.saved = original
+            limits = _effective_limits(limits, original.ceilings)
         self.stop.clear()
         self.progress = dict(checked=0, total=len(items), skipped=count - len(items))
         # A schedule can still be collecting the previous job's result when
@@ -907,7 +931,7 @@ class PersonalDesk:
             self.worker = self._check_queue = None
             raise PersonalError('unavailable') from None
         if manual:
-            self._remaining = remaining
+            self._remaining = None if remaining.saved else remaining
         return dict(started=True)
 
     def _worker(self, items, config, rules):
@@ -936,6 +960,16 @@ class PersonalDesk:
         from . import personal_check
         queue = self._check_queue
         limiter = _PrivateCheckRun(queue.rate, config, self.stop, items)
+        saved = queue.remaining.saved if queue.remaining is not None else None
+        if saved:
+            def remember_delay(when):
+                # Persist the header immediately, even when stopping the
+                # response races the completion of a different worker.
+                with self.lock:
+                    if saved.storage in self._db:
+                        self.progress['retry_at'] = when
+                        saved.delay(self, config, when)
+            limiter.on_delay = remember_delay
         countries = quality = run = None
         if config.get('exit_lookup'):
             from .exit_country import ExitCountries
@@ -968,6 +1002,13 @@ class PersonalDesk:
                         if self.closed or self.stop.is_set():
                             return
                         if item['expires'] and date.fromisoformat(item['expires']) < date.today():
+                            if saved:
+                                conn = self._db[saved.storage]
+                                with conn:
+                                    conn.execute('BEGIN IMMEDIATE')
+                                    saved.consume(conn, item)
+                                if saved.storage == 'file':
+                                    self._save_file()
                             if queue.remaining is not None:
                                 queue.remaining.finished(item)
                             _skip_checks(self.progress, 'expired_skipped')
@@ -991,6 +1032,8 @@ class PersonalDesk:
                 with self.lock:
                     if self.closed or self.stop.is_set():
                         return
+                    if '_manual_ca' in config:
+                        personal_check.require_current_ca(config)
                     comparison = getattr(measurement, 'reference_status', None)
                     if 'reference' in config['targets'][0] and comparison not in ('matched', 'changed'):
                         self.progress['reference_skipped'] = self.progress.get('reference_skipped', 0) + 1
@@ -999,11 +1042,15 @@ class PersonalDesk:
                         if limiter.backoff:
                             if limiter.backoff.get('next_attempt_at'):
                                 self.progress['retry_at'] = limiter.backoff['next_attempt_at']
+                                if saved:
+                                    remember_delay(self.progress['retry_at'])
                             return
                     labels = None
                     if quality is not None and observation == 'passed' and family:
                         tag = item['id'] if run is None else run.get('exit_tags', {}).get(item['id'])
                         labels = quality.observation(tag)
+                    if saved and saved.storage not in self._db:
+                        return
                     dbconn = self._db[item['storage']]
                     stamp = time.time()
                     with dbconn:
@@ -1018,6 +1065,10 @@ class PersonalDesk:
                         dbconn.execute('UPDATE personal SET checked_at=?,latency_ms=?,status=?,country=? '
                                        'WHERE id=? AND revision=?',
                                        (stamp, latency, status, country, item['id'], item['revision']))
+                        if saved:
+                            saved.consume(dbconn, item)
+                    if saved and saved.storage == 'file':
+                        self._save_file()
                     if queue.remaining is not None:
                         # Only committed attempts leave the unfinished set. The earlier
                         # service-backoff return deliberately leaves that item pending.
@@ -1425,7 +1476,13 @@ class PersonalDesk:
         if action in ('check-resume', 'check-forget'):
             remaining = self._remaining
             if not remaining or body.get('token') != remaining.token:
-                raise PersonalError('check_selection_changed')
+                from . import personal_recovery
+                remaining = personal_recovery.resolve(self, body.get('token'))
+                if action == 'check-forget':
+                    if set(body) != {'token', 'confirm'} or body.get('confirm') is not True:
+                        raise PersonalError('confirmation_required')
+                    remaining.forget(self)
+                    return dict(forgotten=True)
             if action == 'check-forget':
                 if set(body) != {'token'}:
                     raise PersonalError('invalid_request')

@@ -68,8 +68,33 @@ fresh consent. A committed attempt leaves the list. An interrupted request
 may reach the service again. A changed access or a newer measurement on a
 remaining entry requires a new selection.
 
-**Forget unfinished list** retains all recorded history. The pending list
-lives in memory until a new manual check, closing the app or locking a
+**Forget unfinished list** retains all recorded history. By default the pending
+list lives in memory until a new manual check, closing the app or locking a
 related encrypted file. Scheduled checks and provider comparisons keep
 their own policies. During a run the panel retrieves only progress counters
 and reloads histories when the run finishes.
+
+### Continue after restarting Desktop
+
+1. In **My proxies**, select accounts from one persistent store. Choose
+   **Keep unfinished checks after restarting Desktop**, start the manual
+   check and confirm. Session-only entries and mixed selections cannot be
+   saved. Each persistent store holds one unfinished plan.
+2. After restarting, unlock the encrypted file if you used it. Open
+   **My proxies** and choose the same saved profile or re-enter the site,
+   response requirements, reference, exit lookup setting and interval.
+   Choose **Continue saved check** and confirm. Nothing starts on its own.
+3. If an account changed, expired, moved, received a new measurement or
+   lost access to its credentials, resolve the issue or delete the plan and
+   make a new selection. A different trusted certificate or check profile
+   also prevents resuming. Service delays and provider limits still apply.
+
+The private index stores salted fingerprints, counts and scheduling limits
+for this plan. No target URLs, address lists, usernames, passwords or
+response bodies are copied into it. Encrypted plans stay inside the
+encrypted file. A committed result and removal from the queue are one
+transaction. The encrypted file is saved after each such result, which
+can add disk activity on large selections. An interrupted request with
+no committed result may run again. The plan clears when the queue empties.
+**Delete saved plan** removes the remainder without deleting accounts,
+history or an outstanding service delay.
