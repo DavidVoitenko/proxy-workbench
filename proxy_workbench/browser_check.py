@@ -22,6 +22,7 @@ import json
 import math
 from pathlib import Path
 import re
+import secrets
 import sys
 import time
 from urllib.parse import urljoin, urlsplit
@@ -182,7 +183,7 @@ def _is_finite_number(value, low, high):
     return (
         isinstance(value, (int, float))
         and type(value) is not bool
-        and math.isfinite(value)
+        and (type(value) is int or math.isfinite(value))
         and low <= value <= high
     )
 
@@ -1048,6 +1049,34 @@ def _normalize_slot_result(slot, raw):
     )
 
 
+class _MeasuredReport(dict):
+    """Keep the live config/result association without retaining any site data.
+
+    The private receipt is lost on serialization. Ordinary JSON and CLI output
+    are unchanged. Only the regional adapter requests a public measurement ID.
+    """
+    __slots__ = ('_nonce', '_receipt')
+
+    def __init__(self, report, config):
+        super().__init__(report)
+        self._nonce = secrets.token_bytes(32)
+        self._receipt = self._fingerprint(config)
+
+    def _fingerprint(self, config):
+        fields = {k: v for k, v in self.items() if k != 'measurement_id'}
+        packed = json.dumps([vars(config), fields], sort_keys=True, separators=(',', ':'), allow_nan=False)
+        return hmac.digest(self._nonce, packed.encode('ascii'), 'sha256')
+
+    def measurement_id_for(self, config):
+        if not hmac.compare_digest(self._receipt, self._fingerprint(config)):
+            return None
+        return self._receipt.hex()
+
+    def __reduce__(self):
+        # A detached or copied report cannot be rebound through this receipt.
+        return dict, (dict(self),)
+
+
 def run(
     *,
     url,
@@ -1152,7 +1181,8 @@ def run(
             # Browser exceptions commonly include URLs and private filesystem paths.
             raise BrowserCheckError('browser_check_failed') from None
 
-    return _build_report(config, results, stopped_early=stopped_early, stop_code=stop_code, now=now)
+    report = _build_report(config, results, stopped_early=stopped_early, stop_code=stop_code, now=now)
+    return _MeasuredReport(report, config)
 
 
 def _validate_output_path(value):
