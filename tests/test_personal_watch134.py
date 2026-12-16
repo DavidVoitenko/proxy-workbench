@@ -105,7 +105,7 @@ class PersonalWatchTests(unittest.TestCase):
         self.first.shutdown()
         self.first.server_close()
         item = self.latest('failed', 'proxy_error')
-        self.assertTrue(vpn_pool_update._can_remove(item))
+        self.assertTrue(vpn_pool_update._can_remove(item, time.time()))
         self.assertEqual(item['history']['failure_streak'], 1)
         self.assertEqual(self.first.requests, ['http://probe.invalid/health'])
         # The observer must notice the committed check without a manual refresh.
@@ -123,7 +123,7 @@ class PersonalWatchTests(unittest.TestCase):
         watch = self.watch()
         self.first.code = code
         item = self.latest(status, evidence)
-        self.assertFalse(vpn_pool_update._can_remove(item))
+        self.assertFalse(vpn_pool_update._can_remove(item, time.time()))
         self.assertEqual(item['history']['failure_streak'], 0)
         watch.changed()
         self.assertTrue(self.stopped.wait(5))
