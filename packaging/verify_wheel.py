@@ -20,7 +20,8 @@ def verify(path):
         for module in ('__init__', '__main__', 'proxytool', 'desktop', 'gui', 'owner_fetch',
                        'clients', 'dev_clients', 'web_bot_auth', 'signed_playwright', 'signed_scrapy',
                        'i18n', 'vpn_preview', 'profile_gallery', 'gallery_bundle',
-                       'dev_profile', 'history_snapshots', 'portable_verify', 'offline_kit',
+                       'dev_profile', 'dev_docker', 'history_snapshots', 'portable_verify', 'offline_kit',
+                       'device_policy_review', 'vpn_devices', 'vpn_grants', 'vpn_subscription',
                        'dns_lab', 'export_events', 'check_explanation'):
             if not resource(f'proxy_workbench/{module}.py'):
                 raise ValueError(f'{module}.py is empty')
