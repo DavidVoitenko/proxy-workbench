@@ -261,6 +261,23 @@ def _remaining_budget(limits, segment, previous):
 _CHECK_KINDS = ('check', 'scan', 'quick_test', 'recheck', 'pool_recheck', 'run')
 
 
+def _stored_collection_size(conn, collection_id):
+    """Count exactly without walking a dominant collection for a short queue."""
+    # A bare count(*) can count B-tree pages. Only subtract the other
+    # collections when both index ranges are short. SQLite allows NULL
+    # keys in the legacy composite primary key, so fall back in that case.
+    return conn.execute("""
+        SELECT CASE WHEN EXISTS (SELECT 1 FROM membership WHERE collection_id IS NULL)
+                      OR EXISTS (SELECT 1 FROM membership WHERE collection_id<?1 LIMIT 1 OFFSET 32)
+                      OR EXISTS (SELECT 1 FROM membership WHERE collection_id>?1 LIMIT 1 OFFSET 32)
+                    THEN (SELECT count(*) FROM membership WHERE collection_id=?1)
+                    ELSE (SELECT count(*) FROM membership)
+                       - (SELECT count(*) FROM membership WHERE collection_id<?1)
+                       - (SELECT count(*) FROM membership WHERE collection_id>?1)
+               END
+        """, (collection_id,)).fetchone()[0]
+
+
 def collection_summary(saved):
     """Public first-phase counters only, never the source resume cursor."""
     counters = ('requests', 'bytes', 'added', 'blocked', 'raw_rows', 'sources_total', 'sources_done',
@@ -669,8 +686,7 @@ class JobRunner:
                     budget[key] = max(0, budget[key] - spent)
             if job.scope.filters.get('no_sources'):
                 # Seal the same queue as a combined run without even resolving feeds.
-                size = workbench.conn.execute('SELECT count(*) FROM membership WHERE collection_id=?',
-                                              (job.collection_id,)).fetchone()[0]
+                size = _stored_collection_size(workbench.conn, job.collection_id)
                 saved = dict(state='complete', requests=0, bytes=0, seconds=0.0, raw_rows=0,
                              blocked=0, added=0, sources_total=0, sources_done=0,
                              collection_before=size, collection_size=size)
