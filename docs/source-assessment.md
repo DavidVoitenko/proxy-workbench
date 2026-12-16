@@ -82,9 +82,45 @@ equal `known` plus `new`, and `pass_rate` must match `passed` and `failed`.
 A malformed or edited file is refused with `invalid_baseline`. A report
 that already contains `baseline_comparison` can serve as the next baseline.
 
+## Compare multiple saved lists
+
+To compare 2 to 5 local lists against each other and the closed database in a
+single pass, add `--compare-input FILE` up to four times alongside `--input`:
+
+```sh
+python -m proxy_workbench.source_assessment --data ./workbench-data \
+  --input ./list-1.txt --compare-input ./list-2.txt \
+  --compare-input ./list-3.txt --source-format line \
+  --collection public-base --profile my-profile --profile-revision 1
+```
+
+All inputs share the same `--source-format`, collection, profile, profile
+revision, timestamp and database snapshot. Overlapping addresses are queried
+once across the union rather than once per file. `--compare-input` cannot be
+combined with `--baseline` (`baseline_incompatible`), and passing more than
+four `--compare-input` flags is refused with `too_many_inputs`.
+
+The output uses `mode: "saved_results_compare"` with `input_count` and keeps
+inputs strictly in CLI order without ranking:
+
+- `inputs` lists one summary per input identified only by its 1-based `input`
+  number. Each entry includes the standard counts (`records`,
+  `rejected_records`, `unique`, `duplicates`, `known`, `new`, `passed`,
+  `failed`, `expired`, `inconclusive`, `no_result`, `unknown`, `pass_rate`)
+  plus `exclusive_unique` (unique endpoints appearing only in this input) and
+  `exclusive_passed` (passed endpoints appearing only in this input).
+- `union` reports the combined deduplicated set across all inputs.
+- `overlap_matrix` and `passed_overlap_matrix` give pairwise counts of shared
+  unique endpoints and shared passed endpoints.
+
+Reports omit URLs, paths, IP addresses, hashes, collection and profile
+identifiers, and perform no ranking. Missing results, expired rows, target
+outages (`TARGET_UNAVAILABLE`), local refusals and unreadable rows stay out of
+`passed` and `failed` under `unknown`.
+
 ## Input and storage limits
 
-Use one regular local UTF-8 file. The default `line` format accepts one
+Use regular local UTF-8 files. The default `line` format accepts one
 address per line. Use `fields` for delimited text with `ip`, `port` and
 `protocol` columns, or `json-records` for objects with a protocol and
 address or IP and port. See `--help` for all registered formats. Only the
@@ -94,7 +130,9 @@ The limits are 2 MiB, 10,000 records and 30,000 protocol candidates before
 deduplication. The file may contain at most 20,000 LF and 20,000 CR
 characters. Line formats allow 4,096 bytes per line. Parser size and shape
 limits also apply. Matching database payloads are capped at 48 MiB in total
-and SQLite values at 4 MiB. An oversized or
+and SQLite values at 4 MiB. When `--compare-input` is used, these input size,
+record, candidate, newline and database payload limits apply to the combined
+set of all inputs (up to 5 files). An oversized or
 truncated list produces no report. Profile revision defaults to 1.
 The data directory must contain a closed database matching this version of
 Workbench. Lock conflicts, SQLite journal files and changes during the read
