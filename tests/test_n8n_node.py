@@ -55,8 +55,40 @@ const config = JSON.parse(raw);
     },
     continueOnFail: () => Boolean(config.continueOnFail),
     getNode: () => ({ name: 'Proxy Workbench', type: 'proxyWorkbench' }),
+    getWorkflow: () => ({ id: 'test-workflow' }),
     helpers: {},
   };
+  if (config.runs) {
+    let release;
+    const gate = new Promise(resolve => { release = resolve; });
+    const read = ProxyWorkbench.currentPool;
+    let reads = 0;
+    if (config.parallel) ProxyWorkbench.currentPool = async (...args) => {
+      const first = reads++ === 0;
+      const pool = await read(...args);
+      if (first) await gate;
+      return pool;
+    };
+    const run = async (item, index) => {
+      const copy = config.parallel ? {...state} : state;
+      const execution = {...context, getWorkflowStaticData: () => copy,
+        getInputData: () => item.input.map(json => ({json})),
+        getNodeParameter: name => name === 'apiPort' ? item.port : config.params[name]};
+      try {
+        const [rows] = await new ProxyWorkbench().execute.call(execution);
+        return {items: rows.map(row => row.json), state: {...copy}};
+      } catch (error) {
+        return {error: error.message, state: {...copy}};
+      } finally {
+        if (index === 1) release();
+      }
+    };
+    const results = [];
+    if (config.parallel) results.push(...await Promise.all(config.runs.map(run)));
+    else for (const [i, item] of config.runs.entries()) results.push(await run(item, i));
+    process.stdout.write(JSON.stringify(results));
+    return;
+  }
   try {
     const result = config.poll ? await new ProxyWorkbenchTrigger().poll.call(context)
                                : await new ProxyWorkbench().execute.call(context);
@@ -282,6 +314,31 @@ class N8nNodeTest(unittest.TestCase):
         out = self.run_node(dict(config, input=[event]))
         self.assertEqual(out['result'][0][0]['json'], dict(error='unavailable'))
         self.assertEqual(server.calls, [('GET', '/v1/health', None, None)])
+
+    def test_overlapping_receipts_rollback_and_retry_after_failed_batch(self):
+        def fixture(suffix):
+            name = '.generation-' + suffix
+            server = self.stub(dict(state='ok', reader_state='ok', available=3, generation=name))
+            key = hashlib.sha256(name.encode()).hexdigest()
+            event = dict(headers={'idempotency-key': key},
+                         body=dict(published_at=123, scope_candidates=2, checked=2, passed=1, exported=1))
+            return dict(port=server.server_port, input=[event]), key
+
+        a, key_a = fixture('abcdefgh')
+        b, key_b = fixture('ijklmnop')
+        params = dict(operation='publication', minimum=2)
+        pair = self.run_node(dict(params=params, runs=[a, a], parallel=True))
+        self.assertEqual([r['items'][0]['firstSeen'] for r in pair], [False, True])
+        late, newer = self.run_node(dict(params=params, runs=[a, b], parallel=True))
+        self.assertEqual(late['items'], [dict(current=False, firstSeen=False)])
+        self.assertTrue(newer['items'][0]['firstSeen'])
+        self.assertEqual(late['state']['lastPublication'], key_b)
+        failed = dict(a, input=a['input'] + [{}])
+        error, retry, second, rollback = self.run_node(dict(params=params, runs=[failed, a, b, a]))
+        self.assertEqual(error, dict(error='invalid_event', state={}))
+        self.assertEqual([row['items'][0]['firstSeen'] for row in (retry, second, rollback)], [True, True, False])
+        old = self.run_node(dict(params=params, state=dict(lastPublication=key_a), runs=[b, a]))
+        self.assertFalse(old[-1]['items'][0]['firstSeen'])
 
     def test_poll_crossings_survive_errors_without_leaking_state(self):
         server = self.stub()
