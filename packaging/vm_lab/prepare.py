@@ -459,7 +459,7 @@ def dns_check_helper() -> bytes:
     )
 
 
-def pool_check_files(token, password):
+def pool_check_files(token, password, *, live=False):
     if __package__:
         from .pool_plan import plan
     else:
@@ -469,7 +469,8 @@ def pool_check_files(token, password):
         'config.json': render_lab(token, password)['config.json'],
         'pool-support': (HERE / 'auth-check-lab').read_bytes(),
         'pool-check-lab': (HERE / 'pool-check-lab').read_bytes(),
-        **plan(password),
+        **plan(password, live=live),
+        **({'pool-observer': (HERE / 'pool-observer').read_bytes()} if live else {}),
     }
 
 
@@ -583,7 +584,7 @@ def country_check_files(token, password):
 def prepare(boot, archive, parent, *, firewall=None, recovery=None, udp_check=False,
             transfer_check=False, lifecycle_check=False, auth_check=False, dns_check=False, pool_check=False,
             https_check=None, socks_check=False, link_check=None, link_supervisor=None, policy_check=False,
-            policy_reload=False, country_check=False):
+            policy_reload=False, country_check=False, pool_loss=False):
     if type(udp_check) is not bool:
         raise ValueError('udp_check must be a bool')
     if type(transfer_check) is not bool:
@@ -594,6 +595,8 @@ def prepare(boot, archive, parent, *, firewall=None, recovery=None, udp_check=Fa
         raise ValueError('auth_check must be a bool')
     if type(dns_check) is not bool:
         raise ValueError('dns_check must be a bool')
+    if type(pool_loss) is not bool:
+        raise ValueError('pool_loss must be a bool')
     if type(pool_check) is not bool:
         raise ValueError('pool_check must be a bool')
     if type(country_check) is not bool:
@@ -605,12 +608,12 @@ def prepare(boot, archive, parent, *, firewall=None, recovery=None, udp_check=Fa
     if type(socks_check) is not bool:
         raise ValueError('socks_check must be a bool')
     if sum((firewall is not None, recovery is not None, link_check is not None, link_supervisor is not None,
-            udp_check, transfer_check, policy_check, policy_reload, country_check,
+            udp_check, transfer_check, policy_check, policy_reload, country_check, pool_loss,
             lifecycle_check, auth_check, dns_check, pool_check, https_check is not None, socks_check)) > 1:
         raise ValueError(
             'firewall, recovery, link-check, link-supervisor, udp-check, transfer-check, lifecycle-check, auth-check, '
-            'dns-check, pool-check, https-check, socks-check, policy-check, policy-reload and '
-            'country-check experiments are mutually exclusive'
+            'dns-check, pool-check, https-check, socks-check, policy-check, policy-reload, '
+            'country-check and pool-loss experiments are mutually exclusive'
         )
     kernel, base, modules = [local(boot / n, PINS[n]) for n in ('vmlinuz-virt', 'initramfs-virt', 'modloop-virt')]
     start, size = struct.unpack_from('<II', kernel, 8)
@@ -647,8 +650,11 @@ def prepare(boot, archive, parent, *, firewall=None, recovery=None, udp_check=Fa
             payload = https_fixture.documents(render_lab(token, password)['config.json'], password)
             payload.update(https_fixture.build(https_check))
             programs.extend(('run/pwb/ld-musl-aarch64.so.1', 'run/pwb/https-fixture'))
-        elif pool_check:
-            payload = pool_check_files(token, password)
+        elif pool_check or pool_loss:
+            payload = pool_check_files(token, password, live=pool_loss)
+            if pool_loss:
+                payload['pool-probe'] = _cross_build_static_aarch64('pool-probe.c', 'pool-probe', 'guest-pool-')
+                programs.append('run/pwb/pool-probe')
         elif udp_check:
             payload = udp_check_files(token, password)
             payload['udp-check-helper'] = udp_check_helper()
@@ -730,6 +736,8 @@ def _parser():
                              help='reload a second, reversed device policy on the same core')
     experiments.add_argument('--country-check', action='store_true',
                              help='exercise two independent guest-only exits with exact destination assignments')
+    experiments.add_argument('--pool-loss', action='store_true',
+                             help='narrow a supervised guest pool only after a real TCP refusal')
     return parser
 
 
@@ -740,7 +748,8 @@ def main(argv=None):
                   lifecycle_check=args.lifecycle_check, auth_check=args.auth_check,
                   dns_check=args.dns_check, pool_check=args.pool_check, https_check=args.https_check,
                   socks_check=args.socks_check, link_check=args.link_check, link_supervisor=args.link_supervisor,
-                  policy_check=args.policy_check, policy_reload=args.policy_reload, country_check=args.country_check))
+                  policy_check=args.policy_check, policy_reload=args.policy_reload, country_check=args.country_check,
+                  pool_loss=args.pool_loss))
     return 0
 
 

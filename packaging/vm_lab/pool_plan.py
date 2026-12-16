@@ -1,6 +1,7 @@
 """Prepare synthetic pool transitions offline. No controller or network on the host."""
 import base64
 from contextlib import closing
+import hashlib
 import json
 from pathlib import Path
 import tempfile
@@ -13,8 +14,26 @@ from proxy_workbench.vpn_pool_update import PoolStopRequired, refresh
 from tests.offline_guard import offline_network
 
 
-def plan(password):
-    """Record the exact two provider files and require a stop on final expiry."""
+def _live_members(exits, password):
+    """Only the currently approved set, without a clock advance or future decision."""
+    initial = vpn_core.render_provider(exits).to_bytes()
+    members = json.loads(initial)['proxies']
+    if (len(members) != 2 or [row['port'] for row in members] != [19881, 19882] or
+            any(row['server'] != '127.0.0.1' or row['type'] != 'http' for row in members)):
+        raise ValueError('unexpected_pool_members')
+    # One immutable line per member lets the guest remove an observed failed
+    # endpoint without interpreting or editing a credential.
+    records = ''.join(f"{row['port']} {row['name']} {json.dumps(row, separators=(',', ':'))}\n"
+                      for row in members).encode()
+    pins = ''.join(f'{hashlib.sha256(raw).hexdigest()}  {name}\n'
+                   for name, raw in (('approved.json', initial), ('approved-members', records)))
+    return {'pool-before.json': initial, 'approved-members': records, 'initial-pins': pins.encode(),
+            'pool-before.names': '\n'.join(row['name'] for row in members).encode(),
+            'basic': base64.b64encode(('fixture:' + password).encode())}
+
+
+def plan(password, *, live=False):
+    """Stage the approved set alone for live observation, or replay expiry offline."""
     snapshots = []
 
     class Recorder:
@@ -40,6 +59,12 @@ def plan(password):
                     raise ValueError('pool_fixture_failed')
                 db.execute("UPDATE personal SET checked_at=?,status='passed' WHERE id=?", (at, row['id']))
         pool.approve([{k: row[k] for k in ('id', 'revision', 'storage')} for row in entries[:2]], confirm=True)
+        if live:
+            files = _live_members(pool.resolve(), password)
+            pool.revoke()
+            if problems:
+                raise ValueError('unexpected_network')
+            return files
         recorder = Recorder()
         refresh(pool, recorder)
         now += MAX_AGE - 90
