@@ -87,6 +87,15 @@ checks must be accounted for. A cancelled list can still have work left
 even when the check queue is empty. Inspect the separate `collect`
 summary for collection limits. See [restart scenarios](run-stream-recovery.md).
 
+## Read queue capacity
+
+`GET /v1/queue` and the `queue` field in `GET /v1/service` report the same
+counters. Each response reads one committed snapshot. `depth` includes
+`queued`, `running` and `paused` jobs. Pausing a job does not release its
+slot. Only `running` counts jobs executing now. The counts apply to jobs,
+not to the individual addresses within them. An unreadable job snapshot
+returns HTTP 503. An empty workspace starts with zero jobs.
+
 ## List jobs for a status dashboard
 
 Use `GET /v1/jobs?compact=true&limit=50` with `jobs.read` to skip loading large filter documents.

@@ -1769,6 +1769,11 @@ class JobStore:
     def job(self, job_id: str) -> Job:
         return self._job(self._conn, job_id)
 
+    def active_counts(self) -> dict[str, int]:
+        """Count jobs occupying queue slots without loading individual jobs or items."""
+        return dict(self._conn.execute(
+            "SELECT state, count(*) FROM job WHERE state IN ('queued','running','paused') GROUP BY state"))
+
     def jobs(self, *, kind: str | None = None, state: str | None = None,
              collection_ids: Sequence[str] | None = None,
              limit: int | None = None, offset: int = 0, newest_first: bool = False) -> list[Job]:

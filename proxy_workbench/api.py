@@ -1043,18 +1043,13 @@ class WorkbenchService(apiv1.Service):
         return body
 
     def queue_state(self):
-        running = 0
-        conn = self.connection()
-        if conn is not None:
-            try:
-                running = int(conn.execute(
-                    "SELECT count(*) FROM job WHERE state IN ('queued','running','paused')").fetchone()[0])
-            except sqlite3.Error:
-                running = 0
-            finally:
-                conn.close()
-        return {'depth': running, 'capacity': apiv1.ApiConfig().max_queue_depth,
-                'running': running}
+        # Admission includes paused jobs. A single query keeps the three
+        # counters on the same committed snapshot during worker transitions.
+        with self._job_reader() as store:
+            counts = store.active_counts() if store else {}
+        return dict(depth=sum(counts.values()), capacity=apiv1.ApiConfig().max_queue_depth,
+                    queued=counts.get('queued', 0), running=counts.get('running', 0),
+                    paused=counts.get('paused', 0))
 
     # -- dispatch ----------------------------------------------------------
 
@@ -1930,6 +1925,8 @@ class WorkbenchService(apiv1.Service):
         conn = self.connection()
         try:
             if conn is None:
+                if self.db_path.is_file():
+                    raise apiv1.ApiError('E_STATE_SNAPSHOT_STATIC', status=503)
                 yield None
                 return
             conn.execute('BEGIN')
