@@ -145,8 +145,14 @@ override their values in the same way as for the speed profiles.
 
 ## Pauses during a single TCP transfer
 
-Use the **TCP stream pauses** profile to test a client that keeps a
-connection open. The following self-check needs no running gateway.
+Choose **Intermittent stream delays** in the desktop app to test a client
+that keeps a connection open. Send a transfer larger than 32 KiB through
+the test port. The panel refreshes about every five seconds. **Simulated
+stalls** shows the pause count and total planned pause time. **Added jitter**
+shows the total extra jitter in both directions. Switching away from this
+profile hides the counters. Switching back starts them again at zero.
+
+The following self-check needs no running gateway.
 
 ```sh
 python -m proxy_workbench network-lab --self-check --profile stream-stalls
