@@ -18,6 +18,7 @@ _ACTIONS = {
     'status': {'action'},
     'preview': {'action', 'limit'},
     'enable': {'action', 'limit', 'token', 'confirm'},
+    'once': {'action', 'limit', 'token', 'confirm'},
     'disable': {'action', 'token', 'confirm'},
     'undo': {'action', 'token', 'confirm'},
 }
@@ -68,6 +69,7 @@ def _response(action, result):
                     public=result['public'], archived=result['archived'],
                     verified_sources=result['verified_sources'], blockers=_reasons(result['blockers']),
                     latest_verified_scan_at=_stamp(result['latest_verified_scan_at']),
+                    once_token=_ticket('once', result.get('once_preview'), now),
                     enable_token=_ticket('enable', result['enable_preview'], now))
     history = []
     for row in result['history']:
@@ -90,7 +92,7 @@ def handler(app, payload):
     if 'limit' in payload and (type(limit) is not int or not 1 <= limit <= orphan_evidence.MAX_MOVES):
         return dict(ok=False, code='invalid_limit')
     token = None
-    if action in ('enable', 'disable', 'undo'):
+    if action in ('enable', 'disable', 'undo', 'once'):
         if payload['confirm'] is not True:
             return dict(ok=False, code='confirmation_required')
         token = _approved(action, payload['token'])

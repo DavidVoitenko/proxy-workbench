@@ -167,25 +167,43 @@ def _archive(data, conn, action, limit, confirmation, now, before, *, desktop=Fa
         orphans._move_membership(conn, 'restore', rows, now)
         moved = rows
         _record(conn, now, 'undo', dict(policy, enabled=0), members=rows)
-    elif action in ('preview', 'enable'):
+    elif action in ('preview', 'enable', 'once'):
         if type(limit) is not int or not 1 <= limit <= orphan_evidence.MAX_MOVES:
             raise orphans.ReportError('Invalid weekly archive limit.')
         binding = _binding(data, before)
         token = _digest(['weekly-enable', binding, limit, policy and policy['id'], latest, blockers, eligible])
+        once = None
         if desktop:
             if policy and policy['last_scan'] is not None and latest is not None and latest <= policy['last_scan']:
                 blockers.append('no_new_verified_scan')
             token = _desk_token(data, before, policy, 'enable', [token, evidence])
+            if not blockers and latest is not None and eligible:
+                once = _desk_token(data, before, policy, 'once', [token, eligible[:limit]])
         if action == 'preview':
             preview = dict(mode='weekly_archive_preview', limit=limit, eligible=len(eligible),
                            latest_verified_scan_at=latest, blockers=blockers, enable_preview=token,
                            moved=0, deleted=0)
             if desktop:
-                preview.update(projected=0 if blockers else min(limit, len(eligible)),
+                preview.update(once_preview=once, projected=0 if blockers else min(limit, len(eligible)),
                                public=sum(evidence['public_groups'].values()), archived=evidence['archived'],
                                verified_sources=evidence['verified_sources'],
                                next_run_at=policy['due_at'] if policy and policy['due_at'] > now else None)
             return preview
+        if action == 'once':
+            # Approval covers just the displayed batch. A manual pass cannot
+            # install a schedule, change an existing cap or approve new sources.
+            _confirm(once, confirmation)
+            if policy is None:
+                conn.execute(_DDL)
+                policy = dict(enabled=0, batch_limit=limit, due_at=now, binding=binding)
+            moved = eligible[:limit]
+            orphans._move_membership(conn, 'archive', moved, now)
+            updated = dict(policy, last_scan=latest, due_at=max(policy['due_at'], now + WEEK))
+            if policy['enabled'] and not hmac.compare_digest(policy['binding'], binding):
+                # The calendar only retains its original, independently consented scope.
+                raise orphans.ReportError(_CHANGED)
+            _record(conn, now, 'archive', updated, members=moved)
+            return dict(_status(data, conn, _policy(conn), now), moved=len(moved))
         _confirm(token, confirmation)
         if not policy:
             conn.execute(_DDL)

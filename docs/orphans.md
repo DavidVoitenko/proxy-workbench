@@ -102,6 +102,25 @@ every seven days. Enabling this policy authorizes future batches under
 the same rules, including entries that become eligible later. No new
 service or operating system task is installed.
 
+### Archive one batch without enabling a schedule
+
+Open **Weekly archive**, choose the limit and press **Calculate first**.
+When the current scan supports a move, **Run now** shows the exact number
+of entries. Confirm to move just that batch. The operation reruns the same
+source, membership, mark and history checks inside the write transaction.
+A changed batch or a stale confirmation needs a new calculation.
+
+**Undo last batch** returns the entire batch and disables the schedule.
+A manual pass never enables periodic moves. If there is already a schedule,
+the next automatic pass waits at least a week after this move and requires
+a new verified scan. A manual move preserves the saved weekly limit.
+Archive moves keep the records and measurements. Disk space for occupied
+history is not reclaimed by a move.
+
+The owner endpoint accepts `action=once` with the preview's `limit`,
+its separate `once_token` as `token` and `confirm=true`. The schedule's
+`enable_token` cannot authorize a manual move, or vice versa.
+
 ### Manage the schedule in Desktop
 
 Open **Weekly archive** below the database statistics. The panel reads

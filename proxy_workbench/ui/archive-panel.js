@@ -52,6 +52,11 @@
     if (preview.blockers.length) {
       calculation.append(node('p', 'hint', label('blockedHint') + ' ' + reasons(preview.blockers)));
     }
+    if (preview.once_token && preview.projected > 0) {
+      const once = button('event_archive', () => change('once'));
+      once.textContent = t('sched.runNow') + ' · ' + fmt(preview.projected);
+      calculation.append(once);
+    }
     calculation.append(node('p', 'hint', label('future')),
       button(status.enabled ? 'change' : 'enable', () => change('enable'), true));
   }
@@ -89,14 +94,20 @@
       }
     }
     body.inert = busy;
-    feedback.textContent = busy ? label('waiting') : notice ? label(notice, {n:fmt(moved)}) : '';
+    feedback.textContent = busy ? label('waiting') : notice === 'done_once'
+      ? label('moved') + ' · ' + fmt(moved) : notice ? label(notice, {n:fmt(moved)}) : '';
   }
 
   function change(action) {
     if (busy || !status) return;
     const payload = {confirm:true};
     let prompt;
-    if (action === 'enable') {
+    if (action === 'once') {
+      if (!preview?.once_token || preview.limit !== limit.valueAsNumber || !limit.reportValidity()) return;
+      payload.token = preview.once_token;
+      payload.limit = preview.limit;
+      prompt = t('sched.runNow') + '?\n' + label('projected') + ' · ' + fmt(preview.projected);
+    } else if (action === 'enable') {
       if (!preview || preview.limit !== limit.valueAsNumber || !limit.reportValidity()) return;
       payload.token = preview.enable_token;
       payload.limit = preview.limit;
