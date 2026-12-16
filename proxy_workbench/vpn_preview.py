@@ -174,6 +174,12 @@ class Preview:
         finally:
             self.lock.release()
 
+    def _cancel_unpublished(self, issued):
+        grant_id = issued['grant']['id']
+        with suppress(VpnError):
+            self.subscriptions.revoke(grant_id)
+        self.restore.forget_active(grant_id)
+
     def _action(self, body):
         action = body.get('action')
         if body == {'action':'inventory'}:
@@ -273,17 +279,20 @@ class Preview:
             issued = self.subscriptions.issue(
                 selection, kind=fmt, ttl=minutes * 60, confirm=True,
                 include_credentials=include_creds, confirm_credentials=confirm_creds, destination_policy=document)
-            if not self.delivery.matches_revision(revision):
-                with suppress(VpnError):
-                    self.subscriptions.revoke(issued['grant']['id'])
-                raise VpnError('preview_expired')
-            if record.device_name:
-                from .vpn_grants import GrantStore
-                with suppress(VpnError):
-                    GrantStore(data, clock=self._now).set_label(issued['grant']['id'], record.device_name, confirm=True)
-            self.restore.complete_issue(
-                record.entry_id, grant=issued['grant'], selection=selection,
-                fmt=fmt, minutes=minutes, include_credentials=include_creds, destination_policy=document)
+            try:
+                if not self.delivery.matches_revision(revision):
+                    raise VpnError('preview_expired')
+                if record.device_name:
+                    from .vpn_grants import GrantStore
+                    with suppress(VpnError):
+                        GrantStore(data, clock=self._now).set_label(
+                            issued['grant']['id'], record.device_name, confirm=True)
+                self.restore.complete_issue(
+                    record.entry_id, grant=issued['grant'], selection=selection,
+                    fmt=fmt, minutes=minutes, include_credentials=include_creds, destination_policy=document)
+            except Exception:
+                self._cancel_unpublished(issued)
+                raise
             return dict(grant=issued['grant'], url=issued['url'], restored_from=record.entry_id,
                         reused_token=False, can_enable_tunnel=False, tunnel=False,
                         routes_changed=False, auto_activated=False)
@@ -357,8 +366,7 @@ class Preview:
                     minutes=body['minutes'], include_credentials=body['include_credentials'],
                     destination_policy=document)
             except Exception:
-                with suppress(VpnError):
-                    self.subscriptions.revoke(issued['grant']['id'])
+                self._cancel_unpublished(issued)
                 raise
             return issued
         try:

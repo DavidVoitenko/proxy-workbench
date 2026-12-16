@@ -731,18 +731,18 @@ class RestoreJournal:
 
     def complete_issue(self, entry_id, *, grant, selection, fmt, minutes, include_credentials,
                        destination_policy=None):
-        with self._lock:
-            old = self._records.pop(entry_id, None)
-            device_name = old.device_name if old is not None else ''
-        self.track_issued(
-            grant=grant,
-            selection=selection,
-            fmt=fmt,
-            minutes=minutes,
-            include_credentials=include_credentials,
-            device_name=device_name,
-            destination_policy=destination_policy,
-        )
+        # Keep the interrupted record if revalidation fails. Its consumed
+        # one-time confirmation cannot be replayed, so review is still required.
+        with self._desk.lock, self._lock:
+            old = self._records.get(entry_id)
+            if old is None:
+                raise VpnError('unknown_restore')
+            self.track_issued(
+                grant=grant, selection=selection, fmt=fmt, minutes=minutes,
+                include_credentials=include_credentials, device_name=old.device_name,
+                destination_policy=destination_policy,
+            )
+            del self._records[entry_id]
 
     def discard(self, *, entry_id=None, confirm=False) -> dict:
         if confirm is not True:
