@@ -405,6 +405,68 @@ class GroupMetricsHttpTests(unittest.TestCase):
         self.assertIsNone(board['groups'][self.name['settled']]['working'])
         self.assertEqual(board['working_dropped']['rejected'], 1)
 
+    def test_cached_publication_invalidated_by_damage_to_another_manifest_file(self):
+        self.save(config(group('settled',8901,tag='',pool_id='',selection=None)))
+        self.publish()
+        server = self.start_server(working_from_publication=True, max_age=600, cache_seconds=2)
+        def reading():
+            status, _, body = self.request(server.port, '/group-dashboard.json')
+            self.assertEqual(status, 200)
+            return json.loads(body)['groups'][self.name['settled']]['working']
+        self.assertEqual(reading(), 5)
+        listing, = (self.home/'exports'/'generations').glob('*/proxies.txt')
+        saved = listing.stat()
+        listing.write_bytes(b'X' * saved.st_size)
+        os.utime(listing, ns=(saved.st_atime_ns, saved.st_mtime_ns))
+        self.assertIsNone(reading())
+
+    def test_a_replacement_while_loading_cannot_cache_an_obsolete_result(self):
+        self.save_working({self.name['settled']:(1, NOW)})
+        server = self.start_server(working_path=self.working, cache_seconds=2)
+        original = gm.read_working
+        def replace(path):
+            previous = original(path)
+            self.save_working({self.name['settled']:(0, NOW)})
+            return previous
+        with patch.object(gm, 'read_working', side_effect=replace):
+            self.assertEqual(self.request(server.port, '/group-dashboard.json')[0],503)
+        status, _, body = self.request(server.port, '/group-dashboard.json')
+        self.assertEqual(status,200)
+        self.assertEqual(json.loads(body)['groups'][self.name['settled']]['working'],0)
+
+    def test_close_without_start_does_not_wait_for_a_nonexistent_background_thread(self):
+        server = gm_http.GroupMetricsServer(self.home)
+        with patch.object(server._server,'shutdown') as shutdown:
+            server.close()
+            server.close()
+            shutdown.assert_not_called()
+        self.assertEqual(server._server.fileno(),-1)
+
+    def test_repeated_start_and_immediate_close_release_the_same_listener(self):
+        server = gm_http.GroupMetricsServer(self.home)
+        with server:
+            first = server._thread
+            self.assertIsNotNone(first)
+            self.assertIs(server.start()._thread, first)
+        self.assertFalse(first.is_alive())
+        self.assertEqual(server._server.fileno(),-1)
+
+    def test_a_group_loses_expired_rows_between_polls_even_inside_the_cache_window(self):
+        self.save(config(group('settled',8901,tag='',pool_id='',selection=None)))
+        now = int(self.clock.wall)
+        entries = [dict(row,checked_at=now-120,valid_until=now+seconds)
+                   for row,seconds in zip(rows(3600,3600),(1,300))]
+        self.publish(entries)
+        server = self.start_server(working_from_publication=True, max_age=600, cache_seconds=2)
+        def reading():
+            status, _, body = self.request(server.port, '/group-dashboard.json')
+            self.assertEqual(status,200)
+            return json.loads(body)['groups'][self.name['settled']]['working']
+        self.assertEqual(reading(),2)
+        self.clock.wall += 1.1
+        self.clock.mono += 1.1
+        self.assertIn(reading(), (1,None))
+
     def test_silent_client_times_out_without_logs_or_blocking(self):
         stderr_buf = io.StringIO()
         with redirect_stderr(stderr_buf):

@@ -53,7 +53,7 @@ def _fresh_rows(folder, status, now, max_age):
     return result
 
 
-def read(data, groups, now, max_age):
+def read(data, groups, now, max_age, *, deadlines=None):
     """Return pseudonymous readings and a drop reason for a rejected publication."""
     if not groups:
         return {}, None
@@ -77,6 +77,8 @@ def read(data, groups, now, max_age):
         if (data / 'denylist.txt').is_symlink():
             return {}, 'rejected'
         rows = _fresh_rows(folder, status, now, max_age)
+        if deadlines is not None and rows:
+            deadlines.append(min(row['valid_until'] for row in rows))
         publication = _Publication(status, rows, now)
         scope = group_ports._scope(status)
         ports = frozenset(group['port'] for group in groups.values())

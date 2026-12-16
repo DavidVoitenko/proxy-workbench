@@ -3,6 +3,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from http.server import BaseHTTPRequestHandler
+import math
 import os
 from pathlib import Path
 import re
@@ -12,7 +13,7 @@ import sys
 import threading
 import time
 
-from . import db, export_events, group_metrics, group_ports, home_metrics
+from . import db, export_events, exportsvc, group_metrics, group_ports, home_metrics
 from .local_network import LocalHTTPServer
 
 
@@ -73,7 +74,9 @@ class _BoardCache:
             st = os.lstat(path)
         except OSError as error:
             return ('err', error.errno)
-        return (stat.S_IFMT(st.st_mode), st.st_dev, st.st_ino, st.st_size, st.st_mtime_ns)
+        key = (stat.S_IFMT(st.st_mode), st.st_dev, st.st_ino)
+        # Directory timestamps can change merely by opening SQLite.
+        return key if stat.S_ISDIR(st.st_mode) else (*key, st.st_size, st.st_mtime_ns, st.st_ctime_ns)
 
     def _signature(self, gen_dir=None):
         tokens = [
@@ -90,12 +93,14 @@ class _BoardCache:
                 self._stat_token(self._data_dir / 'denylist.txt'),
                 self._stat_token(self._data_dir / 'gui-annotations.json'),
                 self._stat_token(self._data_dir / db.DB_FILENAME),
+                self._stat_token(self._data_dir / (db.DB_FILENAME + '-wal')),
+                self._stat_token(self._data_dir / (db.DB_FILENAME + '-journal')),
+                self._stat_token(exports_dir / 'generations'),
             ))
             if gen_dir is not None:
-                tokens.extend((
-                    self._stat_token(gen_dir / 'status.json'),
-                    self._stat_token(gen_dir / 'ranked.json'),
-                ))
+                tokens.append(self._stat_token(gen_dir))
+                files = exportsvc._REPORT_FILES | {'status.json', 'singbox.json'}
+                tokens.extend(self._stat_token(gen_dir / name) for name in sorted(files))
         return tuple(tokens)
 
     def _publication_meta(self):
@@ -133,22 +138,24 @@ class _BoardCache:
 
             # Fail closed: never return a previous success on refresh failure.
             self._cached = None
+            gen_dir, deadlines = None, []
+            if self._working_from_publication:
+                gen_dir, pub_deadlines = self._publication_meta()
+                deadlines.extend(pub_deadlines)
+            before = self._signature(gen_dir)
             snapshot = group_metrics.read_snapshot(self._data_dir)
             data, assigned = group_metrics._collect(self._data_dir, now, self._key, snapshot=snapshot)
-            gen_dir = None
-            deadlines = []
 
             if self._working_from_publication:
                 from . import group_working
                 groups = ({group_metrics.pseudonym(group['id'], self._key): group for group in snapshot[1]}
                           if data['groups'] else {})
-                working, dropped = group_working.read(self._data_dir, groups, now, self._max_age)
+                working, dropped = group_working.read(self._data_dir, groups, now, self._max_age,
+                                                       deadlines=deadlines)
                 board = group_metrics.dashboard(data, assigned, working, max_age=self._max_age)
                 board['working_source'] = 'publication'
                 if dropped:
                     board['working_dropped'][dropped] += len(data['groups'])
-                gen_dir, pub_deadlines = self._publication_meta()
-                deadlines.extend(pub_deadlines)
             elif self._working_path is not None:
                 working_failed = False
                 try:
@@ -168,11 +175,13 @@ class _BoardCache:
                 if item['working_checked_at'] is not None:
                     deadlines.append(float(item['working_checked_at'] + self._max_age))
 
+            if self._signature(gen_dir) != before:
+                raise ValueError('snapshot changed during read')
             deadline = min(deadlines) if deadlines else None
             if self._cache_seconds > 0 and board['snapshot'] in (group_metrics.OK, group_metrics.ABSENT):
                 self._cached = _CachedBoard(
                     board=board,
-                    signature=self._signature(gen_dir),
+                    signature=before,
                     mono=mono,
                     wall=now,
                     deadline=deadline,
@@ -184,6 +193,26 @@ class _BoardCache:
 class _Server(LocalHTTPServer):
     address_family = socket.AF_INET
     daemon_threads = True
+
+    def __init__(self, *args, **kwargs):
+        self._capacity = threading.BoundedSemaphore(16)
+        super().__init__(*args, **kwargs)
+
+    def process_request(self, request, client_address):
+        if not self._capacity.acquire(blocking=False):
+            self.shutdown_request(request)
+            return
+        try:
+            super().process_request(request, client_address)
+        except BaseException:
+            self._capacity.release()
+            raise
+
+    def process_request_thread(self, request, client_address):
+        try:
+            super().process_request_thread(request, client_address)
+        finally:
+            self._capacity.release()
 
     def handle_error(self, request, client_address):
         # Never print request errors, client addresses, or tracebacks to stderr.
@@ -233,7 +262,6 @@ def _handler(provider, *, label, request_timeout):
             return True
 
         def _reply(self, status, body=b'', content_type=None):
-            self._reply_started = True
             if not getattr(self, 'request_version', '') or self.request_version == 'HTTP/0.9':
                 self.request_version = 'HTTP/1.1'
             try:
@@ -319,7 +347,7 @@ class GroupMetricsServer:
         valid_port(port)
         if not 0.0 <= float(cache_seconds) <= MAX_CACHE_SECONDS:
             raise ValueError('cache_seconds must be within 0..2 seconds')
-        if float(request_timeout) <= 0:
+        if not math.isfinite(float(request_timeout)) or float(request_timeout) <= 0:
             raise ValueError('request_timeout must be positive')
         home_metrics._label(label)
 
@@ -350,39 +378,49 @@ class GroupMetricsServer:
         self.base_url = f'http://{HOST}:{self.port}'
         self.dashboard_url = f'{self.base_url}{DASHBOARD_PATH}'
         self._thread = None
+        self._lifecycle = threading.Lock()
         self._closed = False
 
     def info(self):
         return dict(result='serving', base_url=self.base_url, dashboard=self.dashboard_url, port=self.port)
 
-    def serve_forever(self, poll_interval=0.1):
+    def _run(self, interval):
         try:
-            self._server.serve_forever(poll_interval=poll_interval)
+            self._server.serve_forever(poll_interval=interval)
         finally:
-            self._closed = True
             self._server.server_close()
+            with self._lifecycle:
+                self._closed = True
+                self._thread = None
+
+    def serve_forever(self, poll_interval=0.1):
+        with self._lifecycle:
+            if self._closed or self._thread is not None:
+                return
+            self._thread = threading.current_thread()
+        self._run(poll_interval)
 
     def start(self, poll_interval=0.05):
-        if self._thread is None and not self._closed:
-            thread = threading.Thread(
-                target=self.serve_forever,
-                kwargs=dict(poll_interval=poll_interval),
-                name='group-metrics-http',
-                daemon=True,
-            )
-            thread.start()
-            self._thread = thread
+        with self._lifecycle:
+            if not self._closed and self._thread is None:
+                thread = threading.Thread(target=self._run, args=(poll_interval,),
+                                          name='group-metrics-http', daemon=True)
+                thread.start()
+                self._thread = thread
         return self
 
     def close(self):
-        if not self._closed:
+        with self._lifecycle:
+            if self._closed:
+                return
             self._closed = True
-            self._server.shutdown()
+            thread = self._thread
+        # BaseServer.shutdown waits forever when serve_forever never ran.
+        if thread is None:
             self._server.server_close()
-        thread = self._thread
-        if thread is not None and thread is not threading.current_thread():
+        elif thread is not threading.current_thread():
+            self._server.shutdown()
             thread.join(5.0)
-            self._thread = None
 
     def __enter__(self):
         return self.start()
