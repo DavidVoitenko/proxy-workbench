@@ -1998,7 +1998,10 @@ class Gateway:
                 url = target.decode('ascii')
                 if not url.lower().startswith('http://'):
                     raise ValueError('absolute http:// URL expected')
-                authority, _, rest = url[7:].partition('/')
+                authority, separator, rest = url[7:].partition('/')
+                if self._domain_blocklist is not None and '?' in authority:
+                    authority, _, query = authority.partition('?')
+                    rest = '?' + query + separator + rest
                 host, port = split_target(authority, 80)
                 path = '/' + rest
                 absolute = url
@@ -2010,7 +2013,8 @@ class Gateway:
                 target.decode('ascii') if path is None else authority, fields, host, port, 443 if path is None else 80):
             return await self._refuse(writer, b'HTTP/1.1 403 Forbidden\r\n',
                                       tr('Адрес запрещён правилами группы.', 'Destination blocked by group policy.').encode())
-        if self._domain_blocklist is not None and self._domain_blocklist.blocks(host, absolute if path is not None else None):
+        if self._domain_blocklist is not None and self._domain_blocklist.blocks_http(
+                target.decode('ascii') if path is None else authority, fields, host, port, 443 if path is None else 80):
             return await self._refuse(writer, b'HTTP/1.1 403 Forbidden\r\n',
                                       tr('Домен запрещён локальным списком блокировки.',
                                          'Destination blocked by the local domain blocklist.').encode())

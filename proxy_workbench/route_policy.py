@@ -88,6 +88,18 @@ def _pattern(text):
     return _host(text)
 
 
+def http_target(authority, fields, host, port, default_port):
+    """Require the destination, parsed endpoint and forwarded Host to agree."""
+    target = _authority(authority, default_port)
+    if target != (_host(host), port):
+        raise ValueError('invalid_target')
+    headers = [line.partition(b':')[2].strip(b' \t').decode('ascii')
+               for name, line in fields if name == b'host']
+    if len(headers) > 1 or (headers and _authority(headers[0], default_port) != target):
+        raise ValueError('invalid_target')
+    return target[0]
+
+
 class Policy:
     """A missing policy is handled by the group manager. An empty policy blocks all."""
 
@@ -135,14 +147,8 @@ class Policy:
     def allows_http(self, authority, fields, host, port, default_port):
         """Refuse ambiguous routing between the request target and forwarded Host field."""
         try:
-            target = _authority(authority, default_port)
-            if target != (_host(host), port):
-                return False
-            headers = [line.partition(b':')[2].strip(b' \t').decode('ascii')
-                       for name, line in fields if name == b'host']
-            if len(headers) > 1 or (headers and _authority(headers[0], default_port) != target):
-                return False
-            return self._decide(target[0])['action'] == 'allow'
+            target = http_target(authority, fields, host, port, default_port)
+            return self._decide(target)['action'] == 'allow'
         except ValueError:
             return False
 

@@ -28,6 +28,7 @@
     provider_empty: 'provider.noValidEntriesThePreviousList',
     provider_limit: 'provider.theListExceedsTheTimeSize',
     interval_active: 'personal.waitForCheck',
+    blocklist_changed: 'blocklist.changed',
     budget_exhausted: 'personal.budgetExceeded',
     profile_limit: 'personal.profileLimit',
     preview_expired: 'personal.previewExpiredPasteTheListOr',
@@ -535,7 +536,8 @@
       if (data.listener && /^http:\/\/127\.0\.0\.1:\d{1,5}$/.test(data.listener.url)) {
         const url = data.listener.url;
         const queue = data.listener.provider_queue;
-        if (queue?.limit != null || data.listener.save_traffic || data.listener.provider_budget) {
+        const autoUsage = data.listener.provider_budget || data.listener.blocklist_active;
+        if (queue?.limit != null || data.listener.save_traffic || autoUsage) {
           const usage = node('div', 'imp-counters');
           const notice = hint('');
           notice.setAttribute('role', 'status');
@@ -548,6 +550,9 @@
                 counter(uiLabel('personal.sharedChecks'), value.checks),
                 counter(uiLabel('personal.waitingClients'), value.queued),
                 counter(uiLabel('personal.clientTimeouts'), value.timed_out));
+            }
+            if (listener.blocklist_active) {
+              usage.append(hint(uiLabel('blocklist.active')), counter(uiLabel('blocklist.blocked'), listener.blocklist_blocked));
             }
             if (listener.save_traffic) {
               usage.append(hint(uiLabel('media.active')), counter(uiLabel('media.hosts'), listener.media_domain_count),
@@ -579,14 +584,14 @@
             } catch {
               if (visible() && sequence === id) notice.textContent = uiLabel('allowance.failed');
             } finally {
-              if (visible() && sequence === id && !running && data.listener.provider_budget)
+              if (visible() && sequence === id && !running && autoUsage)
                 usageTimer = setTimeout(() => readUsage(false), 2500);
             }
           }
           const update = button(uiLabel('traffic.refresh'), () => readUsage(true));
           update.disabled = Boolean(running);
           area.append(usage, notice, update);
-          if (!running && data.listener.provider_budget) usageTimer = setTimeout(() => readUsage(false), 2500);
+          if (!running && autoUsage) usageTimer = setTimeout(() => readUsage(false), 2500);
         } else if (data.listener.budget?.exhausted) area.append(hint(uiLabel('personal.budgetExceeded')));
         const copy = (title, text) => button(title, async () => {
           try {
@@ -701,6 +706,28 @@
         media.hidden = !saver.checked;
         if (!saver.checked) domains.value = '';
       };
+      const listInfo = node('div'), applyList = input('checkbox');
+      let reviewed = '';
+      const review = button(uiLabel('blocklist.review'), () => {
+        // Keep the user's choice if a review fails. A new snapshot is
+        // confirmed explicitly with its fingerprint at connection time.
+        reviewed = '';
+        listInfo.replaceChildren();
+        if (applyList.checked) listInfo.append(label(uiLabel('blocklist.use'), applyList));
+        run(() => post('blocklist-review', {}), data => {
+          if (data?.state !== 'ready' || !/^[a-f0-9]{64}$/.test(data.digest) ||
+              !Number.isSafeInteger(data.blocked) || data.blocked < 0 ||
+              !Number.isSafeInteger(data.exceptions) || data.exceptions < 0) {
+            status.textContent = uiLabel(data?.state === 'disabled' ? 'blocklist.disabled' : 'blocklist.failed');
+            return;
+          }
+          reviewed = data.digest;
+          listInfo.replaceChildren(node('div', 'imp-counters', counter(uiLabel('blocklist.rules'), data.blocked),
+            counter(uiLabel('blocklist.exceptions'), data.exceptions)),
+            node('code', '', 'SHA-256 · ' + reviewed.slice(0, 16)), hint(uiLabel('blocklist.scope')),
+            label(uiLabel('blocklist.use'), applyList));
+        });
+      });
       const connect = button(uiLabel('personal.startPrivateGateway'), () => {
         const item = items.find(row => selected.has(row.id));
         const options = {confirm:true, ...(item?.limit_mb ? {hard_limit:hardLimit.checked} : {})};
@@ -718,7 +745,17 @@
           options.save_traffic = true;
           options.media_domains = normalized;
         }
-        if (confirm(uiLabel('personal.allowEveryAppOnThisComputer'))) save('connect', options);
+        let confirmation = uiLabel('personal.allowEveryAppOnThisComputer');
+        if (applyList.checked) {
+          if (!reviewed) {
+            status.textContent = uiLabel('blocklist.failed');
+            review.focus();
+            return;
+          }
+          options.blocklist_digest = reviewed;
+          confirmation += '\n' + uiLabel('blocklist.use') + ' · SHA-256 ' + reviewed.slice(0, 16);
+        }
+        if (confirm(confirmation)) save('connect', options);
       });
       const change = button(uiLabel('personal.editDetails'), () => {
         const details = metadata(selected.size === 1 ? items.find(row => selected.has(row.id)) : {});
@@ -923,11 +960,11 @@
       function renderBusy() {
         edit.replaceChildren(stop);
         for (const control of [all, ...boxes, target, echo, expected, contains, interval, hardLimit, checkAll,
-          checkChosen, change, rotate, download, remove, saver, domains, connect]) control.disabled = true;
+          checkChosen, change, rotate, download, remove, saver, domains, review, applyList, connect]) control.disabled = true;
       }
       if (ids.length !== checkable.length) area.append(hint(uiLabel('personal.checksSkipTheActiveGatewayExpired')));
       if (!data.listener) area.append(hint(uiLabel('personal.forChromePlaywrightOrPacSelect')),
-        label(uiLabel('media.save'), saver), media, connect);
+        label(uiLabel('media.save'), saver), media, review, listInfo, connect);
       area.append(hint(warning()), label(uiLabel('personal.siteToCheck'), target),
         node('div', 'button-row', checkAll, checkChosen), count, node('div', 'imp-counters', change, rotate, download, remove),
         edit, node('div', 'table-wrap', node('table', 'imp-table', node('thead', '', head), rows)),

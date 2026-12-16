@@ -325,6 +325,9 @@ class PersonalBlocklistTests(unittest.TestCase):
         self.assertEqual((before['blocklist_active'], before['blocklist_blocked']), (True, 0))
 
         denied = [
+            b'GET http://service.invalid/ HTTP/1.1\r\nHost: tracker.example.test\r\n\r\n',
+            b'GET http://service.invalid/ HTTP/1.1\r\nHost: service.invalid\r\nHost: service.invalid\r\n\r\n',
+            b'CONNECT service.invalid:443 HTTP/1.1\r\nHost: tracker.example.test:443\r\n\r\n',
             get('/pixel?' + CANARY, EXACT_BLOCKED),
             get('/pixel', EXACT_BLOCKED.upper() + '.'),
             get('?q=' + CANARY, EXACT_BLOCKED + ':8080'),
@@ -357,6 +360,7 @@ class PersonalBlocklistTests(unittest.TestCase):
         # Allowed: exact exception, subdomain exception, unlisted parent of *.ads.example.test,
         # regular host, and IPv4/IPv6 literals across HTTP, CONNECT, SOCKS5.
         allowed = [
+            get('?q=1/2', ALLOWED_HOST + ':8080'),
             get('/ok', EXCEPT_EXACT),
             tunnel(EXCEPT_EXACT),
             socks_domain(EXCEPT_EXACT),

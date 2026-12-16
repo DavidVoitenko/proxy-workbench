@@ -234,18 +234,21 @@ class DomainBlocklistFilter:
         self._blocklist = blocklist
         self.blocked = 0
 
-    def blocks(self, host, url=None):
-        if not isinstance(host, str) or not host:
-            return False
-        target = host
-        if url is not None and ('?' in target or '#' in target):
-            target = url[7:].partition('?')[0].partition('#')[0].partition('/')[0]
+    def blocks_http(self, authority, fields, host, port, default_port):
         try:
-            name = target if target.isascii() else target.encode('idna').decode('ascii')
-            matched = self._blocklist.match(name)['blocked']
-        except (UnicodeError, domain_blocklist.BlocklistError):
-            return False
-        if matched:
+            target = route_policy.http_target(authority, fields, host, port, default_port)
+        except ValueError:
             self.blocked += 1
             return True
-        return False
+        return isinstance(target, str) and self.blocks(target)
+
+    def blocks(self, host):
+        try:
+            name = host if host.isascii() else host.encode('idna').decode('ascii')
+            matched = self._blocklist.match(name)['blocked']
+        except (UnicodeError, domain_blocklist.BlocklistError):
+            # A malformed domain cannot establish an allowed destination.
+            matched = True
+        if matched:
+            self.blocked += 1
+        return matched
