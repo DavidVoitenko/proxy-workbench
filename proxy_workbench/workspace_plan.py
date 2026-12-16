@@ -2,14 +2,15 @@
 
 Usage::
 
-    python -m proxy_workbench.workspace_plan check FILE [--strict]
-    python -m proxy_workbench.workspace_plan plan  --data DIR [--to NEW_DIR] FILE
-    python -m proxy_workbench.workspace_plan apply --data DIR [--to NEW_DIR] FILE --confirm PLAN_ID [--approve-policy POLICY_ID]
+    python -m proxy_workbench.workspace_plan check FILE [--strict] [--yaml]
+    python -m proxy_workbench.workspace_plan plan  --data DIR [--to NEW_DIR] [--yaml] FILE
+    python -m proxy_workbench.workspace_plan apply --data DIR [--to NEW_DIR] [--yaml] FILE --confirm PLAN_ID [--approve-policy POLICY_ID]
 
-FILE is UTF-8 JSON, the dependency-free subset of YAML 1.2 (``.json``,
-``.yaml``, or ``.yml``). YAML-only syntax, includes, environment references,
-arbitrary client URLs, secrets, private links, activation flags, and code
-constructs are refused.
+By default, FILE is UTF-8 JSON, the dependency-free subset of YAML 1.2
+(``.json``, ``.yaml``, or ``.yml``). With ``--yaml``, FILE is parsed using the
+explicit restricted block-YAML subset in :mod:`proxy_workbench.workspace_yaml`.
+Includes, environment references, arbitrary client URLs, secrets, private links,
+activation flags, and code constructs are refused.
 """
 from __future__ import annotations
 
@@ -39,6 +40,7 @@ from . import (
     source_catalog,
     workspace_plan_store,
     workspace_upgrade,
+    workspace_yaml,
 )
 
 SCHEMA = 1
@@ -207,6 +209,7 @@ class WorkspacePlanModel:
     service_catalog_sha256: str
     has_group_policies: bool
     source_bytes: bytes = field(repr=False)
+    source_format: str = 'json'
 
 
 def _canonical_json(value: Any) -> str:
@@ -286,15 +289,15 @@ def _no_constant(_name: str) -> Any:
     raise ValueError('invalid_number')
 
 
-def _check_depth(node: Any, depth: int = 0) -> None:
+def _check_depth(node: Any, depth: int = 0, *, error_code: str = 'invalid_json') -> None:
     if depth > MAX_JSON_DEPTH:
-        raise WorkspacePlanError('invalid_json')
+        raise WorkspacePlanError(error_code)
     if isinstance(node, dict):
         for value in node.values():
-            _check_depth(value, depth + 1)
+            _check_depth(value, depth + 1, error_code=error_code)
     elif isinstance(node, list):
         for item in node:
-            _check_depth(item, depth + 1)
+            _check_depth(item, depth + 1, error_code=error_code)
 
 
 def _read_raw(path_value: Any) -> bytes:
@@ -349,7 +352,33 @@ def _read_raw(path_value: Any) -> bytes:
     return raw
 
 
-def _loads_raw(raw: bytes, *, hook: Any = route_policy.unique_fields) -> Any:
+def _loads_raw_with_comments(
+    raw: bytes,
+    *,
+    hook: Any = route_policy.unique_fields,
+    yaml: bool = False,
+) -> tuple[Any, list[str]]:
+    if yaml:
+        try:
+            doc, comments = workspace_yaml.loads_yaml_with_comments(
+                raw,
+                object_pairs_hook=hook,
+                max_bytes=MAX_BYTES,
+                max_depth=MAX_JSON_DEPTH,
+            )
+        except workspace_yaml.WorkspaceYamlError as exc:
+            raise WorkspacePlanError(exc.code, details=exc.details) from None
+        except ValueError as exc:
+            raise WorkspacePlanError('duplicate_field' if str(exc) == 'duplicate_field' else 'invalid_yaml') from None
+        except RecursionError:
+            raise WorkspacePlanError('invalid_yaml') from None
+        _check_depth(doc, error_code='invalid_yaml')
+        try:
+            json.dumps(doc, ensure_ascii=False, allow_nan=False).encode('utf-8')
+        except (ValueError, TypeError, RecursionError):
+            raise WorkspacePlanError('invalid_yaml') from None
+        return doc, comments
+
     try:
         text = raw.decode('utf-8')
     except UnicodeError:
@@ -373,6 +402,11 @@ def _loads_raw(raw: bytes, *, hook: Any = route_policy.unique_fields) -> Any:
         json.dumps(doc, ensure_ascii=False, allow_nan=False).encode('utf-8')
     except (ValueError, TypeError, RecursionError):
         raise WorkspacePlanError('invalid_json') from None
+    return doc, []
+
+
+def _loads_raw(raw: bytes, *, hook: Any = route_policy.unique_fields, yaml: bool = False) -> Any:
+    doc, _ = _loads_raw_with_comments(raw, hook=hook, yaml=yaml)
     return doc
 
 
@@ -482,6 +516,25 @@ def _screen_document(doc: Any) -> list[dict[str, Any]]:
                 findings.append(_finding(problem, section=sec, index=idx, field=fld))
 
     walk(doc, ())
+    return findings
+
+
+def _screen_comments(comments: list[str] | tuple[str, ...]) -> list[dict[str, Any]]:
+    findings: list[dict[str, Any]] = []
+    for comment in comments:
+        if _has_control_chars(comment) or _BIDI_OR_ZW_RE.search(comment):
+            findings.append(_finding('forbidden_content'))
+            continue
+        try:
+            has_cred = backup_guard.contains_credential(comment, extra_check=_embedded_auth)
+        except (RecursionError, ValueError):
+            findings.append(_finding('forbidden_content'))
+            continue
+        if has_cred or _PRIVATE_KEY_RE.search(comment):
+            findings.append(_finding('secret_in_file'))
+            continue
+        if re.search(r'\$\{[^}]*\}|\$\([^)]*\)|<script\b|javascript:|vbscript:|file://', comment, re.I):
+            findings.append(_finding('forbidden_content'))
     return findings
 
 
@@ -1135,6 +1188,8 @@ def _evaluate_document(
     source_catalog_doc: dict[str, Any] | None = None,
     svc_catalog: Any = None,
     do_roundtrip: bool = True,
+    comments: list[str] | tuple[str, ...] = (),
+    source_format: str = 'json',
 ) -> tuple[WorkspacePlanModel | None, list[dict[str, Any]], list[dict[str, Any]]]:
     catalog = source_catalog_doc if source_catalog_doc is not None else source_catalog.load_bundled()
     service_cat = svc_catalog if svc_catalog is not None else servicecatalog.load_catalog()
@@ -1145,6 +1200,7 @@ def _evaluate_document(
     errors.extend(_duplicate_findings(doc))
     errors.extend(_validate_top_structure(doc))
     errors.extend(_screen_document(doc))
+    errors.extend(_screen_comments(comments))
 
     if not isinstance(doc, dict):
         return None, errors, warnings
@@ -1210,6 +1266,7 @@ def _evaluate_document(
         service_catalog_sha256=svc_sha256,
         has_group_policies=any('route_policy' in group for group in planned_groups),
         source_bytes=raw_bytes,
+        source_format=source_format,
     )
     return model, [], warnings
 
@@ -1234,12 +1291,19 @@ def load_plan(
     *,
     source_catalog_doc: dict[str, Any] | None = None,
     svc_catalog: Any = None,
+    yaml: bool = False,
 ) -> WorkspacePlanModel:
     """Strictly read, screen, validate, and normalize a workspace plan file."""
     raw = _read_raw(path)
-    doc = _loads_raw(raw, hook=route_policy.unique_fields)
+    doc, comments = _loads_raw_with_comments(raw, hook=route_policy.unique_fields, yaml=yaml)
     model, errors, _warnings = _evaluate_document(
-        doc, raw, source_catalog_doc=source_catalog_doc, svc_catalog=svc_catalog, do_roundtrip=True
+        doc,
+        raw,
+        source_catalog_doc=source_catalog_doc,
+        svc_catalog=svc_catalog,
+        do_roundtrip=True,
+        comments=comments,
+        source_format='yaml' if yaml else 'json',
     )
     if errors or model is None:
         _raise_first_finding(errors)
@@ -1251,22 +1315,33 @@ def _resolve_plan_input(
     *,
     source_catalog_doc: dict[str, Any] | None = None,
     svc_catalog: Any = None,
+    yaml: bool = False,
 ) -> WorkspacePlanModel:
     if isinstance(spec_or_path, WorkspacePlanModel):
         # frozen=True does not freeze the nested policy and schedule dictionaries.
         # Never pass a mutable cached object to the writer on an old approval.
         raw = spec_or_path.source_bytes
-        if type(raw) is not bytes or len(raw) > MAX_BYTES:
+        if type(raw) is not bytes or len(raw) > MAX_BYTES or spec_or_path.source_format not in ('json', 'yaml'):
             raise WorkspacePlanError('invalid_document')
+        if yaml and spec_or_path.source_format != 'yaml':
+            raise WorkspacePlanError('stale_plan')
+        use_yaml = yaml or (spec_or_path.source_format == 'yaml')
+        doc, comments = _loads_raw_with_comments(raw, yaml=use_yaml)
         checked, errors, _ = _evaluate_document(
-            _loads_raw(raw), raw, source_catalog_doc=source_catalog_doc, svc_catalog=svc_catalog)
+            doc,
+            raw,
+            source_catalog_doc=source_catalog_doc,
+            svc_catalog=svc_catalog,
+            comments=comments,
+            source_format='yaml' if use_yaml else 'json',
+        )
         if errors or checked is None:
             _raise_first_finding(errors)
         if checked != spec_or_path:
             raise WorkspacePlanError('stale_plan')
         return checked
     if isinstance(spec_or_path, (str, Path)):
-        return load_plan(spec_or_path, source_catalog_doc=source_catalog_doc, svc_catalog=svc_catalog)
+        return load_plan(spec_or_path, source_catalog_doc=source_catalog_doc, svc_catalog=svc_catalog, yaml=yaml)
     if isinstance(spec_or_path, dict):
         raw = _canonical_json(spec_or_path).encode('utf-8')
         if len(raw) > MAX_BYTES:
@@ -1344,7 +1419,7 @@ def _sections_summary(model: WorkspacePlanModel) -> dict[str, Any]:
     }
 
 
-def check(path: Any, *, roundtrip: bool = True) -> dict[str, Any]:
+def check(path: Any, *, roundtrip: bool = True, yaml: bool = False) -> dict[str, Any]:
     """Offline validation of a workspace plan file: reads no data directory and writes nothing."""
     report: dict[str, Any] = {
         'format': 1,
@@ -1358,12 +1433,18 @@ def check(path: Any, *, roundtrip: bool = True) -> dict[str, Any]:
     try:
         raw = _read_raw(path)
         report['source_sha256'] = hashlib.sha256(raw).hexdigest()
-        doc = _loads_raw(raw, hook=_collect_pairs)
+        doc, comments = _loads_raw_with_comments(raw, hook=_collect_pairs, yaml=yaml)
     except WorkspacePlanError as exc:
         report['errors'].append(_finding(exc.code, **exc.details))
         return report
 
-    model, errors, warnings = _evaluate_document(doc, raw, do_roundtrip=roundtrip)
+    model, errors, warnings = _evaluate_document(
+        doc,
+        raw,
+        do_roundtrip=roundtrip,
+        comments=comments,
+        source_format='yaml' if yaml else 'json',
+    )
     report['errors'] = errors
     report['warnings'] = warnings
     report['ok'] = not errors
@@ -1395,13 +1476,14 @@ def _plan_id(
     return _canonical_sha256(payload)
 
 
-def plan(data: Any, spec_or_path: Any, *, to: Any = None) -> dict[str, Any]:
+def plan(data: Any, spec_or_path: Any, *, to: Any = None, yaml: bool = False) -> dict[str, Any]:
     """Read-only plan against ``data`` (or upgrade preview into ``to``): returns create/upgrade/noop/conflict."""
     if to is not None:
-        return workspace_upgrade.plan_upgrade(data, to, spec_or_path)
+        resolved = _resolve_plan_input(spec_or_path, yaml=True) if yaml else spec_or_path
+        return workspace_upgrade.plan_upgrade(data, to, resolved)
     catalog = source_catalog.load_bundled()
     svc_catalog = servicecatalog.load_catalog()
-    model = _resolve_plan_input(spec_or_path, source_catalog_doc=catalog, svc_catalog=svc_catalog)
+    model = _resolve_plan_input(spec_or_path, source_catalog_doc=catalog, svc_catalog=svc_catalog, yaml=yaml)
     target = workspace_plan_store.resolve_target_dir(data)
 
     try:
@@ -1475,9 +1557,14 @@ def apply(
     *,
     approve_policy: str | None = None,
     to: Any = None,
+    yaml: bool = False,
 ) -> dict[str, Any]:
     """Atomically apply a reviewed workspace plan into a brand-new data directory."""
     if to is not None:
+        if yaml:
+            if not isinstance(confirm, str) or not _SHA256_RE.fullmatch(confirm):
+                raise WorkspacePlanError('confirmation_required')
+            spec_or_path = _resolve_plan_input(spec_or_path, yaml=True)
         return workspace_upgrade.apply_upgrade(
             data, to, spec_or_path, confirm, approve_policy=approve_policy
         )
@@ -1486,8 +1573,8 @@ def apply(
 
     catalog = source_catalog.load_bundled()
     svc_catalog = servicecatalog.load_catalog()
-    model = _resolve_plan_input(spec_or_path, source_catalog_doc=catalog, svc_catalog=svc_catalog)
-    preview = plan(data, model)
+    model = _resolve_plan_input(spec_or_path, source_catalog_doc=catalog, svc_catalog=svc_catalog, yaml=yaml)
+    preview = plan(data, model, yaml=yaml)
 
     if preview['status'] == 'conflict':
         raise WorkspacePlanError('target_conflict', details={'conflicts': preview['conflicts']})
@@ -1548,17 +1635,20 @@ def _parser() -> argparse.ArgumentParser:
                                   help='Validate a workspace plan file offline without a data directory')
     checker.add_argument('file', type=Path, help='JSON (YAML 1.2 subset) workspace plan file')
     checker.add_argument('--strict', action='store_true', help='Also fail on warnings')
+    checker.add_argument('--yaml', action='store_true', help='Parse the plan file using the restricted block YAML format')
 
     planner = commands.add_parser('plan', allow_abbrev=False,
                                   help='Preview creating a new data directory, upgrading into --to, or detecting no-op / conflict')
     planner.add_argument('--data', type=Path, required=True, help='Target new data directory (or existing source with --to)')
     planner.add_argument('--to', type=Path, default=None, help='New destination data directory for safe offline upgrade migration')
+    planner.add_argument('--yaml', action='store_true', help='Parse the plan file using the restricted block YAML format')
     planner.add_argument('file', type=Path, help='JSON (YAML 1.2 subset) workspace plan file')
 
     applier = commands.add_parser('apply', allow_abbrev=False,
                                   help='Atomically stage, verify, and publish a new or upgraded data directory')
     applier.add_argument('--data', type=Path, required=True, help='Target new data directory (or existing source with --to)')
     applier.add_argument('--to', type=Path, default=None, help='New destination data directory for safe offline upgrade migration')
+    applier.add_argument('--yaml', action='store_true', help='Parse the plan file using the restricted block YAML format')
     applier.add_argument('file', type=Path, help='JSON (YAML 1.2 subset) workspace plan file')
     applier.add_argument('--confirm', required=True, help='plan_id printed by plan')
     applier.add_argument('--approve-policy', default=None,
@@ -1569,15 +1659,17 @@ def _parser() -> argparse.ArgumentParser:
 def main(argv: list[str] | None = None) -> int:
     args = _parser().parse_args(argv)
     if args.command == 'check':
-        report = check(args.file)
+        report = check(args.file, yaml=args.yaml)
         print(json.dumps(report, ensure_ascii=False, indent=2))
         return 0 if report['ok'] and not (args.strict and report['warnings']) else 1
     try:
         if args.command == 'plan':
-            result = plan(args.data, args.file, to=args.to)
+            result = plan(args.data, args.file, to=args.to, yaml=args.yaml)
             print(json.dumps(result, ensure_ascii=False, indent=2))
             return 2 if result['status'] == 'conflict' else 0
-        result = apply(args.data, args.file, args.confirm, approve_policy=args.approve_policy, to=args.to)
+        result = apply(
+            args.data, args.file, args.confirm, approve_policy=args.approve_policy, to=args.to, yaml=args.yaml
+        )
         print(json.dumps(result, ensure_ascii=False, indent=2))
         return 0
     except (WorkspacePlanError, workspace_plan_store.WorkspaceStoreError) as exc:
