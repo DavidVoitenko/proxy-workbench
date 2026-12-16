@@ -30,6 +30,9 @@ Contract (schema ``purchase-history/1``)
       public_overlap    optional comparison with the local public base
       blacklist_overlap optional comparison with an explicit local IP/CIDR denylist
       traffic_limit_mb  refund traffic limit in decimal MB, 1..10**12
+      acceptance_summary    optional automatic anonymous acceptance summary (bool)
+      acceptance_stale_hours optional freshness cutoff in hours, 1..8784 (requires
+                            acceptance_summary=True; defaults to 24)
 
   Times are Unix seconds or ISO 8601 strings with an explicit offset or ``Z``;
   every span is at most 366 days. A batch holds at most 500 accesses.
@@ -65,7 +68,10 @@ login, secret, note, URL, site or exit address::
 
 When requested, ``renewal`` summarises saved expiry dates and the previous
 24 hours of checks. Each item then has a ``renewal_status``. Without a supplied
-deadline, ``refund`` is null and ``conditions`` omits ``refund_until``.
+deadline, ``refund`` is null and ``conditions`` omits ``refund_until``. When
+``acceptance_summary`` is true, ``acceptance_summary`` provides a
+``purchase-acceptance/1`` evaluation over the built report without altering
+existing fields.
 
 Verdicts use only conclusive checks (``passed`` and access failures, see
 ``personal_history.PROXY_FAILURES``) in time order: ``fault_confirmed`` -- the
@@ -84,7 +90,14 @@ import re
 import sqlite3
 import time
 
-from . import db, network_facts, personal_history as history, provider_report as report, purchase_denylist
+from . import (
+    db,
+    network_facts,
+    personal_history as history,
+    provider_report as report,
+    purchase_acceptance,
+    purchase_denylist,
+)
 
 
 SCHEMA = 'purchase-history/1'
@@ -96,7 +109,8 @@ MIN_CONFIRMED = 2
 VERDICTS = ('fault_confirmed', 'unconfirmed', 'intermittent', 'working', 'not_attributable', 'unchecked')
 _FIELDS = frozenset({'provider', 'purchased_from', 'purchased_until', 'checks_from', 'checks_until'})
 _OPTIONAL = frozenset({'country', 'traffic_limit_mb', 'refund_until', 'renewal_days',
-                       'network_type', 'public_overlap', 'blacklist_overlap'})
+                       'network_type', 'public_overlap', 'blacklist_overlap',
+                       'acceptance_summary', 'acceptance_stale_hours'})
 _RENEWAL_STATES = ('fault_confirmed', 'working', 'unchecked', 'stale', 'incomplete', 'inconclusive')
 _ISO = re.compile(r'\d{4}-\d{2}-\d{2}T[0-9:.]{5,15}(?:Z|[+-]\d{2}:\d{2})')
 
@@ -159,6 +173,18 @@ def parse_request(request, now):
         raise PurchaseError('invalid_request')
     if blacklist:
         times['blacklist_overlap'] = True
+    acceptance = request.get('acceptance_summary', False)
+    if type(acceptance) is not bool:
+        raise PurchaseError('invalid_request')
+    if acceptance:
+        times['acceptance_summary'] = True
+    if 'acceptance_stale_hours' in request:
+        if not acceptance:
+            raise PurchaseError('invalid_request')
+        stale_hours = request['acceptance_stale_hours']
+        if type(stale_hours) is not int or not 1 <= stale_hours <= purchase_acceptance.MAX_STALE_HOURS:
+            raise PurchaseError('invalid_interval')
+        times['acceptance_stale_hours'] = stale_hours
     country = request.get('country')
     if country is not None:
         if not isinstance(country, str) or not re.fullmatch('[A-Za-z]{2}', country):
@@ -517,4 +543,7 @@ def build(connections, request, now=None, *, public_conn=None, asn_lookup=None, 
         if 'blacklist_overlap' in conditions:
             result['blacklist_overlap'] = purchase_denylist.evaluate(
                 items, endpoints, conns, denylist_path=denylist_path)
+    if conditions.get('acceptance_summary'):
+        details = [purchase_acceptance.item_detail(access, conditions) for _, access in accesses]
+        result['acceptance_summary'] = purchase_acceptance.evaluate(result, item_details=details)
     return result
