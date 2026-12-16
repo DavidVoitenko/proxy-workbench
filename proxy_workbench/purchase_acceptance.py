@@ -92,8 +92,14 @@ def _fallback_detail(item):
             first = item['first_check_at']
             unknown_order = not (item['site_failures'] + item['unknown'] == 1 and item['passed'] <= 1
                                  and first != last_passed and first not in failures)
+    conflicts = {last_passed} if last_passed in failures else set()
+    if 'timeline' in item:
+        # Earlier tied observations can only weaken this assessment. The
+        # anonymous timeline cannot establish country or credential history.
+        conflicts.update(set(failures).intersection(
+            event['at'] for event in item['timeline'] if event['status'] == 'passed'))
     return dict(
-        conflicts={last_passed} if last_passed in failures else set(),
+        conflicts=conflicts,
         inconclusive_timing_unknown=unknown_order,
         last_inconclusive_at=last_inconclusive,
         country_times=None,
@@ -404,6 +410,40 @@ def _traffic_limit(traffic):
     )
 
 
+def _validate_timeline(item):
+    """Check the optional projection against the counters, preserving tied observations."""
+    from .purchase_history import _verdict
+
+    events = item['timeline']
+    if not isinstance(events, list) or len(events) != item['observations']:
+        raise AcceptanceError('invalid_report')
+    statuses = Counter()
+    failures, passes, conclusive = [], [], []
+    previous = item['first_check_at']
+    for event in events:
+        if (not isinstance(event, Mapping) or event.keys() != {'at', 'status'}
+                or not history._number(event['at']) or event['at'] < previous
+                or type(event['status']) is not str or event['status'] not in history.STATUSES):
+            raise AcceptanceError('invalid_report')
+        previous, status = event['at'], event['status']
+        statuses[status] += 1
+        if status == 'passed' or status in history.PROXY_FAILURES:
+            conclusive.append(status == 'passed')
+            (passes if status == 'passed' else failures).append(previous)
+    if ((events and events[0]['at'] != item['first_check_at']) or previous != item['last_check_at']
+            or (passes[-1] if passes else None) != item['last_passed_at']
+            or failures != item['access_failure_at'] or statuses != item['statuses']):
+        raise AcceptanceError('invalid_report')
+    verdict, trailing = _verdict(conclusive)
+    since = failures[-trailing] if verdict == 'fault_confirmed' else None
+    if ((verdict is not None and verdict != item['verdict']) or 'failing_since' not in item
+            or item['failing_since'] != since or (since is not None and not history._number(item['failing_since']))):
+        raise AcceptanceError('invalid_report')
+    evidence = item.get('country_evidence')
+    if evidence and evidence.get('last_conflict_at') is not None and evidence['last_conflict_at'] not in passes:
+        raise AcceptanceError('invalid_report')
+
+
 def _validate_item(item, index, conditions):
     """Reject impossible counters or dates before attributing an access fault."""
     if (not isinstance(item, Mapping) or type(item.get('item')) is not int or item['item'] != index
@@ -477,6 +517,11 @@ def _validate_item(item, index, conditions):
                     or (latest.country and latest.country != conditions['country'] and not country['mismatched'])):
                 raise AcceptanceError('invalid_report')
 
+    if ('timeline' in item) != ('include_timeline' in conditions):
+        raise AcceptanceError('invalid_report')
+    if 'timeline' in item:
+        _validate_timeline(item)
+
 
 def _validate_report(report, item_details):
     if (not isinstance(report, Mapping) or report.get('schema') != 'purchase-history/1'
@@ -487,6 +532,8 @@ def _validate_report(report, item_details):
         raise AcceptanceError('invalid_report')
     conditions = report['conditions']
     now = report['generated_at']
+    if 'include_timeline' in conditions and conditions['include_timeline'] is not True:
+        raise AcceptanceError('invalid_report')
     if (not history._number(conditions.get('checks_from')) or not history._number(conditions.get('checks_until'))
             or not conditions['checks_from'] < conditions['checks_until'] <= now):
         raise AcceptanceError('invalid_report')
