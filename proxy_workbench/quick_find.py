@@ -23,6 +23,8 @@ def _parser():
     parser.add_argument('--country', '--countries', action='append', default=[], metavar='DE,NL',
                         help='endpoint countries, comma-separated or repeated')
     parser.add_argument('--protocol', choices=engine.PROTOCOLS, default='all')
+    parser.add_argument('--workers', type=int, default=8, help='maximum concurrent checks, 1 to 64')
+    parser.add_argument('--rate', type=float, default=8, help='maximum request starts per second, up to 100')
     parser.add_argument('--max-requests', type=int, default=100, help='check request limit (default 100)')
     parser.add_argument('--max-bytes', type=int, default=8 * 1024 * 1024, help='response byte limit (default 8388608)')
     parser.add_argument('--deadline', '--max-seconds', type=float, default=60, help='time limit in seconds (default 60)')
@@ -60,7 +62,7 @@ def _queue(wb, args, countries, geo, started):
     with store._write() as conn:
         if store.jobs(state='running', limit=1):
             raise Refusal('worker_busy')
-        if not conn.execute('SELECT 1 FROM collections WHERE id=? AND archived_at IS NULL',
+        if not conn.execute("SELECT 1 FROM collections WHERE id=? AND kind='private' AND archived_at IS NULL",
                             (args.collection,)).fetchone():
             raise Refusal('unknown_collection')
         profile, revision, raw = jobrunner.resolve_profile(wb, args.profile, args.profile_revision, active=True)
@@ -71,11 +73,11 @@ def _queue(wb, args, countries, geo, started):
             raise Refusal('invalid_profile')
         minimum = jobrunner._saved_min_success(raw) if named is None else 0.0
         size, items, selected = _selection(conn, args.collection, args.protocol, countries, geo)
-        # One worker prevents starting an extra address while the last
-        # required check is in flight. All transport accounting stays in scan.
-        limits = dict(workers=1, rate=2, max_requests=args.max_requests,
+        # Bound speculative work by the goal and never lift per-host limits.
+        limits = dict(workers=min(args.workers, args.want, args.max_requests), rate=args.rate,
+                      max_requests=args.max_requests,
                       max_bytes=args.max_bytes, max_seconds=args.deadline)
-        filters = dict(no_sources=True, reuse_fresh=True, protocol=args.protocol,
+        filters = dict(no_sources=True, reuse_fresh=True, max_per_host=1, protocol=args.protocol,
                        countries=countries, want=args.want, count_what='endpoint', cancel_on_goal=True)
         scope = jobs.Scope(args.collection, profile, revision, filters=filters, budgets=limits)
         job = store.submit('run', scope, items)
@@ -162,7 +164,8 @@ def _find(args, data, countries):
                     checked=state.get('checked', 0), reused=sum(item['reused'] for item in items),
                     requests=state.get('requests', 0), bytes=state.get('bytes', 0),
                     elapsed_s=round(time.monotonic() - started, 3), as_of=now,
-                    limits=dict(requests=args.max_requests, bytes=args.max_bytes, seconds=args.deadline),
+                    limits=dict(requests=args.max_requests, bytes=args.max_bytes, seconds=args.deadline,
+                                workers=job.scope.budgets['workers'], rate=args.rate),
                     budget_remaining={k: balance[k] for k in ('requests', 'bytes', 'seconds') if k in balance},
                     next_attempt_at=state.get('next_attempt_at'), items=items,
                     hint=None if met else _hint(reason, selected, countries))
@@ -177,7 +180,8 @@ def main(argv=None):
         if (not args.collection.strip() or not args.profile.strip() or args.profile == 'unprofiled'
                 or '@' in args.profile or not 1 <= args.profile_revision <= 2**31 - 1):
             raise Refusal('invalid_scope')
-        if (not 1 <= args.want <= jobs.DEFAULT_MAX_QUEUE_ITEMS or not 1 <= args.max_requests < 2**63
+        if (not 1 <= args.workers <= 64 or not math.isfinite(args.rate) or not 0 < args.rate <= 100
+                or not 1 <= args.want <= jobs.DEFAULT_MAX_QUEUE_ITEMS or not 1 <= args.max_requests < 2**63
                 or not 1 <= args.max_bytes < 2**63 or not math.isfinite(args.deadline) or args.deadline <= 0):
             raise Refusal('invalid_limit')
         countries = geoip.parse_countries(','.join(args.country))

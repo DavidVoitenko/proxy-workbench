@@ -21,6 +21,8 @@
   <script src="/version-notice.js" defer></script>
   <script src="/issue-report.js" defer></script>
   <script src="/client-examples.js" defer></script>
+  <script src="/developer-export.js" defer></script>
+  <script src="/region-options.js" defer></script>
   <script src="/glossary.js" defer></script>
   <script src="/group-ports.js" defer></script>
   <script src="/provider-comparison.js" defer></script>
@@ -2310,6 +2312,7 @@ with httpx.Client(proxy="socks5://127.0.0.1:8899") as client:
         <details class="advanced-accordion" id="jobs-detail-box">
           <summary data-i18n="jobs.detailTitle">Progress and events of the selected job</summary>
           <div class="field-grid" id="jobs-progress"></div>
+          <div id="jobs-forecast" hidden></div>
           <div class="button-row" id="job-events-controls" hidden>
             <span class="mono" id="job-events-job"></span>
             <label class="tb-mini-field">

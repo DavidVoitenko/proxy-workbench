@@ -1287,6 +1287,9 @@ class PersonalDesk:
     def _dispatch(self, action, body, *, launch_limits=None, public_conn=None, asn_lookup=None):
         if self.closed:
             raise PersonalError('unavailable')
+        if action == 'reference-store':
+            from . import reference_store
+            return reference_store.action(self.path.parent, body)
         if action == 'vault-status':
             return self._file_status()
         if action == 'listener-status':

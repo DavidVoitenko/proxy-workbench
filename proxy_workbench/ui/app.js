@@ -3299,6 +3299,85 @@ const messages = {
     'workspace.suggestion.sampleInvalid': "Use a completed source-sample report for the selected format.",
     'workspace.suggestion.sampleSummary': "Local sample · {sampled} of {unique} · Passed {passed} · Failed {failed} · Expired {expired} · No result {missing} · Inconclusive {uncertain}",
     'workspace.suggestion.sampleAdded': "Counts added. Review the draft before copying.",
+    'workspace.provider.autoSync': "Automatic refresh while Workbench runs",
+    'workspace.provider.intervalMinutes': "Refresh interval in minutes (15–1440)",
+    'workspace.provider.saveSchedule': "Save refresh schedule",
+    'workspace.provider.intervalLabel': "Every {minutes} min",
+    'workspace.provider.confirmSchedule': "Enable automatic refresh every {minutes} min for this account?",
+    'workspace.personal.referenceDefaultSave': "Save as default for this path",
+    'workspace.personal.referenceDefaultRemove': "Remove saved default",
+    'workspace.personal.referenceDefaultPresent': "A default is saved for this exact URL.",
+    'workspace.personal.referenceDefaultAbsent': "No default is saved for this URL.",
+    'workspace.personal.referenceDefaultConfirm': "Use this fingerprint for future checks of this exact URL? It replaces any previous default for this path.",
+    'workspace.personal.referenceDefaultDelete': "Remove the default for this exact URL? Saved profiles and other paths will stay unchanged.",
+    'workspace.personal.referenceDefaultStale': "The saved defaults changed. Review this URL again.",
+    'workspace.personal.referenceDefaultRefresh': "Check saved default",
+    'workspace.personal.referenceDefaultError': "Cannot access this default. Check the URL, storage and limit of eight paths per origin.",
+    'workspace.vpn.invitePrintLanguage': "Guide language",
+    'workspace.vpn.invitePrintPlatform': "Recipient device",
+    'workspace.vpn.invitePrintHint': "Choose Save as PDF in the print dialog. Closing the dialog does not revoke access.",
+    'workspace.regionOptions.title': "Signed regional presets",
+    'workspace.regionOptions.hint': "Enter a country code and the operator’s public key from a trusted source. Only five fields change. No check starts.",
+    'workspace.regionOptions.country': "Country code",
+    'workspace.regionOptions.key': "Ed25519 public key (64 hex characters)",
+    'workspace.regionOptions.show': "Preview preset",
+    'workspace.regionOptions.apply': "Apply to form",
+    'workspace.regionOptions.undo': "Undo changes",
+    'workspace.regionOptions.confirm': "Replace the five settings with preset {country}, revision {revision}?",
+    'workspace.regionOptions.release': "{country} · revision {revision} · valid until {expires}",
+    'workspace.regionOptions.current': "Current",
+    'workspace.regionOptions.proposed': "Preset",
+    'workspace.regionOptions.changed': "The form or preset changed. Preview it again.",
+    'workspace.regionOptions.applied': "Five settings updated in the form. Save or start separately.",
+    'workspace.regionOptions.undone': "Previous settings restored in the form.",
+    'workspace.regionOptions.missing': "No current preset for this country. Install a signed package first.",
+    'workspace.regionOptions.invalid': "Check the country code, key and package signature.",
+    'workspace.vpn.routerTitle': "Router profile (OpenClash)",
+    'workspace.vpn.routerHint': "Keep the best selected exits within both limits. Site rules stay in force. Nothing is installed on the router.",
+    'workspace.vpn.routerMaxExits': "Maximum exits (1–30)",
+    'workspace.vpn.routerMaxBytes': "Maximum file size in bytes (1–262144)",
+    'workspace.vpn.routerSave': "Save OpenClash profile",
+    'workspace.vpn.routerIncluded': "Exits included",
+    'workspace.vpn.routerOmitted': "Exits omitted to fit the limits",
+    'workspace.vpn.routerBytes': "File size in bytes",
+    'workspace.vpn.routerConfirm': "Save this profile for my router?",
+    'workspace.vpn.routerLimits': "Check the limits. Site assignments cannot be removed to fit the file.",
+    'workspace.vpn.routerFailed': "Could not prepare the profile. Review the selection and saved checks.",
+    'workspace.vpn.routerNoApps': "Clear the application list to export a router profile. OpenClash export cannot preserve application rules.",
+    'workspace.vpn.routerNoPasswords': "Passwords are omitted. Enter the credentials for protected exits on the router.",
+    'workspace.devExport.title': "Developer tools",
+    'workspace.devExport.hint': "Choose a running local gateway without a listener password. Use only trusted HTTPS destinations.",
+    'workspace.devExport.tool': "Tool",
+    'workspace.devExport.gateway': "Gateway",
+    'workspace.devExport.personal': "Personal gateway",
+    'workspace.devExport.public': "Public pool",
+    'workspace.devExport.copy': "Copy one-command prefix",
+    'workspace.devExport.download': "Download project settings",
+    'workspace.devExport.copied': "Copied. Append your arguments in the project terminal.",
+    'workspace.devExport.saved': "Save the file in your project and use the command below.",
+    'workspace.devExport.undo': "The proxy options end with the command. To undo, omit the options and delete the downloaded file.",
+    'workspace.devExport.unavailable': "Start the selected gateway on 127.0.0.1 without a password and with a working route.",
+    'workspace.devExport.copyFailed': "Copy the command below manually.",
+    'workspace.devExport.error': "Could not prepare the settings.",
+    'workspace.devExport.publicWarning': "Public proxy operators may see unencrypted traffic.",
+    'workspace.runForecast.title': "Forecast for the whole run",
+    'workspace.runForecast.goal': "Time to goal",
+    'workspace.runForecast.queue': "Time to finish the queue",
+    'workspace.runForecast.new': "New checks",
+    'workspace.runForecast.reused': "Reused results",
+    'workspace.runForecast.rate': "New checks per second",
+    'workspace.runForecast.active': "Active time",
+    'workspace.runForecast.found': "Found {found} of {total}",
+    'workspace.runForecast.collecting': "Still collecting addresses",
+    'workspace.runForecast.waiting': "Waiting for measurements",
+    'workspace.runForecast.paused': "Paused",
+    'workspace.runForecast.unreachable': "Too few candidates left",
+    'workspace.runForecast.noMatches': "No matches yet",
+    'workspace.runForecast.complete': "Goal reached",
+    'workspace.runForecast.finished': "Queue finished",
+    'workspace.runForecast.stale': "Refresh failed. Showing the last saved estimate.",
+    'workspace.devExport.gradleFile': "Save gradle.properties in a new workbench-gradle folder under the project. Removing the file leaves build caches intact.",
+    'workspace.devExport.fileHint': "Keep the suggested name. Never overwrite an existing file or commit these settings.",
     'workspace.reach.name': "Phone connectivity check",
     'workspace.reach.hint': "This one-time link works for five minutes and tests only your HTTPS server. It grants no control or subscription access.",
     'workspace.reach.issue': "Create check link",
@@ -6812,6 +6891,85 @@ const messages = {
     'workspace.suggestion.sampleInvalid': "Выберите итоговый отчёт source-sample для указанного формата.",
     'workspace.suggestion.sampleSummary': "Локальная выборка · {sampled} из {unique} · Успешно {passed} · Не сработали {failed} · Устарели {expired} · Без результата {missing} · Недостаточно данных {uncertain}.",
     'workspace.suggestion.sampleAdded': "Числа добавлены. Проверьте текст перед копированием.",
+    'workspace.provider.autoSync': "Автообновление во время работы Workbench",
+    'workspace.provider.intervalMinutes': "Интервал обновления в минутах (15–1440)",
+    'workspace.provider.saveSchedule': "Сохранить расписание обновлений",
+    'workspace.provider.intervalLabel': "Каждые {minutes} мин",
+    'workspace.provider.confirmSchedule': "Включить автообновление этого аккаунта каждые {minutes} мин?",
+    'workspace.personal.referenceDefaultSave': "Сохранить эталон для этого пути",
+    'workspace.personal.referenceDefaultRemove': "Удалить сохранённый эталон",
+    'workspace.personal.referenceDefaultPresent': "Для этого точного URL сохранён эталон.",
+    'workspace.personal.referenceDefaultAbsent': "Для этого URL нет сохранённого эталона.",
+    'workspace.personal.referenceDefaultConfirm': "Использовать этот отпечаток для следующих проверок точного URL? Он заменит прежний эталон этого пути.",
+    'workspace.personal.referenceDefaultDelete': "Удалить эталон этого точного URL? Сохранённые профили и другие пути не изменятся.",
+    'workspace.personal.referenceDefaultStale': "Сохранённые эталоны изменились. Проверьте этот URL ещё раз.",
+    'workspace.personal.referenceDefaultRefresh': "Узнать, сохранён ли эталон",
+    'workspace.personal.referenceDefaultError': "Нет доступа к эталону. Проверьте URL, хранилище и лимит в восемь путей на один источник.",
+    'workspace.vpn.invitePrintLanguage': "Язык памятки",
+    'workspace.vpn.invitePrintPlatform': "Устройство получателя",
+    'workspace.vpn.invitePrintHint': "В окне печати можно сохранить памятку в PDF. Закрытие окна не отзывает доступ.",
+    'workspace.regionOptions.title': "Подписанные региональные пресеты",
+    'workspace.regionOptions.hint': "Введите код страны и открытый ключ оператора из доверенного источника. Изменятся только пять полей. Проверка не запустится.",
+    'workspace.regionOptions.country': "Код страны",
+    'workspace.regionOptions.key': "Открытый ключ Ed25519 (64 шестнадцатеричных символа)",
+    'workspace.regionOptions.show': "Посмотреть пресет",
+    'workspace.regionOptions.apply': "Перенести в форму",
+    'workspace.regionOptions.undo': "Отменить изменения",
+    'workspace.regionOptions.confirm': "Заменить пять параметров значениями пресета {country}, версия {revision}?",
+    'workspace.regionOptions.release': "{country} · версия {revision} · действует до {expires}",
+    'workspace.regionOptions.current': "Сейчас",
+    'workspace.regionOptions.proposed': "Пресет",
+    'workspace.regionOptions.changed': "Форма или пресет изменились. Откройте предпросмотр заново.",
+    'workspace.regionOptions.applied': "В форме обновлены пять параметров. Сохранение и запуск выполняются отдельно.",
+    'workspace.regionOptions.undone': "Прежние параметры восстановлены в форме.",
+    'workspace.regionOptions.missing': "Для этой страны нет действующего пресета. Установите подписанный пакет.",
+    'workspace.regionOptions.invalid': "Проверьте код страны, ключ и подпись пакета.",
+    'workspace.vpn.routerTitle': "Профиль для роутера (OpenClash)",
+    'workspace.vpn.routerHint': "В файл попадут лучшие выбранные выходы в пределах обоих лимитов. Правила сайтов сохранятся. На роутер ничего не устанавливается.",
+    'workspace.vpn.routerMaxExits': "Максимум выходов (1–30)",
+    'workspace.vpn.routerMaxBytes': "Максимальный размер файла в байтах (1–262144)",
+    'workspace.vpn.routerSave': "Сохранить профиль OpenClash",
+    'workspace.vpn.routerIncluded': "Выходов в файле",
+    'workspace.vpn.routerOmitted': "Не вошло из-за лимитов",
+    'workspace.vpn.routerBytes': "Размер файла в байтах",
+    'workspace.vpn.routerConfirm': "Сохранить этот профиль для моего роутера?",
+    'workspace.vpn.routerLimits': "Проверьте лимиты. Назначенные сайтам выходы нельзя исключить ради сокращения файла.",
+    'workspace.vpn.routerFailed': "Не удалось подготовить профиль. Проверьте выбор и сохранённые результаты.",
+    'workspace.vpn.routerNoApps': "Очистите список программ для сохранения профиля роутера. Экспорт OpenClash не переносит правила программ.",
+    'workspace.vpn.routerNoPasswords': "Пароли не включены. Для защищённых выходов укажите данные доступа на роутере.",
+    'workspace.devExport.title': "Инструменты разработчика",
+    'workspace.devExport.hint': "Выберите работающий локальный шлюз без пароля на порту. Используйте только доверенные адреса HTTPS.",
+    'workspace.devExport.tool': "Инструмент",
+    'workspace.devExport.gateway': "Шлюз",
+    'workspace.devExport.personal': "Личный шлюз",
+    'workspace.devExport.public': "Публичный пул",
+    'workspace.devExport.copy': "Скопировать начало команды",
+    'workspace.devExport.download': "Скачать настройки проекта",
+    'workspace.devExport.copied': "Скопировано. Добавьте аргументы в терминале проекта.",
+    'workspace.devExport.saved': "Сохраните файл в папке проекта и используйте команду ниже.",
+    'workspace.devExport.undo': "Параметры прокси действуют одну команду. Для отмены не указывайте их и удалите скачанный файл.",
+    'workspace.devExport.unavailable': "Запустите выбранный шлюз на 127.0.0.1 без пароля и с рабочим маршрутом.",
+    'workspace.devExport.copyFailed': "Скопируйте команду ниже вручную.",
+    'workspace.devExport.error': "Не удалось подготовить настройки.",
+    'workspace.devExport.publicWarning': "Операторы публичных прокси могут видеть незашифрованный трафик.",
+    'workspace.runForecast.title': "Прогноз для всего запуска",
+    'workspace.runForecast.goal': "До достижения цели",
+    'workspace.runForecast.queue': "До конца очереди",
+    'workspace.runForecast.new': "Новые проверки",
+    'workspace.runForecast.reused': "Использованы готовые результаты",
+    'workspace.runForecast.rate': "Новых проверок в секунду",
+    'workspace.runForecast.active': "Время работы без пауз",
+    'workspace.runForecast.found': "Найдено {found} из {total}",
+    'workspace.runForecast.collecting': "Сбор адресов продолжается",
+    'workspace.runForecast.waiting': "Ожидание результатов",
+    'workspace.runForecast.paused': "На паузе",
+    'workspace.runForecast.unreachable': "Осталось слишком мало кандидатов",
+    'workspace.runForecast.noMatches': "Совпадений пока нет",
+    'workspace.runForecast.complete': "Цель достигнута",
+    'workspace.runForecast.finished': "Очередь завершена",
+    'workspace.runForecast.stale': "Обновление не удалось. Показан последний сохранённый прогноз.",
+    'workspace.devExport.gradleFile': "Сохраните gradle.properties в новой папке workbench-gradle внутри проекта. После удаления файла кеш сборки останется.",
+    'workspace.devExport.fileHint': "Сохраните предложенное имя. Не заменяйте существующий файл и не добавляйте настройки в репозиторий.",
     'workspace.reach.name': "Проверка связи с телефона",
     'workspace.reach.hint': "Одноразовая ссылка действует пять минут и проверяет только ваш HTTPS-сервер. Она не даёт доступа к управлению или подписке.",
     'workspace.reach.issue': "Создать ссылку для проверки",
@@ -19438,6 +19596,102 @@ function renderJobs(view) {
 }
 
 function renderJobDetail(view) {
+  renderJobCounters(view);
+  renderJobEvents(view?.timeline);
+  followRunForecast(view);
+}
+
+function renderRunForecast(data, stale=false) {
+  const box = $('jobs-forecast');
+  if (!box) return;
+  box.hidden = !data;
+  if (!data) {
+    box.replaceChildren();
+    return;
+  }
+  const label = (name, values) => uiLabel('runForecast.' + name, values);
+  const number = value => Number.isSafeInteger(value) && value >= 0 ? fmt(value) : '—';
+  function estimate(seconds, reason, goal) {
+    if (seconds === 0) return label(goal ? 'complete' : 'finished');
+    if (Number.isFinite(seconds) && seconds > 0) return duration(seconds);
+    if (reason === 'paused') return label('paused');
+    if (reason === 'collecting') return label('collecting');
+    if (reason === 'target_unreachable') return label('unreachable');
+    if (reason === 'no_matches') return label('noMatches');
+    return reason === 'not_running' ? '—' : label('waiting');
+  }
+  const pairs = [];
+  if (Number.isSafeInteger(data.requested) && data.requested > 0) {
+    pairs.push([label('found', {found:number(data.found),total:number(data.requested)}),
+      estimate(data.eta_goal_s, data.eta_goal_reason, true)]);
+  }
+  pairs.push([label('queue'), estimate(data.eta_queue_s, data.eta_queue_reason, false)],
+    [label('new'), number(data.new_checks)], [label('reused'), number(data.reused_checks)],
+    [label('rate'), Number.isFinite(data.checks_per_s)
+      ? data.checks_per_s.toLocaleString(lang, {maximumFractionDigits:2}) : '—'],
+    [label('active'), duration(data.active_s)]);
+  const heading = document.createElement('h3');
+  heading.textContent = label('title');
+  const summary = document.createElement('dl');
+  summary.className = 'job-progress-grid';
+  for (const [title,value] of pairs) {
+    const row = document.createElement('div');
+    const term = document.createElement('dt'), metric = document.createElement('dd');
+    term.textContent = title;
+    metric.className = 'mono';
+    metric.textContent = value;
+    row.append(term, metric);
+    summary.append(row);
+  }
+  box.replaceChildren(heading, summary);
+  if (stale) {
+    const note = document.createElement('p');
+    note.className = 'hint';
+    note.textContent = label('stale');
+    box.append(note);
+  }
+}
+
+let forecastTimer, forecastRevision = 0;
+function followRunForecast(view, immediate=false) {
+  clearTimeout(forecastTimer);
+  const sequence = ++forecastRevision;
+  const selected = jobsState.selected;
+  if (!view?.forecast || !selected || view.selected !== selected) return;
+  const watching = () => sequence === forecastRevision && jobsState.view === view &&
+    selected === jobsState.selected && $('jobs-detail-box')?.open &&
+    currentTab === 'pools' && !document.hidden;
+  if (!watching()) return;
+  async function refresh() {
+    if (!watching()) return;
+    let delay = 2500;
+    try {
+      const row = await api('/api/jobs/forecast?id=' + encodeURIComponent(selected), undefined, {timeoutMs:8000});
+      if (!watching() || row.id !== selected) return;
+      const previous = view.detail?.state;
+      view.detail = row.detail;
+      view.forecast = row.forecast;
+      renderJobCounters(view);
+      // Keep the event cursor and scroll position stable between state transitions.
+      if (previous !== row.detail?.state && !jobsState.eventBusy && !view.timeline?.newer) {
+        await loadJobs();
+        return;
+      }
+    } catch {
+      if (!watching()) return;
+      renderRunForecast(view.forecast, true);
+      delay = 10000;
+    }
+    if (watching() && ['created','queued','running'].includes(view.forecast?.state)) {
+      forecastTimer = setTimeout(refresh, delay);
+    }
+  }
+  if (immediate || ['created','queued','running'].includes(view.forecast.state)) {
+    forecastTimer = setTimeout(refresh, immediate ? 0 : 2500);
+  }
+}
+
+function renderJobCounters(view) {
   const progress = (view && view.detail) || null;
   const box = $('jobs-progress');
   if (box) {
@@ -19473,7 +19727,7 @@ function renderJobDetail(view) {
       applyProgressWidths(box);
     }
   }
-  renderJobEvents(view?.timeline);
+  renderRunForecast(view?.forecast);
 }
 
 function renderJobEvents(page) {
@@ -19554,6 +19808,8 @@ async function selectJob(jobId) {
   jobsState.selected = jobId;
   jobsState.view = null;
   if ($('jobs-progress')) $('jobs-progress').replaceChildren();
+  renderRunForecast(null);
+  followRunForecast(null);
   const box = $('jobs-detail-box');
   if (box) box.open = true;
   await loadJobs();
@@ -19601,6 +19857,8 @@ function changeJobPage(paused, offset=0) {
   jobsState.view = null;
   if ($('jobs-detail-box')) $('jobs-detail-box').open = false;
   if ($('jobs-progress')) $('jobs-progress').replaceChildren();
+  renderRunForecast(null);
+  followRunForecast(null);
 }
 
 async function loadJobs() {
@@ -19665,6 +19923,10 @@ async function runJobAction(jobId, action, button) {
 }
 
 function setupJobsListeners() {
+  const follow = () => followRunForecast(jobsState.view, true);
+  $('jobs-detail-box')?.addEventListener('toggle', follow);
+  document.addEventListener('visibilitychange', follow);
+  document.addEventListener('pwb:tab', follow);
   const filter = $('job-events-filter');
   if (filter) filter.onchange = () => {
     jobsState.eventFilter = filter.value;

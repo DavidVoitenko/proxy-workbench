@@ -50,7 +50,7 @@ def verify(path):
         for filename in ('index.html', 'app.js', 'style.css', 'start-guide.js', 'quality-report.js', 'quality.js',
                          'compare.js', 'selection.js', 'quality-changes.js', 'check-plan.js', 'thresholds.js',
                          'share-report.js', 'alerts.js', 'bootstrap.js', 'source-compare.js', 'personal.js',
-                         'providers.js', 'gateway-traffic.js', 'gateway-connections.js', 'local-failures.js', 'gateway-lan.js', 'client-examples.js', 'issue-report.js',
+                         'providers.js', 'gateway-traffic.js', 'gateway-connections.js', 'local-failures.js', 'gateway-lan.js', 'client-examples.js', 'developer-export.js', 'region-options.js', 'issue-report.js',
                          'group-ports.js', 'profile-gallery.js', 'provider-comparison.js', 'encrypted-views.js', 'provider-trial.js', 'region-report.js', 'redirect-review.js', 'eco.js', 'vpn-preview.js', 'device-invite.js', 'rtc-review.js', 'reachability.js', 'system-proxy.js', 'vpn-lab.js',
                          'version-notice.js', 'quick-start.js', 'glossary.js'):
             if not resource(f'proxy_workbench/ui/{filename}'):

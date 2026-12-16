@@ -50,6 +50,8 @@ _TOOLS = {
     'vpn-grants/journal': '',
     'vpn-grants/revoke': '',
     'vpn-grants/revoke-all': '',
+    'vpn-grants/revoke-batch': '--id= --expires-within-hours= --reason= --confirm=',
+    'vpn-grants/shorten': '--id= --until= --reason= --confirm=',
     'home-metrics': '--data= --min= --max-age= --label= --format= --write=',
     'vpn-policy/validate': '--blocklist=',
     'vpn-policy/dry-run': '--file= --app= --exit-id= --answer= --blocklist=',
@@ -147,6 +149,9 @@ def _grammar(names):
     flags(history_archive._parser(), 'history-archive')
     flags(router_profile._parser(), 'router-profile')
     flags(region_presets._parser(), 'region-presets')
+    from . import quick_find, pipx_update
+    flags(quick_find._parser(), 'quick-find')
+    flags(pipx_update._parser(), 'pipx-update')
     from . import oci_cache, reference_store
     flags(oci_cache._parser(), 'oci-cache')
     flags(reference_store._parser(), 'reference-store')
@@ -235,7 +240,7 @@ def _grammar(names):
     # operations require an explicit confirmation identifier instead.
     values.discard('--confirm')
     for verb in ('workspace-plan/apply', 'group-plan/apply', 'team-access/issue', 'browser-groups/export',
-                 'orphans', 'history-archive'):
+                 'orphans', 'history-archive', 'vpn-grants/revoke-batch', 'vpn-grants/shorten'):
         table['operand/' + verb] = ('--confirm',)
     # A local router export confirms ownership with a switch. Live checks
     # require the operator to give the precise domain as its operand.

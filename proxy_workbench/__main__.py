@@ -242,6 +242,12 @@ def main(argv=None):
     if argv[:1] == ['reference-store']:
         from . import reference_store
         return reference_store.main(argv[1:])
+    if argv[:1] == ['quick-find']:
+        from . import quick_find
+        return quick_find.main(argv[1:])
+    if argv[:1] == ['pipx-update']:
+        from . import pipx_update
+        return pipx_update.main(argv[1:])
     if argv[:1] == ['region-presets']:
         from . import region_presets
         return region_presets.main(argv[1:])

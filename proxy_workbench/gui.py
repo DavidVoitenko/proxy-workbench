@@ -8111,6 +8111,31 @@ class App:
                 return
         progress.update(jobs_module.schedule_deferrals(job, execution))
 
+    @staticmethod
+    def _forecast(store, job, progress):
+        if job.kind != 'run':
+            return None
+        # The job row, event cursor and counters share the caller's read transaction.
+        return store._run_eta_snapshot(job, progress=progress)
+
+    def run_forecast(self, job_id):
+        """Refresh one selected job without reloading pages of jobs and events."""
+        from . import jobs as jobs_module
+        if not job_id or len(job_id) > 128:
+            raise ValueError
+        conn = self.read_connection()
+        if conn is None:
+            raise ValueError
+        with closing(conn):
+            store = jobs_module.JobStore(conn)
+            try:
+                job = store.job(job_id)
+                progress = store.progress(job_id).to_json()
+                self._add_schedule_progress(store, job, progress)
+                return dict(id=job_id, detail=progress, forecast=self._forecast(store, job, progress))
+            except (jobs_module.JobError, KeyError) as exc:
+                raise ValueError from exc
+
     def jobs_view(self, query=None):
         """Page through recent or paused jobs without creating a database on launch."""
         from . import jobs as jobs_module
@@ -8179,7 +8204,10 @@ class App:
                 if timeline == ['recent']:
                     body['timeline'] = self.job_event_page(conn, wanted, query)
                     body['detail'] = store.progress(wanted).to_json()
-                    self._add_schedule_progress(store, store.job(wanted), body['detail'])
+                    selected_job = store.job(wanted)
+                    self._add_schedule_progress(store, selected_job, body['detail'])
+                    if selected_job.kind == 'run':
+                        body['forecast'] = self._forecast(store, selected_job, body['detail'])
                     return body
                 try:
                     body['detail'] = store.progress(wanted).to_json()
@@ -8389,7 +8417,7 @@ UI_ASSETS = {
     **{f'/{name}.js': (ROOT / 'ui' / f'{name}.js', 'text/javascript')
        for name in ('bootstrap', 'source-compare', 'start-guide', 'quick-start', 'check-plan', 'quality-report', 'quality-changes', 'quality', 'compare',
                     'personal', 'share-report', 'alerts', 'thresholds', 'selection', 'providers',
-                    'gateway-traffic', 'gateway-connections', 'local-failures', 'gateway-lan', 'client-examples', 'issue-report', 'version-notice', 'glossary',
+                    'gateway-traffic', 'gateway-connections', 'local-failures', 'gateway-lan', 'client-examples', 'developer-export', 'region-options', 'issue-report', 'version-notice', 'glossary',
                     'group-ports', 'profile-gallery', 'provider-comparison', 'eco', 'vpn-preview', 'device-invite', 'rtc-review', 'reachability', 'system-proxy', 'vpn-lab', 'encrypted-views',
                     'provider-trial', 'region-report', 'redirect-review')},
     '/privacy.md': (DEMO_DIR / 'privacy.md', 'text/plain'),
@@ -8723,6 +8751,14 @@ class Handler(BaseHTTPRequestHandler):
                 return self.respond(200, self.app.version_notice.status())
             if path.path == '/api/diagnostics':
                 return self.respond(200, self.app.diagnostics_view(query))
+            if path.path == '/api/jobs/forecast':
+                if set(query) != {'id'} or len(query['id']) != 1:
+                    return self.respond(400, dict(code='invalid_request'))
+                try:
+                    data = self.app.run_forecast(query['id'][0])
+                except ValueError:
+                    return self.respond(404, dict(code='not_found'))
+                return self.respond(200, data)
             if path.path == '/api/jobs':
                 return self.respond(200, self.app.jobs_view(query))
             if path.path == '/api/desktop':
@@ -8902,7 +8938,7 @@ class Handler(BaseHTTPRequestHandler):
                 raise ValueError
             return obj
 
-        if path in ('/api/fetch', '/api/system-proxy', '/api/vpn-lab') and (self.path != path or 'Transfer-Encoding' in self.headers
+        if path in ('/api/fetch', '/api/system-proxy', '/api/developer-export', '/api/region-options', '/api/personal/reference-store', '/api/vpn-lab') and (self.path != path or 'Transfer-Encoding' in self.headers
                 or len(self.headers.get_all('Content-Length', [])) != 1
                 or len(self.headers.get_all('Content-Type', [])) != 1
                 or not re.fullmatch('[0-9]{1,10}', self.headers.get('Content-Length', ''))
@@ -8911,7 +8947,7 @@ class Handler(BaseHTTPRequestHandler):
             return self.respond(400, dict(code='invalid_request'))
         try:
             length = int(self.headers.get('Content-Length', '0'))
-            if path in ('/api/fetch', '/api/system-proxy', '/api/vpn-lab') and length > 16384:
+            if path in ('/api/fetch', '/api/system-proxy', '/api/developer-export', '/api/region-options', '/api/personal/reference-store', '/api/vpn-lab') and length > 16384:
                 self.close_connection = True
                 return self.respond(413, dict(code='invalid_request'))
             if length > (1024 if path in ('/api/gateway/connections', '/api/results/local-failures', '/api/results/local-explanation') else MAX_BODY):
@@ -8922,7 +8958,7 @@ class Handler(BaseHTTPRequestHandler):
             payload = json.loads(self.rfile.read(length), object_pairs_hook=unique_object)
         except (ValueError, RecursionError, OverflowError):
             self.close_connection = True
-            if path in ('/api/fetch', '/api/system-proxy', '/api/vpn-lab', '/api/source-proposal', '/api/redirect-review') or path in _ENCRYPTED_VIEWS:
+            if path in ('/api/fetch', '/api/system-proxy', '/api/developer-export', '/api/region-options', '/api/personal/reference-store', '/api/vpn-lab', '/api/source-proposal', '/api/redirect-review') or path in _ENCRYPTED_VIEWS:
                 return self.respond(400, dict(error='Invalid request.', code='invalid_request'))
             if path == '/api/check-plan':
                 return self.respond(400, _invalid_plan())
@@ -8933,6 +8969,17 @@ class Handler(BaseHTTPRequestHandler):
             if path in _SELECTION_ROUTES:
                 return self.respond(400, dict(error=_INVALID_SELECTION))
             return self.respond(400, dict(error='Проверьте период и коллекцию.'))
+        if path in ('/api/region-options', '/api/developer-export'):
+            from . import developer_export, region_options
+            service = region_options if path == '/api/region-options' else developer_export
+            try:
+                reply = service.action(self.app, payload)
+            except (region_options.PresetError, developer_export.DeveloperExportError) as exc:
+                status = 409 if exc.code in ('revision_changed', 'gateway_unavailable') else 400
+                return self.respond(status, dict(code=exc.code))
+            except Exception:
+                return self.respond(503, dict(code='unavailable'))
+            return self.respond(200, reply)
         if path == '/api/vpn-lab':
             from .vpn_lab_runtime import Busy
             lab = getattr(self.app, 'vpn_lab', None)
@@ -9230,7 +9277,7 @@ class Handler(BaseHTTPRequestHandler):
             return self.respond(200, dict(session=self._browser_pass(secrets.token_hex(16))))
         try:
             path = urlsplit(self.path).path
-            if (path.startswith('/api/personal/') or path in ('/api/fetch', '/api/system-proxy', '/api/vpn-lab', '/api/issue-report', '/api/source-proposal', '/api/redirect-review',
+            if (path.startswith('/api/personal/') or path in ('/api/fetch', '/api/system-proxy', '/api/developer-export', '/api/region-options', '/api/personal/reference-store', '/api/vpn-lab', '/api/issue-report', '/api/source-proposal', '/api/redirect-review',
                     '/api/browser-groups', '/api/group-network-lab',
                     '/api/version-notice', '/api/eco', '/api/profile-gallery', '/api/group-ports',
                     '/api/gateway/connections', '/api/results/local-failures', '/api/results/local-explanation', '/api/quality/changes', '/api/check-plan', '/api/results/target-issues') or path in _MARK_ROUTES
