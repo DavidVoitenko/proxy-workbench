@@ -143,6 +143,9 @@ def main(argv=None):
     if argv == ['--system-proxy-watch']:
         from .system_proxy_watch import main as watch_main
         return watch_main()
+    if argv[:1] == ['asset-catalog']:
+        from . import asset_catalog
+        return asset_catalog.main(argv[1:])
     if argv[:1] == ['update-preflight']:
         from . import update_preflight
         return update_preflight.main(argv[1:])

@@ -8675,10 +8675,13 @@ Additional commands (use COMMAND --help)
   doctor, explain-check, source-assessment       installation and saved evidence
   web-bot-auth                                  sign and verify requests for your HTTPS service
   group-metrics, dev-clients                     group usage and developer tools
-  wireguard-profile, trusted-networks            offline profile and network review
+  wireguard-profile, trusted-networks            review profiles, temporary connections and networks
+  allowlist-from-usage                           preview, apply or roll back a group policy
+  quick-find                                    find matches or use --cached-only to skip new checks
   service-evidence, vpn-platform-evidence        diagnose saved service and platform checks
   integrity, network-lab                         check saved responses and reproduce local faults
   integrity-pair                                compare your site's saved text and JavaScript samples
+  asset-catalog                                 sign, verify or fetch data files without activating them
   update-preflight                              verify a local package against a signed catalog
   integrity-batch, template-transfer             compare samples and transfer export patterns
   export-events, vpn-grants activity             inspect delivery and subscription history
@@ -8725,10 +8728,13 @@ EPILOG_RU = """примеры:
   doctor, explain-check, source-assessment       установка и сохранённые результаты
   web-bot-auth                                  подпись и проверка запросов своего HTTPS-клиента
   group-metrics, dev-clients                     трафик групп и инструменты разработчика
-  wireguard-profile, trusted-networks            локальный разбор профиля и сети
+  wireguard-profile, trusted-networks            профили, временные подключения и доверенные сети
+  allowlist-from-usage                           просмотр, применение и откат правил группы
+  quick-find                                    поиск адресов, с --cached-only без новых проверок
   service-evidence, vpn-platform-evidence        разбор сохранённых проверок сервисов и ОС
   integrity, network-lab                         целостность ответов и локальная имитация сбоев
   integrity-pair                                сверка текста и JavaScript своего сайта
+  asset-catalog                                 подпись, проверка и загрузка данных без активации
   update-preflight                              проверка локального пакета по подписанному каталогу
   integrity-batch, template-transfer             сверка образцов и перенос шаблонов экспорта
   export-events, vpn-grants activity             история доставки и выдачи подписок

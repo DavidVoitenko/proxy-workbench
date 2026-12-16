@@ -38,6 +38,13 @@ class WheelResources(unittest.TestCase):
                 self.assertNotRegex(name, r'[*?\[]')
         self.assertTrue(verify(sample_wheel()))
 
+    def test_every_gui_asset_is_declared(self):
+        from proxy_workbench import gui
+        expected = {'ui/index.html', 'ui/app.js', 'ui/style.css'}
+        expected.update('ui' + path for path, (file, _) in gui.UI_ASSETS.items() if file.parent == gui.ROOT / 'ui')
+        expected.update('ui/i18n/' + pack.name for pack in (ROOT / 'proxy_workbench/ui/i18n').glob('*.js'))
+        self.assertEqual(expected, {name for name in SETUP['package-data']['proxy_workbench'] if name.startswith('ui/')})
+
     def test_rejects_stale_build_data(self):
         for name in ('private.json', 'data/session.json', 'gallery/personal.json',
                      'ui/client.key', 'ui/i18n/user.env'):
@@ -45,7 +52,8 @@ class WheelResources(unittest.TestCase):
                 verify(sample_wheel(extra=f'proxy_workbench/{name}'))
 
     def test_rejects_missing_modules_and_assets(self):
-        for name in ('__main__.py', 'dev_clients.py', 'ui/client-examples.js', 'ui/i18n/uk.js'):
+        for name in ('__main__.py', 'dev_clients.py', 'ui/client-examples.js', 'ui/i18n/uk.js',
+                     'ui/collection-find.js', 'ui/allowlist-from-usage.js', 'ui/network-trust.js', 'ui/phone-control.js'):
             with self.subTest(name=name), self.assertRaisesRegex(ValueError, 'is absent'):
                 verify(sample_wheel(omit=f'proxy_workbench/{name}'))
 
@@ -55,6 +63,9 @@ class WheelResources(unittest.TestCase):
                        'device_policy_review', 'vpn_devices', 'vpn_grants', 'vpn_subscription',
                        'vpn_country_plan', 'vpn_country_routes', 'country_route_review', 'vpn_pool_update',
                        'vpn_controller', 'vpn_personal', 'portable_wheels',
+                       'asset_catalog', 'pipx_mirror', 'allowlist_from_usage_group', 'quick_find', 'quick_find_plan',
+                       'personal_pair', 'private_find_plan', 'trusted_networks_windows', 'wireguard_service', 'device_bundle_check',
+                       'phone_control_page', 'mcp_status',
                        'dns_lab', 'dns_lab_profile', 'integrity_pair', 'update_preflight',
                        'corporate_pac_status', 'dev_user_check', 'dev_user_profile', 'oci_cache',
                        'region_presets', 'history_partition', 'grants_panel', 'export_events', 'web_bot_auth', 'signed_playwright', 'signed_scrapy'):
