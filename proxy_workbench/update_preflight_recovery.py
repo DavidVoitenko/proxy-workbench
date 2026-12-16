@@ -1,0 +1,275 @@
+"""Private, offline recovery of the previous desktop version's data."""
+from __future__ import annotations
+
+import getpass
+import hashlib
+import json
+import os
+import secrets
+import sqlite3
+from contextlib import ExitStack, closing
+
+from cryptography.exceptions import InvalidTag
+
+from . import backup_guard, corporate_bundle, db, desktop, file_vault
+from . import update_preflight as check
+from . import workspace_records as records
+from . import workspace_transfer as transfer
+from .update_preflight import Refusal
+
+_MAGIC = b'PWBUPDATEBACKUP\x01'
+_HEADER = len(_MAGIC) + file_vault.SALT
+_LIMITS = {
+    'gui-settings.json': records.MAX_SETTINGS_BYTES,
+    'denylist.txt': records.MAX_DENYLIST_BYTES,
+    'gui-views.json': records.MAX_VIEWS_BYTES,
+    db.DB_FILENAME: records.MAX_DB_BYTES,
+}
+_MAX_POINT = _HEADER + file_vault.NONCE + 16 + 4 + check.MAX_MANIFEST + sum(_LIMITS.values())
+
+
+def _check_settings(files):
+    for name, raw in files.items():
+        if name == db.DB_FILENAME:
+            continue
+        if name == 'denylist.txt':
+            try:
+                doc = raw.decode('utf-8')
+            except UnicodeError:
+                raise Refusal('invalid_settings') from None
+        else:
+            doc = records.strict_json_loads(raw, limit=_LIMITS[name], error_code='invalid_settings')
+            if not isinstance(doc, dict):
+                raise Refusal('invalid_settings')
+        records.check_no_credentials(doc)
+
+
+def _check_database(conn):
+    conn.execute('PRAGMA trusted_schema=OFF')
+    conn.execute('PRAGMA temp_store=MEMORY')
+    schema, identity = db.read_header(conn)
+    if (identity != db.APPLICATION_ID or not 1 <= schema <= db.SCHEMA_VERSION
+            or not {'endpoints', 'results'} <= set(db.tables(conn))
+            or conn.execute('PRAGMA integrity_check(1)').fetchone() != ('ok',)):
+        raise Refusal('database_not_verified')
+    if backup_guard.database_contains_credentials(conn):
+        raise Refusal('credentials_detected')
+    return schema
+
+
+def _snapshot(path, expected_schema):
+    info = path.lstat()
+    if info.st_nlink != 1:
+        raise Refusal('hardlink_refused')
+    if info.st_size > records.MAX_DB_BYTES:
+        raise Refusal('too_large')
+    uri = path.as_uri()
+    with ExitStack() as stack:
+        # A writer in rollback journal mode can hold a reservation before
+        # creating a journal. Do not open a stopped WAL database read/write:
+        # even an idle connection could create sidecars in the source.
+        with check._checked_open(path, check._stamp(path)) as stream:
+            wal = stream.read(20)[18:20] == b'\x02\x02'
+        if not wal:
+            guard = stack.enter_context(closing(sqlite3.connect(uri + '?mode=rw', uri=True, timeout=0)))
+            try:
+                guard.execute('BEGIN EXCLUSIVE')
+            except sqlite3.Error:
+                raise Refusal('close_database_first') from None
+        reader = stack.enter_context(closing(sqlite3.connect(uri + '?mode=ro&immutable=1', uri=True)))
+        if _check_database(reader) != expected_schema:
+            raise Refusal('database_changed')
+        # Rebuild in RAM to discard deleted material. Never stage raw SQLite
+        # pages or temporary plaintext snapshots on disk.
+        copy = stack.enter_context(closing(sqlite3.connect(':memory:')))
+        copy.execute('PRAGMA trusted_schema=OFF')
+        copy.execute('PRAGMA temp_store=MEMORY')
+        reader.backup(copy)
+        copy.execute('VACUUM')
+        if not db._matching_snapshot(reader, copy):
+            raise Refusal('database_not_verified')
+        raw = copy.serialize()
+        if len(raw) > records.MAX_DB_BYTES:
+            raise Refusal('too_large')
+        return raw
+
+
+def _seal(files, pointer, password):
+    # The authenticated payload has a bounded JSON index and a fixed file
+    # order. No archive member can supply a destination path.
+    index = json.dumps({'previous': check.PRODUCT_VERSION, 'pointer': pointer,
+                        'sizes': {k: len(v) for k, v in files.items()}}, separators=(',', ':')).encode()
+    if len(index) > check.MAX_MANIFEST:
+        raise Refusal('too_large')
+    payload = b''.join([len(index).to_bytes(4, 'big'), index, *(files[k] for k in _LIMITS if k in files)])
+    salt, nonce = secrets.token_bytes(file_vault.SALT), secrets.token_bytes(file_vault.NONCE)
+    header = _MAGIC + salt
+    return header + nonce + file_vault._cipher(password, salt).encrypt(nonce, payload, header)
+
+
+def _open(raw, password, publisher_key):
+    header = raw[:_HEADER]
+    nonce = raw[_HEADER:_HEADER + file_vault.NONCE]
+    if not header.startswith(_MAGIC) or len(nonce) != file_vault.NONCE:
+        raise Refusal('invalid_recovery')
+    try:
+        cipher = file_vault._cipher(password, header[len(_MAGIC):])
+        payload = cipher.decrypt(nonce, raw[_HEADER + file_vault.NONCE:], header)
+    except InvalidTag:
+        raise Refusal('wrong_passphrase_or_damaged') from None
+    offset = 4 + int.from_bytes(payload[:4], 'big')
+    if offset > 4 + check.MAX_MANIFEST or offset > len(payload):
+        raise Refusal('invalid_recovery')
+    index = records.strict_json_loads(payload[4:offset], limit=check.MAX_MANIFEST, error_code='invalid_recovery')
+    if (not isinstance(index, dict) or set(index) != {'previous', 'pointer', 'sizes'}
+            or not isinstance(index['sizes'], dict) or not set(index['sizes']) <= _LIMITS.keys()
+            or db.DB_FILENAME not in index['sizes']):
+        raise Refusal('invalid_recovery')
+    if index['previous'] != check.PRODUCT_VERSION:
+        raise Refusal('previous_version_required')
+    candidate = check._verify_pointer(index['pointer'], publisher_key, require_newer=True)
+    name = check._target(candidate.version)
+    if candidate.url != f'{check.PROJECT_URL}/releases/download/v{candidate.version}/{name}':
+        raise Refusal('wrong_artifact_pointer')
+    files = {}
+    for key, limit in _LIMITS.items():
+        if key in index['sizes']:
+            size = index['sizes'][key]
+            if type(size) is not int or not 0 <= size <= limit:
+                raise Refusal('invalid_recovery')
+            files[key] = payload[offset:offset + size]
+            offset += size
+    if offset != len(payload) or not files[db.DB_FILENAME].startswith(b'SQLite format 3\x00'):
+        raise Refusal('invalid_recovery')
+    _check_settings(files)
+    with closing(sqlite3.connect(':memory:')) as conn:
+        conn.deserialize(files[db.DB_FILENAME])
+        schema = _check_database(conn)
+    check._check_schema(candidate, schema)
+    return files, schema, candidate.version
+
+
+def _create(args, pointer, schema, check_release):
+    if schema is None:
+        raise Refusal('database_required')
+    source = transfer._local_path(args.data)
+    output = transfer._local_path(args.create_recovery)
+    parent = output.parent.lstat()
+    if (output.name.casefold() in transfer._RESERVED_OUTPUT_NAMES
+            or output.name.rstrip(' .').casefold().endswith(('-journal', '-wal', '-shm'))
+            or any(os.path.samestat(source.lstat(), p.lstat()) for p in output.parents)):
+        raise Refusal('reserved_output')
+    if os.path.lexists(output):
+        raise Refusal('output_exists')
+    with transfer._stopped_source_guard(source) as (_entries, check_source):
+        def recheck():
+            check_release()
+            check_source()
+
+        if os.path.lexists(source / (desktop.UPDATE_STATE_NAME + '.pending')):
+            raise Refusal('pending_update')
+        files = {name: transfer._read_regular_file(source / name, limit)[0]
+                 for name, limit in _LIMITS.items() if name != db.DB_FILENAME and os.path.lexists(source / name)}
+        _check_settings(files)
+        files[db.DB_FILENAME] = _snapshot(source / db.DB_FILENAME, schema)
+        password = transfer._read_passphrase(confirm=True, use_stdin=args.passphrase_stdin)
+        recheck()
+        raw = _seal(files, pointer, password)
+        digest = hashlib.sha256(raw).hexdigest()
+        transfer._publish_file(output, raw, parent, recheck)
+        if transfer._read_regular_file(output, _MAX_POINT)[0] != raw:
+            raise Refusal('recovery_changed')
+        recheck()
+    return {'ok': True, 'code': 'recovery_created', 'backup_created': True, 'recovery_sha256': digest, 'files': sorted(files)}
+
+
+def _publish(target, files, recheck):
+    """Write and read back private files before one exclusive directory rename."""
+    parent = target.parent
+    info = parent.lstat()
+    with corporate_bundle._directory(parent) as fd:
+        if fd is not None and not os.path.samestat(info, os.fstat(fd)):
+            raise Refusal('unsafe_path')
+        stage = parent / ('.pwb-recovery-' + secrets.token_hex(16))
+        ref = stage if fd is None else stage.name
+        os.mkdir(ref, 0o700, dir_fd=fd)
+        made = os.stat(ref, dir_fd=fd, follow_symlinks=False)
+        created = {}
+        try:
+            with corporate_bundle._directory(ref, fd) as stage_fd:
+                if not transfer._real_directory(made) or (
+                        stage_fd is not None and not os.path.samestat(made, os.fstat(stage_fd))):
+                    raise Refusal('unsafe_path')
+                for name, content in files.items():
+                    transfer._write_exclusive(stage_fd, stage, name, content, created)
+                if set(os.listdir(stage if stage_fd is None else stage_fd)) != set(files):
+                    raise Refusal('recovery_changed')
+                for name, stamp in created.items():
+                    path = stage / name if stage_fd is None else name
+                    if transfer._stat_stamp(stamp) != transfer._stat_stamp(
+                            os.stat(path, dir_fd=stage_fd, follow_symlinks=False)):
+                        raise Refusal('recovery_changed')
+                if stage_fd is not None:
+                    os.fsync(stage_fd)
+            recheck()
+            if (not os.path.samestat(info, transfer._local_path(target).parent.lstat())
+                    or not os.path.samestat(made, os.stat(ref, dir_fd=fd, follow_symlinks=False))):
+                raise Refusal('unsafe_path')
+            corporate_bundle._publish(fd, ref, target if fd is None else target.name)
+        except BaseException:
+            transfer._cleanup_stage(fd, ref, stage, made, created)
+            raise
+    file_vault._sync_directory(parent)
+
+
+def _recover(args):
+    archive = transfer._local_path(args.verify_recovery or args.restore_recovery)
+    target = transfer._local_path(args.restore_to) if args.restore_to else None
+    if target:
+        if os.path.lexists(target):
+            raise Refusal('target_exists')
+        if any(os.path.lexists(parent / db.DB_FILENAME) for parent in target.parents):
+            raise Refusal('reserved_output')
+    raw, info = transfer._read_regular_file(archive, _MAX_POINT)
+    digest = hashlib.sha256(raw).hexdigest()
+    if target and args.confirm_sha256.lower() != digest:
+        raise Refusal('pin_mismatch')
+    password = transfer._read_passphrase(confirm=False, use_stdin=args.passphrase_stdin)
+    files, schema, version = _open(raw, password, args.publisher_key)
+
+    def recheck():
+        if transfer._stat_stamp(info) != transfer._stat_stamp(transfer._local_path(archive).lstat()):
+            raise Refusal('recovery_changed')
+
+    recheck()
+    if target:
+        _publish(target, files, recheck)
+    return {'ok': True, 'code': 'recovery_restored' if target else 'recovery_verified', 'recovery_sha256': digest,
+            'version': version, 'current_version': check.PRODUCT_VERSION, 'data_schema': schema, 'files': sorted(files),
+            'applied': False, 'publisher_verified': True, 'package_verified': False, 'backup_created': False}
+
+
+def run(args):
+    try:
+        transfer._require_crypto()
+        if not args.publisher_key or not records.SHA256_RE.fullmatch(args.publisher_key.lower()):
+            raise Refusal('trusted_public_key_required')
+        if args.create_recovery:
+            transfer._local_path(args.data)
+            return check._preview(args.catalog or args.manifest, args.release_dir or args.artifact, args.data,
+                                  publisher_key=args.publisher_key, catalog=bool(args.catalog),
+                                  create=lambda *values: _create(args, *values))
+        return _recover(args)
+    except Refusal as exc:
+        code = str(exc)
+    except records.WorkspaceTransferError as exc:
+        code = exc.code
+    except (getpass.GetPassWarning, EOFError, KeyboardInterrupt):
+        code = 'cancelled'
+    except sqlite3.Error:
+        code = 'database_not_verified'
+    except (ValueError, RecursionError, desktop.UpdateError):
+        code = 'invalid_recovery'
+    except (OSError, NotImplementedError):
+        code = 'io_error'
+    return {'ok': False, 'code': code, 'applied': False, 'backup_created': False}
