@@ -969,3 +969,61 @@ A stop before start has zero markers. A stop after start alone has one.
 Require two for evidence of both profiles. Each active state must follow
 the corresponding marker and controller checks. The host network is
 outside this experiment.
+
+## Separate guest client behind a TUN gateway
+
+This experiment places a second client in a **separate Linux network
+namespace** inside the diskless ARM64 guest. A veth pair connects it to
+the guest's original namespace, which runs the core and TUN. There are no
+virtual NICs to the outside, host shares, external servers or general proxy
+listeners. The client has a connected link and one IPv4 host route, with no
+default route. The sole test destination is `192.0.2.1:80` over TCP.
+
+Use the same pinned local Alpine library directory and compiler tools as
+the [guest firewall experiment](#separate-guest-firewall-crash-experiment).
+The pinned Alpine modloop supplies `veth`, `tun` and `nf_tables`. Preparation
+cross-builds the guest-only helper that creates the veth pair. Never run or
+source guest programs on the host. A run can take over a minute while the
+guest waits for the local control socket to leave TCP `TIME_WAIT`.
+
+```sh
+set -eu
+umask 077
+guest=$(python3 packaging/vm_lab/prepare.py --boot "$lab/boot" --archive "$archive" \
+    --parent "$lab" --home-check "$alpine_root")
+"$lab/IsolatedLinux" --kernel "$guest/Image" --initramfs "$guest/tests.cpio.gz" \
+    --timeout 180 > "$guest/serial" 2> "$guest/launcher.log"
+python3 packaging/vm_lab/verify_console.py --home-check --nonce "$(cat "$guest/nonce")" "$guest/serial"
+```
+
+1. **Forwarding.** The guest checks the namespace identities and installs
+   a dedicated nftables table before bringing the veth ends up. It permits
+   only the test flow from the specified client through TUN and its return
+   direction. The client cannot connect to gateway-local services. An
+   authenticated HTTP CONNECT responder on gateway loopback returns marker A
+   without forwarding traffic. Both forwarding counters and TUN byte
+   counters must increase.
+2. **Loss.** The harness kills the core and verifies that TUN and the
+   controller are gone. It temporarily binds a non-forwarding receiver to
+   the same test address in the gateway namespace. Two new client requests
+   must each increase the input drop counter, with no receipt at the
+   receiver and no application reply. The gateway itself then sends a
+   distinct local control marker to that same receiver. This proves it
+   could receive data during the trial. A missing route alone cannot pass.
+3. **Restart and cleanup.** The harness removes the fallback address,
+   requires all listeners gone and waits only for closed, unowned sockets
+   in `TIME_WAIT`. The original strict direct-target check must pass again.
+   It explicitly restarts the core and checks for new process, controller
+   socket and TUN identities. The same client namespace must receive marker
+   R with fresh forwarding in both directions. The guest disables forwarding
+   on the test interfaces, terminates the client namespace, verifies removal
+   of the veth pair, removes its nftables table and stops the core. It checks
+   for remaining processes, sockets and interfaces and compares routes,
+   DNS files and descriptor count against the baseline.
+
+Require a normal launcher exit and `home_check_verified: true`. The
+`client_direct_deliveries` count excludes the gateway's local control.
+Packet counts may exceed the number of requests because TCP carries
+handshakes, acknowledgements and retransmissions. This test does not cover
+a physical LAN, Wi-Fi, external DNS, UDP or IPv6 forwarding, multiple
+devices, automatic restart or host gateway operation.

@@ -65,6 +65,10 @@ if [ -f ./recovery-lab ]; then
         fi
     fi
     rec_prepare
+elif [ -f ./home-check-lab ]; then
+    . ./firewall-lab && . ./home-support && . ./home-recovery && . ./home-check-lab || fail home_script
+    home_check_lab=1
+    home_prepare
 elif [ -f ./firewall-lab ]; then
     . ./firewall-lab || fail firewall_script
     firewall_lab=1
@@ -570,6 +574,10 @@ port=$(printf '%d' "0x${endpoint#*:}") || fail controller_port
 sample start
 controller_check start
 note auth 401
+if [ "$home_check_lab" = 1 ]; then
+    home_run
+    stop
+fi
 if [ "$udp_check_lab" = 1 ]; then
     udp_run
     stop

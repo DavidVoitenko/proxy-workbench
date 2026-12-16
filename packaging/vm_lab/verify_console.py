@@ -686,6 +686,56 @@ _SESSION_END = (
     (b'done', b'1'),
 )
 
+_HOME_CHECK = (
+    *_BOOT, (b'experiment', b'tun_home'), *_SESSION_BASELINE,
+    (b'namespace', b'separate'), (b'transport', b'veth'), (b'forwarding_guard', b'armed'),
+    (b'client_route', b'target_only'), *_SESSION_CONTROLLER,
+    *_pair(b'start'), *_pair(b'a'), (b'forward_in_a', None), (b'forward_out_a', None),
+    (b'marker_a', b'matched'), (b'core_exit', b'killed'), (b'tun_removed_during', b'1'),
+    (b'fallback', b'listening'), (b'drops_home_start', _DROPS),
+    (b'drops_home_first', _DROPS), (b'drops_home_second', _DROPS),
+    (b'client_direct_deliveries', b'0'), (b'gateway_local_control', b'received'),
+    (b'fallback_cleanup', b'clear'), (b'if_after_recovery', None), (b'pid_after_recovery', None),
+    (b'controller_recovery', b'verified'), *_pair(b'recovery_start'), *_pair(b'recovery_after'),
+    (b'forward_in_recovery_after', None), (b'forward_out_recovery_after', None),
+    (b'marker_recovery_after', b'matched'), (b'forwarding_guard_after', b'intact'),
+    (b'client_removed', b'1'), (b'forwarding_guard_removed', b'1'), *_SESSION_END,
+)
+
+
+def _home_error(code):
+    return dict(_error(code), home_check_verified=False)
+
+
+def _verify_home(samples, counters, fds, drops):
+    if fds['baseline_fds'] != fds['fds_after']:
+        return _home_error('fd_count_changed')
+    for prefix in (b'pid_', b'if_'):
+        identities = {samples[prefix + b'start'], samples[prefix + b'after_recovery']}
+        if b'1' in identities or len(identities) != 2:
+            return _home_error('session_not_recreated')
+    deliveries = {}
+    for phase, start, end in (('before', b'start', b'a'), ('after', b'recovery_start', b'recovery_after')):
+        rx = counters[b'rx', end] - counters[b'rx', start]
+        tx = counters[b'tx', end] - counters[b'tx', start]
+        if rx < 58 + 40 or tx < 55 + 40:
+            return _home_error('tun_below_exchange')
+        deliveries[phase] = dict(tun_rx_bytes=rx, tun_tx_bytes=tx, marker_delivered=True)
+    for direction in (b'forward_in_', b'forward_out_'):
+        if int(samples[direction + b'recovery_after']) <= int(samples[direction + b'a']):
+            return _home_error('no_fresh_forwarding')
+    return dict(code='home_check_verified', home_check_verified=True, experiment_complete=True,
+                scope='disposable_offline_guest_lab_not_host_vpn', second_client_namespace=True,
+                transport='veth', tested_traffic='ipv4_tcp_80', target_only=True,
+                forwarded_packets_to_tun=int(samples[b'forward_in_recovery_after']),
+                forwarded_packets_to_client=int(samples[b'forward_out_recovery_after']),
+                deliveries=deliveries, client_direct_deliveries=0, gateway_local_control=True,
+                blocked_probes=2, dropped_packets=drops[b'drops_home'], core_recreated=True,
+                tun_recreated=True, restart_by_fixture=True, guest_controller_verified=True,
+                forwarding_guard_preserved=True, forwarding_guard_removed=True, client_removed=True,
+                tun_removed=True, routes_restored=True, dns_restored=True, cleanup_confirmed=True)
+
+
 _SERVICE_BASELINE = (*_SESSION_BASELINE, (b'pinned_profiles', b'2'))
 _SERVICE_CYCLE = (
     *_SESSION_CONTROLLER, (b'start', b'active'), (b'status_first', b'active'),
@@ -2028,7 +2078,7 @@ def verify_console(raw: bytes, nonce: str, *, firewall=False, firewall_ipv4_lega
                    transfer_check=False, lifecycle_check=False, auth_check=False, dns_check=False, pool_check=False,
                    https_check=False, socks_check=False, link_check=False, link_supervisor=False, policy_check=False,
                    policy_reload=False, country_check=False, pool_loss=False, process_check=False, service_check=False,
-                   service_disconnect=False, service_apply=False, service_interactive=False):
+                   service_disconnect=False, service_apply=False, service_interactive=False, home_check=False):
     """Return redacted conclusions and, only on success, guest interface deltas."""
     def fail(code, *, phase=None, reason=None):
         if recovery:
@@ -2047,6 +2097,8 @@ def verify_console(raw: bytes, nonce: str, *, firewall=False, firewall_ipv4_lega
             return _supervisor_error(code)
         if link_check:
             return _link_error(code)
+        if home_check:
+            return _home_error(code)
         if service_interactive:
             return _interactive_error(code)
         if service_apply:
@@ -2114,10 +2166,12 @@ def verify_console(raw: bytes, nonce: str, *, firewall=False, firewall_ipv4_lega
             return _apply_error('invalid_nonce')
         if service_interactive is True:
             return _interactive_error('invalid_nonce')
+        if home_check is True:
+            return _home_error('invalid_nonce')
         return _error('invalid_nonce')
     modes = (
         firewall, firewall_ipv4_legacy, firewall_tcp_legacy, tun_legacy, link_check, link_supervisor, policy_check, policy_reload,
-        country_check, pool_loss, process_check, service_check, service_disconnect, service_apply, service_interactive,
+        country_check, pool_loss, process_check, service_check, service_disconnect, service_apply, service_interactive, home_check,
         recovery, udp_check, transfer_check, lifecycle_check, auth_check, dns_check, pool_check, https_check, socks_check,
     )
     if (any(type(value) is not bool for value in modes) or sum(modes) > 1
@@ -2162,6 +2216,8 @@ def verify_console(raw: bytes, nonce: str, *, firewall=False, firewall_ipv4_lega
             return _apply_error('invalid_capture')
         if service_interactive is True:
             return _interactive_error('invalid_capture')
+        if home_check is True:
+            return _home_error('invalid_capture')
         return _error('invalid_capture')
     expected_nonce = nonce.encode('ascii')
     fields = _FIELDS
@@ -2201,6 +2257,8 @@ def verify_console(raw: bytes, nonce: str, *, firewall=False, firewall_ipv4_lega
         fields = _SERVICE_DISCONNECT
     elif service_apply:
         fields = _SERVICE_APPLY
+    elif home_check:
+        fields = _HOME_CHECK
     elif service_interactive:
         trace = _interactive_trace(raw, expected_nonce)
         if trace is None:
@@ -2399,6 +2457,8 @@ def verify_console(raw: bytes, nonce: str, *, firewall=False, firewall_ipv4_lega
                                    reload=policy_reload)
     if https_check:
         return _verify_https_check(samples, stage_bytes, auth_fds)
+    if home_check:
+        return _verify_home(samples, stage_bytes, auth_fds, drops)
     if service_interactive:
         return _verify_interactive(commands, samples, stage_bytes, auth_fds)
     if service_apply:
@@ -2660,7 +2720,7 @@ def _parser():
     for flag in (
         '--firewall', '--firewall-ipv4-legacy', '--firewall-tcp-legacy',
         '--tun-legacy', '--recovery', '--link-check', '--link-supervisor', '--udp-check', '--transfer-check', '--lifecycle-check',
-        '--auth-check', '--dns-check', '--pool-check', '--https-check', '--socks-check', '--policy-check', '--policy-reload', '--country-check', '--pool-loss', '--process-check', '--service-check', '--service-disconnect', '--service-apply', '--service-interactive',
+        '--auth-check', '--dns-check', '--pool-check', '--https-check', '--socks-check', '--policy-check', '--policy-reload', '--country-check', '--pool-loss', '--process-check', '--service-check', '--service-disconnect', '--service-apply', '--service-interactive', '--home-check',
     ):
         modes.add_argument(flag, action='store_true')
     parser.add_argument('--nonce', required=True)
@@ -2694,10 +2754,11 @@ def main(argv=None):
     service_disconnect = bool(argv) and argv[0] == '--service-disconnect'
     service_apply = bool(argv) and argv[0] == '--service-apply'
     service_interactive = bool(argv) and argv[0] == '--service-interactive'
+    home_check = bool(argv) and argv[0] == '--home-check'
     if (firewall or legacy or tcp_legacy or tun_legacy or recovery or link_check or link_supervisor or udp_check
             or transfer_check or lifecycle_check or auth_check or dns_check or pool_check or https_check or socks_check
             or policy_check or policy_reload or country_check or pool_loss or process_check or service_check
-            or service_disconnect or service_apply or service_interactive):
+            or service_disconnect or service_apply or service_interactive or home_check):
         argv = argv[1:]
     err = ((lambda code: _recovery_error(code, phase='capture')) if recovery
            else _udp_check_error if udp_check
@@ -2719,6 +2780,7 @@ def main(argv=None):
            else _disconnect_error if service_disconnect
            else _apply_error if service_apply
            else _interactive_error if service_interactive
+           else _home_error if home_check
            else _error)
     if len(argv) != 3 or argv[0] != '--nonce':
         report = err('invalid_arguments')
@@ -2739,7 +2801,8 @@ def main(argv=None):
                                     socks_check=socks_check, link_check=link_check, link_supervisor=link_supervisor,
                                     policy_check=policy_check, policy_reload=policy_reload, country_check=country_check, pool_loss=pool_loss,
                                     process_check=process_check, service_check=service_check, service_disconnect=service_disconnect,
-                                    service_apply=service_apply, service_interactive=service_interactive)
+                                    service_apply=service_apply, service_interactive=service_interactive,
+                                    home_check=home_check)
     print(json.dumps(report, sort_keys=True))
     if not report['experiment_complete']:
         return 2
@@ -2748,7 +2811,7 @@ def main(argv=None):
         'transfer_check_verified', 'lifecycle_check_verified', 'auth_check_verified',
         'dns_check_verified', 'pool_check_verified', 'https_check_verified', 'socks_check_verified', 'policy_check_verified',
         'policy_reload_verified', 'country_check_verified', 'pool_loss_verified', 'process_check_verified',
-        'service_check_verified', 'service_disconnect_verified', 'service_apply_verified', 'service_interactive_verified',
+        'service_check_verified', 'service_disconnect_verified', 'service_apply_verified', 'service_interactive_verified', 'home_check_verified',
     ) else 1
 
 

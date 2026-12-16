@@ -627,7 +627,7 @@ def prepare(boot, archive, parent, *, firewall=None, recovery=None, udp_check=Fa
             transfer_check=False, lifecycle_check=False, auth_check=False, dns_check=False, pool_check=False,
             https_check=None, socks_check=False, link_check=None, link_supervisor=None, policy_check=False,
             policy_reload=False, country_check=False, pool_loss=False, process_check=False, service_check=False,
-            service_disconnect=False, service_apply=False, service_interactive=False):
+            service_disconnect=False, service_apply=False, service_interactive=False, home_check=None):
     if type(udp_check) is not bool:
         raise ValueError('udp_check must be a bool')
     if type(transfer_check) is not bool:
@@ -660,15 +660,16 @@ def prepare(boot, archive, parent, *, firewall=None, recovery=None, udp_check=Fa
         raise ValueError('policy_check must be a bool')
     if type(socks_check) is not bool:
         raise ValueError('socks_check must be a bool')
-    if sum((firewall is not None, recovery is not None, link_check is not None, link_supervisor is not None,
+    if sum((home_check is not None, firewall is not None, recovery is not None,
+            link_check is not None, link_supervisor is not None,
             udp_check, transfer_check, policy_check, policy_reload, country_check, pool_loss, process_check, service_check,
             service_disconnect, service_apply, service_interactive,
             lifecycle_check, auth_check, dns_check, pool_check, https_check is not None, socks_check)) > 1:
         raise ValueError(
             'firewall, recovery, link-check, link-supervisor, udp-check, transfer-check, lifecycle-check, auth-check, '
             'dns-check, pool-check, https-check, socks-check, policy-check, policy-reload, '
-            'country-check, pool-loss, process-check, service-check, service-disconnect and '
-            'service-apply and service-interactive experiments are mutually exclusive'
+            'country-check, pool-loss, process-check, service-check, service-disconnect, '
+            'service-apply, service-interactive and home-check experiments are mutually exclusive'
         )
     kernel, base, modules = [local(boot / n, PINS[n]) for n in ('vmlinuz-virt', 'initramfs-virt', 'modloop-virt')]
     start, size = struct.unpack_from('<II', kernel, 8)
@@ -748,10 +749,20 @@ def prepare(boot, archive, parent, *, firewall=None, recovery=None, udp_check=Fa
                 payload['link-check-lab'] = (HERE / 'link-check-lab').read_bytes()
                 if link_check is not None:
                     payload['link-repair-lab'] = (HERE / 'link-repair-lab').read_bytes()
+            if home_check is not None:
+                guard_root = home_check
             if guard_root is not None:
                 payload.update(firewall_files(guard_root))
-                payload['udp-marker'] = udp_marker(payload['libc.musl-aarch64.so.1'])
-                programs.extend(('run/pwb/ld-musl-aarch64.so.1', 'run/pwb/nft', 'run/pwb/udp-marker'))
+                programs.extend(('run/pwb/ld-musl-aarch64.so.1', 'run/pwb/nft'))
+                if home_check is not None:
+                    payload['home-link'] = _musl_helper(payload['libc.musl-aarch64.so.1'], 'home-link')
+                    programs.append('run/pwb/home-link')
+                    payload['home-check-lab'] = (HERE / 'home-check-lab').read_bytes()
+                    payload['home-support'] = (HERE / 'auth-check-lab').read_bytes()
+                    payload['home-recovery'] = (HERE / 'recovery-lab').read_bytes()
+                else:
+                    payload['udp-marker'] = udp_marker(payload['libc.musl-aarch64.so.1'])
+                    programs.append('run/pwb/udp-marker')
                 if link_supervisor is not None:
                     payload['link-supervisor'] = (HERE / 'link-supervisor').read_bytes()
                     payload['link-events'] = _musl_helper(payload['libc.musl-aarch64.so.1'], 'link-events')
@@ -820,6 +831,8 @@ def _parser():
                              help='exercise a lost client during apply, a refused revision and re-admission')
     experiments.add_argument('--service-interactive', action='store_true',
                              help='control the guest service with four fixed hvc0 commands')
+    experiments.add_argument('--home-check', type=Path, metavar='ALPINE_ROOT',
+                             help='exercise a second guest network namespace through the isolated TUN')
     return parser
 
 
@@ -833,7 +846,7 @@ def main(argv=None):
                   policy_check=args.policy_check, policy_reload=args.policy_reload, country_check=args.country_check,
                   pool_loss=args.pool_loss, process_check=args.process_check, service_check=args.service_check,
                   service_disconnect=args.service_disconnect, service_apply=args.service_apply,
-                  service_interactive=args.service_interactive))
+                  service_interactive=args.service_interactive, home_check=args.home_check))
     return 0
 
 
