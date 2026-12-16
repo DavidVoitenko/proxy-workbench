@@ -194,7 +194,7 @@ proxy-workbench update-preflight --verify-recovery /private-backups/before.pwr \
   --publisher-key "${PUBLIC_KEY_HEX:?trusted public key required}"
 ```
 
-Set `RECOVERY_SHA256` to the digest saved at creation. Choose a **new directory name** in an existing private local folder, separate from both data versions. An existing directory, even an empty one, is refused. The command writes the authorized files privately, reads them back and publishes the completed directory in one rename. The restored data has the same sensitivity as the original.
+Set `RECOVERY_SHA256` to the digest saved at creation. Choose a **new directory name** in an existing private local folder, separate from both data versions. A normal restore refuses any existing directory, even an empty one. The command writes the authorized files privately, reads them back and publishes the completed directory in one rename. The restored data has the same sensitivity as the original.
 
 ```sh
 proxy-workbench update-preflight --restore-recovery /private-backups/before.pwr \
@@ -205,8 +205,30 @@ proxy-workbench update-preflight --restore-recovery /private-backups/before.pwr 
 
 On `recovery_restored`, inspect the files and use the previous program with the recovered data directory. Review saved schedules and settings before starting it. No program is installed or launched, and the active data path stays unchanged. After any failed command, treat any output as unverified.
 
+### Resume an interrupted restore
+
+If the CLI stopped before reporting success, make sure the earlier process has exited and all writers remain stopped. Keep the same private parent directory, exact destination name and point. Repeat the restore command with **`--resume-restore`**.
+
+```sh
+proxy-workbench update-preflight --restore-recovery /private-backups/before.pwr \
+  --publisher-key "${PUBLIC_KEY_HEX:?trusted public key required}" \
+  --confirm-sha256 "${RECOVERY_SHA256:?saved digest required}" \
+  --restore-to /private-backups/recovered-data --resume-restore
+```
+
+The CLI authenticates the point again. It looks for the private `.pwb-recovery-*` directory associated with this digest and destination in the same parent folder. This directory contains plaintext. Do not edit, rename or open it in Workbench. A successful command returns `recovery_restored` with one of these `restore_status` values.
+
+* `restored` means a normal restore completed.
+* `resumed` means the CLI checked the staged files in archive order, completed any exact prefix of the last file, wrote missing files and published the directory without replacing an existing destination.
+* `target_verified` means only the destination was present. The CLI checked that every filename and byte already matched the point. It wrote nothing and cannot establish how that directory was created. This covers a crash just after the final rename.
+
+On a conflict, preserve the point, the staging directory and both data versions. Use a fresh destination with the ordinary restore command if needed. Older builds used random staging names and their interrupted restores cannot be resumed.
+
 | Result | Next step |
 | --- | --- |
+| `restore_interrupted` | A staging path already exists. Confirm the previous process has stopped before trying `--resume-restore`. |
+| `restore_not_found` | Check the destination name and point. With no matching staged or published data, start a normal restore to a fresh destination. |
+| `restore_conflict` | The files, directory, links or permissions are inconsistent with a private restore. Keep the contents separate and investigate. |
 | `instance_running`, `close_database_first`, `pending_wal_changes`, `pending_changes`, `source_changed` | Stop every writer. Preserve journals and retry with a consistent stopped copy. |
 | `database_required`, `database_not_verified`, `invalid_settings`, `credentials_detected` | Check the original database and settings. Move plaintext secrets to the vault before creating a point. |
 | `output_exists`, `target_exists`, `reserved_output`, `unsafe_path`, `hardlink_refused` | Choose fresh local paths outside the source, without links. |

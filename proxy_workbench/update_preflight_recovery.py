@@ -8,6 +8,7 @@ import os
 import re
 import secrets
 import sqlite3
+import stat
 from contextlib import ExitStack, closing
 
 from cryptography.exceptions import InvalidTag
@@ -196,25 +197,101 @@ def _create(args, pointer, schema, check_release):
     return {'ok': True, 'code': 'recovery_created', 'backup_created': True, 'recovery_sha256': digest, 'files': sorted(files)}
 
 
-def _publish(target, files, recheck):
-    """Write and read back private files before one exclusive directory rename."""
+def _private(info):
+    return os.name == 'nt' or (info.st_uid == os.geteuid() and not info.st_mode & 0o077)
+
+
+def _verify_prefix(stream, before, content):
+    stream.seek(0)
+    stamp = transfer._stat_stamp(before)
+    expected = hashlib.sha256(memoryview(content)[:before.st_size]).digest()
+    if (transfer._stat_stamp(os.fstat(stream.fileno())) != stamp
+            or hashlib.file_digest(stream, 'sha256').digest() != expected
+            or transfer._stat_stamp(os.fstat(stream.fileno())) != stamp):
+        raise Refusal('restore_conflict')
+
+
+def _resume_files(stage_fd, directory, files, recheck, *, published):
+    """Only the final file in an unpublished directory can be a short write."""
+    listing = set(os.listdir(directory if stage_fd is None else stage_fd))
+    names = list(files) if published else list(files)[:len(listing)]
+    if listing != set(names):
+        raise Refusal('restore_conflict')
+    checked = {}
+    flags = os.O_RDONLY if published else os.O_RDWR | os.O_APPEND
+    flags |= getattr(os, 'O_BINARY', 0) | getattr(os, 'O_NOFOLLOW', 0) | getattr(os, 'O_NONBLOCK', 0)
+    for name in names:
+        ref = directory / name if stage_fd is None else name
+        before = os.stat(ref, dir_fd=stage_fd, follow_symlinks=False)
+        content = files[name]
+        if (not stat.S_ISREG(before.st_mode) or transfer._is_reparse_point(before)
+                or before.st_nlink != 1 or not _private(before) or before.st_size > len(content)
+                or (before.st_size != len(content) and (published or name != names[-1]))):
+            raise Refusal('restore_conflict')
+        with os.fdopen(os.open(ref, flags, dir_fd=stage_fd), 'rb' if published else 'r+b') as stream:
+            _verify_prefix(stream, before, content)
+            if before.st_size < len(content):
+                # Every earlier file and the whole existing prefix matched.
+                recheck()
+                stream.seek(before.st_size)
+                tail = memoryview(content)[before.st_size:]
+                if stream.write(tail) != len(tail):
+                    raise Refusal('io_error')
+                stream.flush()
+                before = os.fstat(stream.fileno())
+                if before.st_size != len(content) or before.st_nlink != 1:
+                    raise Refusal('restore_conflict')
+                _verify_prefix(stream, before, content)
+            if not published:
+                # The previous process may have stopped just before its fsync.
+                file_vault._durable_file(stream.fileno())
+        checked[name] = before
+    return checked
+
+
+def _publish(target, files, recheck, digest, *, resume):
+    """Resume only the staging directory for this exact destination and point."""
     parent = target.parent
     info = parent.lstat()
+    token = hashlib.sha256(bytes.fromhex(digest) + os.fsencode(target.name)).hexdigest()
+    stage = parent / ('.pwb-recovery-' + token)
+    published = resume and os.path.lexists(target)
+    if published:
+        if os.path.lexists(stage):
+            raise Refusal('target_exists')
+        # A crash can happen after the exclusive rename but before the report.
+        # In this case only inspect the target, even if a file is missing.
+        stage = target
     with corporate_bundle._directory(parent) as fd:
         if fd is not None and not os.path.samestat(info, os.fstat(fd)):
             raise Refusal('unsafe_path')
-        stage = parent / ('.pwb-recovery-' + secrets.token_hex(16))
         ref = stage if fd is None else stage.name
-        os.mkdir(ref, 0o700, dir_fd=fd)
-        made = os.stat(ref, dir_fd=fd, follow_symlinks=False)
+        if not resume:
+            try:
+                os.mkdir(ref, 0o700, dir_fd=fd)
+            except FileExistsError:
+                raise Refusal('restore_interrupted') from None
+        try:
+            made = os.stat(ref, dir_fd=fd, follow_symlinks=False)
+        except FileNotFoundError:
+            raise Refusal('restore_not_found') from None
+        if not transfer._real_directory(made) or (resume and not _private(made)):
+            raise Refusal('restore_conflict')
         created = {}
         try:
             with corporate_bundle._directory(ref, fd) as stage_fd:
-                if not transfer._real_directory(made) or (
-                        stage_fd is not None and not os.path.samestat(made, os.fstat(stage_fd))):
+                if stage_fd is not None and not os.path.samestat(made, os.fstat(stage_fd)):
                     raise Refusal('unsafe_path')
-                for name, content in files.items():
-                    transfer._write_exclusive(stage_fd, stage, name, content, created)
+                if resume:
+                    created = _resume_files(stage_fd, stage, files, recheck, published=published)
+                    recheck()
+                if not published:
+                    for name, content in files.items():
+                        if name not in created:
+                            transfer._write_exclusive(stage_fd, stage, name, content, created)
+                    if stage_fd is not None:
+                        os.fsync(stage_fd)
+                recheck()
                 if set(os.listdir(stage if stage_fd is None else stage_fd)) != set(files):
                     raise Refusal('recovery_changed')
                 for name, stamp in created.items():
@@ -222,17 +299,21 @@ def _publish(target, files, recheck):
                     if transfer._stat_stamp(stamp) != transfer._stat_stamp(
                             os.stat(path, dir_fd=stage_fd, follow_symlinks=False)):
                         raise Refusal('recovery_changed')
-                if stage_fd is not None:
-                    os.fsync(stage_fd)
-            recheck()
             if (not os.path.samestat(info, transfer._local_path(target).parent.lstat())
                     or not os.path.samestat(made, os.stat(ref, dir_fd=fd, follow_symlinks=False))):
                 raise Refusal('unsafe_path')
-            corporate_bundle._publish(fd, ref, target if fd is None else target.name)
+            if published:
+                return 'target_verified'
+            try:
+                corporate_bundle._publish(fd, ref, target if fd is None else target.name)
+            except FileExistsError:
+                raise Refusal('target_exists') from None
         except BaseException:
-            transfer._cleanup_stage(fd, ref, stage, made, created)
+            if not resume:
+                transfer._cleanup_stage(fd, ref, stage, made, created)
             raise
     file_vault._sync_directory(parent)
+    return 'resumed' if resume else 'restored'
 
 
 def _recover(args):
@@ -240,7 +321,7 @@ def _recover(args):
     archive = transfer._local_path(args.verify_recovery or args.restore_recovery or args.rehearse_recovery)
     target = transfer._local_path(args.restore_to) if args.restore_to else None
     if target:
-        if os.path.lexists(target):
+        if os.path.lexists(target) and not args.resume_restore:
             raise Refusal('target_exists')
         if any(os.path.lexists(parent / db.DB_FILENAME) for parent in target.parents):
             raise Refusal('reserved_output')
@@ -256,11 +337,11 @@ def _recover(args):
             raise Refusal('recovery_changed')
 
     recheck()
-    if target:
-        _publish(target, files, recheck)
     result = {'ok': True, 'code': 'recovery_restored' if target else 'recovery_verified', 'recovery_sha256': digest,
               'version': version, 'current_version': check.PRODUCT_VERSION, 'data_schema': schema, 'files': sorted(files),
               'applied': False, 'publisher_verified': True, 'package_verified': False, 'backup_created': False}
+    if target:
+        result['restore_status'] = _publish(target, files, recheck, digest, resume=args.resume_restore)
     if rehearse:
         from .update_preflight_rehearsal import rehearse_open
         result.update(rehearse_open(files, schema), code='recovery_rehearsed',

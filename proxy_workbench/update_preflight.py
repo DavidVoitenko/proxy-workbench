@@ -359,6 +359,8 @@ def _parser():
     parser.add_argument('--data', type=Path, help='stopped data directory for a preview or backup')
     parser.add_argument('--create-recovery', type=Path, metavar='FILE', help='save an encrypted point after preview')
     parser.add_argument('--restore-to', type=Path, metavar='NEW_DIR', help='new directory for --restore-recovery')
+    parser.add_argument('--resume-restore', action='store_true',
+                        help='resume an interrupted restore or verify an already published result')
     parser.add_argument('--confirm-sha256', help='saved digest required to restore or rehearse')
     parser.add_argument('--passphrase-stdin', action='store_true', help='read recovery passphrase from non-TTY stdin')
     parser.add_argument('--publisher-key', help='independently trusted Ed25519 public key, 64 hexadecimal digits')
@@ -370,6 +372,8 @@ def main(argv=None):
     parser = _parser()
     args = parser.parse_args(argv)
     recovering = args.restore_recovery or args.verify_recovery or args.rehearse_recovery
+    if args.resume_restore and not args.restore_recovery:
+        parser.error('resume requires a restore')
     if recovering:
         if (args.data or args.artifact or args.release_dir or args.create_recovery
                 or bool(args.restore_recovery) != bool(args.restore_to)
