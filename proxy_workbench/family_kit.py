@@ -13,7 +13,7 @@ import warnings
 
 from cryptography.exceptions import InvalidTag
 
-from . import file_vault, mobile_kit as mobile, offline_delivery as delivery
+from . import family_print, file_vault, mobile_kit as mobile, offline_delivery as delivery
 from . import offline_kit as offline, vpn_devices, vpn_distribution as files
 from .vpn_exits import VpnError
 
@@ -171,13 +171,35 @@ client. Keep it private. This command does not install or activate anything.
     return text.encode('utf-8')
 
 
-def _documents(summary, sealed):
+def _documents(summary, sealed, *, print_guide=False):
     guide = _guide(sealed is not None)
+    if print_guide:
+        if sealed is None:
+            raise VpnError('profile_required')
+        guide += """
+After verification, open PRINT.html locally. Wait for the QR and print or
+save to PDF outside this folder. Give the sheet separately to the recipient.
+The QR carries the public family digest for receive --scan, never a password.
+Do not trust a QR from an unverified folder.
+
+После проверки откройте PRINT.html локально. Дождитесь QR и распечатайте
+лист или сохраните PDF вне папки. Передайте лист получателю отдельно.
+В QR только контрольная сумма для receive --scan. Пароль передайте отдельно.
+Не доверяйте QR из непроверенного комплекта.
+""".encode('utf-8')
     record = dict(kind='proxy-workbench/family-kit', format=1, components=summary,
                   guide_sha256=_hash(guide), profile=None)
     if sealed is not None:
         record['profile'] = dict(format='PWBFAMILY-1', bytes=len(sealed), sha256=_hash(sealed))
-    return guide, _encoded(record)
+    template = None
+    if print_guide:
+        # Break the hash cycle by committing to a template with a zero receipt.
+        # Verification also compares the complete, filled-in sheet byte for byte.
+        template = family_print.template(summary['apk_sha256'])
+        record.update(format=2, print_template_sha256=_hash(template))
+    raw = _encoded(record)
+    sheet = family_print.fill(template, _hash(raw)) if template is not None else None
+    return guide, raw, sheet
 
 
 def _inspect(folder, apk_sha256, manifest_sha256):
@@ -187,7 +209,7 @@ def _inspect(folder, apk_sha256, manifest_sha256):
     before = _inventory(folder)
     names = before[1]
     required = {MOBILE, CORES, MANIFEST, GUIDE}
-    if names.keys() not in (required, required | {PROFILE}):
+    if names.keys() not in (required, required | {PROFILE}, required | {PROFILE, family_print.FILENAME}):
         raise VpnError('unexpected_inventory')
     if any(entry[0] != ('dir' if key in (MOBILE, CORES) else 'file') for key, entry in names.items()):
         raise VpnError('unsafe_path')
@@ -206,15 +228,20 @@ def _inspect(folder, apk_sha256, manifest_sha256):
         sealed = delivery._read_bounded(folder / PROFILE, MAX_SEALED, 'invalid_profile_envelope')
         if len(sealed) <= HEADER + 16 or not sealed.startswith(MAGIC):
             raise VpnError('invalid_profile_envelope')
-    guide, canonical = _documents(summary, sealed)
+    guide, canonical, sheet = _documents(summary, sealed, print_guide=family_print.FILENAME in names)
     if raw != canonical:
         raise VpnError('family_manifest_mismatch')
     if guide != delivery._read_bounded(folder / GUIDE, MAX_TEXT, 'guide_mismatch'):
         raise VpnError('guide_mismatch')
+    if sheet is not None and sheet != delivery._read_bounded(
+            folder / family_print.FILENAME, MAX_TEXT, 'print_guide_mismatch'):
+        raise VpnError('print_guide_mismatch')
     if before != _inventory(folder) or components != (_inventory(mobile_dir), _inventory(core_dir)):
         raise VpnError('changed_file')
     receipt = dict(ok=True, code='ok', manifest_sha256=expected, **summary,
                    encrypted_profile=sealed is not None, apk_certificate_verified=False)
+    if sheet is not None:
+        receipt.update(print_guide=family_print.FILENAME, pdf_requires_print=True)
     return receipt, sealed, _encoded(summary), (before, *components)
 
 
@@ -241,11 +268,11 @@ def _new_folder(path, sources):
 
 
 def create(kit, *, mobile_kit, offline_kit, apk_sha256, mobile_manifest_sha256, profile=None,
-           profile_format=None, confirm_profile=False, passphrase_stdin=False):
+           profile_format=None, confirm_profile=False, passphrase_stdin=False, print_guide=False):
     if profile is not None:
         if confirm_profile is not True or profile_format not in vpn_devices.FILENAMES:
             raise VpnError('profile_consent_required')
-    elif confirm_profile or profile_format is not None or passphrase_stdin:
+    elif confirm_profile or profile_format is not None or passphrase_stdin or print_guide:
         raise VpnError('profile_required')
     with offline._errors('source_unavailable'):
         client = files._local(mobile_kit)
@@ -253,13 +280,15 @@ def create(kit, *, mobile_kit, offline_kit, apk_sha256, mobile_manifest_sha256, 
         target, parent = _new_folder(kit, (client, cores))
         summary, snapshots = _components(client, cores, apk_sha256, mobile_manifest_sha256)
         sealed = None if profile is None else _seal(profile, profile_format, _encoded(summary), passphrase_stdin)
-        guide, raw = _documents(summary, sealed)
+        guide, raw, sheet = _documents(summary, sealed, print_guide=print_guide)
     with offline._staged_folder(target, parent, 'destination_exists') as (stage, transaction):
         _copy_component(client, stage / MOBILE, snapshots[0], transaction)
         _copy_component(cores, stage / CORES, snapshots[1], transaction)
         offline._write_new(stage / GUIDE, guide, transaction)
         if sealed is not None:
             offline._write_new(stage / PROFILE, sealed, transaction)
+        if sheet is not None:
+            offline._write_new(stage / family_print.FILENAME, sheet, transaction)
         offline._write_new(stage / MANIFEST, raw, transaction)
         receipt = _inspect(stage, apk_sha256, _hash(raw))[0]
         if snapshots != (_inventory(client), _inventory(cores)):
@@ -272,10 +301,14 @@ def verify(kit, *, apk_sha256, manifest_sha256):
         return _inspect(files._local(kit), apk_sha256, manifest_sha256)[0]
 
 
-def receive(kit, *, apk_sha256, manifest_sha256, profile_into, confirm_plaintext=False,
+def receive(kit, *, apk_sha256, manifest_sha256=None, scan=None, profile_into, confirm_plaintext=False,
             passphrase_stdin=False):
     if confirm_plaintext is not True:
         raise VpnError('plaintext_consent_required')
+    if scan is not None:
+        if manifest_sha256 is not None:
+            raise VpnError('ambiguous_family_digest')
+        manifest_sha256 = family_print.scan_digest(scan)
     if os.name == 'nt' and sys.version_info < (3, 13):
         raise VpnError('private_storage_unavailable')
     with offline._errors('kit_unavailable'):
@@ -309,6 +342,12 @@ def _parser() -> argparse.ArgumentParser:
             sub.add_argument('--profile-format', choices=tuple(vpn_devices.FILENAMES))
             sub.add_argument('--confirm-profile', action='store_true',
                              help='consent to sharing this entire profile, including any credentials')
+            sub.add_argument('--print-guide', action='store_true',
+                             help='include offline PRINT.html with import QR for a sealed profile, print to PDF manually')
+        elif action == 'receive':
+            trust = sub.add_mutually_exclusive_group(required=True)
+            trust.add_argument('--manifest-sha256', help='trusted digest of the family manifest')
+            trust.add_argument('--scan', metavar='CODE', help='full QR text from the sender’s separately trusted sheet')
         else:
             sub.add_argument('--manifest-sha256', required=True, help='trusted digest of the family manifest')
         if action == 'receive':
