@@ -75,6 +75,30 @@ with `{"confirm":true}` and `POST /api/personal/provider-cancel-overdue` with
 the integer `run` from the active batch. Neither accepts URLs or credentials.
 The calendar's `batch` field holds the current or last result for this session.
 
+### Retry failed accounts
+
+After an interrupted or incomplete download, reopen the calendar and choose
+**Retry failed accounts**. Review the provider and storage names in the
+confirmation. Each confirmed retry starts a new batch. Webshare restarts at
+page one and keeps the last successful list until the full response passes
+validation. Removing a managed ID still requires separate review.
+
+The button covers eligible failures from the last completed batch in this
+session. Network, format, size, timeout and empty-list failures can be
+retried manually before the next hourly run. A provider's HTTP 429 wait
+must expire first. Refresh the calendar to see which accounts are ready.
+Successful accounts, pending reviews, rejected credentials and cancelled
+batches are excluded. A later manual or automatic attempt supersedes the
+failure. Turning off automatic refresh or locking a store removes its
+accounts from the offer while unavailable.
+
+When a retry is available, `provider-calendar` returns `retry` with the
+previous `run`, a one-time `retry_id` and the eligible `account_ids`.
+Send only `run`, `retry_id` and `confirm` set to `true` to
+`POST /api/personal/provider-retry-failed`. If eligibility changes, reload
+the calendar and review the list again. Use the usual **Stop batch refresh**
+action with the new run number to cancel.
+
 ## Proxy-Seller
 
 Use **Sources → Providers → Proxy-Seller**. The account-wide [active-list endpoint](https://docs.proxy-seller.com/api-v2/actions-with-proxies-2/retrieve-active-proxy) places your key inside the HTTPS path. The provider may retain the path in its server logs. Review the [access controls for your key](https://docs.proxy-seller.com/api-v2/authorization). Workbench makes a single GET without system proxies, redirects or HTTPX client URL logging. It never uses an entry's rotation or renewal link. Use **Add my proxies** with a saved JSON file if you prefer to keep the key outside Workbench.

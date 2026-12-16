@@ -64,8 +64,9 @@
   function calendar() {
     const current = ++turn;
     discard();
-    let sequence = 0, timer, batch, snapshot;
+    let sequence = 0, timer, batch, snapshot, retryOffer;
     const chosen = new Map();
+    const retryNames = [];
     const bar = el('div'), status = hint(uiLabel('provider.loading')), progress = hint(''), area = el('div');
     const refresh = button(uiLabel('traffic.refresh'), () => load());
     const start = button(uiLabel('provider.refreshOverdue'), () => {
@@ -78,12 +79,19 @@
         confirm:true, account_ids:[...chosen.keys()], selection_id:snapshot
       });
     });
+    const retry = button(uiLabel('provider.retryFailed'), () => {
+      if (chosen.size || !retryOffer || !retryNames.length) return;
+      const message = [uiLabel('provider.confirmRetry'), ...retryNames].join('\n');
+      if (confirm(message)) load('retry-failed', {
+        confirm:true, run:retryOffer.run, retry_id:retryOffer.retry_id
+      });
+    });
     const cancel = button(uiLabel('provider.cancelOverdue'), () => load('cancel-overdue', {run:batch.run}));
-    start.disabled = subset.disabled = cancel.hidden = true;
+    start.disabled = subset.disabled = cancel.hidden = retry.hidden = true;
     bar.className = 'card-title';
     const buttons = el('div');
     buttons.className = 'button-row';
-    buttons.append(refresh, subset, start, cancel, button(uiLabel('personal.close'), reset));
+    buttons.append(refresh, retry, subset, start, cancel, button(uiLabel('personal.close'), reset));
     bar.append(el('h2', uiLabel('provider.calendar')), buttons);
     status.setAttribute('role', 'status');
     progress.setAttribute('aria-live', 'polite');
@@ -98,6 +106,10 @@
       snapshot = data.selection_id;
       batch = data.batch;
       const active = batch && ['running','cancelling'].includes(batch.state);
+      retryOffer = data.retry;
+      retryNames.length = 0;
+      retry.hidden = true;
+      retry.disabled = false;
       start.hidden = subset.hidden = !!active;
       subset.disabled = true;
       start.disabled = data.busy || !data.overdue;
@@ -131,9 +143,10 @@
         if (!Object.hasOwn(names, item.source) || !Object.hasOwn(stores, item.storage)) continue;
         const row = body.insertRow();
         const cell = row.insertCell();
+        const name = names[item.source] + ' · ' + uiLabel(stores[item.storage]);
+        if (item.connected && retryOffer?.account_ids.includes(item.account_id)) retryNames.push(name);
         if (snapshot && !data.busy && item.connected && item.automatic && item.overdue && item.account_id) {
           const box = el('input');
-          const name = names[item.source] + ' · ' + uiLabel(stores[item.storage]);
           box.type = 'checkbox';
           box.setAttribute('aria-label', name);
           box.onchange = () => {
@@ -141,7 +154,7 @@
             else chosen.delete(item.account_id);
             selection.textContent = t('results.selectedCount', {count:chosen.size});
             subset.disabled = !chosen.size;
-            start.disabled = !!chosen.size;
+            retry.disabled = start.disabled = !!chosen.size;
           };
           cell.append(box);
         }
@@ -156,6 +169,7 @@
         row.insertCell().textContent = item.error === 'provider_rate' ? uiLabel('attempt.kind.rate_limit') :
           item.error ? errorText(item.error, item.source) : '—';
       }
+      retry.hidden = data.busy || !retryNames.length || retryNames.length !== retryOffer.account_ids.length;
       wrap.append(table);
       area.append(wrap);
     }
@@ -163,7 +177,7 @@
       if (current !== turn) return;
       clearTimeout(timer);
       const id = ++sequence;
-      if (action) area.inert = subset.disabled = start.disabled = cancel.disabled = refresh.disabled = true;
+      if (action) area.inert = subset.disabled = start.disabled = retry.disabled = cancel.disabled = refresh.disabled = true;
       try {
         const previous = action ? await post(action, body) : batch;
         const data = await post('calendar', {});
