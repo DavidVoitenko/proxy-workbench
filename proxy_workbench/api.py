@@ -2053,6 +2053,19 @@ class WorkbenchService(apiv1.Service):
         rank = anonymity.LEVEL_RANK
         required_rank = rank.get(minimum, 0) if minimum and minimum != 'any' else None
         exclude_hosting = _flag(query, 'exclude_hosting')
+        if (fresh_age is None and max_age is None and not protocol and max_latency is None
+                and min_mbps is None and not exclude_hosting and not query.get('country')):
+            # Resolve an explicit collection against the caller's scope once.
+            # Test membership before reading profiles from any excluded rows.
+            if collection:
+                if allowed_collections is not None and collection not in allowed_collections:
+                    return []
+                allowed_collections = (collection,)
+            return [row for row in rows
+                    if (allowed_collections is None or row.get('collection_id') in allowed_collections)
+                    and (not profile or row.get('profile_id') == profile)
+                    and (revision is None or row.get('profile_revision') == revision)
+                    and (required_rank is None or rank.get(row.get('anonymity') or 'unknown', -1) >= required_rank)]
         kept = []
         for row in rows:
             if fresh_age is not None and not now - row['checked_at'] <= fresh_age:
