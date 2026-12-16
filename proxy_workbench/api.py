@@ -262,6 +262,9 @@ def freshness_of(row, now=None):
 # its row pointers to 1 MiB on a 64-bit build.
 _MAX_COUNTRY_UNION_ROWS = 131_072
 
+# One matching partition of a mixed fresh order, up to 1 MiB of row pointers.
+_MAX_SCOPE_ROWS = 131_072
+
 # Two double columns for just the last combined selection, up to 2 MiB.
 _MAX_MEASUREMENT_ROWS = 131_072
 
@@ -292,6 +295,7 @@ class _ExportView:
         self._by_name = None
         self._collections = None
         self._uniform = {}
+        self._scope_order = None
         # Not carried into the next window: a column is rebuilt from the
         # retained row order at most once per window, never once per page.
         self._latencies = {}
@@ -768,6 +772,25 @@ class _ExportView:
             if actual != (int(value) if field == 'profile_revision' else value):
                 return False
         return True
+
+    def exact_scope(self, rows, collection, profile, revision):
+        """One positive partition of this order. The caller authorizes the collection first."""
+        with self._lock:
+            cached = self._scope_order
+        if cached is not None and cached[0] is rows:
+            # Compare with actual published fields. No key, permissions,
+            # request strings or negative lookups are stored in the view.
+            first = cached[1][0]
+            if (first.get('collection_id') == collection and first.get('profile_id') == profile
+                    and first.get('profile_revision') == revision):
+                return cached[1]
+        selected = tuple(row for row in rows
+                         if row.get('collection_id') == collection and row.get('profile_id') == profile
+                         and row.get('profile_revision') == revision)
+        if selected and len(selected) <= _MAX_SCOPE_ROWS and isinstance(rows, tuple):
+            with self._lock:
+                self._scope_order = rows, selected
+        return selected
 
     def collection_ids(self):
         """Every ``collection_id`` the generation carries, fresh or not."""
@@ -1841,12 +1864,21 @@ class WorkbenchService(apiv1.Service):
         other_filters = (query.get('protocol') not in (None, '', 'all')
                          or query.get('max_latency_ms') is not None or query.get('min_mbps')
                          or _flag(query, 'exclude_hosting') or query.get('max_age_seconds') is not None)
-        if (other_filters or query.get('collection_id') or query.get('profile_id')
-                or query.get('profile_revision') is not None or query.get('anonymity') not in (None, '', 'any')):
-            if not other_filters and fresh_age is None and rows and in_scope and views == {'fresh'}:
-                matches = view.uniform_scope_match(query)
-                if matches is not None:
-                    return (rows if matches else ()), view, now
+        collection = query.get('collection_id')
+        profile = query.get('profile_id')
+        revision = query.get('profile_revision')
+        filter_anonymity = query.get('anonymity') not in (None, '', 'any')
+        if other_filters or collection or profile or revision is not None or filter_anonymity:
+            if not other_filters and fresh_age is None and rows and views == {'fresh'}:
+                if in_scope:
+                    matches = view.uniform_scope_match(query)
+                    if matches is not None:
+                        return (rows if matches else ()), view, now
+                if (status.get('reader_state') == 'ok' and collection and profile
+                        and revision is not None and not filter_anonymity):
+                    if allowed is not None and collection not in allowed:
+                        return (), view, now
+                    return view.exact_scope(rows, collection, profile, int(revision)), view, now
             rows = self._filter_rows(rows, query, now=clock, fresh_age=fresh_age,
                                      allowed_collections=None if in_scope else allowed)
             return rows, view, now

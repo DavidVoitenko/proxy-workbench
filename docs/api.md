@@ -345,6 +345,17 @@ When the validator matches, the HTTP handler can return 304 without
 copying or encoding the selected rows. A cache miss still produces the
 usual response, including the same field order and privacy checks.
 
+### Poll one collection and profile
+
+For a publication containing several collections or profiles, specify
+`collection_id`, `profile_id` and `profile_revision` together. Repeated reads
+and cursor pages in the same order can reuse the last nonempty group of
+fresh results, including when a protocol filter is set. The server keeps
+up to 131,072 matching row references in that group. It checks access on
+each request and discards the group when freshness or publication changes.
+Age, latency, throughput, hosting and anonymity filters still use their
+own selection rules.
+
 ### Page through a filtered result list
 
 Follow `next_cursor` to read every page of a filtered `/v1/results` listing:
