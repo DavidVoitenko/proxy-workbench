@@ -1,4 +1,4 @@
-"""Review one personal WireGuard configuration, export a keyfile or register a disconnected profile.
+"""Review a personal WireGuard file, export a keyfile or manage a temporary Linux profile.
 
 The original audit interface remains read-only:
 
@@ -563,6 +563,13 @@ def _read_stdin():
     return raw
 
 
+class _Once(argparse.Action):
+    def __call__(self, parser, namespace, values, option_string=None):
+        if getattr(namespace, self.dest) is not None:
+            parser.error('duplicate option')
+        setattr(namespace, self.dest, values)
+
+
 class _Parser(argparse.ArgumentParser):
     def error(self, message):
         # A misdirected credential or configuration line must not be echoed.
@@ -574,18 +581,28 @@ def _parser() -> argparse.ArgumentParser:
     source = parser.add_mutually_exclusive_group(required=True)
     source.add_argument('--conf', help='local WireGuard client .conf with one [Interface] and one [Peer]')
     source.add_argument('--stdin', action='store_true', help='read the .conf from standard input')
+    source.add_argument('--connect-nm', action=_Once, metavar='UUID', help='preview activation of your temporary registration')
+    source.add_argument('--disconnect-nm', action=_Once, metavar='UUID', help='preview stopping your own activation')
     action = parser.add_mutually_exclusive_group()
     action.add_argument('--register-nm', action='store_true', help='preview disconnected Linux registration in memory')
     action.add_argument('--export-nm', metavar='NEW.nmconnection', help='preview an offline NetworkManager keyfile')
     parser.add_argument('--nm-user', metavar='LOGIN', help='only this Linux login may use the imported profile')
-    parser.add_argument('--confirm', metavar='REVIEW', help='approve the reviewed export or in-memory registration once')
+    parser.add_argument('--confirm', action=_Once, metavar='REVIEW', help='approve one reviewed operation')
     return parser
 
 
 def main(argv=None):
     parser = _parser()
     args = parser.parse_args(argv)
-    if args.register_nm:
+    if args.connect_nm is not None or args.disconnect_nm is not None:
+        if args.register_nm or args.export_nm is not None or args.nm_user is not None:
+            parser.error('service actions require only a UUID')
+        from . import wireguard_service
+        if args.connect_nm is not None:
+            result = wireguard_service.manage('connect', args.connect_nm, args.confirm)
+        else:
+            result = wireguard_service.manage('disconnect', args.disconnect_nm, args.confirm)
+    elif args.register_nm:
         if not args.conf or args.nm_user is not None:
             parser.error('registration requires --conf and the current Linux login')
         from . import wireguard_register
