@@ -212,6 +212,18 @@ def main(argv=None):
     if argv[:1] == ['router-profile']:
         from . import router_profile
         return router_profile.main(argv[1:])
+    if argv[:1] == ['change-monitor']:
+        from . import change_monitor
+        return change_monitor.main(argv[1:])
+    if argv[:1] == ['mobile-kit']:
+        from . import mobile_kit
+        return mobile_kit.main(argv[1:])
+    if argv[:1] == ['proxybroker']:
+        from . import proxybroker
+        return proxybroker.main(argv[1:])
+    if argv[:1] == ['proxy-pool']:
+        from . import proxy_pool
+        return proxy_pool.main(argv[1:])
     if argv[:1] == ['region-presets']:
         from . import region_presets
         return region_presets.main(argv[1:])

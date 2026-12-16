@@ -3249,6 +3249,8 @@
     'workspace.provider.refreshSelected': "Aggiorna gli account selezionati",
     'workspace.provider.confirmSelected': "Aggiornare solo questi account scaduti? Le rimozioni richiedono una revisione.",
     'workspace.provider.selectionChanged': "La pianificazione è cambiata. Aggiorna il calendario e seleziona di nuovo gli account.",
+    'workspace.provider.retryFailed': "Riprova gli account non riusciti",
+    'workspace.provider.confirmRetry': "Riprovare solo questi account non riusciti dell'ultimo gruppo? Gli aggiornamenti completati e gli account in attesa di revisione verranno ignorati.",
     'workspace.vpn.formatNote': "Questi conteggi descrivono la compatibilità dei profili. Non confermano che un dispositivo possa connettersi.",
     'workspace.vpn.supported': "Voci compatibili",
     'workspace.vpn.skipped': "Voci ignorate",

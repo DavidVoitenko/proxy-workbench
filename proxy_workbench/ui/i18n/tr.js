@@ -3249,6 +3249,8 @@
     'workspace.provider.refreshSelected': "Seçilen hesapları yenile",
     'workspace.provider.confirmSelected': "Yalnızca bu süresi geçmiş hesaplar yenilensin mi? Kaldırma işlemleri incelenmelidir.",
     'workspace.provider.selectionChanged': "Takvim değişti. Takvimi yenileyip hesapları yeniden seçin.",
+    'workspace.provider.retryFailed': "Başarısız hesapları yeniden dene",
+    'workspace.provider.confirmRetry': "Son gruptaki yalnızca bu başarısız hesaplar yeniden denensin mi? Tamamlanan güncellemeler ve inceleme bekleyen hesaplar atlanır.",
     'workspace.vpn.formatNote': "Bu sayılar profil uyumluluğunu gösterir. Bir cihazın bağlanabileceğini doğrulamaz.",
     'workspace.vpn.supported': "Uyumlu kayıtlar",
     'workspace.vpn.skipped': "Atlanan kayıtlar",

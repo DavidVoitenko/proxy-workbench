@@ -3249,6 +3249,8 @@
     'workspace.provider.refreshSelected': "刷新所选账户",
     'workspace.provider.confirmSelected': "仅刷新这些逾期账户吗？删除操作需要审核。",
     'workspace.provider.selectionChanged': "计划已更改。请刷新日历并重新选择账户。",
+    'workspace.provider.retryFailed': "重试失败的账户",
+    'workspace.provider.confirmRetry': "仅重试上批中这些失败的账户吗？已完成的更新和等待审核的账户将跳过。",
     'workspace.vpn.formatNote': "这些计数表示配置文件的兼容性，无法确认设备能否连接。",
     'workspace.vpn.supported': "兼容条目",
     'workspace.vpn.skipped': "已跳过的条目",

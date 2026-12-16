@@ -3249,6 +3249,8 @@
     'workspace.provider.refreshSelected': "Odśwież wybrane konta",
     'workspace.provider.confirmSelected': "Odświeżyć tylko te zaległe konta? Usunięcia wymagają sprawdzenia.",
     'workspace.provider.selectionChanged': "Harmonogram uległ zmianie. Odśwież kalendarz i ponownie wybierz konta.",
+    'workspace.provider.retryFailed': "Ponów próbę dla kont z błędami",
+    'workspace.provider.confirmRetry': "Ponowić próbę tylko dla tych kont z błędami z ostatniej partii? Zakończone aktualizacje i konta oczekujące na sprawdzenie zostaną pominięte.",
     'workspace.vpn.formatNote': "Te liczby opisują zgodność profili. Nie potwierdzają, że urządzenie może się połączyć.",
     'workspace.vpn.supported': "Zgodne wpisy",
     'workspace.vpn.skipped': "Pominięte wpisy",

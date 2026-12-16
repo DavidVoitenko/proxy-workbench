@@ -3249,6 +3249,8 @@
     'workspace.provider.refreshSelected': "Ausgewählte Konten aktualisieren",
     'workspace.provider.confirmSelected': "Nur diese überfälligen Konten aktualisieren? Löschungen müssen geprüft werden.",
     'workspace.provider.selectionChanged': "Der Zeitplan hat sich geändert. Aktualisiere den Kalender und wähle die Konten erneut aus.",
+    'workspace.provider.retryFailed': "Fehlgeschlagene Konten erneut versuchen",
+    'workspace.provider.confirmRetry': "Nur diese fehlgeschlagenen Konten aus dem letzten Stapel erneut versuchen? Erfolgreiche Aktualisierungen und Konten, die auf Prüfung warten, werden übersprungen.",
     'workspace.vpn.formatNote': "Diese Zahlen zeigen die Kompatibilität der Profile. Sie bestätigen nicht, dass ein Gerät eine Verbindung herstellen kann.",
     'workspace.vpn.supported': "Kompatible Einträge",
     'workspace.vpn.skipped': "Übersprungene Einträge",

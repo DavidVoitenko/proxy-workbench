@@ -3249,6 +3249,8 @@
     'workspace.provider.refreshSelected': "選択したアカウントを更新",
     'workspace.provider.confirmSelected': "これらの期限切れアカウントのみ更新しますか？削除には確認が必要です。",
     'workspace.provider.selectionChanged': "スケジュールが変更されました。カレンダーを更新して、アカウントを選び直してください。",
+    'workspace.provider.retryFailed': "失敗したアカウントを再試行",
+    'workspace.provider.confirmRetry': "前回の一括処理で失敗したこれらのアカウントのみ再試行しますか？更新済みおよび確認待ちのアカウントはスキップされます。",
     'workspace.vpn.formatNote': "これらの数はプロファイルの互換性を示します。デバイスが接続できることは確認できません。",
     'workspace.vpn.supported': "互換性のある項目",
     'workspace.vpn.skipped': "スキップされた項目",

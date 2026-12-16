@@ -3249,6 +3249,8 @@
     'workspace.provider.refreshSelected': "Actualizar las cuentas seleccionadas",
     'workspace.provider.confirmSelected': "¿Actualizar solo estas cuentas atrasadas? Las eliminaciones requieren revisión.",
     'workspace.provider.selectionChanged': "El calendario ha cambiado. Actualiza el calendario y vuelve a seleccionar las cuentas.",
+    'workspace.provider.retryFailed': "Reintentar las cuentas con errores",
+    'workspace.provider.confirmRetry': "¿Reintentar solo estas cuentas fallidas del último lote? Se omitirán las actualizaciones completadas y las cuentas pendientes de revisión.",
     'workspace.vpn.formatNote': "Estos recuentos describen la compatibilidad de los perfiles. No confirman que un dispositivo pueda conectarse.",
     'workspace.vpn.supported': "Entradas compatibles",
     'workspace.vpn.skipped': "Entradas omitidas",

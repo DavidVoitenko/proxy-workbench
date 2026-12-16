@@ -147,6 +147,11 @@ def _grammar(names):
     flags(history_archive._parser(), 'history-archive')
     flags(router_profile._parser(), 'router-profile')
     flags(region_presets._parser(), 'region-presets')
+    from . import change_monitor, mobile_kit, proxybroker, proxy_pool
+    flags(change_monitor._parser(), 'change-monitor')
+    flags(mobile_kit._parser(), 'mobile-kit')
+    flags(proxybroker._parser(), 'proxybroker')
+    flags(proxy_pool._parser(), 'proxy-pool')
     flags(delivery_signature._parser(), 'delivery-signature')
     flags(browser_check._parser(), 'browser-check')
     flags(region_report._parser(), 'region-report')
