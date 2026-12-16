@@ -205,6 +205,63 @@ feed or share all their jobs with protected entries.
 Run `python -m unittest -v tests.test_retention_active_year` for the
 shorter grouping, accounting and recovery checks.
 
+### Comparing gzip and plain cold history over 52 weeks
+
+Use the same extended v2 workload with one extra flag.
+
+~~~sh
+python packaging/benchmark_retention.py --compare-completed-jobs \
+  --include-superseded-checks --compress-cold --weeks 52 \
+  --churn-per-week 1 --active-pool 4 --unreferenced-obs-per-endpoint 3 \
+  --payload-pad-bytes 512 --partition-every-weeks 13
+~~~
+
+This mode runs one timeline. At each transfer the benchmark requests two
+independent preview tokens for the same stopped synthetic database. It
+creates a plain partition and a [compressed partition](orphans.md#optional-lossless-compression-of-cold-history).
+It checks that the two working SQLite files have identical SHA-256 digests
+and that the decompressed bytes reproduce the plain cold file. The next
+week starts from a copy of the shared working database.
+
+The benchmark restores each gzip partition immediately. At year end it
+flips one byte in a disposable copy of each compressed file. Each damaged
+copy must fail restoration without publishing a database. It then restores
+each untouched partition again, comparing the entire database, including
+jobs, observations, rowids and SQLite types, against the snapshot recorded
+just before that transfer. Each restore recovers its own date. Combining
+historical snapshots with later measurements would require a separate merge.
+
+Read `comparison.checkpoints` for cumulative file sizes after each
+transfer. Each total counts the current database, settings, annotations,
+all pre-transfer originals, each compact rollback snapshot, every cold
+file and each manifest once. It excludes the competing format and temporary
+verification files. The plain timeline remains available under
+`scenarios.active_extended`. The two alternatives have identical working
+file sizes. Their difference comes from the cold files and manifests.
+
+In the local 52-week run the plain timeline reproduced the earlier
+extended v2 results, including all 693 jobs and 1,325 observations.
+All three compressed partitions restored successfully both at creation
+and at year end. The three damaged copies were rejected.
+
+| Retained files at week 52, bytes | Plain | Gzip |
+| --- | ---: | ---: |
+| Current working database | 2,248,704 | 2,248,704 |
+| Current settings and annotations | 510 | 510 |
+| Original folders kept before each transfer | 7,681,530 | 7,681,530 |
+| Compact rollback snapshots | 5,902,336 | 5,902,336 |
+| Cold history files | 1,597,440 | 192,888 |
+| Manifests | 4,250 | 4,725 |
+| **Total** | **17,434,770** | **16,030,693** |
+
+Gzip saved 87.93% of cold history bytes. Including the larger manifests
+and all unchanged files, it saved 1,404,077 bytes (8.05%). The total with
+gzip grew from 4,219,753 bytes in week 26 to 16,030,693 in week 52.
+Compression alone did not bound storage growth.
+
+Run `python -m unittest -v tests.test_retention_gzip131` for a shorter check
+of the comparison, repeated restores and rejection of damaged archives.
+
 ## Local measurements for the default experiment
 
 Both runs moved 92 public memberships and ended with 25 in the public
