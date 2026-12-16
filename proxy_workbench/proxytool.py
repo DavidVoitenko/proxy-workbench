@@ -4540,6 +4540,7 @@ async def request_once(proxy, target, config, rate, *, client_factory=None, body
     exact_length = (type(expected) is int and expected > 0
                     and type(target.get('min_body_bytes')) is int and expected == target['min_body_bytes'])
     length = None
+    standard = comparison = None
     adaptive = isinstance(rate, _CheckRun) and config.get('adaptive_timeout')
     result = dict(ok=False, status=None, ms=None, bytes=0, error=None)
     try:
@@ -4548,6 +4549,10 @@ async def request_once(proxy, target, config, rate, *, client_factory=None, body
         else:
             profile = _response_profile(target, config['max_bytes'])
         cap = min(config['max_bytes'], profile.max_body_bytes) if profile else config['max_bytes']
+        if (profile is None and content_reference is None and body_observer is None
+                and '/.well-known/proxy-workbench/v1/' in target['url']):
+            from . import personal_reference
+            standard = personal_reference.builtin(target)
         if adaptive:
             timeout = rate.timeout_for(target, config['timeout'])
             result['timeout_s'] = timeout
@@ -4576,12 +4581,14 @@ async def request_once(proxy, target, config, rate, *, client_factory=None, body
                 # headers or reading an unrelated challenge body.
                 status_only = (profile is None and response.status_code == 200 and target['method'] == 'GET'
                                and not target['contains'] and not target['sha256'])
-                if (status_only and response.headers.get('cf-mitigated') == 'challenge'
+                if ((status_only or standard) and response.headers.get('cf-mitigated') == 'challenge'
                         and response.headers.get('content-type', '').partition(';')[0].strip().lower() == 'text/html'):
                     result.update(error='CONTENT_MISMATCH', outcome='verification_required')
                     return result
                 try:
-                    if content_reference is None:
+                    if standard is not None:
+                        body, comparison = await personal_reference.measure(response, usage, standard, _read_probe_body)
+                    elif content_reference is None:
                         body = await _read_probe_body(response, usage)
                     else:
                         from . import personal_reference
@@ -4611,10 +4618,18 @@ async def request_once(proxy, target, config, rate, *, client_factory=None, body
                                       error_stage=diagnostics.stage_of(outcome.code))
                 elif target['contains'] is not None and target['contains'].encode() not in body:
                     result['error'] = 'CONTENT_MISMATCH'
+                elif ((status_only or standard) and
+                      http_outcomes.verification_form(body, response.headers.get('content-type', ''))):
+                    result.update(error='CONTENT_MISMATCH', outcome='verification_required')
+                elif standard is not None:
+                    if comparison == 'changed':
+                        result['error'] = 'HASH_MISMATCH'
+                    elif comparison != 'matched' and target['sha256']:
+                        result.update(error='REFERENCE_UNVERIFIED', error_stage='assertion')
+                    else:
+                        result['ok'] = True
                 elif target['sha256'] and hashlib.sha256(body).hexdigest() != target['sha256'].lower():
                     result['error'] = 'HASH_MISMATCH'
-                elif status_only and http_outcomes.verification_form(body, response.headers.get('content-type', '')):
-                    result.update(error='CONTENT_MISMATCH', outcome='verification_required')
                 else:
                     result['ok'] = True
                 if body_observer is not None and result['ok']:
@@ -4672,7 +4687,13 @@ async def request_once(proxy, target, config, rate, *, client_factory=None, body
                 result.get('outcome') == 'verification_required'
                 or (not result['ok'] and result.get('error') != 'CONTENT_MISMATCH')):
             result['reference_status'] = 'unverified'
-        if target.get('sha256'):
+        if standard is not None:
+            result['reference'] = 'unverified'
+            if result['ok'] and comparison == 'matched':
+                result['reference'] = 'matched'
+            elif result['error'] == 'HASH_MISMATCH' and comparison == 'changed':
+                result['reference'] = 'mismatch'
+        elif target.get('sha256'):
             # evaluate_response checks the fingerprint before JSON assertions.
             if result['ok'] or result['error'] == 'JSON_ASSERT':
                 result['reference'] = 'matched'

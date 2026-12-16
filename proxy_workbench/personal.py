@@ -1233,6 +1233,17 @@ class PersonalDesk:
                 return provider_budget.action(self, body)
             from . import personal_usage
             return personal_usage.summary(self._db.get(storage), body)
+        if action == 'integrity-site':
+            import base64
+            from . import integrity, personal_reference
+            if set(body) != {'origin'} or type(body['origin']) is not str:
+                raise PersonalError('invalid_request')
+            try:
+                package = integrity.site_files(body['origin'])
+            except integrity.IntegrityError:
+                raise PersonalError('invalid_target') from None
+            return dict(paths=list(personal_reference.SITE_FILES),
+                        archive=base64.b64encode(package).decode('ascii'))
         if action == 'renewal-alerts':
             from . import renewal_alerts
             days = body.get('days', 7)

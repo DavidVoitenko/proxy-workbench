@@ -1065,6 +1065,11 @@ def _parser():
         'Контроль целостности своего HTTPS-сервиса по локальному эталону. Без сетевых запросов.',
         'Integrity control of your own HTTPS service from a local reference. No network requests.'))
     commands = parser.add_subparsers(dest='command', required=True)
+    site = commands.add_parser('site-files', allow_abbrev=False,
+                               help=tr('подготовить контрольные файлы для своего сайта',
+                                       'prepare static check files for a site you own'))
+    site.add_argument('--origin', required=True, help=tr('свой HTTP или HTTPS сайт', 'your HTTP or HTTPS origin'))
+    site.add_argument('--out', required=True, help=tr('новый файл ZIP', 'new local ZIP file'))
     rule = commands.add_parser('rule', help=tr('построить --config для проверки', 'build a --config for checks'))
     rule.add_argument('--reference', required=True, help=tr('локальный эталонный файл', 'local reference file'))
     rule.add_argument('--url', required=True, help=tr('явный HTTPS URL своего сервиса', 'explicit HTTPS URL of your service'))
@@ -1106,6 +1111,34 @@ def _parser():
     return parser
 
 
+def site_files(origin):
+    """Build a private configuration and a separate public document root, offline."""
+    import io
+    import zipfile
+    from . import browser_check, personal_reference, proxytool
+    try:
+        parts, host, port = proxytool._parse_source_url(origin)
+        if (origin != origin.strip() or len(origin) > 1024 or parts.path not in ('', '/')
+                or '?' in origin or not parts.netloc.isascii() or parts.hostname != host):
+            raise ValueError
+        browser_check.normalize_domain(host)
+    except ValueError:
+        raise IntegrityError(tr('Укажите свой домен с http:// или https:// без пути и параметров.',
+                                'Supply your own HTTP or HTTPS domain without a path or query.')) from None
+    base = f'{parts.scheme}://{host}'
+    if port != (443 if parts.scheme == 'https' else 80):
+        base += f':{port}'
+    targets = []
+    output = io.BytesIO()
+    with zipfile.ZipFile(output, mode='w') as archive:
+        for path, body in personal_reference.SITE_FILES.items():
+            archive.writestr(zipfile.ZipInfo('public' + path), body)
+            targets.append(dict(url=base + path, name=path.rsplit('/', 1)[-1],
+                                method='GET', statuses=[200], sha256=hashlib.sha256(body).hexdigest()))
+        archive.writestr(zipfile.ZipInfo('checks.json'), json.dumps({'targets': targets}, indent=2) + '\n')
+    return output.getvalue()
+
+
 def _write_new(path, text):
     if not _is_local_path(path):
         raise IntegrityError(tr('--out: нужен локальный путь к новому файлу',
@@ -1117,8 +1150,8 @@ def _write_new(path, text):
         with tempfile.TemporaryDirectory(dir=os.path.dirname(target) or '.') as folder:
             staged = os.path.join(folder, 'config.json')
             fd = os.open(staged, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
-            with os.fdopen(fd, 'w', encoding='utf-8') as handle:
-                handle.write(text)
+            with os.fdopen(fd, 'wb') as handle:
+                handle.write(text if isinstance(text, bytes) else text.encode('utf-8'))
                 handle.flush()
                 os.fsync(handle.fileno())
             os.link(staged, target)
@@ -1132,6 +1165,11 @@ def _write_new(path, text):
 def main(argv=None):
     args = _parser().parse_args(argv)
     try:
+        if args.command == 'site-files':
+            _write_new(args.out, site_files(args.origin))
+            print(tr('Готово. Разместите только содержимое public на своём сайте. Сохраните checks.json локально.',
+                     'Ready. Host only the contents of public on your site. Keep checks.json local.'))
+            return EXIT_CONSISTENT
         if args.command == 'bundle':
             config, facts = build_bundle(
                 args.pairs,

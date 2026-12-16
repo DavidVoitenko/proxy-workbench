@@ -253,6 +253,10 @@ async def check_one(store, access, endpoint, config, limiter, rules, *, countrie
             extra = {}
             if 'reference' in target:
                 extra['content_reference'] = target['reference']
+            elif not observe_exit and '/.well-known/proxy-workbench/v1/' in target['url']:
+                from . import personal_reference
+                if reference := personal_reference.builtin(target):
+                    extra['content_reference'] = reference
             sample = await engine.request_once(endpoint.canonical, target, config,
                                                limiter, client_factory=client,
                                                body_observer=observe if observe_exit else None, **extra)

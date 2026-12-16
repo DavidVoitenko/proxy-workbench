@@ -209,6 +209,10 @@ def record(conn, access_id, revision, target, status, latency_ms, checked_at, *,
     reference = tunnel = None
     if isinstance(target, dict) and 'reference' in target:
         reference = reference_status if reference_status in _REFERENCE_STATES else 'unverified'
+    elif isinstance(target, dict) and reference_status in _REFERENCE_STATES:
+        from . import personal_reference
+        if personal_reference.builtin(target):
+            reference = reference_status
     if (https_connect is True and origin.startswith('https://') and access[-1].startswith(('http://', 'https://'))
             and (isinstance(target, str) or target.get('method', 'GET') == 'GET')):
         tunnel = True

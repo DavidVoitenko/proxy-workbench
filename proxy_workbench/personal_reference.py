@@ -3,8 +3,34 @@ from __future__ import annotations
 
 import hashlib
 import zlib
+from urllib.parse import urlsplit
 
 import httpx
+
+
+# These public, versioned files are deliberately inert. A changed fixture
+# needs a new path so old reports cannot silently use a new expected body.
+SITE_FILES = {
+    '/.well-known/proxy-workbench/v1/check.txt': b'Proxy Workbench integrity check v1\n',
+    '/.well-known/proxy-workbench/v1/check.js': b'/* Proxy Workbench integrity check v1 */\nvoid 0;\n',
+}
+_SITE_HASHES = {path: hashlib.sha256(body).hexdigest() for path, body in SITE_FILES.items()}
+
+
+def builtin(target):
+    """Recognize a selected static asset. Never derive or request another URL."""
+    url = target.get('url')
+    if (not isinstance(url, str) or '/.well-known/proxy-workbench/v1/' not in url
+            or '?' in url or '#' in url or target.get('method', 'GET') != 'GET'
+            or target.get('contains') is not None or target.get('headers')
+            or 200 not in target.get('statuses', (200,))):
+        return None
+    parts = urlsplit(url)
+    digest = _SITE_HASHES.get(parts.path)
+    if (not digest or parts.scheme not in ('http', 'https') or not parts.hostname
+            or '@' in parts.netloc or target.get('sha256') not in (None, digest)):
+        return None
+    return {'sha256': digest, 'bytes': len(SITE_FILES[parts.path])}
 
 
 # HTTP deflate requires the zlib wrapper and checksum. Never auto-detect
