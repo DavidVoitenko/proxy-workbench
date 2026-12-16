@@ -47,6 +47,49 @@ protocol or opens supplied SQLite bytes as a database. A match exits with 0,
 a changed report with 1. Invalid inputs, unsafe files and failed or inconsistent
 measurements exit with 2. Verification leaves the supplied files unchanged.
 
+## Review every stored observation privately
+
+Use a closed current-schema database or a standalone backup without SQLite
+journals. Choose a new directory on a local disk. Keep the directory private.
+Rare rows, their order and the total count can reveal activity.
+
+```sh
+python -m proxy_workbench research-report --all-history --db ./snapshot.sqlite3 --output ./private-history
+python -m proxy_workbench research-report --all-history --db ./snapshot.sqlite3 --output ./private-history --verify
+```
+
+`history.csv` contains one row per record in `observations`, including repeats,
+the current month and unfinished checks. An empty table produces only the header.
+Sequence numbers start at 1 in SQLite rowid order for this snapshot. No source
+identifier, address, profile name, site, session, credential or error text is
+exported. The exporter never contacts a target or tries to reconstruct deleted
+observations. It does not open a credential store.
+
+Completed checks need matching endpoint, anonymous access, public collection,
+profile, revision and start time. Only public literal addresses with a recognized
+protocol qualify. The CSV records UTC start month, protocol (`socks5h` grouped
+with `socks5`), saved outcome, rounded latency in milliseconds and request count.
+The outcome follows the saved Boolean verdict, with the historical last-success
+marker used only when the verdict is absent. Missing or invalid numbers stay blank.
+
+An `unknown` row retains just its sequence, result and a fixed reason.
+
+| Reason | Meaning |
+| --- | --- |
+| `withheld` | Restricted, malformed, oversized or unmatched evidence |
+| `incomplete` | Missing or invalid start or finish time |
+| `inconclusive` | No reliable verdict, including cancellation or a target outage |
+
+`methodology.md` records the release, schema, procedure and row count.
+`SHA256SUMS` covers the CSV and methodology. Verification regenerates the
+entire set from the closed snapshot and compares every byte without overwriting
+files. A match exits with 0, differences with 1 and unsafe inputs or read errors
+with 2. A match covers the exported fields only. Hidden details cannot be
+authenticated from this report.
+
+The private mode excludes `--before`, `--measurements`, `--sqlite` and
+`--reproduce`. The usual public report keeps its month cutoff and suppression rules.
+
 ## Run the export
 
 Use a **standalone Workbench backup** or close Workbench and its workers before reading the database. Leave any SQLite journal files in place. If the tool detects a WAL, shared-memory file or rollback journal, use a completed backup instead. A copy of the main file alone from a running database may be incomplete.
