@@ -383,7 +383,42 @@ def _validate_observation_verdict(raw_blob, *, canonical, endpoint_id, profile_i
     return True
 
 
-def evaluate(data, conn, db_path, now, *, marked, retention_days=RETENTION_DAYS, job_rows=None):
+def _superseded_public(conn, cutoff, now):
+    """Require a current tracked result for every old public check identity on an endpoint."""
+    # Results and items carry the public consumer ID. Only observations
+    # carry the endpoint's anonymous access ID used by the history key.
+    current = set()
+    for ep, access, rev, profile, version, canonical, stamp, job_id, verdict in conn.execute(
+        """SELECT r.endpoint_id, o.access_id, o.access_revision, r.profile_id, r.profile_revision,
+                  e.canonical, r.checked_at, r.job_id, o.verdict
+           FROM results r JOIN endpoints e ON e.id=r.endpoint_id AND e.canonical=r.proxy
+           JOIN observations o ON o.id=r.observation_id AND o.job_id=r.job_id AND o.endpoint_id=r.endpoint_id
+                AND o.profile_id=r.profile_id AND o.profile_revision=r.profile_revision
+                AND o.started_at=r.checked_at AND o.verdict=r.payload
+           JOIN accesses a ON a.id=o.access_id AND a.endpoint_id=e.id AND a.access_revision=o.access_revision
+                AND a.mode='none' AND a.secret_ref IS NULL
+           JOIN job j ON j.id=r.job_id AND j.state='succeeded' AND j.kind='check' AND j.collection_id=?
+                AND j.profile_id=r.profile_id AND j.profile_revision=r.profile_revision
+           JOIN job_item i ON i.job_id=j.id AND i.item_id=e.id AND i.endpoint_id=e.id
+                AND i.observation_id=o.id AND i.state='done' AND i.access_id=r.access_id
+                AND i.access_revision=r.access_revision
+           WHERE r.access_id=? AND r.access_revision=1
+             AND r.checked_at BETWEEN ? AND ? AND o.finished_at BETWEEN o.started_at AND ?
+             AND j.started_at<=o.started_at AND j.finished_at BETWEEN o.finished_at AND ?""",
+        (db.PUBLIC_COLLECTION_ID, db.PUBLIC_ACCESS_ID, cutoff, now, now, now),
+    ):
+        if _validate_observation_verdict(verdict, canonical=canonical, endpoint_id=ep, profile_id=profile,
+                                         profile_revision=version, started_at=stamp, job_id=job_id):
+            current.add((ep, access, rev, profile, version))
+    missing = {row[0] for row in conn.execute(
+        """SELECT DISTINCT endpoint_id, access_id, access_revision, profile_id, profile_revision
+           FROM observations WHERE job_id IS NOT NULL AND started_at < ?""", (cutoff,)
+    ) if tuple(row) not in current}
+    return {key[0] for key in current} - missing
+
+
+def evaluate(data, conn, db_path, now, *, marked, retention_days=RETENTION_DAYS, job_rows=None,
+             include_superseded_checks=False):
     """Compute a fail-closed, quantitative partition plan for aged public archive history."""
     retention_days = _validate_retention_days(retention_days)
     cutoff = now - retention_days * DAY
@@ -425,9 +460,11 @@ def evaluate(data, conn, db_path, now, *, marked, retention_days=RETENTION_DAYS,
     ):
         blockers.append('archive_identity_unknown')
 
-    if not archive or not conn.execute(
+    if include_superseded_checks and job_rows is None:
+        raise ValueError('Superseded checks require whole-job partitioning.')
+    if not include_superseded_checks and (not archive or not conn.execute(
         'SELECT 1 FROM membership WHERE collection_id=? LIMIT 1', (orphan_evidence.ARCHIVE,)
-    ).fetchone():
+    ).fetchone()):
         # A normal preview with no archived members needs no history index.
         count = conn.execute('SELECT count(*) FROM observations').fetchone()[0]
         if not structure_ok:
@@ -508,13 +545,18 @@ def evaluate(data, conn, db_path, now, *, marked, retention_days=RETENTION_DAYS,
         )
     }
 
-    # Build endpoint protection sets for archived endpoints
-    other_memberships = {
-        ep_id for (ep_id,) in conn.execute(
-            'SELECT DISTINCT endpoint_id FROM membership WHERE collection_id <> ?',
-            (orphan_evidence.ARCHIVE,),
-        )
-    }
+    # Re-added archive entries and memberships shared with any other
+    # collection remain protected in both modes.
+    collections = (orphan_evidence.ARCHIVE if archive else db.PUBLIC_COLLECTION_ID,
+                   db.PUBLIC_COLLECTION_ID if include_superseded_checks else orphan_evidence.ARCHIVE)
+    superseded = _superseded_public(conn, cutoff, now) if include_superseded_checks else set()
+    other_memberships = {ep_id for (ep_id,) in conn.execute(
+        'SELECT DISTINCT endpoint_id FROM membership WHERE collection_id NOT IN (?,?)', collections,
+    )}
+    if include_superseded_checks:
+        other_memberships.update(ep_id for (ep_id,) in conn.execute(
+            'SELECT endpoint_id FROM membership GROUP BY endpoint_id HAVING count(*)>1'
+        ))
     private_access_endpoints = {
         ep_id for (ep_id,) in conn.execute(
             "SELECT DISTINCT endpoint_id FROM accesses WHERE mode <> 'none' OR secret_ref IS NOT NULL"
@@ -586,17 +628,20 @@ def evaluate(data, conn, db_path, now, *, marked, retention_days=RETENTION_DAYS,
             if item_id:
                 non_public_job_items.add(item_id)
 
-    safe_archived_endpoints = {}
-    archived_protected_reasons = {}
-    for ep_id, origin, added_at, canonical in conn.execute(
-        """SELECT m.endpoint_id, m.origin, m.added_at, e.canonical
+    safe_endpoints = {}
+    live = set()
+    protected_reasons = {}
+    for ep_id, origin, added_at, canonical, collection in conn.execute(
+        """SELECT m.endpoint_id, m.origin, m.added_at, e.canonical, m.collection_id
            FROM membership m LEFT JOIN endpoints e ON e.id = m.endpoint_id
-           WHERE m.collection_id = ?""",
-        (orphan_evidence.ARCHIVE,),
+           WHERE m.collection_id IN (?,?)""",
+        collections,
     ):
         reason = None
         if origin != 'public' or not _is_finite_ts(added_at) or added_at > now:
             reason = 'not_archived_public'
+        elif collection == db.PUBLIC_COLLECTION_ID and ep_id not in superseded:
+            reason = 'no_current_public_result'
         elif canonical is None or proxytool.normalize(canonical) != canonical or db.endpoint_id(canonical) != ep_id:
             reason = 'unverified_identity'
         elif canonical in marked or ep_id in marked:
@@ -629,9 +674,11 @@ def evaluate(data, conn, db_path, now, *, marked, retention_days=RETENTION_DAYS,
             reason = 'non_public_job_reference'
 
         if reason:
-            archived_protected_reasons[ep_id] = reason
+            protected_reasons[ep_id] = reason
         else:
-            safe_archived_endpoints[ep_id] = canonical
+            safe_endpoints[ep_id] = canonical
+            if collection == db.PUBLIC_COLLECTION_ID:
+                live.add(ep_id)
 
     # A v2 selection has to be closed under all job and observation
     # references. Do not waive an individual reference on its own.
@@ -645,7 +692,7 @@ def evaluate(data, conn, db_path, now, *, marked, retention_days=RETENTION_DAYS,
             try:
                 history_job_rows.validate_source(conn)
                 selected = history_job_selection.select(
-                    conn, safe_archived_endpoints, cutoff, now, protected=held
+                    conn, safe_endpoints, cutoff, now, protected=held
                 )
                 linked = set(selected['observations'])
                 job_rows.update((name, selected[name]) for name in history_job_rows.TABLES)
@@ -667,7 +714,7 @@ def evaluate(data, conn, db_path, now, *, marked, retention_days=RETENTION_DAYS,
                 AND typeof(finished_at) IN ('integer','real')
                 AND started_at <= finished_at AND finished_at <= ?) AS valid_time
         FROM observations
-        WHERE endpoint_id IN (SELECT endpoint_id FROM membership WHERE collection_id=?)
+        WHERE endpoint_id IN (SELECT endpoint_id FROM membership WHERE collection_id IN (?,?))
         ORDER BY endpoint_id, access_id, access_revision, profile_id, profile_revision,
                  valid_time ASC, finished_at DESC, started_at DESC, _rowid_ DESC
     """
@@ -679,22 +726,23 @@ def evaluate(data, conn, db_path, now, *, marked, retention_days=RETENTION_DAYS,
     retained_reasons = Counter()
     eligible_pairs = []
     eligible_endpoints = set()
+    live_count = 0
     eligible_payload_bytes = 0
     eligible_rowid_min = None
     eligible_rowid_max = None
 
     for key, group_iter in groupby(
-        conn.execute(obs_sql, (now, orphan_evidence.ARCHIVE)),
+        conn.execute(obs_sql, (now, *collections)),
         key=lambda r: (r[3], r[4], r[5], r[6], r[7]),
     ):
         first = next(group_iter)
         ep_id = key[0]
-        if ep_id not in safe_archived_endpoints or not first[10]:
-            reason = archived_protected_reasons.get(ep_id, 'unknown_or_invalid_timestamp')
+        if ep_id not in safe_endpoints or not first[10]:
+            reason = protected_reasons.get(ep_id, 'unknown_or_invalid_timestamp')
             retained_reasons[reason] += 1 + sum(1 for _ in group_iter)
             continue
 
-        canonical = safe_archived_endpoints[ep_id]
+        canonical = safe_endpoints[ep_id]
         top_stamp = (first[9], first[8])
         for r in chain((first,), group_iter):
             rid, obs_id, job_id, _ep, acc_id, acc_rev, prof_id, prof_rev, started_at, finished_at, _valid = r
@@ -706,6 +754,10 @@ def evaluate(data, conn, db_path, now, *, marked, retention_days=RETENTION_DAYS,
                 continue
             if started_at >= cutoff or finished_at >= cutoff:
                 retained_reasons['within_retention_window'] += 1
+                continue
+            if ep_id in live and rid not in linked:
+                # The wider scope never includes standalone public observations.
+                retained_reasons['protected_public_history'] += 1
                 continue
             if job_rows is not None and rid not in linked and (job_id is not None or obs_id in held):
                 retained_reasons['protected_job_history'] += 1
@@ -740,6 +792,7 @@ def evaluate(data, conn, db_path, now, *, marked, retention_days=RETENTION_DAYS,
                 retained_reasons['unverified_verdict'] += 1
                 continue
 
+            live_count += ep_id in live
             eligible_pairs.append((rid, obs_id))
             eligible_endpoints.add(ep_id)
             eligible_payload_bytes += int(row_bytes or 0)
@@ -766,6 +819,7 @@ def evaluate(data, conn, db_path, now, *, marked, retention_days=RETENTION_DAYS,
 
     plan = {
         **jobs,
+        **({'superseded_public_observations': live_count} if include_superseded_checks else {}),
         'retention_days': retention_days,
         'cutoff_at': cutoff,
         'total_observations': total_observations,
@@ -790,6 +844,8 @@ def plan_fingerprint(plan, eligible_pairs):
         _hash_row(digest, pair)
     sel_hash = digest.hexdigest()
     return [
+        *(['superseded-public-checks', plan['superseded_public_observations']]
+          if 'superseded_public_observations' in plan else []),
         *([JOB_FORMAT, plan['job_counts'], plan['job_digest']] if 'job_digest' in plan else []),
         plan['retention_days'],
         plan['eligible_observations'],
@@ -1039,6 +1095,7 @@ def partition_database(
     now=None,
     retention_days=RETENTION_DAYS,
     include_completed_jobs=False,
+    include_superseded_checks=False,
 ):
     """Partition aged safe public observations into a new directory with compact DB + cold archive + manifest."""
     try:
@@ -1081,7 +1138,7 @@ def partition_database(
         selected_jobs = {} if include_completed_jobs else None
         plan, blockers, eligible_pairs = evaluate(
             data, src_conn, source_path, when, marked=marked, retention_days=retention_days,
-            job_rows=selected_jobs,
+            job_rows=selected_jobs, include_superseded_checks=include_superseded_checks,
         )
         cold_version = JOB_COLD_VERSION if include_completed_jobs else COLD_SCHEMA_VERSION
         archive_format = JOB_FORMAT if include_completed_jobs else FORMAT

@@ -98,6 +98,52 @@ together held less history. Storage kept growing. From week 26 to 52,
 the v2 working file grew by 2,371,584 bytes and the total with complete
 partition directories grew by 33,441,448 bytes.
 
+## Optional v2 review of superseded public checks
+
+A check can leave the working database while its address stays in the
+public collection. This requires an explicit extension to the whole-job
+preview. Always use an independent [stopped copy](orphans.md) and a new
+output directory outside it.
+
+~~~sh
+proxy-workbench orphans --data /path/to/offline-copy --dry-run \
+  --include-completed-jobs --include-superseded-checks
+proxy-workbench orphans --data /path/to/offline-copy --offline-copy \
+  --include-completed-jobs --include-superseded-checks \
+  --partition-into /path/to/NEW_DIR --confirm PARTITION_PREVIEW
+proxy-workbench orphans --data /path/to/NEW_DIR --offline-copy \
+  --restore-partition-into /path/to/restored.sqlite3
+~~~
+
+Read `partition.superseded_public_observations` for the number of old
+measurements on addresses still in the public base. The other partition
+counts include the ordinary archive selection too. Use the
+`partition_preview` produced with both flags. The token for the narrower
+selection cannot approve the wider scope, even when the totals match.
+
+Only whole, independent, successful public checks older than 90 days can
+move. Each old measurement identity on a public address must have a
+matching result from a successful tracked check within the retention
+window. The original source, membership and result tables stay intact.
+Standalone observations on public members stay in the working copy.
+The usual protections for private access, other memberships, annotations,
+active feeds, pools, references and the latest event cursor still apply.
+One protected address keeps its entire job. Moved jobs and their historical
+details disappear from the working API until a full restore. Preserve the
+complete v2 output directory for recovery.
+
+### Small offline comparison
+
+Run `python -m unittest -v tests.test_retention_128` to reproduce the
+comparison. On a synthetic copy with 20 extra old single-address checks
+and one older mixed check, the extended preview selected 21 measurements
+on public members. The ordinary v2 working file used 409,600 bytes and
+the extended one used 348,160 bytes. A separate restore matched the
+original full snapshot including rowids. SQLite file sizes can vary.
+This comparison excludes the cold files and rollback copies. It does
+not measure annual savings. The 52-week workload above groups protected
+addresses with active ones, so those jobs still stay together.
+
 ## Local measurements for the default experiment
 
 Both runs moved 92 public memberships and ended with 25 in the public
