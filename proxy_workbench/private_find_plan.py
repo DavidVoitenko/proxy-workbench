@@ -47,11 +47,18 @@ def _members(wb, args, cap, deny, digest, deadline):
         FROM membership m LEFT JOIN endpoints e ON e.id=m.endpoint_id
         LEFT JOIN candidate_meta c ON c.proxy=e.canonical
         WHERE m.collection_id=? ORDER BY e.canonical,m.endpoint_id""", (args.collection,))
+    # Preview and confirmation use the same process-local digest. Encode
+    # ordered blocks once, including exclusions beyond the approved prefix.
+    block = []
     for endpoint, address, origin, added, declared, restricted in rows:
         total += 1
         if total % 256 == 0 and time.monotonic() >= deadline:
             raise apiv1.ApiError('E_SERVICE_UNAVAILABLE', status=503)
-        digest.update(_encoded([endpoint, origin, added, declared, restricted]))
+        if len(block) == 256:
+            digest.update(_encoded(block))
+            block.clear()
+        member = [endpoint, origin, added, declared, restricted]
+        block.append(member)
         if origin not in ('manual', 'import'):
             skipped['origin'] += 1
             continue
@@ -62,7 +69,7 @@ def _members(wb, args, cap, deny, digest, deadline):
         if not eligible:
             skipped['invalid'] += 1
             continue
-        digest.update(_encoded([country]))
+        member.append(country)
         if not engine.matches_selection({'proxy': address}, args.protocol):
             skipped['protocol'] += 1
         elif args.countries and country not in args.countries:
@@ -74,6 +81,8 @@ def _members(wb, args, cap, deny, digest, deadline):
         else:
             items.append(jobs.QueueItem(endpoint, access_id=engine.PUBLIC_ACCESS_ID, access_revision=1))
             selected[address] = country
+    if block:
+        digest.update(_encoded(block))
     return total, skipped, items, selected
 
 
