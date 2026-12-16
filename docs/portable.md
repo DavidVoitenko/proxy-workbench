@@ -1,5 +1,47 @@
 # Portable mode
 
+## Transfer a Linux source folder
+
+From a trusted Git checkout, create a **new** folder under an existing,
+private parent. Only the build machine needs Git.
+
+```sh
+python3 -B packaging/build_linux_portable.py --into "Proxy Workbench"
+```
+
+The builder uses the application modules, UI and listed runtime resources
+from Git `HEAD`, including the shipped gallery examples and demo. It adds
+its companion launcher, a license, pinned requirements and
+`portable-sha256.json`. Uncommitted application changes, checkout profiles,
+databases and local settings are excluded. The builder refuses an existing
+destination. After a failed build, retry with a new folder name.
+
+Keep the printed `manifest_sha256` separately. Transfer the fresh folder
+before its first launch. On the destination machine use a trusted copy of
+the launcher and replace `HASH` with that digest.
+
+```sh
+cd "Proxy Workbench"
+python3 packaging/linux_portable.py --verify-bundle HASH
+python3 packaging/linux_portable.py --print-paths
+python3 packaging/linux_portable.py profile list
+```
+
+Verification works offline and creates no profile. It checks the SHA-256
+of the manifest, compares relative file names and contents, and reports
+missing or mismatched package metadata for the pinned dependencies. It
+also checks for `socksio` for the HTTPX SOCKS extra. A successful metadata
+check does not guarantee every native library or optional feature works.
+The project itself requires no installation. Supply Python and dependencies
+as described below.
+
+A bundled launch repeats the file and dependency checks before starting.
+Without a separate digest, it uses the local manifest. The checks detect
+copy errors and cannot authenticate the launcher itself. Only use a trusted
+source and transfer channel. Keep extra files outside the program tree.
+The runtime profile under `portable/` is excluded from integrity checks.
+After first use it can contain private data. Build a fresh folder to share.
+
 ## Linux source launcher
 
 Use a trusted copy of the source tree on a private, writable POSIX filesystem.
@@ -136,6 +178,7 @@ The kit records the executables' signature state from the build manifest. It doe
 | Windows portable kit with the marker, verified contents, reproducible checksum | this tool |
 | Checked install and in-place update from the kit or the older zip, data kept | this tool (`install`) |
 | Kit built by `build_windows.py`, CI and release workflow | not yet connected |
+| Verified Linux source folder | `packaging/build_linux_portable.py` |
 | Linux portable source launch | `packaging/linux_portable.py` |
 | Linux AppImage | missing |
 | Auto-update that keeps portable mode | not checked against the kit; needs its own task |
