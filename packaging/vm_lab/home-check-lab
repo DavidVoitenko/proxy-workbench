@@ -1,0 +1,190 @@
+# PID 1 only in the diskless, NIC-less Linux ARM64 guest.
+[ "$$" = 1 ] && [ "$PWD" = /run/pwb ] && [ "$(uname -m)" = aarch64 ] &&
+    [ "$(ls /sys/class/net)" = lo ] && [ -f nonce ] && [ -x ./home-link ] || exit 64
+
+home_client() {
+    nsenter -t "$home_peer" -n -- "$@"
+}
+
+home_path() {
+    [ "$(readlink /proc/"$home_peer"/ns/net)" = "$client_space" ] &&
+        [ "$client_space" != "$(readlink /proc/1/ns/net)" ] || fail home_namespace
+    home_client ip -4 route get 192.0.2.1 2>/dev/null |
+        grep -Eq 'via 192[.]0[.]2[.]9 dev pwbpeer( |$)' || fail home_client_route
+    home_client ip -4 route >peer-routes || fail home_client_routes
+    ! grep -q '^default' peer-routes || fail home_default_route
+    [ "$(fw_nft -s -a list table ip pwb_home)" = "$home_rules" ] || fail home_rules
+}
+
+home_count() {
+    fw_nft list chain ip pwb_home "$1" >home-counter || return 1
+    awk -v pos="$2" -v wanted="$3" '
+        /counter packets/ {
+            if ($(NF-5)!="counter" || $(NF-4)!="packets" || $(NF-3)!~/^[0-9]+$/ || length($(NF-3))>9) exit 1
+            if (++n==pos) print $(NF-3)
+        }
+        END {if(n!=wanted) exit 1}
+    ' home-counter
+}
+
+home_prepare() {
+    note experiment tun_home
+    auth_baseline
+    modules=/mod/modules/$(uname -r)/kernel
+    [ -d /sys/module/veth ] || insmod "$modules/drivers/net/veth.ko" 2>veth-log || fail home_veth_module
+    [ -d /sys/module/nf_tables ] || insmod "$modules/net/netfilter/nf_tables.ko" 2>nft-log || fail home_nft_module
+    unshare -n sleep 240 >namespace-log 2>&1 &
+    home_peer=$!
+    for turn in $(seq 1 50); do
+        client_space=$(readlink /proc/"$home_peer"/ns/net) && [ "$client_space" != "$(readlink /proc/1/ns/net)" ] && break
+        sleep 0.05
+    done
+    [ -n "$client_space" ] && [ "$client_space" != "$(readlink /proc/1/ns/net)" ] || fail home_namespace
+    printf '%s' "$home_peer" >home-pid
+    ./home-link <home-pid || fail "home_pair_$?"
+    [ -e /sys/class/net/pwblan ] && grep -q 'pwbpeer:' /proc/"$home_peer"/net/dev || fail home_pair
+    note namespace separate
+    note transport veth
+
+    # Restrict forwarding before either interface comes up. INPUT also
+    # covers the fixed test address if it becomes local during the outage.
+    fw_nft -f - <<'RULES' || fail home_guard
+create table ip pwb_home
+add chain ip pwb_home transit { type filter hook forward priority 0; policy drop; }
+add rule ip pwb_home transit iifname "pwblan" oifname "pwbtest0" ip saddr 192.0.2.10 ip daddr 192.0.2.1 tcp dport 80 counter accept
+add rule ip pwb_home transit iifname "pwbtest0" oifname "pwblan" ip saddr 192.0.2.1 ip daddr 192.0.2.10 tcp sport 80 counter accept
+add chain ip pwb_home local_in { type filter hook input priority 0; policy accept; }
+add rule ip pwb_home local_in iifname "pwblan" ip saddr 192.0.2.10 ip daddr 192.0.2.1 tcp dport 80 counter drop
+add rule ip pwb_home local_in iifname "pwblan" drop
+RULES
+    home_rules=$(fw_nft -s -a list table ip pwb_home) && [ -n "$home_rules" ] || fail home_guard_read
+    [ "$(home_count transit 1 2)" = 0 ] && [ "$(home_count transit 2 2)" = 0 ] &&
+        [ "$(home_count local_in 1 1)" = 0 ] || fail home_counter_start
+    note forwarding_guard armed
+    echo 1 >/proc/sys/net/ipv6/conf/pwblan/disable_ipv6 || fail home_lan_v6
+    home_client sh -c 'echo 1 > /proc/sys/net/ipv6/conf/pwbpeer/disable_ipv6' || fail home_peer_v6
+    ip -4 addr add 192.0.2.9/30 dev pwblan && ip link set pwblan up || fail home_lan_up
+    home_client ip -4 addr add 192.0.2.10/30 dev pwbpeer &&
+        home_client ip link set pwbpeer up || fail home_peer_up
+    home_client ip -4 route add 192.0.2.1/32 via 192.0.2.9 dev pwbpeer || fail home_route
+    echo 1 >/proc/sys/net/ipv4/conf/pwblan/forwarding || fail home_forward
+    home_path
+    note client_route target_only
+}
+
+home_drain_control() {
+    # The gateway-local TCP control can leave a closed socket in TIME_WAIT.
+    # Require the address and all listeners gone immediately. Only wait for
+    # state 06 without a socket inode, then rerun the original strict check.
+    rec_no_loopback_controller none || fail home_listener_leftover
+    ip addr show >home-addrs && ! grep -q '192[.]0[.]2[.]1/' home-addrs || fail home_alias_leftover
+    for turn in $(seq 1 75); do
+        if auth_no_direct_target; then
+            note fallback_cleanup clear
+            return
+        fi
+        awk '
+            FNR==1 { tables++; next }
+            $2 ~ /010200C0:/ || $2 ~ /:0050$/ {
+                if ($4!="06" || $10!="0") exit 1
+            }
+            END { if (tables!=2) exit 1 }
+        ' /proc/net/tcp /proc/net/tcp6 || fail home_live_socket
+        sleep 1
+    done
+    fail home_control_timeout
+}
+
+home_delivery() {
+    home_path
+    auth_no_direct_target || fail home_direct_listener
+    ip -4 route get 192.0.2.1 | grep -Eq ' dev pwbtest0( |$)' || fail home_route_tun
+    echo 1 >/proc/sys/net/ipv4/conf/pwbtest0/forwarding || fail home_return
+    check_member a b || fail home_provider
+    before_in=$(home_count transit 1 2) && before_out=$(home_count transit 2 2) || fail home_count
+    respond "$1" 19881 &
+    auth_fixture_pid=$!
+    for turn in $(seq 1 50); do
+        grep -Eq ' 0100007F:4DA9 +00000000:0000 +0A ' /proc/net/tcp && break
+        sleep 0.05
+    done
+    grep -Eq ' 0100007F:4DA9 +00000000:0000 +0A ' /proc/net/tcp || fail home_responder
+    printf 'GET /%s HTTP/1.1\r\nHost: 192.0.2.1\r\nConnection: close\r\n\r\n' "$1" >home-request
+    printf 'HTTP/1.1 200 OK\r\nContent-Length: 1\r\nConnection: close\r\n\r\n%s' "$1" >home-expected
+    sample_bytes "$2"
+    home_client timeout 7 nc -n -w 5 192.0.2.1 80 <home-request >home-reply 2>client-log
+    sample_bytes "$3"
+    auth_files_equal home-expected home-reply || fail "home_reply_$1"
+    wait "$auth_fixture_pid" || fail home_exchange
+    auth_fixture_pid=''
+    verify_exit_meter "$1" "meter-$1" home-reply home-request "client-rx-$1"
+    after_in=$(home_count transit 1 2) && after_out=$(home_count transit 2 2) || fail home_count
+    [ "$after_in" -gt "$before_in" ] && [ "$after_out" -gt "$before_out" ] || fail home_not_forwarded
+    note "forward_in_$3" "$after_in"
+    note "forward_out_$3" "$after_out"
+    note "marker_$3" matched
+}
+
+home_run() {
+    home_delivery A start a
+    old_pid=$pid
+    old_idx=$(cat /sys/class/net/pwbtest0/ifindex) || fail home_old_index
+    old_inode=${pinned_listener#* }
+    controller_owned && kill -KILL "$pid" || fail home_signal
+    wait "$pid" 2>/dev/null
+    [ "$?" = 137 ] && [ ! -e "/proc/$pid" ] || fail home_crash
+    pid=''
+    for turn in $(seq 1 60); do
+        [ ! -e /sys/class/net/pwbtest0 ] && rec_no_loopback_controller none && break
+        sleep 0.05
+    done
+    [ ! -e /sys/class/net/pwbtest0 ] && rec_no_loopback_controller none || fail home_loss
+    note core_exit killed
+    note tun_removed_during 1
+
+    # A real local fallback can receive the same destination. It must see
+    # nothing from the client, then receive a gateway-local control marker.
+    ip -4 addr add 192.0.2.1/32 dev lo || fail home_alias
+    nc -n -l -w 40 -s 192.0.2.1 -p 80 </dev/null >home-fallback 2>/dev/null &
+    sink=$!
+    for turn in $(seq 1 40); do fw_listening ip tcp && break; sleep 0.05; done
+    fw_listening ip tcp || fail home_sink
+    note fallback listening
+    hits=$(home_count local_in 1 1) && [ "$hits" = 0 ] || fail home_before_drop
+    note drops_home_start "$hits"
+    for round in first second; do
+        home_path
+        printf 'blocked-%s' "$round" >home-probe
+        home_client timeout 3 nc -n -w 1 192.0.2.1 80 <home-probe >blocked-reply 2>/dev/null
+        [ ! -s blocked-reply ] && [ ! -s home-fallback ] && kill -0 "$sink" &&
+            fw_listening ip tcp || fail home_leak
+        current=$(home_count local_in 1 1) && [ "$current" -gt "$hits" ] || fail home_no_drop
+        hits=$current
+        note "drops_home_$round" "$hits"
+    done
+    printf 'gateway-control' | timeout 4 nc -n -w 2 192.0.2.1 80 >/dev/null 2>&1
+    wait "$sink"
+    [ "$(cat home-fallback)" = gateway-control ] || fail home_fallback_control
+    ip -4 addr del 192.0.2.1/32 dev lo || fail home_alias_remove
+    note client_direct_deliveries 0
+    note gateway_local_control received
+    home_drain_control
+    rec_restart
+    sample recovery
+    controller_check recovery
+    home_delivery R recovery_start recovery_after
+    home_path
+    [ "$(home_count local_in 1 1)" = "$hits" ] || fail home_extra_drop
+    note forwarding_guard_after intact
+
+    echo 0 >/proc/sys/net/ipv4/conf/pwblan/forwarding || fail home_forward_off
+    echo 0 >/proc/sys/net/ipv4/conf/pwbtest0/forwarding || fail home_return_off
+    kill -TERM "$home_peer" && wait "$home_peer" 2>/dev/null
+    for turn in $(seq 1 80); do [ ! -e /sys/class/net/pwblan ] && break; sleep 0.05; done
+    [ ! -e "/proc/$home_peer" ] && [ ! -e /sys/class/net/pwblan ] || fail home_link_leftover
+    fw_nft delete table ip pwb_home && fw_nft list tables >home-tables &&
+        ! grep -q pwb_home home-tables || fail home_guard_leftover
+    note client_removed 1
+    note forwarding_guard_removed 1
+    auth_cleanup
+}
