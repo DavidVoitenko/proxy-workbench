@@ -63,6 +63,8 @@ Test your own page from that application. If a browser cannot connect, check tha
 
 An owner can [let one phone choose a country](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/phone-control.md#choose-a-country) from approved exits for that device. The client must refresh its subscription after the change. To check a file before importing it, [verify it with your installed client](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/device-bundle.md#check-with-installed-clients).
 
+In the [browser extension](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/browser-extension.md#optional-manual-ip-measurement), request an IP check only after selecting the group. Disconnecting clears the result. For [LAN access](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/gateway-lan.md), use a separate password and check the selected network again after sleep or an address change.
+
 <a id="api"></a>
 
 ## Read the local API

@@ -6,6 +6,9 @@ The format follows Keep a Changelog and semantic versioning.
 
 ### Integrated source changes awaiting acceptance
 
+- Fix startup from the source launcher and select GTK on Linux desktops without Ayatana AppIndicator. Verify Firefox route changes and LAN revocation from an isolated second client.
+- Run the corporate certificate example with the build cache disabled so a changed or missing certificate cannot reuse a previous result.
+
 - Fix export after stopping the Compose workspace API, preserve the order of containers when applying Kyverno policies and refuse portable startup when SQLite sidecars cannot be written.
 - Include translations and UI resources in the self-contained Linux AppImage. Check that the required Linux build tools are present before packaging.
 - Clear expired connection evidence and late extension IP replies. Account for protected destination names even when a group receives a numeric request target.

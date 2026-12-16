@@ -141,7 +141,7 @@ SSL_CERT_FILE="$PWD/company-ca.pem" curl -q --proto '=https' --max-time 10 \
 Выполняйте команды из каталога пакета, где нет личных файлов.
 
 ```sh
-docker build --network=none --secret id=company_ca,src=company-ca.pem -f Dockerfile.example .
+docker build --no-cache --network=none --secret id=company_ca,src=company-ca.pem -f Dockerfile.example .
 docker compose --project-name ca-check -f compose.example.yaml run --rm ca-check
 ```
 

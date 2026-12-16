@@ -63,6 +63,8 @@ proxy-workbench run --no-sources --input ./my-proxies.txt --url https://example.
 
 Владелец может [разрешить телефону выбрать страну](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/phone-control.md#choose-a-country) из разрешённых для устройства выходов. Изменение вступает в силу при обновлении подписки. Перед импортом файла можно [проверить его установленным клиентом](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/device-bundle.md#check-with-installed-clients).
 
+В [расширении браузера](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/browser-extension.md#optional-manual-ip-measurement) запросите проверку IP после выбора группы. При отключении результат очищается. Для [доступа из локальной сети](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/gateway-lan.md) используйте отдельный пароль. После сна или смены адреса проверьте сеть ещё раз.
+
 <a id="api"></a>
 
 ## Получить результаты через локальный API
