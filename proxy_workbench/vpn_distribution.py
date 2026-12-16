@@ -13,9 +13,12 @@ import os
 from pathlib import Path
 import platform
 import re
+import socket
 import stat
 import sys
 import tempfile
+import threading
+from time import monotonic
 from urllib.parse import urlsplit
 import zipfile
 import zlib
@@ -28,6 +31,10 @@ _MANIFEST = Path(__file__).with_name('vpn-cores.json')
 _CHUNK = 256 * 1024
 _VERSION = re.compile(r'v[0-9]{1,8}\.[0-9]{1,8}\.[0-9]{1,8}')
 _ASSET_HOSTS = ('release-assets.githubusercontent.com', 'objects.githubusercontent.com')
+_BUCKET_HOSTS = {'gcs': 'storage.googleapis.com', 's3': 's3.amazonaws.com'}
+_DOWNLOAD_SECONDS = 120
+_BUCKET = re.compile(r'[a-z0-9][a-z0-9-]{1,61}[a-z0-9]')
+_ASSET_PATH = re.compile(r'/github-production-release-asset/[0-9]{1,20}/[A-Za-z0-9_-]{1,128}')
 
 
 @dataclass(frozen=True, repr=False)
@@ -193,33 +200,120 @@ def _local_archive(archive, pin):
         raise VpnError('archive_unavailable') from None
 
 
-def _download(pin):
-    host = 'github.com'
-    path = f'/MetaCubeX/mihomo/releases/download/{pin.version}/{pin.archive}'
+def _sources(mirrors):
+    if mirrors is None:
+        return ('github',)
+    if type(mirrors) not in (list, tuple) or not 1 <= len(mirrors) <= 3:
+        raise VpnError('invalid_mirrors')
+    chosen = []
+    for item in mirrors:
+        if type(item) is not str or item in chosen or len(item) > 67:
+            raise VpnError('invalid_mirrors')
+        if item != 'github':
+            provider, _, bucket = item.partition(':')
+            if provider not in _BUCKET_HOSTS or not _BUCKET.fullmatch(bucket):
+                raise VpnError('invalid_mirrors')
+        chosen.append(item)
+    return tuple(chosen)
+
+
+def _remaining(deadline):
+    remaining = deadline - monotonic()
+    if remaining <= 0:
+        raise VpnError('download_timeout')
+    return remaining
+
+
+@contextmanager
+def _response(host, path, deadline):
+    with closing(HTTPSConnection(host, timeout=min(20, _remaining(deadline)))) as connection:
+        connection.connect()
+        sock = connection.sock
+
+        def expire():
+            # A peer trickling data can otherwise reset the idle timeout
+            # indefinitely, including while waiting for response headers.
+            try:
+                sock.shutdown(socket.SHUT_RDWR)
+            except OSError:
+                pass
+
+        watchdog = threading.Timer(_remaining(deadline), expire)
+        watchdog.daemon = True
+        watchdog.start()
+        try:
+            connection.request('GET', path, headers={'Accept-Encoding': 'identity', 'User-Agent': 'ProxyWorkbench'})
+            with connection.getresponse() as response:
+                _remaining(deadline)
+                yield response
+        finally:
+            watchdog.cancel()
+
+
+def _fetch(pin, source, deadline):
+    if source == 'github':
+        host = 'github.com'
+        path = f'/MetaCubeX/mihomo/releases/download/{pin.version}/{pin.archive}'
+    else:
+        provider, _, bucket = source.partition(':')
+        host = _BUCKET_HOSTS[provider]
+        path = f'/{bucket}/mihomo/{pin.version}/{pin.archive}'
     try:
         for attempt in range(2):
-            with closing(HTTPSConnection(host, timeout=20)) as connection:
-                connection.request('GET', path, headers={'Accept-Encoding': 'identity', 'User-Agent': 'ProxyWorkbench'})
-                with connection.getresponse() as response:
-                    if response.status == 200:
-                        size = response.getheader('Content-Length')
-                        if (size is not None and size != str(pin.archive_size)
-                                or response.getheader('Content-Encoding', 'identity').lower() != 'identity'):
-                            raise VpnError('archive_mismatch')
-                        return _archive_bytes(response, pin)
-                    if attempt or response.status not in (301, 302, 303, 307, 308):
-                        raise VpnError('download_failed')
-                    # Only GitHub's HTTPS release-asset redirect is accepted.
-                    url = urlsplit(response.getheader('Location', ''))
-                    if (url.scheme != 'https' or url.netloc not in _ASSET_HOSTS or url.fragment
-                            or not url.path.startswith('/github-production-release-asset/')):
-                        raise VpnError('download_refused')
-                    host = url.netloc
-                    path = url.path + ('?' + url.query if url.query else '')
+            with _response(host, path, deadline) as response:
+                if response.status == 200:
+                    size = response.getheader('Content-Length')
+                    if (size is not None and size != str(pin.archive_size)
+                            or response.getheader('Content-Encoding', 'identity').lower() != 'identity'):
+                        raise VpnError('archive_mismatch')
+                    try:
+                        verified = _archive_bytes(response, pin)
+                    except VpnError:
+                        # Shutdown at the deadline can look like a short body.
+                        _remaining(deadline)
+                        raise
+                    _remaining(deadline)
+                    return verified
+                if response.status not in (301, 302, 303, 307, 308):
+                    raise VpnError('download_failed')
+                # A signed redirect belongs only to this GitHub attempt.
+                location = response.getheader('Location', '')
+                if (source != 'github' or attempt or len(location) > 8192
+                        or not location.isascii() or not location.isprintable()
+                        or any(ch in location for ch in (' ', '#', '\\'))):
+                    raise VpnError('download_refused')
+                try:
+                    url = urlsplit(location)
+                except ValueError:
+                    raise VpnError('download_refused') from None
+                if (url.scheme != 'https' or url.netloc not in _ASSET_HOSTS
+                        or not _ASSET_PATH.fullmatch(url.path)):
+                    raise VpnError('download_refused')
+                host = url.netloc
+                path = url.path + ('?' + url.query if url.query else '')
     except VpnError:
         raise
     except (OSError, HTTPException, ValueError):
         raise VpnError('download_failed') from None
+
+
+def _download(pin, mirrors=None):
+    sources = _sources(mirrors)
+    deadline = monotonic() + _DOWNLOAD_SECONDS
+    for index, source in enumerate(sources):
+        # Reserve time for each remaining source. A redirect shares its
+        # source's allocation; no fallback receives a fresh total timeout.
+        left = len(sources) - index
+        budget = _remaining(deadline)
+        attempt_deadline = deadline - budget * (left - 1) / left
+        try:
+            return _fetch(pin, source, attempt_deadline)
+        except VpnError as exc:
+            if exc.code not in ('download_failed', 'download_timeout'):
+                raise
+            _remaining(deadline)
+            if left == 1:
+                raise
 
 
 def _unpack(archive, pin, output):
@@ -489,15 +583,23 @@ def inventory(data: Path) -> dict:
                 rollback_available=rollback_available)
 
 
-def install(data: Path, *, archive: Path | None = None, download: bool = False) -> dict:
+def install(data: Path, *, archive: Path | None = None, download: bool = False,
+            mirrors: tuple[str, ...] | list[str] | None = None) -> dict:
     if type(download) is not bool or (archive is None) != download:
         raise VpnError('choose_archive_or_download')
+    if mirrors is not None:
+        if not download:
+            raise VpnError('invalid_mirrors')
+        mirrors = _sources(mirrors)
     with _errors():
         pins = _pins(_target())
         pin = next(iter(pins.values()))
         root = _root(data, create=True)
         original = root.lstat()
-        verified = _download(pin) if download else _local_archive(archive, pin)
+        if download:
+            verified = _download(pin) if mirrors is None else _download(pin, mirrors)
+        else:
+            verified = _local_archive(archive, pin)
         # A download can take minutes. Recheck the directory before writing
         # anything, including the lock file, if it changed while we waited.
         if not os.path.samestat(original, _root(data).lstat()):
@@ -570,11 +672,15 @@ def main(argv=None):
     action.add_argument('--repair', type=Path, metavar='ARCHIVE',
                         help='restore the selected release from a local archive without switching versions')
     action.add_argument('--download', action='store_true')
+    parser.add_argument('--mirror', action='append', metavar='SOURCE',
+                        help='with --download only: github, gcs:BUCKET or s3:BUCKET in request order')
     action.add_argument('--status', action='store_true')
     action.add_argument('--inventory', action='store_true',
                         help='check the selected and rollback files and report offline recovery options')
     action.add_argument('--rollback', action='store_true')
     args = parser.parse_args(argv)
+    if args.mirror is not None and not args.download:
+        parser.error('invalid_mirrors')
     try:
         if args.status:
             result = status(args.data)
@@ -585,8 +691,10 @@ def main(argv=None):
         elif args.repair is not None:
             result = repair(args.data, archive=args.repair)
         else:
-            result = install(args.data, archive=args.archive, download=args.download)
+            result = install(args.data, archive=args.archive, download=args.download, mirrors=args.mirror)
     except VpnError as exc:
+        if exc.code == 'invalid_mirrors':
+            parser.error('invalid_mirrors')
         result = dict(ok=False, code=exc.code)
     print(json.dumps(result, sort_keys=True))
     return 0 if result['ok'] else 1
