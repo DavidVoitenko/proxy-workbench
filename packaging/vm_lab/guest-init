@@ -80,7 +80,10 @@ elif [ -f ./lifecycle-lab ]; then
 elif [ -f ./service-lab ]; then
     . ./service-support && . ./service-lab || fail service_script
     service_lab=1
-    if [ -f drop-client ]; then
+    if [ -f ./service-apply-lab ]; then
+        . ./service-apply-lab || fail service_apply_script
+        note experiment tun_service_apply_faults
+    elif [ -f drop-client ]; then
         note experiment tun_service_disconnect
     else
         note experiment tun_service

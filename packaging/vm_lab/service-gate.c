@@ -17,8 +17,8 @@ static const struct step approved[] = {
     {APPLY, NORMAL, 'B'}, {STATUS, NORMAL, 'B'}, {STOP, NORMAL, '0'}, {STATUS, NORMAL, '0'}
 };
 static byte revisions[128];
-static int disconnect_client;
-enum { POLLHUP=16, OWNER_KILLED=88 };
+static int disconnect_client, disconnect_apply;
+enum { POLLHUP=16, OWNER_KILLED=88, APPLY_FAILED=92 };
 
 static long call(long n, long a, long b, long c, long d, long e) {
     register long x8 __asm__("x8") = n;
@@ -77,6 +77,12 @@ static unsigned receive(int fd, int child, byte *packet, int size) {
     return cred.uid;
 }
 
+static _Noreturn void crash_client(void) {
+    long self = op(GETPID,0,0,0);
+    if (self > 1) op(KILL,self,9,0);
+    done(90);
+}
+
 static _Noreturn void client(int fd, int uid) {
     if (fd != 3 && op(DUP3, fd, 3, 0) != 3) done(74);
     if (op(CLOSE_RANGE, 0, 2, 0) || op(CLOSE_RANGE, 4, 0xffffffffu, 0) ||
@@ -97,9 +103,7 @@ static _Noreturn void client(int fd, int uid) {
         if (disconnect_client && s->test == REPLAY) {
             /* Fault injection in the UID 1200 process only. The previous
              * START and STATUS completed. Never send another frame. */
-            long self = op(GETPID,0,0,0);
-            if (self > 1) op(KILL,self,9,0);
-            done(90);
+            crash_client();
         }
         frame[2]='H';
         if (s->test == UNKNOWN) frame[12]=255;
@@ -108,6 +112,10 @@ static _Noreturn void client(int fd, int uid) {
             for (int i=0; i<FRAME; i++) replay[i]=frame[i];
         send_exact(3, s->test == REPLAY ? replay : frame, FRAME);
         read_exact(3, &result, 1);
+        if (s->op == APPLY && s->test == NORMAL) {
+            if (disconnect_apply && result == 'P') crash_client();
+            if (result == 'E') done(0);
+        }
         if (result != s->result) done(81);
     }
     done(0);
@@ -121,7 +129,7 @@ static void session(int uid) {
     if (child < 0) done(83);
     if (!child) client(pair[1],uid);
     op(CLOSE,pair[1],0,0);
-    int fd=pair[0];
+    int fd=pair[0], failed=0;
     byte hello, expected[FRAME], reply[FRAME];
     unsigned peer=receive(fd,child,&hello,1);
     if (hello!='?' || peer!=(unsigned)uid) done(84);
@@ -154,12 +162,22 @@ static void session(int uid) {
                 read_exact(0,&result,1);
             }
             send_exact(fd,&result,1);
+            if (s->op == APPLY && s->test == NORMAL) {
+                if (disconnect_apply && result == 'P') {
+                    /* Pending is a barrier, never a successful apply. Only
+                     * recvmsg EOF + POLLHUP and wait4(SIGKILL) can pass. */
+                    receive(fd,child,reply,FRAME);
+                    done(91);
+                }
+                if (result == 'E') { failed=1; break; }
+            }
             if (result != s->result) done(86);
         }
     }
     op(CLOSE,fd,0,0);
     int status;
     if (call(WAIT4,child,(long)&status,0,0,0)!=child || status) done(87);
+    if (failed) done(APPLY_FAILED);
 }
 
 _Noreturn void _start(void) {
@@ -171,6 +189,7 @@ _Noreturn void _start(void) {
     op(CLOSE,fd,0,0);
     if (equal(revisions,revisions+64,64)) done(66);
     disconnect_client = op(ACCESS,-100,"/run/pwb/drop-client",0) == 0;
+    disconnect_apply = op(ACCESS,-100,"/run/pwb/drop-apply",0) == 0;
     session(1201);
     session(USER);
     done(0);

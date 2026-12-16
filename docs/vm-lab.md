@@ -871,3 +871,53 @@ Counters for the interrupted session and replacement are separate.
 requests the restart.** This test covers client death between commands
 inside one guest. It does not cover a hung client with an open socket,
 a crash during apply, the Rust stream library or host service behavior.
+
+## Control client death during apply and a refused profile
+
+The `--service-apply` mode runs three sessions in one diskless ARM64 guest
+using the [fixed guest helper and worker](#separate-guest-helper-and-unprivileged-client).
+Use the same pinned inputs and cross-build tools. Keep the ramdisk private.
+Never run or source guest programs on the host.
+
+```sh
+set -eu
+umask 077
+guest=$(python3 packaging/vm_lab/prepare.py --boot "$lab/boot" --archive "$archive" \
+    --parent "$lab" --service-apply)
+"$lab/IsolatedLinux" --kernel "$guest/Image" --initramfs "$guest/tests.cpio.gz" \
+    --timeout 180 > "$guest/serial" 2> "$guest/launcher.log"
+python3 packaging/vm_lab/verify_console.py --service-apply --nonce "$(cat "$guest/nonce")" "$guest/serial"
+```
+
+**Pending request.** After a successful marker on profile A, the UID 1200
+client confirms apply. The test pauses the guest core after it accepts the
+verified controller connection. It submits the complete authenticated
+`PUT /configs` for profile B. Before signalling progress, the worker requires
+the exact request length in the receive queue of that core-owned socket and
+an empty response. The client then sends itself SIGKILL. The gate requires
+socket hangup and signal termination. On command EOF, the worker rechecks
+the queue, discards the connection and resumes the core only for shutdown.
+The result is `revision: unconfirmed` and `ack: absent`. This establishes
+loss with a submitted request pending. The experiment cannot determine
+whether B was ever committed while the core was shutting down.
+
+**Explicit refusal.** A new client and core start from A. After the worker
+verifies the approved files, the harness temporarily withdraws B. The same
+authenticated request to the fixed path must return an explicit error
+(HTTP 400 in the observed run). The worker reads back A, stops the core and
+returns an error to the waiting client. A timeout, a success response or
+an unknown selection cannot satisfy this check.
+
+**Recovery.** Before each new session the harness checks for no remaining
+core, TUN, child processes or listeners. It compares DNS, routes and the
+descriptor count against the original baseline and checks direct
+unreachability. It restores the withheld file and verifies the hashes.
+The third session must deliver marker A, apply B over the same TUN and
+deliver marker B, then stop normally. All three client and core PIDs must
+be distinct and each session must have a new TUN index.
+
+Require normal launcher exit and `service_apply_verified: true`. The top-level
+result covers the experiment. Inspect `pending`, `refused` and `restart`
+separately. Only the last session confirms the new revision. Restarts are
+explicit requests by the harness. This is a guest test of the C gate and
+fixed worker, with no host service or physical sleep event.

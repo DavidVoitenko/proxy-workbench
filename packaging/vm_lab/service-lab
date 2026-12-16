@@ -20,6 +20,12 @@ service_status() {
 service_worker() {
     fail() { note fail "$1"; exit 91; }
     state=idle
+    case "$1" in
+        interrupted) phase=original; tag=L ;;
+        pending) phase=pending; tag=P ;;
+        refused) phase=refused; tag=F ;;
+        *) phase='' ;;
+    esac
     while IFS= read -r operation; do
         case "$state/$operation" in
             idle/1)
@@ -37,10 +43,10 @@ service_worker() {
                 port=$(printf '%d' "0x${endpoint#*:}") || fail service_port
                 [ "$port" -ge 1024 ] && [ "$port" -le 65535 ] || fail service_port
                 service_status a
-                if [ "$1" = interrupted ]; then
-                    sample original
-                    controller_check original
-                    note original_start active
+                if [ -n "$phase" ]; then
+                    sample "$phase"
+                    controller_check "$phase"
+                    note "${phase}_start" active
                 else
                     sample start
                     controller_check start
@@ -51,12 +57,12 @@ service_worker() {
                 reply=A ;;
             started/4)
                 service_status a
-                if [ "$1" = interrupted ]; then
-                    note original_status active
-                    sample_bytes original_start
-                    deliver L 19881
-                    sample_bytes original_end
-                    note original_marker matched
+                if [ -n "$phase" ]; then
+                    note "${phase}_status" active
+                    sample_bytes "${phase}_start"
+                    deliver "$tag" 19881
+                    sample_bytes "${phase}_end"
+                    note "${phase}_marker" matched
                 else
                     note status_first active
                     sample_bytes start
@@ -69,6 +75,14 @@ service_worker() {
             checked/3)
                 service_integrity
                 service_status a
+                if [ "$phase" = pending ]; then
+                    service_pending
+                    return
+                fi
+                if [ "$phase" = refused ]; then
+                    service_refused
+                    return
+                fi
                 api PUT /configs 204 '{"path":"/run/pwb/switched.json"}' || fail service_apply
                 service_status b
                 sample apply
@@ -127,7 +141,9 @@ service_cycle() {
     wait "$worker" || fail service_worker
     old_pid=$(cat service-old-pid) || fail service_pid
     client_pid=$(cat service-client-pid) || fail service_client_pid
-    if [ "$1" = interrupted ]; then
+    if [ "$1" = pending ] || [ "$1" = refused ]; then
+        service_fault_result "$1"
+    elif [ "$1" = interrupted ]; then
         [ "$gate_result" = 88 ] || fail service_missing_signal
         note original_client "$client_pid"
         note owner_exit sigkill
@@ -145,7 +161,9 @@ service_run() {
     done
     note pinned_profiles 2
     mkfifo service-commands service-replies || fail service_pipes
-    if [ -f drop-client ]; then
+    if [ -f ./service-apply-lab ]; then
+        service_fault_cycles
+    elif [ -f drop-client ]; then
         service_cycle interrupted
         auth_stopped interrupted
         previous_client=$client_pid
