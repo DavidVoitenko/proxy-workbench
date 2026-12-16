@@ -182,8 +182,11 @@ separately on the target system.
 
 For a type-2 AppImage, build on matching Linux with Python 3.11+, PyInstaller
 and the pinned project dependencies already present in the build interpreter.
-Supply trusted local `mksquashfs` and `unsquashfs`
-executables on PATH and a standalone x86_64 or aarch64 type-2 runtime with
+Put trusted local copies of Git, `ldd`, `objdump` and `objcopy` (binutils),
+`mksquashfs` and `unsquashfs` (squashfs-tools) on PATH. The `--check`
+report lists missing Git and PyInstaller helper programs under
+`missing_build_tools` and shows the SquashFS paths under `tools`.
+Supply a standalone x86_64 or aarch64 type-2 runtime with
 its independently trusted SHA-256. Select a runtime matching the destination
 machine. The commands below use the same local inputs. A bare `--check`
 reports tool discovery and exits 1 when a runtime is absent.
@@ -195,14 +198,31 @@ python3 -B packaging/build_linux_appimage.py --appimage "Proxy Workbench.AppImag
     --runtime "$RUNTIME" --runtime-sha256 "$RUNTIME_SHA256"
 ```
 
-The builder checks the runtime digest and ELF layout, freezes the committed
-launcher and application from the source allowlist, and checks that the
-frozen Linux executable matches the runtime architecture. It creates a SquashFS
+The builder checks the runtime digest and ELF layout. It freezes the
+committed launcher and application from the source allowlist, including the
+UI and translations. It checks that the frozen Linux executable matches
+the runtime architecture. It creates a SquashFS
 payload and uses `unsquashfs` to read back the assembled image in a private
 temporary directory. It compares paths, modes and contents before publishing
 a new file via a hard link. It never mounts or executes the image. No build
 step downloads tools, runtimes or Python packages. A successful build still
 needs a launch test on the target Linux host.
+
+For a runtime supporting extraction, copy the image alone into an empty
+private directory on the target. Verify its SHA-256 against the trusted
+build receipt, then run these checks as a regular user without FUSE.
+
+```sh
+chmod u+x "Proxy Workbench.AppImage"
+"./Proxy Workbench.AppImage" --appimage-extract-and-run --print-paths
+"./Proxy Workbench.AppImage" --appimage-extract-and-run doctor --json
+```
+
+Check that `frozen` is true, `layout.mode` is `portable` and `layout.root`
+names the sibling `.profile` directory. The offline `doctor` command should
+report a successful `resources` check with the detail `frozen`. This includes
+the interface files and translations. If the default local ports are in
+use, add `--api-port 0 --gateway-port 0` to test with available ports.
 
 The source-only `--appdir` developer staging mode relies on Python 3.11+
 and the project dependencies on the destination. The release `--appimage`
@@ -363,8 +383,13 @@ POSIX user with the project dependencies installed. This offline test uses
 synthetic Windows executables and a simulated AppImage mount. It runs the
 packaged Python launchers and CLI, copies a saved profile between private
 folders and checks the no-argument launch up to desktop host creation.
-Native executable startup, mounting and opening a browser need separate
-checks on Windows and Linux.
+A separate offline check ran the real arm64 AppImage with
+`--appimage-extract-and-run` on Ubuntu Base 24.04.5 without an installed
+Python. It verified the bundled resources, moved a saved profile and
+confirmed that the launcher refused a read-only database or data directory
+without changing the files. Browser startup, FUSE mounting, physical media
+and other Linux architectures need separate checks. The simulated Windows
+fixture does not verify native Windows startup.
 
 | Part | State |
 | --- | --- |
@@ -376,6 +401,6 @@ checks on Windows and Linux.
 | Reproducible Linux source ZIP | `--zip` and `--verify-zip` |
 | Verified Linux source folder | `packaging/build_linux_portable.py` |
 | Linux portable source launch | `packaging/linux_portable.py` |
-| AppDir and Linux type-2 AppImage builder | `packaging/build_linux_appimage.py` requires local runtime and SquashFS tools for an image. End-to-end AppImage launch remains unverified. |
+| AppDir and Linux type-2 AppImage builder | `packaging/build_linux_appimage.py` builds offline. Native arm64 CLI launch verified with extraction. |
 | Portable updates | Windows verified `install --update` preserves the marker decision. Replace Linux images under the same name while stopped. No unattended binary replacement. |
 | Signed builds, antivirus false-positive work | separate tasks. The kit only records signing state |
