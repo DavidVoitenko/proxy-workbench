@@ -451,7 +451,8 @@ def _cycle(value):
 
 def _parser():
     parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
-    parser.add_argument('--gateway-port', type=int, help='Running QA gateway on 127.0.0.1 (required unless --self-check)')
+    parser.add_argument('--gateway-port', type=int,
+                        help='Running QA gateway on 127.0.0.1 (required unless --self-check or --recovery-check)')
     parser.add_argument('--listen-port', type=int, help='Lab port on 127.0.0.1 (default automatic)')
     parser.add_argument('--profile', choices=[*PROFILES, *SCENARIOS],
                         help='Preset or fault scenario, overridden by individual options')
@@ -472,14 +473,29 @@ def _parser():
     parser.add_argument('--datagrams', type=int, help=f'UDP self-check attempts (1..{MAX_DATAGRAMS}, default 10)')
     parser.add_argument('--self-check', action='store_true',
                         help='Verify the settings against an own temporary loopback echo fixture, then exit')
+    parser.add_argument('--recovery-check', action='store_true',
+                        help='Run fixed HTTP recovery, timeout and 503 Retry-After checks on 127.0.0.1, then exit')
     return parser
 
 
 def main(argv=None):
     parser = _parser()
     args = parser.parse_args(argv)
-    if args.self_check == (args.gateway_port is not None):
-        parser.error('Use either --gateway-port or --self-check')
+    modes = sum((args.gateway_port is not None, args.self_check, args.recovery_check))
+    if modes != 1:
+        parser.error('Use one of --gateway-port, --self-check or --recovery-check')
+    if args.recovery_check:
+        disallowed = ('listen_port', 'profile', 'delay_ms', 'jitter_ms', 'outage_cycle', 'rate_kib_s',
+                      'disconnect_after_bytes', 'disconnect_connections', 'fail_first_connections', 'datagrams')
+        if args.udp or any(getattr(args, name) is not None for name in disallowed):
+            parser.error('--recovery-check uses a fixed loopback scenario and accepts no other options')
+        from . import network_recovery
+        try:
+            report = asyncio.run(network_recovery.run_recovery_check())
+        except KeyboardInterrupt:
+            return 130
+        print(json.dumps(report, sort_keys=True))
+        return int(report['verdict'] != 'pass')
     if args.udp:
         if not args.self_check or args.listen_port is not None:
             parser.error('--udp requires --self-check and accepts no ports')
