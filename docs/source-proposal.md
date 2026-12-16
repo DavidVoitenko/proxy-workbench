@@ -3,7 +3,7 @@
 Open **Sources → Add your own list address → Suggest a source**. You can compare a URL with the installed catalog and prepare a GitHub issue without changing your collection.
 
 1. Enter a public HTTP or HTTPS list URL and choose its data format. Leave **Allow local addresses** off. Use a URL you have permission to access and share. Keep private feeds, credentials, query parameters, fragments and signed links out of this form.
-2. Select **Check catalog** for a local lookup. A match shows its ID and **View catalog entry**. If the source is available but inactive, **Enable this source** asks for confirmation, rechecks the match and includes it in the next collection. Looking it up does not download the list or enable anything.
+2. Select **Check catalog** for a local lookup. A match shows its ID and **View catalog entry**. If the entry fails to load, the ID stays visible. Repeat the lookup to refresh the entry before enabling it. For an available but inactive source, **Enable this source** asks for confirmation, rechecks the match and includes it in the next collection. Looking it up does not download the list or enable anything.
 3. Select **Preview and draft a suggestion** to request a bounded preview. The app checks the catalog again and skips the download if it finds a duplicate. Otherwise it contacts the list provider using the standard source preview. The provider may see your network address.
 4. Review the selected format, availability and record counts. A partial preview covers only the records read before the limit. **The counts do not measure working proxies.** No individual proxy is contacted. An empty list can still have a draft.
 5. For a sample, wait for the results described below. Click **Insert the reviewed public URL** only after you confirm the URL contains no private path or token. It is omitted by default.
@@ -21,7 +21,8 @@ only the portion the application received.
 1. Choose a private collection you own and a profile revision whose targets
    you are authorized to check. Select **Review sample**.
 2. Review how many sampled addresses belong to that collection. No member
-   is added. A changed membership or profile invalidates the plan.
+   is added. A changed membership or profile invalidates the plan. If a new
+   review fails, review your selection again before confirming.
 3. Confirm **Check up to 50 saved members**. Workbench queues only the
    approved intersection, with two workers, one concurrent request per host,
    two starts per second, 100 requests, 60 seconds and 2 MiB maximum.

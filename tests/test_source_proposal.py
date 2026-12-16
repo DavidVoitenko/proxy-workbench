@@ -1,10 +1,11 @@
 """Public-list suggestions without real fetches, settings writes or proxy checks."""
+from contextlib import closing
 import shutil
 import tempfile
 import unittest
 from unittest.mock import Mock, patch
 
-from proxy_workbench import issue_report, proxytool
+from proxy_workbench import db, issue_report, jobrunner, jobs, proxytool
 from tests import web_support as ws
 from tests.offline_guard import offline_network
 
@@ -20,6 +21,7 @@ class SourceProposalTests(unittest.TestCase):
         attempts = self.enterContext(offline_network())
         self.addCleanup(self.assertEqual, attempts, [])
         self.app = Mock()
+        self.app.proposal_samples = None
         self.app.source_document.return_value = {'sources': [
             dict(id='test-123', endpoints=[dict(url='https://known.invalid/list'),
                                           dict(url='https://fallback.invalid/list')],
@@ -65,6 +67,10 @@ class SourceProposalTests(unittest.TestCase):
             issue_report.source_proposal(self.app, REQUEST)
         self.app.preview_source.return_value = dict(outcome='empty', accepted=0)
         self.assertEqual(issue_report.source_proposal(self.app, REQUEST)['preview']['outcome'], 'empty')
+        self.app.proposal_samples = Mock()
+        self.app.preview_source.return_value = dict(outcome='available', review=dict(ticket=PRIVATE, sample=[LIST]))
+        self.assertNotIn('review', issue_report.source_proposal(self.app, REQUEST))
+        self.app.preview_source.assert_called_with(dict(url=LIST, kind='http', allow_private=False), proposal=True)
 
     def test_strict_gui_route_calls_existing_limited_preview_only(self):
         home = self.enterContext(tempfile.TemporaryDirectory())
@@ -93,6 +99,7 @@ class SourceProposalTests(unittest.TestCase):
         self.assertEqual(len(run.call_args.args[1]), 1)
         self.assertEqual(run.call_args.kwargs, dict(timeout=server.app.PREVIEW_TIMEOUT,
             max_source_candidates=proxytool.PREVIEW_CHECK_CANDIDATES,
+            sample_limit=proxytool.PREVIEW_CHECK_CANDIDATES,
             allow_private_sources=False, allow_private_endpoints=False))
         run.side_effect = RuntimeError(PRIVATE)
         failed = client.post(PATH, json=REQUEST)
@@ -100,6 +107,62 @@ class SourceProposalTests(unittest.TestCase):
         self.assertNotIn(PRIVATE, failed.text)
         self.assertNotIn(LIST, failed.text)
         save.assert_not_called()
+
+    def test_sample_needs_current_approval_and_only_returns_counts_from_one_job(self):
+        from tests import test_source_assessment as fixture, test_source_sample139 as samples
+        worker = samples.SampleWorker()
+        self.addCleanup(worker.doCleanups)
+        worker.setUp()
+        server = ws.ServerFixture(worker.data)
+        self.addCleanup(server.close)
+        self.enterContext(patch.object(server.app, '_job_runner', Mock()))
+        self.enterContext(patch.object(server.app, 'source_document', return_value={'sources': []}))
+        notify = self.enterContext(patch.object(jobrunner, 'notify_queued'))
+        report = dict(sources=[dict(outcome='available', complete=True, accepted=3)], unique=3,
+                      sample=[fixture.A, fixture.A, fixture.B, fixture.C])
+        with patch.object(proxytool, 'run_preview', return_value=report):
+            preview = server.client.post(PATH, json=REQUEST)
+        self.assertEqual(preview.status_code, 200, preview.text)
+        self.assertNotIn(fixture.HOST, preview.text)
+        self.assertNotIn(LIST, preview.text)
+        review = preview.json()['review']
+        self.assertEqual(review['sampled'], 3)
+        self.assertEqual(set(review), {'sampled', 'ticket', 'collections', 'profiles'})
+
+        def action(operation, expected=200, **extra):
+            payload = dict(action=operation, ticket=review['ticket'], **extra)
+            response = server.client.post('/api/proposal-sample', json=payload)
+            self.assertEqual(response.status_code, expected, response.text)
+            for value in (fixture.HOST, 'selected', 'fixture', review['ticket'], LIST):
+                self.assertNotIn(value, response.text)
+            return response.json()
+
+        scope = dict(collection='selected', profile='fixture', revision=1)
+        action('review', 409, **dict(scope, collection=db.PUBLIC_COLLECTION_ID))
+        plan = action('review', **scope)
+        self.assertEqual((plan['count'], plan['eligible']), (3, 2))
+        action('start', 409, approval=plan['approval'], confirm=1)
+        action('start', 409, approval=PRIVATE, confirm=True)
+        action('review', 409, **dict(scope, revision=2))
+        action('start', 409, approval=plan['approval'], confirm=True)
+        again = action('review', **scope)
+        action('start', 409, approval=plan['approval'], confirm=True)
+        notify.assert_not_called()
+        for _ in range(2):
+            self.assertEqual(action('start', approval=again['approval'], confirm=True),
+                             dict(state='queued', done=0, total=2))
+        notify.assert_called_once()
+        with closing(db.connect(worker.data)) as conn:
+            job, = jobs.JobStore(conn).jobs()
+            self.assertEqual(dict(job.scope.budgets), dict(max_items=2, workers=2, rate=2,
+                             max_requests=100, max_seconds=60, max_bytes=2 * 1024 * 1024))
+            self.assertEqual(job.scope.filters['max_per_host'], 1)
+        self.assertFalse(worker.calls)
+        jobrunner.JobRunner(worker.data).run_pending()
+        self.assertCountEqual(worker.calls, [fixture.A, fixture.B])
+        result = action('progress')
+        self.assertEqual(result['state'], 'succeeded')
+        self.assertEqual([result['sample'][k] for k in ('sampled', 'known', 'passed', 'unchecked')], [3, 2, 2, 1])
 
     @unittest.skipUnless(shutil.which('node'), 'node is required')
     def test_manual_edit_copy_blank_navigation_and_late_reply(self):
@@ -120,8 +183,12 @@ document.getElementById = id => extra[id] || original(id);
   url.events.input();
   assert.equal(requests.length, 0);
   pending.push(async()=>({duplicate_id:'test-123',preview:null}));
+  pending.push(async()=>{throw new Error(marker);});
   await click('Check catalog');
   assert.match(feedback.textContent,/test-123/);
+  assert.ok(!feedback.textContent.includes(marker));
+  assert.ok(elements.some(el => el.textContent === 'View catalog entry'));
+  assert.ok(!elements.some(el => el.textContent === 'Enable this source'));
   const draft = node('textarea'), dialog = node('dialog');
   assert.ok(!dialog.open);
   assert.deepEqual(requests[0],['/api/source-proposal',{url:url.value,kind:'http',action:'lookup'}]);
@@ -129,7 +196,8 @@ document.getElementById = id => extra[id] || original(id);
   local.checked = true;
   await open();
   local.checked = false;
-  assert.equal(requests.length, 1);
+  assert.deepEqual(requests[1], ['/api/source-catalog/test-123', undefined]);
+  assert.equal(requests.length, 2);
   let resolve;
   pending.push(()=>new Promise(done=>{resolve=done;}));
   const pendingRequest = open();
@@ -163,5 +231,26 @@ document.getElementById = id => extra[id] || original(id);
   pending.push(async()=>({summary:'diagnostic fixture'}));
   await click('Report a problem');
   assert.match(draft.value,/Steps to reproduce/);
+  dialog.close();
+  const duplicate = async () => ({duplicate_id:'test-123', preview:null});
+  const entry = async () => ({id:'test-123', collectable:true, selected:false});
+  const selected = [];
+  globalThis.catalogSelect = async (...args) => selected.push(args);
+  pending.push(duplicate, entry);
+  await click('Check catalog');
+  const enable = elements.find(el => el.textContent === 'Enable this source');
+  window.confirm = () => false;
+  await enable.onclick();
+  assert.deepEqual(selected, []);
+  window.confirm = () => true;
+  pending.push(async () => ({duplicate_id:null, preview:null}));
+  await enable.onclick();
+  assert.deepEqual(selected, []);
+  pending.push(duplicate, entry);
+  await click('Check catalog');
+  pending.push(duplicate, async () => ({id:'test-123', selected:true}));
+  await elements.filter(el => el.textContent === 'Enable this source').at(-1).onclick();
+  assert.deepEqual(selected, [['test-123', true]]);
+  assert.equal(pending.length, 0);
 })().catch(err=>{console.error(err);process.exitCode=1;});
 """)
