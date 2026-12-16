@@ -283,6 +283,7 @@ class _Measurement(tuple):
     reference_encoding = None
     https_connect = None
     country_evidence = None
+    lesson = None
 
 
 async def check_one(store, access, endpoint, config, limiter, rules, *, countries=None, exit_observer=None):
@@ -392,6 +393,8 @@ async def check_one(store, access, endpoint, config, limiter, rules, *, countrie
     if evidence:
         country = evidence.country
     measurement = _Measurement((status, sample.get('ms'), country, observation, sample.get('bytes') or 0, family))
+    from .wire_report import private_sample
+    measurement.lesson = private_sample(sample, endpoint.scheme, target['url'].partition(':')[0].lower())
     measurement.country_evidence = evidence
     measurement.reference_status = sample.get('reference_status')
     measurement.reference_encoding = encoding

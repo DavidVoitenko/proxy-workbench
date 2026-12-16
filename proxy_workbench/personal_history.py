@@ -53,6 +53,29 @@ _CONTENT = """CREATE TABLE IF NOT EXISTS personal_content(
     revision INTEGER NOT NULL, task TEXT NOT NULL, checked_at REAL NOT NULL,
     comparison TEXT NOT NULL, encoding TEXT NOT NULL, expected INTEGER NOT NULL,
     PRIMARY KEY(id, task)) WITHOUT ROWID"""
+# One compact manual attempt per profile, independently of access scoring.
+_LESSONS = """CREATE TABLE IF NOT EXISTS personal_lessons(
+    id TEXT NOT NULL REFERENCES personal_history(id) ON DELETE CASCADE,
+    revision INTEGER NOT NULL, task TEXT NOT NULL, checked_at REAL NOT NULL,
+    sample TEXT NOT NULL CHECK(length(sample)<=512), PRIMARY KEY(id, task)) WITHOUT ROWID"""
+
+
+def _update_lesson(conn, access_id, revision, task, checked_at, trimmed, sample):
+    if sample:
+        conn.execute(_LESSONS)
+    elif not conn.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='personal_lessons'").fetchone():
+        return
+    conn.execute("""DELETE FROM personal_lessons WHERE id=? AND
+                 (revision!=? OR checked_at<=? OR (task=? AND checked_at<=?))""",
+                 (access_id, revision, trimmed, task, checked_at))
+    if sample and (trimmed is None or checked_at > trimmed):
+        encoded = json.dumps(sample, separators=(',', ':'))
+        if len(encoded) <= 512:
+            conn.execute('INSERT OR IGNORE INTO personal_lessons VALUES(?,?,?,?,?)',
+                         (access_id, revision, task, checked_at, encoded))
+            conn.execute("""DELETE FROM personal_lessons WHERE id=? AND task IN
+                         (SELECT task FROM personal_lessons WHERE id=?
+                          ORDER BY checked_at DESC, task LIMIT -1 OFFSET 32)""", (access_id, access_id))
 
 
 def _profile(target):
@@ -218,7 +241,7 @@ def _save_facts(conn, access_id, revision, facts, events):
 
 def record(conn, access_id, revision, target, status, latency_ms, checked_at, *, country=None,
            traffic_bytes=0, family=None, reference_status=None, https_connect=None, country_evidence=None,
-           exit_quality=None, reference_encoding=None):
+           exit_quality=None, reference_encoding=None, lesson=None):
     """Append once under the desk lock. The caller owns the transaction."""
     if type(revision) is not int or revision < 1 or not _number(checked_at):
         return False
@@ -268,6 +291,7 @@ def record(conn, access_id, revision, target, status, latency_ms, checked_at, *,
     key = checked_at, task
     previous = next((item for item in events if (item.at, item.task) == key), None)
     if previous:
+        _update_lesson(conn, access_id, revision, task, checked_at, trimmed, None)
         # A conflicting retry has no reliable ordering. Keep the original
         # check for the old counters, but revoke its positive evidence.
         prior = facts.get(key, (None, None, None, None))
@@ -324,6 +348,9 @@ def record(conn, access_id, revision, target, status, latency_ms, checked_at, *,
     if written.rowcount == 1 and (facts or extra or not saved):
         _save_facts(conn, access_id, revision, facts, events[-len(packed):])
     if written.rowcount == 1:
+        from .wire_report import private_sample
+        sample = private_sample(lesson, access[-1].partition(':')[0], origin.partition(':')[0])
+        _update_lesson(conn, access_id, revision, task, checked_at, trimmed, sample)
         if expected and reference_encoding in _ENCODINGS and (trimmed is None or checked_at > trimmed):
             conn.execute(_CONTENT)
             conn.execute("""INSERT INTO personal_content VALUES(?,?,?,?,?,?,?)
@@ -548,6 +575,18 @@ def summary(conn, now=None, *, access_ids=None):
             if site and encoding in _ENCODINGS and type(expected) is int and 1 <= expected <= 131072:
                 site['reference_encoding'] = encoding
                 site['reference_expected_bytes'] = expected
+    if result and conn.execute(
+            "SELECT 1 FROM sqlite_master WHERE type='table' AND name='personal_lessons'").fetchone():
+        sql = "SELECT id,revision,task,checked_at FROM personal_lessons WHERE checked_at>=?"
+        params = (now - WEEK,)
+        if access_ids is not None:
+            sql += ' AND id IN (' + ','.join('?' for _ in result) + ')'
+            params += tuple(result)
+        positions = set(map(tuple, conn.execute(sql, params)))
+        for key, row in result.items():
+            for site in row['sites']:
+                if (key, row['revision'], site['profile_id'], site['checked_at']) in positions:
+                    site['has_lesson'] = True
     return result
 
 

@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 from contextlib import closing
+import json
 import re
 import sqlite3
 
@@ -57,6 +58,8 @@ def _lesson(row, cfg, attempt):
                                 'attempts_total', 'attempts_passed', 'attempts_shown')}
     judge = evidence['anonymity']
     result['judge'] = {k: judge[k] for k in ('level', 'basis', 'exit_ip_recorded', 'judge_code', 'judge_error')}
+    if 'observation' in judge:
+        result['judge']['observation'] = judge['observation']
     result['judge']['categories'] = sorted({s['category'] for s in judge['signal_details']})
     result['warnings'] = [w['code'] for w in evidence['missing_evidence']]
     result['layer'] = evidence['failure_separation']['decisive_layer']
@@ -66,6 +69,8 @@ def _lesson(row, cfg, attempt):
         step = {k: item[k] for k in ('index', 'target', 'attempt', 'target_scheme', 'verdict', 'kind',
                                       'code', 'status', 'proxy_status', 'bytes', 'total_ms')}
         step.update(check_explanation._exchange(row, e, item, observed))
+        if 'wire' in item:
+            step['wire'] = item['wire']
         if step['method'] is None:
             step['profile_method'] = _profile_method(row, cfg, step['target'])
         step.update(stages=observed['stages'], origin=observed['response_origin'],
@@ -76,6 +81,48 @@ def _lesson(row, cfg, attempt):
                                                      'proxy_status', 'unrecorded_fields')}
         result['attempts'].append(step)
     return result
+
+
+def private_action(desk, body):
+    """Resolve the current access and its exact visible observation under the desk lock."""
+    from . import personal_history, wire_report
+    from .personal import PersonalError
+
+    if (type(body) is not dict or set(body) != {'ids', 'expected_accesses', 'profile_id', 'checked_at'}
+            or type(body['ids']) is not list or len(body['ids']) != 1
+            or type(body['profile_id']) is not str or not re.fullmatch('[a-f0-9]{24}', body['profile_id'])
+            or not personal_history._number(body['checked_at'])):
+        raise PersonalError('invalid_request')
+    item, = desk._selected(body)
+    task, stamp = body['profile_id'], body['checked_at']
+    if not any(site['profile_id'] == task and site['checked_at'] == stamp and site.get('has_lesson')
+               for site in (item.get('history') or {}).get('sites', ())):
+        raise PersonalError('check_selection_changed')
+    saved = desk._db[item['storage']].execute("""
+        SELECT l.sample,h.events FROM personal_lessons l
+        JOIN personal_history h ON h.id=l.id AND h.revision=l.revision
+        JOIN personal p ON p.id=l.id AND p.revision=l.revision
+        JOIN accesses a ON a.id=l.id AND a.access_revision=l.revision
+        WHERE l.id=? AND l.revision=? AND l.task=? AND l.checked_at=? AND p.status!='delete_pending'
+          AND length(l.sample)<=512 AND (h.trimmed_at IS NULL OR h.trimmed_at<l.checked_at)
+        """, (item['id'], item['revision'], task, stamp)).fetchone()
+    if not saved:
+        raise PersonalError('check_selection_changed')
+    try:
+        event, = (e for e in personal_history._events(saved[1]) if e.task == task and e.at == stamp)
+        scheme = item['proxy'].partition(':')[0]
+        target_scheme = event.origin.partition(':')[0]
+        raw = json.loads(saved[0], object_pairs_hook=check_explanation._unique_fields)
+        sample = wire_report.private_sample(raw, scheme, target_scheme)
+        if not sample or sample['ok'] != (event.status == 'passed'):
+            raise ValueError
+        sample.update(bytes=event.traffic, ms=event.latency)
+        # The reader needs only the two schemes. Keep both authorities out.
+        row = dict(proxy=scheme + '://', probe_targets=[dict(url=target_scheme + '://')],
+                   checked_at=stamp, samples=[sample], is_working=sample['ok'])
+        return dict(lesson=_lesson(row, {}, 1), attempts=1)
+    except (ValueError, KeyError, TypeError, IndexError, RecursionError, OverflowError):
+        raise PersonalError('unavailable') from None
 
 
 def action(app, payload):

@@ -17,6 +17,7 @@
   }
 
   const explain = (key, values) => uiLabel('explainDesk.' + key, values);
+  const wireLabel = key => uiLabel('wireReport.' + key);
   const attempt = key => uiLabel('attempt.' + key);
   const join = (...parts) => parts.filter(part => part != null && part !== '').join(' · ');
   const duration = value => value == null ? '—' : t('unit.ms', {value});
@@ -57,7 +58,7 @@
     let meaning = explain('hs.' + hs.step);
     if (hs.reply_byte != null) {
       const hex = hs.reply_byte.toString(16).padStart(2, '0').toUpperCase();
-      meaning = join('REP = 0x' + hex, explain('rep.' + hs.reply_byte));
+      meaning = join('REP = 0x' + hex, hs.reply_byte === 0 ? explain('hs.open') : explain('rep.' + hs.reply_byte));
     } else if (hs.proxy_status != null) {
       meaning = join('HTTP ' + hs.proxy_status, explain(hs.proxy_status < 300 ? 'hs.open' : 'hs.refused'));
     }
@@ -96,10 +97,28 @@
     const steps = node('ol');
     const add = (title, ...facts) => steps.append(node('li', '', node('strong', '', title), ' · ', join(...facts)));
     if (item.conflict) part.append(paragraph(explain('conflict')));
+    const wire = item.wire;
+    if (wire && !item.conflict && !wire.conflict) {
+      const list = node('ul');
+      const line = (direction, fields) => list.append(node('li', '', wireLabel(direction), ' · ', node('code', '', fields)));
+      if (wire.connect) {
+        line('sent', 'CONNECT');
+        if (wire.status) line('received', (wire.version || 'HTTP') + ' ' + wire.status);
+      }
+      for (const [field, direction, names] of [['hello', 'sent', 'VER NMETHODS METHODS'],
+        ['selection', 'received', 'VER METHOD'], ['command', 'sent', 'VER CMD'], ['reply', 'received', 'VER REP']]) {
+        if (wire[field]) {
+          const bytes = wire[field].map(n => '0x' + n.toString(16).padStart(2, '0').toUpperCase());
+          line(direction, names + ' = ' + bytes.join(' '));
+        }
+      }
+      steps.append(node('li', '', node('strong', '', wireLabel('fields')), list));
+    }
     if (item.handshake) add(attempt('stage.handshake'), negotiation(item.handshake));
     add(explain('request'), item.target_scheme?.toUpperCase(),
       item.method ? join(explain('sentMethod'), item.method) : explain('methodMissing'),
-      item.profile_method ? join(explain('configMethod'), item.profile_method) : '', explain(item.sent));
+      item.profile_method ? join(explain('configMethod'), item.profile_method) : '',
+      item.sent === 'sentHeaders' ? wireLabel('sentHeaders') : explain(item.sent));
     add(attempt('stage.response'), item.status == null ? '' : 'HTTP ' + item.status,
       item.conflict ? explain('unverified') : explain('origin.' + item.origin));
     if (item.proxy_status != null && item.handshake?.proxy_status == null) {
@@ -121,6 +140,12 @@
 
   function judgeSummary(judge) {
     const part = section(explain('judge'));
+    const obs = judge.observation;
+    if (obs) {
+      part.append(paragraph(wireLabel(obs.baseline ? 'baseline' : 'noBaseline'),
+        obs.status ? 'HTTP ' + obs.status : '',
+        obs.bytes == null ? '' : join(obs.bytes + ' ' + t('unit.bytes'), explain('bytes'))));
+    }
     if (judge.level && judge.basis !== 'corrupted_record') {
       part.append(paragraph(explain('level'), t('anon.' + judge.level)));
       const signals = [];
@@ -204,7 +229,7 @@
   }
 
   function openReport(owner, trigger, identity) {
-    if (!owner.open || !trigger.isConnected) return;
+    if ((owner && !owner.open) || !trigger.isConnected) return;
     dismiss?.();
     const dialog = node('dialog');
     dialog.id = 'attempt-report';
@@ -247,18 +272,18 @@
     }
     dismiss = dispose;
     function current(ticket) {
-      return sequence === ticket && dialog.open && owner.open && trigger.isConnected;
+      return sequence === ticket && dialog.open && (!owner || owner.open) && trigger.isConnected;
     }
     async function read() {
       if (!number.reportValidity()) return;
       reset();
       const ticket = sequence;
-      const payload = {...identity, format:'lesson'};
+      const payload = owner ? {...identity, format:'lesson'} : {...identity};
       if (number.value !== '') payload.attempt = number.valueAsNumber;
       show.disabled = true;
       status.textContent = uiLabel('personal.working');
       try {
-        const reply = await api('/api/attempt-report', payload);
+        const reply = await api(owner ? '/api/attempt-report' : '/api/personal/attempt-report', payload);
         if (!current(ticket)) return;
         if (!reply?.lesson || !Number.isSafeInteger(reply.attempts) || reply.attempts < 0
             || reply.lesson.attempts_total !== reply.attempts) {
@@ -293,7 +318,8 @@
       }
     });
     dialog.addEventListener('close', dispose, options);
-    owner.addEventListener('close', dispose, options);
+    owner?.addEventListener('close', dispose, options);
+    if (!owner) document.addEventListener('pwb:personal-change', dispose, options);
     document.addEventListener('pwb:language', dispose, options);
     document.addEventListener('pwb:tab', dispose, options);
     window.addEventListener('pagehide', dispose, options);
@@ -309,5 +335,15 @@
     const trigger = button('open', label('open'));
     trigger.addEventListener('click', () => openReport(owner, trigger, {proxy, detail_token}));
     body.prepend(node('div', 'button-row', trigger));
+  };
+
+  window.pwbPrivateAttempt = (cell, item, observed) => {
+    if (!observed?.has_lesson || item.status === 'delete_pending') return;
+    const trigger = node('button', 'button light', label('open'));
+    trigger.type = 'button';
+    const identity = {ids:[item.id], expected_accesses:[[item.storage, item.revision]],
+      profile_id:observed.profile_id, checked_at:observed.checked_at};
+    trigger.addEventListener('click', () => openReport(null, trigger, identity));
+    cell.append(trigger);
   };
 })();

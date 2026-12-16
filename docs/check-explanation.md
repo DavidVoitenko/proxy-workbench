@@ -8,6 +8,19 @@ dialog. It uses the saved attempts for that row without contacting the
 proxy or target again. Both the dialog and its offline HTML copy use the
 interface language. After changing languages, reopen the report.
 
+For a manual check under **My proxies**, use **Explain check** in the
+status column. Select a site in the filter to see its latest measurement.
+The button appears when that exact check has a saved lesson. An access
+change or a newer measurement for the same profile invalidates the old
+selection. Refresh the list if the report is unavailable.
+
+The private desk keeps one short record per profile for up to 32 recent
+profiles per access. Each record contains up to 512 bytes of observation
+data in the same store as the private history. The list shows profiles
+from the last seven days. Scheduled checks do not add lessons. An older
+lesson cannot stand in for a newer check. A private exit-country lookup
+does not supply an anonymity rating.
+
 Start with the overall reason. The stage tables distinguish recorded
 evidence from conclusions based on protocol order. A dash means no
 separate duration was recorded. An unknown stage does not establish a
@@ -22,11 +35,14 @@ numbered attempts.
 
 Read each attempt in order.
 
-1. **Negotiation.** Look for a recorded SOCKS5 reply byte (REP) or a
+1. **Negotiation.** Read **Recorded fields of this attempt** from top to
+   bottom. Look for a recorded SOCKS5 reply byte (REP) or a
    proxy status for HTTP CONNECT. A later stage can imply that the tunnel
    opened without establishing any specific reply bytes. The protocol
    reference below the attempts describes the format only.
-2. **Request.** The target number, scheme and round identify the intended
+2. **Request.** A completed header write confirms that the client sent
+   the request headers. It cannot confirm delivery or a complete body.
+   The target number, scheme and round identify the intended
    request without its address. If the attempt lacks a method, the
    desktop may show the selected profile’s method as separate context
    when both the target index and saved URL match. That setting cannot
@@ -40,6 +56,14 @@ Read each attempt in order.
    verdict despite an earlier failure.
 
 The anonymity judge is a separate measurement for the whole check.
+When available, the report shows whether a direct baseline was present,
+the status of the proxied judge request and its byte counter. The direct
+baseline lets the classifier recognize the device address in the echo.
+A match gives **transparent**. Proxy markers without that match give
+**anonymous**. The built-in judge needs a verified baseline, an address
+in the echo and neither signal to give **elite**. A failed request or a
+challenge page leaves the level **unknown**. A missing counter or a zero
+counter does not establish that the judge sent an empty body.
 Its section explains the saved level, the types of evidence available
 and any contradiction. It never substitutes an individual target response
 for a missing judge result. An absent measurement differs from an
@@ -109,7 +133,7 @@ applying the same privacy filter as the terminal walkthrough.
 
 ## Accepted reports
 
-The command reads the formats the engine already writes. It adds no fields to them.
+The command reads saved engine formats without modifying the input.
 
 | Format | Recognized by | Source |
 | --- | --- | --- |
@@ -186,9 +210,33 @@ selected attempt alone. Unsupported protocols and ordinary forwarded HTTP
 without a CONNECT marker have no tunnel breakdown. In comparisons the
 corresponding fields are `handshake_before` and `handshake_after`.
 
+On a new result row, `attempts[].wire` and the handshake's `observed`
+object contain only the fields available from that attempt. Each SOCKS5
+array follows the order below. JSON uses decimal numbers. The walkthrough
+prints each byte in hexadecimal.
+
+| Field | What the client observed |
+| --- | --- |
+| `hello` | Sent version, method count and offered methods. |
+| `selection` | Received version and the proxy's selected method. A value of 0xFF means that none was accepted. |
+| `command` | Sent version and command. 0x01 requests a tunnel. |
+| `reply` | Received version and standard REP. 0x00 means the proxy accepted the request. |
+| `connect` | The HTTP client completed the CONNECT header write. |
+| `version`, `status` | Parsed HTTP version when available and numeric proxy status. A display such as HTTP/1.1 200 shows only these two fields. |
+
+The client skips the entire SOCKS login exchange, including its length,
+and omits the destination, binding address and HTTP reason phrase.
+Observation stops at an unexpected SOCKS message boundary. A partial
+record can therefore end before the last stage reached by the client.
+Unsupported transports and older rows can lack these fields altogether.
+The reference section always describes the protocol. It never fills gaps
+in an individual measurement. An observed proxy status is separate from
+the status of the service or judge. The stored handshake fields have no
+role in deciding which endpoints pass.
+
 | Evidence in the saved attempt | What the reader can establish |
 | --- | --- |
-| SOCKS5 login refusal (`AUTH_FAILED`) | Authentication failed. Neither the selected method byte nor the authentication status byte was saved. |
+| SOCKS5 login refusal (`AUTH_FAILED`) | Authentication failed. The code alone cannot establish the selected method or the authentication status byte. |
 | Gateway code `SOCKS5_AUTH` | Method selection or authentication failed. The code does not distinguish the two. |
 | Gateway code `SOCKS5_REJECTED_5` | The proxy reported connection refusal. The decimal suffix encodes REP, displayed as 0x05. |
 | `SOCKS5_BAD_REPLY` or `CONNECT_REFUSED` | Negotiation failed without a reliable numeric reply. |
@@ -210,7 +258,7 @@ standard field values. It is not a packet capture.
 
 ### CONNECT and TLS
 
-For an HTTPS target through an HTTP proxy, reaching TLS implies CONNECT succeeded. The built-in client normally saves only CONNECT refusals. Without a separate reply, the trace infers the handshake from protocol order and supplies no status number. With an HTTPS proxy, TLS can fail before CONNECT. If the target also uses HTTPS, the handshake remains `unknown` unless the report distinguishes the two TLS connections. With a plain HTTP target, TLS failure is on the connection to the HTTPS proxy.
+For an HTTPS target through an HTTP proxy, reaching TLS implies CONNECT succeeded. Without a separate reply, the trace infers the handshake from protocol order and supplies no status number. With an HTTPS proxy, TLS can fail before CONNECT. If the target also uses HTTPS, the handshake remains `unknown` unless the report distinguishes the two TLS connections. With a plain HTTP target, TLS failure is on the connection to the HTTPS proxy.
 
 When a report includes a separate `proxy_status` of 2xx for an HTTP or HTTPS proxy, the reader requires a TLS failure or a target status in that same HTTPS attempt. It then marks CONNECT as passed using the recorded status. A subsequent TLS failure leaves the target response unrecorded. A target 429 or 503 belongs to the response stage, while a 429 or 503 from CONNECT stops at the handshake. Contradictory marks leave the attempt undetermined.
 
