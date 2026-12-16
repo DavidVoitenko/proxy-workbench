@@ -125,9 +125,24 @@ def watch(client, proxy, target, result):
         previous = request.extensions.get('trace')
         pending = None
         awaiting_connect = False
+        negotiating = None
 
         async def trace(event, info):
-            nonlocal pending, awaiting_connect
+            nonlocal pending, awaiting_connect, negotiating
+            # Until SOCKS setup succeeds, HTTPcore has no HTTP connection
+            # for the pool to close. Release this request's own stream on
+            # refusal, timeout or cancellation, retaining the original error.
+            if event.endswith('.setup_socks5_connection.started'):
+                stream = info.get('stream')
+                negotiating = stream if isinstance(stream, _SocksStream) else None
+            elif event.endswith('.setup_socks5_connection.complete'):
+                negotiating = None
+            elif negotiating is not None and event.endswith('.setup_socks5_connection.failed'):
+                stream, negotiating = negotiating, None
+                try:
+                    await stream.aclose()
+                except Exception:
+                    pass
             if previous is not None:
                 await previous(event, info)
             if event == 'http11.send_request_headers.started':
