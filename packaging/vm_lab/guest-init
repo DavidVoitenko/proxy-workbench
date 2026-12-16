@@ -14,6 +14,8 @@ stop() {
         fw_teardown
     elif [ "$udp_check_lab" = 1 ]; then
         udp_teardown
+    elif [ "$transfer_check_lab" = 1 ]; then
+        transfer_teardown
     fi
     poweroff -f
     exit 1
@@ -49,6 +51,10 @@ elif [ -f ./udp-check-lab ]; then
     . ./udp-check-lab || fail udp_check_script
     udp_check_lab=1
     udp_prepare
+elif [ -f ./transfer-check-lab ]; then
+    . ./transfer-check-lab || fail transfer_check_script
+    transfer_check_lab=1
+    transfer_prepare
 fi
 auth=$(cat token) || fail token
 case "$auth" in
@@ -58,6 +64,8 @@ esac
 mkfifo api_input || fail controller_pipe
 if [ "$udp_check_lab" = 1 ]; then
     cp provider-udp-disabled.json approved.json || fail install
+elif [ "$transfer_check_lab" = 1 ]; then
+    cp provider-transfer.json approved.json || fail install
 else
     cp provider-a.json approved.json || fail install
 fi
@@ -455,6 +463,10 @@ controller_check start
 note auth 401
 if [ "$udp_check_lab" = 1 ]; then
     udp_run
+    stop
+fi
+if [ "$transfer_check_lab" = 1 ]; then
+    transfer_run
     stop
 fi
 check_member a b || fail first

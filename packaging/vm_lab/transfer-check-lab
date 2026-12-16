@@ -1,0 +1,222 @@
+# Sourced only by /init in the disposable, NIC-less Linux ARM64 guest.
+[ "$$" = 1 ] && [ "$PWD" = /run/pwb ] && [ "$(uname -m)" = aarch64 ] &&
+    [ "$(ls /sys/class/net)" = lo ] && [ -f nonce ] && [ -x ./core ] &&
+    [ -x ./transfer-check-helper ] || exit 64
+
+transfer_teardown() {
+    if [ -n "${transfer_responder_pid:-}" ] && kill -0 "$transfer_responder_pid" 2>/dev/null; then
+        kill -TERM "$transfer_responder_pid" 2>/dev/null
+        wait "$transfer_responder_pid" 2>/dev/null
+    fi
+    if [ -n "${pid:-}" ] && kill -0 "$pid" 2>/dev/null; then
+        kill -TERM "$pid" 2>/dev/null
+        wait "$pid" 2>/dev/null
+    fi
+}
+
+transfer_no_direct_target() {
+    ip addr show >transfer_addrs 2>/dev/null && ! grep -q '192[.]0[.]2[.]1/' transfer_addrs || return 1
+    awk '
+        FNR == 1 {
+            if ($1 != "sl" || $2 != "local_address" || $4 != "st") exit 1
+            tables++
+            next
+        }
+        NF < 10 { exit 1 }
+        $2 ~ /010200C0:/ || $2 ~ /:0050$/ { exit 1 }
+        END { if (tables != 2) exit 1 }
+    ' /proc/net/tcp /proc/net/tcp6 2>/dev/null
+}
+
+transfer_no_listeners() {
+    awk '
+        FNR == 1 {
+            if ($1 != "sl" || $2 != "local_address" || $4 != "st") exit 1
+            tables++
+            next
+        }
+        NF < 10 || $4 !~ /^[0-9A-F][0-9A-F]$/ { exit 1 }
+        $4 == "0A" { exit 1 }
+        END { if (tables != 2) exit 1 }
+    ' /proc/net/tcp /proc/net/tcp6 2>/dev/null || return 1
+    awk '
+        FNR == 1 {
+            if ($1 != "sl" || $2 != "local_address" || $4 != "st") exit 1
+            tables++
+            next
+        }
+        { exit 1 }
+        END { if (tables != 2) exit 1 }
+    ' /proc/net/udp /proc/net/udp6 2>/dev/null
+}
+
+transfer_responder_listening() {
+    grep -Eq ' 0100007F:4DAD +00000000:0000 +0A ' /proc/net/tcp
+}
+
+transfer_is_u64() {
+    case "$1" in
+        ''|*[!0-9]*) return 1 ;;
+    esac
+    return 0
+}
+
+transfer_is_sha256() {
+    [ "${#1}" -eq 64 ] || return 1
+    case "$1" in
+        *[!0-9a-f]*) return 1 ;;
+    esac
+    return 0
+}
+
+transfer_read_client_meter() {
+    [ -s "$1" ] && [ "$(awk 'END {print NR}' "$1")" = 1 ] || return 1
+    IFS=' ' read -r c_outcome c_http_tx c_http_rx c_hdr_rx c_declared c_body_rx c_sha_match c_elapsed c_sha c_extra <"$1" || return 1
+    [ -z "$c_extra" ] || return 1
+    case "$c_outcome" in
+        completed|truncated|corrupted|timeout|error) ;;
+        *) return 1 ;;
+    esac
+    for val in "$c_http_tx" "$c_http_rx" "$c_hdr_rx" "$c_declared" "$c_body_rx" "$c_elapsed"; do
+        transfer_is_u64 "$val" || return 1
+    done
+    case "$c_sha_match" in
+        0|1) ;;
+        *) return 1 ;;
+    esac
+    transfer_is_sha256 "$c_sha" || return 1
+}
+
+transfer_read_responder_meter() {
+    [ -s "$1" ] && [ "$(awk 'END {print NR}' "$1")" = 1 ] || return 1
+    IFS=' ' read -r r_conns r_proxy_rx r_proxy_tx r_http_rx r_http_tx r_declared r_body_tx r_truncated r_sha r_extra <"$1" || return 1
+    [ -z "$r_extra" ] || return 1
+    for val in "$r_conns" "$r_proxy_rx" "$r_proxy_tx" "$r_http_rx" "$r_http_tx" "$r_declared" "$r_body_tx"; do
+        transfer_is_u64 "$val" || return 1
+    done
+    case "$r_truncated" in
+        0|1) ;;
+        *) return 1 ;;
+    esac
+    transfer_is_sha256 "$r_sha" || return 1
+}
+
+transfer_prepare() {
+    note experiment tun_transfer_check
+    transfer_no_direct_target || fail transfer_direct_target
+    ! ip -4 route get 192.0.2.1 >/dev/null 2>&1 || fail transfer_route_before
+    printf 'direct-probe\n' >transfer_cmd || fail direct_before
+    ./transfer-check-helper <transfer_cmd >transfer_direct_before 2>>transfer-private.log || fail direct_before
+    [ "$(cat transfer_direct_before)" = unreachable ] || fail direct_before
+    note direct_before unreachable
+}
+
+transfer_wait_responder() {
+    for turn in $(seq 1 40); do
+        transfer_responder_listening && return 0
+        kill -0 "$transfer_responder_pid" 2>/dev/null || return 1
+        sleep 0.05
+    done
+    return 1
+}
+
+transfer_stage() {
+    stage=$1
+    exp_outcome=$2
+    exp_body=$3
+    exp_match=$4
+    exp_trunc=$5
+    exp_sha=$6
+
+    check_member transfer none || fail transfer_provider
+    ip -4 route get 192.0.2.1 2>/dev/null | grep -Eq ' dev pwbtest0( |$)' || fail transfer_no_tun_route
+    transfer_no_direct_target || fail transfer_direct_target
+
+    sample_bytes "transfer_${stage}_start"
+    before_tx=$(cat /sys/class/net/pwbtest0/statistics/tx_packets) || fail tx_before
+    before_rx=$(cat /sys/class/net/pwbtest0/statistics/rx_packets) || fail rx_before
+
+    printf 'responder-%s\n' "$stage" >transfer_resp_cmd || fail "transfer_${stage}_resp_cmd"
+    ./transfer-check-helper <transfer_resp_cmd >"transfer_resp_${stage}" 2>>transfer-private.log &
+    transfer_responder_pid=$!
+    transfer_wait_responder || fail "transfer_${stage}_listener"
+
+    printf 'client-%s\n' "$stage" >transfer_cli_cmd || fail "transfer_${stage}_cli_cmd"
+    ./transfer-check-helper <transfer_cli_cmd >"transfer_cli_${stage}" 2>>transfer-private.log || fail "transfer_${stage}_client"
+    wait "$transfer_responder_pid" || fail "transfer_${stage}_responder"
+    transfer_responder_pid=''
+
+    after_tx=$(cat /sys/class/net/pwbtest0/statistics/tx_packets) || fail tx_after
+    after_rx=$(cat /sys/class/net/pwbtest0/statistics/rx_packets) || fail rx_after
+    [ "$after_tx" -gt "$before_tx" ] && [ "$after_rx" -gt "$before_rx" ] || fail "transfer_${stage}_no_tun"
+    transfer_no_direct_target || fail transfer_direct_leak
+    sample_bytes "transfer_${stage}_end"
+
+    transfer_read_client_meter "transfer_cli_${stage}" || fail "transfer_${stage}_client_meter"
+    transfer_read_responder_meter "transfer_resp_${stage}" || fail "transfer_${stage}_responder_meter"
+    [ "$c_outcome" = "$exp_outcome" ] || fail "transfer_${stage}_outcome"
+    [ "$c_body_rx" = "$exp_body" ] && [ "$r_body_tx" = "$exp_body" ] || fail "transfer_${stage}_body"
+    [ "$c_sha_match" = "$exp_match" ] && [ "$r_truncated" = "$exp_trunc" ] || fail "transfer_${stage}_flags"
+    [ "$c_sha" = "$exp_sha" ] && [ "$r_sha" = "$exp_sha" ] || fail "transfer_${stage}_sha256"
+    [ "$c_hdr_rx" = 62 ] && [ "$c_declared" = 262144 ] && [ "$r_declared" = 262144 ] || fail "transfer_${stage}_headers"
+    [ "$r_conns" = 1 ] && [ "$r_proxy_tx" = 39 ] || fail "transfer_${stage}_proxy"
+    [ "$c_http_tx" = "$r_http_rx" ] && [ "$c_http_rx" = "$r_http_tx" ] || fail "transfer_${stage}_side_mismatch"
+    [ "$c_elapsed" -le 15000 ] || fail "transfer_${stage}_deadline"
+
+    note "transfer_${stage}_outcome" "$c_outcome"
+    note "transfer_${stage}_client_http_tx" "$c_http_tx"
+    note "transfer_${stage}_client_http_rx" "$c_http_rx"
+    note "transfer_${stage}_client_header_rx" "$c_hdr_rx"
+    note "transfer_${stage}_client_declared_bytes" "$c_declared"
+    note "transfer_${stage}_client_body_rx" "$c_body_rx"
+    note "transfer_${stage}_client_sha256_match" "$c_sha_match"
+    note "transfer_${stage}_client_elapsed_ms" "$c_elapsed"
+    note "transfer_${stage}_client_sha256" "$c_sha"
+    note "transfer_${stage}_responder_conns" "$r_conns"
+    note "transfer_${stage}_responder_proxy_rx" "$r_proxy_rx"
+    note "transfer_${stage}_responder_proxy_tx" "$r_proxy_tx"
+    note "transfer_${stage}_responder_http_rx" "$r_http_rx"
+    note "transfer_${stage}_responder_http_tx" "$r_http_tx"
+    note "transfer_${stage}_responder_declared_bytes" "$r_declared"
+    note "transfer_${stage}_responder_body_tx" "$r_body_tx"
+    note "transfer_${stage}_responder_truncated" "$r_truncated"
+    note "transfer_${stage}_responder_sha256" "$r_sha"
+    sample "$stage"
+    controller_check "$stage"
+}
+
+transfer_run() {
+    check_member transfer none || fail transfer_provider
+    ip -4 route get 192.0.2.1 2>/dev/null | grep -Eq ' dev pwbtest0( |$)' || fail transfer_no_tun_route
+    note route_tun 1
+    transfer_no_direct_target || fail transfer_direct_target
+    note no_direct_listener 1
+
+    expected_full=$(cat transfer-expected-sha256) || fail transfer_expected_sha
+    cutoff_sha=e46a48c883ca02358177b2e5bbe6cec63913b492ca2397790fe9976b8eee1a4f
+    corrupt_sha=9152d01bcafbd7460c67d4992c3703f0e2298cb4dffbcb4382bee03ca8e2e12e
+
+    transfer_stage full completed 262144 1 0 "$expected_full"
+    transfer_stage cutoff truncated 16384 0 1 "$cutoff_sha"
+    transfer_stage corrupt corrupted 262144 0 0 "$corrupt_sha"
+    transfer_stage recovery completed 262144 1 0 "$expected_full"
+
+    kill -TERM "$pid" || fail shutdown
+    wait "$pid" || fail exit_code
+    for turn in $(seq 1 30); do
+        [ ! -e /sys/class/net/pwbtest0 ] && transfer_no_listeners && break
+        sleep 0.05
+    done
+    [ ! -e "/proc/$pid" ] && [ ! -e /sys/class/net/pwbtest0 ] &&
+        [ "$(ls /sys/class/net)" = lo ] && transfer_no_listeners || fail cleanup
+    pid=''
+    note core_exit clean
+    note cleanup_listeners none
+    ! ip -4 route get 192.0.2.1 >/dev/null 2>&1 || fail transfer_route_after
+    printf 'direct-probe\n' >transfer_cmd || fail direct_after
+    ./transfer-check-helper <transfer_cmd >transfer_direct_after 2>>transfer-private.log || fail direct_after
+    [ "$(cat transfer_direct_after)" = unreachable ] || fail direct_after
+    note direct_after unreachable
+    note cleanup 1
+    note done 1
+}
