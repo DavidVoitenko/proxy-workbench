@@ -239,6 +239,16 @@ class DeviceShare:
                 return 'claimed' if self._ledger.is_active(key) else 'pending'
             return None
 
+    def require_https_exits(self, selection):
+        # TLS on this listener cannot protect a plaintext hop from the
+        # phone to a proxy. Check the whole selection before opening it.
+        with self.owner._desk.lock:
+            keys = set(_selection(selection))
+            available = self.owner._pool._available(keys)
+            if keys != set(available) or any(
+                    not item['proxy'].startswith('https://') for _, item in available.values()):
+                raise VpnError('https_exit_required')
+
     def offer(self, issued, *, kind, minutes):
         """Exchange a new, owner-issued local URL for a short-lived URL fragment."""
         grant = issued['grant']
@@ -246,14 +256,7 @@ class DeviceShare:
         with self.owner._lock:
             if self.owner._closed or not self.owner._permits_delivery():
                 raise VpnError('preview_expired')
-            # TLS on this listener cannot protect a plaintext hop from the
-            # phone to a proxy. Check the whole selection before opening it.
-            with self.owner._desk.lock:
-                keys = set(_selection(grant['selection']))
-                available = self.owner._pool._available(keys)
-                if keys != set(available) or any(
-                        not item['proxy'].startswith('https://') for _, item in available.values()):
-                    raise VpnError('https_exit_required')
+            self.require_https_exits(grant['selection'])
             self._open()
             try:
                 token = issued['url'].rsplit('/', 1)[-1]

@@ -35,9 +35,10 @@ class DesktopPreview(unittest.TestCase):
         self.desk._factory = lambda: None
         return self.server.client
 
-    def grant(self):
-        ticket = self.desk.handle('preview',dict(text=f'http://{USER}:{SECRET}@{HOST}:8080'))['ticket']
-        item = self.desk.handle('import',dict(ticket=ticket,storage='session',provider='QA'))['items'][0]
+    def grant(self, *, scheme='http'):
+        ticket = self.desk.handle('preview',dict(text=f'{scheme}://{USER}:{SECRET}@{HOST}:8080'))['ticket']
+        items = self.desk.handle('import',dict(ticket=ticket,storage='session',provider='QA'))['items']
+        item, = (row for row in items if row['proxy'] == f'{scheme}://{HOST}:8080')
         conn = self.desk._db['session']
         now = time.time()
         self.assertTrue(personal_history.record(conn,item['id'],item['revision'],

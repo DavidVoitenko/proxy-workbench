@@ -51,7 +51,7 @@ class InvitationFlow(unittest.TestCase):
         self.tls = LoopbackSettings(self.home)
         self.enterContext(patch.object(vpn_share_tls, 'load_settings', return_value=self.tls))
         self.owner = self.start()
-        self.selection = self.grant()
+        self.selection = self.grant(scheme='https')
         self.remote = self.enterContext(httpx.Client(base_url=self.tls.origin, verify=self.tls.client,
                                                      trust_env=False, timeout=5))
         self.options = dict(selection=self.selection, confirm=True, include_credentials=False,
@@ -69,12 +69,25 @@ class InvitationFlow(unittest.TestCase):
         self.assertNotIn('url', result)
         self.assertEqual(result['minutes'], 10)
         parsed = urlsplit(result['invitation'])
-        self.assertEqual(parsed.path, '/invite')
+        self.assertEqual((parsed.scheme, parsed.path), ('https', '/invite'))
         self.assertNotIn('pwg_', result['invitation'])
         return result['grant']['id'], parsed.fragment
 
     def claim(self, ticket, *, origin=None):
         return self.remote.post('/claim', headers={'Origin': origin or self.tls.origin}, json=dict(ticket=ticket))
+
+    def test_https_delivery_rejects_plaintext_exits_even_in_a_mixed_selection(self):
+        for scheme in ('http', 'socks5'):
+            plain = self.grant(scheme=scheme)
+            for selection in (plain, self.selection + plain):
+                with self.subTest(scheme=scheme, count=len(selection)):
+                    reply = self.post('invite', 400, **dict(self.options, selection=selection), confirm_share=True)
+                    self.assertEqual(reply['code'], 'https_exit_required')
+                    self.assertNotIn('invitation', reply)
+                    self.assertIsNone(self.server.app.vpn_preview.share._server)
+                    devices = self.post('status')['devices']
+                    self.assertFalse(devices['served'] or devices['listening'])
+                    self.assertEqual(devices['store'], 'not_created')
 
     def test_https_is_opt_in_and_only_shared_grants_can_be_read(self):
         self.post('invite', 400, **self.options)
@@ -109,6 +122,9 @@ class InvitationFlow(unittest.TestCase):
         self.assertEqual(response.headers['profile-update-interval'], '1')
         self.assertIn('no-store', response.headers['cache-control'])
         self.assertNotIn(fixture.SECRET, response.text)
+        proxy, = response.json()['proxies']
+        self.assertIs(proxy['tls'], True)
+        self.assertIs(proxy['skip-cert-verify'], False)
         self.assertEqual(self.remote.get(url).content, response.content)
         self.post('revoke', id=first, confirm=True)
         self.assertEqual(self.remote.get(url).status_code, 404)

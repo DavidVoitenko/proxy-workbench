@@ -670,7 +670,8 @@
               live.credentials !== body.include_credentials || !result.invitation) throw new Error();
           clearLink();
           disposeInvite = window.pwbDeviceInvite(secretLink, result.invitation, result.minutes,
-            {format:live.kind, expiresAt:result.grant.expires_at, credentials:live.credentials});
+            {format:live.kind, issuedAt:result.grant.created_at, expiresAt:result.grant.expires_at,
+             credentials:live.credentials});
         } else showLink(result.url);
         shown = true;
         message.textContent = body.entry_id ? title('restoreIssued') : '';

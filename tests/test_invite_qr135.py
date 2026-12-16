@@ -131,8 +131,33 @@ class InviteQR(unittest.TestCase):
         """)
         self.assertEqual(ws.decode_qr(rendered), LINK)
 
+    def test_delayed_display_and_suspended_timers_never_extend_the_invitation(self):
+        self.run_js(r"""
+        const issuedAt = 1700000000;
+        let now = issuedAt * 1000 + 5000;
+        Date.now = () => now;
+        const show = expiresAt => window.pwbDeviceInvite(root, link, 1, {issuedAt, expiresAt});
+        show(issuedAt + 30);
+        assert.equal(timeout.delay, 25000);
+        show(issuedAt + 120);
+        assert.equal(timeout.delay, 55000);
+        const [copy, print] = buttons(last());
+        now += 55000;
+        copy.click();
+        print.click();
+        assert.deepEqual(copied, []);
+        assert.equal(prints, 0);
+        assert.equal(last().nodes.length, 0);
+        assert.equal(timeout, null);
+        show(issuedAt + 120);
+        assert.equal(last().nodes.length, 0);
+        assert.equal(timeout, null);
+        """)
+
     def test_expiry_replacement_detachment_and_tab_change_disable_old_controls(self):
         self.run_js(r"""
+        let now = 1700000000000;
+        Date.now = () => now;
         const show = () => window.pwbDeviceInvite(root, link, 1);
         const close = show(), first = last(), [copy] = buttons(first);
         show();
@@ -141,6 +166,7 @@ class InviteQR(unittest.TestCase):
         assert.deepEqual(copied, []);
         assert.equal(first.nodes.length, 0);
         assert.equal(timeout.delay, 60000);
+        now += timeout.delay;
         timeout.fn();
         assert.equal(last().nodes.length, 0);
         show();
