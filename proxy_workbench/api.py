@@ -3641,6 +3641,10 @@ class WorkbenchService(apiv1.Service):
 
     def _op_checks_run(self, call):
         body = call.body or {}
+        if body.get('require_robots') and (
+                body.get('private_find') or not body.get('no_sources') or not body.get('profile_revision')
+                or not body.get('profile_id') or body['profile_id'] == 'unprofiled'):
+            raise apiv1.field_error('require_robots', 'requires a stored-only run and a pinned revision')
         if body.get('private_find') is True:
             from . import private_find_api
             return self._with_workbench(lambda workbench: private_find_api.submit(workbench, call, service=self))
@@ -3703,7 +3707,7 @@ class WorkbenchService(apiv1.Service):
             protocol = body.get('protocol', 'all')
             items = [] if kind == 'run' else collection_check_queue(
                 conn, collection, endpoint=endpoint, limit=budgets.get('max_items'), protocol=protocol)
-            profile_id, revision, _ = jobrunner.resolve_profile(
+            profile_id, revision, raw = jobrunner.resolve_profile(
                 workbench, body.get('profile_id') or self.published_profile_id(),
                 body.get('profile_revision'), active=kind == 'run')
             if kind == 'run' and body.get('profile_revision', revision) != revision:
@@ -3718,9 +3722,15 @@ class WorkbenchService(apiv1.Service):
             for name in ('max_per_host', 'min_host_interval_s', 'count_what', 'cancel_on_goal', 'reuse_fresh'):
                 if name in body:
                     filters[name] = body[name]
+            digest = profile_id
+            if kind == 'run' and body.get('require_robots'):
+                from . import mcp_robots
+                mcp_robots.require(workbench.data, collection, profile_id, revision, raw)
+                digest = jobrunner._sample_profile_digest(raw)
+                filters['require_robots'] = True
             scope = jobs_module.Scope(collection_id=collection,
                                       profile_id=profile_id, profile_revision=revision,
-                                      profile_digest=profile_id,
+                                      profile_digest=digest,
                                       filters=filters, budgets=budgets)
             idem = call.idempotency_key
             if kind == 'run' and idem:

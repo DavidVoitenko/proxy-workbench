@@ -885,9 +885,21 @@ class JobRunner:
                         raise jobs.Validation('private search queue unavailable')
                 profile, revision, raw = resolve_profile(workbench, job.scope.profile_id,
                                                          job.scope.profile_revision, active=sample or private_find or job.kind == 'run')
-                if (sample or private_find) and (profile != job.profile_id or revision != job.profile_revision
-                               or _sample_profile_digest(raw) != job.scope.profile_digest):
+                governed = filters.get('require_robots') is True
+                if (sample or private_find or governed) and (
+                        profile != job.profile_id or revision != job.profile_revision
+                        or _sample_profile_digest(raw) != job.scope.profile_digest):
                     raise jobs.Validation('sample profile changed')
+                if governed:
+                    # Re-evaluate the owner's current file on dispatch and resume.
+                    # Never carry a stale permission over a pause in the queue.
+                    from . import apiv1, mcp_robots
+                    if job.kind != 'run' or filters.get('no_sources') is not True:
+                        raise jobs.Validation('invalid policy scope')
+                    try:
+                        mcp_robots.require(workbench.data, job.collection_id, profile, revision, raw)
+                    except apiv1.ApiError:
+                        raise jobs.Validation('local robots policy refused') from None
                 config, named, groups = _scan_config(workbench, raw)
                 if (schedule_id and 'quarantine_skipped' in filters and job.collection_id == db.PUBLIC_COLLECTION_ID
                         and job.kind in ('check', 'recheck', 'pool_recheck')):

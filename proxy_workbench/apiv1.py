@@ -1375,6 +1375,7 @@ CHECK_SEARCH_BODY = CHECK_BODY + CHECK_LIMITS + (
 )
 CHECK_REUSE_BODY = CHECK_SEARCH_BODY + (Field('reuse_fresh', 'bool'),)
 RUN_BODY = CHECK_REUSE_BODY + (
+    Field('require_robots', 'bool', allow_bool_strings=False),
     Field('private_find', 'bool', allow_bool_strings=False),
     Field('plan_id', max_len=48),
     Field('confirm_plan', 'bool', allow_bool_strings=False),
