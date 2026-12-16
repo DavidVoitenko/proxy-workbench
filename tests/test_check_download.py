@@ -90,3 +90,75 @@ class CheckDownloadTests(unittest.TestCase):
             self.assertEqual(checker.main([str(self.file)]), 0)
         self.assertIn(self.sha, output.getvalue())
         self.assertIn(checker.MESSAGES['match'], output.getvalue())
+
+
+class CompleteFolderTests(unittest.TestCase):
+    def setUp(self):
+        guard = self.enterContext(offline_network())
+        self.addCleanup(self.assertEqual, guard, [])
+        self.root = Path(self.enterContext(tempfile.TemporaryDirectory()))
+        self.folder = self.root / 'downloads'
+        self.folder.mkdir()
+        self.listing = self.root / 'sums'
+        lines = []
+        for name, body in [('example file.zip', b'first'), ('second.exe', b'second')]:
+            (self.folder / name).write_bytes(body)
+            lines.append(f'{hashlib.sha256(body).hexdigest()}  {name}\n')
+        self.original = ''.join(lines)
+        self.listing.write_text(self.original, encoding='utf-8')
+
+    def check(self, code, directory=None):
+        output = io.StringIO()
+        with redirect_stdout(output):
+            result = checker.main(['--all', str(directory or self.folder), str(self.listing), '--json'])
+        report = json.loads(output.getvalue())
+        self.assertEqual(report['code'], code, report)
+        self.assertEqual(result, int(code != 'all_match'))
+        self.assertIs(report['ok'], code == 'all_match')
+        self.assertFalse(report['publisher_verified'] or report['malware_scan_performed'])
+        return report
+
+    def test_exact_inventory_corruption_extra_missing_and_stale(self):
+        self.assertEqual(self.check('all_match')['matched_files'], 2)
+        extra = self.folder / 'unexpected'
+        extra.write_bytes(b'wrong')
+        self.check('inventory_mismatch')
+        extra.rename(self.root / 'moved')
+        item = self.folder / 'second.exe'
+        item.write_bytes(b'wrong')
+        self.assertEqual(self.check('mismatch')['failed_file'], item.name)
+        item.rename(self.root / 'missing')
+        self.check('inventory_mismatch')
+
+    def test_no_names_from_a_list_are_followed(self):
+        for unsafe in ('../outside', '/absolute', 'folder/file', 'folder\\file', 'C:outside'):
+            self.listing.write_text(self.original + '1' * 64 + '  ' + unsafe + '\n', encoding='utf-8')
+            self.check('invalid_list')
+        self.listing.write_text(self.original + '0' * 64 + '  SECOND.exe\n', encoding='utf-8')
+        self.check('duplicate')
+
+    def test_every_file_is_rechecked_after_the_last_digest(self):
+        original = checker.preflight._digest
+        seen = []
+
+        def changing(stream, size):
+            digest = original(stream, size)
+            seen.append(digest)
+            if len(seen) == 2:
+                for path in self.folder.iterdir():
+                    if hashlib.sha256(path.read_bytes()).hexdigest() == seen[0]:
+                        path.write_bytes(b'file changed after hashing')
+            return digest
+
+        with patch.object(checker.preflight, '_digest', side_effect=changing):
+            self.check('changed')
+
+    def test_list_substitution_is_rejected(self):
+        original = checker.preflight._digest
+
+        def changing(stream, size):
+            self.listing.write_text(self.original + '\n', encoding='utf-8')
+            return original(stream, size)
+
+        with patch.object(checker.preflight, '_digest', side_effect=changing):
+            self.check('changed')

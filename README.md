@@ -11,6 +11,8 @@ Check your HTTP(S) and SOCKS proxies against a service you use. Export matching 
 Windows · `(Get-FileHash -Algorithm SHA256 -LiteralPath 'FILE').Hash`<br>
 macOS · `shasum -a 256 'FILE'`
 
+[3.1.0 checksums for all 20 files](docs/checksums-v3.1.0.txt) · [Check a complete download folder](docs/signing.md#release-310)
+
 [Windows](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.1.0/proxy-workbench-3.1.0-windows-x64-setup.exe) · [macOS Apple Silicon](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.1.0/proxy-workbench-3.1.0-macos-arm64.dmg) · [macOS Intel](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.1.0/proxy-workbench-3.1.0-macos-x86_64.dmg) · [Linux and Python](docs/manual.en.md#install)
 
 For newer releases that include an attested `SHA256SUMS`, use a trusted installation with an authenticated GitHub CLI and run [`proxy-workbench verify-release vVERSION FILE`](docs/signing.md#verify-the-build-origin). This does not cover 3.1.0.

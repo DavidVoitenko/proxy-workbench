@@ -30,6 +30,19 @@ python C:\path\to\proxy-workbench\packaging\verify_release.py (Get-Item .\*-wind
 
 For the source and wheel on Linux, run `sha256sum -c *.tar.gz.sha256 *.whl.sha256` with both downloads present. A checksum detects differences from the listed bytes. Someone who can replace both an artifact and its checksum can also make them agree. The [offline download check](download-warnings.md) explains how to respond to a warning.
 
+## Release 3.1.0
+
+The [3.1.0 release](https://github.com/DavidVoitenko/proxy-workbench/releases/tag/v3.1.0) predates the attestation step. On 16 December 2026 the 20 attached files were compared with the SHA-256 digests in [GitHub release metadata](https://api.github.com/repos/DavidVoitenko/proxy-workbench/releases/tags/v3.1.0). Their digests are recorded in [checksums-v3.1.0.txt](checksums-v3.1.0.txt), including the Windows manifest and Python wheel which lack adjacent checksum files. This is a digest snapshot from that date. It does not establish how the binaries were built.
+
+Use a separately trusted checkout. Run one of these commands from its root. The first takes one download with its original name. For the second, put all 20 attachments in an otherwise empty directory, keeping the checksum list outside. Omit the two archives that GitHub generates automatically.
+
+```sh
+python3 packaging/check_download.py ./downloads/proxy_workbench-3.1.0-py3-none-any.whl docs/checksums-v3.1.0.txt
+python3 packaging/check_download.py --all ./downloads docs/checksums-v3.1.0.txt --json
+```
+
+The check is offline. Missing or extra files, ambiguous names, mismatches and file changes during verification fail the folder check. The result always reports `publisher_verified: false`. Use the separate origin check below for releases with an attested list.
+
 ## Verify the build origin
 
 This checkout's release workflow uses [GitHub artifact attestations](https://docs.github.com/en/actions/how-tos/secure-your-work/use-artifact-attestations/use-artifact-attestations) for each attached file, including checksum files. It separately attests the digest of the tested multi-platform container index. No proof is implied for previous releases, including 3.1.0, or for local builds.

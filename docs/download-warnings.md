@@ -28,6 +28,17 @@ proxy-workbench verify-release vVERSION --all DIR
 
 ### Локальная сверка SHA-256
 
+Для [выпуска 3.1.0](https://github.com/DavidVoitenko/proxy-workbench/releases/tag/v3.1.0) есть [список всех 20 файлов](checksums-v3.1.0.txt). Список составлен 16 декабря 2026 года по опубликованным байтам и суммам GitHub. Он не подтверждает происхождение сборки. Используйте отдельно полученную доверенную копию проекта.
+
+Чтобы проверить один файл, замените путь в первой команде. Второй вариант требует ровно 20 вложений в отдельной папке. Оставьте сам список за пределами этой папки. Автоматические архивы исходного кода GitHub к вложениям не относятся.
+
+```sh
+python3 packaging/check_download.py ./downloads/proxy_workbench-3.1.0-py3-none-any.whl docs/checksums-v3.1.0.txt
+python3 packaging/check_download.py --all ./downloads docs/checksums-v3.1.0.txt
+```
+
+Команда сверяет имена и содержимое без запуска файлов. Любое несовпадение, отсутствие файла или лишний файл в режиме `--all` останавливает проверку.
+
 Для автоматической сверки используйте отдельно полученную доверенную копию исходного кода и Python 3.11 или новее. Выполняйте команды из корня проекта. Подставьте имя своего файла вместо примера с `VERSION`.
 
 Для одного файла положите рядом одноимённый файл с добавленным окончанием `.sha256`. Вторым аргументом можно указать общий `SHA256SUMS` или список сумм для нужной архитектуры macOS.
@@ -70,6 +81,8 @@ proxy-workbench verify-release vVERSION --all DIR
 The command uses `gh` to look up tag and asset metadata and attestations by digest. File contents stay local. Add `--commit` followed by all 40 characters of an independently reviewed commit to pin it. Success confirms the checked bytes came from the project's release workflow. [Check the publisher signature separately](signing.md). Stop on any failure, including a possible manual re-upload. Release 3.1.0 has no such proof.
 
 ### Offline SHA-256 check
+
+For 3.1.0 use the [complete list](checksums-v3.1.0.txt) and follow the [single file or complete folder instructions](signing.md#release-310). The list was compiled after the release. It does not provide a publisher signature or a build attestation.
 
 For an automated comparison, use a separately trusted project checkout and Python 3.11 or newer. Run the commands from the project root and replace the example filenames containing `VERSION` with the actual names.
 
