@@ -198,7 +198,13 @@ class FilteredPageCostTests(unittest.TestCase):
         # check the current time on every page, even when it excludes none.
         pages, bandwidth = self.walk(min_mbps=5, **query)
         self.assertTrue(all(count <= 25 for count in bandwidth[1:]), bandwidth)
-        control, general = self.walk(min_mbps=5, max_age_seconds=300, **query)
+        by_age, timestamps = self.walk(min_mbps=5, max_age_seconds=300, **query)
+        self.assertTrue(all(count <= 25 for count in timestamps[1:]), timestamps)
+        # Compare the same query to the general filter, including its cursor
+        # and total, and check that our counter still detects full scans.
+        with patch.object(api.WorkbenchService, '_latency_bound', return_value=None):
+            control, general = self.walk(min_mbps=5, max_age_seconds=300, **query)
+        self.assertEqual(by_age, control)
         self.assertTrue(all(count >= total // 4 for count in general), general)
         self.assertEqual([[r['proxy'] for r in page['items']] for page in pages],
                          [[r['proxy'] for r in page['items']] for page in control])

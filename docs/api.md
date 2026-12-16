@@ -301,7 +301,14 @@ stored in the index. It expires on a freshness transition or publication.
   values in this case and copies only the page it returns. Building the
   columns can increase latency on the first request.
 
-Larger selections, age limits, partial permissions, additional filters
+For `max_age_seconds`, the server can reuse a timestamp column across
+pages of the same fresh sort, protocol and country selection. The column
+holds at most 131,072 timestamps (1 MiB) for the most recent selection.
+Every request uses its own clock and permission checks. Expiry or a new
+publication invalidates the column. This benefits repeated page reads
+and can make the first request more expensive.
+
+Larger selections, partial permissions, additional filters
 such as anonymity, and requests for stale or unknown records can require
 a full pass over the applicable rows.
 

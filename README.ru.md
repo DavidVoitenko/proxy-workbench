@@ -68,6 +68,7 @@ pipx install git+https://github.com/DavidVoitenko/proxy-workbench.git@v3.1.0 && 
 - [Создайте рабочую папку по плану](docs/workspace-plan.md), [перенесите настройки и коллекции в зашифрованном файле](docs/workspace-transfer.md) или [проверьте свою страницу с JavaScript в Chrome](docs/browser-check.md).
 
 - [Загрузите проверки из JSON](docs/check-bundle.md), [посмотрите регион выхода](docs/exit-regions.md) или [проверьте восстановление после сетевого сбоя](docs/network-lab.md) локально.
+- [Создайте рабочую папку из YAML](docs/workspace-plan.md), [получите адреса виджетов групп](docs/dashboard-widgets.md) или [сохраните шаблоны выгрузки](docs/export-templates.md).
 - В личном шлюзе можно [сохранить в памяти общедоступные HTTP-файлы и повторить запросы без сети](docs/http-asset-cache.md). Режим действует для выбранных сайтов до истечения срока хранения. HTTPS исключён.
 
 - [Подключайте личные прокси](docs/personal.ru.md) из Webshare, Proxy-Cheap или Proxy-Seller, [настраивайте расписание](docs/personal-schedule.md) и [выгружайте историю проверок](docs/research-report.md).

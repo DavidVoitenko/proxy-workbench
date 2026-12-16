@@ -4,6 +4,13 @@ The format follows Keep a Changelog and semantic versioning.
 
 ## [Unreleased]
 
+### Filtering, private exports and configuration
+
+- Reuse up to 1 MiB of timestamps when paging through fresh results with an age limit.
+- Add a browser-only `{change_url}` field to private templates. Link values never enter the saved pattern.
+- List compact group metrics and badge URLs with `dashboard-widgets --format endpoints` on a local metrics server.
+- Use `workspace-plan check --yaml`, `plan --yaml` and `apply --yaml` for restricted block YAML. Old JSON plans keep their original interpretation.
+
 ### Private inventory, device access and regional QA
 
 - Check your own HTTPS site with `region-run` and inspect the saved country report in Results. Preview the traffic plan offline before confirming the domain.
