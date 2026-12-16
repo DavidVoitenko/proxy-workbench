@@ -7,25 +7,36 @@ import zipfile
 
 def verify(path):
     with zipfile.ZipFile(path) as wheel:
-        names = set(wheel.namelist())
+        resources = set()
+
+        def resource(name):
+            resources.add(name)
+            try:
+                return wheel.read(name)
+            except KeyError as error:
+                raise ValueError(f'{name} is absent') from error
+
+        for module in ('__main__', 'proxytool', 'clients', 'dev_clients', 'i18n', 'vpn_preview'):
+            if not resource(f'proxy_workbench/{module}.py'):
+                raise ValueError(f'{module}.py is empty')
         for filename in ('sources.json', 'source-catalog.json', 'openapi.json', 'vpn-cores.json'):
-            value = json.loads(wheel.read(f'proxy_workbench/{filename}'))
+            value = json.loads(resource(f'proxy_workbench/{filename}'))
             if not value:
                 raise ValueError(f'{filename} is empty')
-        catalog = json.loads(wheel.read('proxy_workbench/source-catalog.json'))
+        catalog = json.loads(resource('proxy_workbench/source-catalog.json'))
         if not catalog.get('sources'):
             raise ValueError('the wheel has no built-in source catalog')
         for profile in ('demo-public-api', 'demo-status-page', 'service-basic', 'service-search'):
-            if not json.loads(wheel.read(f'proxy_workbench/gallery/{profile}.json')):
+            if not json.loads(resource(f'proxy_workbench/gallery/{profile}.json')):
                 raise ValueError('missing profile gallery entry')
-        regions = json.loads(wheel.read('proxy_workbench/data/exit-regions.json'))
+        regions = json.loads(resource('proxy_workbench/data/exit-regions.json'))
         if regions.get('regions', {}).get('DE', [])[:2] != ['de-DE', 'Europe/Berlin']:
             raise ValueError('the wheel has no valid exit-region reference')
-        services = json.loads(wheel.read('proxy_workbench/data/service_sets.json'))
+        services = json.loads(resource('proxy_workbench/data/service_sets.json'))
         if not services.get('presets') or not services.get('service_sets'):
             raise ValueError('the wheel has no service presets or service sets')
         for name in ('demo.html', 'demo.js', 'demo.css', 'privacy.md', 'privacy.ru.md', 'assets/social-preview.png'):
-            if not wheel.read(f'proxy_workbench/demo/{name}'):
+            if not resource(f'proxy_workbench/demo/{name}'):
                 raise ValueError(f'demo/{name} is empty')
         for filename in ('index.html', 'app.js', 'style.css', 'start-guide.js', 'quality-report.js', 'quality.js',
                          'compare.js', 'selection.js', 'quality-changes.js', 'check-plan.js', 'thresholds.js',
@@ -33,12 +44,22 @@ def verify(path):
                          'providers.js', 'gateway-traffic.js', 'gateway-connections.js', 'local-failures.js', 'gateway-lan.js', 'client-examples.js', 'issue-report.js',
                          'group-ports.js', 'profile-gallery.js', 'provider-comparison.js', 'encrypted-views.js', 'provider-trial.js', 'region-report.js', 'redirect-review.js', 'eco.js', 'vpn-preview.js',
                          'version-notice.js', 'quick-start.js', 'glossary.js'):
-            if not wheel.read(f'proxy_workbench/ui/{filename}'):
+            if not resource(f'proxy_workbench/ui/{filename}'):
                 raise ValueError(f'ui/{filename} is empty')
         for language in ('de', 'es', 'fr', 'it', 'ja', 'pl', 'pt', 'tr', 'uk', 'zh'):
-            path = f'proxy_workbench/ui/i18n/{language}.js'
-            if path not in names or not wheel.read(path):
-                raise ValueError(f'{path} is absent or empty')
+            name = f'proxy_workbench/ui/i18n/{language}.js'
+            if not resource(name):
+                raise ValueError(f'{name} is empty')
+
+        # A stale build directory can still reintroduce files excluded by setuptools.
+        for entry in wheel.infolist():
+            name = entry.filename
+            if entry.is_dir() or not name.startswith('proxy_workbench/'):
+                continue
+            if name.count('/') == 1 and name.endswith('.py'):
+                continue
+            if name not in resources:
+                raise ValueError(f'unexpected wheel resource: {name}')
     return True
 
 

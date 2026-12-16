@@ -4,7 +4,7 @@ The local wheel contains the CLI, browser interface, language packs, privacy gui
 
 ## Local check
 
-From the repository root, build a wheel and run the resource verifier. Use an empty output directory.
+Start from a clean checkout with no previous build directory. Use an empty output directory. Setuptools includes only the named package data in `pyproject.toml`. When adding a runtime resource, update that list and `packaging/verify_wheel.py` together. The verifier rejects unexpected package data left over from earlier builds.
 
 ```sh
 python -m pip wheel --no-deps --wheel-dir dist .
@@ -15,6 +15,22 @@ python packaging/smoke.py install-test/bin/proxy-workbench
 ```
 
 On Windows use the executables in `install-test\Scripts`. The smoke test uses a temporary data directory and exercises the installed program with a local fixture.
+
+## Offline check
+
+Use an environment with setuptools 69 or newer and wheel installed. Prepare a separate disposable virtual environment with the pinned runtime dependencies and their dependencies already available. Point `VENV` to its absolute path. Run from a clean checkout and keep the installation check outside the checkout so local imports cannot mask missing files.
+
+```sh
+python -m pip wheel --no-build-isolation --no-index --no-deps --wheel-dir dist .
+python packaging/verify_wheel.py dist/*.whl
+"$VENV/bin/python" -m pip install --no-index --no-deps dist/*.whl
+(
+  unset PYTHONPATH
+  cd "$VENV" || exit 1
+  bin/proxy-workbench --version && bin/proxy-workbench --help &&
+    bin/proxy-workbench profile-gallery check --json
+)
+```
 
 ## Optional release publishing
 
