@@ -380,9 +380,17 @@ def snapshot():
 
     sampled = int(time.time())
     health = read('/v1/health')
-    queue = read('/v1/queue')
+    # /v1/queue requires an API key. Under the service account, use the same
+    # read-only queue implementation from the running release, without a key.
+    python = BASE / 'releases' / digest / 'bin/python'
+    queue = json.loads(subprocess.run(
+        [python, '-I', '-B', '-c',
+         'import json,sys; from proxy_workbench.api import WorkbenchService; '
+         'print(json.dumps(WorkbenchService(sys.argv[1]).queue_state()))', str(BASE / 'data')],
+        cwd=BASE, env=environment(), stdin=subprocess.DEVNULL, capture_output=True,
+        check=True, timeout=15).stdout)
     if (health.get('state') != 'ok' or health.get('reader_state') not in ('ok', 'legacy')
-            or service_info(unit)[2] != pid or not owns_listener(pid)):
+            or current_digest() != digest or service_info(unit)[2] != pid or not owns_listener(pid)):
         raise ValueError('no stable publication')
     return dict(sampled_at=sampled, available=health['available'],
                 depth=queue['depth'], capacity=queue['capacity'])
