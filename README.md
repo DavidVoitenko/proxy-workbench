@@ -4,7 +4,7 @@
 
 # Proxy Workbench
 
-**3.2.0b1 preview.** Install the wheel from the [GitHub pre-release](https://github.com/DavidVoitenko/proxy-workbench/releases/tag/preview-3.2.0b1) in a fresh Python 3.11+ environment. Use a separate data folder. Start with [private lists](docs/personal-import.md), [run forecasts](docs/api.md#estimate-remaining-work) or [HTTPS invitations](docs/vpn-share-tls.md). System-wide VPN setup is still experimental. The stable installers below remain at 3.1.0.
+**3.2.0b2 preview.** Install the wheel from the [GitHub pre-release](https://github.com/DavidVoitenko/proxy-workbench/releases/tag/preview-3.2.0b2) in a fresh Python 3.11+ environment. Use a separate data folder. Start with [private lists](docs/personal-import.md), [run forecasts](docs/api.md#estimate-remaining-work) or [HTTPS invitations](docs/vpn-share-tls.md). Try [stored checks](docs/api.md#checking-only-an-existing-collection), [n8n](docs/n8n.md) or the opt-in [system proxy](docs/system-proxy.md). System-wide VPN setup is still experimental. The stable installers below remain at 3.1.0.
 
 ### Find proxies that work for the sites you use
 
