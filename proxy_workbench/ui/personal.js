@@ -481,7 +481,16 @@
         }
       }
     }
-    target.addEventListener('change', () => savedAction('status'));
+    target.addEventListener('change', () => {
+      // Blur can fire between mouse down and up. A new hint must not move the pressed control.
+      const version = savedRequest;
+      function lookup() {
+        if (!active() || version !== savedRequest) return;
+        if (area.matches(':active')) requestAnimationFrame(lookup);
+        else savedAction('status');
+      }
+      lookup();
+    });
     target.addEventListener('input', () => {
       if (reference && reference.url !== target.value) setReference(null, 'personal.referenceReset');
       else syncChecks();

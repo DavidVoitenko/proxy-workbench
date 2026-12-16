@@ -112,7 +112,11 @@ after two failed attempts, while the unchanged one completes all three.
 ## Compare a private check with a local file
 
 In **Sources → My proxies**, enter the URL of a static file you control.
-Choose **Trusted reference file** and select a known good copy of that file.
+Click **Compare with a local file** beside the URL and select a known good
+copy. You can also use **Trusted reference file** under **Checks and profiles**.
+The picker clears immediately. When the browser finishes reading the file,
+the first 16 characters of its SHA-256 digest appear beside the URL.
+
 Use separate profiles for a text file and a JavaScript file. A reference
 must be nonempty and no larger than 128 KiB. Turn off exit lookup and use
 HTTP 200. If you change the URL, choose the reference again or remove it.
