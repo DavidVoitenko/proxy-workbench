@@ -827,7 +827,7 @@ def apply_install(db_path: Any, source: InstallSource, *, confirm_sha256: str,
     return plan
 
 
-def _write_install(conn, entry, on_conflict, catalog=None):
+def _write_install(conn, entry, on_conflict, catalog=None, *, before_commit=None):
     """Check for conflicts and verify the inserted row under one write lock."""
     store = _HeldStore(conn)
     conn.execute('BEGIN IMMEDIATE')
@@ -838,6 +838,8 @@ def _write_install(conn, entry, on_conflict, catalog=None):
         if (record.name != entry.name or record.digest != entry.digest
                 or record.spec.as_dict() != entry.spec.as_dict() or record.archived):
             raise _fail(E_GALLERY_ROUNDTRIP, 'профиль в базе не совпал с записью; запись отменена')
+        if before_commit is not None:
+            before_commit()
         conn.execute('COMMIT')
     except BaseException:
         with contextlib.suppress(sqlite3.Error):
@@ -847,7 +849,7 @@ def _write_install(conn, entry, on_conflict, catalog=None):
 
 
 @contextlib.contextmanager
-def _desktop_writer(app, source):
+def _desktop_lock(app):
     """Wait briefly for an idle polling tick. Never retry a database operation."""
     deadline = time.monotonic() + DESKTOP_LOCK_WAIT_S
     with contextlib.ExitStack() as stack:
@@ -867,6 +869,12 @@ def _desktop_writer(app, source):
                 time.sleep(min(0.025, remaining))
                 if time.monotonic() >= deadline:
                     raise
+        yield
+
+
+@contextlib.contextmanager
+def _desktop_writer(app, source):
+    with _desktop_lock(app):
         if hashlib.sha256(_read_entry_bytes(source.path)).hexdigest() != source.sha256:
             raise _fail(E_GALLERY_CONFIRM, 'changed')
         # writable_connection also checks the running state under the mutex.
@@ -875,7 +883,7 @@ def _desktop_writer(app, source):
 
 
 def desktop(app, payload):
-    """Only bundled IDs can be resolved. Never accept a file or database path."""
+    """Only shipped IDs and the locally approved channel. No file or database paths."""
     if payload == {'action': 'list'}:
         items = []
         for path in _gallery_files([DEFAULT_GALLERY]):
@@ -886,13 +894,25 @@ def desktop(app, payload):
             items.append(dict(id=entry.entry_id, title=entry.title, name=entry.name,
                               summary=entry.summary, kind=entry.entry_class, sha256=source.sha256,
                               targets=[target.id for target in entry.spec.targets]))
+        if getattr(app, 'data', None) is not None:
+            from . import signed_gallery
+            shipped = {item['id'] for item in items}
+            for identifier, digest, title, entry in signed_gallery.installed(app.data):
+                if identifier not in shipped:
+                    items.append(dict(id=identifier, title=title, name=entry.name, summary=entry.summary,
+                                      kind=entry.entry_class, sha256=digest,
+                                      targets=[target.id for target in entry.spec.targets]))
         return dict(items=items)
     if (type(payload) is not dict or set(payload) != {'action', 'id', 'sha256', 'confirm'}
             or payload['action'] != 'install' or payload['confirm'] is not True
             or type(payload['id']) is not str or not _ENTRY_ID.fullmatch(payload['id'])
             or type(payload['sha256']) is not str or not _SHA256.fullmatch(payload['sha256'])):
         raise _fail(E_GALLERY_SCHEMA, 'invalid request')
-    source = read_install_source(DEFAULT_GALLERY / (payload['id'] + '.json'))
+    path = DEFAULT_GALLERY / (payload['id'] + '.json')
+    if re.fullmatch('signed-[0-9a-f]{32}', payload['id']) and not path.exists():
+        from . import signed_gallery
+        return signed_gallery.import_reviewed(app, payload['id'], payload['sha256'])
+    source = read_install_source(path)
     if source.entry.entry_id != payload['id'] or source.sha256 != payload['sha256']:
         raise _fail(E_GALLERY_CONFIRM, 'changed')
     roundtrip(source.entry)
