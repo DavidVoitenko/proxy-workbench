@@ -126,6 +126,15 @@ def portable_environment(root):
     base = private_folder(profile_base(root))
     data = private_folder(base / 'data')
     check_entries(data)
+    # A writable folder can still contain a read-only database or WAL
+    # sidecar after a move. Keep this launcher independent of app imports
+    # until the portable environment is in effect.
+    for suffix in ('', '-wal', '-shm', '-journal'):
+        try:
+            with (data / ('proxies.sqlite3' + suffix)).open('r+b'):
+                pass
+        except FileNotFoundError:
+            pass
     cache = private_folder(data / 'cache')
     logs = private_folder(data / 'logs')
     home = private_folder(data / 'home')

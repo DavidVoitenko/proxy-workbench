@@ -37,10 +37,11 @@ marker or the exact spelling of the AppImage's sibling profile folder.
 
 * **Read-only, full drive, locking or permissions error.** Copy the program
   and profile together to a private, writable filesystem with free space.
-  Check that the existing `data/proxies.sqlite3` file itself is writable
-  by your account. Copying can preserve a read-only attribute even if the
-  folder allows new files. The launcher checks write access to this file
-  without changing it and tests SQLite in a temporary directory.
+  Check that your account can write to `data/proxies.sqlite3` and any
+  matching SQLite files ending in `-wal`, `-shm` or `-journal`. Copying can
+  preserve a read-only attribute even if the folder allows new files.
+  Keep these files together. The launcher checks write access without
+  changing them. The packaged launcher also tests SQLite in a temporary directory.
   Windows users can use NTFS. Linux users can use an ext4 folder they own
   with mode 0700. Some FAT and exFAT mounts cannot enforce the Linux
   permissions. On a `noexec` drive, move the program to an executable volume.
@@ -166,8 +167,18 @@ SquashFS tools. Use a private, writable directory for this test.
 
 ```sh
 python3 -B packaging/build_linux_appimage.py --appdir "Proxy Workbench.AppDir"
+python3 -B packaging/verify_portable_linux.py --appdir "Proxy Workbench.AppDir"
 "./Proxy Workbench.AppDir/AppRun" --print-paths
 ```
+
+Run the optional transfer check as an ordinary user before the first launch,
+using only a trusted, unused AppDir. The check runs `AppRun` in temporary
+copies, saves a local gallery profile, moves the copy and compares the paths
+and saved profile. It verifies exit code 2 and unchanged profile contents
+when the database file and then the data directory are made read-only. It
+restores permissions and opens the profile again. The original AppDir stays
+unused. This checks the source AppDir CLI only. Test the frozen AppImage
+separately on the target system.
 
 For a type-2 AppImage, build on matching Linux with Python 3.11+, PyInstaller
 and the pinned project dependencies already present in the build interpreter.
@@ -234,6 +245,8 @@ remain outside this isolation.
 
 Exit code 2 with a diagnostic indicates a refused launch. The managed folders
 must belong to the current user, support mode 0700 and pass a write probe.
+The existing database and its SQLite journal, WAL and shared memory files
+must be writable, even for `--print-paths` and `profile list`.
 Links in the profile, including hard-linked files, are refused. There is no
 fallback to the user's home. Use a trusted parent directory and avoid changing
 the profile during startup. The launcher rejects `--portable` and `--autostart`.
