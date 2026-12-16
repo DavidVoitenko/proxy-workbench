@@ -110,7 +110,9 @@ def frozen_appdir(path, stage, arch):
                '--name', 'proxy-workbench', '--paths', str(payload), '--specpath', str(stage),
                '--workpath', str(stage / 'build'), '--distpath', str(binaries),
                '--hidden-import', 'socksio', '--hidden-import', 'keyring.backends.null',
-               '--collect-data', 'tzdata']
+               '--collect-data', 'tzdata',
+               # The source builder admits UI files through SOURCE, outside STATIC.
+               '--add-data', f'{payload / "proxy_workbench/ui"}:proxy_workbench/ui']
     for name in sorted(source.STATIC):
         relative = Path(source.bundle_name(name))
         if relative.parts[0] == 'proxy_workbench':
@@ -132,11 +134,18 @@ def tools():
     return {name: shutil.which(name) for name in ('mksquashfs', 'unsquashfs')}
 
 
+def missing_build_tools():
+    return [name for name in ('git', 'ldd', 'objdump', 'objcopy') if shutil.which(name) is None]
+
+
 def build_image(destination, runtime, digest):
     binary, architecture = runtime_bytes(runtime, digest)
     programs = tools()
     if not all(programs.values()):
         raise ValueError('local squashfs-tools required: mksquashfs and unsquashfs')
+    missing = missing_build_tools()
+    if missing:
+        raise ValueError('missing build tools on PATH: ' + ', '.join(missing))
     if os.path.lexists(destination):
         raise ValueError('destination already exists')
     with tempfile.TemporaryDirectory(dir=destination.parent, prefix='.pwb-image-') as work:
@@ -195,8 +204,10 @@ def main():
             if args.runtime or args.runtime_sha256:
                 _, arch = runtime_bytes(args.runtime, args.runtime_sha256)
             freezer = freezer_available(arch)
-            ready = all(programs.values()) and freezer
-            print(json.dumps(dict(ready=ready, runtime_arch=arch, tools=programs, freezer=freezer)))
+            missing = missing_build_tools()
+            ready = all(programs.values()) and freezer and not missing
+            print(json.dumps(dict(ready=ready, runtime_arch=arch, tools=programs, freezer=freezer,
+                                  missing_build_tools=missing)))
             return 0 if ready else 1
         if args.appdir:
             result = appdir(args.appdir)

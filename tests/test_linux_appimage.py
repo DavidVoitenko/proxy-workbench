@@ -7,10 +7,13 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from unittest.mock import patch
 
 
 ROOT = Path(__file__).resolve().parents[1]
 BUILDER = ROOT / 'packaging/build_linux_appimage.py'
+with patch.object(sys, 'path', [str(BUILDER.parent), *sys.path]):
+    import build_linux_appimage as builder
 
 
 @unittest.skipUnless(os.name == 'posix', 'AppDir requires POSIX file modes')
@@ -63,11 +66,36 @@ class LinuxAppImageTests(unittest.TestCase):
         outer.unlink()
         self.invoke(sys.executable, launcher, '--print-paths', expected=2, **env)
 
+    def test_freezer_receives_the_staged_ui_including_translations(self):
+        # Capture the PyInstaller invocation after the real Git source build.
+        stage = self.base / 'staging'
+        stage.mkdir()
+        folder = stage / 'Test.AppDir'
+        payload = stage / 'source'
+        original = subprocess.run
+
+        def invoke(command, **kwargs):
+            if 'PyInstaller' not in command:
+                return original(command, **kwargs)
+            data = [command[i + 1] for i, flag in enumerate(command) if flag == '--add-data']
+            ui = payload / 'proxy_workbench/ui'
+            self.assertIn(f'{ui}:proxy_workbench/ui', data)
+            for name in ('index.html', 'app.js', 'style.css', 'i18n/uk.js'):
+                self.assertTrue((ui / name).is_file(), name)
+            raise InterruptedError('captured PyInstaller arguments')
+
+        with patch.object(builder, 'freezer_available', return_value=True), \
+                patch.object(builder.subprocess, 'run', side_effect=invoke):
+            with self.assertRaisesRegex(InterruptedError, 'captured PyInstaller'):
+                builder.frozen_appdir(folder, stage, 'aarch64')
+
     def test_missing_tools_or_bad_runtime_never_publish_an_image(self):
         empty = self.base / 'empty'
         empty.mkdir()
         checked = self.invoke(sys.executable, '-B', BUILDER, '--check', PATH=str(empty), expected=1)
         self.assertEqual(json.loads(checked.stdout)['tools'], {'mksquashfs': None, 'unsquashfs': None})
+        self.assertEqual(set(json.loads(checked.stdout)['missing_build_tools']),
+                         {'git', 'ldd', 'objdump', 'objcopy'})
         image = self.base / 'workbench.AppImage'
         runtime = self.base / 'wrong-runtime'
         runtime.write_bytes(b'PK' * 128)
