@@ -257,6 +257,9 @@ def main(argv=None):
     if argv[:1] == ['explain-check']:
         from . import check_explanation
         return check_explanation.main(argv[1:])
+    if argv[:1] == ['exit-sample']:
+        from . import exit_sample
+        return exit_sample.main(argv[1:])
     if argv[:1] == ['exit-audit']:
         from . import exit_audit
         return exit_audit.main(argv[1:])

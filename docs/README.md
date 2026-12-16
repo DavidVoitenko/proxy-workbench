@@ -66,7 +66,7 @@ The guides cover the current checkout. The downloadable 3.1.0 builds predate pri
 | Track traffic allowances | [Per-group metrics](group-metrics.md) · [Grafana dashboard](../integrations/grafana/proxy-workbench.json) |
 | Run isolated experiments | [Compare loopback DNS transports against a baseline](dns-lab.md) · [Synthetic per-exit traffic in a Linux guest](vm-lab.md#per-exit-synthetic-traffic-accounting) |
 | Validate a plan | [Destination policies](vpn-policy.md) · [Leak evidence](vpn-leaks.md) · [Blocklists](domain-blocklist.md) · [Route conflicts](vpn-conflicts.md) |
-| Manage a provider account | [Check queue limits](provider-limits.md) · [Purchase history](purchase-history.md) · [Purchase and cost audit](provider-audit.md) · [Compare audit periods](audit-compare.md) · [Exit stability](exit-audit.md) |
+| Manage a provider account | [Check queue limits](provider-limits.md) · [Purchase history](purchase-history.md) · [Purchase and cost audit](provider-audit.md) · [Compare audit periods](audit-compare.md) · [Measure exit repetition and session stability](exit-audit.md) |
 | Work offline | [Corporate certificates](corporate-ca.md) · [Verify a supplied chain](corporate-chain.md) · [Review a PAC](corporate-pac.md) · [Portable kit](portable.md) · [Shell completion](completion.md) |
 | Review saved measurements | [Research tables](research-report.md) · [Home dashboards](home-metrics.md) |
 

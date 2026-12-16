@@ -64,7 +64,7 @@ pipx install git+https://github.com/DavidVoitenko/proxy-workbench.git@v3.1.0 && 
 
 ### В разработке после 3.1.0
 
-- [Проверьте покупку и сроки продления](docs/purchase-history.md), [запланируйте проверку своего сайта и редиректов в 2–20 странах](docs/region-report.md) или [проверьте цепочку сертификатов](docs/corporate-chain.md).
+- [Проверьте покупку и сроки продления](docs/purchase-history.md), [измерьте стабильность IP](docs/exit-audit.md), [запланируйте проверку своего сайта и редиректов в 2–20 странах](docs/region-report.md) или [проверьте цепочку сертификатов](docs/corporate-chain.md).
 - [Создайте рабочую папку по плану](docs/workspace-plan.md), [перенесите настройки и коллекции в зашифрованном файле](docs/workspace-transfer.md) или [проверьте свою страницу с JavaScript в Chrome](docs/browser-check.md).
 
 - [Загрузите проверки из JSON](docs/check-bundle.md), [посмотрите регион выхода](docs/exit-regions.md) или [проверьте восстановление после сетевого сбоя](docs/network-lab.md) локально.

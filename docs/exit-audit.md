@@ -1,4 +1,64 @@
-# Audit sticky sessions and exit repetition offline
+# Audit exit repetition and session stability
+
+## Measure one private access
+
+Use a dedicated local HTTP CONNECT port bound to **one** of your own
+provider accesses. For a sticky check, configure that access with a fixed
+provider session first. Workbench never changes credentials or chooses a
+different port. A group with multiple members measures the group as a whole,
+so it cannot establish a provider's session duration.
+
+Your HTTPS echo service must return the public address it sees, as plain
+text or a JSON object with an `ip` field. Disable response caching there.
+Use the exact hostname of a server you control. The URL cannot contain
+credentials, a query or a fragment. You can optionally supply a local
+CA file using `--cafile` and a DB-IP country CSV or CSV.GZ using
+`--country-db`. Without a country file, countries remain unknown.
+
+Preview the number of requests and the time between the first and last
+without opening a connection.
+
+```sh
+python -m proxy_workbench exit-sample --port 8899 \
+  --echo-url https://echo.example.test/ip --sticky-seconds 600
+```
+
+Add `--confirm-owner` with that exact hostname for a measurement. These
+examples use a placeholder hostname. The service sees the requests and
+the provider may charge for traffic.
+
+```sh
+python -m proxy_workbench exit-sample --port 8899 \
+  --echo-url https://echo.example.test/ip --confirm-owner echo.example.test \
+  --samples 10 --country-db countries.csv --output repetition.json
+
+python -m proxy_workbench exit-sample --port 8899 \
+  --echo-url https://echo.example.test/ip --confirm-owner echo.example.test \
+  --sticky-seconds 600 --output session.json --share support.json
+```
+
+- Choose either 1–181 samples or a sticky duration from 20 to 3,600
+  seconds in steps of 20. The 600-second test includes both endpoints,
+  giving 31 measurements. Each request opens a new connection through the
+  same port on `127.0.0.1` with TLS hostname verification.
+- The first error stops the series. Redirects, refusals, TLS errors,
+  malformed addresses and missed intervals never trigger retries or
+  direct connections. A late wake-up stops the schedule. The report
+  retains earlier measurements and identifies the cause in
+  `sample.stop_code`.
+- Both reports include `sample.changes`. Each entry gives the address
+  family, the time bounds of the change in Unix seconds and two ordinal
+  numbers assigned within this run. These numbers convey repetition
+  without disclosing an address. The times refer to request starts.
+  Changes between observations can go unnoticed. IPv4 and IPv6 are
+  evaluated separately.
+- Exit code 0 means the series completed and any requested session was
+  confirmed at the observation points. Code 1 means an incomplete series,
+  a changed session or insufficient evidence. Code 2 indicates invalid
+  inputs or a file error. Ctrl+C returns 130. Reports are written once
+  at the end. Nothing is mailed to the provider.
+
+## Analyze a saved log offline
 
 Compare your own saved log of exit observations with what a provider
 promised: how long a sticky session keeps its exit and how often exits
@@ -6,7 +66,7 @@ repeat. The command reads two local files, makes no connections, sends no
 checks to a proxy and never rotates or selects addresses. Unknown intervals
 are never counted as confirmed.
 
-## Run
+## Run the offline command
 
 ```sh
 python -m proxy_workbench.exit_audit --log exit-log.json --terms exit-terms.json \

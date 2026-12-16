@@ -6,6 +6,7 @@ The format follows Keep a Changelog and semantic versioning.
 
 ### Renewal notices and regional diagnostics
 
+- Measure exit repetition, countries and sticky-session duration through a single local port and an owned HTTPS echo. Export a timeline without IP addresses.
 - Show expiring private accesses and repeated access failures in Sources without contacting providers.
 - Record optional main-document redirects for a confirmed HTTPS site and display them in the regional report. Test a phone-sized viewport and repeat a bounded foreground schedule.
 - Verify DNS delivery through TUN, an unavailable resolver, a wrong answer and recovery inside the diskless test guest.

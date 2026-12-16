@@ -8562,6 +8562,7 @@ Additional commands (use COMMAND --help)
   device-usage, provider-cost                   device limits and provider bills
   audit-compare                                 compare two offline audit periods
   pool-report                                  standalone HTML of the active pool
+  exit-sample                                   measure one private port using your HTTPS echo
   provider-audit, exit-audit, research-report    private reports and aggregate studies
   pool-alerts, home-metrics                      monitor saved publications
   orphans                                        review or restore offline memberships
@@ -8605,6 +8606,7 @@ EPILOG_RU = """примеры:
   device-usage, provider-cost                   лимиты устройства и счета провайдеров
   audit-compare                                 сравнение двух периодов
   pool-report                                  сводка текущего пула в одном HTML-файле
+  exit-sample                                   проверка стабильности выхода на своём HTTPS-сервисе
   provider-audit, exit-audit, research-report    стоимость и статистика проверок
   pool-alerts, home-metrics                      мониторинг сохранённых публикаций
   orphans                                        архив и возврат адресов на отдельной копии
