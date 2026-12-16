@@ -1,11 +1,13 @@
 """An explicitly enabled loopback listener for one checked private access."""
 import asyncio
 from collections import deque
+import contextlib
 from contextvars import ContextVar
 from dataclasses import dataclass
 from datetime import date
 import secrets
 import threading
+import time
 from urllib.parse import unquote_to_bytes
 
 from . import gateway, personal_check, proxytool as engine, route_policy, secrets as vaults
@@ -211,7 +213,7 @@ class _PrivateGateway(gateway.Gateway):
     _client = ContextVar('personal_gateway_client')
 
     def __init__(self, data, bind, endpoint, access, vault, expires, slots, traffic_budget=None, media_filter=None,
-                 domain_blocklist=None, asset_cache=None):
+                 domain_blocklist=None, asset_cache=None, grant_guard=None):
         cache_options = {'asset_cache': asset_cache} if asset_cache is not None else {}
         super().__init__(_PrivatePool(data, endpoint, access, asset_cache), bind=bind, attempts=1, max_clients=24,
                          private=True, drain_timeout=0, idle_timeout=90, traffic_budget=traffic_budget, **cache_options)
@@ -220,8 +222,110 @@ class _PrivateGateway(gateway.Gateway):
         self.slots = slots
         self._media_filter = media_filter
         self._domain_blocklist = domain_blocklist
+        self._grant_guard = grant_guard
+        self._grant_enforced = False
+        self._grant_watcher = None
+        self._grant_check_future = None
+        self._grant_check_started = 0.0
+        self._grant_server = None
+
+    def start_grant_monitor(self, server):
+        if self._grant_guard is None:
+            return
+        self._grant_server = server
+        self._grant_watcher = asyncio.get_running_loop().create_task(self._grant_monitor_loop())
+
+    def _revoke_now(self):
+        guard = self._grant_guard
+        if guard is None:
+            return
+        guard.revoke()
+        self.slots.close()
+        if self._asset_cache is not None:
+            self._asset_cache.invalidate()
+            self._asset_cache.clear()
+        if self._grant_server is not None:
+            self._grant_server.close()
+        if self._grant_enforced:
+            return
+        self._grant_enforced = True
+        current = asyncio.current_task()
+        for task in list(self.tasks):
+            if task is current or task.done():
+                continue
+            task.cancel()
+
+    async def _run_grant_check_once(self):
+        guard = self._grant_guard
+        if guard is None:
+            return True
+        if self.shutting_down or guard.revoked:
+            self._revoke_now()
+            return False
+        loop = asyncio.get_running_loop()
+        fut = self._grant_check_future
+        if fut is None or fut.done():
+            self._grant_check_started = loop.time()
+            fut = loop.run_in_executor(None, guard.verify_sync, self.access, self.vault)
+            self._grant_check_future = fut
+
+            def _cleanup(done):
+                if self._grant_check_future is done:
+                    self._grant_check_future = None
+                # A cancelled handshake can leave a shielded verification
+                # running. Its negative result still applies to every relay.
+                if self.shutting_down:
+                    return
+                try:
+                    valid = not done.cancelled() and done.result()
+                except Exception:
+                    valid = False
+                if not valid or guard.revoked:
+                    self._revoke_now()
+
+            fut.add_done_callback(_cleanup)
+        remaining = max(0.0, self._grant_check_started + guard.timeout - loop.time())
+        try:
+            ok = await asyncio.wait_for(asyncio.shield(fut), timeout=remaining)
+        except Exception:
+            self._revoke_now()
+            return False
+        if not ok or self.shutting_down or guard.revoked:
+            self._revoke_now()
+            return False
+        return True
+
+    async def _check_grant(self, *, fresh=False):
+        guard = self._grant_guard
+        if guard is None:
+            return True
+        if self.shutting_down or guard.revoked:
+            self._revoke_now()
+            return False
+        requested_at = asyncio.get_running_loop().time()
+        in_flight = self._grant_check_future is not None and not self._grant_check_future.done()
+        started_before = self._grant_check_started < requested_at
+        if not await self._run_grant_check_once():
+            return False
+        if fresh and in_flight and started_before:
+            return await self._run_grant_check_once()
+        return True
+
+    async def _grant_monitor_loop(self):
+        guard = self._grant_guard
+        while not self.shutting_down:
+            delay = guard.next_delay()
+            if delay > 0:
+                await asyncio.sleep(delay)
+            if self.shutting_down:
+                return
+            if not await self._check_grant(fresh=False):
+                return
 
     async def handle(self, reader, writer):
+        if self._grant_guard is not None and self._grant_guard.revoked:
+            gateway._abort_writer(writer)
+            return
         # The handshake may run in a wait_for child task. Hold the same slot
         # through relay, including a failed or cancelled client acknowledgement.
         client = _Client(reader, writer)
@@ -236,8 +340,10 @@ class _PrivateGateway(gateway.Gateway):
         client = self._client.get(None)
         if client is None or client.admitted or self.shutting_down:
             raise gateway.UpstreamError('NO_PROXIES')
+        if self._grant_guard is not None and not await self._check_grant(fresh=True):
+            raise gateway.UpstreamError('NO_PROXIES')
         await self.slots.admit(client, self.max_clients)
-        if self.shutting_down:
+        if self.shutting_down or (self._grant_guard is not None and not await self._check_grant(fresh=True)):
             raise gateway.UpstreamError('NO_PROXIES')
         return await super().connect(*args, **kwargs)
 
@@ -265,6 +371,9 @@ class _PrivateGateway(gateway.Gateway):
 
     async def _asset_cache_admit(self):
         """Check rights on a direct hit and again after waiting for another response."""
+        if self._grant_guard is not None and not await self._check_grant(fresh=True):
+            self.asset_cache.invalidate()
+            return False
         try:
             rules = await asyncio.to_thread(self._cache_policy)
         except (vaults.SecretError, gateway.UpstreamError, OSError, ValueError):
@@ -273,6 +382,7 @@ class _PrivateGateway(gateway.Gateway):
         if (rules.error or rules.invalid or rules.match(self.endpoint.canonical)
                 or self.access.id != self.asset_cache.config.owner_id
                 or not self.slots.permits_cache() or self.shutting_down
+                or (self._grant_guard is not None and self._grant_guard.revoked)
                 or (self.expires and self.expires < date.today())):
             self.asset_cache.invalidate()
             return False
@@ -282,6 +392,18 @@ class _PrivateGateway(gateway.Gateway):
             self.asset_cache.invalidate()
             self.pool.set_denylist(rules)
         return True
+
+    def _asset_cache_context(self, request, session, binding, writer):
+        if self._grant_guard is not None and self._grant_guard.revoked:
+            if self._asset_cache is not None:
+                self._asset_cache.invalidate()
+            return None
+        return super()._asset_cache_context(request, session, binding, writer)
+
+    def enter_asset_replay(self):
+        if self._grant_guard is not None and self._grant_guard.revoked:
+            return False
+        return super().enter_asset_replay()
 
     async def _tunnel(self, proxy, host, port, forward):
         if proxy != self.endpoint.canonical or (self.expires and self.expires < date.today()):
@@ -302,14 +424,37 @@ class _PrivateGateway(gateway.Gateway):
             auth = await asyncio.to_thread(self._read_access)
         except vaults.SecretError:
             raise gateway.UpstreamError('NO_PROXIES') from None
+        if self._grant_guard is not None and self._grant_guard.revoked:
+            raise gateway.UpstreamError('NO_PROXIES')
         stream = await gateway.open_tunnel(proxy, host, port, forward, credentials=auth, connect_address=address)
         return stream, auth
+
+    async def shutdown(self, grace=None):
+        self.shutting_down = True
+        watcher, self._grant_watcher = self._grant_watcher, None
+        if watcher is not None and not watcher.done():
+            watcher.cancel()
+            with contextlib.suppress(asyncio.CancelledError):
+                await watcher
+        check_fut, self._grant_check_future = self._grant_check_future, None
+        check_finished = True
+        if check_fut is not None and not check_fut.done():
+            try:
+                await asyncio.wait_for(asyncio.shield(check_fut), timeout=0.25)
+            except (asyncio.CancelledError, Exception):
+                check_finished = False
+                check_fut.cancel()
+        report = await super().shutdown(grace=grace)
+        if self._grant_guard is not None and check_finished:
+            with contextlib.suppress(RuntimeError, OSError):
+                await asyncio.get_running_loop().shutdown_default_executor()
+        return report
 
 
 class PersonalListener(gateway.Background):
     def __init__(self, data, endpoint, access, vault, expires, *, traffic_budget=None, provider_budget=None,
                  provider_key='', provider_limit=None, media_filter=None, domain_blocklist=None, asset_cache=None,
-                 device_limit=None):
+                 device_limit=None, grant_guard=None):
         self.replay_binding = secrets.token_hex(16) if asset_cache is not None else None
         self.access_id = access.id
         self.provider_budget = provider_budget
@@ -325,7 +470,7 @@ class PersonalListener(gateway.Background):
         super().__init__(data, host='127.0.0.1', port=0, lan=False, endpoint=endpoint,
                          access=access, vault=vault, expires=expires, traffic_budget=traffic_budget,
                          slots=self.slots, media_filter=media_filter, domain_blocklist=domain_blocklist,
-                         asset_cache=asset_cache)
+                         asset_cache=asset_cache, grant_guard=grant_guard)
 
     def close(self):
         self.slots.close()
@@ -339,10 +484,46 @@ class PersonalListener(gateway.Background):
 
         server = await asyncio.get_running_loop().create_server(protocol, '127.0.0.1', 0)
         server.gateway = server_gateway
+        server_gateway.start_grant_monitor(server)
         return server
 
+    @property
+    def revoked(self) -> bool:
+        guard = self.gateway._grant_guard
+        return guard is not None and guard.revoked
+
     def enter_replay(self):
-        return self._live_control(replay=True)
+        guard = self.gateway._grant_guard
+        if guard is None:
+            return self._live_control(replay=True)
+        if self._closed or self.loop.is_closed() or guard.revoked:
+            return False
+        if threading.current_thread() is self.thread:
+            raise RuntimeError('use Gateway methods on the listener loop')
+        deadline = time.monotonic() + gateway.LIVE_CONTROL_TIMEOUT
+
+        async def run():
+            if time.monotonic() >= deadline:
+                raise TimeoutError
+            if self.gateway.shutting_down or not await self.gateway._check_grant(fresh=True):
+                return False
+            if time.monotonic() >= deadline:
+                raise TimeoutError
+            if self.gateway.shutting_down:
+                return False
+            return self.gateway.enter_asset_replay()
+
+        operation = run()
+        try:
+            pending = asyncio.run_coroutine_threadsafe(operation, self.loop)
+        except RuntimeError:
+            operation.close()
+            return False
+        try:
+            return pending.result(max(0, deadline - time.monotonic()))
+        except TimeoutError:
+            pending.cancel()
+            raise
 
     def info(self):
         result = dict(id=self.access_id, url=f'http://127.0.0.1:{self.port}',
@@ -372,6 +553,10 @@ class PersonalListener(gateway.Background):
             if device is not None:
                 result['device_budget'] = {key: device[key] for key in
                                            ('limit_bytes', 'used_bytes', 'remaining_bytes', 'exhausted')}
+        if self.gateway._grant_guard is not None:
+            result['device_metered'] = True
+        if self.revoked:
+            result['device_revoked'] = True
         return result
 
     def total_bytes(self):

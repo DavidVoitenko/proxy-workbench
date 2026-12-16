@@ -1008,6 +1008,7 @@ class PersonalDesk:
                     self._listener_usage = listener_usage.start(self.path.parent, pinned)
                 self.listener = PersonalListener(self.path.parent, endpoint, access, store.vault, item['expires'],
                                                  device_limit=self._listener_usage.limit if self._listener_usage else None,
+                                                 grant_guard=self._listener_usage.guard if self._listener_usage else None,
                                                  traffic_budget=budget, provider_budget=reservation, provider_key=provider_key,
                                                  provider_limit=provider_limit, media_filter=media_filter,
                                                  domain_blocklist=domain_blocklist, asset_cache=asset_cache)

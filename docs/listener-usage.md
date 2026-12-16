@@ -52,9 +52,20 @@ The separate `budget` and `provider_budget` still describe the access and
 provider. An unlimited device policy adds no `device_budget` field.
 
 The device ceiling stays fixed even across a UTC day or month boundary.
-Disconnect and reconnect to pick up a new allowance. A policy edit, expiry
-or grant revocation does not interrupt an existing connection or change the
-ceiling it started with. Disconnect the listener to stop it immediately.
+Disconnect and reconnect to pick up a new allowance. While a dedicated
+`device_id` listener is running, it continuously re-verifies the pinned grant,
+vault binding, active measured policy and open session in read-only mode off the
+event loop without reading plaintext tokens or requiring UI status polls.
+
+Grant revocation, grant or policy expiry, binding or vault replacement, device
+policy revocation/suspension, or loss of reliable verification (including a
+verification timeout) irreversibly latches the listener as revoked: it closes
+the port, refuses new sessions (including HTTP asset cache hits and offline
+replay), and interrupts active transfers within a short bounded time (up to 2-3 s
+in normal mode), even if a new grant is issued later. Disconnect the listener to
+settle final counters once (retrying disconnect on `device_usage_unavailable`
+without double accounting) before starting a new listener. Ordinary listeners
+without `device_id` are unaffected.
 
 Send `POST /api/personal/disconnect` with `{}` or close the desk normally.
 After the listener thread stops, the desk records the gateway's final upload,

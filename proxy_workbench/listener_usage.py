@@ -1,11 +1,130 @@
 """One owner-confirmed grant per loopback listener. No client attribution."""
 from __future__ import annotations
 
+import hashlib
+import math
+from pathlib import Path
 import secrets
+import threading
+import time
 
 from . import device_meter, device_usage, vpn_grants, vpn_personal
 from .personal import PersonalError
 from .vpn_exits import VpnError
+
+
+REVOKE_CHECK_INTERVAL = 0.5
+REVOKE_CHECK_TIMEOUT = 1.5
+
+
+def _grant_expires_at(data, pinned, *, clock=None):
+    """Verify the pinned active grant in read-only mode without reading verifiers."""
+    device, key = pinned
+    grants = vpn_grants.GrantStore(data, clock=clock or time.time, read_only=True)
+    with grants._transaction(write=False) as conn:
+        now, rolled = grants._tick(conn, write=False)
+        row = conn.execute("SELECT selection, expires_at FROM grants WHERE id=? AND state='active' AND expires_at>?",
+                           (device, now)).fetchone()
+        if rolled or row is None or vpn_grants._keys(row['selection']) != [key]:
+            raise VpnError('denied')
+        expires_at = float(row['expires_at'])
+        if not math.isfinite(expires_at):
+            raise VpnError('denied')
+        return expires_at
+
+
+class GrantGuard:
+    """One-way revocation latch and read-only off-loop verifier for a metered listener."""
+
+    def __init__(self, data, pinned, *, session, meter, expires_at=None, interval=REVOKE_CHECK_INTERVAL,
+                 timeout=REVOKE_CHECK_TIMEOUT, clock=None):
+        self._data = Path(data)
+        self._device, self._key = pinned
+        self._session = session
+        self._meter = meter
+        self.interval = float(interval)
+        self.timeout = float(timeout)
+        self._clock = clock
+        self._lock = threading.Lock()
+        self._revoked = False
+        self._expires_at = expires_at
+
+    @property
+    def revoked(self) -> bool:
+        with self._lock:
+            return self._revoked
+
+    def revoke(self) -> bool:
+        """Irreversibly latch revocation; returns True only on the first transition."""
+        with self._lock:
+            if self._revoked:
+                return False
+            self._revoked = True
+            return True
+
+    def next_delay(self) -> float:
+        with self._lock:
+            if self._revoked:
+                return 0.0
+            expires_at = self._expires_at
+        delay = self.interval
+        if expires_at is not None:
+            try:
+                now = float((self._clock or time.time)())
+            except Exception:
+                return 0.0
+            if not math.isfinite(now) or now >= expires_at:
+                return 0.0
+            delay = min(delay, max(0.05, expires_at - now))
+        return delay
+
+    def verify_sync(self, access=None, vault=None) -> bool:
+        """Check live vault identity, grant, measured policy, and open session off-loop."""
+        if self.revoked:
+            return False
+        try:
+            if access is not None and vault is not None:
+                if getattr(vault, 'locked', False) or getattr(vault, 'expired', False):
+                    self.revoke()
+                    return False
+                identity = hashlib.sha256(
+                    repr(access.as_row()).encode() + getattr(vault, 'unlock_id', b'')
+                ).digest().hex()
+                if access.id != self._key[0] or access.access_revision != self._key[1] or identity != self._key[3]:
+                    self.revoke()
+                    return False
+            clock = self._clock or time.time
+            expires_at = _grant_expires_at(self._data, (self._device, self._key), clock=clock)
+            usage = device_usage.DeviceUsageStore(self._data, clock=clock, read_only=True)
+            with usage._transaction(write=False) as conn:
+                now, rolled = usage._tick(conn, write=False)
+                policy = conn.execute(
+                    'SELECT state, limit_source, expires_at FROM device_policies WHERE device_id=?',
+                    (self._device,),
+                ).fetchone()
+                if (rolled or policy is None or policy['state'] != 'active'
+                        or policy['limit_source'] != 'measured'
+                        or (policy['expires_at'] is not None and int(now) >= policy['expires_at'])):
+                    self.revoke()
+                    return False
+                sess = conn.execute(
+                    'SELECT device_id, source_kind, meter_id, state FROM sessions WHERE session_id=?',
+                    (self._session,),
+                ).fetchone()
+                if (sess is None or sess['state'] != 'open' or sess['device_id'] != self._device
+                        or sess['source_kind'] != 'local_gateway' or sess['meter_id'] != self._meter):
+                    self.revoke()
+                    return False
+                if policy['expires_at'] is not None:
+                    expires_at = min(expires_at, float(policy['expires_at']))
+            with self._lock:
+                if self._revoked:
+                    return False
+                self._expires_at = expires_at
+                return True
+        except Exception:
+            self.revoke()
+            return False
 
 
 def binding(desk, body, item, store, access):
@@ -34,13 +153,7 @@ def start(data, pinned):
     try:
         # Public status omits the vault identity. Compare the exact single
         # grant binding without authorizing a token or reading its verifier.
-        grants = vpn_grants.GrantStore(data, read_only=True)
-        with grants._transaction(write=False) as conn:
-            now, rolled = grants._tick(conn, write=False)
-            row = conn.execute("SELECT selection FROM grants WHERE id=? AND state='active' AND expires_at>?",
-                               (device, now)).fetchone()
-            if rolled or row is None or vpn_grants._keys(row['selection']) != [key]:
-                raise VpnError('denied')
+        expires_at = _grant_expires_at(data, pinned)
         usage = ListenerUsage(device_usage.DeviceUsageStore(data))
         result = usage.store.start_session(device, usage.session, source_kind='local_gateway',
                                            meter_id=usage.meter, require_access=True)
@@ -51,6 +164,10 @@ def start(data, pinned):
             usage.finish()
             raise VpnError('denied')
         usage.limit = remaining
+        usage.guard = GrantGuard(data, pinned, session=usage.session, meter=usage.meter, expires_at=expires_at)
+        if not usage.guard.verify_sync():
+            usage.finish()
+            raise VpnError('denied')
         return usage
     except VpnError as exc:
         code = {'budget_exhausted': 'budget_exhausted', 'session_already_open': 'busy'}.get(exc.code)
@@ -67,12 +184,17 @@ class ListenerUsage:
         self.session = 'ses_' + secrets.token_hex(16)
         self.meter = 'gw-' + secrets.token_hex(16)
         self.counts = None
+        self.guard = None
 
     def capture(self, counts, observed):
+        if self.guard is not None:
+            self.guard.revoke()
         self.counts = {key: counts[key] for key in ('bytes_up', 'bytes_down', 'failed_bytes', 'requests', 'errors')}
         self.counts['verified'] = counts['verified'] is True and counts['bytes_up'] + counts['bytes_down'] == observed
 
     def finish(self):
+        if self.guard is not None:
+            self.guard.revoke()
         try:
             if self.counts is None:  # Binding the port failed.
                 self.store.mark_interrupted(self.session)
