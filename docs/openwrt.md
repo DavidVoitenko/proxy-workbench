@@ -70,10 +70,20 @@ local signed indexes, then installed the optional service. The CLI passed
 46.0.6. Checks covered file ownership and modes, the `pwb` account, disabled
 UCI defaults, and removal of the service and CLI separately.
 
-The test used a chroot without a running `ubus`, so service hooks reported
-that they could not reach it. Service operation under `procd`, upgrades and
-physical routers remain untested. IPK coverage uses simulated archives.
-No production signing or publication is part of this test.
+The installation chroot lacked a running `ubus`, so package hooks reported
+connection failures. A separate ARM64 guest with only loopback tested the
+service using OpenWrt's `ubusd` and `procd -S` in a fresh chroot. It used
+the extracted APKs and restored the `pwb` account from the installation log.
+After UCI activation, the packaged init script started one process as
+`pwb:pwb`. Its only TCP listener was `127.0.0.1:8765` and `/v1/health`
+returned HTTP 200 with `state` set to `ok`. On stop, the process exited
+with code 0 and the port could be rebound. A subsequent start with UCI
+disabled left the port free.
+
+Full boot, package hooks with a live bus, upgrades and physical routers
+remain untested. IPK coverage uses simulated archives. These tests involved
+no production signing or publication.
+
 Allow room for Python, native dependencies, databases and exports. Consider
 RAM and flash write endurance before running workloads.
 
@@ -159,6 +169,12 @@ uci commit proxy_workbench
 /etc/init.d/proxy-workbench status
 wget -qO- http://127.0.0.1:8765/v1/health
 ```
+
+Look for `running` and a health response with `"state": "ok"`. Startup is
+asynchronous, so retry the health check after a few seconds if needed.
+With UCI disabled, `start` can leave the service `active with no instances`
+and `status` can still exit with code 0. No API process is running in that
+state.
 
 The address is fixed to IPv4 loopback. Local processes can reach the
 listener. Review the [API permissions](api.md) before storing private data.
