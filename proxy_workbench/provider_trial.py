@@ -291,7 +291,8 @@ def _load_https_profile(desk, storage, profile_id):
     except (ValueError, KeyError, TypeError):
         raise personal.PersonalError('invalid_target') from None
     parsed = urlsplit(spec['target'])
-    if task != profile_id or parsed.scheme != 'https' or parsed.query:
+    # Trial previews reserve exactly one request per access.
+    if task != profile_id or parsed.scheme != 'https' or parsed.query or 'reference_pair' in spec:
         raise personal.PersonalError('invalid_target')
     return spec, config, interval_min
 
@@ -754,7 +755,7 @@ class Trial:
         for entry in entries:
             target = entry['spec'].get('target', '')
             parsed = urlsplit(target)
-            if parsed.scheme == 'https' and not parsed.query:
+            if parsed.scheme == 'https' and not parsed.query and 'reference_pair' not in entry['spec']:
                 profiles.append(dict(profile_id=entry['id'], interval_min=entry['spec'].get('interval_min', 0)))
         return dict(
             schema=SCHEMA,

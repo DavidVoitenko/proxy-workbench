@@ -1152,6 +1152,13 @@ class PersonalDesk:
                         comparison = getattr(measurement, 'reference_status', None)
                         if comparison not in ('matched', 'changed'):
                             comparison = 'unverified'
+                    # A companion file can request a pause after the primary GET
+                    # succeeded. Keep the service result and stop future dispatch.
+                    pause = getattr(measurement, 'reference_pause', None)
+                    if pause and limiter.backoff:
+                        self.progress['error'] = pause
+                        if limiter.backoff.get('next_attempt_at'):
+                            self.progress['retry_at'] = limiter.backoff['next_attempt_at']
                     if status in ('target_unavailable', 'network_down'):
                         self.progress['error'] = status
                         if limiter.backoff:
@@ -1175,6 +1182,7 @@ class PersonalDesk:
                                       lesson=getattr(measurement, 'lesson', None),
                                       country_evidence=getattr(measurement, 'country_evidence', None),
                                       reference_status=comparison,
+                                      reference_parts=getattr(measurement, 'reference_parts', None),
                                       reference_encoding=getattr(measurement, 'reference_encoding', None),
                                       https_connect=getattr(measurement, 'https_connect', None)))
                     if queue.batch:
@@ -1461,7 +1469,7 @@ class PersonalDesk:
             if action in ('check', 'check-resume') and apply_saved_reference:
                 from . import personal_check
                 try:
-                    body = personal_check.with_saved_reference(self.path.parent, body)
+                    body = personal_check.with_saved_reference(self.path.parent, body, self._db)
                 except ValueError:
                     raise PersonalError('invalid_target') from None
             if action == 'purchase-history':

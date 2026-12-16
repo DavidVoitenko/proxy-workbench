@@ -304,7 +304,11 @@
   };
   function evidence(site) {
     const labels = [];
-    if (Object.hasOwn(comparisons, site.reference_status)) labels.push(uiLabel(comparisons[site.reference_status]));
+    if (site.reference_parts && Object.hasOwn(comparisons, site.reference_parts.text) &&
+        Object.hasOwn(comparisons, site.reference_parts.js)) {
+      labels.push('.txt · ' + uiLabel(comparisons[site.reference_parts.text]),
+        '.js · ' + uiLabel(comparisons[site.reference_parts.js]));
+    } else if (Object.hasOwn(comparisons, site.reference_status)) labels.push(uiLabel(comparisons[site.reference_status]));
     if (site.reference_encoding === 'gzip' || site.reference_encoding === 'deflate') {
       labels.push(site.reference_encoding);
     } else if (site.reference_encoding === 'unsupported') {
@@ -391,6 +395,34 @@
     fileNotice.setAttribute('aria-live', 'polite');
     const clear = button(uiLabel('personal.referenceClear'), () => setReference());
     const referenceRow = node('div', 'button-row', notice, clear);
+    const paired = input('checkbox'), textURL = input('url'), jsURL = input('url'), owner = input('text');
+    textURL.required = jsURL.required = owner.required = true;
+    textURL.maxLength = jsURL.maxLength = 2048;
+    owner.maxLength = 253;
+    const pairFields = node('div', '', hint(uiLabel('integrityNow.pairHelp')), node('div', 'field-grid',
+      label('.txt · URL', textURL), label('.js · URL', jsURL), label(uiLabel('integrityNow.pairOwner'), owner)));
+    const pairControls = node('div', '', label(uiLabel('integrityNow.pair'), paired), pairFields);
+    let pinnedPair = null;
+    function setPair(pair) {
+      pinnedPair = pair || null;
+      paired.checked = !!pair;
+      textURL.value = pair?.text || '';
+      jsURL.value = pair?.js || '';
+      owner.value = pair?.confirm_owner || '';
+    }
+    function pairSpec() {
+      if (!textURL.reportValidity() || !jsURL.reportValidity() || !owner.reportValidity()) return null;
+      try {
+        const base = new URL(target.value), text = new URL(textURL.value), js = new URL(jsURL.value);
+        if (!reference && !echo.checked && (!expected.value || Number(expected.value) === 200) &&
+            text.origin === base.origin && js.origin === base.origin && owner.value.trim().toLowerCase() === base.hostname &&
+            /[.]txt$/i.test(textURL.value) && /[.]js$/i.test(jsURL.value)) {
+          return pinnedPair || {text:textURL.value, js:jsURL.value, confirm_owner:owner.value.trim()};
+        }
+      } catch {}
+      status.textContent = uiLabel('integrityNow.pairError');
+      return null;
+    }
     let reference = null, syncChecks;
     function setReference(data = null, message = '') {
       reference = data || message ? {url:target.value, data, message} : null;
@@ -440,7 +472,10 @@
         'integrityNow.active' : 'integrityNow.inactive') : uiLabel('integrityNow.help');
       chooseReference.hidden = !ordinary || !!reference;
       chooseReference.disabled = target.disabled;
-      integrityControls.hidden = !target.value || !!reference || (!ordinary && !configured);
+      pairFields.hidden = !paired.checked;
+      pairControls.inert = target.disabled;
+      paired.disabled = !!reference;
+      integrityControls.hidden = paired.checked || !target.value || !!reference || (!ordinary && !configured);
     }
     async function savedAction(action) {
       syncSaved();
@@ -481,6 +516,13 @@
         }
       }
     }
+    paired.addEventListener('change', () => {
+      pinnedPair = null;
+      syncChecks();
+    });
+    for (const field of [textURL, jsURL, owner]) field.addEventListener('input', () => {
+      pinnedPair = null;
+    });
     target.addEventListener('change', () => {
       // Blur can fire between mouse down and up. A new hint must not move the pressed control.
       const version = savedRequest;
@@ -523,6 +565,10 @@
     function checkSpec() {
       if (referenceIssue() || !target.reportValidity() || !expected.reportValidity() || !interval.reportValidity()) return null;
       const request = {target:target.value};
+      if (paired.checked) {
+        request.reference_pair = pairSpec();
+        if (!request.reference_pair) return null;
+      }
       if (reference) request.reference = reference.data;
       if (echo.checked) request.exit_lookup = true;
       if (expected.value) request.expected_status = Number(expected.value);
@@ -562,6 +608,7 @@
               expected.value = '200';
               contains.value = '';
               echo.checked = false;
+              setPair();
               setReference();
               target.focus();
             }));
@@ -605,6 +652,7 @@
           interval.value = spec.interval_min || '';
           expected.value = spec.expected_status || '';
           contains.value = spec.contains || '';
+          setPair(spec.reference_pair);
           setReference(spec.reference);
           savedAction('status');
           target.focus();
@@ -708,7 +756,9 @@
             status.textContent = t('error.input') + ' · ' + t('sched.interval') + ' 15–10080 · ' + uiLabel('personal.selected') + ' 1–200';
             return;
           }
-          const prompt = [title, profile.spec.target, uiLabel('personal.selected') + ' ' + selected.size,
+          const pair = profile.spec.reference_pair;
+          const prompt = [title, profile.spec.target, ...(pair ? [pair.text, pair.js, uiLabel('integrityNow.pairHelp')] : []),
+            uiLabel('personal.selected') + ' ' + selected.size,
             t('sched.interval') + ' ' + period, uiLabel('personal.thisSessionOnly')].join('\n');
           if (confirm(prompt)) run(() => post('schedule', {action:'create', confirm:true, ids:[...selected],
             storage:profile.storage, profile_id:profile.id, interval_min:period}), show);
@@ -1297,7 +1347,7 @@
       syncChecks = () => {
         syncSaved();
         const issue = referenceIssue();
-        file.disabled = running || !target.value;
+        file.disabled = running || !target.value || paired.checked;
         referenceRow.hidden = fileNotice.hidden = !reference;
         notice.textContent = fileNotice.textContent = !reference ? '' : issue ? uiLabel(issue) :
           uiLabel('personal.referenceReady') + ' · SHA-256 ' + reference.data.sha256.slice(0,16) + '…';
@@ -1766,6 +1816,7 @@
           selected.size && rotate.disabled ? uiLabel('ownDesk.rotateScope') : uiLabel('ownDesk.bulkHelp');
       }
       function renderBusy() {
+        pairControls.inert = true;
         edit.replaceChildren(stop);
         keep.checked = false;
         keep.disabled = true;
@@ -1784,7 +1835,7 @@
         label(uiLabel('personal.grantLink'), metered), grantBox, connect);
       management.append(node('strong', '', uiLabel('ownDesk.manage')), count,
         node('div', 'button-row', change, rotate, download, remove), bulkHint, edit,
-        hint(warning()), label(uiLabel('personal.siteToCheck'), target), referenceRow, savedNotice, integrityControls,
+        hint(warning()), label(uiLabel('personal.siteToCheck'), target), referenceRow, savedNotice, integrityControls, pairControls,
         label(uiLabel('keepCheck.enable'), keep), hint(uiLabel('keepCheck.help')),
         node('div', 'button-row', checkAll, checkChosen));
       area.append(node('div', 'table-wrap', node('table', 'imp-table', node('thead', '', head), rows)), backToActions,

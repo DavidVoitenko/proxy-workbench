@@ -11,7 +11,7 @@ from urllib.parse import urlsplit
 
 import httpx
 
-from . import browser_check, integrity, personal, personal_check, personal_profiles
+from . import browser_check, integrity, personal, personal_check, personal_pair, personal_profiles
 from . import proxytool, reference_pack, reference_store, secrets
 from .reference_store import ReferenceError
 
@@ -108,8 +108,7 @@ async def _check(store, access, endpoint, config, limiter, rules):
         return 'unverified'
     # A verification form can have a complete HTTP 200 body. A blocked
     # service still supplies no usable measurement of the requested file.
-    state = getattr(result, 'reference_status', None)
-    return state if result[0] == 'passed' and state in ('matched', 'changed') else 'unverified'
+    return personal_pair.comparison(result)
 
 
 async def _measure(store, jobs, configs, rules):
@@ -121,8 +120,7 @@ async def _measure(store, jobs, configs, rules):
     for line, (endpoint, access) in enumerate(jobs, 1):
         text, js = await asyncio.gather(*(
             _check(store, access, endpoint, config, limiter, rules) for config in configs))
-        state = ('changed' if 'changed' in (text, js) else
-                 'matched' if text == js == 'matched' else 'unverified')
+        state = personal_pair.verdict(text, js)
         rows.append(dict(line=line, text=text, js=js, state=state))
     return rows, limiter.backoff.get('stop_reason')
 

@@ -53,6 +53,11 @@ _CONTENT = """CREATE TABLE IF NOT EXISTS personal_content(
     revision INTEGER NOT NULL, task TEXT NOT NULL, checked_at REAL NOT NULL,
     comparison TEXT NOT NULL, encoding TEXT NOT NULL, expected INTEGER NOT NULL,
     PRIMARY KEY(id, task)) WITHOUT ROWID"""
+_PAIR_DETAILS = """CREATE TABLE IF NOT EXISTS personal_pair_details(
+    id TEXT NOT NULL REFERENCES personal_history(id) ON DELETE CASCADE,
+    revision INTEGER NOT NULL, task TEXT NOT NULL, checked_at REAL NOT NULL,
+    text_status TEXT NOT NULL, js_status TEXT NOT NULL,
+    PRIMARY KEY(id, task)) WITHOUT ROWID"""
 # One compact attempt per profile, independently of access scoring.
 _LESSONS = """CREATE TABLE IF NOT EXISTS personal_lessons(
     id TEXT NOT NULL REFERENCES personal_history(id) ON DELETE CASCADE,
@@ -89,7 +94,7 @@ def _profile(target):
     origin = parsed.scheme + '://' + (f'[{host}]' if ':' in host else host)
     if port != (443 if parsed.scheme == 'https' else 80):
         origin += f':{port}'
-    statuses = spec.get('statuses', [200] if 'reference' in spec else range(200, 300))
+    statuses = spec.get('statuses', [200] if 'reference' in spec or 'reference_pair' in spec else range(200, 300))
     contains, digest = spec.get('contains'), spec.get('sha256')
     method = spec.get('method', 'GET')
     if (not _ORIGIN.fullmatch(origin) or not isinstance(statuses, (list, tuple, range))
@@ -108,6 +113,12 @@ def _profile(target):
                 or method != 'GET' or set(statuses) != {200}):
             raise ValueError('invalid_target')
         key.extend((ref['sha256'], ref['bytes']))
+    if 'reference_pair' in spec:
+        from . import personal_pair
+        if ('reference' in spec or '_personal_ca_id' in spec or method != 'GET'
+                or set(statuses) != {200} or spec.get('headers') or digest is not None):
+            raise ValueError('invalid_target')
+        key.extend(('private-pair/1', personal_pair.identity(url, spec['reference_pair'])))
     if '_personal_ca_id' in spec:
         # A manual CA approval is independent of ordinary checks and cannot
         # inherit another approval's per-site history, cooldown or resume key.
@@ -241,7 +252,7 @@ def _save_facts(conn, access_id, revision, facts, events):
 
 def record(conn, access_id, revision, target, status, latency_ms, checked_at, *, country=None,
            traffic_bytes=0, family=None, reference_status=None, https_connect=None, country_evidence=None,
-           exit_quality=None, reference_encoding=None, lesson=None):
+           exit_quality=None, reference_encoding=None, lesson=None, reference_parts=None):
     """Append once under the desk lock. The caller owns the transaction."""
     if type(revision) is not int or revision < 1 or not _number(checked_at):
         return False
@@ -262,7 +273,15 @@ def record(conn, access_id, revision, target, status, latency_ms, checked_at, *,
     if not access:
         return False
     reference = tunnel = expected = None
-    if isinstance(target, dict) and 'reference' in target:
+    paired = isinstance(target, dict) and 'reference_pair' in target
+    if paired:
+        from . import personal_pair
+        if (type(reference_parts) is not dict or reference_parts.keys() != {'text', 'js'}
+                or any(state not in _REFERENCE_STATES for state in reference_parts.values())
+                or personal_pair.verdict(**reference_parts) != reference_status):
+            reference_parts = dict(text='unverified', js='unverified')
+        reference = personal_pair.verdict(**reference_parts)
+    elif isinstance(target, dict) and 'reference' in target:
         expected = target['reference']['bytes']
         reference = reference_status if reference_status in _REFERENCE_STATES else 'unverified'
     elif isinstance(target, dict) and reference_status in _REFERENCE_STATES:
@@ -351,6 +370,14 @@ def record(conn, access_id, revision, target, status, latency_ms, checked_at, *,
         from .wire_report import private_sample
         sample = private_sample(lesson, access[-1].partition(':')[0], origin.partition(':')[0])
         _update_lesson(conn, access_id, revision, task, checked_at, trimmed, sample)
+        if paired:
+            conn.execute(_PAIR_DETAILS)
+            conn.execute("""INSERT INTO personal_pair_details VALUES(?,?,?,?,?,?)
+                ON CONFLICT(id,task) DO UPDATE SET revision=excluded.revision, checked_at=excluded.checked_at,
+                    text_status=excluded.text_status, js_status=excluded.js_status
+                WHERE personal_pair_details.revision!=excluded.revision
+                    OR personal_pair_details.checked_at<=excluded.checked_at""",
+                         (access_id, revision, task, checked_at, reference_parts['text'], reference_parts['js']))
         if expected and reference_encoding in _ENCODINGS and (trimmed is None or checked_at > trimmed):
             conn.execute(_CONTENT)
             conn.execute("""INSERT INTO personal_content VALUES(?,?,?,?,?,?,?)
@@ -358,10 +385,10 @@ def record(conn, access_id, revision, target, status, latency_ms, checked_at, *,
                     comparison=excluded.comparison, encoding=excluded.encoding, expected=excluded.expected
                 WHERE personal_content.revision!=excluded.revision OR personal_content.checked_at<=excluded.checked_at""",
                          (access_id, revision, task, checked_at, reference, reference_encoding, expected))
-        if (trimmed is not None or (revision > 1 and not saved)) and conn.execute(
-                "SELECT 1 FROM sqlite_master WHERE type='table' AND name='personal_content'").fetchone():
-            conn.execute("DELETE FROM personal_content WHERE id=? AND (revision!=? OR checked_at<=?)",
-                         (access_id, revision, trimmed))
+        if trimmed is not None or (revision > 1 and not saved):
+            for table in _history_tables(conn) & {'personal_content', 'personal_pair_details'}:
+                conn.execute(f"DELETE FROM {table} WHERE id=? AND (revision!=? OR checked_at<=?)",
+                             (access_id, revision, trimmed))
     return written.rowcount == 1
 
 
@@ -370,7 +397,7 @@ def _history_tables(conn):
     # read, even for an open connection that previously had no history.
     return {r[0] for r in conn.execute("""SELECT name FROM sqlite_master
         WHERE type='table' AND name IN (
-            'personal_history','personal_evidence','personal_content','personal_lessons')""")}
+            'personal_history','personal_evidence','personal_content','personal_lessons','personal_pair_details')""")}
 
 
 def _rows(conn, now, *, access_ids=None, providers=None, include_facts=False, tables=None):
@@ -583,6 +610,21 @@ def summary(conn, now=None, *, access_ids=None):
             if site and encoding in _ENCODINGS and type(expected) is int and 1 <= expected <= 131072:
                 site['reference_encoding'] = encoding
                 site['reference_expected_bytes'] = expected
+    if observations and 'personal_pair_details' in tables:
+        from . import personal_pair
+        sql = ('SELECT id,revision,task,checked_at,text_status,js_status FROM personal_pair_details '
+               'WHERE checked_at>=?')
+        params = (now - WEEK,)
+        if access_ids is not None:
+            sql += ' AND id IN (' + ','.join('?' for _ in result) + ')'
+            params += tuple(result)
+        for key, rev, task, at, text, js in conn.execute(sql, params):
+            if text in _REFERENCE_STATES and js in _REFERENCE_STATES:
+                site = observations.get((key, rev, task, at, personal_pair.verdict(text, js)))
+                if site:
+                    site['reference_parts'] = dict(text=text, js=js)
+                    # Traffic includes the main service and all file reads.
+                    site.pop('reference_received_bytes', None)
     if result and 'personal_lessons' in tables:
         sql = "SELECT id,revision,task,checked_at FROM personal_lessons WHERE checked_at>=?"
         params = (now - WEEK,)

@@ -13,8 +13,11 @@ from . import proxytool as engine, secrets as vaults
 from .exit_country import Evidence
 
 
-def with_saved_reference(data, body):
+def with_saved_reference(data, body, connections=None):
     """Bind the owner default once, before profile identity and cooldown checks."""
+    if 'reference_pair' in body:
+        from . import personal_pair
+        return personal_pair.snapshot(data, body, connections)
     if ('reference' in body or body.get('exit_lookup', False) is not False
             or body.get('contains') is not None or body.get('expected_status', 200) != 200
             or body.get('method', 'GET') != 'GET' or body.get('headers') or body.get('sha256') is not None):
@@ -29,6 +32,8 @@ def content_reference(config):
     if config.get('exit_lookup'):
         return None
     target = config['targets'][0]
+    if 'reference_pair' in target:
+        return target['reference_pair']
     if 'reference' in target:
         return target['reference']
     if '/.well-known/proxy-workbench/v1/' in target['url']:
@@ -50,6 +55,9 @@ def bind_manual_ca(data, task, config):
     binding = corporate_personal_ca.binding_for(data, target)
     if binding is None:
         return task
+    if 'reference_pair' in target:
+        # Approval is scoped to one exact URL, never to the companion files.
+        raise ValueError('invalid_target_tls')
     target['_personal_ca_id'] = binding.identity
     config['_manual_ca'] = binding
     return personal_history.profile_id(target)
@@ -287,6 +295,15 @@ class _Measurement(tuple):
 
 
 async def check_one(store, access, endpoint, config, limiter, rules, *, countries=None, exit_observer=None):
+    if 'reference_pair' in config['targets'][0]:
+        from . import personal_pair
+        return await personal_pair.measure(store, access, endpoint, config, limiter, rules)
+    return await _single(store, access, endpoint, config, limiter, rules,
+                         countries=countries, exit_observer=exit_observer)
+
+
+async def _single(store, access, endpoint, config, limiter, rules, *, countries=None, exit_observer=None,
+                  address=None, share_address=False):
     country = family = None
     target = config['targets'][0]
     bound = '_manual_ca' in config
@@ -304,8 +321,9 @@ async def check_one(store, access, endpoint, config, limiter, rules, *, countrie
     if rules.match(endpoint.canonical):
         return 'blocked', None, None, 'local_denied', 0, None
     try:
-        async with asyncio.timeout(config['connect_timeout']):
-            address = await _check_address(endpoint, limiter)
+        if address is None:
+            async with asyncio.timeout(config['connect_timeout']):
+                address = await _check_address(endpoint, limiter)
         numeric = f'[{address}]' if ':' in address else address
         if rules.match(f'{endpoint.scheme}://{numeric}:{endpoint.port}'):
             return 'blocked', None, None, 'local_denied', 0, None
@@ -394,6 +412,9 @@ async def check_one(store, access, endpoint, config, limiter, rules, *, countrie
         country = evidence.country
     measurement = _Measurement((status, sample.get('ms'), country, observation, sample.get('bytes') or 0, family))
     from .wire_report import private_sample
+    # Only companion GETs in this same check may reuse the pinned address.
+    if share_address and status == 'passed':
+        measurement.proxy_address = address
     measurement.lesson = private_sample(sample, endpoint.scheme, target['url'].partition(':')[0].lower())
     measurement.country_evidence = evidence
     measurement.reference_status = sample.get('reference_status')
