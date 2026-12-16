@@ -22,13 +22,12 @@ def _source(name, limit):
 
 
 def _network(source):
+    # Share the one validated, versioned local index with the other reports.
+    # This never caches trial exits or their labels across comparisons.
     if source:
-        try:
-            facts = network_facts.NetworkFacts.from_file(source[0])
-            if facts.revision == source[1]:
-                return facts
-        except network_facts.FactError:
-            pass
+        facts, _ = network_facts.configured()
+        if facts is not None and facts.revision == source[1]:
+            return facts
     return None
 
 

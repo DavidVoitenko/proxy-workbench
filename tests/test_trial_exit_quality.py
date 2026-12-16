@@ -41,6 +41,7 @@ class TrialExitQuality(unittest.TestCase):
         self.rules.write_text(LIST)
         self.enterContext(patch.dict(os.environ, {NETWORK: str(self.csv), DENYLIST: str(self.rules)}))
         self.default_reply = 200, IP
+        self.addCleanup(network_facts._cached.cache_clear)
 
     def finish(self, plan):
         self.start(plan)
@@ -131,6 +132,20 @@ class TrialExitQuality(unittest.TestCase):
             with self.subTest(source=name), patch.object(trial_exit_quality.Snapshot, 'observe', replace):
                 self.assert_counts(self.finish(self.preview(1) if i else self.plan(1))['results']['rows'],
                                    [expected] * 2)
+
+    def test_reuse_one_network_index_without_carrying_over_exits_or_stale_labels(self):
+        plan = self.plan(1)
+        with patch.object(network_facts.NetworkFacts, 'from_file', wraps=network_facts.NetworkFacts.from_file) as load:
+            self.assert_counts(self.finish(plan)['results']['rows'], [quality(mobile=1, listed=1)] * 2)
+            self.default_reply = 200, V6
+            self.assert_counts(self.finish(self.preview(1))['results']['rows'],
+                               [quality(residential=1, not_listed=1)] * 2)
+            self.assertEqual(load.call_count, 1)
+            self.csv.write_text(DATA.replace('residential', 'hosting'))
+            updated = quality(not_listed=1)
+            updated['network']['hosting'] = 1
+            self.assert_counts(self.finish(self.preview(1))['results']['rows'], [updated] * 2)
+            self.assertEqual(load.call_count, 2)
 
     def test_zero_counts_when_there_are_no_usable_echoes(self):
         self.default_reply = 200, b'not an address'
