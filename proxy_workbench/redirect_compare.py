@@ -292,6 +292,35 @@ def _step_diff(picked):
     return rows
 
 
+def trace_delta(before, after):
+    """Compare two anonymous regional observations, including route-only changes."""
+    if any(item.get('issue') == 'ambiguous' for item in (before, after)):
+        return {'result': 'ambiguous', 'steps': []}
+    if any('redirects' not in item for item in (before, after)):
+        return {'result': 'incomplete', 'steps': []}
+    left, right = before['redirects'], after['redirects']
+    steps = []
+    for index in range(max(len(left), len(right))):
+        if index >= len(left):
+            fields = ['added']
+        elif index >= len(right):
+            fields = ['removed']
+        else:
+            fields = [key for key in ('status', 'from', 'to')
+                      if left[index][key] != right[index][key]
+                      and 'hidden' not in (left[index][key], right[index][key])]
+        if fields:
+            steps.append({'step': index + 1, 'fields': fields})
+    final = [key for key in ('http_status', 'code', 'verdict', 'resource', 'break_step')
+             if before['final'][key] != after['final'][key]
+             and 'hidden' not in (before['final'][key], after['final'][key])]
+    if final:
+        steps.append({'step': 'final', 'fields': final})
+    unknown = before.get('issue') or after.get('issue')
+    return {'result': 'different' if steps else 'incomplete' if unknown else 'same',
+            'first_different_step': steps[0]['step'] if steps else None, 'steps': steps}
+
+
 def has_problems(report):
     totals = report['totals']
     return bool(totals['different'] or totals['incomplete'] or totals['ambiguous'] or totals['starts_with_breaks'])

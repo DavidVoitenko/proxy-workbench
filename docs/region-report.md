@@ -113,6 +113,47 @@ A [redirect trace](browser-check.md) contains selected relative paths. Do
 not publish the report before reviewing them. The viewer shows the chain
 and HTTP status for each region. It does not navigate to the paths.
 
+## Compare redirects across saved runs
+
+Supply 2–24 trusted `region-report/1` files in chronological order. This
+command works offline. It sends no requests and opens no browser.
+
+~~~sh
+proxy-workbench region-report --compare site.json site-02.json --format text
+proxy-workbench region-report --compare site.json site-02.json site-03.json --output changes.json
+~~~
+
+Use `--trace-redirects` when capturing the runs. In a single traced schedule
+the page identifier now uses one random key held in memory. Each run keeps
+a separate run ID. Independent schedules and older files can have different
+page IDs. Only add `--confirm-same-page` after independently checking that
+the reports used the same target and readiness checks. This declaration
+appears as `page_binding: operator_confirmed`. The viewport and slow threshold
+must match even with this flag. Reports must be linked, with distinct run IDs.
+
+Read `countries[].history` in input order. Each redirect records its HTTP
+status and two path aliases, such as `p1` and `p2`. The same path uses the
+same alias across countries within this comparison. The final row records
+the observed HTTP status, browser outcome, country verdict and the step
+where a failure occurred. The resource is the last redirect destination
+or `start` for a direct response. The comparison never prints paths,
+operator labels, file names or run IDs. Paths are compared as saved.
+Query strings and fragments are absent from the source trace, so differences
+limited to those components cannot be detected.
+
+`countries[].changes` compares each adjacent pair of runs. A change followed
+by a recovery remains visible. Check `first_different_step` and `steps`
+for added or removed hops, changed HTTP codes, changed routes and the
+final result. Conflicting traces within one country are `ambiguous`.
+Missing, unverified or stale observations are `incomplete`. Redacted paths
+cannot establish equality, but a visible status change still counts.
+The saved freshness flag describes conditions at capture time.
+
+Exit 0 means every observed chain remained the same and all countries
+were open throughout. Exit 1 indicates changes, missing evidence or a
+run that needs review. Exit 2 indicates invalid or incompatible inputs.
+Use `--output` to create a new private file. Existing files are preserved.
+
 ## Review the report in the desktop app
 
 In **Results → Site availability by country**, open the JSON report
@@ -246,3 +287,10 @@ HTTP-статусы и результат проверки страницы по
 могут содержать личные данные. При `--runs 2 --interval-minutes 30` второй
 запуск начнётся через полчаса после завершения первого. Для запуска с сетью
 нужны подтверждение домена, база стран и новый файл результата.
+
+Сравните сохранённые повторы без сетевых запросов командой
+`proxy-workbench region-report --compare site.json site-02.json --format text`.
+В каждой стране видны изменения маршрута и кодов по шагам, итог и место
+обрыва. Вместо путей выводятся метки. Для старых отчётов с разными
+идентификаторами страниц используйте `--confirm-same-page` только после
+сверки исходного адреса и условий проверки.
