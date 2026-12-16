@@ -178,7 +178,7 @@ def _grammar(names):
     flags(device_bundle._parser(), 'device-bundle')
     flags(allowlist_from_usage._parser(), 'allowlist-from-usage')
     group_ids = [name for name in names.get('groups', ()) if allowlist_from_usage._GROUP.fullmatch(name)]
-    for action in ('plan', 'apply', 'rollback-plan', 'rollback'):
+    for action in ('plan', 'apply', 'rollback-plan', 'rollback', 'run'):
         path = 'allowlist-from-usage/' + action
         flags(allowlist_from_usage._parser(action), path)
         table[f'value/{path}/--group'] = group_ids

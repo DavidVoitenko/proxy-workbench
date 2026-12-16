@@ -16,7 +16,7 @@ The guides cover the current checkout. The downloadable 3.1.0 builds predate pri
 | Find matches in your own collection | [Quick find](quick-find.md) · [Run forecasts](api.md#estimate-remaining-work) |
 | Change a local installation | [Signed pipx update](pipx-update.md) · [Offline guest service](proxmox.md) |
 | Prepare private delivery | [Compatible profiles](device-bundle.md) · [Family transfer](family-kit.md) |
-| Work with recorded evidence | [Explain an attempt](check-explanation.md) · [Propose destination rules](allowlist-from-usage.md) |
+| Work with recorded evidence | [Explain an attempt](check-explanation.md) · [Propose destination rules](allowlist-from-usage.md) · [Run one trusted CI command](allowlist-from-usage.md#run-one-trusted-ci-command) |
 | Check with signed settings | [Regional check presets](region-presets.md) |
 | Transfer approved local data | [Router profile](router-profile.md) · [Offline kit and signature](offline-kit.md) · [History archive](retention-year.md) |
 | Reuse data-only checks and sources | [Source bundles](source-bundle.md) · [Check bundles](check-bundle.md) |

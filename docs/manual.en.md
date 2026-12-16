@@ -65,6 +65,8 @@ An owner can [let one phone choose a country](https://github.com/DavidVoitenko/p
 
 In the [browser extension](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/browser-extension.md#optional-manual-ip-measurement), request an IP check only after selecting the group. Disconnecting clears the result. For [LAN access](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/gateway-lan.md), use a separate password and check the selected network again after sleep or an address change.
 
+**Source checkout.** To [run one trusted CI command](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/allowlist-from-usage.md#run-one-trusted-ci-command), choose a stopped group and specify the allowed hostnames, byte limit and timeout. `allowlist-from-usage run` limits traffic through the temporary port. Direct connections by the program fall outside these rules.
+
 <a id="api"></a>
 
 ## Read the local API

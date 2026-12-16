@@ -27,7 +27,7 @@ class IntegratedCommands(unittest.TestCase):
     def test_group_actions_have_distinct_flags_and_approved_ids_only(self):
         group = '0123456789abcdef'
         values, table = completion._grammar({'groups': ['Office', group]})
-        actions = ['apply', 'plan', 'rollback', 'rollback-plan']
+        actions = ['apply', 'plan', 'rollback', 'rollback-plan', 'run']
         self.assertEqual(table['after/allowlist-from-usage'], actions)
         for action in actions:
             path = 'allowlist-from-usage/' + action
@@ -35,6 +35,9 @@ class IntegratedCommands(unittest.TestCase):
             self.assertEqual(set(table['flags/' + path]), set(parser._option_string_actions))
             self.assertEqual(table[f'value/{path}/--group'], [group])
             self.assertNotIn('--output', table['flags/' + path])
+        run_flags = set(table['flags/allowlist-from-usage/run'])
+        self.assertTrue({'--allow', '--timeout', '--max-bytes'} <= run_flags)
+        self.assertFalse({'--input', '--approve-policy', '--confirm'} & run_flags)
         self.assertIn('--output', table['flags/allowlist-from-usage'])
         self.assertTrue({'--connect-nm', '--disconnect-nm'}.issubset(values))
 
