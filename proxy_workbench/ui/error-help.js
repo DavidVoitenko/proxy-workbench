@@ -63,9 +63,15 @@
     LOCAL_TIMEOUT:'timeout', LOCAL_DISCONNECTED:'offline', LOCAL_INVALID_REPLY:'badReply',
     LOCAL_ERROR:'unknown'
   };
+  // The saved language pack can still be loading when the first request fails.
+  // Classify against the built-in catalog and translate only when displaying.
+  function catalogCode(code) {
+    return /^[A-Z][A-Z0-9_]{0,63}$/.test(code) &&
+      Object.hasOwn(messages.en, 'workspace.failure.' + code + '.title');
+  }
   function classify(code, status) {
     if (Object.hasOwn(aliases, code)) return aliases[code];
-    if (failureText(code)) return 'catalog';
+    if (catalogCode(code)) return 'catalog';
     if (code === 'HTTP_429' || status === 429) return 'rate';
     if (code === 'HTTP_407' || status === 407) return 'proxyAuth';
     if (status === 401 || status === 403 || code === 'HTTP_403' || code === 'HTTP_401') return 'access';
@@ -78,7 +84,10 @@
   }
   function advice(item) {
     const {code, kind} = item;
-    if (kind === 'catalog') return [failureText(code, 'title'), failureText(code, 'action')];
+    if (kind === 'catalog') {
+      const key = 'failure.' + code;
+      return [uiLabel(key + '.title'), uiLabel(key + '.action')];
+    }
     const hint = key => t('targetHealth.tip.' + key);
     switch (kind) {
       case 'session': return [text('expired'), t('error.session')];
@@ -108,7 +117,7 @@
   }
   function record(path, value, status=0, retryAt=0, line=0) {
     const known = typeof value === 'string' && value.length <= 64 &&
-      (Object.hasOwn(aliases, value) || serverCodeText(value) || failureText(value));
+      (Object.hasOwn(aliases, value) || catalogCode(value) || serverCodeText(value));
     const code = known ? value : 'UNCLASSIFIED';
     const area = areaOf(path);
     if (!Number.isInteger(status) || status < 100 || status > 599) status = 0;
