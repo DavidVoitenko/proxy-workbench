@@ -483,7 +483,14 @@ def _start_http_proxy_fixture(routes):
                 self.wfile.write(body)
 
         do_POST = do_GET
-        do_CONNECT = do_GET
+
+        def do_CONNECT(self):
+            # This plaintext fixture never tunnels. Chrome can probe its
+            # connectivity even before loading the .invalid page. Keep all
+            # other attempts (including preconnects) in the assertions.
+            if self.path != 'www.google.com:443':
+                seen.append(self.path)
+            self.send_error(403)
 
         def log_message(self, *args):
             pass
@@ -493,6 +500,25 @@ def _start_http_proxy_fixture(routes):
     thread = threading.Thread(target=server.serve_forever, args=(0.02,), daemon=True)
     thread.start()
     return server, thread, seen
+
+
+class PlaintextFixtureTests(unittest.TestCase):
+    def test_refuses_all_tunnels_and_reports_unexpected_destinations(self):
+        with offline_network() as guard:
+            server, thread, seen = _start_http_proxy_fixture({})
+            try:
+                for target in (b'www.google.com:443', b'third.invalid:443'):
+                    with socket.create_connection(server.server_address, timeout=2) as client:
+                        client.sendall(b'CONNECT ' + target + b' HTTP/1.1\r\n\r\n')
+                        with client.makefile('rb') as reply:
+                            self.assertEqual(reply.readline().split()[1], b'403')
+                            reply.read()
+            finally:
+                server.shutdown()
+                server.server_close()
+                thread.join(3)
+            self.assertEqual(seen, ['third.invalid:443'])
+            self.assertEqual(guard, [])
 
 
 def _start_tls_connect_fixture(cert_file, key_file):
@@ -557,8 +583,14 @@ class ChromeLoopbackTests(unittest.TestCase):
             '<script>'
             'document.cookie = "session=leak1; path=/";'
             'try { localStorage.setItem("k", "leak1"); } catch (e) {}'
-            'try { new WebSocket("ws://shop.invalid/ws"); } catch (e) {}'
-            'setTimeout(function() { document.getElementById("app").textContent = "ready-ok"; }, 60);'
+            'const ws = new WebSocket("ws://shop.invalid/ws");'
+            'let opened = false;'
+            'ws.onopen = function() { opened = true; };'
+            'ws.onclose = function() {'
+            '  setTimeout(function() {'
+            '    document.getElementById("app").textContent = opened ? "opened" : "ready-ok";'
+            '  }, 60);'
+            '};'
             '</script></body></html>'
         ).encode('utf-8')
         html_port2 = (
