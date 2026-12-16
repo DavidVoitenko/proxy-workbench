@@ -4,7 +4,22 @@ Service diagnostics read the attempts already recorded for a profile. No diagnos
 
 ## Results view
 
-The service summary, issue pages and attempt details use the same failure categories. A CONNECT refusal recorded in `proxy_status` contributes to `connect` or, for 407, `proxy_auth`. A 429 or 503 at that stage provides no evidence of an HTTP reply from the service. An older record containing `HTTP_401` and `AUTH_FAILED` counts as a service 4xx. Conflicting HTTP codes, combinations of both a target `status` and a `proxy_status`, or an HTTP status paired with a pre-HTTP error/stage or conflicting rate-limit, auth or outcome marker count as `other`. An accepted status can still be followed by a failed body assertion (`CONTENT_MISMATCH`, `HASH_MISMATCH`, `BODY_TOO_SMALL`, `CONTENT_TYPE` or `JSON_ASSERT`, counted as `assertion`) or a timeout. Derived or aliased transport-only modes (such as `recheck` or `monitor` over `tcp` or `handshake`) do not count as service transfers. A recorded success keeps its original verdict.
+The summary, issue pages and attempt details classify the same saved
+observations. Read the recorded stage before attributing a problem.
+
+- A CONNECT refusal in `proxy_status` is a connection failure. Status 407
+  indicates proxy authentication. A 429 or 503 at this stage says nothing
+  about the target's HTTP response.
+- A failed assertion can follow an accepted status. A read timeout can
+  occur after headers arrive. Neither proves a service outage.
+- Conflicting status codes, inconsistent stages or malformed error fields
+  yield `other`. An HTTP 401 alone cannot establish a proxy login failure.
+  A legacy 401 with `AUTH_FAILED` is classified as a service response.
+- Transport-only attempts, including rechecks based on TCP or a handshake,
+  provide no evidence that the site returned a response.
+
+Only consistent repeated refusals and a matching, contemporaneous direct
+control can confirm the same failure on both paths.
 
 The existing repeated-failure warning compares distinct addresses where another service succeeded in the same measurement. It needs at least five comparable addresses and at least 80% without a success for this service. This pattern alone cannot locate a fault.
 

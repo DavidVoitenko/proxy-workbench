@@ -4,6 +4,12 @@ The format follows Keep a Changelog and semantic versioning.
 
 ## [Unreleased]
 
+### Provider comparisons and service failures
+
+- Limit provider previews to the chosen store and providers, check allowances in a single pass, and verify the selection again at launch.
+- Read the history of the selected accounts for small private checks. Keep cooldowns, traffic reservations and quarantine in effect.
+- Separate a CONNECT refusal from the target’s reply and treat contradictory saved evidence as inconclusive across reports and issue pages.
+
 ### Comparing lists and paging through results
 
 - Compare two to five local lists with `source-assessment --compare-input FILE`. See overlaps and the passing endpoints unique to each list, using saved measurements.

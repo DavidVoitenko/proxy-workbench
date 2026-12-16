@@ -10,6 +10,20 @@ In **Sources → My proxies**, save an HTTPS check profile without a query strin
 4. Review the store, providers, profile ID, sample size, number of requests, byte ceiling and expiry. **Cancel preview** clears the local selection confirmation. Editing the settings or leaving Sources also clears it. No site requests have been sent yet.
 5. Choose **Start comparison** and confirm the displayed plan only if you trust the selected proxies and accept any traffic charges. The server verifies the single-use preview before launching the checks. If the request times out, check **Last comparison** before starting another run.
 
+### What is checked again at launch
+
+The preview reads the selected providers from one store. At launch the
+app rechecks the selected accounts, their revision, cooldown, quarantine,
+traffic allowance, provider limits and any newly opened store with the
+same access ID. A changed selection or exhausted allowance can require
+a fresh preview. No preview guarantees that a provider will accept a
+request or charge the estimated amount.
+
+Checks for up to 500 selected accounts read those accounts’ histories.
+The full list still loads its own summaries. A damaged limits table can
+block a comparison even when the damaged entry belongs to a different
+provider.
+
 ## Stop and review
 
 **Stop check** targets the displayed trial ID. Closing the panel leaves a running check active. Return through **Last comparison** to view progress or inspect the latest result. A stopped or interrupted run may have only some observations. A dash in the success-rate column means there were no conclusive checks.
