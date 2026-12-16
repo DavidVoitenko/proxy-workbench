@@ -312,8 +312,11 @@ class RetentionPolicy:
     expired_only: bool = True           # results: only rows whose valid_until has passed
     include: tuple = ("observations", "results")
     keep_newest: int = 0                # keep the N newest rows; alone it is a full policy
+    protect_history: bool = False       # only retire standalone public archive observations
 
     def __post_init__(self):
+        if type(self.protect_history) is not bool or (self.protect_history and "observations" not in self.include):
+            raise RetentionError(E_PATH_CONFLICT, "protected retention requires observations")
         unknown = [name for name in self.include if name not in RETENTION_TIME_COLUMN]
         if unknown:
             raise RetentionError(E_PATH_CONFLICT, f"unknown retention target(s): {unknown}")
@@ -340,7 +343,7 @@ class RetentionPreview:
     target_bytes: int = 0
     blocked: tuple = ()                 # ((table, (blocker, ...), rows), ...)
     #: Source fetch history past its bound (:func:`source_history_preview`).
-    #: Always pruned by :func:`apply_retention`, whatever the policy names:
+    #: Pruned by ordinary retention unless protect_history is enabled:
     #: it is bounded by count, not by age, and no reader needs it.
     source_history: "dict | None" = None
 
@@ -377,6 +380,7 @@ class RetentionPreview:
             "max_age_seconds": self.policy.max_age_seconds,
             "expired_only": self.policy.expired_only,
             "keep_newest": self.policy.keep_newest,
+            **({"protect_history": True} if self.policy.protect_history else {}),
             "total_rows": self.total_rows,
             "blocked_rows": self.blocked_rows(),
             "database_bytes": self.database_bytes,
@@ -2366,6 +2370,49 @@ def _prune_source_history(conn, keep_generations=None, keep_observations=None, s
     return deleted
 
 
+def _retention_inputs(conn):
+    from . import orphans
+
+    path = Path(_database_file(conn))
+    if path.name != DB_FILENAME or read_header(conn) != (SCHEMA_VERSION, APPLICATION_ID):
+        raise RetentionError(E_PATH_CONFLICT, "protected retention requires a current Workbench database")
+    try:
+        # The connection owns its transaction and may have a WAL open.
+        return orphans._snapshot(path.parent, writing=True)[1:]
+    except (OSError, orphans.ReportError):
+        raise RetentionError(E_PATH_CONFLICT, "cannot verify retention inputs") from None
+
+
+def _protected_retention(conn, policy, now):
+    """Reuse the partition allowlist, without retiring jobs, results or source history."""
+    from . import history_partition, orphan_compact, orphans
+
+    inputs = _retention_inputs(conn)
+    path = Path(_database_file(conn))
+    try:
+        orphan_compact.validate_source(conn, error_cls=orphans.ReportError)
+        marked = orphans._marked(path.parent / orphans.ANNOTATIONS)
+        _, blockers, pairs = history_partition.evaluate(path.parent, conn, path, now, marked=marked, job_rows={})
+    except (OSError, sqlite3.Error, ValueError, TypeError, RecursionError, orphans.ReportError):
+        raise RetentionError(E_PATH_CONFLICT, "cannot verify protected history") from None
+    if set(blockers) - {"no_eligible_history"} or inputs != _retention_inputs(conn):
+        raise RetentionError(E_PATH_CONFLICT, "protected history review is blocked or changed")
+    _, where = _retention_sql(conn, "observations", policy, now)
+    # Only integer rowids from this transaction enter the predicate. A
+    # whole-job partition may move attached rows but retention never may.
+    if pairs and where:
+        ids = json.dumps([int(rid) for rid, _ in pairs])
+        where += f" AND job_id IS NULL AND _rowid_ IN (SELECT value FROM json_each('{ids}'))"
+    else:
+        where = "0"
+    count, oldest, newest = conn.execute(
+        f"SELECT count(*), min(finished_at), max(finished_at) FROM observations WHERE {where}").fetchone()
+    targets = (("observations", "finished_at", count, oldest, newest),)
+    preview = RetentionPreview(policy, now, targets, count, database_bytes(path),
+                               table_bytes(conn, "observations") or 0, source_history={})
+    return preview, where, inputs
+
+
 def retention_preview(conn, policy=None, *, now=None):
     """Count what retention would delete, plus the data size behind it.
 
@@ -2376,6 +2423,8 @@ def retention_preview(conn, policy=None, *, now=None):
     """
     policy = policy or RetentionPolicy()
     now = _now(now)
+    if policy.protect_history:
+        return _protected_retention(conn, policy, now)[0]
     targets, blocked, total = _retention_targets(conn, policy, now)
     return RetentionPreview(policy, now, targets, total,
                             database_bytes(_database_file(conn)),
@@ -2399,7 +2448,10 @@ def apply_retention(conn, policy=None, *, now=None, vacuum=False, expected_count
         raise RetentionError(E_MIGRATION_FAILED, "retention needs a connection outside a transaction")
     try:
         conn.execute("BEGIN IMMEDIATE")
-        preview = retention_preview(conn, policy, now=now)
+        if policy.protect_history:
+            preview, guarded, inputs = _protected_retention(conn, policy, now)
+        else:
+            preview = retention_preview(conn, policy, now=now)
         if expected_counts is not None:
             counts = {table: rows for table, _, rows, _, _ in preview.targets if rows}
             counts.update(_history_counts(preview.source_history))
@@ -2411,9 +2463,16 @@ def apply_retention(conn, policy=None, *, now=None, vacuum=False, expected_count
                                  f"cannot delete from {table}: {', '.join(blockers)} still point at it")
         for table, _column, rows, _oldest, _newest in preview.targets:
             if rows:
-                delete, _where = _retention_sql(conn, table, policy, now)
+                if policy.protect_history:
+                    delete = f"DELETE FROM observations WHERE {guarded}"
+                else:
+                    delete, _where = _retention_sql(conn, table, policy, now)
                 deleted.append((table, conn.execute(delete).rowcount))
-        deleted.extend(_history_counts(_prune_source_history(conn)).items())
+        if policy.protect_history:
+            if inputs != _retention_inputs(conn):
+                raise RetentionError("E_RETENTION_CHANGED", "retention inputs changed during cleanup")
+        else:
+            deleted.extend(_history_counts(_prune_source_history(conn)).items())
         conn.execute("COMMIT")
     except sqlite3.Error as exc:
         raise RetentionError(E_MIGRATION_FAILED, str(exc)) from exc

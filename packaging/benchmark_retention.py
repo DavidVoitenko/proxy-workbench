@@ -737,14 +737,20 @@ def _gzip_comparison(archives, weekly, markers):
                 damaged_archives_rejected=len(archives))
 
 
-def _retention_probe(source, week, now, keep, protected):
+def _retention_probe(source, week, now, keep, protected, *, protect_history=False):
     """Apply the product policy only to an independent throwaway synthetic copy."""
     digest = db.sha256_file(source)
     with tempfile.TemporaryDirectory() as tmp:
         clone = Path(tmp) / db.DB_FILENAME
         shutil.copyfile(source, clone)
+        if protect_history:
+            # Include annotations and selection metadata in the synthetic copy.
+            for name in orphans.SIDECARS:
+                sidecar = source.parent / name
+                if sidecar.exists():
+                    shutil.copyfile(sidecar, clone.parent / name)
         with closing(db.connect(clone)) as conn:
-            policy = db.RetentionPolicy(expired_only=False, keep_newest=keep)
+            policy = db.RetentionPolicy(expired_only=False, keep_newest=keep, protect_history=protect_history)
             before = {row[0] for row in conn.execute('SELECT id FROM observations')}
             preview = db.retention_preview(conn, policy, now=now)
             deleted = {}
@@ -758,6 +764,8 @@ def _retention_probe(source, week, now, keep, protected):
             results = conn.execute('SELECT count(*) FROM results').fetchone()[0]
             attached = {row[0] for row in conn.execute(
                 'SELECT observation_id FROM job_item WHERE observation_id IS NOT NULL')}
+            if protect_history and (before - remaining) & protected:
+                raise RuntimeError('Protected cleanup lost a control observation')
             if (not attached <= remaining or not remaining <= before
                     or len(before - remaining) != deleted.get('observations', 0)
                     or conn.execute('PRAGMA foreign_key_check').fetchone()
@@ -815,6 +823,7 @@ def _run_scenario(
     compress_cold: bool = False,
     retention_keep: int | None = None,
     retention_budget_bytes: int | None = None,
+    protect_history: bool = False,
 ) -> dict:
     """Execute one 52+ week controlled-clock experiment using only the real orphans CLI."""
     with tempfile.TemporaryDirectory() as tmp:
@@ -1028,7 +1037,8 @@ def _run_scenario(
 
             if retention_keep is not None:
                 protected = workload.protected_observations | set(workload.ref_protected_obs.values())
-                probes.append(_retention_probe(work_dir / db.DB_FILENAME, week, now_w, retention_keep, protected))
+                probes.append(_retention_probe(work_dir / db.DB_FILENAME, week, now_w, retention_keep,
+                                               protected, protect_history=protect_history))
             db_m = _read_db_metrics(work_dir / db.DB_FILENAME)
             if not db_m['integrity_ok']:
                 raise RuntimeError(f'Database integrity/FK failure at week {week}')
@@ -1253,6 +1263,7 @@ def benchmark(
     compress_cold: bool = False,
     retention_keep: int | None = None,
     retention_budget_bytes: int | None = None,
+    protect_history: bool = False,
 ) -> dict:
     """Run the repeatable 52+ week retention benchmark and return measured conclusions."""
     config = dict(
@@ -1266,6 +1277,8 @@ def benchmark(
         partition_every_weeks=partition_every_weeks,
         seed_epoch=seed_epoch,
     )
+    if type(protect_history) is not bool or (protect_history and retention_keep is None):
+        raise ValueError('--protect-history requires --retention-keep and --retention-budget-bytes')
     if retention_keep is not None or retention_budget_bytes is not None:
         if not compress_cold or any(type(n) is not int or n <= 0 for n in (retention_keep, retention_budget_bytes)):
             raise ValueError('Specify positive --retention-keep and --retention-budget-bytes with --compress-cold')
@@ -1305,7 +1318,7 @@ def benchmark(
             if not compress_cold:
                 baseline = _run_scenario('active_v2', **common)
             candidate = _run_scenario('active_extended', include_superseded_checks=True,
-                                      compress_cold=compress_cold, **common)
+                                      compress_cold=compress_cold, protect_history=protect_history, **common)
         elif compare_completed_jobs:
             baseline = _run_scenario('cohorts_v1', include_unreferenced=True, split_cohorts=True, **config)
             candidate = _run_scenario(
@@ -1320,6 +1333,8 @@ def benchmark(
     if compress_cold:
         # A paired measurement has one working timeline. The compressed
         # and plain partitions reproduce the same SQLite files byte-for-byte.
+        if protect_history:
+            config['protect_history'] = True
         comparison = candidate.pop('gzip_comparison')
         count = candidate['partition_runs']
         ok = (not attempts and count > 0 and candidate['missed_scan_blocker_observed']
@@ -1408,6 +1423,8 @@ def main(argv: list[str] | None = None) -> int:
                         help='Probe keep_newest on a separate disposable clone at each week end.')
     parser.add_argument('--retention-budget-bytes', type=int,
                         help='Fail if retained files exceed this budget during the isolated retention probe.')
+    parser.add_argument('--protect-history', action='store_true',
+                        help='Limit trial cleanup to verified standalone observations on archived public entries.')
     args = parser.parse_args(argv)
     try:
         result = benchmark(**vars(args))

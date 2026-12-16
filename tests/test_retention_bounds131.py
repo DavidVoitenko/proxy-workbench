@@ -1,9 +1,10 @@
 """Measure destructive retention only in isolated disposable databases."""
 from contextlib import closing
+import json
 import sqlite3
 import unittest
 
-from proxy_workbench import db
+from proxy_workbench import db, orphans
 from tests import test_history_job_partition as fixture
 from tests.test_retention_year import bench
 
@@ -69,3 +70,80 @@ class RetentionBounds(unittest.TestCase):
         self.assertEqual(result['peak_bytes'], limit + 1)
         self.assertEqual(trial['retained_copies_bytes'], 155)
         self.assertEqual(trial['gzip_history_bytes'], 7)
+
+
+class ProtectedRetention(unittest.TestCase):
+    def setUp(self):
+        self.case = fixture.HistoryJobPartitionTests()
+        self.addCleanup(self.case.doCleanups)
+        self.case.setUp()
+        self.policy = db.RetentionPolicy(expired_only=False, keep_newest=1, protect_history=True)
+
+    def test_only_standalone_archive_observation_is_eligible(self):
+        case = self.case
+        with closing(db.connect(case.path)) as conn:
+            ids = [case._measure(conn, case.now - day * fixture.DAY, fixture.A, None)[1]
+                   for day in (195, 190, 185, 180)]
+            public = case._measure(conn, case.now - 180 * fixture.DAY, fixture.LIVE, None)[1]
+            conn.execute("INSERT INTO audit_log(at,operation,object_kind,object_id) VALUES (?,'read','observation',?)",
+                         (case.now, ids[0]))
+            conn.execute('INSERT INTO checkpoint(job_id,name,at,state_json) VALUES(?,?,?,?)',
+                         (case.latest, 'held', case.now, json.dumps({'observation_id': ids[1]})))
+            conn.execute('INSERT INTO export_artifact(id,kind,collection_id,manifest_json) VALUES(?,?,?,?)',
+                         ('held', 'csv', fixture.BASE, json.dumps({'nested': {'observations': [ids[2]]}})))
+            conn.commit()
+            original = {row[0] for row in conn.execute('SELECT id FROM observations')}
+            preview = db.retention_preview(conn, self.policy, now=case.now)
+            self.assertEqual(preview.rows_for('observations'), 1)
+            self.assertEqual(preview.rows_for('results'), 0)
+            report = db.apply_retention(conn, self.policy, now=case.now, expected_counts={'observations': 1})
+            self.assertEqual(dict(report.deleted), {'observations': 1})
+            remaining = {row[0] for row in conn.execute('SELECT id FROM observations')}
+            self.assertEqual(original - remaining, {ids[3]})
+            self.assertIn(public, remaining)
+            self.assertEqual(db.retention_preview(conn, self.policy, now=case.now).total_rows, 0)
+
+    def test_changed_marks_and_ambiguous_evidence_refuse_without_deleting(self):
+        case = self.case
+        with closing(db.connect(case.path)) as conn:
+            held = case._measure(conn, case.now - 180 * fixture.DAY, fixture.A, None)[1]
+            conn.commit()
+            self.assertEqual(db.retention_preview(conn, self.policy, now=case.now).total_rows, 1)
+            marks = case.home / orphans.ANNOTATIONS
+            marks.write_text(json.dumps({'entries': {fixture.A: {}}}))
+            self.assertEqual(db.retention_preview(conn, self.policy, now=case.now).total_rows, 0)
+            with self.assertRaises(db.RetentionError):
+                db.apply_retention(conn, self.policy, now=case.now, expected_counts={'observations': 1})
+            trial = bench._retention_probe(case.path, 1, case.now, 1, {held}, protect_history=True)
+            self.assertEqual(trial['protected_observations_lost'], 0)
+            marks.write_text('{')
+            for operation in (db.retention_preview, db.apply_retention):
+                with self.assertRaises(db.RetentionError):
+                    operation(conn, self.policy, now=case.now)
+            self.assertTrue(conn.execute('SELECT id FROM observations WHERE id=?', (held,)).fetchone())
+            self.assertFalse(conn.in_transaction)
+
+    def test_other_membership_and_unverified_personal_store_keep_the_record(self):
+        case = self.case
+        with closing(db.connect(case.path)) as conn:
+            held = case._measure(conn, case.now - 180 * fixture.DAY, fixture.A, None)[1]
+            collection = db.create_collection(conn, 'Private', kind='private')
+            db.add_member(conn, collection, db.endpoint_id(fixture.A), origin='manual')
+            conn.commit()
+            self.assertEqual(db.retention_preview(conn, self.policy, now=case.now).total_rows, 0)
+            self.assertFalse(db.apply_retention(conn, self.policy, now=case.now).deleted)
+            (case.home / 'personal.pwv').touch()
+            for operation in (db.retention_preview, db.apply_retention):
+                with self.assertRaises(db.RetentionError):
+                    operation(conn, self.policy, now=case.now)
+            self.assertTrue(conn.execute('SELECT 1 FROM observations WHERE id=?', (held,)).fetchone())
+            self.assertFalse(conn.in_transaction)
+
+    def test_protected_mode_refuses_incomplete_schema(self):
+        with closing(sqlite3.connect(':memory:', isolation_level=None)) as conn:
+            conn.execute('CREATE TABLE observations(id TEXT, finished_at REAL)')
+            conn.executemany('INSERT INTO observations VALUES(?, ?)', [('a', 1), ('b', 2)])
+            for operation in (db.retention_preview, db.apply_retention):
+                with self.assertRaises(db.RetentionError):
+                    operation(conn, self.policy, now=3)
+            self.assertEqual(conn.execute('SELECT count(*) FROM observations').fetchone()[0], 2)
