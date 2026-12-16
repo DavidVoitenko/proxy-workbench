@@ -53,15 +53,22 @@ For a match the answer can look like
 
 Branch on both `current` and `firstSeen` to handle a newly observed
 publication. The live API supplies `available`. The earlier export count
-can include rows that have since expired. A repeat of the last matching
-event returns `firstSeen: false` with a fresh count. Only the last matching
-digest is stored in node-scoped workflow data. A delayed event never moves it.
+can include rows that have since expired. A repeat of a matching event
+returns `firstSeen: false` with a fresh count, even after a rollback to a
+recent generation. The node remembers up to 64 distinct generation digests
+in workflow static data. It also recognizes the previous single-digest
+format. A batch that stops with an error saves no new digests. With
+**Continue**, successful items count as processed. Manual previews do
+not save receipts.
 
 Protect the incoming Webhook separately. The public generation digest
 identifies an event and cannot authenticate the sender. Webhook inputs can
 remain in n8n's own execution history. Static data persistence depends on
-successful active workflow executions. For concurrent executions or retries,
-use a unique event key in the same transaction as the downstream change.
+successful active workflow executions. Overlapping calls in the same Node.js
+process share receipts for the same workflow and node. A slow response for
+a previous generation cannot replace a newer observation. Other worker
+processes and downstream failures remain outside that protection. Use a
+unique event key in the same transaction as the downstream change.
 
 ## What it returns
 
