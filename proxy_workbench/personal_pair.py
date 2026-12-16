@@ -32,6 +32,10 @@ def _keys(target, pair):
 def snapshot(data, body, connections=None):
     """Read both fingerprints atomically. Never accept unsaved values from a request."""
     pair = body['reference_pair']
+    if type(pair) is dict and 'default_token' in pair:
+        from . import personal_pair_default
+        approved = personal_pair_default.resolve(data, body.get('target'), pair, connections)
+        return dict(body, reference_pair=approved)
     origin, keys = _keys(body.get('target'), pair)
     if 'references' in pair and connections is not None:
         # Loading an approved profile must reproduce its scheduled snapshot,

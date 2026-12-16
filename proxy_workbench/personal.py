@@ -570,11 +570,11 @@ class PersonalDesk:
                     yield result
 
     def listing(self):
-        from . import personal_profiles, personal_recovery
+        from . import personal_pair_default, personal_recovery
         items = list(self._items())
         status = Counter(item['status'] for item in items)
         return dict(items=items, system_available=self._vault('system') is not None,
-                    profiles=personal_profiles.entries(self._db), file_unlocked=self._file is not None,
+                    profiles=personal_pair_default.profiles(self), file_unlocked=self._file is not None,
                     summary=dict(total=len(items), passed=status['passed'],
                                  errors=len(items) - status['passed'] - status['unchecked'],
                                  expiring=sum(i['expiring'] for i in items)),
@@ -1490,6 +1490,9 @@ class PersonalDesk:
             if body:
                 raise PersonalError('invalid_request')
             return dict(running=self.running, progress=dict(self.progress))
+        if action == 'pair-default':
+            from . import personal_pair_default
+            return personal_pair_default.action(self, body)
         if action == 'reference-store':
             from . import reference_store
             return reference_store.action(self.path.parent, body)

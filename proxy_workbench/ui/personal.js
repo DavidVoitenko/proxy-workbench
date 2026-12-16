@@ -38,6 +38,7 @@
     budget_exhausted: 'personal.budgetExceeded',
     device_denied: 'personal.grantUnavailable',
     profile_limit: 'personal.profileLimit',
+    pair_changed: 'integrityNow.defaultPaused',
     preview_expired: 'personal.previewExpiredPasteTheListOr',
     invalid_size: 'personal.chooseAFileUpTo2',
     too_many_rows: 'personal.importUpTo1000Lines',
@@ -401,8 +402,36 @@
     owner.maxLength = 253;
     const pairFields = node('div', '', hint(uiLabel('integrityNow.pairHelp')), node('div', 'field-grid',
       label('.txt · URL', textURL), label('.js · URL', jsURL), label(uiLabel('integrityNow.pairOwner'), owner)));
-    const pairControls = node('div', '', label(uiLabel('integrityNow.pair'), paired), pairFields);
-    let pinnedPair = null;
+    const pairNotice = node('div', 'hint');
+    pairNotice.setAttribute('role', 'status');
+    const pairControls = node('div', '', label(uiLabel('integrityNow.pair'), paired), pairNotice, pairFields);
+    let pinnedPair = null, pairDefaults = [], skipDefault = false;
+    function matchingDefault() {
+      if (!pairDefaults.length || !(savedEligible() || /^https?:\/\/[a-z\d.-]+(?::\d+)?\/?$/i.test(target.value))) return;
+      try {
+        const origin = new URL(target.value).origin;
+        return pairDefaults.find(p => new URL(p.spec.target).origin === origin);
+      } catch {}
+    }
+    function syncPair(ordinary) {
+      const match = matchingDefault();
+      const automatic = pinnedPair?.default_token;
+      const eligible = ordinary && !reference && !skipDefault && (!paired.checked || automatic);
+      if (automatic && (!eligible || !match?.pair_active || automatic !== match.pair_default)) setPair();
+      if (eligible && match?.pair_active && !paired.checked) {
+        setPair({...match.spec.reference_pair, default_token:match.pair_default});
+      }
+      pairNotice.replaceChildren();
+      if (pinnedPair?.default_token) {
+        if (pairNotice.style) pairNotice.style.overflowWrap = 'anywhere';
+        pairNotice.append('HTTP 200 · ' + uiLabel('integrityNow.defaultActive'),
+          node('div', 'mono', pinnedPair.text), node('div', 'mono', pinnedPair.js));
+      } else if (eligible && match && !match.pair_active) {
+        pairNotice.append(uiLabel('integrityNow.defaultPaused'));
+      }
+      pairNotice.hidden = !pairNotice.textContent;
+      pairFields.hidden = !paired.checked || !!pinnedPair?.default_token;
+    }
     function setPair(pair) {
       pinnedPair = pair || null;
       paired.checked = !!pair;
@@ -472,7 +501,7 @@
         'integrityNow.active' : 'integrityNow.inactive') : uiLabel('integrityNow.help');
       chooseReference.hidden = !ordinary || !!reference;
       chooseReference.disabled = target.disabled;
-      pairFields.hidden = !paired.checked;
+      syncPair(ordinary);
       pairControls.inert = target.disabled;
       paired.disabled = !!reference;
       integrityControls.hidden = paired.checked || !target.value || !!reference || (!ordinary && !configured);
@@ -517,6 +546,8 @@
       }
     }
     paired.addEventListener('change', () => {
+      skipDefault = true;
+      if (pinnedPair?.default_token) setPair();
       pinnedPair = null;
       syncChecks();
     });
@@ -534,6 +565,7 @@
       lookup();
     });
     target.addEventListener('input', () => {
+      skipDefault = false;
       if (reference && reference.url !== target.value) setReference(null, 'personal.referenceReset');
       else syncChecks();
     });
@@ -622,6 +654,7 @@
     }
 
     function profileControls(data) {
+      pairDefaults = (data.profiles || []).filter(p => p.pair_default);
       const box = node('details', 'advanced-accordion', node('summary', '', uiLabel('personal.overview')));
       const storage = node('select');
       storage.append(new Option(sessionTitle(), 'session'));
@@ -652,6 +685,7 @@
           interval.value = spec.interval_min || '';
           expected.value = spec.expected_status || '';
           contains.value = spec.contains || '';
+          skipDefault = true;
           setPair(spec.reference_pair);
           setReference(spec.reference);
           savedAction('status');
@@ -661,8 +695,31 @@
           if (!confirm(uiLabel('personal.profileDelete'))) return;
           run(() => post('profile-delete', {id:entry.id, storage:entry.storage, confirm:true}), render);
         });
-        box.append(node('div', 'button-row', node('b', '', entry.name), node('code', '', entry.id.slice(0,8)),
-          node('span', 'hint', entry.storage === 'file' ? fileTitle() : sessionTitle()), load, remove));
+        const scope = entry.storage === 'file' ? fileTitle() : sessionTitle();
+        const row = node('div', 'button-row', node('b', '', entry.name), node('code', '', entry.id.slice(0,8)),
+          node('span', 'hint', scope), load, remove);
+        box.append(row);
+        const pair = entry.spec.reference_pair;
+        if (pair) {
+          const origin = new URL(entry.spec.target).origin;
+          const token = entry.pair_default;
+          const title = uiLabel(token ? 'integrityNow.defaultRemove' : 'integrityNow.defaultSave');
+          const changeDefault = button(title, () => {
+            const details = [title, entry.name, scope, origin, ...['text', 'js'].map(kind =>
+              pair[kind] + '\nSHA-256 ' + pair.references[kind].sha256)];
+            if (!token) details.push('HTTP 200 · ' + uiLabel('integrityNow.defaultConfirm'));
+            if (!confirm(details.join('\n\n'))) return;
+            const body = {id:entry.id, storage:entry.storage, confirm:true, action:token ? 'remove' : 'save'};
+            if (token) body.token = token;
+            run(() => post('pair-default', body), result => {
+              render(result);
+              status.textContent = title + ' ✓';
+            });
+          });
+          changeDefault.disabled = !token && pairDefaults.some(p => new URL(p.spec.target).origin === origin);
+          row.append(changeDefault);
+          if (token && !entry.pair_active) box.append(hint(uiLabel('integrityNow.defaultPaused')));
+        }
       }
       box.inert = !!data.running;
       return {box, save};

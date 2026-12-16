@@ -8557,6 +8557,7 @@ _OWNER_JSON_LIMITS = {
     '/api/personal/provider-reset-pages': 4096,
     '/api/personal/attempt-report': 4096,
     '/api/personal/check-progress': 1024, '/api/personal/check-resume': 32768,
+    '/api/personal/pair-default': 16384,
     '/api/personal/check-forget': 1024, '/api/personal/reference-store': 16384, '/api/network-trust': 16384,
     '/api/attempt-report': 4096, '/api/allowlist-from-usage': 128 * 1024,
     '/api/gallery-bundle': 1400000, '/api/proposal-sample': 16384,
