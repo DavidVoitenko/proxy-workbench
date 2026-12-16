@@ -1,0 +1,209 @@
+"""Read-only private search estimates and process-local, single-use approvals."""
+from __future__ import annotations
+
+from contextlib import closing
+import hashlib
+import json
+import re
+import secrets
+import sqlite3
+import time
+
+from . import apiv1, core, geoip, jobs, proxytool as engine, quick_find
+from .source_assessment import Refusal
+
+
+def _encoded(value):
+    return json.dumps(value, sort_keys=True, separators=(',', ':'), allow_nan=False).encode()
+
+
+def authorize(call, now):
+    for permission in ('jobs.submit', 'read.results'):
+        apiv1.require_permission(call.principal, permission, now)
+    if call.principal.kind != 'api_key':
+        raise apiv1.ApiError('E_AUTH_PERMISSION', status=403)
+    apiv1.require_scope(call.principal, 'collection', call.body.get('collection_id'))
+
+
+def _conflict():
+    return apiv1.ApiError('E_CONFLICT_REVISION', status=409,
+                          action='Request a new private search plan and review its limits.')
+
+
+def _binding(call, token):
+    return hashlib.sha256(_encoded([call.principal.key_id, token])).digest()
+
+
+def _members(wb, args, cap, deny, digest, deadline):
+    """Keep only the approved prefix in memory, but account for every exclusion."""
+    geo = geoip.CountryDB.load_optional(geoip.default_path(wb.data)) if args.countries else None
+    skipped = dict(origin=0, restricted_access=0, invalid=0, protocol=0,
+                   unknown_country=0, country=0, denied=0, max_items=0)
+    items, selected = [], {}
+    total = 0
+    # A single IN subquery avoids a per-endpoint scan of the access catalogue.
+    rows = wb.conn.execute("""
+        SELECT m.endpoint_id,e.canonical,m.origin,m.added_at,c.country,
+               m.endpoint_id IN (SELECT endpoint_id FROM accesses
+                                WHERE mode IS NOT 'none' OR secret_ref IS NOT NULL OR access_revision IS NOT 1)
+        FROM membership m LEFT JOIN endpoints e ON e.id=m.endpoint_id
+        LEFT JOIN candidate_meta c ON c.proxy=e.canonical
+        WHERE m.collection_id=? ORDER BY e.canonical,m.endpoint_id""", (args.collection,))
+    for endpoint, address, origin, added, declared, restricted in rows:
+        total += 1
+        if total % 256 == 0 and time.monotonic() >= deadline:
+            raise apiv1.ApiError('E_SERVICE_UNAVAILABLE', status=503)
+        digest.update(_encoded([endpoint, origin, added, declared, restricted]))
+        if origin not in ('manual', 'import'):
+            skipped['origin'] += 1
+            continue
+        if restricted:
+            skipped['restricted_access'] += 1
+            continue
+        eligible, country = quick_find._eligible_member(endpoint, address, declared, 'all', (), geo)
+        if not eligible:
+            skipped['invalid'] += 1
+            continue
+        digest.update(_encoded([country]))
+        if not engine.matches_selection({'proxy': address}, args.protocol):
+            skipped['protocol'] += 1
+        elif args.countries and country not in args.countries:
+            skipped['unknown_country' if not country else 'country'] += 1
+        elif deny and deny.match(address):
+            skipped['denied'] += 1
+        elif len(items) >= cap:
+            skipped['max_items'] += 1
+        else:
+            items.append(jobs.QueueItem(endpoint, access_id=engine.PUBLIC_ACCESS_ID, access_revision=1))
+            selected[address] = country
+    return total, skipped, items, selected
+
+
+def _evidence(wb, args, config, minimum, deny, items, selected, digest, now, deadline):
+    scope = core.Scope(args.collection, args.profile, args.profile_revision, engine.snapshot_network(config))
+    policy = core.Policy(min_success=engine.policy_min_success(minimum),
+                         strict=bool((config.get('reputation') or {}).get('strict')),
+                         deny_match=deny.match if deny is not None else None)
+    counts = dict(fresh_pass=0, fresh_rejected=0, expired=0, unusable=0, missing=len(items))
+    expires = now + 60
+    # Restrict the indexed reads before decoding even a compact result. This
+    # also keeps a large unrelated profile out of the endpoint working set.
+    for start in range(0, len(items), 400):
+        if time.monotonic() >= deadline:
+            raise apiv1.ApiError('E_SERVICE_UNAVAILABLE', status=503)
+        endpoints = [item.endpoint_id for item in items[start:start + 400]]
+        window = (','.join('?' for _ in endpoints), endpoints)
+        rows = engine._scoped_measurements(wb.conn, args.profile, scope, engine.PUBLIC_ACCESS, policy,
+                                           frozen=selected, compact=True, window=window)
+        for address, row, endpoint, observation in rows:
+            counts['missing'] -= 1
+            verdict = core.admit(row, scope, engine.PUBLIC_ACCESS, policy, now)
+            if verdict.time_state == core.TIME_EXPIRED:
+                reason = 'expired'
+            elif (verdict.time_state != core.TIME_OK or row.get('error') or row.get('error_code')
+                  or verdict.observation_state == core.OBSERVATION_MISSING):
+                reason = 'unusable'
+            else:
+                expires = min(expires, verdict.valid_until)
+                accepted = (row.get('endpoint_id', endpoint) == endpoint and verdict.admitted
+                            and engine.result_allowed(row, minimum, denylist=deny, strict=policy.strict))
+                reason = 'fresh_pass' if accepted else 'fresh_rejected'
+            counts[reason] += 1
+            digest.update(_encoded([endpoint, observation, reason, row]))
+    return counts, expires
+
+
+def _snapshot(wb, args, cap, body, call):
+    now = wb.clock()
+    deadline = time.monotonic() + (call.deadline_s or 15)
+    created, raw, config, named, minimum = quick_find._search_profile(wb, args)
+    deny = (engine.load_local_denylist(wb.data)
+            if (config.get('reputation') or {}).get('local_enabled', True) else None)
+    engine._require_readable_denylist(deny)
+    db = wb.db_path.stat()
+    digest = hashlib.sha256(_encoded([body, db.st_dev, db.st_ino, created, raw, config,
+                                      deny.digest if deny is not None else None]))
+    total, excluded, items, selected = _members(wb, args, cap, deny, digest, deadline)
+    evidence, expires = _evidence(wb, args, config, minimum, deny, items, selected, digest, now, deadline)
+    limits = quick_find._search_limits(args, cap)
+    if named is not None:
+        for key, bound in (('max_requests', named.budget.max_probes), ('max_seconds', named.budget.max_duration_s)):
+            if bound is not None:
+                limits[key] = min(limits[key], bound)
+    reusable = min(args.want, evidence['fresh_pass'])
+    missing = args.want - reusable
+    pending = len(items) - evidence['fresh_pass'] - evidence['fresh_rejected']
+    report = dict(private_find=True, no_sources=True, collection_id=args.collection,
+                  profile_id=args.profile, profile_revision=args.profile_revision,
+                  countries=args.countries, protocol=args.protocol, want=args.want,
+                  members=total, excluded=excluded, selected=len(items), evidence=evidence,
+                  already_satisfied=reusable, missing=missing, needs_measurement=pending,
+                  minimum_new_passes=missing, candidate_shortfall=max(0, missing - pending),
+                  budget=limits, max_per_host=1)
+    digest.update(_encoded(report))
+    if time.monotonic() >= deadline:
+        raise apiv1.ApiError('E_SERVICE_UNAVAILABLE', status=503)
+    if not now <= wb.clock() < expires:
+        raise _conflict()
+    return digest.digest(), dict(report, as_of=now, expires_at=expires), (
+        raw, config, minimum, total, items, selected)
+
+
+def preview(service, call, args, cap):
+    """One read transaction. No schema initialization, queue, job or published data."""
+    conn = service.connection()
+    if conn is None:
+        raise apiv1.ApiError('E_STATE_SNAPSHOT_STATIC', status=503)
+    try:
+        with closing(conn):
+            conn.execute('BEGIN')
+            wb = engine.Workbench(service.data, db_path=service.db_path, clock=service.clock, conn=conn)
+            digest, report, _ = _snapshot(wb, args, cap, call.body, call)
+    except Refusal as exc:
+        if str(exc) == 'unknown_collection':
+            raise apiv1.ApiError('E_STATE_NOT_FOUND', status=404) from None
+        raise apiv1.field_error('profile_id', 'select an active saved profile revision') from None
+    except (jobs.Validation, ValueError):
+        raise apiv1.field_error('profile_revision', 'saved profile or measurements unavailable') from None
+    except (OSError, sqlite3.Error, engine.WorkbenchError):
+        raise apiv1.ApiError('E_STATE_SNAPSHOT_STATIC', status=503) from None
+    authorize(call, service.clock())
+    token = secrets.token_hex(24)
+    with service._lock:
+        plans = service._private_find_plans
+        if len(plans) >= 128:
+            del plans[next(iter(plans))]
+        plans[_binding(call, token)] = (digest, report['as_of'], report['expires_at'], time.monotonic() + 60)
+    return dict(report, plan_id=token)
+
+
+def consume(service, wb, call, args, cap, body):
+    """Called after the durable replay lookup, under the same writer as submit."""
+    token = call.body.get('plan_id')
+    if not isinstance(token, str) or not re.fullmatch('[a-f0-9]{48}', token):
+        raise apiv1.field_error('plan_id', 'expected a private search plan ID')
+    with service._lock:
+        saved = service._private_find_plans.pop(_binding(call, token), None)
+    if saved is None:
+        raise _conflict()
+    expected, issued, expiry, deadline = saved
+    if not issued <= wb.clock() < expiry or time.monotonic() >= deadline:
+        raise _conflict()
+    try:
+        actual, _, prepared = _snapshot(wb, args, cap, body, call)
+    except (Refusal, jobs.Validation, ValueError, engine.WorkbenchError):
+        raise _conflict() from None
+    if (not secrets.compare_digest(expected, actual) or not issued <= wb.clock() < expiry
+            or time.monotonic() >= deadline):
+        raise _conflict()
+    authorize(call, wb.clock())
+    return prepared, (issued, expiry, deadline)
+
+
+def before_commit(call, wb, lease):
+    """Queue insertion can itself cross a short measurement lifetime."""
+    issued, expiry, deadline = lease
+    now = wb.clock()
+    authorize(call, now)
+    if not issued <= now < expiry or time.monotonic() >= deadline:
+        raise _conflict()

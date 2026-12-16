@@ -1575,6 +1575,7 @@ class WorkbenchService(apiv1.Service):
         self.clock = clock or time.time
         self._lock = threading.RLock()
         self.started = self.clock()
+        self._private_find_plans = {}
         self.reservations = Reservations(self.clock)
 
     # -- helpers -----------------------------------------------------------
@@ -3618,11 +3619,17 @@ class WorkbenchService(apiv1.Service):
     def _op_checks_check(self, call):
         return self._submit_collection_job(call, 'check')
 
+    def _op_checks_plan(self, call):
+        from . import private_find_api
+        return private_find_api.plan(self, call)
+
     def _op_checks_run(self, call):
         body = call.body or {}
         if body.get('private_find') is True:
             from . import private_find_api
-            return self._with_workbench(lambda workbench: private_find_api.submit(workbench, call))
+            return self._with_workbench(lambda workbench: private_find_api.submit(workbench, call, service=self))
+        if 'plan_id' in body or 'confirm_plan' in body:
+            raise apiv1.field_error('private_find', 'required to confirm a private search plan')
         if 'countries' in body:
             raise apiv1.field_error('countries', 'requires private_find=true')
         return self._submit_collection_job(call, 'run')

@@ -1174,6 +1174,23 @@ class Route:
                                   'content': {'application/json': {
                                       'schema': {'type': 'object', 'additionalProperties': False,
                                                  'properties': {f.name: f.spec() for f in self.body}}}}}
+        if self.operation == 'checks.plan':
+            schema = out['requestBody']['content']['application/json']['schema']
+            schema['required'] = ['private_find', 'no_sources', 'collection_id', 'profile_id',
+                                  'profile_revision', 'want']
+            schema['properties']['budget']['additionalProperties'] = False
+            for name in ('private_find', 'no_sources'):
+                schema['properties'][name]['enum'] = [True]
+            count = {'type': 'integer', 'minimum': 0}
+            counts = {'type': 'object', 'additionalProperties': count}
+            props = {'plan_id': {'type': 'string', 'pattern': '^[a-f0-9]{48}$'},
+                     'as_of': {'type': 'number'}, 'expires_at': {'type': 'number'},
+                     'members': count, 'excluded': counts, 'selected': count, 'evidence': counts,
+                     'already_satisfied': count, 'missing': count, 'needs_measurement': count,
+                     'minimum_new_passes': count, 'candidate_shortfall': count,
+                     'budget': {'type': 'object', 'additionalProperties': {'type': 'number'}}}
+            out['responses']['200']['content']['application/json']['schema'].update(
+                required=list(props), properties=props)
         if self.operation == 'jobs.progress':
             out['parameters'] = [{
                 'name': 'ids', 'in': 'query', 'required': True, 'style': 'form', 'explode': False,
@@ -1216,6 +1233,9 @@ class Route:
                         }}},
                 })
         notes = []
+        if self.operation == 'checks.plan':
+            notes.append('Requires jobs.submit and read.results. No probes or source requests. '
+                         'Confirm within 60 seconds by adding plan_id and confirm_plan=true to the same body on checks.run.')
         if self.mutating:
             notes.append('mutation: Idempotency-Key is required, If-Match or body revision '
                          'guards concurrent changes')
@@ -1235,6 +1255,8 @@ class Route:
     def responses(self):
         codes = ['400', '401', '403', '404', '429'] if not self.mutating else [
             '400', '401', '403', '404', '409', '413', '429']
+        if self.operation == 'checks.plan':
+            codes = ['400', '401', '403', '404', '409', '413', '429', '503']
         if self.sse:
             return {'200': {'description': 'event stream, text/event-stream'},
                     **{code: error_response() for code in codes}}
@@ -1340,6 +1362,8 @@ CHECK_SEARCH_BODY = CHECK_BODY + CHECK_LIMITS + (
 CHECK_REUSE_BODY = CHECK_SEARCH_BODY + (Field('reuse_fresh', 'bool'),)
 RUN_BODY = CHECK_REUSE_BODY + (
     Field('private_find', 'bool', allow_bool_strings=False),
+    Field('plan_id', max_len=48),
+    Field('confirm_plan', 'bool', allow_bool_strings=False),
     Field('countries', 'string', max_len=512),
     Field('no_sources', 'bool', allow_bool_strings=False),
     Field('check_as_collected', 'bool', allow_bool_strings=False),
@@ -1347,6 +1371,19 @@ RUN_BODY = CHECK_REUSE_BODY + (
     Field('collect_budget', 'object', shape=(Field('max_requests', 'int', minimum=1),
                                             Field('max_bytes', 'int', minimum=1),
                                             Field('max_items', 'int', minimum=1))),
+)
+PRIVATE_PLAN_BODY = (
+    Field('private_find', 'bool', allow_bool_strings=False),
+    Field('no_sources', 'bool', allow_bool_strings=False),
+    COLLECTION_FIELD, Field('profile_id', max_len=128), Field('profile_revision', 'int', minimum=1, maximum=2**31 - 1),
+    Field('want', 'int', minimum=1, maximum=1000),
+    Field('countries', max_len=512), Field('protocol', choices=canon_protocols()),
+    Field('workers', 'int', minimum=1, maximum=64), Field('rate', 'int', minimum=1, maximum=100),
+    Field('max_seconds', 'int', minimum=1, maximum=86400),
+    Field('budget', 'object', shape=(Field('max_items', 'int', minimum=1, maximum=5000),
+                                     Field('max_requests', 'int', minimum=1, maximum=1000000),
+                                     Field('max_bytes', 'int', minimum=1, maximum=1024**3),
+                                     Field('max_seconds', 'int', minimum=1, maximum=86400))),
 )
 #: One cohort of F21: a window, one profile revision and one admission
 #: threshold.  A comparison is only meaningful inside one of these, and the
@@ -1599,6 +1636,8 @@ ROUTES = (
     Route('POST', '/v1/checks/collect', 'checks.collect', 'jobs.submit',
           'collect candidates as a job', mutating=True, async_job=True, body=CHECK_BODY,
           tags=('checks',)),
+    Route('POST', '/v1/checks/plan', 'checks.plan', 'jobs.submit',
+          'preview a private search using local measurements', body=PRIVATE_PLAN_BODY, tags=('checks',)),
     Route('POST', '/v1/checks/run', 'checks.run', 'jobs.submit',
           'check stored members only or check during or after collection', mutating=True, async_job=True,
           body=RUN_BODY, tags=('checks',)),
@@ -2424,7 +2463,12 @@ class ApiV1:
             if cached is not None:
                 if route.operation == 'checks.run':
                     # The same key may now be restricted to another collection.
-                    _guard_scope(principal, cached.json())
+                    receipt = cached.json()
+                    _guard_scope(principal, receipt)
+                    if receipt.get('plan_confirmed') is True:
+                        require_permission(principal, 'read.results', self.clock())
+                        if principal.kind != 'api_key':
+                            raise ApiError('E_AUTH_PERMISSION', status=403)
                 return cached
         body = self._parse_body(request, route)
         query = self._parse_query(route, request)
@@ -2623,10 +2667,10 @@ class ApiV1:
                            action=tr('тело должно быть application/json',
                                      'the body must be application/json'))
         try:
-            if route.operation == 'jobs.batch':
+            if route.operation in ('jobs.batch', 'checks.plan', 'checks.run'):
                 from .route_policy import unique_fields
                 data = json.loads(request.body.decode('utf-8'), object_pairs_hook=unique_fields)
-                return validate_job_batch(data)
+                return validate_job_batch(data) if route.operation == 'jobs.batch' else validate_object(route.body, data)
             data = json.loads(request.body.decode('utf-8'))
         except (ValueError, UnicodeDecodeError) as exc:
             raise ApiError('E_VALIDATION_SCHEMA', details={'reason': 'invalid json'}) from exc
@@ -2724,6 +2768,8 @@ class ApiV1:
 
     def _response(self, route, request, result, principal, extra_headers, query=None):
         headers = list(extra_headers)
+        if route.operation == 'checks.plan':
+            headers.append(('Cache-Control', 'no-store'))
         if route.raw_body:
             if not isinstance(result, dict) or 'data' not in result:
                 raise ApiError('E_SERVICE_UNAVAILABLE', status=503,
