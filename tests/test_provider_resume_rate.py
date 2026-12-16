@@ -97,3 +97,60 @@ class ProviderResumeTests(unittest.TestCase):
         self.assertEqual(self.account.snapshot(), self.before)
         self.assertEqual(self.call('apply', ticket=decision['ticket'], confirm=True)['count'], 1)
         self.assertEqual([p for _, p in self.account.requests], ['1', '2', '1'])
+
+    def test_resume_rechecks_prefix_and_discards_a_changed_list(self):
+        def offline():
+            raise httpx.ConnectError(KEY)
+
+        self.account.pages.extend([page(row(1), count=2, more='next'), offline])
+        with self.assertRaisesRegex(personal.PersonalError, '^provider_unavailable$'):
+            self.call('refresh')
+        progress = self.call('status')['sync_progress']
+        self.assertEqual((progress['state'], progress['page'], progress['records']), ('paused', 2, 1))
+        self.assertEqual(self.account.snapshot(), self.before)
+        self.account.pages.extend([page(row(2), count=2), page(row(1, password='changed'), count=2, more='next')])
+        with self.assertRaisesRegex(personal.PersonalError, '^provider_format$'):
+            self.call('refresh')
+        self.assertNotIn('sync_progress', self.call('status'))
+        self.assertEqual(self.account.snapshot(), self.before)
+        self.account.pages.append(page(row(1), row(2)))
+        self.assertEqual(self.call('refresh')['unchanged'], 2)
+        self.assertEqual([p for _, p in self.account.requests], ['1', '2', '2', '1', '1'])
+
+    def test_temporary_refusal_resumes_and_stale_stop_cannot_cancel_the_new_request(self):
+        self.account.pages.extend([page(row(1), count=2, more='next'), httpx.Response(503)])
+        with self.assertRaisesRegex(personal.PersonalError, '^provider_unavailable$'):
+            self.call('refresh')
+        previous = self.call('status')['sync_progress']
+
+        def second():
+            with self.assertRaisesRegex(personal.PersonalError, '^preview_expired$'):
+                self.call('reset-pages', source='webshare', progress_id=previous['progress_id'], confirm=True)
+            return page(row(2), count=2)
+
+        self.account.pages.extend([second, page(row(1), count=2, more='next')])
+        self.assertEqual(self.call('refresh')['unchanged'], 2)
+        self.assertEqual([p for _, p in self.account.requests], ['1', '2', '2', '1'])
+        self.assertNotIn('sync_progress', self.call('status'))
+        self.assertEqual(self.account.snapshot()[:2], self.before[:2])
+
+    def test_stop_one_download_preserves_the_previous_list_and_does_not_clear_a_rate_limit(self):
+        def stop():
+            progress = self.call('status')['sync_progress']
+            self.call('reset-pages', source='webshare', progress_id=progress['progress_id'], confirm=True)
+            return page(row(9), count=2)
+
+        self.account.pages.extend([page(row(8), count=2, more='next'), stop])
+        self.assertTrue(self.call('refresh')['cancelled'])
+        self.assertEqual(self.account.snapshot(), self.before)
+        self.assertNotIn('sync_progress', self.call('status'))
+        self.account.pages.extend([page(row(1), count=2, more='next'), httpx.Response(429)])
+        with self.assertRaisesRegex(personal.PersonalError, '^provider_rate$'):
+            self.call('refresh')
+        progress = self.call('status')['sync_progress']
+        self.call('reset-pages', source='webshare', progress_id=progress['progress_id'], confirm=True)
+        self.assertNotIn('sync_progress', self.call('status'))
+        with self.assertRaisesRegex(personal.PersonalError, '^provider_rate$'):
+            self.call('refresh')
+        self.assertEqual(self.account.snapshot(), self.before)
+        self.assertEqual([p for _, p in self.account.requests], ['1', '2', '1', '2'])

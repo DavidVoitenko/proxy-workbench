@@ -29,12 +29,17 @@ the current page, the number of recorded pages and the number of rows out
 of the declared total. These counts include invalid entries that Webshare
 returned but that Workbench will exclude from the usable list.
 
-After a connection failure, a temporary server refusal or HTTP 429, the
-next permitted refresh starts with the interrupted page if Workbench has
-already recorded a complete page. This applies to manual refresh, the
-timer and confirmed batches. There is no immediate automatic retry.
-An interrupted first page, an unconnected preview and the other providers
-have no saved page progress.
+If Workbench cannot establish a connection or receives HTTP 408, 429,
+500, 502, 503 or 504 after recording a complete page, the next permitted
+refresh starts at the interrupted page. This applies to manual refresh,
+the timer and batches of overdue accounts. There is no immediate automatic
+retry.
+
+A read timeout, a broken response body or an invalid page clears page
+progress. The next refresh starts at page one. **Retry failed accounts**
+also starts from page one, even if an earlier batch saved progress.
+The last successful list stays available throughout. An interrupted first
+page, an unconnected preview and the other providers have no saved progress.
 
 The [Webshare list API](https://apidocs.webshare.io/proxy-list/list)
 provides numbered pages. Workbench never follows a returned link or assumes

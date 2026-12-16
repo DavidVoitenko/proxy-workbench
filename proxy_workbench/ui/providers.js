@@ -1191,7 +1191,8 @@
       progressArea.replaceChildren();
       if (source !== 'webshare' || !progress) return;
       progressArea.append(pageProgress(progress, storage, ok => {
-        if (current !== turn) return;
+        // A late stop response must not overwrite a completed refresh or a provider pause.
+        if (current !== turn || lastProgress !== signature) return;
         progressTurn++;
         showProgress(null);
         status.textContent = uiLabel(ok ? 'providerResume.discarded' : 'provider.theListChangedOrThePreview');
@@ -1203,9 +1204,13 @@
       try {
         const data = await post('calendar', {});
         if (current !== turn || id !== progressTurn) return;
-        const progress = data.items.find(item => item.connected && item.source === source &&
-          item.storage === storage)?.sync_progress;
+        const account = data.items.find(item => item.connected && item.source === source &&
+          item.storage === storage);
+        const progress = account?.sync_progress;
         showProgress(progress);
+        if (account?.error === 'provider_rate' && account.rate_limited_until) {
+          status.textContent = errorText(account.error, source, account.rate_limited_until);
+        }
         if (data.busy && progress && progress.state !== 'paused') {
           setTimeout(() => readProgress(id), 750);
         }
@@ -1253,7 +1258,8 @@
         progressTurn++;
         showProgress(null);
         status.textContent = data.cancelled ? uiLabel('providerResume.discarded') : '';
-        done(data);
+        if (data.cancelled) render(data);
+        else done(data);
       } catch (e) {
         if (current === turn) {
           status.textContent = errorText(e?.code, source, e?.retryAt);
