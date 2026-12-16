@@ -847,6 +847,23 @@ class JobRunner:
                             state[field] = previous_cost[field]
                     if type(previous_cost.get('min_success')) in (int, float):
                         state['min_success'] = previous_cost['min_success']
+                    if interleaved and source_cost:
+                        # The last allowed check can be interrupted while
+                        # another list commits. Recover and seal the same
+                        # queue as a normal stop, without either transport.
+                        if not source_cost.get('queue_ready'):
+                            import sqlite3
+                            try:
+                                members = proxytool.collection_queue(
+                                    workbench.conn, job.collection_id, protocol=filters.get('protocol', 'all'))
+                                store.append_run_batch(job.id, members, seal=True)
+                            except sqlite3.Error as exc:
+                                usage = dict(requests=0, bytes=0, seconds=0)
+                                usage.update(previous_cost)
+                                raise _LostCheckpoint('execution', usage) from exc
+                        progress = store.queue_progress(job)
+                        state.update(checked=progress['finished'], pending=progress['unfinished'],
+                                     scope_candidates=progress['total'])
             elif job.kind == 'pool_refill':
                 pool_id = filters.get('pool_id')
                 if not pool_id:
