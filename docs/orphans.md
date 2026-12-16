@@ -41,13 +41,22 @@ following evidence must be present in the copy.
 * A completed public check job has usable evidence in the last 30 days.
   The address itself has a sequence of confirmed proxy failures whose first
   and last observations are **more than 14 days apart**, with the latest
-  within 30 days. They must match the same profile revision, network,
+  within 30 days. **A gap longer than 30 days between consecutive checks
+  breaks the sequence.** Exactly 30 days is allowed. After a longer pause,
+  only checks since the pause count toward the 14-day threshold. A failure
+  last year and another yesterday cannot qualify on their own.
+  The checks must match the same profile revision, network,
   collection and anonymous access. A success, conflicting timestamp,
   unverified check, site refusal or device outage interrupts the evidence.
-  A timeout alone cannot qualify.
+  A timeout alone cannot qualify. Duplicate JSON fields in a verdict or
+  its profile make that evidence unusable, even inside a nested object.
 * Saved marks, private credentials, other memberships (including archived
   collections), pool references, existing exclusions and import history
-  protect entries. An unfinished job, a personal store that the command
+  protect entries. Duplicate top-level fields in an import report or
+  ambiguous `added` or `removed` lists block new archive moves
+  (`import_history_unverified`). These evidence checks still allow undo
+  for otherwise restorable memberships.
+  An unfinished job, a personal store that the command
   cannot inspect, or an unverified scope sidecar prevents a move.
 
 This establishes what the saved snapshots and checks showed. The program

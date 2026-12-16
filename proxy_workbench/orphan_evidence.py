@@ -164,11 +164,13 @@ def _failures(conn, now):
             continue
         if key in confirmed:
             continue
-        oldest = at
         if (
             not raw
             or type(at) not in (int, float)
             or not 0 < at <= now
+            # Observations are newest first. Only the chain after the last
+            # long pause counts, even if an earlier chain was long enough.
+            or (oldest is not None and oldest - at > 30 * DAY)
             or mode != 'none'
             or not anonymous
             or any(type(t) not in (int, float) for t in (finished, start, end))
@@ -182,6 +184,7 @@ def _failures(conn, now):
         ):
             rejected = True
             continue
+        oldest = at
         if (profile, revision) not in configs:
             record = conn.execute(
                 """SELECT config FROM profiles WHERE id=? AND revision=?
@@ -189,7 +192,7 @@ def _failures(conn, now):
                 (profile, revision, quality.VERDICT_LIMIT),
             ).fetchone()
             try:
-                cfg = json.loads(record[0]) if record else None
+                cfg = json.loads(record[0], object_pairs_hook=unique_fields) if record else None
             except (ValueError, RecursionError):
                 cfg = None
             configs[profile, revision] = cfg if result_stability._transfer(cfg) else None
@@ -205,7 +208,7 @@ def _failures(conn, now):
             'profile_revision': revision,
             'network_id': proxytool.snapshot_network(config),
         }
-        observed = quality._observation(raw, identity, key, at)
+        observed = quality._observation(raw, identity, key, at, object_pairs_hook=unique_fields)
         if observed is None or (scope and identity != scope):
             rejected = True
             continue
@@ -230,6 +233,21 @@ def _failures(conn, now):
         if last - at > 14 * DAY:
             confirmed.add(key)
     return confirmed, latest_scan
+
+
+# A JSON path selects just the first matching field. Check the report keys
+# once per batch in SQLite, outside the per-endpoint candidate query. An
+# escaped key which the JSON path cannot resolve is also unsafe.
+_AMBIGUOUS_IMPORT = """
+SELECT 1 FROM import_batch b
+WHERE json_type(b.report_json) IS NOT 'object' OR EXISTS (
+    SELECT 1 FROM json_each(b.report_json) field
+    GROUP BY field.key
+    HAVING count(*) > 1
+       OR (field.key='added' AND json_type(b.report_json,'$.added') IS NOT 'array')
+       OR (field.key='removed' AND json_type(b.report_json,'$.removed') IS NOT 'array')
+) LIMIT 1
+"""
 
 
 # Only the public base can be a source of candidates. Ordinary completed
@@ -312,6 +330,9 @@ def evaluate(data, conn, now):
     if len(archived) > MAX_MOVES:
         blockers.append('archive_limit')
     restore = [] if blockers or not archive else [(key, at) for key, at, present in archived if not present]
+    # Ambiguous evidence prevents new moves, never undo of an existing archive.
+    if conn.execute(_AMBIGUOUS_IMPORT).fetchone():
+        blockers.append('import_history_unverified')
     sources, problem = _sources(data, conn, now)
     if problem:
         blockers.append(problem)

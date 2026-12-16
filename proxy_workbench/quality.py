@@ -139,10 +139,10 @@ def _failure(row):
     return 'other', 'other'
 
 
-def _observation(raw, scope, endpoint, at):
+def _observation(raw, scope, endpoint, at, *, object_pairs_hook=None):
     """Validate the saved consumer identity and the outcome at this instant."""
     try:
-        row = json.loads(raw)
+        row = json.loads(raw, object_pairs_hook=object_pairs_hook)
     except (ValueError, RecursionError):
         return None
     # observations.access_id refers to the vault, not the consumer.

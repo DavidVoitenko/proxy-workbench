@@ -236,6 +236,69 @@ class ArchiveTests(unittest.TestCase):
         (self.home / orphans.ANNOTATIONS).write_text('{"entries":{"Private-Marker":{}},"entries":{}}')
         self.cli('--dry-run', expected=2)
 
+    def test_gaps_end_only_the_older_failure_chain_and_30_days_is_allowed(self):
+        # Seconds before NOW, newest check one day ago. Only the gap between
+        # adjacent checks matters, not the age of the oldest recorded failure.
+        cases = (
+            ((365 * DAY, DAY), False),
+            ((31 * DAY + 1, DAY), False),
+            ((31 * DAY, DAY), True),
+            ((365 * DAY, 15 * DAY, DAY), False),
+            ((365 * DAY, 15 * DAY + 1, DAY), True),
+            ((365 * DAY, 40 * DAY, 10 * DAY, DAY), True),
+            ((365 * DAY, 40 * DAY + 1, 10 * DAY, DAY), False),
+        )
+        expected = {self.key}
+        with closing(db.connect(self.path)) as conn:
+            for index, (ages, qualifies) in enumerate(cases, 10):
+                address = f'http://11.0.0.{index}:8123'
+                endpoint = self.add(conn, address)
+                if qualifies:
+                    expected.add(endpoint)
+                for age in ages:
+                    self.observe(conn, address, NOW - age)
+        before = self.state()
+        report = self.cli()
+        self.assertEqual(report['eligible'], len(expected))
+        self.assertEqual(self.move('archive', report['archive_preview'])['moved'], len(expected))
+        moved = {row[1] for row in self.state()['membership'] if row[0] == orphan_evidence.ARCHIVE}
+        self.assertEqual(moved, expected)
+        self.assertEqual(self.move('restore', self.cli()['restore_preview'])['moved'], len(expected))
+        self.assertEqual(self.state(), before)
+
+    def test_duplicate_verdict_fields_cannot_hide_conflicting_results(self):
+        with closing(db.connect(self.path)) as conn:
+            oid, raw = conn.execute('SELECT id,verdict FROM observations ORDER BY started_at DESC LIMIT 1').fetchone()
+        for bad in (
+            '{"check_passed":true,' + raw[1:],
+            raw.replace('"last_ok":', '"last_ok":1,"last_ok":'),
+        ):
+            self.assertNotEqual(bad, raw)
+            with closing(db.connect(self.path)) as conn:
+                conn.execute('UPDATE observations SET verdict=? WHERE id=?', (bad, oid))
+            report = self.cli()
+            self.assertEqual(report['public_groups'], {'failure_span_unverified': 1})
+            self.assertIsNone(report['archive_preview'])
+            self.assertIsNone(report['latest_verified_scan_at'])
+
+    def test_ambiguous_import_history_blocks_new_archive_but_not_undo(self):
+        for key in ('added', 'removed'):
+            raw = '{"%s":[],"%s":["%s"]}' % (key, key, PROXY)
+            with closing(db.connect(self.path)) as conn:
+                conn.execute("INSERT OR REPLACE INTO import_batch(id, report_json) VALUES ('old',?)", (raw,))
+            report = self.cli()
+            self.assertIn('import_history_unverified', report['blockers'])
+            self.assertIsNone(report['archive_preview'])
+        with closing(db.connect(self.path)) as conn:
+            conn.execute("UPDATE import_batch SET report_json=?", (json.dumps({'added': [OTHER], 'removed': []}),))
+        self.assertEqual(self.move('archive', self.cli()['archive_preview'])['moved'], 1)
+        with closing(db.connect(self.path)) as conn:
+            conn.execute("UPDATE import_batch SET report_json=?", (raw,))
+        report = self.cli()
+        self.assertIn('import_history_unverified', report['blockers'])
+        self.assertEqual(self.move('restore', report['restore_preview'])['moved'], 1)
+        self.assertIn((BASE, self.key, OLD, 'public'), self.state()['membership'])
+
     def test_thresholds_are_strict_and_success_clears_the_span(self):
         with closing(db.connect(self.path)) as conn:
             for n in range(3, 8):
