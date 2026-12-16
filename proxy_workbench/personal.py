@@ -874,9 +874,15 @@ class PersonalDesk:
         from . import personal_check
         queue = self._check_queue
         limiter = engine._CheckRun(queue.rate, config)
-        countries = None
+        countries = quality = run = None
         if config.get('exit_lookup'):
             from .exit_country import ExitCountries
+            from .trial_exit_quality import Snapshot
+            # The trial pins its sources before launching this worker. Never
+            # take a second snapshot or inherit a previous worker's tags.
+            with self.lock:
+                run = self.trial._worker_run()
+            quality = Snapshot.configured() if run is None else run.get('exit_quality')
             countries = ExitCountries(self.path.parent)
             if countries.problem:
                 with self.lock:
@@ -905,8 +911,10 @@ class PersonalDesk:
                         store = self._store(item['storage'])
                         access = self._access(store, item)
                         options = {'countries': countries} if countries else {}
-                        if config.get('exit_lookup'):
+                        if run is not None:
                             self.trial.prepare_exit_observer(options)
+                        elif quality is not None:
+                            options['exit_observer'] = quality.observe
                     endpoint = vaults.parse_endpoint(item['proxy'], normalizer=engine.normalize_custom)
                     measurement = await personal_check.check_one(
                         store, access, endpoint, config, limiter, rules, **options)
@@ -928,6 +936,10 @@ class PersonalDesk:
                             if limiter.backoff.get('next_attempt_at'):
                                 self.progress['retry_at'] = limiter.backoff['next_attempt_at']
                             return
+                    labels = None
+                    if quality is not None and observation == 'passed' and family:
+                        tag = item['id'] if run is None else run.get('exit_tags', {}).get(item['id'])
+                        labels = quality.observation(tag)
                     dbconn = self._db[item['storage']]
                     stamp = time.time()
                     with dbconn:
@@ -936,7 +948,7 @@ class PersonalDesk:
                                                        observation, latency, stamp, country=country,
                                                        traffic_bytes=transferred, family=family,
                                                        country_evidence=getattr(measurement, 'country_evidence', None),
-                                                       reference_status=comparison,
+                                                       exit_quality=labels, reference_status=comparison,
                                                        https_connect=getattr(measurement, 'https_connect', None)):
                             continue
                         dbconn.execute('UPDATE personal SET checked_at=?,latency_ms=?,status=?,country=? '

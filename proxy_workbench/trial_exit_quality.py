@@ -1,13 +1,26 @@
-"""One private snapshot for the measured, deduplicated exits of a provider trial."""
+"""Local labels for one batch of private HTTPS echo checks or one provider trial."""
 import ipaddress
 import os
 import time
+from typing import NamedTuple
 
 from . import network_facts, purchase_denylist
 
 
 DENYLIST_ENV = 'PROXY_WORKBENCH_EXIT_DENYLIST'
 FIELDS = dict(network=network_facts.TYPES, denylist=('listed', 'not_listed', 'unknown'))
+
+
+class ExitQuality(NamedTuple):
+    network: str
+    denylist: str
+
+    @classmethod
+    def parse(cls, raw):
+        if (not isinstance(raw, (tuple, list)) or len(raw) != 2
+                or raw[0] not in FIELDS['network'] or raw[1] not in FIELDS['denylist']):
+            raise ValueError('invalid_history')
+        return cls(*raw)
 
 
 def _source(name, limit):
@@ -75,6 +88,15 @@ class Snapshot:
             self.facts = None
         if self.denylist != _source(DENYLIST_ENV, purchase_denylist.MAX_BYTES):
             self.rules = None
+
+    def observation(self, tag):
+        """Return just the categories that are still valid at commit time."""
+        if tag not in self.labels:
+            return None
+        self.validate()
+        kind, match = self.labels[tag]
+        return ExitQuality(kind if self.facts is not None else 'unknown',
+                           match if self.rules is not None else 'unknown')
 
     def summarize(self, tags):
         counts = {section: dict.fromkeys(keys, 0) for section, keys in FIELDS.items()}
