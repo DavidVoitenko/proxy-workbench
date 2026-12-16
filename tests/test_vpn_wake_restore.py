@@ -215,6 +215,43 @@ class LoopbackRestoreTests(unittest.TestCase):
         # Replaying the one-time restore_revision fails.
         self.post(dict(base_restore, confirm_credentials=True), expected=400)
 
+    def test_native_network_event_blocks_restore_until_reconnected(self):
+        self._issue(include_credentials=False, confirm_credentials=False)
+        self.observer.native_event('network', dict(status='satisfied'))
+        self.observer.native_event('network', dict(status='unsatisfied'))
+        report = self.post(dict(action='restore-status')).json()
+        self.assertIn('network_offline', report['blockers'])
+        self.assertFalse(report['entries'][0]['can_resume'])
+        self.assertIsNone(report['entries'][0]['restore_revision'])
+        self.observer.native_event('network', dict(status='satisfied'))
+        report = self.post(dict(action='restore-status')).json()
+        self.assertTrue(report['entries'][0]['can_resume'])
+
+    def test_restore_cannot_expand_credentials_format_or_lifetime(self):
+        self._issue(include_credentials=False, confirm_credentials=False)
+        self.observer.native_event('sleep')
+        self.observer.native_event('wake')
+        for change in (dict(include_credentials=True, confirm_credentials=True),
+                       dict(format='base64'), dict(minutes=16)):
+            report = self.post(dict(action='restore-status')).json()
+            entry, = report['entries']
+            request = dict(action='restore-issue', entry_id=entry['entry_id'],
+                           delivery_revision=report['delivery']['revision'],
+                           restore_revision=entry['restore_revision'], selection=self.selected,
+                           format='links', minutes=15, confirm=True,
+                           include_credentials=False, confirm_credentials=False)
+            self.post(dict(request, **change), expected=400)
+            self.post(request, expected=400)
+            self.assertFalse(self.post(dict(action='status')).json()['devices']['listening'])
+
+    def test_external_revocation_is_not_a_recoverable_interruption(self):
+        from proxy_workbench.vpn_grants import GrantStore
+        issued = self._issue(include_credentials=False, confirm_credentials=False)
+        GrantStore(self.home).revoke(issued['grant']['id'])
+        self.observer.native_event('sleep')
+        self.observer.native_event('wake')
+        self.assertEqual(self.post(dict(action='restore-status')).json()['pending_count'], 0)
+
     def test_explicit_revoke_does_not_queue_restore_and_discard_works_during_sleep(self):
         issued = self._issue(include_credentials=False, confirm_credentials=False)
         self.post(dict(action='revoke', id=issued['grant']['id'], confirm=True))

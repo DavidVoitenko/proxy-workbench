@@ -681,6 +681,10 @@ class RestoreJournal:
             pending.used = True
             record.pending = None
 
+            # This review authorizes a replacement of the described
+            # subscription. Broader access needs a separate, new approval.
+            if (include_creds and not record.include_credentials) or fmt != record.format or minutes > record.minutes:
+                raise VpnError('invalid_selection')
             allowed_keys = set(record.selection)
             if any(key not in allowed_keys for key in keys):
                 raise VpnError('invalid_selection')

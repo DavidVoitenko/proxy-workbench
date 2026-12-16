@@ -3397,9 +3397,14 @@ class DesktopHost:
             self.platform_state['network'] = list(current)
         if status:
             self.platform_state['network_state'] = str(status)
+        network_state = str(status) if status and source == 'system' else None
+        if initial and network_state:
+            preview = getattr(self.app, 'vpn_preview', None)
+            if preview is not None:
+                preview.delivery.set_network_state(network_state=network_state)
         if not initial and (changed or (status and source == 'system')):
             from .vpn_wake import interrupt
-            interrupt(self.app, 'network')
+            interrupt(self.app, 'network', network_state=network_state)
             self.platform_state['network_changed_at'] = time.time()
             with contextlib.suppress(ValueError, OSError):
                 recover_current(self.app, listener, getattr(self.app, 'gateway_network_changed', None))

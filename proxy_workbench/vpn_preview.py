@@ -142,11 +142,16 @@ class Preview:
         with self.lock:
             if self.closed:
                 return
-            if not permanent:
-                served_ids = [item.grant_id for item in self.subscriptions._served.values()]
-                reason = self.delivery.state()['reason'] or 'network'
-                self.restore.capture_interrupted(reason=reason, served_grant_ids=served_ids)
-            self.subscriptions.close()
+            try:
+                if not permanent:
+                    # Only grants still active in the authoritative store
+                    # can be offered for review after an interruption.
+                    served = self.subscriptions.status()['served']
+                    reason = self.delivery.state()['reason'] or 'network'
+                    self.restore.capture_interrupted(
+                        reason=reason, served_grant_ids=[entry['grant']['id'] for entry in served])
+            finally:
+                self.subscriptions.close()
             self.closed = permanent
             if permanent:
                 self.restore.clear_all()

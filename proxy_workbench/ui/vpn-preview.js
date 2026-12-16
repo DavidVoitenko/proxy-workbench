@@ -241,12 +241,51 @@
     box.append(analyze,output);
     return box;
   }
+  function candidateLabel({id, country, provider, latency_ms}) {
+    return [provider, country, id.slice(-10),
+      Number.isFinite(latency_ms) ? Math.round(latency_ms) + ' ' + t('unit.ms') : ''].filter(Boolean).join(' · ');
+  }
+  function candidateFor(status, {id, revision, storage}) {
+    return status.candidates.find(item => item.id === id && item.revision === revision && item.storage === storage);
+  }
+  function restoreHint(code) {
+    switch (code) {
+      case 'sleeping': return title('sleeping');
+      case 'network_offline': case 'captive_portal': case 'network_unsettled': return title('restoreOffline');
+      case 'vault_locked': case 'vault_unavailable': return title('restoreUnlock');
+      case 'clock_rollback': case 'clock_unavailable': return title('restoreClock');
+      case 'too_many_grants': return title('restoreLimit');
+      case 'preview_expired': case 'confirmation_stale': case 'busy': return title('restoreExpired');
+      case 'owner_changed': case 'record_expired': case 'unknown_restore': case 'format_incompatible':
+        return title('restoreUnavailable');
+      case 'store_unavailable': return title('storageProblem');
+      case 'not_checked': return uiLabel('personal.unchecked');
+      case 'check_failed': return uiLabel('personal.checkFailed');
+      case 'access_expired': case 'check_expired': return uiLabel('personal.expired');
+      case 'quarantined': return uiLabel('personal.quarantined');
+      case 'over_limit': return uiLabel('personal.limitReached');
+      case 'denylisted': return uiLabel('personal.blocked');
+      case 'access_missing': case 'deleting': return uiLabel('personal.unavailable');
+      default: return title('restoreCheck');
+    }
+  }
+
   let generation = 0;
+  let activeLink;
+  function clearLink() {
+    if (!activeLink) return;
+    clearTimeout(activeLink.timer);
+    activeLink.field.value = '';
+    activeLink.container.replaceChildren();
+    activeLink = null;
+  }
   function reset() {
+    clearLink();
     generation++;
     root.replaceChildren(button(title('open'), load));
   }
   async function load() {
+    clearLink();
     const current = ++generation;
     const message = hint(uiLabel('provider.loading'));
     message.setAttribute('role', 'status');
@@ -296,12 +335,12 @@
       }
     });
     details.append(review, inventory, localRoutesPanel(current));
-    const devices = node('div'), secretLink = node('div');
+    const devices = node('div'), secretLink = node('div'), restores = node('div');
     let removing = false;
     async function revoke(id) {
       if (removing || current !== generation || !confirm(title('revokeConfirm'))) return;
       removing = true;
-      secretLink.replaceChildren();
+      clearLink();
       try {
         const remaining = await post(id ? {action:'revoke',id,confirm:true} : {action:'revoke-all',confirm:true});
         if (current === generation) drawDevices(remaining);
@@ -324,7 +363,7 @@
         message.textContent = title('updated');
       } catch (error) {
         if (current === generation) {
-          secretLink.replaceChildren();
+          clearLink();
           message.textContent = title(error?.code === 'preview_expired' ? 'interrupted' : 'failed');
         }
       } finally {
@@ -375,8 +414,166 @@
       if (data.listening) devices.append(button(title('revokeAll'), () => revoke(null)));
       devices.append(activityPanel(current));
     }
+    function showLink(url) {
+      clearLink();
+      const field = node('input');
+      field.readOnly = true;
+      field.autocomplete = 'off';
+      field.spellcheck = false;
+      field.type = 'password';
+      field.value = url;
+      activeLink = {field, container:secretLink, timer:setTimeout(clearLink, 60000)};
+      const copy = button(t('api.copy'), async () => {
+        if (activeLink?.field !== field) return;
+        try {
+          await navigator.clipboard.writeText(field.value);
+          if (activeLink?.field === field) message.textContent = uiLabel('personal.copied');
+        } catch {
+          field.focus();
+          field.select();
+        }
+      });
+      secretLink.append(node('label', '', node('span', '', title('issued')), field), copy);
+    }
+
+    // A grant can be issued while a tab, vault or delivery revision is changing.
+    // Check it again before revealing its URL, including after the status request.
+    async function publish(result, body) {
+      let shown = false;
+      try {
+        if (current !== generation) return;
+        const state = await post({action:'status'});
+        if (current !== generation) return;
+        const live = state.devices.served.find(item => item.grant.id === result.grant.id);
+        if ((state.delivery?.revision ?? null) !== (body.delivery_revision ?? null) || state.delivery?.sleeping ||
+            live?.grant.state !== 'active' || !body.selection.every(key => candidateFor(state, key)) ||
+            (body.entry_id && (result.restored_from !== body.entry_id || result.reused_token !== false ||
+              live.credentials !== body.include_credentials || live.kind !== body.format))) {
+          throw {code:'preview_expired'};
+        }
+        drawDevices(state.devices);
+        drawRestore(state.restore);
+        showLink(result.url);
+        shown = true;
+        message.textContent = body.entry_id ? title('restoreIssued') : '';
+      } finally {
+        if (!shown) await post({action:'revoke', id:result.grant.id, confirm:true}).catch(() => {});
+      }
+    }
+
+    function drawRestore(summary) {
+      restores.replaceChildren();
+      if (!summary?.has_pending) return;
+      const panel = node('div'), output = node('div');
+      panel.id = 'vpn-restore';
+      const review = button(title('restoreReview'), () => run({action:'restore-status'}));
+      panel.append(node('h3', '', title('restoreTitle') + ' · ' + summary.pending_count),
+        hint(title('restoreScope')), review, output);
+      restores.append(panel);
+
+      async function run(body) {
+        if (current !== generation || !panel.isConnected || details.inert || restores.inert || removing) return;
+        details.inert = true;
+        output.replaceChildren();
+        clearLink();
+        message.textContent = uiLabel('personal.working');
+        try {
+          const snapshot = body.action === 'restore-status' ? await post({action:'status'}) : null;
+          if (current !== generation) return;
+          const result = await post(body);
+          if (body.action === 'restore-issue') {
+            await publish(result, body);
+            return;
+          }
+          if (current !== generation) return;
+          message.textContent = '';
+          if (!result.pending_count) {
+            restores.replaceChildren();
+            message.textContent = title('restoreNone');
+          } else if (body.action === 'restore-discard') {
+            drawRestore({has_pending:true, pending_count:result.pending_count});
+          } else if (!result.delivery?.revision || result.delivery.revision !== snapshot.delivery?.revision) {
+            output.append(hint(title('restoreExpired')));
+          } else {
+            for (const entry of result.entries) output.append(setup(entry, result, snapshot));
+          }
+        } catch (error) {
+          if (current !== generation) return;
+          message.textContent = '';
+          output.replaceChildren(hint(restoreHint(error?.code)));
+        } finally {
+          details.inert = false;
+        }
+      }
+
+      function setup(entry, report, snapshot) {
+        const {entry_id, format, minutes, restore_revision} = entry;
+        const discard = button(title('restoreForget'), () => {
+          if (confirm(title('restoreConfirmForget'))) run({action:'restore-discard', entry_id, confirm:true});
+        });
+        const row = node('div', '', node('strong', '', [entry.device_name, entry.grant_label].filter(Boolean).join(' · ')),
+          hint(title('format') + ' · ' + format + ' · ' + title('duration') + ' · ' + minutes +
+            ' · ' + title('expires') + ' ' + new Date(entry.expires_at * 1000).toLocaleString(lang)));
+        const blockers = new Set([...report.blockers, ...entry.blockers].map(restoreHint));
+        const missing = [...entry.missing];
+        const available = [];
+        for (const key of entry.resumable_selection) {
+          const candidate = candidateFor(snapshot, key);
+          if (candidate) available.push(candidate);
+          else missing.push({...key, reason:'selection_changed'});
+        }
+        for (const reason of blockers) row.append(hint(reason));
+        if (missing.length) {
+          row.append(hint(title('restorePartial')));
+          for (const item of missing) row.append(hint(item.id.slice(-10) + ' · ' + restoreHint(item.reason)));
+        }
+        if (!entry.can_resume || blockers.size || !restore_revision || !available.length) {
+          if (!blockers.size) row.append(hint(title('restoreCheck')));
+          row.append(discard);
+          return row;
+        }
+        const info = entry.format_info;
+        if (info?.skipped) row.append(hint(title('supported') + ' ' + info.included +
+          ' · ' + title('skipped') + ' ' + info.skipped));
+        const trust = checkbox(title('allow'));
+        const include = entry.include_credentials === true && entry.requires.includes('confirm_credentials')
+          ? checkbox(uiLabel('personal.includePasswords')) : null;
+        const choices = node('div', 'imp-counters');
+        const options = available.map(candidate => {
+          const {id, revision, storage} = candidate;
+          const box = checkbox(candidateLabel(candidate));
+          choices.append(box.label);
+          box.input.addEventListener('change', () => {
+            trust.input.checked = false;
+            if (include) include.input.checked = false;
+            update();
+          });
+          return {input:box.input, key:{id, revision, storage}};
+        });
+        const issue = button(title('restoreIssue'), () => {
+          const selection = options.filter(item => item.input.checked).map(item => item.key);
+          if (!trust.input.checked || !selection.length || !confirm(title('grantWarning'))) return;
+          const credentials = include?.input.checked === true;
+          if (credentials && !confirm(title('restoreSecret'))) return;
+          run({action:'restore-issue', entry_id, format, minutes, restore_revision,
+            delivery_revision:report.delivery.revision, selection, confirm:true,
+            include_credentials:credentials, confirm_credentials:credentials});
+        });
+        function update() {
+          issue.disabled = !trust.input.checked || !options.some(item => item.input.checked);
+        }
+        trust.input.addEventListener('change', update);
+        update();
+        row.append(hint(title('restoreChoose')), choices, trust.label);
+        if (include) row.append(include.label);
+        row.append(node('div', 'button-row', issue, discard));
+        return row;
+      }
+    }
+
     drawDevices(status.devices);
-    details.append(evidencePanel(current), evidencePanel(current, true), platformPanel(current), devices, secretLink);
+    drawRestore(status.restore);
+    details.append(restores, evidencePanel(current), evidencePanel(current, true), platformPanel(current), devices, secretLink);
     if (status.delivery?.sleeping) return;
     if (!status.candidates.length) {
       details.append(hint(title('noEntries')));
@@ -407,10 +604,8 @@
     }
     const boxes = [];
     for (const candidate of status.candidates) {
-      const {id, revision, storage, country, provider, latency_ms} = candidate;
-      const label = [provider, country, id.slice(-10),
-        Number.isFinite(latency_ms) ? Math.round(latency_ms) + ' ' + t('unit.ms') : ''].filter(Boolean).join(' · ');
-      const entry = checkbox(label);
+      const {id, revision, storage} = candidate;
+      const entry = checkbox(candidateLabel(candidate));
       entry.input.addEventListener('change', () => {
         report.replaceChildren();
         if (entry.input.checked) selected.set(id, {id, revision, storage});
@@ -444,8 +639,8 @@
         if (credentials && !confirm(title('passwordWarning'))) return;
         Object.assign(body, {format:output.value, include_credentials:credentials, confirm_credentials:credentials});
       }
-      controls.inert = true;
-      if (action !== 'formats') secretLink.replaceChildren();
+      controls.inert = restores.inert = true;
+      if (action !== 'formats') clearLink();
       report.replaceChildren();
       message.textContent = uiLabel('personal.working');
       try {
@@ -468,29 +663,7 @@
         } else if (action === 'check') {
           message.textContent = result.ok ? title('checked') : title('failed') + ' · ' + result.code;
         } else if (action === 'issue') {
-          const field = node('input');
-          field.readOnly = true;
-          field.autocomplete = 'off';
-          field.spellcheck = false;
-          field.type = 'password';
-          field.value = result.url;
-          const copy = button(t('api.copy'), async () => {
-            try {
-              await navigator.clipboard.writeText(field.value);
-              message.textContent = uiLabel('personal.copied');
-            } catch {
-              field.focus();
-              field.select();
-            }
-          });
-          secretLink.append(node('label', '', node('span', '', title('issued')), field), copy);
-          setTimeout(() => {
-            field.value = '';
-            if (secretLink.contains(field)) secretLink.replaceChildren();
-          }, 60000);
-          message.textContent = '';
-          const state = await post({action:'status'});
-          if (current === generation) drawDevices(state.devices);
+          await publish(result, body);
         } else {
           await saveAsFallback(new Blob([result.content], {type:'application/octet-stream'}), result.filename);
           message.textContent = '';
@@ -498,7 +671,7 @@
       } catch (error) {
         message.textContent = title(error?.code === 'preview_expired' ? 'interrupted' : 'failed');
       } finally {
-        controls.inert = false;
+        controls.inert = restores.inert = false;
         trust.input.checked = include.input.checked = false;
         update();
       }
