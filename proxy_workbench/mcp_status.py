@@ -388,7 +388,7 @@ class Monitor:
                  health_minimum=None, health_max_age=None, health_job=None,
                  allow_run=False, run_collection=None, run_profile=None, run_revision=None, run_id=None, run_robots=False,
                  allow_export=False, export_file=None,
-                 per_minute=None, max_bytes=None, now=None, budget_file=None):
+                 per_minute=None, max_bytes=None, now=None, budget_file=None, budget_tool=False):
         if (not all(type(n) is int and 1 <= n <= 65535 for n in (api_port, gateway_port))
                 or gateway_port == api_port):
             raise ValueError('invalid monitor limits or ports')
@@ -473,6 +473,9 @@ class Monitor:
         self.allow_export = allow_export
         self._export = _export_destination(export_file) if allow_export else None
         self._cursor_key = os.urandom(32) if job_events or job_batch else None
+        if type(budget_tool) is not bool:
+            raise ValueError('invalid budget tool setting')
+        self.budget_tool = budget_tool
         self._budget = mcp_budget.Budget(budget_file, per_minute, max_bytes, now)
         self._lock = threading.Lock()
 
@@ -576,6 +579,9 @@ class Monitor:
                         if not cap:
                             return {'error': 'response_limit'}
                         payload = response.read(cap)
+                        # The watchdog can end a stalled read with a short return like EOF.
+                        if time.monotonic() >= deadline:
+                            return {'error': 'unavailable'}
                         self._budget.refund(cap - len(payload))
                         if time.monotonic() >= deadline:
                             return {'error': 'unavailable'}
@@ -629,6 +635,14 @@ class Monitor:
                        'response_limit', 'invalid_response', 'unavailable', 'job_key_required')
             return {'error': code if code in allowed else 'invalid_response'}
         return {k:value[k] for k in fields if type(value.get(k)) is int and 0 <= value[k] <= 2**63 - 1}
+
+    def budget_status(self):
+        if not self.budget_tool:
+            return {'error': 'disabled'}
+        try:
+            return self._budget.status(details=True)
+        except mcp_budget.BudgetUnavailable:
+            return {'error': 'unavailable'}
 
     def pool(self):
         value = self._read('/v1/health')
@@ -1098,12 +1112,13 @@ def build_server(monitor):
                     or type(arguments.get('limit', 1)) is not int):
                 from mcp.server.mcpserver.exceptions import ToolError
                 raise ToolError('private_matches requires country and an optional integer limit')
-            if name in ('start_run', 'export_run', 'collection_health') and arguments:
+            if name in ('start_run', 'export_run', 'collection_health', 'budget_status') and arguments:
                 from mcp.server.mcpserver.exceptions import ToolError
                 raise ToolError(name + ' accepts no arguments')
             return await super().call_tool(name, arguments, context)
 
     server_type = RunServer if (getattr(monitor, 'allow_run', False)
+                                or getattr(monitor, 'budget_tool', False)
                                 or getattr(monitor, 'job_batch', False)
                                 or getattr(monitor, 'allow_matches', False)
                                 or getattr(monitor, 'collection_health', False)) else MCPServer
@@ -1133,6 +1148,14 @@ def build_server(monitor):
         succeeded, partial, failed, cancelled, timed_out. No job parameters are returned.
         """
         return monitor.jobs(state, limit)
+
+    if getattr(monitor, 'budget_tool', False):
+        @server.tool(annotations=policy)
+        def budget_status() -> dict:
+            """Read remaining monitor requests and body bytes, next slot release and limits blocking reads.
+            No API call or quota charge. Outstanding reservations are already deducted.
+            """
+            return monitor.budget_status()
 
     if getattr(monitor, 'allow_run', False):
         @server.tool(annotations=ToolAnnotations(readOnlyHint=False, destructiveHint=False,
@@ -1244,6 +1267,8 @@ def _parser():
     parser.add_argument('--export-file', help='new local JSON file for export_run, absolute path')
     parser.add_argument('--per-minute', type=int, help='requests per rolling minute (default 30)')
     parser.add_argument('--max-bytes', type=int, help='total response body bytes (default 8000000)')
+    parser.add_argument('--budget-tool', action='store_true',
+                        help='enable read-only budget_status for this monitor without using quota')
     budget = parser.add_mutually_exclusive_group()
     budget.add_argument('--init-budget', metavar='FILE', help='create a new local agent budget and exit')
     budget.add_argument('--budget-file', help='share limits and usage through an existing absolute file')
