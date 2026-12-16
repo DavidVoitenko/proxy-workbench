@@ -1,0 +1,261 @@
+"""Read one job, its result history and its events for the local /v1 API.
+
+WorkbenchService owns the scoped job lookup and the read transaction. A
+detail response uses one snapshot. Streaming results open a new snapshot
+for each batch and release it before yielding any events to the caller.
+"""
+from __future__ import annotations
+
+import json
+import time
+
+from . import apiv1
+
+
+# Only public scan outcomes may leave an execution checkpoint. A worker
+# can also store internal failure details and transport diagnostics there.
+_CHECK_STOP_REASONS = (
+    'E_LIMIT_BUDGET', 'E_LIMIT_BODY', 'DEADLINE_EXCEEDED', 'budget_exhausted', 'deadline_exceeded',
+    'E_DATA_WRITE', 'E_STATE_NO_OBSERVATION', 'stopped', 'recheck_passing', 'LOCAL_NETWORK_UNAVAILABLE',
+)
+_SEARCH_STOP_REASONS = (
+    'complete', 'want_reached', 'want_short_endpoint', 'want_short_ip', 'want_short_exit',
+    'want_unreachable_endpoint', 'want_unreachable_ip', 'want_unreachable_exit',
+)
+
+
+def _job_dict(job):
+    """A job as JSON.  ``jobs`` exposes ``to_json()``; nothing else may guess."""
+    return job.to_json() if hasattr(job, 'to_json') else dict(job)
+
+
+def _event_dict(event):
+    return event.to_json() if hasattr(event, 'to_json') else dict(event)
+
+
+def apiv1_stream(job_id):
+    return f'job:{job_id}'
+
+
+def _reused_sources(answer, checkpoint):
+    # The saved fingerprints and input URLs are private. The count is
+    # part of sources_done, never an additional request or a queue item.
+    reused = checkpoint.get('sources_reused')
+    done, total = checkpoint.get('sources_done'), checkpoint.get('sources_total')
+    if all(type(n) is int for n in (reused, done, total)) and 0 < reused <= done <= total:
+        answer['sources_reused'] = reused
+
+
+def detail(service, call):
+    if call.query.get('matches'):
+        for permission in ('read.results', 'read.results.detail'):
+            apiv1.require_permission(call.principal, permission, service.clock())
+    with service._job_reader() as store:
+        job = service._read_job(store, call, call.params.get('id'))
+        answer = _job_dict(job)
+        if call.query.get('matches'):
+            from . import private_find_api
+            answer['matches'] = private_find_api.matches(service, store, job)
+        if call.query.get('eta') and job.kind != 'run':
+            raise apiv1.field_error('eta', 'run only')
+        progress = store.queue_progress(job) if call.query.get('progress') else None
+        if progress is not None:
+            answer['progress'] = progress
+            if job.state == 'paused' and (reason := store.pause_reason(job)):
+                answer['pause_reason'] = reason
+        from . import jobs as jobs_module
+        deferred = jobs_module.schedule_deferrals(job)
+        if job.state == 'queued':
+            answer.update(deferred)
+        check = job.kind in ('check', 'recheck', 'quick_test', 'run') or bool(deferred)
+        collecting = job.kind in ('collect', 'source')
+        checkpoint = None
+        if job.kind == 'run':
+            from . import jobrunner
+            saved = (store.checkpoint(job.id, 'collection') or {}).get('state') or {}
+            if job.scope.filters.get('no_sources'):
+                answer['no_sources'] = True
+            answer['phase'] = 'check' if saved.get('queue_ready') or answer.get('no_sources') else 'collect'
+            answer['collect'] = jobrunner.collection_summary(saved)
+            service._reused_sources(answer, saved)
+            if job.scope.filters.get('check_as_collected'):
+                answer['check_as_collected'] = True
+            if call.query.get('eta'):
+                if not job.cli_owned:
+                    checkpoint = store.checkpoint(job.id, 'execution') or {}
+                answer['eta'] = store._run_eta_snapshot(
+                    job, collection=saved, execution=(checkpoint or {}).get('state') or {}, progress=progress)
+        tracked = check or collecting
+        target = job.scope.filters.get('want') if tracked else None
+        searching = type(target) is int and target > 0
+        live = tracked and job.state == 'running' and progress is not None
+        if live or job.state == 'partial' or (tracked and job.state in ('succeeded', 'paused', 'cancelled')):
+            if checkpoint is None:
+                checkpoint = store.checkpoint(job.id, 'execution') or {}
+            execution = checkpoint.get('state') or {}
+            if live:
+                # The execution counters and the queue must come
+                # from the same commit, including after a restart.
+                seq = execution.get('queue_seq')
+                if type(seq) is not int or seq != progress['last_seq']:
+                    return answer
+                stamp = checkpoint.get('at')
+                if type(stamp) not in (int, float) or not 0 <= stamp < float('inf'):
+                    return answer
+                answer['sampled_at'] = stamp
+                active = execution.get('active_requests')
+                if type(active) is int and active >= 0:
+                    answer['active_requests'] = active
+            if deferred:
+                answer.update(jobs_module.schedule_deferrals(job, execution))
+            if tracked:
+                # The checkpoint also contains internal details. Expose
+                # only scoped counts, never feed URLs or global totals.
+                fields = (('added', 'collection_before', 'collection_size', 'raw_rows', 'blocked',
+                           'sources_total', 'sources_done') if collecting else
+                          ('checked', 'pending', 'passed', 'unique_ips', 'local_denied', 'workers',
+                           'rate', 'peak_inflight', 'peak_requests'))
+                for field in ('requests', 'bytes', *fields):
+                    if type(execution.get(field)) is int and execution[field] >= 0:
+                        answer[field] = execution[field]
+                if collecting:
+                    service._reused_sources(answer, execution)
+                minimum = execution.get('min_success')
+                if check and type(minimum) in (int, float) and 0 <= minimum <= 1:
+                    answer['min_success'] = minimum
+                if check:
+                    for field in ('time_to_first_pass_s', 'time_to_n_s'):
+                        value = execution.get(field)
+                        if type(value) in (int, float) and 0 <= value < float('inf'):
+                            answer[field] = value
+                            # In sequential runs the scan clock begins at
+                            # handoff. The overlapping clock already counts
+                            # the wait for source batches. Do not add it twice.
+                            if job.kind == 'run' and not job.cli_owned:
+                                offset = 0 if answer.get('check_as_collected') else saved.get('seconds')
+                                if (type(offset) in (int, float) and 0 <= offset < float('inf')
+                                        and value + offset < float('inf')):
+                                    answer['run_' + field] = value + offset
+                remaining = execution.get('budget_remaining')
+                if isinstance(remaining, dict):
+                    balance = {}
+                    units = ('requests', 'bytes', 'seconds', 'items') if collecting else ('requests', 'bytes', 'seconds')
+                    for field in units:
+                        value = remaining.get(field)
+                        if type(value) is int and value >= 0:
+                            balance[field] = value
+                        elif field == 'seconds' and type(value) is float and 0 <= value < float('inf'):
+                            balance[field] = value
+                    if balance:
+                        answer['budget_remaining'] = balance
+            # When a control action won, the previous segment's stop
+            # reason and target details do not describe the job state.
+            reason = execution.get('stop_reason') if job.state in ('partial', 'succeeded') else None
+            if check and (job.state == 'partial' or searching) and reason in _CHECK_STOP_REASONS:
+                answer['stop_reason'] = reason
+            if collecting:
+                if searching and 'collection_size' in answer:
+                    answer.update(requested=target, goal_met=answer['collection_size'] >= target)
+                if reason in ('E_LIMIT_BUDGET', 'DEADLINE_EXCEEDED', 'want_reached', 'want_short_endpoint'):
+                    answer['stop_reason'] = reason
+                return answer
+            if searching and type(execution.get('found')) is int:
+                answer.update(requested=target, count_what=job.scope.filters.get('count_what', 'endpoint'),
+                              found=execution['found'], goal_met=execution['found'] >= target)
+                if reason in _SEARCH_STOP_REASONS:
+                    answer['stop_reason'] = reason
+            if reason in ('RATE_LIMITED', 'TARGET_UNAVAILABLE'):
+                answer.update({name: execution.get(name) for name in
+                               ('stop_reason', 'target_status', 'target_index', 'next_attempt_at')})
+        return answer
+
+
+def results(service, call):
+    """Read a bounded SSE window. Do not retain a SQLite snapshot while waiting."""
+    from . import db, proxytool
+    job_id = str(call.params['id'])
+    for permission in ('jobs.read', 'read.results'):
+        apiv1.require_permission(call.principal, permission, service.clock())
+    with service._job_reader() as store:
+        job = service._read_job(store, call, job_id)
+        if job.kind not in ('check', 'recheck', 'quick_test', 'run'):
+            raise apiv1.field_error('id', 'expected a check job')
+        # After a server restart no in-memory history can reject a bad
+        # sequence. Validate it before sending the SSE headers.
+        if 'cursor_seq' in call.query and not 0 < call.query['cursor_seq'] < 2**63:
+            raise apiv1.field_error('cursor', 'expected a positive result sequence')
+
+    def read():
+        after = int(call.query.get('cursor_seq', 0))
+        remaining = min(int(call.query.get('limit') or 100), apiv1.MAX_PAGE_LIMIT)
+        until = time.monotonic() + float(call.query.get('wait_s', 0))
+        while remaining:
+            # Bound payload materialization even for long sample histories.
+            size = min(32, remaining)
+            with service._job_reader() as store:
+                job = service._read_job(store, call, job_id)
+                rows = store.result_events(job, after_seq=after, limit=size)
+                # A full window resumes directly from its last row.
+                end = None if len(rows) == size else store.last_seq(job_id)
+                batch = []
+                history = []
+                for seq, at, item, state, address, measured_in, raw in rows:
+                    after = seq
+                    if not address or proxytool.normalize_custom(address) != address:
+                        continue
+                    try:
+                        row = json.loads(raw)
+                    except (ValueError, TypeError, RecursionError):
+                        continue
+                    # A reused measurement may belong to a prior job. Its
+                    # own recorded identity must still match the journal.
+                    endpoint = db.endpoint_id(address)
+                    if (not isinstance(row, dict) or row.get('collection_id') != job.collection_id
+                            or row.get('job_id', measured_in) != measured_in
+                            or row.get('proxy', address) != address
+                            or row.get('profile_id', job.profile_id) != job.profile_id
+                            or row.get('profile_revision', job.profile_revision) != job.profile_revision
+                            or row.get('endpoint_id', endpoint) != endpoint):
+                        continue
+                    data = dict(proxy=address, state=state, reused=measured_in != job_id)
+                    if call.query.get('history'):
+                        # Do not keep whole sample arrays for the hint pass.
+                        history.append((endpoint, {key: row.get(key) for key in (
+                            'checked_at', 'valid_until', 'check_passed', 'collection_id',
+                            'network_id', 'access_id', 'access_revision')}))
+                    if measured_in == job_id and type(row.get('check_passed')) is bool:
+                        data['passed'] = row['check_passed']
+                    if type(row.get('confirmed')) is bool:
+                        data['confirmed'] = row['confirmed']
+                    for field in ('checked_at', 'valid_until', 'latency_ms', 'min_target_reliability'):
+                        value = row.get(field)
+                        if type(value) in (float, int) and 0 <= value < float('inf'):
+                            data[field] = value
+                    batch.append(dict(seq=seq, at=at, type='check.result', job_id=job_id, item_id=item, data=data))
+                del rows
+                if history:
+                    for index, hint in store.recheck_hints(job, history).items():
+                        batch[index]['data']['history'] = hint
+            # Release the read transaction before yielding to a slow client.
+            remaining -= len(batch)
+            yield from batch
+            if end is None:
+                continue
+            after = max(after, end)
+            delay = until - time.monotonic()
+            if delay <= 0 or job.state not in ('queued', 'running'):
+                break
+            time.sleep(min(.15, delay))
+
+    return 'results:' + job_id, read()
+
+
+def events(service, call):
+    job_id = str(call.params.get('id') or '')
+    after = int(call.query.get('cursor_seq') or 0)
+    with service._job_reader() as store:
+        service._read_job(store, call, job_id)
+        events = store.events(job_id, after_seq=after, limit=min(int(call.query.get('limit') or 200), 1000))
+    items = [_event_dict(event) for event in events]
+    return {'items': items, 'stream_id': apiv1_stream(job_id), 'next_seq': None,
+            'last_seq': items[-1]['seq'] if items else after}
