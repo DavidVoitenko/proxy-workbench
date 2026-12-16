@@ -1,9 +1,11 @@
 # Signed regional check presets
 
-An operator can distribute new check limits as a signed local file. The
-recipient selects a country explicitly. The tool does no location lookup,
-starts no check, and makes no network requests. A preset cannot set a target,
-proxy, DNS resolver, tunnel, route, header or command.
+An operator can distribute new check limits as a signed file locally or
+through approved HTTPS mirrors. Only `update --mirror` with explicit download
+and installation consent contacts a mirror. The recipient selects a country
+explicitly. Preset commands never look up your location or start a check.
+A preset cannot set a target, proxy, DNS resolver, tunnel, route, header or
+command.
 
 ## Review and install
 
@@ -90,7 +92,8 @@ Each installation replaces the entire available country list. The country
 filter only requires that the new release include the named country.
 No checks start and no form fields change. Review the new release with
 `show` or Desktop before applying it. Checks pinned to an earlier revision
-require a new review. The watcher downloads nothing and installs no service.
+require a new review. With `--source`, the watcher downloads nothing and
+installs no service.
 
 - Place up to 128 files ending in `.json` directly in the source directory.
   To avoid partial reads, finish writing a `.tmp` file before renaming it.
@@ -111,6 +114,51 @@ require a new review. The watcher downloads nothing and installs no service.
 - A `directory_sync_failed` warning means the new revision is already
   visible but the filesystem could not confirm durability. Check the disk
   and verify the installed revision again after a restart.
+
+## Automatic remote updates
+
+Obtain the operator’s public key and approved bucket names independently.
+Use the same local data directory and key as for local updates. To fetch
+the signed country catalog once and install it only if it includes Germany,
+replace the example bucket names and run the following command.
+
+```sh
+proxy-workbench region-presets update --mirror gcs:your-first-bucket --mirror s3:your-backup-bucket \
+  --allow-download --data ./data --public-key "$PUBLIC_KEY" --country DE --confirm
+```
+
+Add `--watch 3600` to check immediately and then hourly in the foreground.
+Use Ctrl+C to stop. For the lifetime of the command, `--allow-download`
+permits HTTPS requests and `--confirm` permits installation.
+Use either `--mirror` or `--source`. A successful pass prints the same JSON
+as a local update with `rejected` set to zero. Review the installed revision
+with `show` before applying any settings. The updater never selects a country
+for you, starts a check or changes your network.
+
+- Supply up to three distinct mirrors in priority order. The
+  [asset catalog transport](asset-catalog.md#mirror-behavior) accepts only
+  `gcs:BUCKET` and `s3:BUCKET` and connects to `storage.googleapis.com` or
+  `s3.amazonaws.com`. Providers see your IP and the fixed object path.
+  Requests contain no credentials, country choice, public key or data path.
+- If a mirror is unavailable, the next approved mirror can serve the file.
+  A pass shares a 120-second download budget. DNS resolution can delay return.
+  Redirects, partial or encoded content, files larger than 256 KiB and failed
+  signature or schema checks stop the command without trying a backup.
+- The watcher retries unavailable downloads, timeouts, missing countries,
+  expired or future releases and revision conflicts or rollbacks at the next
+  interval. Every pass verifies the operator signature and checks the signed
+  revision against the same local history as `--source`. A mirror can withhold
+  a newer release. On first use, check the installed revision against the
+  operator’s announcement before applying it.
+
+**For operators**, sign the complete country list with
+[`region-presets sign`](#operator-format). Publish the resulting file unchanged
+at `proxy-workbench/assets/v1/region-presets.json` in each approved public
+bucket. The file is itself the signed catalog of countries. The `v1` path
+identifies the preset schema. Replace the object with a higher signed revision
+at the same path for each update. Use a dedicated bucket, serve the file
+directly without compression or redirects and keep the signing key offline.
+Workbench provides no hosted buckets and uploads nothing.
 
 ## Apply a preset to the scan form
 
