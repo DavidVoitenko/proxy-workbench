@@ -127,7 +127,7 @@ class WebshareAcceptance(unittest.TestCase):
 
         for pages, error, message in (
             ([httpx.Response(401, text=KEY)], 'provider_key', 'Check your API key and plan permissions.'),
-            ([httpx.Response(429, text=KEY)], 'provider_rate', 'Try again in an hour.'),
+            ([httpx.Response(429, text=KEY)], 'provider_rate', 'Wait at least an hour or longer if requested by the provider.'),
             ([page(first, count=2, more='https://ignored.invalid/'), page(count=2)],
              'provider_format', 'The provider sent an incomplete or unexpected list.'),
             ([page(rotated)], 'provider_reduced', 'Review the changes before removing saved proxies.'),

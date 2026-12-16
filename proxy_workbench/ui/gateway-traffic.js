@@ -156,6 +156,19 @@
     if (!personal) option(uiLabel('traffic.topProxies'), () => ranked(snapshot.proxies));
     option(uiLabel('traffic.recentRequests'), () => history(snapshot.recent));
     const panel = node('section', 'imp-summary', node('h3', '', title));
+    const diagnostics = snapshot.dns_diagnostics;
+    if (diagnostics && count(diagnostics.observed) && diagnostics.by_protocol) {
+      const protocols = [['http', 'HTTP'], ['connect', 'CONNECT'], ['socks5', 'SOCKS5']];
+      const rows = protocols.map(([key, title]) => {
+        const row = diagnostics.by_protocol[key];
+        return [title, ...['hostname', 'ipv4', 'ipv6'].map(kind => fmt(count(row?.[kind])))];
+      });
+      const disclosure = node('details', '', node('summary', '', uiLabel('traffic.targetKind') +
+        ' · IPv4 ' + fmt(count(diagnostics.ipv4)) + ' · IPv6 ' + fmt(count(diagnostics.ipv6))),
+        table([uiLabel('traffic.type'), uiLabel('traffic.hostnames'), 'IPv4', 'IPv6'], rows));
+      panel.append(disclosure);
+      if (count(diagnostics.ip_literal)) panel.append(node('p', 'hint', uiLabel('traffic.clientDns')));
+    }
     const filtered = count(snapshot.filtered_http_requests);
     if (filtered) {
       panel.append(node('p', 'hint', node('strong', '', uiLabel('traffic.filteredHttpRequests'),

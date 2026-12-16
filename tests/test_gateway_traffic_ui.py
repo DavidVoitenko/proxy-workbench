@@ -51,6 +51,24 @@ class TrafficBrowserTest(unittest.TestCase):
         node_ok(HARNESS + panel_script(SCRIPT) + '\n(async()=>{\n' + checks +
                 '\n})().catch(err=>{console.error(err);process.exitCode=1;});')
 
+    def test_dns_diagnostics_are_aggregated_and_never_treat_an_ip_as_proof(self):
+        self.run_js('''
+const pool = stats();
+pool.dns_diagnostics = {observed:4, hostname:2, ipv4:1, ipv6:1, ip_literal:2,
+  by_protocol:{http:{hostname:1, ipv4:1, ipv6:0}, socks5:{hostname:1, ipv4:0, ipv6:1}},
+  advice:'private-marker'};
+answer({pool,private:null});
+await visit('gateway');
+assert.match(root.textContent, /IPv4 1 · IPv6 1/);
+assert.match(root.textContent, /SOCKS5/);
+assert.match(root.textContent, /does not prove a DNS leak/);
+assert.ok(!root.textContent.includes('private-marker'));
+pool.dns_diagnostics = {observed:2, hostname:2, ipv4:0, ipv6:0, ip_literal:0, by_protocol:{}};
+answer({pool,private:null});
+await root.button('Refresh').click();
+assert.ok(!root.textContent.includes('socks5h'));
+''')
+
     def test_only_active_tab_loads_and_old_responses_cannot_return(self):
         self.run_js("""
 assert.equal(calls.length, 0);
