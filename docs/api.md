@@ -328,8 +328,13 @@ and invalid IDs return HTTP 400. Each ID can contain up to 128 ASCII
 letters, digits or characters from `._:@-`.
 
 The server reads the current job states, queue counts and event positions
-in one SQLite read transaction. It groups the selected queues without
-loading individual measurements, profile configurations or event bodies.
+in one SQLite read transaction. With the `job_item_state` index, SQLite
+counts each state in its own index range for each visible job. Older
+databases without that index use a grouped scan of the selected queues.
+Both paths count current items on each poll, including changes that
+produce no event. Neither loads measurements, profile configurations
+or event bodies.
+
 The response follows the input order. For example, if only the first job
 is visible, the response might be
 
