@@ -63,6 +63,7 @@ _ENGINE_VALUES = frozenset({
     'LOCAL_NETWORK_UNAVAILABLE', 'NetworkError', 'TransportError', 'ConnectionError',
 })
 _HTTP_CODE = re.compile(r'HTTP_[1-5][0-9]{2}')
+_UNAVAILABLE_CODES = {502: 'HTTP_502', 503: 'HTTP_503', 504: 'HTTP_504'}
 _ASSERTION_CODES = frozenset({'CONTENT_MISMATCH', 'HASH_MISMATCH', 'CONTENT_TYPE', 'JSON_ASSERT',
                               'BODY_TOO_SMALL', 'REDIRECT_LOOP', 'REDIRECT_TOO_MANY'})
 _LATENCY_CODES = frozenset({'E_TARGET_LATENCY_EXCEEDED', 'E_STATE_LATENCY'})
@@ -221,17 +222,16 @@ def _classify(sample, target_scheme, known):
         return 'passed', None, None, 'positive', None
     if proxy_status == 407 or status == 407 or error == 'HTTP_407' or outcome == 'proxy_auth':
         return 'proxy_auth', 'handshake', 'proxy', 'negative', 'AUTH_FAILED'
-    if proxy_status in (429, 503):
-        return ('rate_limit' if proxy_status == 429 else 'target_unavailable'), 'handshake', 'proxy', \
-            'undetermined', f'HTTP_{proxy_status}'
+    if proxy_status == 429:
+        return 'rate_limit', 'handshake', 'proxy', 'undetermined', 'HTTP_429'
+    if proxy_status in _UNAVAILABLE_CODES:
+        return 'proxy_rejected', 'handshake', 'proxy', 'undetermined', _UNAVAILABLE_CODES[proxy_status]
     if proxy_status is not None:
         # The proxy refused the tunnel. Its reason text is not stored, so the
         # cause may be the proxy itself or a site it could not reach.
         return 'proxy_rejected', 'handshake', 'proxy_or_site', 'undetermined', f'HTTP_{proxy_status}'
     if status == 429 or error == 'HTTP_429' or outcome == 'rate_limit':
         return 'rate_limit', 'response', origin, 'undetermined', 'RATE_LIMITED'
-    if status == 503:
-        return 'target_unavailable', 'response', origin, 'undetermined', 'HTTP_503'
     if code in _LATENCY_CODES or error in _LATENCY_CODES:
         return 'latency', 'checks', 'proxy_or_site', 'negative', None
     if outcome == 'verification_required':
@@ -242,15 +242,28 @@ def _classify(sample, target_scheme, known):
         if sample.get('budget_limited') is True:
             return 'budget', 'transfer', 'local', 'undetermined', 'E_LIMIT_BUDGET'
         return 'size_rule', 'checks', origin, 'negative', 'BODY_TOO_LARGE'
-    if code in _ASSERTION_CODES or error in _ASSERTION_CODES or recorded in ('assertion', 'assert'):
+    if (code in _ASSERTION_CODES or error in _ASSERTION_CODES or recorded in ('assertion', 'assert')
+            or outcome in ('assertion', 'hash_mismatch')):
         return 'format', 'checks', origin, 'negative', code if code in diagnostics.CODES else 'CONTENT_MISMATCH'
+    # A status accepted by the profile may precede a failed body check or a
+    # broken transfer. Only a consistent HTTP rejection explains this stage.
+    refusal = _UNAVAILABLE_CODES.get(status)
+    if sample.get('status') is None:
+        refusal = next((value for value in (error, code) if value in _UNAVAILABLE_CODES.values()), None)
+    if refusal:
+        if (sample.get('error_stage') in (None, 'target') and sample.get('outcome') in (None, 'http_5xx')
+                and all(sample.get(key) in (None, '', refusal, 'HTTP_5XX', 'TARGET_UNAVAILABLE')
+                        for key in ('error', 'error_code'))):
+            return 'target_unavailable', 'response', origin, 'undetermined', refusal
+        if any(value and _HTTP_CODE.fullmatch(value) for value in (error, code)):
+            return 'other', None, 'unknown', 'undetermined', None
     if status is not None and error and _HTTP_CODE.fullmatch(error):
         return 'http_status', 'response', origin, 'negative', error
     if status is not None:
         # A reset, a timeout or a protocol error after a valid status line.
         return 'incomplete', 'transfer', 'unknown', 'undetermined', 'CONTENT_TRUNCATED'
     if code == 'TARGET_UNAVAILABLE':
-        return 'target_unavailable', 'response', origin, 'undetermined', None
+        return 'target_unavailable', None, 'unknown', 'undetermined', None
     if code in _BUDGET_CODES or recorded == 'budget':
         return 'budget', None, 'local', 'undetermined', 'E_LIMIT_BUDGET'
     if code in _NETWORK_CODES or recorded == 'device_network':
@@ -328,6 +341,8 @@ def _stages(kind, failed_at, target_scheme, code, timings):
 def _attempt(sample, index, target_scheme, known, timings):
     kind, failed_at, owner, verdict, help_code = _classify(sample, target_scheme, known)
     code = _safe_code(sample.get('error_code'), known) or _safe_code(sample.get('error'), known)
+    if kind == 'target_unavailable' and help_code:
+        code = help_code
     recognized = code is not None or (sample.get('error') is None and sample.get('error_code') is None)
     entry = {
         'index': index,
@@ -458,6 +473,7 @@ def _plan_attempts(plan, known):
     attempts = []
     for number, target in enumerate(plan.get('targets') or (), 1):
         sample = {'ok': target.get('ok'), 'status': target.get('status'), 'error': target.get('code'),
+                  'proxy_status': target.get('proxy_status'),
                   'error_stage': target.get('stage') if not target.get('ok') else None,
                   'bytes': target.get('bytes'), 'target': number - 1}
         timings = {key: _ms(target.get(key)) for key in
@@ -483,7 +499,7 @@ def _no_attempts(data, known):
     return 'no_observation', 'unknown', 'undetermined', None
 
 
-def _text(kind, owner, verdict, lang, *, passed=0, failed=0, total=0):
+def _text(kind, owner, verdict, lang, *, passed=0, failed=0, total=0, help_code=None):
     """Reason and owner sentences. Every sentence restates a recorded fact."""
     reasons = {
         'passed': (f'Все требования выполнены: ответ получен, правила проверки пройдены '
@@ -501,10 +517,8 @@ def _text(kind, owner, verdict, lang, *, passed=0, failed=0, total=0):
                        'что прокси неисправен; повторите позже.',
                        'A 429 answer arrived: requests are rate limited. This does not prove that '
                        'the proxy is broken; retry later.'),
-        'target_unavailable': ('Получен ответ 503: сервис временно недоступен. Это не доказывает '
-                               'неисправность прокси.',
-                               'A 503 answer arrived: the service is temporarily unavailable. This does '
-                               'not prove that the proxy is broken.'),
+        'target_unavailable': ('Проверка не подтвердила доступность сервиса. Причина неизвестна.',
+                               'The check could not confirm service availability. The cause is unknown.'),
         'blocked': ('Ответ получен, но доступ запрещён (403) или требуется проверка «я не робот».',
                     'A response arrived, but access was denied (403) or a human verification '
                     'was required.'),
@@ -572,6 +586,14 @@ def _text(kind, owner, verdict, lang, *, passed=0, failed=0, total=0):
     verdicts = {'positive': ('положительный', 'positive'), 'negative': ('отрицательный', 'negative'),
                 'undetermined': ('не определён', 'undetermined')}
     reason = _t(*reasons.get(kind, reasons['other']), lang)
+    if help_code in _UNAVAILABLE_CODES.values():
+        status = help_code[5:]
+        if kind == 'proxy_rejected':
+            reason = _t(f'Прокси ответил HTTP {status} на запрос CONNECT. Клиент не получил ответа сайта.',
+                        f'The proxy replied HTTP {status} to CONNECT. The client received no site response.', lang)
+        elif kind == 'target_unavailable':
+            reason = _t(f'Получен ответ HTTP {status}. По одной попытке нельзя определить причину сбоя.',
+                        f'The request returned HTTP {status}. One attempt cannot establish the cause.', lang)
     if verdict == 'positive' and failed:
         reason += ' ' + _t(f'Неуспешных попыток: {failed}; итог учитывает порог успешности.',
                            f'Failed attempts: {failed}; the verdict follows the success threshold.', lang)
@@ -623,10 +645,12 @@ def explain(report, *, lang=None, attempt=None):
                                            decisive['help_code'])
     else:
         kind, owner, verdict, help_code = 'no_failure', 'unknown', 'undetermined', None
-    reason, owner_text, verdict_text = _text(kind, owner, verdict, lang, passed=passed,
+    reason, owner_text, verdict_text = _text(kind, owner, verdict, lang, help_code=help_code, passed=passed,
                                              failed=len(failed), total=len(attempts))
     action = title = None
-    if help_code:
+    # The generic 5xx catalogue action assigns blame to the target, even
+    # when only the proxy replied. A single attempt cannot establish that.
+    if help_code and help_code not in _UNAVAILABLE_CODES.values():
         help_entry = diagnostics.help_for(help_code, lang=lang or i18n.LANG)
         if help_entry.known:
             title, action = help_entry.title, help_entry.action
@@ -718,7 +742,9 @@ def render(explanation, lang=None):
         headline += f' [{e["code"]}]'
     lines += [headline, _t('Почему: ', 'Why: ', lang) + e['reason']]
     if e['owner_text']:
-        lines.append(_t('Чья ошибка: ', 'Whose failure: ', lang) + e['owner_text'])
+        label = (_t('Кто ответил: ', 'Responder: ', lang) if e['kind'] in ('proxy_rejected', 'target_unavailable')
+                 else _t('Чья ошибка: ', 'Whose failure: ', lang))
+        lines.append(label + e['owner_text'])
     if e['action']:
         lines.append(_t('Что сделать: ', 'What to do: ', lang) + e['action'])
     lines.append(_t(f'Попытки: {e["attempts_total"]}, успешных {e["attempts_passed"]}',
