@@ -322,6 +322,36 @@ def udp_policy():
     return {kind: 'blocked' if kind in ('clash', 'sing-box') else 'unspecified' for kind in RENDERERS}
 
 
+def render_udp_selection(exits, kind, *, destination_policy=None, include_credentials=False, confirm=False):
+    """Separate, one-shot export. Do not register this as a subscription renderer."""
+    _check_consent(include_credentials, confirm)
+    pool = _approved(exits)
+    if any(item.udp is not True or item.entry.endpoint.scheme not in ('socks5', 'socks5h') for item in pool):
+        raise VpnError('udp_unavailable')
+    if kind in ('links', 'base64') and destination_policy is None:
+        return RENDERERS[kind](pool, include_credentials=include_credentials, confirm=confirm)
+    if kind != 'clash' or destination_policy is None:
+        raise VpnError('invalid_policy')
+    destinations = tuple(_destination_rules(destination_policy))
+    if not any(action == 'allow' for _, action in destinations):
+        raise VpnError('invalid_policy')
+    # Scope the one opt-in UDP profile to exact destinations. No selector
+    # default for other traffic, TCP fallback, listeners or direct routes.
+    members = vpn_core._proxies(pool, include_credentials=include_credentials)
+    for member in members:
+        member['udp'] = True
+    rules = ['NETWORK,TCP,REJECT', 'IP-CIDR6,::/0,REJECT,no-resolve']
+    for name, action in destinations:
+        if action == 'allow':
+            rules.append(f'AND,((NETWORK,UDP),(DOMAIN,{name})),{_GROUP}')
+        else:
+            rules.append(f'DOMAIN,{name},REJECT')
+    rules.append('MATCH,REJECT')
+    group = dict(name=_GROUP, type='select', proxies=[row['name'] for row in members])
+    return vpn_core._encode({'mode':'rule', 'allow-lan':False, 'ipv6':False, 'proxies':members,
+                             'proxy-groups':[group], 'rules':rules})
+
+
 def _transport(pool, formats):
     """Report input intent separately from what a client actually does."""
     remote = [i for i, item in enumerate(pool) if item.entry.endpoint.scheme == 'socks5h']
