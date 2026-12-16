@@ -1934,29 +1934,84 @@ class JobStore:
         A failure is observed at a check, not at the instant a connection
         stopped working. This is a scheduling hint, never a new validity TTL.
         """
+        return self.recheck_hints(job, [(endpoint, verdict)]).get(0, {})
+
+    def recheck_hints(self, job: Job, results: Sequence[tuple[str, Mapping[str, Any]]]) -> dict:
+        """Read one SSE batch in the caller's snapshot, keyed by result position."""
+        from itertools import groupby
+
+        hints = {}
+        params = []
+        for index, (endpoint, verdict) in enumerate(results):
+            checked = verdict.get('checked_at')
+            expires = verdict.get('valid_until')
+            if (type(checked) in (int, float) and type(expires) in (int, float)
+                    and 0 < checked < expires < float('inf') and verdict.get('check_passed') is True):
+                params.extend((index, endpoint, checked))
+                hints[index] = {'completed_intervals': 0}
+        if not hints:
+            return hints
+
+        # Seek the 64 newest rows separately for each result, before
+        # filtering verdict scope. CROSS JOIN keeps each window together
+        # so only one endpoint's samples are in memory at a time.
+        values = ','.join(['(?,?,?)'] * len(hints))
+        summary = ("CASE WHEN typeof(o.verdict)='text' AND length(CAST(o.verdict AS BLOB)) >= 1024 "
+                   "AND json_valid(o.verdict) THEN json_remove(o.verdict,'$.samples') END")
+        sql = (
+            f'WITH wanted(pos,endpoint,checked) AS (VALUES {values}) '
+            'SELECT w.pos,o.started_at,o.rowid,o.verdict,{summary} FROM wanted w '
+            'CROSS JOIN observations o ON o.rowid IN ('
+            'SELECT rowid FROM observations WHERE endpoint_id=w.endpoint '
+            'AND profile_id=? AND profile_revision=? AND started_at<w.checked '
+            'ORDER BY started_at DESC LIMIT 64)')
+        params.extend((job.scope.profile_id, job.scope.profile_revision))
+        try:
+            rows = self._conn.execute(sql.format(summary=summary), params)
+        except sqlite3.OperationalError as exc:
+            # Standalone hint readers also work on SQLite builds without JSON.
+            if not str(exc).startswith('no such function: json_'):
+                raise
+            rows = self._conn.execute(sql.format(summary='NULL'), params)
+        for index, group in groupby(rows, key=lambda row: row[0]):
+            hints[index] = self._interval_hint(results[index][1], group)
+        return hints
+
+    @staticmethod
+    def _interval_hint(verdict, rows):
+        import sys
         from statistics import median
-        checked = verdict.get('checked_at')
-        expires = verdict.get('valid_until')
-        if (type(checked) not in (int, float) or type(expires) not in (int, float)
-                or not 0 < checked < expires < float('inf') or verdict.get('check_passed') is not True):
-            return {}
-        rows = self._conn.execute(
-            'SELECT started_at,verdict FROM observations WHERE endpoint_id=? '
-            'AND profile_id=? AND profile_revision=? AND started_at<? ORDER BY started_at DESC LIMIT 64',
-            (endpoint, job.scope.profile_id, job.scope.profile_revision, checked))
-        spans = []
-        failure = first = None
-        for at, raw in rows:
+
+        scope = ('collection_id', 'network_id', 'access_id', 'access_revision')
+        samples = []
+        digits = sys.get_int_max_str_digits()
+        depth = sys.getrecursionlimit() // 2
+        for _, at, rid, raw, summary in rows:
+            # Hints never inspect individual attempts. Keep Python's full
+            # decoder for NUL suffixes, long integers and deep documents
+            # that SQLite might otherwise accept when removing samples.
+            # A number over the limit spans at least four stride samples.
+            if (summary is not None and '\0' not in raw and raw.count('[') + raw.count('{') < depth
+                    and not (digits and len(raw) > digits and re.search('[0-9]{4}', raw[::digits // 4]))):
+                raw = summary
             try:
                 row = json.loads(raw)
             except (TypeError, ValueError, RecursionError):
                 continue
-            if not isinstance(row, dict) or any(row.get(k) != verdict.get(k) for k in (
-                    'collection_id', 'network_id', 'access_id', 'access_revision')):
+            if not isinstance(row, dict) or any(row.get(k) != verdict.get(k) for k in scope):
                 continue
-            if row.get('check_passed') is True:
+            # IN returns rowids out of time order. Restore the start index's
+            # descending times and ascending rowid tie-breaker.
+            passed = row.get('check_passed')
+            if type(passed) is bool:
+                samples.append((at, -rid, passed))
+        checked, expires = verdict['checked_at'], verdict['valid_until']
+        spans = []
+        failure = first = None
+        for at, _, passed in sorted(samples, reverse=True):
+            if passed is True:
                 first = at
-            elif row.get('check_passed') is False:
+            elif passed is False:
                 if first is not None and failure is not None and first < failure:
                     spans.append(failure - first)
                 failure, first = at, None
