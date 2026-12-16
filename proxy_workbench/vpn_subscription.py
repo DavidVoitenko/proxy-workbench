@@ -485,25 +485,31 @@ class Subscriptions:
                 self.close()
             return handler._reply(404)
 
-    def _request(self, handler):
+    def _request(self, handler, *, share=None):
         """Serialize grant removal with delivery, without locking the desk during I/O."""
         with self._lock:
             server = self._server
             if self._closed or server is None:
                 return handler._reply(404)
             if not self._permits_delivery():
+                self._clear_profiles()
                 return handler._reply(404)
             if self._limited():
                 return handler._reply(429)
             hosts = handler.headers.get_all('Host') or []
-            if (handler.client_address[0] != HOST or hosts != [f'{HOST}:{server.server_address[1]}']
-                    or handler.headers.get('Origin') is not None):
+            if share is None:
+                allowed = handler.client_address[0] == HOST and hosts == [f'{HOST}:{server.server_address[1]}']
+            else:
+                allowed = (share.owner is self and share._server is handler.server
+                           and share.settings.allows(handler.client_address[0])
+                           and hosts == [share.settings.origin[8:]])
+            if not allowed or handler.headers.get('Origin') is not None:
                 self._fail()
                 return handler._reply(403)
             match = _PATH.fullmatch(handler.path)
             digest = _digest(match.group(1)) if match else None
             served = self._served.get(digest)
-            if served is None:
+            if served is None or (share is not None and not share.accepts(served.grant_id)):
                 self._fail()
                 return handler._reply(404)
 
@@ -518,9 +524,14 @@ class Subscriptions:
                 return handler._reply(404)
             try:
                 metadata = self._validate_delivery(grant, served)
+                if share is not None:
+                    if share._server is not handler.server or not share.accepts(served.grant_id):
+                        return handler._reply(404)
+                    share.settings.context()
             except Exception:
                 return self._deny(handler, digest, served)
             if not self._permits_delivery():
+                self._clear_profiles()
                 return handler._reply(404)
             sent = handler._reply(200, body, _TYPES[served.kind], metadata=metadata, traffic=traffic)
             if sent:

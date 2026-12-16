@@ -382,8 +382,10 @@
   }
 
   let generation = 0;
-  let activeLink;
+  let activeLink, disposeInvite;
   function clearLink() {
+    disposeInvite?.();
+    disposeInvite = null;
     if (!activeLink) return;
     clearTimeout(activeLink.timer);
     activeLink.field.value = '';
@@ -502,7 +504,7 @@
       const active = data.served.filter(item => item.grant.state === 'active');
       if (!active.length) devices.append(hint(title('noDevices')));
       if (active.length) devices.append(hint(title('nameHint')));
-      for (const {grant, kind, device_name} of active) {
+      for (const {grant, kind, device_name, invitation, needs_attention} of active) {
         const expires = new Date(grant.expires_at * 1000).toLocaleString(lang);
         const cut = grant.id.slice(-8);
         const ttl = node('input');
@@ -518,6 +520,9 @@
           node('label', '', node('span', '', title('deviceName')), name),
           button(title('saveName') + ' · ' + cut, () => rename(grant, name)),
           hint(kind + ' · ' + title('expires') + ' ' + expires +
+            (invitation ? ' · ' + title('inviteShare') + ' · ' +
+              title(invitation === 'claimed' ? 'inviteClaimed' : 'invitePending') : '') +
+            (needs_attention ? ' · ' + title('quietDevice') : '') +
             (grant.country_routed ? ' · ' + title('countrySaved') :
               grant.destination_restricted ? ' · ' + title('domainRestricted') : '')),
           node('label', '', node('span', '', title('renewMinutes')), ttl),
@@ -568,7 +573,12 @@
         }
         drawDevices(state.devices);
         drawRestore(state.restore);
-        showLink(result.url);
+        if (body.action === 'invite') {
+          if (live.invitation !== 'pending' || live.kind !== body.format ||
+              live.credentials !== body.include_credentials || !result.invitation) throw new Error();
+          clearLink();
+          disposeInvite = window.pwbDeviceInvite(secretLink, result.invitation, result.minutes);
+        } else showLink(result.url);
         shown = true;
         message.textContent = body.entry_id ? title('restoreIssued') : '';
       } finally {
@@ -754,6 +764,12 @@
       transportReport.append(hint(title('transportUnknown')));
     }
     const issue = button(title('issue'), () => submit('issue'));
+    const invite = button(title('inviteCreate'), () => submit('invite'));
+    const budget = node('input');
+    Object.assign(budget, {type:'number', min:'1', max:'1000000', step:'1', autocomplete:'off'});
+    const appNames = node('textarea');
+    Object.assign(appNames, {placeholder:'firefox\nexample-client', rows:3, maxLength:8256, spellcheck:false, autocomplete:'off'});
+    const exportApps = button(title('appSave'), () => submit('app-export'));
     const minutes = node('input');
     minutes.type = 'number';
     minutes.min = '1';
@@ -781,6 +797,8 @@
         policyChanged();
       });
     }
+    appNames.addEventListener('input', policyChanged);
+    budget.addEventListener('input', policyChanged);
     chooseRules(restrict, byCountry, sites);
     chooseRules(byCountry, restrict, routes);
     const choices = node('div','imp-counters');
@@ -823,6 +841,9 @@
       modeNote.textContent = incompatible ? title('domainFormats') : single ? title('countryMinimum') : '';
       download.disabled = !confirmed || incompatible;
       issue.disabled = download.disabled || single;
+      invite.disabled = status.share !== 'ready' || issue.disabled;
+      exportApps.disabled = !confirmed || selected.size !== 1 || restrict.input.checked || byCountry.input.checked ||
+        output.value !== 'clash' || !appNames.value.trim();
       formats.disabled = !confirmed;
       check.disabled = !confirmed || !status.core.ok;
       count.textContent = uiLabel('personal.selected') + ' ' + selected.size + ' / 30';
@@ -855,6 +876,18 @@
     async function submit(action) {
       if (current !== generation || controls.inert || !trust.input.checked || !selected.size || selected.size > 30) return;
       const body = {action, selection:[...selected.values()], confirm:true};
+      if (action === 'app-export') {
+        if (exportApps.disabled) return;
+        const apps = appNames.value.split(/\r?\n/).map(x => x.trim()).filter(Boolean);
+        if (!apps.length || apps.length > 64 || new Set(apps.map(x => x.toLowerCase())).size !== apps.length) {
+          message.textContent = title('appError');
+          return;
+        }
+        if (!confirm(title('appNote'))) return;
+        const credentials = include.input.checked;
+        if (credentials && !confirm(title('passwordWarning'))) return;
+        Object.assign(body, {apps, include_credentials:credentials, confirm_credentials:credentials});
+      }
       if (byCountry.input.checked && action !== 'check') {
         if (action !== 'formats' && !portableRules()) return;
         const rules = routes.policy();
@@ -879,20 +912,31 @@
         if (credentials && !confirm(title('passwordWarning'))) return;
         Object.assign(body, {include_credentials:credentials, confirm_credentials:credentials});
       }
-      if (action === 'export' || action === 'issue') {
+      if (action === 'export' || action === 'issue' || action === 'invite') {
+        if (action === 'invite') {
+          if (invite.disabled || !budget.reportValidity()) return;
+          if (budget.value !== '') {
+            if (selected.size !== 1) {
+              message.textContent = title('inviteSize');
+              return;
+            }
+            body.device_limit_mb = budget.valueAsNumber;
+          }
+          body.confirm_share = true;
+        }
         if (restrict.input.checked) {
           if (!portableRules()) return;
           const policy = sites.policy();
           if (!policy) return;
           body.destination_policy = policy;
         }
-        if (action === 'issue') {
+        if (action === 'issue' || action === 'invite') {
           if (!minutes.reportValidity() || !Number.isInteger(minutes.valueAsNumber)) return;
           body.minutes = minutes.valueAsNumber;
         }
         const notice = dropsScheme() ? title('socks5hLost') + '\n\n' : '';
         if (!confirm(notice + udpWarning(output.value, status, transport) + '\n\n' +
-                     title(action === 'issue' ? 'grantWarning' : 'note'))) return;
+                     title(action === 'invite' ? 'inviteConfirm' : action === 'issue' ? 'grantWarning' : 'note'))) return;
         const credentials = include.input.checked;
         if (credentials && !confirm(title('passwordWarning'))) return;
         Object.assign(body, {format:output.value, include_credentials:credentials, confirm_credentials:credentials});
@@ -905,7 +949,7 @@
       try {
         const result = await post(confirmed(body));
         if (current !== generation) {
-          if (action === 'issue') post({action:'revoke',id:result.grant.id,confirm:true}).catch(() => {});
+          if (action === 'issue' || action === 'invite') post({action:'revoke',id:result.grant.id,confirm:true}).catch(() => {});
           return;
         }
         if (action === 'formats') {
@@ -926,7 +970,7 @@
           message.textContent = '';
         } else if (action === 'check') {
           message.textContent = result.ok ? title('checked') : title('failed') + ' · ' + result.code;
-        } else if (action === 'issue') {
+        } else if (action === 'issue' || action === 'invite') {
           await publish(result, body);
         } else {
           await saveAsFallback(new Blob([result.content], {type:'application/octet-stream'}), result.filename);
@@ -934,6 +978,8 @@
         }
       } catch (error) {
         message.textContent = title(error?.code === 'preview_expired' ? 'interrupted' :
+          action === 'app-export' ? 'appError' :
+          ['invalid_share_settings', 'share_unavailable'].includes(error?.code) ? 'inviteInvalidConfig' :
           error?.code === 'country_unverified' ? 'countryMismatch' :
           error?.code === 'country_minimum' ? 'countryMinimum' :
           error?.code === 'invalid_policy' ? 'domainInvalid' : 'failed');
@@ -949,6 +995,15 @@
       node('label', '', node('span', '', title('format')), output), udpReport, restrict.label, byCountry.label,
       ruleArea, modeNote, include.label, formats, transportReport, report, download,
       node('label', '', node('span', '', title('duration')), minutes), issue);
+    controls.append(node('details', 'advanced-accordion',
+      node('summary', '', title('appList')), hint(title('appNote')),
+      node('label', '', title('appList'), appNames), exportApps));
+    if (status.share === 'ready') {
+      controls.append(hint(title('inviteReady')), node('label', '', title('inviteBudget'), budget),
+        hint(title('inviteBudgetHint')), invite);
+    } else {
+      controls.append(hint(title(status.share === 'invalid' ? 'inviteInvalidConfig' : 'inviteUnavailable')));
+    }
     details.append(controls);
     update();
   }

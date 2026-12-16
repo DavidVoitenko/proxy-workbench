@@ -118,7 +118,10 @@ class Preview:
         return time.time() if self._clock is None else self._clock()
 
     def _new_server(self):
-        return Subscriptions(self.desk, clock=self._now, permits_delivery=self.delivery.permits_delivery)
+        from .vpn_share import DeviceShare
+        owner = Subscriptions(self.desk, clock=self._now, permits_delivery=self.delivery.permits_delivery)
+        self.share = DeviceShare(owner)
+        return owner
 
     def attach_network_tracker(self, tracker):
         self.delivery.attach_tracker(tracker)
@@ -133,8 +136,19 @@ class Preview:
             status = self.subscriptions.status()
         if status['served']:
             labels = GrantStore(self.desk.path.parent, read_only=True).labels()
+            from . import device_attention
+            quiet = set()
+            with suppress(VpnError):
+                summary = device_attention.report(self.desk.path.parent, now=self._now())
+                quiet = {row['grant_id'] for row in summary['devices'] if row['needs_attention']}
             for item in status['served']:
-                item['device_name'] = labels.get(item['grant']['id'], '')
+                key = item['grant']['id']
+                item['device_name'] = labels.get(key, '')
+                invitation = self.share.describe(key)
+                if invitation:
+                    item['invitation'] = invitation
+                if key in quiet:
+                    item['needs_attention'] = True
         return status
 
     def close(self, *, permanent=True):
@@ -153,6 +167,7 @@ class Preview:
                     self.restore.capture_interrupted(
                         reason=reason, served_grant_ids=[entry['grant']['id'] for entry in served])
             finally:
+                self.share.close()
                 self.subscriptions.close()
             self.closed = permanent
             if permanent:
@@ -178,6 +193,7 @@ class Preview:
         grant_id = issued['grant']['id']
         with suppress(VpnError):
             self.subscriptions.revoke(grant_id)
+        self.share.revoke(grant_id)
         self.restore.forget_active(grant_id)
 
     def _action(self, body):
@@ -240,6 +256,7 @@ class Preview:
                     raise VpnError('unavailable') from None
             return dict(running=False, tunnel=False, core=vpn_distribution.status(data),
                         candidates=candidates, devices=self._devices(),
+                        **({'share': self.share.ready} if self.share.ready != 'off' else {}),
                         udp_policy=vpn_devices.udp_policy(), restore=self.restore.summary())
         if action == 'restore-status':
             if not set(body) <= {'action', 'entry_id'}:
@@ -267,6 +284,21 @@ class Preview:
             else:
                 self._reviewed.pop(entry_id, None)
             return result
+        invite = action == 'invite'
+        limit = None
+        if invite:
+            if body.get('confirm_share') is not True:
+                raise VpnError('confirmation_required')
+            if self.share.ready != 'ready':
+                raise VpnError('invalid_share_settings')
+            body = dict(body)
+            body.pop('confirm_share')
+            if 'device_limit_mb' in body:
+                limit = body.pop('device_limit_mb')
+                if (type(limit) is not int or not 1 <= limit <= 1_000_000 or
+                        type(body.get('selection')) is not list or len(body['selection']) != 1):
+                    raise VpnError('invalid_limit')
+            body['action'] = action = 'issue'
         country_plan = None
         document = None
         if 'country_routes' in body:
@@ -345,17 +377,40 @@ class Preview:
                 raise VpnError('confirmation_required')
             if action == 'revoke' and set(body) == {'action','id','confirm'}:
                 self.subscriptions.revoke(body['id'])
+                self.share.revoke(body['id'])
                 self.restore.forget_active(body['id'])
                 if not self.subscriptions.status()['served']:
+                    self.share.close()
                     self.subscriptions.close()
                     self.subscriptions = self._new_server()
             elif action == 'revoke-all' and set(body) == {'action','confirm'}:
+                self.share.close()
                 self.subscriptions.close()
                 self.restore.forget_active()
                 self.subscriptions = self._new_server()
             else:
                 raise VpnError('invalid_request')
             return self._devices()
+        if action == 'app-export':
+            from . import vpn_app_routes
+            if (set(body) != {'action', 'selection', 'confirm', 'apps', 'include_credentials',
+                              'confirm_credentials'} or type(body.get('apps')) is not list):
+                raise VpnError('invalid_request')
+            if self.desk.running or self.desk.sync.busy:
+                raise VpnError('busy')
+            apps = list(body['apps'])
+            try:
+                pool.approve(body['selection'], confirm=body['confirm'])
+                with self.desk.lock:
+                    exits = tuple(pool.resolve())
+                    content = vpn_app_routes.render(exits, list(apps), include_credentials=body['include_credentials'],
+                                                     confirm=body['confirm_credentials']).to_bytes()
+                    if (not vpn_app_routes.verify(content, exits, apps, include_credentials=body['include_credentials'])
+                            or tuple(pool.resolve()) != exits):
+                        raise VpnError('invalid_profile')
+                    return dict(filename='workbench-apps.yaml', content=content.decode('utf-8'))
+            finally:
+                pool.revoke()
         allowed = {'action', 'selection', 'confirm'}
         if document is not None:
             allowed.add('destination_policy')
@@ -383,6 +438,15 @@ class Preview:
             try:
                 if not self.delivery.matches_revision(revision):
                     raise VpnError('preview_expired')
+                if invite:
+                    # An interrupted network grant requires a brand-new invitation.
+                    # Never restore an externally reachable link via a local journal.
+                    if limit is not None:
+                        from .device_usage import DeviceUsageStore
+                        DeviceUsageStore(data, clock=self._now).set_policy(
+                            issued['grant']['id'], period='total', limit_bytes=limit * 1_000_000,
+                            limit_source='measured', confirm=True)
+                    return self.share.offer(issued, kind=body['format'], minutes=body['minutes'])
                 self.restore.track_issued(
                     grant=issued['grant'], selection=body['selection'], fmt=body['format'],
                     minutes=body['minutes'], include_credentials=body['include_credentials'],
