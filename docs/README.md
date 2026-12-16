@@ -50,6 +50,15 @@ The guides cover the current checkout. The downloadable 3.1.0 builds predate pri
 
 ## New in this checkout
 
+These changes are in the local source tree. Acceptance on a packaged build is pending.
+
+- [Recover a private search](quick-find.md), [continue a manual check](personal.md#continue-an-interrupted-manual-check) or [retry an interrupted service](outage-retry.md).
+- [Track progress for up to 50 jobs](api.md), [manage runs from n8n](n8n.md), [monitor a private pool in Home Assistant](home-assistant.md) or [give MCP a collection summary](mcp-status.md).
+- [Migrate a Scrapoxy list](migration-from-scrapoxy.md), [reconcile a bill](provider-invoice.md), [estimate plan costs](provider-cost.md), [prepare a provider claim](purchase-claim.md) or [set renewal reminders](renewal-panel.md).
+- [Control a saved Linux VPN](host-vpn.md), [set a device schedule](vpn-grants.md), [allow phone self-service](phone-control.md) or [install a trusted Android package](mobile-kit.md).
+- [Use a signed profile gallery](gallery-bundle.md) or [update pipx from removable storage](pipx-update.md).
+
+
 - [Invite a device over HTTPS](vpn-share-tls.md), [check for missed refreshes](vpn-grants.md) or [create an application profile](app-routes.md).
 - [Estimate remaining work](api.md#estimate-remaining-work), [compare source history](source-assessment.md) or [view availability in Home Assistant](home-assistant.md).
 
