@@ -113,7 +113,10 @@
       }));
       const same = hashes.includes(exit.digest);
       const ipv6 = literals.filter(ip => ip.includes(':')).length;
-      const message = !same ? 'different' : literals.length > 1 ? 'additional' : 'same';
+      // An opaque candidate could hide another public address. Keep positive
+      // evidence of a difference, but require a complete sample for a match.
+      const message = !same ? 'different' : literals.length > 1 ? 'additional' :
+        sample.partial ? 'unknown' : 'same';
       return hint(label(message), ' · IPv4 ', String(literals.length - ipv6), ' · IPv6 ', String(ipv6),
         sample.partial ? ' · ' + label('partial') : '',
         message === 'same' ? '' : ' · ' + own('rtcAdvice'));
@@ -332,7 +335,13 @@
         status.textContent = label('scope');
       } catch (error) {
         const key = ['changed','target','echo','evidence','busy'].includes(error?.code) ? error.code : 'unavailable';
-        if (live()) status.textContent = error?.code === 'origin' ? own('origin') :
+        if (!live()) return;
+        if (key === 'changed') {
+          select.selectedOptions[0].remove();
+          select.value = '';
+          stats.replaceChildren();
+        }
+        status.textContent = error?.code === 'origin' ? own('origin') :
           label(key === 'busy' ? 'inProgress' : key);
       } finally {
         if (live()) {
