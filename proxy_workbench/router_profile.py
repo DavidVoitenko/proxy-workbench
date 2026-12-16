@@ -221,8 +221,16 @@ def _approved_links(pool, approved, max_exits, max_bytes, credentials):
     raw, report = _homeproxy([item.entry for item in selected], max_exits, max_bytes, credentials)
     if tuple(pool.resolve()) != exits:
         raise VpnError('approval_expired')
-    retained = {item.id for item in selected[:report['exits']]}
+    included = selected[:report['exits']]
+    retained = {item.id for item in included}
+    positions = {item.id: i for i, item in enumerate(exits)}
+    report['included_positions'] = [positions[item.id] for item in included]
     report['omitted_positions'] = [i for i, item in enumerate(exits) if item.id not in retained]
+    report['limit_reason'] = ('count' if len(included) == max_exits else 'bytes') if report['omitted'] else None
+    with_auth = sum(item.entry.username is not None for item in included)
+    report['credentials_included'] = with_auth if credentials else 0
+    report['credentials_omitted'] = 0 if credentials else with_auth
+    report['policy_omissions'] = ['routing', 'dns', 'udp_rejection', 'lan', 'ipv6']
     return dict(filename='homeproxy-links.txt', content=raw.decode('ascii'), report=report)
 
 
