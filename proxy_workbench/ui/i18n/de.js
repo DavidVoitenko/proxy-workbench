@@ -2949,6 +2949,7 @@
     'workspace.vpn.core': "Externer Kern",
     'workspace.vpn.notInstalled': "Kein verifizierter Kern vorhanden. Installieren Sie vor der Konfigurationsprüfung die festgelegte Version mit dem Befehl vpn.",
     'workspace.vpn.check': "Konfiguration prüfen",
+    'workspace.vpn.exitQualityScope': "Netztyp und lokale Listentreffer gelten für den zuletzt beobachteten Ausgang. Er kann sich ändern. Fehlende Treffer garantieren keine Sicherheit.",
     'workspace.vpn.noEntries': "Prüfen Sie zuerst Ihre Proxys unter „Meine Proxys“.",
     'workspace.vpn.allow': "Ich vertraue diesen persönlichen Proxys für diesen Vorgang.",
     'workspace.vpn.checked': "Der Kern hat die Konfiguration akzeptiert. Der Datenverkehr des Geräts wurde nicht getestet.",

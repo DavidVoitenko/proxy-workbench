@@ -2949,6 +2949,7 @@
     'workspace.vpn.core': "Zewnętrzny rdzeń",
     'workspace.vpn.notInstalled': "Brak zweryfikowanego rdzenia. Przed sprawdzeniem konfiguracji zainstaluj przypiętą wersję poleceniem vpn.",
     'workspace.vpn.check': "Sprawdź konfigurację",
+    'workspace.vpn.exitQualityScope': "Typ sieci i dopasowania na liście lokalnej dotyczą ostatniego zaobserwowanego wyjścia. Może się ono zmienić. Brak dopasowań nie gwarantuje bezpieczeństwa.",
     'workspace.vpn.noEntries': "Najpierw sprawdź serwery proxy w sekcji „Moje serwery proxy”.",
     'workspace.vpn.allow': "Ufam tym osobistym serwerom proxy w ramach tej operacji.",
     'workspace.vpn.checked': "Rdzeń przyjął konfigurację. Ruch urządzenia nie został przetestowany.",

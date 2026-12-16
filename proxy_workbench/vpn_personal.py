@@ -10,6 +10,7 @@ import weakref
 
 from . import core, formats, personal, proxytool, secrets as vaults
 from .vpn_exits import Exit, Source, VpnError, from_personal
+from .trial_exit_quality import ExitQuality
 
 
 MAX_SELECTION = 30
@@ -52,8 +53,19 @@ def _safe_fields(item):
         country = None
     if type(latency) not in (int, float) or not math.isfinite(latency) or latency < 0:
         latency = None
-    return dict(id=item['id'], revision=item['revision'], storage=item['storage'], provider=label,
-                country=country, latency_ms=latency, checked_at=item['checked_at'])
+    row = dict(id=item['id'], revision=item['revision'], storage=item['storage'], provider=label,
+               country=country, latency_ms=latency, checked_at=item['checked_at'])
+    # Only the last observed exit for this exact revision can inform the
+    # chooser. These labels never widen the approval or enter client profiles.
+    history = item.get('history') or {}
+    quality = history.get('exit_quality')
+    if (history.get('revision') == item['revision'] and history.get('last_ok') == item['checked_at']
+            and type(quality) is dict and quality.keys() == {'network', 'denylist'}):
+        try:
+            row['exit_quality'] = ExitQuality.parse((quality['network'], quality['denylist']))._asdict()
+        except ValueError:
+            pass
+    return row
 
 
 @dataclass(frozen=True, slots=True)

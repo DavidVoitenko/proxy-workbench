@@ -241,9 +241,18 @@
     box.append(analyze,output);
     return box;
   }
-  function candidateLabel({id, country, provider, latency_ms}) {
-    return [provider, country, id.slice(-10),
-      Number.isFinite(latency_ms) ? Math.round(latency_ms) + ' ' + t('unit.ms') : ''].filter(Boolean).join(' · ');
+  function candidateLabel({id, country, provider, latency_ms, exit_quality:quality}) {
+    const parts = [provider, country, id.slice(-10),
+      Number.isFinite(latency_ms) ? Math.round(latency_ms) + ' ' + t('unit.ms') : ''];
+    if (quality) {
+      const kind = ['mobile', 'hosting', 'residential', 'isp'].includes(quality.network)
+        ? quality.network : 'unspecified';
+      parts.push(uiLabel('comparison.networkType') + ' · ' + uiLabel('comparison.' + kind));
+      parts.push(quality.denylist === 'listed' ? uiLabel('trial.exitListed') :
+        quality.denylist === 'not_listed' ? uiLabel('purchase.notListed') :
+          uiLabel('purchase.denyTitle') + ' · ' + uiLabel('comparison.unspecified'));
+    }
+    return parts.filter(Boolean).join(' · ');
   }
   function candidateFor(status, {id, revision, storage}) {
     return status.candidates.find(item => item.id === id && item.revision === revision && item.storage === storage);
@@ -596,6 +605,7 @@
     minutes.value = '15';
     minutes.step = '1';
     const choices = node('div','imp-counters');
+    if (status.candidates.some(item => item.exit_quality)) details.append(hint(title('exitQualityScope')));
     function update() {
       const confirmed = trust.input.checked && selected.size && selected.size <= 30;
       download.disabled = issue.disabled = formats.disabled = !confirmed;

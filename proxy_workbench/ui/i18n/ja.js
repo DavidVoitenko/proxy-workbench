@@ -2949,6 +2949,7 @@
     'workspace.vpn.core': "外部コア",
     'workspace.vpn.notInstalled': "検証済みのコアがありません。設定をチェックする前に vpn コマンドで固定バージョンをインストールしてください。",
     'workspace.vpn.check': "設定をチェック",
+    'workspace.vpn.exitQualityScope': "ネットワークの種類とローカルリストの照合結果は、最後に観測した出口の情報です。出口は変わる場合があります。一致しなくても安全性は保証されません。",
     'workspace.vpn.noEntries': "まず「マイプロキシ」でプロキシをチェックしてください。",
     'workspace.vpn.allow': "この操作でこれらの個人用プロキシを信頼します。",
     'workspace.vpn.checked': "コアが設定を受け入れました。デバイスのトラフィックはテストされていません。",

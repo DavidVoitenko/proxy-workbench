@@ -2949,6 +2949,7 @@
     'workspace.vpn.core': "Núcleo externo",
     'workspace.vpn.notInstalled': "Nenhum núcleo verificado. Instale a versão fixada com o comando vpn antes de verificar a configuração.",
     'workspace.vpn.check': "Verificar configuração",
+    'workspace.vpn.exitQualityScope': "O tipo de rede e as correspondências locais são da última saída observada. Ela pode mudar. A ausência de correspondências não garante a segurança.",
     'workspace.vpn.noEntries': "Primeiro, verifique seus proxies em “Meus proxies”.",
     'workspace.vpn.allow': "Confio nestes proxies pessoais para esta operação.",
     'workspace.vpn.checked': "O núcleo aceitou a configuração. O tráfego do dispositivo não foi testado.",

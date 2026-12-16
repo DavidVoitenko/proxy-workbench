@@ -2949,6 +2949,7 @@
     'workspace.vpn.core': "Core externe",
     'workspace.vpn.notInstalled': "Aucun core vérifié. Installez la version épinglée avec la commande vpn avant de vérifier la configuration.",
     'workspace.vpn.check': "Vérifier la configuration",
+    'workspace.vpn.exitQualityScope': "Le type de réseau et les correspondances locales concernent la dernière sortie observée. Elle peut changer. Une absence de correspondance ne garantit pas la sécurité.",
     'workspace.vpn.noEntries': "Vérifiez d’abord vos proxys dans « Mes proxys ».",
     'workspace.vpn.allow': "Je fais confiance à ces proxys personnels pour cette opération.",
     'workspace.vpn.checked': "Le core a accepté la configuration. Le trafic de l’appareil n’a pas été testé.",

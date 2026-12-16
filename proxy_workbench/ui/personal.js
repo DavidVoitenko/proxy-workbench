@@ -924,6 +924,19 @@
           countryCell.append(node('div', geo.status === 'confirmed' ? 'badge pass' : 'badge warn',
             uiLabel('purchase.' + label) + pair));
         }
+        const quality = item.history?.exit_quality;
+        if (quality && (!site || site.checked_at === item.checked_at)) {
+          const type = ['mobile', 'hosting', 'residential', 'isp'].includes(quality.network)
+            ? quality.network : 'unspecified';
+          countryCell.append(node('div', 'hint', uiLabel('comparison.networkType') + ' · ' + uiLabel('comparison.' + type)));
+          const listed = quality.denylist === 'listed';
+          const verdict = listed ? 'trial.exitListed' : quality.denylist === 'not_listed'
+            ? 'purchase.notListed' : 'comparison.unspecified';
+          const badge = node('div', listed ? 'badge warn' : 'hint',
+            (quality.denylist === 'unknown' ? uiLabel('purchase.denyTitle') + ' · ' : '') + uiLabel(verdict));
+          badge.title = uiLabel('trial.exitScope');
+          countryCell.append(badge);
+        }
         row.append(address, node('td', '', item.provider || '—'), countryCell,
           verdict, node('td', '', scoreCell(item.history, profile)), node('td', '', delay),
           node('td', '', date), expiry, usage, node('td', '', item.note || '—'));

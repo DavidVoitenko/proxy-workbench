@@ -2949,6 +2949,7 @@
     'workspace.vpn.core': "外部内核",
     'workspace.vpn.notInstalled': "没有经过验证的内核。请先使用 vpn 命令安装固定版本，再检查配置。",
     'workspace.vpn.check': "检查配置",
+    'workspace.vpn.exitQualityScope': "网络类型和本地列表匹配结果仅反映上次观测到的出口。出口可能变化。未匹配不代表安全。",
     'workspace.vpn.noEntries': "请先在“我的代理”中检查您的代理。",
     'workspace.vpn.allow': "我信任这些个人代理用于此次操作。",
     'workspace.vpn.checked': "内核已接受配置。尚未测试设备流量。",

@@ -2949,6 +2949,7 @@
     'workspace.vpn.core': "Harici çekirdek",
     'workspace.vpn.notInstalled': "Doğrulanmış çekirdek yok. Yapılandırmayı kontrol etmeden önce sabitlenmiş sürümü vpn komutuyla yükleyin.",
     'workspace.vpn.check': "Yapılandırmayı kontrol et",
+    'workspace.vpn.exitQualityScope': "Ağ türü ve yerel liste eşleşmeleri son gözlenen çıkışa aittir. Bu çıkış değişebilir. Eşleşme olmaması güvenliği garanti etmez.",
     'workspace.vpn.noEntries': "Önce “Proxy’lerim” bölümünde proxy’lerinizi kontrol edin.",
     'workspace.vpn.allow': "Bu işlem için bu kişisel proxy’lere güveniyorum.",
     'workspace.vpn.checked': "Çekirdek yapılandırmayı kabul etti. Cihaz trafiği test edilmedi.",
