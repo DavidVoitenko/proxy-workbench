@@ -77,8 +77,11 @@ Success does not establish how a real project routes traffic.
 For automatic exports, choose **one startup file your shell actually
 reads**. Use `--shell-profile profile` for `~/.profile`, `bashrc` for
 `~/.bashrc` or `zshrc` for `~/.zshrc`. For example, an interactive Bash
-login shell may read `~/.bash_profile` and skip `~/.profile`. Workbench
-does not execute or interpret startup files. Review your file first,
+login shell may read `~/.bash_profile` and skip `~/.profile`. If Zsh uses
+a custom `ZDOTDIR`, use the manual exports. Plan and apply refuse
+`--shell-profile zshrc` when the exported `ZDOTDIR` differs from `HOME`,
+including an empty value. Restore still uses the original file.
+Workbench does not execute or interpret startup files. Review your file first,
 including any early returns. The new block goes at the end.
 
 Include APT, Docker or both in the same selection as the other tools.
@@ -533,6 +536,22 @@ Actual Gradle and apt routing remains unverified.
   Tools that ignore these variables are not covered.
 - The terminal `plan` and `check` commands use `--tool all` for curl, Git,
   pip and npm. The project `setup` commands use the six-tool list above.
+
+## Offline shell activation test
+
+Run `python -m unittest -v tests.test_dev_shell151` as an ordinary POSIX
+user. The test starts fresh interactive Bash and Zsh sessions with a
+temporary `HOME` and `ZDOTDIR`. It runs the public user setup commands,
+checks the selected settings and verifies the original bytes and modes
+after restore. Missing shells are skipped. The test expects `setup check`
+to report any missing clients and return a nonzero exit code in that case.
+
+Where installed, Git, pip and npm read their proxy values before apply,
+after apply and after restore. APT reads the activated file with
+`apt-config shell`. Docker CLI switches between a synthetic context and
+the default context, verified with `docker context show`. The test reads
+the Docker proxy values and Gradle properties directly from disk. It
+runs no build, container or network request and does not check routing.
 
 ## Offline routing test
 
