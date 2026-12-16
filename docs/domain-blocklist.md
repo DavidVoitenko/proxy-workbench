@@ -34,7 +34,8 @@ Review `sample`, the reported counts and unsupported rule types. The
 compiler accepts only the domain-based subset described below. Rules that
 require interpreting scripts, page contents or third-party exceptions
 do not take effect. You can apply your own local `--except-file FILE`
-in both commands. The first call writes nothing. Copy the reviewed
+in both commands. Repeat the same exception options when saving.
+The first call writes nothing. Copy the reviewed
 **sha256** of the compiled list into `REVIEWED`. The separate
 `source_sha256` identifies the original downloaded bytes.
 
@@ -44,18 +45,31 @@ proxy-workbench domain-blocklist preset --name lite --download \
 proxy-workbench domain-blocklist check ads.example.org --list blocklist.json
 ```
 
-A different compiled result needs a fresh review. The operation never
-overwrites an existing file or enables filtering. Use the resulting
+A different compiled result needs a fresh review. A change to comments
+alone may change `source_sha256` while leaving `sha256` unchanged.
+The operation never overwrites an existing file or enables filtering.
+Use the resulting
 [personal gateway list](#use-with-the-personal-gateway), [merge it into
 a family policy](#use-with-route-and-vpn-policies), or export DNS rules.
 
 ## Use the same rules in AdGuard Home
 
-In the Desktop preview choose **AdGuard Home · DNS (.txt)** or run
+In the Desktop preview choose **AdGuard Home · DNS (.txt)**. For a CLI
+preset, reuse the compiled list digest from the preview.
 
 ```sh
-proxy-workbench domain-blocklist dns-export --list blocklist.json --output workbench-dns.txt
+proxy-workbench domain-blocklist dns-export --list blocklist.json \
+  --confirm-sha256 "$REVIEWED" --output workbench-dns.txt
 ```
+
+The optional `--confirm-sha256` checks the exact JSON bytes before
+export. If the file changed, `preview_changed` stops the export. For
+a local list, omit the option to export the current validated file.
+An existing destination stays intact. The export reports the rule count
+and a new `sha256` for the text file. For example, the input
+`||ads.example.test^` produces two lines, `ads.example.test` and
+`|*.ads.example.test|`. An exception for the exact parent removes
+the first line and leaves the subdomains blocked.
 
 Review the text and import it into your own DNS filter's custom rules.
 Use [AdGuard DNS rule syntax](https://adguard-dns.io/kb/general/dns-filtering-syntax/)
@@ -156,7 +170,7 @@ this list do not turn off other restrictions, including the traffic saver.
 
 ### Local API
 
-The owner-only Desktop endpoint `POST /api/blocklist-panel` accepts `status` and `preview` actions. Preview takes arrays of decoded text in `sources` and `exceptions` and a `plain` mode of `exact` or `subdomains`. Pass the returned `ticket` to `check` (with `target`), `export`, `policy` (with the original JSON string in `base`), `select` or `discard`. Selection also requires the reviewed `digest`. Use `restore` with the current `selected` value as `digest`. Export, policy, select and restore require explicit `confirm: true`. Errors contain only `ok: false` and a fixed `code`.
+The owner-only Desktop endpoint `POST /api/blocklist-panel` accepts `status` and `preview` actions. Preview takes arrays of decoded text in `sources` and `exceptions` and a `plain` mode of `exact` or `subdomains`. Pass the returned `ticket` to `check` (with `target`), `export`, `dns-export`, `policy` (with the original JSON string in `base`), `select` or `discard`. Selection also requires the reviewed `digest`. Use `restore` with the current `selected` value as `digest`. Both exports, policy, select and restore require explicit `confirm: true`. Errors contain only `ok: false` and a fixed `code`.
 
 1. Call `POST /api/personal/blocklist-review` with `{}` (`desk.handle('blocklist-review', {})`). The request accepts no file path from the client.
    - `{"state": "disabled"}` when the environment variable is unset or empty and there is no Desktop selection.
