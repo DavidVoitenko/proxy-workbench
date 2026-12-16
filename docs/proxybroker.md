@@ -1,9 +1,11 @@
-# Migrate a ProxyBroker queue to local Workbench results
+# Migrate a ProxyBroker queue to local Workbench results or a private port
 
 Use this adapter with a JSON download of **your own checked endpoints**.
 It supports the queue pattern used by scripts that consume `Broker.find()`
 or `Broker.grab()`. Both operations read the same local results. They start
 no search, checks, listeners, provider clients or background services.
+For a running personal gateway in the same process, use
+[Broker.serve](#serve-an-existing-personal-port). It takes no export.
 
 ## Prepare the input
 
@@ -105,6 +107,86 @@ from the observation. Missing or zero reliability, future observations
 and expired measurements yield no queue item.
 
 This is a migration subset. Third-party sources, public directory lookup,
-network probes, anonymous-level filters, automatic retries, `serve` and
+network probes, anonymous-level filters, automatic retries and
 unrecognized options are unavailable. The adapter does not replace an
 empty personal selection with a public collection.
+
+## Serve an existing personal port
+
+Use this Python entry point inside the process that owns the Workbench
+`gui.App`. In **My proxies**, choose one of your own recently checked
+accounts and start its personal listener explicitly. Copy the port number
+displayed for that listener. Pass the running application object and that
+number to your integration. The adapter does not start a gateway, unlock
+a vault, change system settings or add a listening socket.
+
+```python
+import asyncio
+from proxy_workbench.proxybroker import Broker
+
+async def use_personal_port(app, selected_port, use_local_stream):
+    queue = asyncio.Queue(maxsize=1)
+    broker = Broker(queue, app=app)
+    producer = asyncio.create_task(broker.serve(port=selected_port, seconds=120))
+    try:
+        while True:
+            lease = await queue.get()
+            try:
+                if lease is None:
+                    break
+                try:
+                    async with lease.connection() as (reader, writer):
+                        await use_local_stream(reader, writer)
+                finally:
+                    lease.close()
+            finally:
+                queue.task_done()
+    finally:
+        broker.stop()
+        await producer
+```
+
+`use_local_stream` is your application's existing proxy client working
+with asyncio streams. The connection is to the owner's local gateway.
+The adapter supplies no destination or upstream credentials. The original
+listener still handles admission, the account, destination rules, provider
+slots, traffic budgets and any device grant. Real client traffic through
+that listener still counts toward its limits. No traffic is produced by
+publishing or monitoring a lease.
+
+Use one dedicated, initially empty `asyncio.Queue` and one producer on
+the same asyncio loop. `serve` accepts keyword-only `port` (required),
+`host` (only `127.0.0.1`) and `seconds` (1–900, default 300). The queue
+receives a `PersonalLease` and, on shutdown, `None`. A lease still waiting
+in the queue at shutdown is withdrawn. Await the producer to observe
+admission failures, even if the first item is `None`. Do not block this
+event loop while using the lease.
+
+- `lease.active` checks the pinned listener identity. `lease.host`,
+  `lease.port` and `str(lease)` expose the active local HTTP proxy address.
+  Their address reads fail after closure. `await lease.wait_closed()`
+  yields the termination reason.
+- Prefer `async with lease.connection()` for lifecycle control. It accepts
+  no host or port. It rechecks ownership after connecting and before giving
+  your client the streams. An ended lease aborts streams opened through it.
+  A copied URI used independently by an external application cannot be
+  revoked by the adapter. Stop that application yourself before the listener
+  closes or a port number could be reused.
+- `broker.stop()` and `lease.close()` finish the producer with `stopped`.
+  The time limit returns `expired`. Cancelling the producer propagates
+  cancellation after cleanup. The owner's gateway and unrelated clients
+  remain under Workbench control.
+- The monitor checks the original runner, server, loopback socket and
+  service every quarter second while idle. It also requests a local
+  readiness check about every two seconds and around stream handoff.
+  Loss of the original listener, even if another listener takes the same
+  port, or a failed readiness check ends the lease with `BrokerError`
+  (`gateway_changed` or `gateway_unavailable`). A stale measurement, locked
+  vault, exhausted budget, revoked grant, offline replay, cooldown or a
+  busy listener can cause refusal. There is no retry or fallback.
+
+The file and application modes are mutually exclusive. No CLI `serve`
+is provided because a separate process with only a port number cannot
+establish the in-process ownership binding. Public and group gateways,
+LAN addresses, arbitrary proxy URLs and selection or rotation of upstreams
+are outside this interface.
