@@ -298,6 +298,8 @@ When a local file supplies the last needed address, `collect --want` skips the r
 
 Once the requested collection size is saved, `collect --want` and API collect jobs cancel other downloads and pending retries. Requests already started and bytes received still count. Completed pages are kept, but a partial list never replaces the last full cached version. A successful job can finish with `sources_done` below `sources_total`. Use `run --want` to set a goal for successful checks.
 
+The [combined run deadline](run-overlap.md#whole-run-deadline) includes the wait for the first list, setup and checks in both modes. A resumed run retains the time and requests it already spent.
+
 **Start checking while lists are loading.** Use `run --check-as-collected --want 5 --cancel-on-goal` with your configured lists and check profile. Existing members and local inputs can start the first batch. Later batches contain newly saved members of the selected collection. Each batch has a fixed job queue. The check request and byte limits, host spacing, rate and match count span all batches. The check deadline starts with the first batch and includes waits between batches. Source limits remain separate. Once the goal is met, remaining downloads stop. Add `--cancel-on-goal` to close unfinished checks too. Without `--check-as-collected`, `run` waits for collection to finish.
 
 Resuming a paused API collection skips lists that finished successfully in that job. Interrupted lists and changed source plans or local filtering rules require a fresh request. Starting a new job reads the selected lists again.

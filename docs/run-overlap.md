@@ -60,6 +60,17 @@ If a checkpoint exists but both a cost and its remaining balance are unusable, t
 
 A reader reconnecting after a paused service stop sees the saved rate and retry deadline. The event streams omit client-supplied idempotency keys. Replay detection still uses the original stored events.
 
+## Whole-run deadline
+
+For `run`, the shared `--deadline` budget starts before collecting the first
+list in sequential and overlapping modes. It includes the wait for the first
+candidate, time spent preparing batches and the remaining check pipeline.
+A delayed source cannot spend a request after expiration. Started requests
+and received bytes still count. A clean interruption saves the elapsed
+budget. On resume, finished observations still contribute to the summary
+when no time remains. Finishing a database transaction, exporting a report
+and closing transports can take additional wall time after the limit.
+
 ## Restarting a large collection
 
 A completed list and its request costs are committed with its measurements.

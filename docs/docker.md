@@ -58,3 +58,30 @@ The named volume `workbench-data` still mounts at `/app/data`. This is the image
 ## Platform checks
 
 CI builds and loads Linux AMD64 and ARM64 images on separate native runners. Release jobs smoke-test each architecture with networking disabled. Only after both jobs succeed does the index job verify both platforms and assign the version and `latest` tags. This requires an available GitHub ARM64 runner. Existing registry tags may predate that workflow. Inspect a published tag with `docker buildx imagetools inspect ghcr.io/davidvoitenko/proxy-workbench:VERSION` before using it. ARM64 requires a 64-bit OS, including on Raspberry Pi. There is no 32-bit ARM build.
+
+## Create a workspace from a plan
+
+Use [compose.workspace.yml](../compose.workspace.yml) separately from the
+normal deployment. Its setup service has no network and the plan is mounted
+read-only. Select the local [declaration](workspace-plan.md) with
+`PW_WORKSPACE_FILE`. By default it uses the shipped example. The example
+creates empty pools, disabled schedules and stopped groups in a separate
+named volume. Building the image may require internet access.
+
+~~~sh
+docker compose -f compose.workspace.yml build workspace
+docker compose -f compose.workspace.yml run --rm workspace
+docker compose -f compose.workspace.yml run --rm workspace apply --data /app/data/workspace /app/plan.json --confirm PLAN_ID --approve-policy POLICY_ID
+~~~
+
+Review the plan first. Replace both IDs with the values from the same
+preview. Omit the policy approval if no destination rules are declared.
+Changes to the plan invalidate the previous confirmation. Apply only to a
+new directory. Running the application can create files that prevent a
+repeat preview from matching the initial receipt.
+
+The optional API service uses the same volume. Set a private
+`PROXY_WORKBENCH_API_TOKEN` in your environment, then explicitly start
+it with `docker compose -f compose.workspace.yml --profile api up -d --build api`.
+The port is published on host loopback only. No gateway starts. The API
+can execute authorized jobs. Keep its credentials out of the declaration.

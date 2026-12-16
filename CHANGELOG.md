@@ -4,6 +4,15 @@ The format follows Keep a Changelog and semantic versioning.
 
 ## [Unreleased]
 
+### Workspace setup and recovery
+
+- Start the combined run deadline before the first source. Keep completed checks and request costs when a resumed job has no time left.
+- Reuse the latest multi-country API selection and batch admission for large country selections.
+- Set up a stopped workspace from one file. Transfer settings, views, collection membership and sealed personal storage in an encrypted archive.
+- Review interrupted device subscriptions and explicitly issue new local links after checking the original permissions.
+- Check an owned page through selected local group ports using optional Chrome and Playwright. Explain the evidence behind individual saved attempts.
+- Verify intact, truncated and corrupted 256 KiB transfers and recovery in a disposable Linux guest.
+
 ### Result speed, portable checks and recovery
 
 - Reduce repeated API filtering and speed up the first results page. Keep published scope, expiry and detail tokens consistent.
