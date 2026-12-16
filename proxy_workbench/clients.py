@@ -137,9 +137,9 @@ def requests_session(*, port=None, signer=None):
             return gateway.headers() if proxy == gateway.server else {}
 
         def send(self, request, **kwargs):
-            # A request-specific proxies mapping can otherwise bypass Session.proxies.
-            kwargs['proxies'] = {'http': gateway.server, 'https': gateway.server}
             if signer is not None:
+                # A request-specific mapping must not bypass the chosen gateway.
+                kwargs['proxies'] = {'http': gateway.server, 'https': gateway.server}
                 verify = kwargs.get('verify', True)
                 if verify is not True and not (isinstance(verify, str) and verify):
                     raise ValueError('Signed requests require TLS verification')

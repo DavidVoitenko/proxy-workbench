@@ -60,7 +60,7 @@ _TOOLS = {
     'domain-blocklist/compile': _LIST_INPUT + ' --output= --strict',
     'domain-blocklist/check': '--list=',
     'domain-blocklist/policy': '--list= --base= --output=',
-    'explain-check': '--json --lang= --attempt= --compare= --evidence',
+    'explain-check': '--json --html= --lang= --attempt= --compare= --evidence',
     'evidence-self-check': '--json --lang=',
     'exit-audit': '--log= --terms= --since= --until= --output= --share=',
     'corporate-check': '--data= --pem= --confirm-sha256= --origin= --target= --proxy=',
@@ -82,7 +82,7 @@ def _grammar(names):
     from . import apiv1, diagnostics, dns_lab, doctor, doctor_explain, domain_blocklist
     from . import audit_compare, dev_clients, group_metrics, launch_local, trusted_networks
     from . import local_explanation, device_usage, provider_cost
-    from . import team_access
+    from . import team_access, web_bot_auth
     from . import browser_groups, group_network_lab, corporate_pac, workload_proxy
     from . import export_events, target_health, vpn_platform_evidence
     from . import export_templates, integrity, integrity_batch, network_lab
@@ -118,6 +118,7 @@ def _grammar(names):
     flags(group_metrics._parser(), 'group-metrics')
     flags(dashboard_widgets._parser(), 'dashboard-widgets')
     flags(trusted_networks._parser(), 'trusted-networks')
+    flags(web_bot_auth._parser(), 'web-bot-auth')
     flags(dev_clients._parser(), 'dev-clients')
     flags(launch_local._parser(), 'launch-local')
     flags(audit_compare._parser(), 'audit-compare')

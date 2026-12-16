@@ -57,8 +57,8 @@ class WebBotHTTPS(unittest.TestCase):
         self.addCleanup(server.shutdown)
         self.server = server
 
-    def _verify_exchange(self, client):
-        response = client.get(ORIGIN + PATH, timeout=5)
+    def _verify_exchange(self, client, suffix=PATH, expected=PATH):
+        response = client.get(ORIGIN + suffix, timeout=5)
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.json(), {'ok': True})
 
@@ -71,10 +71,10 @@ class WebBotHTTPS(unittest.TestCase):
             self.assertTrue(SIGNATURE_HEADERS.isdisjoint(headers))
 
         (path, raw), = self.server.requests
-        self.assertEqual(path, PATH)
+        self.assertEqual(path, expected)
         headers = {key.lower(): value for key, value in raw.items()}
         uri = 'https://' + headers['host'] + path
-        self.assertEqual(uri, ORIGIN + PATH)
+        self.assertEqual(uri, ORIGIN + expected)
         self.assertNotIn('proxy-authorization', headers)
         self.assertNotIn(PASSWORD, str(headers))
         self.assertNotIn(PROXY_AUTH, str(headers))
@@ -126,3 +126,31 @@ class WebBotHTTPS(unittest.TestCase):
             client = clients.httpx_client(port=self.server.server_port, signer=self.signer)
         with client:
             self._verify_exchange(client)
+
+    def test_httpx_empty_path_signature_matches_actual_request(self):
+        with patch.object(ssl, 'create_default_context', return_value=ssl.create_default_context(cafile=self.ca)):
+            with clients.httpx_client(port=self.server.server_port, signer=self.signer) as client:
+                self._verify_exchange(client, '?x=1', '/?x=1')
+
+    @unittest.skipUnless(os.name == 'posix','private key storage requires POSIX permissions')
+    def test_signed_cli_checks_owner_first_and_does_not_readvertise_a_refusal(self):
+        import io
+        from contextlib import redirect_stdout, redirect_stderr
+        from proxy_workbench import __main__ as entry
+        private = self.home.resolve() / 'account.pem'
+        web_bot_keys.generate(private)
+        options = ['web-bot-auth', 'check', '--agent', AGENT, '--origin', ORIGIN, '--key', str(private),
+                   '--url', ORIGIN + PATH, '--port', str(self.server.server_port), '--confirm-owner']
+        with redirect_stderr(io.StringIO()) as err:
+            self.assertEqual(entry.main([*options, 'other.test']), 2)
+        self.assertNotIn(str(private), err.getvalue())
+        self.assertEqual(self.server.status_requests, [])
+        self.server.answers = [(429,b'not-a-public-error')]
+        with patch.object(ssl, 'create_default_context', return_value=ssl.create_default_context(cafile=self.ca)), \
+                redirect_stdout(io.StringIO()) as out:
+            self.assertEqual(entry.main([*options, 'echo.example.test']), 1)
+        self.assertEqual(json.loads(out.getvalue()), dict(http_status=429, signature_sent=True,
+                                                        verification_confirmed=False, redirected=False))
+        (path, fields), = self.server.requests
+        verifier = web_bot_auth.Verifier(web_bot_keys.directory(web_bot_keys.load(private)), agent=AGENT, origin=ORIGIN)
+        self.assertTrue(verifier.verify('GET', ORIGIN + path, fields))

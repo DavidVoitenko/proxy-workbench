@@ -188,6 +188,9 @@ def main(argv=None):
     if argv[:1] == ['launch-local']:
         from . import launch_local
         return launch_local.main(argv[1:])
+    if argv[:1] == ['web-bot-auth']:
+        from . import web_bot_auth
+        return web_bot_auth.main(argv[1:])
     if argv[:1] == ['dev-clients']:
         from . import dev_clients
         return dev_clients.main(argv[1:])

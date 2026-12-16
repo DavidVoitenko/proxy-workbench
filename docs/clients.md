@@ -62,7 +62,7 @@ For a service that verifies your agent, create
 `proxy_workbench.web_bot_auth.Signer(private, agent=agent, origin=origin)`
 with the agreed HTTPS origin. Pass the object as `requests_session(signer=signer)`
 or `httpx_client(signer=signer)`. Keep the private key in your application.
-The default `signer=None` leaves requests unsigned. The Requests adapter
+The default `signer=None` leaves requests unsigned. The signed Requests adapter
 always uses the selected local gateway, even with a per-request proxy setting.
 
 Use a dedicated client for bodyless GET and HEAD requests. The signer checks
