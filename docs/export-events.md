@@ -95,6 +95,34 @@ python -m proxy_workbench.export_events --data ./data --status [--limit 20]
 
 This prints one JSON line and changes nothing. It opens the journal read-only, takes no lock and needs no webhook setting. `confirmed` holds the last confirmed summary with its `event_id` (the `Idempotency-Key`), delivery time and HTTP status. `backoff` shows consecutive failed cycles, the next allowed attempt time and the last HTTP status, or `null`. `outcomes` lists the newest results, oldest first: time, `event_id`, result (`delivered`, `retry`, `delivery_failed`, `rate_limited`, `superseded`), HTTP status, attempt and planned retry time. `--limit` takes 0–500, default 20. The journal keeps only the newest 500 outcomes. It never stores the webhook URL, query, headers or response content.
 
+## Inspect the local queue
+
+```sh
+proxy-workbench export-events --data ./data --diagnose
+```
+
+This one-shot command reads the journal and the committed publication window.
+It never looks up the webhook, sends a request, creates a receipt or migrates
+a journal. The JSON includes `result`, `journal`, the same `confirmed` summary
+as `--status`, and a `queue` object. The queue is a projection of restarting
+the watcher now. A running watcher can still have pending work in memory.
+
+- `retained` counts committed publications in the current window.
+- `newer` counts publications after the last confirmation in commit order,
+  even if timestamps match. It is null if the confirmation cannot be located.
+- `pending` counts verified, eligible, unconfirmed publications the restarted
+  watcher would attempt. An expired restart point can leave older entries out.
+- `window_gap` is true if the last confirmation is outside the nonempty
+  window. It is null without a confirmation or a window. A gap alone does
+  not prove a missed delivery.
+- `gap_recorded` is true if the retained outcome log contains a `superseded`
+  entry. Older entries may already have expired from the log.
+- `retry_at` is the Unix time when the receiver backoff ends, or null if
+  there is no active delay.
+
+A corrupt or unsupported journal returns exit code 2 with no queue estimate.
+Use `--status --limit 20` to inspect individual outcomes separately.
+
 ## Journal compatibility and damage
 
 - A journal from an older sender (one `delivery` table) is upgraded in place in a single transaction on the next `--send`. Existing receipts keep preventing duplicates. Its newest success becomes the confirmed summary without counts, because older senders did not store them. `--status` reports such an unconverted file as `"journal":"legacy"`.
