@@ -412,7 +412,7 @@ def _compact(directory, destination, confirmation):
 
 
 def _partition(directory, destination, confirmation, *, include_completed_jobs=False,
-               include_superseded_checks=False, compress_cold=False):
+               include_superseded_checks=False, compress_cold=False, review_staged=None):
     """Partition aged safe public archive observations into a new directory with compact DB and cold archive."""
     data = Path(directory).absolute()
     if data.is_symlink() or not data.is_dir():
@@ -434,12 +434,82 @@ def _partition(directory, destination, confirmation, *, include_completed_jobs=F
         include_completed_jobs=include_completed_jobs,
         include_superseded_checks=include_superseded_checks,
         compress_cold=compress_cold,
+        review_staged=review_staged,
         verify_plan=lambda plan: hmac.compare_digest(_token(data, before, 'partition', plan), confirmation),
         busy_message=BUSY,
         error_cls=ReportError,
         parent_info=parent_info,
         now=now,
     )
+
+
+def _limited_partition(directory, destination, maximum, confirmation, **options):
+    """Measure a complete partition before offering or accepting approval."""
+    from . import corporate_bundle, history_archive
+
+    data = corporate_bundle.local_path(directory)
+    target = corporate_bundle.local_path(destination)
+    history_partition.validate_output_dir(data, destination, error_cls=ReportError)
+    parent = target.parent.stat()
+    inspection = report(data, **options)
+    size = inspection['storage']['database_bytes']
+    plan = inspection['partition']
+    selection = inspection['partition_preview']
+    preview = dict(
+        mode='limit-preview', max_active_bytes=maximum, database_bytes_before=size,
+        eligible_observations=plan['eligible_observations'], eligible_jobs=plan.get('eligible_jobs', 0),
+        total_observations=plan['total_observations'], retained_observations=plan['retained_observations'],
+        retained_reasons=plan['retained_reasons'], retention_days=plan['retention_days'],
+        partition_blockers=inspection['partition_blockers'], limit_preview=None, published=False, deleted=0,
+    )
+    mismatch = 'No matching size limit preview. Inspect the offline copy again.'
+    if size <= maximum or not selection:
+        if confirmation is not None:
+            raise ReportError(mismatch)
+        if size <= maximum:
+            return dict(preview, status='already_within_limit', over_limit_bytes=0,
+                        summary='The current working file fits. No archive is needed.')
+        return dict(preview, status='partition_blocked', over_limit_bytes=size - maximum,
+                    summary='No safe transfer is available. Review partition_blockers and retained_reasons.')
+
+    def review(stage, manifest):
+        if not os.path.samestat(parent, target.parent.stat()):
+            raise ReportError('Partition target directory changed.')
+        digest = manifest['source_snapshot_sha256']
+        compact = manifest['compact']
+        cold = manifest['cold']
+        excess = max(0, compact['bytes'] - maximum)
+        # Exclude created_at, which necessarily differs across invocations.
+        token = _token(data, selection, 'limit-active-bytes-v1', [
+            maximum, str(target), parent.st_dev, parent.st_ino, digest, compact, cold,
+        ])
+        if confirmation is not None and (
+            excess or not confirmation.isascii() or not hmac.compare_digest(token, confirmation)
+        ):
+            raise ReportError(mismatch)
+        before = history_archive._snapshot(stage)
+        if before[1][db.DB_FILENAME][2] != compact['bytes']:
+            raise ReportError('Staged working file size changed.')
+        history_archive._trial(stage, target.parent, parent, digest)
+        if history_archive._snapshot(stage) != before:
+            raise ReportError('Staged partition changed during recovery verification.')
+        if confirmation is None:
+            summary = (
+                'Moving all eligible history still leaves the file over budget. '
+                'The limit includes protected records, other tables and indexes.'
+                if excess else 'The tested working file fits. Confirm to archive all eligible history.'
+            )
+            return dict(preview, status='limit_unreachable' if excess else 'ready', summary=summary,
+                        compact_database_bytes=compact['bytes'], cold_database_bytes=cold['bytes'],
+                        over_limit_bytes=excess, recovery_verified=True,
+                        limit_preview=None if excess else token)
+        return True  # The exact approved partition may now be published.
+
+    result = _partition(data, target, selection, review_staged=review, **options)
+    if confirmation is None:
+        return result
+    return dict(result, status='applied', max_active_bytes=maximum, over_limit_bytes=0,
+                recovery_verified=True, published=True)
 
 
 def _restore_partition(directory, destination):
@@ -478,6 +548,10 @@ def _parser():
         metavar='NEW_DIR',
         help='partition aged public archive observations into a new directory with compact DB and cold archive',
     )
+    parser.add_argument(
+        '--max-active-bytes', type=int, metavar='N',
+        help='measure a stopped --partition-into plan against a working file size limit, then repeat with --confirm',
+    )
     mode.add_argument(
         '--restore-partition-into',
         metavar='NEW.sqlite3',
@@ -503,6 +577,10 @@ def main(argv=None):
     args = parser.parse_args(argv)
     if not args.data.strip():
         parser.error('--data cannot be empty')
+    if args.max_active_bytes is not None and (
+        args.max_active_bytes <= 0 or not args.offline_copy or not args.partition_into
+    ):
+        parser.error('A positive --max-active-bytes requires --offline-copy and --partition-into.')
     if args.retention_days is not None and not args.history_retention:
         parser.error('--retention-days requires --history-retention.')
     if args.history_retention:
@@ -560,7 +638,7 @@ def main(argv=None):
     elif action == 'restore-partition':
         if not args.offline_copy or args.confirm is not None:
             parser.error('A stopped offline copy without --confirm is required to restore a partition.')
-    elif action and not (args.offline_copy and args.confirm):
+    elif action and args.max_active_bytes is None and not (args.offline_copy and args.confirm):
         parser.error('A stopped offline copy and a matching preview token are required.')
     elif not action and (args.offline_copy or args.confirm is not None):
         parser.error('Choose an explicit operation for the confirmation.')
@@ -577,9 +655,13 @@ def main(argv=None):
         elif action == 'compact':
             result = _compact(args.data, args.compact_into, args.confirm)
         elif action == 'partition':
-            result = _partition(args.data, args.partition_into, args.confirm,
-                                include_completed_jobs=args.include_completed_jobs,
-                                include_superseded_checks=args.include_superseded_checks, compress_cold=args.compress_cold)
+            options = dict(include_completed_jobs=args.include_completed_jobs,
+                           include_superseded_checks=args.include_superseded_checks, compress_cold=args.compress_cold)
+            if args.max_active_bytes is None:
+                result = _partition(args.data, args.partition_into, args.confirm, **options)
+            else:
+                result = _limited_partition(args.data, args.partition_into, args.max_active_bytes,
+                                            args.confirm, **options)
         elif action == 'restore-partition':
             result = _restore_partition(args.data, args.restore_partition_into)
         elif action:

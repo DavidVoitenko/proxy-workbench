@@ -1113,6 +1113,7 @@ def partition_database(
     include_completed_jobs=False,
     include_superseded_checks=False,
     compress_cold=False,
+    review_staged=None,
 ):
     """Partition aged safe public observations into a new directory with compact DB + cold archive + manifest."""
     try:
@@ -1330,10 +1331,17 @@ def partition_database(
             _fsync_file(staged_manifest)
             manifest_sha256 = db.sha256_file(staged_manifest)
 
+            # A size-limited run measures the finished files and tests recovery
+            # here. Returning a preview lets the staging context discard them.
+            decision = True if review_staged is None else review_staged(stage, manifest)
             if snapshot_fn(data) != before or _read_file_header(source_path) != header_before:
                 raise error_cls(busy_message)
             validate_output_dir(data, target_dir, error_cls=error_cls, parent_info=parent_info)
 
+            if isinstance(decision, dict):
+                return decision
+            if decision is not True:
+                raise error_cls('Partition publication was not approved.')
             try:
                 _publish_directory(
                     stage,

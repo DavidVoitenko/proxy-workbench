@@ -266,7 +266,9 @@ The oldest complete checks that fit move first, together with their queue
 items, events and checkpoints. They disappear from active history and the
 jobs API until restored. Memberships, sources and results stay unchanged.
 This limits eligible history per pass. Protected records, large checks
-and incoming data can still grow the database. There is no hard size cap.
+and incoming data can still grow the database. This schedule has no hard
+size cap. For a measured ceiling on an individual working copy, use the
+[offline byte limit](#limit-the-active-database-on-a-stopped-copy).
 
 ### Storage and recovery
 
@@ -438,6 +440,86 @@ or remove journal files to force the operation.
 
 While the new directory is still offline, run `--dry-run` against it and
 check the counts. Keep the untouched copy for recovery.
+
+## Limit the active database on a stopped copy
+
+Use `--max-active-bytes` to set the largest acceptable **working
+`proxies.sqlite3` file** for this recovery point. The limit covers
+all tables and indexes. The original, cold history, manifest, other
+workspace files and future writes are outside the limit. Total disk
+usage can increase. Repeat on a fresh stopped copy as history grows.
+
+Choose a positive number of bytes and a new directory in a private,
+idle local folder outside the copy. This example sets a 256 MiB budget
+and explicitly includes [complete jobs](#include-complete-public-checks)
+and superseded checks. Omit both inclusion flags to consider only
+unlinked old observations of archived public addresses. Keep the same
+options for both commands, including optional `--compress-cold`.
+
+```sh
+proxy-workbench orphans --data /path/to/offline-copy --offline-copy \
+  --partition-into /path/to/NEW_DIR --max-active-bytes 268435456 \
+  --include-completed-jobs --include-superseded-checks --compress-cold
+```
+
+With a byte limit and no confirmation this is a preview. It can build
+a full partition and run a test restore in private temporary storage
+beside the destination. Allow space for both operations, including
+decompression. The preview leaves the source untouched and publishes
+nothing. It covers **all** eligible history under the chosen flags and
+90-day protection rules. It does not choose a smaller subset just
+large enough to reach the limit.
+
+| Preview `status` | What to do |
+| --- | --- |
+| `already_within_limit` | The current file fits. Nothing needs to move. |
+| `partition_blocked` | Check `partition_blockers` and `retained_reasons`. The selection cannot move. If only free pages need reclaiming, see [compaction](#compact-free-pages-into-a-new-file). |
+| `limit_unreachable` | Even after all eligible moves, the working file exceeds the budget by `over_limit_bytes`. Review protected rows and the measured `compact_database_bytes` before choosing a larger budget. |
+| `ready` | Compare `database_bytes_before`, `compact_database_bytes`, `cold_database_bytes`, `eligible_jobs` and `eligible_observations`. Recovery passed. Only this status gives a `limit_preview` token. |
+
+A successful preview exits 0 even if the limit cannot be met. To approve
+a ready plan, set `LIMIT_PREVIEW` to its token and repeat the command.
+
+```sh
+proxy-workbench orphans --data /path/to/offline-copy --offline-copy \
+  --partition-into /path/to/NEW_DIR --max-active-bytes 268435456 \
+  --include-completed-jobs --include-superseded-checks --compress-cold \
+  --confirm "$LIMIT_PREVIEW"
+```
+
+The command rebuilds and checks the exact selection, byte counts,
+checksums, budget and destination before publishing. A changed plan,
+oversized result or failed restore stops publication and exits 2.
+On `status=applied`, keep the entire three-file set untouched and
+record `source_snapshot_sha256` separately. Use the
+[complete copy procedure](#use-the-compacted-copy) to put the smaller
+working file into a separate workspace with its settings and sidecars.
+
+To check the archive later, use the recorded digest. To undo, restore
+the original snapshot to a new file. This recovers the history as of
+that run. It cannot merge later changes. Keep earlier recovery points
+for history moved in earlier runs.
+
+```sh
+proxy-workbench history-archive --partition /path/to/NEW_DIR --verify --source-sha256 "$SOURCE_SHA256"
+proxy-workbench orphans --data /path/to/NEW_DIR --offline-copy --restore-partition-into /path/to/restored.sqlite3
+```
+
+### Repeating the same limit over 52 weeks
+
+In a synthetic test, one archived address received one standalone
+observation with 16 KiB of padding each week. We set a budget of
+581,632 bytes after 13 weeks and continued on a separate copy of
+each new working file. At weeks 26, 39 and 52 the working file
+measured 552,960 bytes each time. All three restores reproduced the
+logical snapshot before the corresponding move. At week 52 the three
+archives held 39 observations and the working database held 13.
+
+Run `python -m unittest -v tests.test_retention_limit147` to repeat
+the experiment. The test allows two extra payloads beyond the initial
+quarter's file size. SQLite page sizes and exact counts of bytes can
+vary. This workload has a fixed input rate and no growing set of
+protected entries. Other workloads can reach `limit_unreachable`.
 
 ## Partition aged archive history into cold storage
 
