@@ -59,9 +59,10 @@ function checkPort(value) {
 function readLocal(port, path, password, apiKey, body, requestKey) {
 	checkPort(port);
 	const submit = path === '/v1/checks/run';
+	const stream = /^\/v1\/jobs\/(job-[a-f0-9]{16})\/results\?wait_s=0&limit=101$/.exec(path);
 	if (apiKey !== undefined) {
 		if (typeof apiKey !== 'string' || !/^[!-~]{1,4096}$/.test(apiKey) || password ||
-			!(submit || path === '/v1/jobs?compact=true&limit=1' ||
+			!(submit || stream || path === '/v1/jobs?compact=true&limit=1' ||
 				/^\/v1\/collections\/[a-zA-Z0-9][a-zA-Z0-9._-]{0,127}$/.test(path) ||
 				/^\/v1\/jobs\/job-[a-f0-9]{16}\?progress=true&eta=true$/.test(path))) {
 			throw new MonitorError('access_denied');
@@ -70,6 +71,7 @@ function readLocal(port, path, password, apiKey, body, requestKey) {
 	if (password && path !== '/status') throw new MonitorError('access_denied');
 	if (!takeSlot(Date.now())) return Promise.reject(new MonitorError('monitor_limit'));
 	const headers = { Accept: 'application/json', 'Accept-Encoding': 'identity', Connection: 'close' };
+	if (stream) headers.Accept = 'text/event-stream';
 	if (apiKey) headers.Authorization = 'Bearer ' + apiKey;
 	let payload;
 	if (submit) {
@@ -110,25 +112,33 @@ function readLocal(port, path, password, apiKey, body, requestKey) {
 				if (apiKey && status === 409) return finish('request_conflict');
 				if (status !== (submit ? 202 : 200)) return finish('service_unavailable');
 				const length = response.headers['content-length'];
-				if (typeof length !== 'string' || !/^[0-9]{1,7}$/.test(length)
-						|| Number(length) <= 0 || Number(length) > MAX_BODY) {
+				if (stream && (response.headers['x-workbench-stream'] !== 'results:' + stream[1] ||
+						response.headers['content-type']?.split(';')[0] !== 'text/event-stream' ||
+						(response.headers['content-encoding'] || 'identity') !== 'identity')) {
+					return finish('invalid_response');
+				}
+				if ((!stream || length !== undefined) && (typeof length !== 'string' || !/^[0-9]{1,7}$/.test(length)
+						|| (!stream && Number(length) === 0) || Number(length) > MAX_BODY)) {
 					return finish('response_limit');
 				}
-				const expected = Number(length);
+				const expected = length === undefined ? null : Number(length);
 				const chunks = [];
 				let size = 0;
 				response.on('data', (chunk) => {
 					size += chunk.length;
-					if (size > expected) return finish('invalid_response');
+					if (size > MAX_BODY) return finish('response_limit');
+					if (expected !== null && size > expected) return finish('invalid_response');
 					chunks.push(chunk);
 				});
 				response.on('error', () => finish('unavailable'));
 				response.on('aborted', () => finish('unavailable'));
 				response.on('end', () => {
-					if (size !== expected) return finish('invalid_response');
+					if (!response.complete || (expected !== null && size !== expected)) return finish('invalid_response');
 					let value;
 					try {
-						value = JSON.parse(Buffer.concat(chunks, size).toString('utf8'));
+						const text = new TextDecoder('utf-8', { fatal: true }).decode(Buffer.concat(chunks, size));
+						if (stream) return finish(null, text);
+						value = JSON.parse(text);
 					} catch (error) {
 						return finish('invalid_response');
 					}

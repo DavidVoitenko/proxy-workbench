@@ -1,6 +1,6 @@
 # Local monitoring with n8n
 
-`integrations/n8n` contains local monitoring, trigger and check nodes. The first two only read health and aggregate counters. **Proxy Workbench Checks** can also start a check of saved private members with explicit permission. No node returns proxy addresses or credentials.
+`integrations/n8n` contains local monitoring, trigger and check nodes. The first two only read health and aggregate counters. **Proxy Workbench Checks** has separate opt-ins to start a check and to release fresh passing addresses from an approved private run. Credentials are excluded from output.
 
 Installation steps and supported versions are in [integrations/n8n/README.md](../integrations/n8n/README.md). The package targets n8n 1.x with `n8nNodesApiVersion: 1` and Node.js 18.17 or later.
 
@@ -14,6 +14,7 @@ Installation steps and supported versions are in [integrations/n8n/README.md](..
 | Gateway Counters | `GET /status` on `127.0.0.1` and the gateway port | None, or a password stored as a **Proxy Workbench Gateway API** credential in n8n |
 | Run Progress | `GET /v1/jobs/{id}?progress=true&eta=true` | Jobs API credential with `jobs.read` |
 | Start Private Check | `GET /v1/jobs?compact=true&limit=1`, `GET /v1/collections/{id}`, then `POST /v1/checks/run` | Jobs API credential with `jobs.read`, `collections.read` and `jobs.submit` |
+| Take One / Get List | Read the collection, the job, its bounded `/results` stream and the job again | Jobs API credential with `collections.read`, `jobs.read`, `read.results` and `read.results.detail` |
 
 The host is fixed to `127.0.0.1`. Ports must be integers from 1 to 65535.
 No URL, path, header or query is configurable. The trigger and event check
@@ -60,6 +61,71 @@ The result includes `phase`, `state`, `total`, `finished` and `unfinished`.
 queue completion. A null estimate has a reason such as `collecting` or
 `insufficient_samples`. A zero estimate is distinct from an unknown one.
 Counts reflect the API's committed progress. See [API job semantics](api.md).
+
+## Read fresh results from a private run
+
+1. Choose **Proxy Workbench Checks → Take One** or **Get List**. Supply
+   one input item and the **Run Job ID** from a successful stored-only run.
+   The job must have `no_sources: true`, state `succeeded` and at most 100
+   queued members. Reading results never starts a job or downloads a list.
+2. Select a dedicated read-only Jobs API credential with the four read
+   permissions above, scoped to that private collection. The collection ID,
+   profile ID and revision must match the run. Keep the port and credential
+   under the workflow owner's control.
+3. Enable **Allow Private Addresses in Workflow Output**. The switch is off
+   by default and independent of **Enable Checks**. For **Get List**, set
+   **Maximum Results** from 1 through 100 (default 10).
+
+**Take One** returns the first eligible entry in completion order. For example:
+
+```json
+{"proxy":"http://192.0.2.3:8080","checked_at":1800000000,"valid_until":1800000600}
+```
+
+**Get List** returns one item with `count` and an `items` array of those
+entries. An empty list is valid. **Take One** reports `no_fresh_results`
+when nothing qualifies. Only newly measured passes with an explicit live
+deadline qualify. Failed measurements, reused verdicts, unconfirmed results
+and future timestamps are excluded. The deadline is evaluated when the
+node returns the results. Repeated reads can return the same address.
+There is no reservation or automatic rotation.
+
+The node reads `GET /v1/jobs/{id}/results?wait_s=0&limit=101` once. The
+extra slot detects overflow. It validates all frames against the requested
+job and its checked count, then checks the job binding and authorization
+again before releasing any address. A missing member can shorten the
+stream and cause `incomplete_results`. A malformed tail fails even **Take
+One**. There is no fallback to the gateway publication or retry on refusal.
+
+Keep the workflow and execution history private. Addresses can identify
+private infrastructure. Revocation prevents new reads and cannot retract
+items already delivered to n8n.
+
+## Status over HTTP for Make and Zapier
+
+Use a status-only workflow. The request below works from a trusted process
+sharing Workbench's loopback interface. In a cloud workflow, `127.0.0.1`
+belongs to the remote worker. Keep the API on loopback. Do not publish it
+or pass its keys to a cloud workflow.
+
+- **Make**. If an approved local HTTP runner is already available in the
+  same network namespace, configure one GET to
+  `http://127.0.0.1:8765/v1/health` using the actual local API port.
+  Leave the body and authorization empty. Parse JSON and retain only
+  `state` and `available` locally. Branch on HTTP 200, `state == "ok"`
+  and `available < 5`. Treat a failed read as unknown.
+- **Zapier**. For a cloud-only Zap, use a status snapshot that your
+  organization already shares through an approved HTTPS service. For
+  example, a local operator can generate the aggregate
+  [home metrics JSON](home-metrics.md). In the HTTP GET step use only the
+  approved snapshot URL. Check `generated_at` against your freshness
+  limit, then branch on `state` and numeric `available`. The snapshot uses
+  `healthy`, `stale`, `corrupt` and `unpublished`. A null count means
+  unknown. This recipe also works for a cloud-only Make scenario.
+
+Without a trusted local runner or a separately approved snapshot, leave
+the cloud step disabled. The package supplies no cloud relay. These are
+configuration examples, untested against the hosted services.
 
 ## Trigger when the pool drops
 
@@ -114,7 +180,7 @@ unique event key in the same transaction as the downstream change.
 
 ## What it returns
 
-Reads require HTTP 200 and submissions require 202. Responses must be JSON objects with a declared `Content-Length` of at most 256 KiB. Health and gateway operations only copy the following fields. Numeric counters must be non-negative safe integers.
+Reads require HTTP 200 and submissions require 202. JSON responses need a declared `Content-Length`. The finite result stream uses `text/event-stream` and can end on connection close. Both are capped at 256 KiB. Health and gateway operations only copy the following fields. Numeric counters must be non-negative safe integers.
 
 - Pool Health: `available`, plus `state` when it is `ok` or `error`.
 - Gateway Counters: `available`, `proxies`, `resting`, `active`, `connections`, `failed`, `retries`.
@@ -128,6 +194,8 @@ The gateway's `/status` reply can list individual proxies. The node drops that l
 | `invalid_event` | The input lacks the expected event header or numeric body |
 | `start_disabled`, `single_item_required` | Submission requires an explicit opt-in. Checks accepts one input item per execution |
 | `invalid_scope`, `invalid_job` | Check the pinned collection, profile revision and run ID |
+| `results_disabled`, `run_not_succeeded` | Private output is disabled or the job has not completed successfully |
+| `incomplete_results`, `no_fresh_results` | The run exceeds the bound, the stream is incomplete or there is no eligible entry to take |
 | `invalid_limits`, `invalid_request_id` | Review the numeric limits and stable ID |
 | `incompatible_api`, `request_conflict` | API rejected the request, lacked the required contract or found a conflict. Inspect the job before retrying |
 | `monitor_limit` | More than 30 requests in a rolling minute in this n8n process |
@@ -152,5 +220,5 @@ By default an error stops the workflow. With the node setting *On Error: Continu
 Run the tests with:
 
 ```sh
-python -m unittest tests.test_n8n_node tests.test_n8n_checks136
+python -m unittest tests.test_n8n_node tests.test_n8n_checks136 tests.test_n8n_results138
 ```

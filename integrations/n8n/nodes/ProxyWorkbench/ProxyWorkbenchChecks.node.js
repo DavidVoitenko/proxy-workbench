@@ -58,6 +58,93 @@ function progress(value, jobId, scope) {
 		unfinished: progress.unfinished, eta: forecast };
 }
 
+async function privateCollection(scope) {
+	const collection = await ProxyWorkbench.jobRequest(scope, '/v1/collections/' + scope.collectionId);
+	if (collection.id !== scope.collectionId || collection.kind !== 'private' || collection.archived_at !== null) {
+		throw new CheckError('invalid_scope');
+	}
+}
+
+function validAddress(value) {
+	// Only the canonical scheme, host and explicit port. Never copy userinfo, paths or query strings.
+	if (typeof value !== 'string' || value.length > 512) return false;
+	const match = /^(http[s]?|socks4|socks5h?):\/\/(\[[a-f0-9:]+\]|[a-z0-9.-]{1,253}):([1-9][0-9]{0,4})$/.exec(value);
+	if (!match || Number(match[3]) > 65535) return false;
+	const host = match[2];
+	if (host.startsWith('[')) {
+		if (match[1] === 'socks4') return false;
+	} else if (!host.split('.').every(label => /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/.test(label))) {
+		return false;
+	}
+	try { return new URL('http://' + host).hostname === host; } catch { return false; }
+}
+
+function freshRows(text, jobId, expected) {
+	const stream = 'results:' + jobId;
+	const records = text ? text.slice(0, -2).split('\n\n') : [];
+	if ((text && !text.endsWith('\n\n')) || records.length !== expected) throw new CheckError('incomplete_results');
+	let previous = 0;
+	const now = Date.now() / 1000;
+	const seen = new Set(), rows = [];
+	for (const record of records) {
+		const lines = record.split('\n');
+		if (lines.length !== 3 || lines[1] !== 'event: check.result' || !lines[2].startsWith('data: ')) {
+			throw new CheckError('invalid_response');
+		}
+		let event;
+		try { event = JSON.parse(lines[2].slice(6)); } catch { throw new CheckError('invalid_response'); }
+		if (event?.stream !== stream || event.job_id !== jobId || event.type !== 'check.result' ||
+				!count(event.seq) || event.seq <= previous) throw new CheckError('invalid_response');
+		previous = event.seq;
+		const cursor = Buffer.from(JSON.stringify({ d: '', n: event.seq, s: stream })).toString('base64url');
+		const data = event.data;
+		if (lines[0] !== 'id: ' + cursor || !validAddress(data?.proxy) || seen.has(data.proxy) ||
+				!['done', 'unreachable'].includes(data.state) || typeof data.reused !== 'boolean') {
+			throw new CheckError('invalid_response');
+		}
+		seen.add(data.proxy);
+		const { proxy, checked_at, valid_until } = data;
+		if (data.state === 'done' && data.passed === true && !data.reused &&
+				(data.confirmed === undefined || data.confirmed === true) &&
+				Number.isFinite(checked_at) && Number.isFinite(valid_until) &&
+				0 < checked_at && checked_at <= now && now < valid_until && valid_until < 8.64e12) {
+			rows.push({ proxy, checked_at, valid_until });
+		}
+	}
+	return rows;
+}
+
+async function results(context, single) {
+	if (context.getNodeParameter('allowResults', 0) !== true) throw new CheckError('results_disabled');
+	const limit = single ? 1 : context.getNodeParameter('resultLimit', 0);
+	if (!count(limit) || limit < 1 || limit > 100) throw new CheckError('invalid_limits');
+	const id = context.getNodeParameter('jobId', 0);
+	if (!matches(id, JOB)) throw new CheckError('invalid_job');
+	const scope = await savedScope(context);
+	await privateCollection(scope);
+	const path = '/v1/jobs/' + id;
+	async function snapshot() {
+		const job = await ProxyWorkbench.jobRequest(scope, path + '?progress=true&eta=true');
+		const summary = progress(job, id, scope);
+		if (job.no_sources !== true || job.scope?.filters?.no_sources !== true ||
+				job.scope.collection_id !== scope.collectionId || job.scope.profile_id !== scope.profileId ||
+				job.scope.profile_revision !== scope.profileRevision) throw new CheckError('invalid_scope');
+		if (job.state !== 'succeeded') throw new CheckError('run_not_succeeded');
+		if (!matches(job.input_digest, /^[a-f0-9]{64}$/) || !count(job.checked) ||
+				job.checked > summary.total || summary.total > 100) throw new CheckError('incomplete_results');
+		return { digest: job.input_digest, checked: job.checked };
+	}
+	const first = await snapshot();
+	const text = await ProxyWorkbench.jobRequest(scope, path + '/results?wait_s=0&limit=101');
+	// Check authorization and the pinned run again before releasing any address.
+	const last = await snapshot();
+	if (first.digest !== last.digest || first.checked !== last.checked) throw new CheckError('invalid_response');
+	const items = freshRows(text, id, first.checked).slice(0, limit);
+	if (!single) return { count: items.length, items };
+	if (!items.length) throw new CheckError('no_fresh_results');
+	return items[0];
+}
+
 async function submit(context) {
 	const get = name => context.getNodeParameter(name, 0);
 	if (get('allowRun') !== true) throw new CheckError('start_disabled');
@@ -72,10 +159,7 @@ async function submit(context) {
 	if (!count(jobs.total) || !Array.isArray(jobs.items) || jobs.items.length !== Math.min(jobs.total, 1)) {
 		throw new CheckError('invalid_response');
 	}
-	const collection = await ProxyWorkbench.jobRequest(scope, '/v1/collections/' + collectionId);
-	if (collection.id !== collectionId || collection.kind !== 'private' || collection.archived_at !== null) {
-		throw new CheckError('invalid_scope');
-	}
+	await privateCollection(scope);
 	// Keep the same key if limits change. The API must reject a changed body under a used key.
 	const workflow = context.getWorkflow().id;
 	const node = context.getNode();
@@ -108,9 +192,16 @@ class ProxyWorkbenchChecks {
 					default: 'progress', options: [
 						{ name: 'Run Progress', value: 'progress', action: 'Read run progress and ETA' },
 						{ name: 'Start Private Check', value: 'start', action: 'Check saved members without collecting sources' },
+						{ name: 'Take One', value: 'takeOne', action: 'Read one fresh passing private result' },
+						{ name: 'Get List', value: 'getList', action: 'Read fresh passing private results' },
 					] },
 				{ displayName: 'Run Job ID', name: 'jobId', type: 'string', default: '', required: true,
-					displayOptions: { show: { operation: ['progress'] } } },
+					displayOptions: { show: { operation: ['progress', 'takeOne', 'getList'] } } },
+				{ displayName: 'Allow Private Addresses in Workflow Output', name: 'allowResults', type: 'boolean',
+					noDataExpression: true, default: false, displayOptions: { show: { operation: ['takeOne', 'getList'] } } },
+				{ displayName: 'Maximum Results', name: 'resultLimit', type: 'number', default: 10,
+					noDataExpression: true, typeOptions: { minValue: 1, maxValue: 100, numberPrecision: 0 },
+					displayOptions: { show: { operation: ['getList'] } } },
 				{ displayName: 'Enable Checks for the Approved Collection and Profile', name: 'allowRun',
 					type: 'boolean', noDataExpression: true, default: false, displayOptions: start },
 				{ displayName: 'Stable Request ID', name: 'requestId', type: 'string', default: '', required: true,
@@ -133,6 +224,8 @@ class ProxyWorkbenchChecks {
 			let json;
 			if (operation === 'start') {
 				json = await submit(this);
+			} else if (operation === 'takeOne' || operation === 'getList') {
+				json = await results(this, operation === 'takeOne');
 			} else if (operation === 'progress') {
 				const id = this.getNodeParameter('jobId', 0);
 				if (!matches(id, JOB)) throw new CheckError('invalid_job');
