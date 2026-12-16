@@ -1,0 +1,117 @@
+---
+layout: manual
+lang: en
+title: Start using Proxy Workbench
+description: Install the app, check your first list, use the local gateway and API, export results and resolve common problems.
+---
+
+# Start using Proxy Workbench
+
+[Install](#install) · [First check](#check) · [Gateway](#gateway) · [API](#api) · [Export](#export) · [FAQ](#faq) · [Troubleshooting](#help)
+
+The installers below are for **3.1.0**. Features marked **source checkout** require newer code. The [release history](https://github.com/DavidVoitenko/proxy-workbench/blob/main/CHANGELOG.md) distinguishes published downloads from work in progress.
+
+<a id="install"></a>
+
+## Install
+
+Choose your platform on the [3.1.0 release page](https://github.com/DavidVoitenko/proxy-workbench/releases/tag/v3.1.0). On Windows choose the x64 installer or extract the entire portable ZIP. On Mac choose the DMG for Apple Silicon or Intel according to **About This Mac**.
+
+> These installers are unsigned. Compare the SHA-256 with a trusted value for the same file. If it differs or is unavailable, do not open the file. [Download warnings](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/download-warnings.md#if-your-system-warns-about-a-download)
+
+On Linux, or on another computer with Python 3.11+, Git and pipx, install the tagged source and start the desktop app.
+
+```sh
+pipx install git+https://github.com/DavidVoitenko/proxy-workbench.git@v3.1.0
+proxy-workbench
+```
+
+This is the pinned install path for [issue 3](https://github.com/DavidVoitenko/proxy-workbench/issues/3). If the executable is missing after installation, run `pipx ensurepath`, then open a new terminal. In an existing source checkout use `Start.bat`, `Start.command` or `./run.sh`.
+
+<a id="check"></a>
+
+## First check
+
+1. Use a list you control. In **Sources** add an address without a password. For accounts with credentials use **My proxies** in a [source checkout](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/personal.md).
+2. In **Scan** choose an HTTPS page you have permission to check. Pick the expected status. If the page can return an error with HTTP 200, also require a short piece of text that appears only on a successful response.
+3. Start the check. Open **Results → Fresh** and expand one response. Confirm that the service responded as expected. A successful connection alone is insufficient.
+4. Copy a match or export it. If the list is short, review failures and the country filter before adding more work.
+
+![A results table with statuses and latency](assets/screenshots/results-dark.png)
+
+For a local, credential-free list in the CLI, replace the filename and URL with your own. The command creates a separate data folder.
+
+```sh
+proxy-workbench run --no-sources --input ./my-proxies.txt --url https://example.org/health --data ./my-run
+```
+
+**Source checkout.** [Quick find](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/quick-find.md) can reuse fresh results from a private collection. A saved plan lets you continue the original queue after an interruption.
+
+<a id="gateway"></a>
+
+## Connect an application
+
+Open **Gateway**, start the local listener and copy its displayed address. Enter it in your application's proxy settings. Typical values are `http://127.0.0.1:8899` and `socks5h://127.0.0.1:8899`. Use the actual port shown in the app. Keep LAN access off unless you explicitly intend to share access.
+
+Test your own page from that application. If a browser cannot connect, check that the gateway has at least one current match and is still running. Restore the browser's previous proxy setting when you stop the listener. Route sensitive traffic only through trusted endpoints.
+
+<a id="api"></a>
+
+## Read the local API
+
+In **API Keys**, issue a read key for the collection you need. Supply it via the environment. The API port is separate from the gateway port. The example uses the default on a POSIX shell and keeps the key out of the URL and command arguments.
+
+```sh
+printf 'Authorization: Bearer %s\n' "${PROXY_WORKBENCH_KEY:?}" |
+  curl -qfsS --noproxy '*' -H @- http://127.0.0.1:8765/v1/results
+```
+
+For HTTP 403, check the key's permissions and collection. For a lost response to a job submission, repeat the same request with its original idempotency key. [API guide and examples](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/api.md)
+
+<a id="export"></a>
+
+## Export results
+
+In **Results**, apply filters first and review the count. Choose TXT for one address per line, CSV for a table or JSON for another program. Exported files are snapshots. Check freshness again before using an old file. Keep credentials, private lists and diagnostic reports out of public issues.
+
+To export existing measurements again without a new check, use the same directory as before.
+
+```sh
+proxy-workbench export --data ./my-run --top 20 --sort quality
+```
+
+<a id="faq"></a>
+
+## Frequently asked questions
+
+### How do I filter by country offline?
+
+Choose a local DB-IP Country Lite CSV or its gzip file in the country database settings, or pass `--geoip-db` in the CLI. This format contains a first address, last address and country code. An unknown address cannot satisfy a country filter. The address you connect to and the IP seen by your service may be in different countries. [Issue 5](https://github.com/DavidVoitenko/proxy-workbench/issues/5)
+
+### Can I run this on a NAS without a desktop?
+
+Yes. The [Docker guide](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/docker.md) covers the source checkout. Set different private credentials for the API and gateway and retain the data volume. For an existing export you can start only `api` and `gateway`. On an empty volume there are no results to serve yet. [Issue 4](https://github.com/DavidVoitenko/proxy-workbench/issues/4)
+
+### How do I suggest a source?
+
+Use **Sources → Suggest a source** in the source checkout. Check the catalog first. Review the counts and submit only a link you have permission to share. If the source already exists, you can enable it for the next collection. [Source formats and submission](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/source-proposal.md) · [Issue 6](https://github.com/DavidVoitenko/proxy-workbench/issues/6)
+
+### Which changes are available in my version?
+
+Compare your version with the [published releases](https://github.com/DavidVoitenko/proxy-workbench/releases). The [development matrix](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/implementation.ru.md) describes the checkout. The [roadmap discussion](https://github.com/DavidVoitenko/proxy-workbench/issues/17) is open to suggestions.
+
+<a id="help"></a>
+
+## Troubleshooting
+
+### Progress stalls when I measure speed
+
+Leave the speed URL blank for the first pass. Measure only a small selection against a file you own. In a source checkout, cap both the bytes and total download time, for example `--speedtest-bytes 5000000 --speedtest-timeout 12`. The timer covers the entire download, including slow, continuous transfers. [Speed limits](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/speed-test.md) · [Issue 33](https://github.com/DavidVoitenko/proxy-workbench/issues/33)
+
+### How do I change the terminal language?
+
+Set `PROXY_WORKBENCH_LANG=en` or `PROXY_WORKBENCH_LANG=ru` before launch. In PowerShell use `$env:PROXY_WORKBENCH_LANG = 'en'`. In a POSIX shell use `export PROXY_WORKBENCH_LANG=en`. The desktop language is selected separately. [Issue 2](https://github.com/DavidVoitenko/proxy-workbench/issues/2)
+
+### No fresh results appear
+
+Review the original target, expected response, last check time and selected profile. If the target returns 429 or 503, respect the suggested delay. If only one login fails, check the account and expiration date in its private store. [Error messages](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/error-messages.md) · [Detailed guide](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/guide.md)
