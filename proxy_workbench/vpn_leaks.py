@@ -234,6 +234,30 @@ def evaluate_json(raw: bytes):
     return evaluate(document)
 
 
+def _pair_shape(doc, fields):
+    return (type(doc) is dict and doc.keys() == fields
+            and type(doc['version']) is int and doc['version'] == 1
+            and type(doc['revision']) is int and doc['revision'] >= 1
+            and all(type(doc[k]) is str and _IDENTIFIER.fullmatch(doc[k]) for k in ('device_id', 'run_id')))
+
+
+def observation_policy(raw):
+    """Validate an independent v1 policy before collecting any live evidence."""
+    doc = _decode(raw)
+    if not _pair_shape(doc, _POLICY):
+        raise ValueError('invalid_policy')
+    start, end = doc['valid_from'], doc['valid_until']
+    if (type(start) is not int or type(end) is not int
+            or not 0 < start < end < _TIME_LIMIT or end - start > MAX_WINDOW_SECONDS):
+        raise ValueError('invalid_policy_window')
+    review = evaluate({'version': 1, 'expected': doc['expected']})
+    if (review['verdict'] == 'invalid_input' or review['address_kind'] != 'public_only'
+            or not any(_sample(doc['expected'].get(k), 'expected', k)[0] != 'unknown'
+                       for k in ('ipv4', 'ipv6', 'dns'))):
+        raise ValueError('invalid_observer_policy')
+    return doc
+
+
 def evaluate_pair(before_bytes, after_bytes, policy_bytes, *, now=None):
     """Compare two original snapshots against an independent, time-bounded policy."""
     try:
@@ -241,11 +265,7 @@ def evaluate_pair(before_bytes, after_bytes, policy_bytes, *, now=None):
     except ValueError as exc:
         return _invalid(str(exc))
     for doc, fields in ((before, _SNAPSHOT), (after, _SNAPSHOT), (policy, _POLICY)):
-        if (type(doc) is not dict or doc.keys() != fields
-                or type(doc['version']) is not int or doc['version'] != 1
-                or type(doc['revision']) is not int or doc['revision'] < 1
-                or any(type(doc[key]) is not str or not _IDENTIFIER.fullmatch(doc[key])
-                       for key in ('device_id', 'run_id'))):
+        if not _pair_shape(doc, fields):
             return _invalid('invalid_pair_document')
     if before['phase'] != 'before' or after['phase'] != 'after':
         return _invalid('invalid_phase')
