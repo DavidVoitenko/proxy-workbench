@@ -11,6 +11,7 @@ import re
 import stat
 import threading
 import time
+import weakref
 
 from . import domain_blocklist, route_policy
 
@@ -20,7 +21,7 @@ MAX_BYTES = domain_blocklist.MAX_DOCUMENT_BYTES
 MAX_SECONDS = 8.0
 _CHUNK_BYTES = 1024 * 1024
 _DIGEST = re.compile(r'[0-9a-f]{64}')
-_LOCK = threading.Lock()
+_LOCK = threading.RLock()
 
 
 class BlocklistChanged(ValueError):
@@ -44,6 +45,69 @@ class _Snapshot:
 
 _STAMP_CACHE: tuple[Path, tuple, _Snapshot | None] | None = None
 _DIGEST_CACHE: tuple[str, _Snapshot] | None = None
+
+# Like ENV_NAME, review() and from_request() have process scope. Keep the
+# optional layer on the open Desktop desk so a closed desk cannot leave one behind.
+_DESKTOP_OWNER = None
+
+
+@dataclass(frozen=True, slots=True)
+class _Layer:
+    snapshot: _Snapshot
+    base: str
+    digest: str
+
+
+def _owner():
+    desk = _DESKTOP_OWNER() if _DESKTOP_OWNER is not None else None
+    return desk if desk is not None and not desk.closed else None
+
+
+def _current(base, layer):
+    if layer is None:
+        return base
+    if base['state'] == 'unavailable' or base.get('digest', '') != layer.base:
+        return dict(state='unavailable')
+    return dict(state='ready', digest=layer.digest,
+                blocked=base.get('blocked', 0) + layer.snapshot.blocked,
+                exceptions=base.get('exceptions', 0) + layer.snapshot.exceptions)
+
+
+def desktop_status(desk):
+    with _LOCK:
+        owner = _owner()
+        if owner is not None and owner is not desk:
+            raise BlocklistChanged('blocklist_changed')
+        layer = owner._desktop_blocklist if owner is not None else None
+        base = _review_file()
+        return dict(base=base, gateway=_current(base, layer),
+                    selected=layer.snapshot.digest if layer else '')
+
+
+def select_desktop(desk, blocklist, digest, base_digest):
+    """Stage an additional refusal layer. Only the normal connect flow enables it."""
+    global _DESKTOP_OWNER
+    with _LOCK:
+        base = _review_file()
+        if (_owner() is not None or base['state'] == 'unavailable'
+                or base.get('digest', '') != base_digest or not blocklist):
+            raise BlocklistChanged('blocklist_changed')
+        combined = digest
+        if base_digest:
+            combined = hashlib.sha256(b'pwb-gateway-layers-v1\0' + base_digest.encode('ascii')
+                                      + digest.encode('ascii')).hexdigest()
+        snapshot = _Snapshot(blocklist, len(blocklist), len(blocklist.exceptions()), digest)
+        desk._desktop_blocklist = _Layer(snapshot, base_digest, combined)
+        _DESKTOP_OWNER = weakref.ref(desk)
+
+
+def restore_desktop(desk, digest):
+    global _DESKTOP_OWNER
+    with _LOCK:
+        if _owner() is not desk or desk._desktop_blocklist.snapshot.digest != digest:
+            raise BlocklistChanged('blocklist_changed')
+        _DESKTOP_OWNER = None
+        del desk._desktop_blocklist
 
 
 def _clear_cache():
@@ -170,7 +234,7 @@ def _snapshot_for(raw, digest, deadline):
     return snapshot
 
 
-def review():
+def _review_file():
     """Inspect the configured compiled blocklist without enabling it."""
     global _STAMP_CACHE
     with _LOCK:
@@ -202,6 +266,13 @@ def review():
         return dict(state='ready', blocked=snapshot.blocked, exceptions=snapshot.exceptions, digest=snapshot.digest)
 
 
+def review():
+    """Show the fingerprint of all layers that a single opt-in will pin."""
+    with _LOCK:
+        owner = _owner()
+        return _current(_review_file(), owner._desktop_blocklist if owner is not None else None)
+
+
 def from_request(body):
     """Pin an immutable DomainBlocklistFilter only when blocklist_digest is explicitly supplied."""
     global _STAMP_CACHE
@@ -212,9 +283,17 @@ def from_request(body):
         raise BlocklistChanged('blocklist_changed')
     with _LOCK:
         try:
+            owner = _owner()
+            layer = owner._desktop_blocklist if owner is not None else None
+            if layer:
+                if not hmac.compare_digest(requested, layer.digest):
+                    raise BlocklistChanged('blocklist_changed')
+                requested = layer.base
             path = _configured_path()
             if path is None:
                 _clear_cache()
+                if layer and not requested:
+                    return DomainBlocklistFilter(layer.snapshot.blocklist)
                 raise BlocklistChanged('blocklist_changed')
             deadline = time.monotonic() + MAX_SECONDS
             raw, digest, stamp = _read_bytes(path, deadline)
@@ -222,7 +301,7 @@ def from_request(body):
                 raise BlocklistChanged('blocklist_changed')
             snapshot = _snapshot_for(raw, digest, deadline)
             _STAMP_CACHE = (path, stamp, snapshot)
-            return DomainBlocklistFilter(snapshot.blocklist)
+            return DomainBlocklistFilter(snapshot.blocklist, layer.snapshot.blocklist if layer else None)
         except _Unavailable:
             raise BlocklistChanged('blocklist_changed') from None
 
@@ -230,8 +309,9 @@ def from_request(body):
 class DomainBlocklistFilter:
     """Immutable session filter for one personal listener. Only the count leaves."""
 
-    def __init__(self, blocklist):
+    def __init__(self, blocklist, additional=None):
         self._blocklist = blocklist
+        self._additional = additional
         self.blocked = 0
 
     def blocks_http(self, authority, fields, host, port, default_port):
@@ -246,6 +326,8 @@ class DomainBlocklistFilter:
         try:
             name = host if host.isascii() else host.encode('idna').decode('ascii')
             matched = self._blocklist.match(name)['blocked']
+            if not matched and self._additional is not None:
+                matched = self._additional.match(name)['blocked']
         except (UnicodeError, domain_blocklist.BlocklistError):
             # A malformed domain cannot establish an allowed destination.
             matched = True

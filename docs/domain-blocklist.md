@@ -2,6 +2,19 @@
 
 `proxy_workbench.domain_blocklist` turns saved block lists into a reviewed, declarative domain list for your own client. It reads local files only. It downloads nothing, answers no DNS queries, adds no direct routes and changes no system settings. It never adds an allow rule to a policy.
 
+## Desktop walkthrough
+
+1. In **Sources**, open **Ad and tracker domain filters** beside **My proxies**. Pick local text lists. Optionally select your own exception files or type one exception per line. The Desktop form accepts up to 32 lists totalling 3 MiB, including typed exceptions as one list. The JSON request must fit in 4 MiB. Use the CLI below for larger files.
+2. Click **Preview rules**. Compare exact and subdomain counts, duplicates, skipped rules by file and line, and the number of exceptions that removed blocks or remained inside wildcard rules. File numbers follow picker order. For example, try `||ads.example.org^` in a list and `images.ads.example.org` in your exceptions. Check both `ads.example.org` and `images.ads.example.org` with **Check locally**. Only this draft is evaluated. A name with no remaining block may still be refused by another restriction.
+3. To use the draft with the personal gateway, stop any active gateway, preview again, acknowledge the reviewed rules and click **Make available in My proxies**. This stages one additional list in the running Workbench process. It leaves the original configured file untouched. If a file is already configured, each list can refuse a request independently. An exception in one list cannot cancel a refusal in the other. The displayed totals then count rules across both lists, including any overlap. Compare the **gateway** fingerprint shown in the panel when following the connection instructions below. Each listener requires its own opt-in.
+4. To remove the additional list, stop the gateway, refresh the panel and choose **Remove list and restore previous setting**. Confirm its fingerprint. Review the original setting again in **My proxies**. Quitting Workbench also clears the additional list. Closing the panel discards the draft and keeps the selected list available. A new preview replaces the previous draft across tabs. Drafts are valid for ten minutes and stale drafts are dropped on the next panel request.
+
+### Prepare a family policy file
+
+From the same preview, choose **Download blocklist.json** to keep just the newly compiled list for a [VPN policy preview](vpn-policy.md#apply-a-local-domain-blocklist). To make a single policy file, select an existing route or VPN policy in UTF-8 JSON (up to 128 KiB) and choose **Download filtered policy copy**. Review the number of new restrictions and removed permissions before using `family-filtered.json`. The original file stays in place. Keep it to restore the previous policy. If the merged policy cannot preserve exceptions or meet policy limits, use the separate list. Neither download installs anything on family devices.
+
+The browser sends the selected text and any test name to the local Workbench process. It sends no file paths. The panel retains the compiled draft in memory and writes no settings. Downloads contain readable names and, for VPN policy copies, exit IDs. Store and share them accordingly. Only the newly reviewed list is included in either export. A separately configured personal gateway file stays private to that gateway.
+
 ## Supported input
 
 The default `--format auto` detects each line. Choose `hosts`, `domains` or `adblock` to require one syntax.
@@ -62,11 +75,11 @@ A domain list cannot stop a connection to a literal IP address or an encrypted D
 
 ## Use with the personal gateway
 
-To make a compiled `blocklist.json` available to the personal gateway in **My proxies**, set `PROXY_WORKBENCH_GATEWAY_BLOCKLIST` to an absolute path to a local regular non-symlink file before starting the app. Setting the variable enables nothing by itself; other gateways, checks and provider synchronization are unaffected.
+You can use the Desktop selection above without any environment variable. To keep a compiled `blocklist.json` available across launches, set `PROXY_WORKBENCH_GATEWAY_BLOCKLIST` to an absolute path to a local regular non-symlink file before starting the app. Setting the variable enables nothing by itself. Other gateways, checks and provider synchronization are unaffected.
 
 In **Sources → My proxies**, select one checked account. Click **Review
 domain blocklist**. Compare the number of rules, the exceptions and the
-first 16 characters of the SHA-256 digest with your prepared file. Select
+first 16 characters of the SHA-256 digest with the gateway fingerprint in the panel or, for a single configured file, the file digest. Select
 **Use this list until the private gateway stops**, then start the gateway
 and confirm. Workbench compares the entire digest on startup. A missing or
 changed list prevents that connection. Review the new file or explicitly
@@ -78,10 +91,12 @@ this list do not turn off other restrictions, including the traffic saver.
 
 ### Local API
 
+The owner-only Desktop endpoint `POST /api/blocklist-panel` accepts `status` and `preview` actions. Preview takes arrays of decoded text in `sources` and `exceptions` and a `plain` mode of `exact` or `subdomains`. Pass the returned `ticket` to `check` (with `target`), `export`, `policy` (with the original JSON string in `base`), `select` or `discard`. Selection also requires the reviewed `digest`. Use `restore` with the current `selected` value as `digest`. Export, policy, select and restore require explicit `confirm: true`. Errors contain only `ok: false` and a fixed `code`.
+
 1. Call `POST /api/personal/blocklist-review` with `{}` (`desk.handle('blocklist-review', {})`). The request accepts no file path from the client.
-   - `{"state": "disabled"}` when the environment variable is unset or empty.
+   - `{"state": "disabled"}` when the environment variable is unset or empty and there is no Desktop selection.
    - `{"state": "unavailable"}` when the path is not absolute, points to a symlink, FIFO or missing file, exceeds size or time limits, has invalid JSON or duplicate keys, or fails `Blocklist.from_document()`.
-   - `{"state": "ready", "blocked": <int>, "exceptions": <int>, "digest": "<64-hex sha256>"}` when valid.
+   - `{"state": "ready", "blocked": <int>, "exceptions": <int>, "digest": "<64-hex sha256>"}` when valid. With both sources selected, the fingerprint binds the two digests in order. A changed or missing original file makes the selection unavailable until reviewed again.
 2. To enable the reviewed list for one listener session, include `"blocklist_digest": "<digest>"` in `POST /api/personal/connect`. Omitting `blocklist_digest` keeps the default unfiltered behavior. If the file changed, disappeared or no longer matches `blocklist_digest` when opening the listener, `connect` fails with `blocklist_changed` before creating any budget reservation or usage entry.
 
 Once connected, the listener pins an immutable snapshot of the blocklist for that session and matches HTTP, `CONNECT` and SOCKS5 domain requests with `Blocklist.match()` (including user exceptions; IP literals never match). Blocked requests are refused locally with HTTP `403` or SOCKS5 reply code `2` before DNS resolution, provider slot admission, upstream connection, decryption, logging or budget charges. It works independently of `save_traffic`, and an overlapping refusal is counted once. When enabled, `listener` in `connect`, `list` and `listener-status` adds `blocklist_active: true` and `blocklist_blocked` (count of local refusals only; no domains, paths or file contents are exposed).

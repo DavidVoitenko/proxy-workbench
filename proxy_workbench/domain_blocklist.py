@@ -369,18 +369,35 @@ def load(sources, fmt='auto', plain='exact', exceptions=(), except_names=()):
     sources, exceptions, except_names = list(sources), list(exceptions), list(except_names)
     if not sources or len(sources) + len(exceptions) > MAX_SOURCES:
         raise BlocklistError('invalid_sources')
+    return _compile(((Path(path).name, _read_text(path, MAX_SOURCE_BYTES)) for path in sources),
+                    fmt, plain, (_read_text(path, MAX_SOURCE_BYTES) for path in exceptions), except_names)
+
+
+def compile_texts(sources, exceptions=(), *, plain='exact'):
+    """Compile already decoded local file contents. Never interpret client data as paths."""
+    if not sources or len(sources) + len(exceptions) > MAX_SOURCES:
+        raise BlocklistError('invalid_sources')
+    for group in (sources, exceptions):
+        for text in group:
+            if type(text) is not str or '\0' in text or len(text.encode('utf-8')) > MAX_SOURCE_BYTES:
+                raise BlocklistError('invalid_file')
+    return _compile((('', text.removeprefix('\ufeff')) for text in sources), 'auto', plain,
+                    (text.removeprefix('\ufeff') for text in exceptions), ())
+
+
+def _compile(sources, fmt, plain, exceptions, except_names):
     report = dict(sources=[], exceptions=None, result=None, coverage=None)
     block = []
-    for index, path in enumerate(sources, 1):
-        patterns, stats = parse_text(_read_text(path, MAX_SOURCE_BYTES), fmt, plain)
+    for index, (name, text) in enumerate(sources, 1):
+        patterns, stats = parse_text(text, fmt, plain)
         block.extend(patterns)
         if len(block) > MAX_ENTRIES:
             raise BlocklistError('too_many_entries')
-        report['sources'].append(dict(source=index, name=Path(path).name, **stats))
+        report['sources'].append(dict(source=index, name=name, **stats))
 
     allow, exception_stats = [], _new_stats()
-    for path in exceptions:
-        patterns, _ = parse_text(_read_text(path, MAX_SOURCE_BYTES), 'auto', 'exact', exception_stats)
+    for text in exceptions:
+        patterns, _ = parse_text(text, 'auto', 'exact', exception_stats)
         allow.extend(patterns)
     for text in except_names:
         patterns, _ = parse_text(text, 'auto', 'exact', exception_stats)
@@ -494,8 +511,10 @@ def merge_policy(blocklist, base):
             continue
         emitted.append(pattern)
 
+    _, emitted_wild = _split(emitted)
     holes = [e for e in blocklist.exceptions()
-             if any(_covers(p, e) for p in emitted if p.startswith('*.'))
+             if ((e.startswith('*.') and e[2:] in emitted_wild)
+                 or _wild_parent(e.removeprefix('*.'), emitted_wild) is not None)
              and any(_intersects(e, a) for _, a in allows.get(_key(e), ()))]
     if holes:
         # A first-match list of block rules cannot carve a user exception out of ``*.name``
