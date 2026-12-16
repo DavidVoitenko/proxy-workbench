@@ -1,7 +1,8 @@
 """One trusted child on a short-lived, authenticated group listener."""
 from __future__ import annotations
 
-from contextlib import closing
+import asyncio
+from contextlib import closing, nullcontext
 import os
 import shutil
 import subprocess
@@ -25,14 +26,31 @@ def _program(argv):
     return [executable, *argv[1:]]
 
 
-def _client(program, listener, timeout):
+class _PrivateGateway(gateway.Background):
+    async def _listen(self, data, *, sock, pool_factory, **options):
+        # gateway.start binds in the current network namespace. Use its normal
+        # handler and lifecycle on the socket bound in the child's namespace.
+        service = gateway.Gateway(pool_factory(), **options)
+        await service.pool.arefresh()
+        server = await asyncio.start_server(service.handle, sock=sock.dup(), limit=gateway.MAX_HEAD)
+        server.gateway = service
+        server.bind = service.bind
+        service.refresher = asyncio.create_task(service.refresh_loop())
+        return server
+
+
+def _environment(password, port):
     # The password is scoped to this listener. Never put it in argv, the
     # parent environment, the desktop configuration or our audit records.
     env = {key: os.environ[key] for key in launch_local.KEEP if key in os.environ and key.upper() != 'NO_PROXY'}
-    url = f'http://ci:{listener.token}@{group_ports.HOST}:{listener.port}'
+    url = f'http://ci:{password}@{group_ports.HOST}:{port}'
     env.update(HTTP_PROXY=url, HTTPS_PROXY=url)
     if os.name != 'nt':
         env.update(http_proxy=url, https_proxy=url)
+    return env
+
+
+def _client(program, env, timeout):
     try:
         result = subprocess.run(program, env=env, shell=False, timeout=timeout)
     except subprocess.TimeoutExpired:
@@ -65,17 +83,26 @@ def _job(layout, manager, group, policy, args, program, undo):
         password = gateway.new_gateway_token()
         if not password:
             raise PlanError('gateway_unavailable')
-        listener = gateway.Background(layout.data, host=group_ports.HOST, port=port, lan=False, token=password,
-                                      pool_factory=lambda *a, **kw: pool, traffic_budget=budget,
-                                      max_session=args.timeout, response_timeout=min(15, args.timeout))
-        if (listener.lan or listener.listen_host != group_ports.HOST or listener.port != port
-                or listener.token != password or not listener.thread.is_alive()
-                or not listener.server.is_serving() or listener.gateway.pool is not pool):
-            raise PlanError('listener_changed')
-        _audit(layout, 'start', group=key, selected=len(policy['rules']), max_bytes=args.max_bytes, timeout=args.timeout)
-        manager._check_config()
-        status = _client(program, listener, args.timeout)
-        return status
+        env = _environment(password, port)
+        context = nullcontext((None, None))
+        if args.strict_linux:
+            from .allowlist_from_usage_linux import isolated
+            context = isolated(program, port, env)
+        with context as (sock, start):
+            background = _PrivateGateway if args.strict_linux else gateway.Background
+            listener = background(layout.data, host=group_ports.HOST, port=port, lan=False, token=password,
+                                  pool_factory=lambda *a, **kw: pool, traffic_budget=budget,
+                                  max_session=args.timeout, response_timeout=min(15, args.timeout),
+                                  **({'sock': sock} if args.strict_linux else {}))
+            if (listener.lan or listener.listen_host != group_ports.HOST or listener.port != port
+                    or listener.token != password or not listener.thread.is_alive()
+                    or not listener.server.is_serving() or listener.gateway.pool is not pool):
+                raise PlanError('listener_changed')
+            _audit(layout, 'start', group=key, selected=len(policy['rules']), max_bytes=args.max_bytes,
+                   timeout=args.timeout, **({'strict_linux': True} if args.strict_linux else {}))
+            manager._check_config()
+            status = start(args.timeout) if args.strict_linux else _client(program, env, args.timeout)
+            return status
     finally:
         if listener is not None:
             listener.close()

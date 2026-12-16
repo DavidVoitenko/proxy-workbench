@@ -200,11 +200,46 @@ Check the desktop journal for the group ID, name count, limits, exit
 status and relayed bytes. Workbench omits names, arguments and passwords
 from these entries.
 
-This covers only connections sent through this listener. Programs can
-ignore proxy settings or use other configuration. Workbench does not
-isolate the runner, supervise detached processes, inspect tunnel contents
-or verify the IP a remote server resolves for a permitted name. Use
-separate network controls where you require those guarantees.
+By default, the policy covers only connections sent through this listener.
+A program can ignore proxy settings and connect directly. Detached processes
+can outlive the command.
+
+### Require private networking on Linux
+
+Add `--strict-linux` before the command separator to restrict direct IP
+access for the command and its descendants. Use a regular non-root account,
+a Python installation of Workbench and a Linux runner that permits
+unprivileged user, network and PID namespaces. The runner needs `/proc` and
+ordinary standard streams such as pipes, files or a terminal.
+
+```sh
+python -m proxy_workbench allowlist-from-usage run --data DATA --group ID \
+  --strict-linux --allow packages.example.test --max-bytes 10485760 \
+  --timeout 120 -- python build.py
+```
+
+The job sees a private loopback interface. The sole Workbench endpoint
+there is the authenticated group proxy on `127.0.0.1` at the group's port.
+Workbench serves that socket from the runner and applies the same exact
+names, authentication and combined relay budget. It opens no listener on
+the runner's network and leaves its interfaces and routes unchanged.
+Programs that ignore the proxy cannot connect directly to the runner's
+IP services or an external network. Configure clients to send hostnames
+to the proxy since direct network DNS is unavailable.
+
+If isolation is unavailable, including in a frozen executable, under root
+or with a socket as a standard stream, setup returns 2 with
+`isolation_unavailable`. Workbench never retries in ordinary mode. The
+command starts only after the private gateway is serving. The start journal
+entry includes `strict_linux: true`. The job's PID namespace ends with the
+command or its timeout, including detached descendants. A timeout returns
+124.
+
+Use this option only for trusted jobs. Files, filesystem Unix sockets,
+local helper services and standard streams remain shared with the runner.
+Keep sensitive files and privileged service sockets out of reach of the
+job account. Neither mode inspects tunnel contents or verifies the IP a
+remote server resolves for a permitted name.
 
 ## Undo the latest change
 
