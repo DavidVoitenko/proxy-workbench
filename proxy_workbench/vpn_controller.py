@@ -249,6 +249,18 @@ class _Directory:
                 or info.st_uid != os.getuid() or stat.S_IMODE(info.st_mode) != 0o700):
             raise ControllerError('untrusted_directory')
         self.path = path
+        self.identity = info.st_dev, info.st_ino
+
+    def _trusted(self, info):
+        return ((info.st_dev, info.st_ino) == self.identity and stat.S_ISDIR(info.st_mode)
+                and info.st_uid == os.getuid() and stat.S_IMODE(info.st_mode) == 0o700)
+
+    def check_path(self):
+        try:
+            if not self._trusted(self.path.lstat()):
+                raise ControllerError('untrusted_directory')
+        except OSError:
+            raise ControllerError('untrusted_directory') from None
 
     def open(self):
         try:
@@ -256,11 +268,32 @@ class _Directory:
         except OSError:
             raise ControllerError('untrusted_directory') from None
         info = os.fstat(fd)
-        if (not stat.S_ISDIR(info.st_mode) or info.st_uid != os.getuid()
-                or stat.S_IMODE(info.st_mode) != 0o700):
+        if not self._trusted(info):
             os.close(fd)
             raise ControllerError('untrusted_directory')
         return fd
+
+
+def _lock_provider(directory_fd, *, shared=False):
+    # A renamed file would lose a file lock. Serialize all writers to the
+    # same session directory, including across Controller instances.
+    import fcntl
+    try:
+        mode = fcntl.LOCK_SH if shared else fcntl.LOCK_EX
+        fcntl.flock(directory_fd, mode | fcntl.LOCK_NB)
+    except OSError:
+        raise ControllerError('state_mismatch') from None
+
+
+def _revision(info):
+    return info.st_dev, info.st_ino, info.st_size, info.st_mtime_ns, info.st_ctime_ns
+
+
+def _current(directory_fd):
+    try:
+        return _revision(os.stat(PROVIDER_FILE, dir_fd=directory_fd, follow_symlinks=False))
+    except OSError:
+        raise ControllerError('provider_file_invalid') from None
 
 
 def _read_provider(directory_fd):
@@ -274,13 +307,16 @@ def _read_provider(directory_fd):
         if (not stat.S_ISREG(info.st_mode) or info.st_uid != os.getuid() or info.st_nlink != 1
                 or stat.S_IMODE(info.st_mode) & 0o077 or not 0 < info.st_size <= _MAX_FILE):
             raise ControllerError('provider_file_invalid')
-        content = handle.read(_MAX_FILE + 1)
-    if len(content) != info.st_size:
+        try:
+            content = handle.read(_MAX_FILE + 1)
+        except OSError:
+            raise ControllerError('provider_file_invalid') from None
+    if len(content) != info.st_size or _current(directory_fd) != _revision(info):
         raise ControllerError('provider_file_invalid')
-    return content
+    return content, (_revision(info), hashlib.sha256(content).digest())
 
 
-def _write_provider(directory_fd, content):
+def _write_provider(directory_fd, content, previous):
     """Write a sibling 0600 file, flush it, then rename over the provider file."""
     temporary = f'.{PROVIDER_FILE}.{os.getpid()}.{threading.get_ident()}.tmp'
     try:
@@ -288,26 +324,38 @@ def _write_provider(directory_fd, content):
                      dir_fd=directory_fd)
     except OSError:
         raise ControllerError('provider_write_failed') from None
+    published = False
+    owned = None
     try:
         with os.fdopen(fd, 'wb') as handle:
+            owned = os.fstat(fd)
             handle.write(content)
             handle.flush()
             os.fsync(handle.fileno())
-        os.replace(temporary, PROVIDER_FILE, src_dir_fd=directory_fd, dst_dir_fd=directory_fd)
-        os.fsync(directory_fd)
+            staged = os.stat(temporary, dir_fd=directory_fd, follow_symlinks=False)
+            if not os.path.samestat(owned, staged) or staged.st_nlink != 1:
+                raise ControllerError('provider_write_failed')
+            if _current(directory_fd) != previous[0]:
+                raise ControllerError('state_mismatch')
+            os.replace(temporary, PROVIDER_FILE, src_dir_fd=directory_fd, dst_dir_fd=directory_fd)
+            published = True
+            return _revision(os.fstat(handle.fileno())), hashlib.sha256(content).digest()
     except OSError:
-        try:
-            os.unlink(temporary, dir_fd=directory_fd)
-        except OSError:
-            pass
-        raise ControllerError('provider_write_failed') from None
+        raise ControllerError('rollback_failed' if published else 'provider_write_failed') from None
+    finally:
+        if not published and owned is not None:
+            try:
+                if os.path.samestat(owned, os.stat(temporary, dir_fd=directory_fd, follow_symlinks=False)):
+                    os.unlink(temporary, dir_fd=directory_fd)
+            except OSError:
+                pass
 
 
 class Controller:
     """One session's controller. No arbitrary URL, environment proxy or redirect."""
 
     __slots__ = ('_bindings', '_directory', '_confirm', '_expected', '_timeout', '_lock',
-                 '_selection', '_expires')
+                 '_selection', '_expires', '_provider')
 
     def __init__(self, bindings: Bindings, provider_dir, confirm_owner: Callable[[Peer], bool], *,
                  expected_version: str = PINNED_VERSION, timeout: float = 5):
@@ -322,6 +370,18 @@ class Controller:
             raise ControllerError('invalid_timeout')
         self._bindings = bindings
         self._directory = _Directory(provider_dir)
+        # By contract this is the private file the supervised core started
+        # with. Its public exit IDs alone cannot prove a password revision.
+        directory_fd = self._directory.open()
+        try:
+            _lock_provider(directory_fd, shared=True)
+            self._provider = _read_provider(directory_fd)[1]
+        except ControllerError:
+            # Connection-only clients need no provider. Never pin a file
+            # while another supervisor's reload is still unconfirmed.
+            self._provider = None
+        finally:
+            os.close(directory_fd)
         self._confirm = confirm_owner
         self._expected = expected
         self._timeout = timeout
@@ -494,11 +554,27 @@ class Controller:
             if before.keys() - after.keys() != {uid}:
                 raise ControllerError('close_unconfirmed')
 
-    def _apply(self, directory_fd, content, expected):
-        """Atomically write, ask the core to reload, then read back the composition."""
-        _write_provider(directory_fd, content)
+    def _checked_file(self, directory_fd, revision):
+        # The core opens a pathname while our writes use a directory FD.
+        # Both must still identify the same private session directory.
+        self._directory.check_path()
+        content, actual = _read_provider(directory_fd)
+        if actual != revision:
+            raise ControllerError('state_mismatch')
+        return content
+
+    def _apply(self, directory_fd, content, expected, revision):
+        """Confirm the published bytes on both sides of reload and readback."""
+        try:
+            os.fsync(directory_fd)
+        except OSError:
+            # The rename has already committed. A failed directory sync
+            # requires rollback just like a refused reload.
+            raise ControllerError('provider_write_failed') from None
+        if self._checked_file(directory_fd, revision) != content:
+            raise ControllerError('provider_mismatch')
         self._call('PUT', _PROVIDER_PATH, expect=204)
-        if self._loaded() != expected:
+        if self._loaded() != expected or self._checked_file(directory_fd, revision) != content:
             raise ControllerError('provider_mismatch')
 
     def replace(self, exits) -> UpdateStatus:
@@ -517,25 +593,32 @@ class Controller:
             self._selection.clear()
             directory_fd = self._directory.open()
             try:
-                previous = _read_provider(directory_fd)
+                _lock_provider(directory_fd)
+                previous = self._checked_file(directory_fd, self._provider)
                 previous_ids = _provider_ids(_json_file(previous), 'provider_file_invalid')
                 self.verify()
-                if self._loaded() != previous_ids:
-                    # Without a known-good state there is nothing verifiable to return to.
+                if self._loaded() != previous_ids or self._checked_file(directory_fd, self._provider) != previous:
                     raise ControllerError('state_mismatch')
                 if previous == content:
                     return UpdateStatus.APPLIED
+
+                # Invalidate the pin until a complete reload or rollback has
+                # succeeded. Never let an interrupted PUT become a later no-op.
+                revision = _write_provider(directory_fd, content, self._provider)
+                self._provider = None
                 try:
-                    self._apply(directory_fd, content, expected)
-                    return UpdateStatus.APPLIED
-                except ControllerError as failure:
-                    if failure.code == 'provider_write_failed':
-                        # os.replace did not happen: the previous file is intact.
-                        raise
-                try:
-                    self._apply(directory_fd, previous, previous_ids)
+                    self._apply(directory_fd, content, expected, revision)
                 except ControllerError:
-                    raise ControllerError('rollback_failed') from None
-                return UpdateStatus.ROLLED_BACK
+                    try:
+                        # A competing writer's replacement is not ours to undo.
+                        self._checked_file(directory_fd, revision)
+                        restored = _write_provider(directory_fd, previous, revision)
+                        self._apply(directory_fd, previous, previous_ids, restored)
+                    except ControllerError:
+                        raise ControllerError('rollback_failed') from None
+                    self._provider = restored
+                    return UpdateStatus.ROLLED_BACK
+                self._provider = revision
+                return UpdateStatus.APPLIED
             finally:
                 os.close(directory_fd)
