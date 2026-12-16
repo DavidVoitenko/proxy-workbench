@@ -1,0 +1,39 @@
+# TLS settings for private subscription sharing
+
+`proxy_workbench.vpn_share_tls.load_settings()` validates the owner's
+environment and builds a server TLS context. Loading the settings does
+not open a socket, change routing, modify system trust or grant access.
+With all five values unset or empty it returns `None`. A partial or
+invalid configuration raises `VpnError('invalid_share_settings')` without
+including the supplied values or filenames.
+
+| Environment variable | Required value |
+| --- | --- |
+| `PROXY_WORKBENCH_SHARE_HOST` | One canonical RFC 1918 IPv4 address, for example `192.168.40.2`. Hostnames, wildcard binds, loopback and public addresses are refused. |
+| `PROXY_WORKBENCH_SHARE_CLIENTS` | One canonical IPv4 CIDR within the host's /24. Prefixes /24 through /32 are accepted. Use a /32 such as `192.168.40.3/32` for one client. |
+| `PROXY_WORKBENCH_SHARE_PORT` | Decimal TCP port from 1024 through 65535. |
+| `PROXY_WORKBENCH_SHARE_CERT` | Absolute local path to a PEM server certificate, leaf first, followed by any intermediate certificates. |
+| `PROXY_WORKBENCH_SHARE_KEY` | Absolute local path to the matching unencrypted PEM key, owned by the account running Workbench with mode `0600`. |
+
+Use a certificate with the exact host address as an **IP address** in
+the subject alternative names. A common name or DNS name containing the
+same text is insufficient. Every supplied certificate must be within its
+validity interval. The leaf must be a server certificate. The client must
+verify the server against an issuer it trusts. The loader never installs
+a certificate authority or disables verification.
+
+Both input files must be single-link regular files of at most 256 KiB,
+outside symbolic links. Group or other users must have no write permission.
+The loader requires POSIX file ownership and secure descriptor paths
+under `/dev/fd`. It passes the checked descriptors to OpenSSL and creates
+no private-key copies. TLS 1.2 is the minimum version.
+
+The caller uses `settings.host`, `settings.port` and `settings.origin`
+(`https://<IPv4>:<port>`). Apply `settings.allows(peer_ip)` to the actual
+socket peer. The subnet filter cannot establish the client's identity.
+Subscription authorization and revocation checks still apply.
+
+`settings.context()` rechecks file identity, permissions and certificate
+dates before returning the previously loaded context. Reload the settings
+after replacing either file. A context already handed to a server keeps its
+original certificate, so an active server must be restarted to use a new pair.
