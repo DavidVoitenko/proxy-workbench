@@ -11,8 +11,15 @@ x-workbench: &workbench
   volumes:
     - workbench-data:/app/data
 
+x-gateway-env: &gateway-env
+  PROXY_WORKBENCH_GATEWAY_TOKEN: ${PROXY_WORKBENCH_GATEWAY_TOKEN:?set PROXY_WORKBENCH_GATEWAY_TOKEN}
+  PW_ROTATE: ${PW_ROTATE:-round-robin}
+  PW_MAX_PER_PROXY: ${PW_MAX_PER_PROXY:-0}
+  PW_SESSION_TTL: ${PW_SESSION_TTL:-10}
+
 x-service: &service
   <<: *workbench
+  init: true
   restart: unless-stopped
   depends_on:
     preflight:
@@ -30,9 +37,9 @@ services:
     network_mode: none
     entrypoint: ["python", "-m", "proxy_workbench.container_health", "preflight"]
     environment:
+      <<: *gateway-env
       PW_WATCH_MINUTES: ${PW_WATCH_MINUTES:-30}
       PROXY_WORKBENCH_API_TOKEN: ${PROXY_WORKBENCH_API_TOKEN:?set PROXY_WORKBENCH_API_TOKEN}
-      PROXY_WORKBENCH_GATEWAY_TOKEN: ${PROXY_WORKBENCH_GATEWAY_TOKEN:?set PROXY_WORKBENCH_GATEWAY_TOKEN}
 
   check:
     <<: *service
@@ -55,10 +62,8 @@ services:
 
   gateway:
     <<: *service
-    command: ["gateway", "--host", "0.0.0.0", "--lan", "--rotate", "${PW_ROTATE:-round-robin}",
-              "--max-per-proxy", "${PW_MAX_PER_PROXY:-0}", "--session-ttl", "${PW_SESSION_TTL:-10}"]
-    environment:
-      PROXY_WORKBENCH_GATEWAY_TOKEN: ${PROXY_WORKBENCH_GATEWAY_TOKEN:?set PROXY_WORKBENCH_GATEWAY_TOKEN}
+    entrypoint: ["python", "-m", "proxy_workbench.container_gateway"]
+    environment: *gateway-env
     ports:
       - "127.0.0.1:${PW_GATEWAY_PORT:-8899}:8899"
     healthcheck:

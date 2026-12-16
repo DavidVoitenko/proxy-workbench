@@ -19,8 +19,15 @@ For an existing export without the periodic checker, start with `docker compose 
 A successful `preflight` exits with code 0. This network-disabled service checks the two credentials and data directory permissions before starting the long-running services. The API receives only its own token, the gateway only its own password and the checker neither. Docker administrators can inspect environment values, including those of the stopped preflight container. Avoid sharing raw `docker inspect` or `docker compose config` output. After changing credentials, use `docker compose up -d --force-recreate` to refresh container environments.
 
 * The HTTP API is published on `127.0.0.1:8765`. Send the read token as an `Authorization: Bearer` header for the legacy read endpoints. The v1 control API has its own scoped keys. Version and health information are public.
-* The gateway is published on `127.0.0.1:8899`. Use HTTP or SOCKS5 TCP, username `workbench` and the separate gateway password. The gateway's LAN mode allows same-container clients without authentication. Keep the default isolated network namespace. Other containers on the same Compose network can reach the listeners.
+* The gateway is published on `127.0.0.1:8899`. Use HTTP or SOCKS5 TCP, username `workbench` and the separate gateway password. The Compose gateway requires authentication even from its own loopback interface. Its private statistics mode omits recent proxy samples from `/status`.
+* Inside each container the service listens on all IPv4 interfaces so Docker can forward the host port. Keep the default network namespace and the host-side loopback bindings. Other containers on the same Compose network can reach the listeners.
 * Host ports are loopback-only. Do not expose these plaintext protocols directly to the internet. Use a protected tunnel for remote access.
+
+For a local check from the host, run the following command and enter the gateway password at the prompt. Substitute your host port if customized. The request reads the gateway's own status without sending traffic through a proxy. A positive `available` count means the gateway has candidates for client traffic.
+
+```sh
+curl --noproxy '' --proxy http://127.0.0.1:8899 --proxy-basic --proxy-user workbench --request-target /status http://127.0.0.1:8899/
+```
 
 ## Optional Compose variables
 
@@ -32,7 +39,7 @@ A successful `preflight` exits with code 0. This network-disabled service checks
 | `PW_WATCH_MINUTES` | 30 | Positive interval between checks |
 | `PW_WORKERS` | 128 | Upper limit on concurrent checks |
 | `PW_RATE` | 100 | Request starts per second |
-| `PW_ROTATE` | round-robin | Gateway rotation, also accepts `random` |
+| `PW_ROTATE` | round-robin | Gateway rotation, also accepts `random` and `health-aware` |
 | `PW_MAX_PER_PROXY` | 0 | Maximum simultaneous connections per proxy, 0 removes the cap |
 | `PW_SESSION_TTL` | 10 | Sticky session lifetime in minutes |
 
