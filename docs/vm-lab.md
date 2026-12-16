@@ -285,3 +285,44 @@ python3 packaging/vm_lab/verify_console.py --dns-check --nonce "$(cat "$guest/no
 5. **Restore and cleanup (`positive_restore`, `cleanup`):** The stub returns the expected `198.51.100.54` record for `restore.dns.pwb.invalid`, the guest stops the core with `SIGTERM`, and verifies clean exit, removal of `pwbtest0`, zero leftover processes or listeners, exact restoration of guest routes and DNS files, stable FD count and renewed direct unreachability.
 
 Exit `0` from `verify_console.py --dns-check` emits a redacted `proxy-workbench.vm-dns-report` JSON receipt (`dns_check_verified: true`) with `vpn_setup_handoff.protection_confirmed: false` and `dns_protection_measured_in_guest_only: true`. This measures disposable NIC-less guest behavior only and does not confirm host-wide DNS or VPN protection.
+
+## Separate guest TUN pool expiry experiment
+
+Run from the checkout root with the project's Python environment and the same
+verified inputs and isolated launcher as above. Select only `--pool-check`.
+Never execute the ramdisk scripts on the host.
+
+```sh
+set -eu
+umask 077
+guest=$(PYTHONPATH="$PWD" python3 packaging/vm_lab/prepare.py --boot "$lab/boot" \
+    --archive "$archive" --parent "$lab" --pool-check)
+"$lab/IsolatedLinux" --kernel "$guest/Image" --initramfs "$guest/tests.cpio.gz" \
+    --timeout 90 > "$guest/serial" 2> "$guest/launcher.log"
+python3 packaging/vm_lab/verify_console.py --pool-check --nonce "$(cat "$guest/nonce")" "$guest/serial"
+```
+
+Preparation runs [the pool refresh adapter](vpn-pool-update.md) with an
+offline, temporary session desk and a recording controller. Two of three
+synthetic entries have approval. Advancing the test clock expires the first,
+then the second, while the unselected entry stays fresh. Preparation requires
+two provider files from `render_provider`, then `PoolStopRequired` with
+approval revoked. No host proxy or controller runs.
+
+The NIC-less guest replays those files and the stop decision. It verifies
+both names in the running provider and receives marker A through TUN from
+the first guest loopback responder. A reload without authorization must
+return 401 and leave membership unchanged. After the authenticated reload,
+the controller must report only the remaining name. The second responder
+must deliver marker B through the same guest TUN. Both responders terminate
+the exchange locally. The guest then follows the stop decision, checks a
+clean core exit and verifies that TUN, child processes and listeners are
+gone, routes and DNS files match the baseline and direct delivery is still
+unreachable.
+
+Require a normal launcher exit and `pool_check_verified: true`. The verifier
+returns 1 on a change of PID or interface index across samples, and 2 for
+invalid or incomplete evidence. The report identifies the plan as
+`offline_replay`. The guest does not run the Python scheduler or detect
+expiry itself. This experiment does not test host VPN operation, sleep,
+wake or external network connectivity.

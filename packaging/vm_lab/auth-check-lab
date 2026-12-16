@@ -269,6 +269,10 @@ auth_socks_serve() {
 
 auth_prepare() {
     note experiment tun_auth_check
+    auth_baseline
+}
+
+auth_baseline() {
     [ "$(ls /sys/class/net)" = lo ] || fail not_isolated
     auth_no_leftover_procs || fail baseline_procs
     auth_no_listeners || fail baseline_listeners
@@ -437,6 +441,10 @@ auth_run() {
     api PUT "$members" 204 && check_member auth-allow auth-deny || fail auth_restore_provider
     auth_run_allow_stage restore
 
+    auth_cleanup
+}
+
+auth_cleanup() {
     old_pid=$pid
     kill -TERM "$pid" || fail shutdown
     wait "$pid" || fail exit_code

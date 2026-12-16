@@ -18,6 +18,8 @@ stop() {
         transfer_teardown
     elif [ "$lifecycle_check_lab" = 1 ]; then
         lifecycle_teardown
+    elif [ "$pool_check_lab" = 1 ]; then
+        auth_teardown
     elif [ "$auth_check_lab" = 1 ]; then
         auth_teardown
     elif [ "$dns_check_lab" = 1 ]; then
@@ -65,6 +67,11 @@ elif [ -f ./lifecycle-lab ]; then
     . ./lifecycle-lab || fail lifecycle_script
     lifecycle_check_lab=1
     lifecycle_prepare
+elif [ -f ./pool-check-lab ]; then
+    . ./pool-support && . ./pool-check-lab || fail pool_script
+    pool_check_lab=1
+    note experiment tun_pool_check
+    auth_baseline
 elif [ -f ./auth-check-lab ]; then
     . ./auth-check-lab || fail auth_check_script
     auth_check_lab=1
@@ -85,6 +92,8 @@ if [ "$lifecycle_check_lab" != 1 ]; then
         cp provider-udp-disabled.json approved.json || fail install
     elif [ "$transfer_check_lab" = 1 ]; then
         cp provider-transfer.json approved.json || fail install
+    elif [ "$pool_check_lab" = 1 ]; then
+        cp pool-before.json approved.json || fail install
     elif [ "$auth_check_lab" = 1 ]; then
         cp provider-auth-allow.json approved.json || fail install
     elif [ "$dns_check_lab" = 1 ]; then
@@ -495,6 +504,10 @@ if [ "$udp_check_lab" = 1 ]; then
 fi
 if [ "$transfer_check_lab" = 1 ]; then
     transfer_run
+    stop
+fi
+if [ "$pool_check_lab" = 1 ]; then
+    pool_run
     stop
 fi
 if [ "$auth_check_lab" = 1 ]; then
