@@ -16,11 +16,13 @@ from uuid import UUID
 from proxy_workbench import jobs, proxytool
 from tests import test_n8n_results138 as results
 from tests.test_n8n_node import NODE, ROOT
+from tests.workbench_support import store_profile, store_result
 
 
 NPM = shutil.which('npm')
 PACKAGE = 'n8n-nodes-proxy-workbench'
-WORKFLOW = 'examples/private-check.json'
+CHECK = 'examples/private-check.json'
+FIND = 'examples/private-find.json'
 
 HARNESS = r"""
 const assert = require('node:assert/strict');
@@ -43,12 +45,17 @@ for (const node of nodes) {
   for (const c of info.credentials ?? []) assert( credentials.includes(c.name) );
   assert.equal(typeof node[info.polling ? 'poll' : 'execute'], 'function');
 }
-for (const name of ['allowRun', 'allowResults']) {
+const operation = checks.description.properties.find(p => p.name === 'operation');
+assert.equal(operation.default, 'progress');
+assert.equal(operation.noDataExpression, true);
+assert.deepEqual(operation.options.map(o => o.value),
+  ['progress', 'start', 'pause', 'resume', 'cancel', 'takeOne', 'getList']);
+for (const name of ['allowRun', 'allowResults', 'allowControl', 'confirmCancel', 'privateFind']) {
   const field = checks.description.properties.find(p => p.name === name);
   assert.equal(field.default, false);
   assert.equal(field.noDataExpression, true);
 }
-const workflow = require(pkg.name + '/examples/private-check.json');
+const workflow = require(pkg.name + '/' + input.workflow);
 for (const n of workflow.nodes.filter(n => n.type.startsWith(pkg.name + '.'))) {
   assert.equal(n.type, pkg.name + '.' + checks.description.name);
   assert.equal(n.typeVersion, checks.description.version);
@@ -120,8 +127,8 @@ class InstalledWorkflow(unittest.TestCase):
         self.keys.principals['observe'] = replace(self.identity, key_id='observe',
                                                   permissions=frozenset({'jobs.read'}))
 
-    def action(self, step=None, *, tool=False, key='observe', job=None, profile='fixture', **changes):
-        config = dict(step=step, tool=tool, job=job, changes=changes, credential=dict(
+    def action(self, step=None, *, workflow=CHECK, tool=False, key='observe', job=None, profile='fixture', **changes):
+        config = dict(workflow=workflow, step=step, tool=tool, job=job, changes=changes, credential=dict(
             apiPort=self.server.server_port, apiKey=key, collectionId=self.group,
             profileId=profile, profileRevision=1, toolJobId=job))
         run = subprocess.run([NODE, '-e', HARNESS], cwd=self.root, env=self.env, input=json.dumps(config),
@@ -131,13 +138,18 @@ class InstalledWorkflow(unittest.TestCase):
 
     def test_import_shape_and_installed_package(self):
         manifest = json.loads((self.package / 'package.json').read_bytes())
-        expected = {'package.json', WORKFLOW, 'README.md', 'LICENSE',
+        expected = {'package.json', CHECK, FIND, 'README.md', 'LICENSE',
                     *manifest['n8n']['nodes'], *manifest['n8n']['credentials']}
         with tarfile.open(self.archive) as tar:
             self.assertTrue(all(member.isfile() for member in tar))
             self.assertEqual(set(tar.getnames()), {'package/' + f for f in expected})
-        raw = (self.package / WORKFLOW).read_bytes()
-        self.assertEqual(raw, (ROOT / WORKFLOW).read_bytes())
+        for workflow in (CHECK, FIND):
+            with self.subTest(workflow=workflow):
+                self.check_workflow(workflow)
+
+    def check_workflow(self, workflow):
+        raw = (self.package / workflow).read_bytes()
+        self.assertEqual(raw, (ROOT / workflow).read_bytes())
         document = json.loads(raw)
         self.assertIs(document['active'], False)
         nodes = {n['name']: n for n in document['nodes']}
@@ -147,17 +159,31 @@ class InstalledWorkflow(unittest.TestCase):
             self.assertNotIn('credentials', node)
             self.assertEqual(len(node['position']), 2)
             self.assertFalse(node.get('retryOnFail'))
-        self.assertFalse(nodes['Check saved members']['parameters']['allowRun'])
-        self.assertFalse(nodes['Read fresh results']['parameters']['allowResults'])
+        start = nodes['Check saved members']['parameters']
+        read = nodes['Read fresh results']['parameters']
+        self.assertIs(start['allowRun'], False)
+        self.assertIs(read['allowResults'], False)
+        self.assertEqual(start['operation'], 'start')
+        self.assertEqual(read['operation'], 'getList')
+        for params in (start, read):
+            self.assertIs(params.get('privateFind', False), workflow == FIND)
+            self.assertEqual(params.get('countries'), 'DE,NL' if workflow == FIND else None)
+        finished = 'Search finished' if workflow == FIND else 'Succeeded'
         branches = {start: [[link['node'] for link in output] for output in ports['main']]
                     for start, ports in document['connections'].items()}
         self.assertEqual(branches, {
             'Manual start': [['Check saved members']], 'Check saved members': [['Wait five seconds']],
-            'Wait five seconds': [['Read progress']], 'Read progress': [['Succeeded']],
-            'Succeeded': [['Read fresh results'], ['Still active and under twelve polls']],
+            'Wait five seconds': [['Read progress']], 'Read progress': [[finished]],
+            finished: [['Read fresh results'], ['Still active and under twelve polls']],
             'Still active and under twelve polls': [['Wait five seconds'], []]})
         self.assertEqual(nodes['Wait five seconds']['parameters']['amount'], 5)
-        self.assertEqual(nodes['Succeeded']['parameters']['conditions']['conditions'][0]['rightValue'], 'succeeded')
+        condition, = nodes[finished]['parameters']['conditions']['conditions']
+        if workflow == FIND:
+            self.assertEqual(condition['leftValue'],
+                             "={{ ['succeeded', 'partial', 'timed_out'].includes($json.state) }}")
+            self.assertEqual(condition['operator'], dict(type='boolean', operation='true', singleValue=True))
+        else:
+            self.assertEqual(condition['rightValue'], 'succeeded')
         check = nodes['Still active and under twelve polls']['parameters']['conditions']['conditions'][0]
         self.assertIn('$runIndex < 11', check['leftValue'])
 
@@ -185,6 +211,66 @@ class InstalledWorkflow(unittest.TestCase):
         self.assertEqual(self.action('Read progress', job=job)['result']['state'], 'succeeded')
         result = self.action('Read fresh results', job=job, key='key-marker', allowResults=True)['result']
         self.assertEqual([r['proxy'] for r in result['items']], [r['proxy'] for r in rows])
+
+    def test_installed_private_find(self):
+        store_profile(self.conn, 'search', dict(targets=[dict(url='http://127.0.0.1:1/')]))
+        row = dict(self.rows[2], min_target_reliability=1.0)
+        self.conn.execute("INSERT INTO candidate_meta(proxy, country) VALUES (?, 'DE')", (row['proxy'],))
+        self.conn.commit()
+
+        def launch(**changes):
+            return self.action('Check saved members', workflow=FIND, profile='search', key='launch', **changes)
+
+        def read(**changes):
+            return self.action('Read fresh results', workflow=FIND, profile='search', key='key-marker', **changes)
+
+        self.assertEqual(launch(), {'uses': 0, 'error': 'start_disabled'})
+        self.assertEqual(read(), {'uses': 0, 'error': 'results_disabled'})
+        submitted = launch(allowRun=True)
+        self.assertIn('result', submitted)
+        self.assertEqual(launch(allowRun=True), submitted)
+        job = submitted['result']['job_id']
+        self.assertEqual(self.action('Read progress', workflow=FIND, profile='search', job=job)['result']['state'], 'queued')
+        self.assertEqual(read(job=job, allowResults=True)['error'], 'run_not_succeeded')
+        self.assertEqual(read(job=job, allowResults=True, countries='DE')['error'], 'invalid_scope')
+        self.assertEqual(read(job=job, allowResults=True, privateFind=False)['error'], 'invalid_scope')
+
+        store = self.work.jobs()
+        store.start(job)
+        endpoint = row['endpoint_id']
+        oid = proxytool.record_observation(self.conn, dict(row, job_id=job), job_id=job, endpoint_id=endpoint,
+                                           access=proxytool.PUBLIC_ACCESS, profile='search', profile_revision=1)
+        store_result(self.conn, ('search', row['proxy'], dict(row, job_id=job)), job_id=job, collection_id=self.group)
+        self.conn.execute('UPDATE results SET observation_id=? WHERE job_id=?', (oid, job))
+        store.finish_scan_batch(job, [(endpoint, 'done', oid, None)])
+        store.record_execution(job, dict(state='complete', checked=1, passed=1, found=1, pending=0))
+        self.conn.commit()
+        reply = read(job=job, allowResults=True)
+        self.assertIn('result', reply)
+        item = dict(proxy=row['proxy'], country='DE', checked_at=row['checked_at'],
+                    valid_until=row['valid_until'], reused=False)
+        self.assertEqual(reply['result']['items'], [item])
+        self.assertEqual(reply['result']['missing'], 1)
+        single = read(job=job, allowResults=True, operation='takeOne', countries='nl,de')
+        self.assertEqual({k: single['result'][k] for k in item}, item)
+
+    def test_installed_controls(self):
+        self.keys.principals['control'] = replace(self.identity, key_id='control',
+            permissions=frozenset({'jobs.control', 'jobs.read', 'collections.read'}))
+        job = self.action('Check saved members', key='launch', allowRun=True)['result']['job_id']
+        for action, state in [('pause', 'paused'), ('resume', 'queued'), ('cancel', 'cancelled')]:
+            params = dict(operation=action, controlJobId=job, requestId=action, key='control')
+            disabled = {'uses': 0, 'error': 'control_disabled'}
+            self.assertEqual(self.action('Check saved members', **params), disabled)
+            params['allowControl'] = True
+            if action == 'cancel':
+                self.assertEqual(self.action('Check saved members', **params), disabled)
+                params['confirmCancel'] = True
+            reply = self.action('Check saved members', **params)
+            self.assertIn('result', reply)
+            self.assertEqual(reply['result']['state'], state)
+            self.assertEqual(reply['result']['control'], dict(action=action, receipt_state=state, receipt_changed=True))
+            self.assertEqual(self.action('Check saved members', **params), reply)
 
     def test_tool_uses_only_the_pinned_read_and_never_issues_or_exports(self):
         previous = len(self.work.jobs().jobs())
