@@ -140,7 +140,7 @@ def _token(data, stamps, action, rows):
     return hashlib.sha256(content.encode('utf-8')).hexdigest()
 
 
-def report(directory, *, now=None, include_completed_jobs=False, include_superseded_checks=False):
+def report(directory, *, now=None, include_completed_jobs=False, include_superseded_checks=False, compress_cold=False):
     """Aggregate only. A missing measurement is never evidence of failure."""
     data = Path(directory).absolute()
     if data.is_symlink() or not data.is_dir():
@@ -186,8 +186,10 @@ def report(directory, *, now=None, include_completed_jobs=False, include_superse
     compact_preview = None if compact_blockers else _token(
         data, before, 'compact', orphan_compact.plan_fingerprint(storage)
     )
+    if compress_cold:
+        partition['cold_compression'] = 'gzip'
     partition_preview = None if partition_blockers else _token(
-        data, before, 'partition', history_partition.plan_fingerprint(partition, partition_rows)
+        data, before, 'partition', history_partition.plan_fingerprint(partition, partition_rows, compress_cold=compress_cold)
     )
     return dict(evidence, mode='report_only', total=total, outside_collections=total - groups.get('collection', 0),
                 groups=groups, latest_measurement_at=latest, last_seen_cutoff=cutoff,
@@ -401,7 +403,8 @@ def _compact(directory, destination, confirmation):
     )
 
 
-def _partition(directory, destination, confirmation, *, include_completed_jobs=False, include_superseded_checks=False):
+def _partition(directory, destination, confirmation, *, include_completed_jobs=False,
+               include_superseded_checks=False, compress_cold=False):
     """Partition aged safe public archive observations into a new directory with compact DB and cold archive."""
     data = Path(directory).absolute()
     if data.is_symlink() or not data.is_dir():
@@ -422,6 +425,7 @@ def _partition(directory, destination, confirmation, *, include_completed_jobs=F
         marked_fn=lambda: _marked(data / ANNOTATIONS),
         include_completed_jobs=include_completed_jobs,
         include_superseded_checks=include_superseded_checks,
+        compress_cold=compress_cold,
         verify_plan=lambda plan: hmac.compare_digest(_token(data, before, 'partition', plan), confirmation),
         busy_message=BUSY,
         error_cls=ReportError,
@@ -473,6 +477,8 @@ def _parser():
         '--include-superseded-checks', action='store_true',
         help='extend --include-completed-jobs to public checks replaced by a current tracked result',
     )
+    parser.add_argument('--compress-cold', action='store_true',
+                        help='store only the cold database as a verified gzip stream')
     parser.add_argument('--offline-copy', action='store_true', help='confirm this is a stopped, independent copy')
     parser.add_argument('--confirm', help='matching preview token from the same copy')
     return parser
@@ -502,6 +508,8 @@ def main(argv=None):
         if args.restore_partition_into is not None
         else None
     )
+    if args.compress_cold and (action not in (None, 'partition') or args.weekly_review is not None):
+        parser.error('--compress-cold is for previews and --partition-into only.')
     if args.include_superseded_checks and not args.include_completed_jobs:
         parser.error('--include-superseded-checks requires --include-completed-jobs.')
     if args.include_completed_jobs and action not in (None, 'partition'):
@@ -524,14 +532,14 @@ def main(argv=None):
         elif action == 'partition':
             result = _partition(args.data, args.partition_into, args.confirm,
                                 include_completed_jobs=args.include_completed_jobs,
-                                include_superseded_checks=args.include_superseded_checks)
+                                include_superseded_checks=args.include_superseded_checks, compress_cold=args.compress_cold)
         elif action == 'restore-partition':
             result = _restore_partition(args.data, args.restore_partition_into)
         elif action:
             result = _move(args.data, action, args.confirm)
         else:
             result = report(args.data, include_completed_jobs=args.include_completed_jobs,
-                            include_superseded_checks=args.include_superseded_checks)
+                            include_superseded_checks=args.include_superseded_checks, compress_cold=args.compress_cold)
     except ReportError as exc:
         print(exc, file=sys.stderr)
         return 2

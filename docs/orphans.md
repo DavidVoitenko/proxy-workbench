@@ -277,6 +277,46 @@ history. The usual restore command detects both formats. Keep each
 original three-file set together. Do not combine cold files from
 different runs, even if the same working directory was used.
 
+### Optional lossless compression of cold history
+
+Add `--compress-cold` to **both** the preview and the partition command.
+Use the resulting `partition_preview` for the same copy and flags. The
+example includes whole completed jobs. Omit `--include-completed-jobs`
+from both commands for observation-only history.
+
+~~~sh
+proxy-workbench orphans --data /path/to/offline-copy --dry-run \
+  --include-completed-jobs --compress-cold
+proxy-workbench orphans --data /path/to/offline-copy --offline-copy \
+  --include-completed-jobs --compress-cold \
+  --partition-into /path/to/NEW_DIR --confirm PARTITION_PREVIEW
+proxy-workbench orphans --data /path/to/NEW_DIR --offline-copy \
+  --restore-partition-into /path/to/restored.sqlite3
+~~~
+
+This creates a **new** three-file set. The working database stays in
+plain SQLite format. The cold file is `history-cold.sqlite3.gz`, a single
+gzip stream. The manifest records the byte lengths and SHA-256 digests
+of both the stored stream and the original cold SQLite file. The command
+checks a full decompression before publication. Compression is optional
+for both v1 and v2. Keep the default uncompressed format when restoring
+with an older Workbench version.
+
+The restore command detects compression automatically. It checks free
+space and expands the archive into a private temporary directory beside
+the new output file. Allow extra space for the uncompressed cold database.
+The decoder rejects trailing data, extra gzip streams and output beyond
+the declared size. Compressed partitions support up to **1 GiB of
+uncompressed cold data**. If the file exceeds this limit or compression
+saves no space, create a fresh preview without `--compress-cold`.
+
+`cold_database_bytes` gives the stored size. For compressed output,
+`uncompressed_cold_bytes` and `cold_bytes_saved` describe the cold file
+alone. In one small synthetic test with 23 completed jobs the cold file
+fell from 155,648 to 17,170 bytes. Both copies restored the same snapshot.
+Savings depend on the data. Compression does not encrypt the archive,
+change the working database or reduce the size of earlier partitions.
+
 ### Output structure and pre-publication checks
 
 `NEW_DIR` must not exist beforehand (an existing file, empty directory,
@@ -286,7 +326,7 @@ the command verifies the following files.
 1. `proxies.sqlite3` — a compacted schema v20 working database with zero free
    pages, intact foreign keys, identical tables outside the selected history (including
    rowids and sequence counters), and preserved kept observation rowids.
-2. `history-cold.sqlite3` — an autonomous SQLite archive (`application_id`
+2. `history-cold.sqlite3` (or its verified gzip copy) — an autonomous SQLite archive (`application_id`
    `0x50574248`, `user_version` `1` or `2`) storing `cold_observations` with exact
    `source_rowid` values and `cold_meta` integrity digests.
 3. `partition-manifest.json` — sizes, SHA-256 checksums, observation counts,
@@ -294,7 +334,7 @@ the command verifies the following files.
    proxy addresses, endpoint IDs, notes, URLs, secret references, or paths).
 
 A streaming disjoint-merge check confirms that `proxies.sqlite3` and
-`history-cold.sqlite3` reconstruct the exact original `observations` table
+the uncompressed cold database reconstruct the exact original `observations` table
 (including every `rowid` and SQLite value type) and that exactly the confirmed
 IDs move. For v2 the command also compares every selected job row and
 performs a trial restoration in private temporary storage. The full

@@ -16,7 +16,7 @@ from contextlib import ExitStack, closing, contextmanager
 from itertools import chain, groupby, zip_longest
 from pathlib import Path
 
-from . import backup_guard, corporate_bundle, db, orphan_compact, orphan_evidence, proxytool, quality
+from . import backup_guard, corporate_bundle, db, history_compression, orphan_compact, orphan_evidence, proxytool, quality
 
 DAY = orphan_evidence.DAY
 MIN_RETENTION_DAYS = 90
@@ -27,6 +27,7 @@ JOB_FORMAT = 'pwb-history-partition-v2'
 JOB_COLD_VERSION = 2
 COLD_APPLICATION_ID = 0x50574248  # "PWBH"
 COLD_DB_FILENAME = 'history-cold.sqlite3'
+COMPRESSED_COLD = COLD_DB_FILENAME + '.gz'
 MANIFEST_FILENAME = 'partition-manifest.json'
 MANIFEST_MAX_BYTES = 8 * 1024 * 1024
 JSON_FIELD_MAX_BYTES = 16 * 1024 * 1024
@@ -835,7 +836,7 @@ def evaluate(data, conn, db_path, now, *, marked, retention_days=RETENTION_DAYS,
     return plan, blockers, effective_pairs
 
 
-def plan_fingerprint(plan, eligible_pairs):
+def plan_fingerprint(plan, eligible_pairs, *, compress_cold=False):
     """Stable confirmation fingerprint that survives consecutive CLI invocations."""
     if not eligible_pairs:
         return None
@@ -844,6 +845,7 @@ def plan_fingerprint(plan, eligible_pairs):
         _hash_row(digest, pair)
     sel_hash = digest.hexdigest()
     return [
+        *(['gzip'] if compress_cold else []),
         *(['superseded-public-checks', plan['superseded_public_observations']]
           if 'superseded_public_observations' in plan else []),
         *([JOB_FORMAT, plan['job_counts'], plan['job_digest']] if 'job_digest' in plan else []),
@@ -953,14 +955,14 @@ def _fsync_dir(path_or_fd):
         os.close(fd)
 
 
-def _publish_directory(stage, target_dir, *, parent_fd, parent_info, error_cls):
+def _publish_directory(stage, target_dir, *, parent_fd, parent_info, error_cls, cold_filename=COLD_DB_FILENAME):
     # A sequence of links in a public directory exposes a partial database
     # and makes rollback unsafe if another process places its own files there.
     if not os.path.samestat(parent_info, target_dir.parent.stat()):
         raise error_cls('Partition target parent directory changed.')
     if parent_fd is not None and not os.path.samestat(parent_info, os.fstat(parent_fd)):
         raise error_cls('Partition target parent directory changed.')
-    if set(os.listdir(stage)) != {db.DB_FILENAME, COLD_DB_FILENAME, MANIFEST_FILENAME}:
+    if set(os.listdir(stage)) != {db.DB_FILENAME, cold_filename, MANIFEST_FILENAME}:
         raise error_cls('Unexpected files in the staged partition.')
     if parent_fd is not None:
         _fsync_dir(stage)
@@ -1096,6 +1098,7 @@ def partition_database(
     retention_days=RETENTION_DAYS,
     include_completed_jobs=False,
     include_superseded_checks=False,
+    compress_cold=False,
 ):
     """Partition aged safe public observations into a new directory with compact DB + cold archive + manifest."""
     try:
@@ -1146,7 +1149,7 @@ def partition_database(
         job_tables = tuple(selected_jobs or ())
         if blockers or not eligible_pairs:
             raise error_cls('History partitioning is blocked or has no eligible records.')
-        if not verify_plan(plan_fingerprint(plan, eligible_pairs)):
+        if not verify_plan(plan_fingerprint(plan, eligible_pairs, compress_cold=compress_cold)):
             raise error_cls('No matching preview. Inspect the offline copy again.')
 
         before_bytes = source_path.stat().st_size
@@ -1252,6 +1255,17 @@ def partition_database(
             compact_sha256 = db.sha256_file(staged_compact)
             cold_bytes = staged_cold.stat().st_size
             cold_sha256 = db.sha256_file(staged_cold)
+            compression = {}
+            if compress_cold:
+                packed = stage / COMPRESSED_COLD
+                compression = history_compression.pack(
+                    staged_cold, packed, size=cold_bytes, sha256=cold_sha256, error_cls=error_cls,
+                )
+                # Only this unpublished staging file was created by this invocation.
+                staged_cold.unlink()
+                staged_cold = packed
+                cold_bytes = packed.stat().st_size
+                cold_sha256 = db.sha256_file(packed)
 
             manifest = {
                 'format': archive_format,
@@ -1270,7 +1284,8 @@ def partition_database(
                     'application_id': db.APPLICATION_ID,
                 },
                 'cold': {
-                    'filename': COLD_DB_FILENAME,
+                    **compression,
+                    'filename': staged_cold.name,
                     'bytes': cold_bytes,
                     'sha256': cold_sha256,
                     'schema_version': cold_version,
@@ -1311,6 +1326,7 @@ def partition_database(
                     target_dir,
                     parent_fd=parent_fd,
                     parent_info=parent_info,
+                    cold_filename=staged_cold.name,
                     error_cls=error_cls,
                 )
             except error_cls:
@@ -1332,6 +1348,8 @@ def partition_database(
         'database_bytes_before': before_bytes,
         'compact_database_bytes': compact_bytes,
         'cold_database_bytes': cold_bytes,
+        **({'cold_compression': 'gzip', 'uncompressed_cold_bytes': compression['uncompressed_bytes'],
+            'cold_bytes_saved': compression['uncompressed_bytes'] - cold_bytes} if compress_cold else {}),
         'reclaimed_main_bytes': max(0, before_bytes - compact_bytes),
         'compact_sha256': compact_sha256,
         'cold_sha256': cold_sha256,
@@ -1342,9 +1360,13 @@ def partition_database(
 
 def _partition_snapshot(part_dir):
     compact_path = part_dir / db.DB_FILENAME
-    cold_path = part_dir / COLD_DB_FILENAME
+    raw_path = part_dir / COLD_DB_FILENAME
+    packed_path = part_dir / COMPRESSED_COLD
+    if os.path.lexists(packed_path) and os.path.lexists(raw_path):
+        raise ValueError('Ambiguous partition cold history.')
+    cold_path = packed_path if os.path.lexists(packed_path) else raw_path
     manifest_path = part_dir / MANIFEST_FILENAME
-    for db_file in (compact_path, cold_path):
+    for db_file in (compact_path, raw_path, packed_path):
         for suffix in _SIDECARS:
             if os.path.lexists(str(db_file) + suffix):
                 raise ValueError('Partition database has active SQLite sidecar files.')
@@ -1358,7 +1380,7 @@ def _partition_snapshot(part_dir):
         if info.st_nlink != 1:
             raise ValueError('Partition database files must be independent copies.')
         stamps.append((info.st_dev, info.st_ino, info.st_size, info.st_mtime_ns, info.st_ctime_ns))
-    return stamps
+    return cold_path.name, stamps
 
 
 def _is_sha256_hex(val):
@@ -1474,7 +1496,7 @@ def _validate_manifest(manifest_path, *, error_cls):
         raise error_cls('Invalid compact database entry in partition manifest.')
 
     if (
-        cold.get('filename') != COLD_DB_FILENAME
+        cold.get('filename') not in (COLD_DB_FILENAME, COMPRESSED_COLD)
         or type(cold.get('schema_version')) is not int
         or cold.get('schema_version') != (JOB_COLD_VERSION if has_jobs else COLD_SCHEMA_VERSION)
         or cold.get('application_id') != COLD_APPLICATION_ID
@@ -1483,6 +1505,15 @@ def _validate_manifest(manifest_path, *, error_cls):
         or not _is_sha256_hex(cold.get('sha256'))
     ):
         raise error_cls('Invalid cold database entry in partition manifest.')
+
+    if cold['filename'] == COMPRESSED_COLD:
+        size = cold.get('uncompressed_bytes')
+        if (cold.get('compression') != 'gzip' or type(size) is not int
+                or not cold['bytes'] < size <= history_compression.MAX_RAW_BYTES
+                or not _is_sha256_hex(cold.get('uncompressed_sha256'))):
+            raise error_cls('Unsupported compressed cold history metadata.')
+    elif {'compression', 'uncompressed_bytes', 'uncompressed_sha256'}.intersection(cold):
+        raise error_cls('Unexpected compression metadata for plain cold history.')
 
     for k in ('total_rows', 'kept_rows', 'moved_rows'):
         if type(obs.get(k)) is not int or obs[k] < 0:
@@ -1518,7 +1549,7 @@ def restore_partition(
         raise error_cls(str(exc)) from None
 
     compact_path = part_dir / db.DB_FILENAME
-    cold_path = part_dir / COLD_DB_FILENAME
+    cold_path = part_dir / before[0]
     manifest_path = part_dir / MANIFEST_FILENAME
 
     with ExitStack() as stack:
@@ -1539,14 +1570,26 @@ def restore_partition(
 
         if compact_path.stat().st_size != manifest['compact']['bytes'] or db.sha256_file(compact_path) != manifest['compact']['sha256']:
             raise error_cls('Partition main database checksum mismatch.')
-        if cold_path.stat().st_size != manifest['cold']['bytes'] or db.sha256_file(cold_path) != manifest['cold']['sha256']:
+        if (cold_path.name != manifest['cold']['filename'] or cold_path.stat().st_size != manifest['cold']['bytes']
+                or db.sha256_file(cold_path) != manifest['cold']['sha256']):
             raise error_cls('Partition cold history checksum mismatch.')
+
+        cold_db = cold_path
+        if cold_path.name == COMPRESSED_COLD:
+            if shutil.disk_usage(target.parent).free < manifest['cold']['uncompressed_bytes']:
+                raise error_cls('Not enough free disk space to unpack cold history.')
+            unpack_dir, _ = stack.enter_context(_stage_dir(target.parent, parent_info, '.pwb-unpack-', error_cls))
+            cold_db = unpack_dir / COLD_DB_FILENAME
+            with cold_db.open('xb') as output:
+                history_compression.unpack(cold_path, manifest['cold'], output=output, error_cls=error_cls)
+            if db.sha256_file(cold_db) != manifest['cold']['uncompressed_sha256']:
+                raise error_cls('Unpacked cold history checksum mismatch.')
 
         cmp_conn = stack.enter_context(
             closing(sqlite3.connect(compact_path.as_uri() + '?mode=ro&immutable=1', uri=True, timeout=0))
         )
         cld_conn = stack.enter_context(
-            closing(sqlite3.connect(cold_path.as_uri() + '?mode=ro&immutable=1', uri=True, timeout=0))
+            closing(sqlite3.connect(cold_db.as_uri() + '?mode=ro&immutable=1', uri=True, timeout=0))
         )
         for c in (cmp_conn, cld_conn):
             c.execute('PRAGMA query_only = ON')
