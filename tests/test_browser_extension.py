@@ -29,6 +29,7 @@ const assert = require("assert");
 const fs = require("fs");
 const path = require("path");
 const vm = require("vm");
+const {webcrypto} = require("crypto");
 
 // Guard against any accidental network API usage inside extension code.
 globalThis.fetch = function () {
@@ -344,7 +345,7 @@ function sampleImport(overrides = {}) {
   });
 }
 
-function makeFakeDocument() {
+function makeFakeDocument(dir = path.join(root, "shared")) {
   const byId = new Map();
   function makeElement(tag, id) {
     const el = {
@@ -389,20 +390,11 @@ function makeFakeDocument() {
     return el;
   }
 
-  for (const [id, tag] of [
-    ["status-badge", "span"],
-    ["endpoint-value", "strong"],
-    ["exit-ip-value", "strong"],
-    ["exit-ip-note", "p"],
-    ["country-select", "select"],
-    ["group-select", "select"],
-    ["toggle-btn", "button"],
-    ["lock-hint", "p"],
-    ["import-input", "input"],
-    ["clear-btn", "button"],
-    ["feedback", "p"],
-  ]) {
-    makeElement(tag, id);
+  const html = fs.readFileSync(path.join(dir, "popup.html"), "utf8");
+  for (const [element, tag, id] of html.matchAll(/<(\w+)\b[^>]*\bid="([^"]+)"[^>]*>/g)) {
+    const el = makeElement(tag, id);
+    el.hidden = /\shidden\b/.test(element);
+    el.disabled = /\sdisabled\b/.test(element);
   }
 
   return {
@@ -411,6 +403,26 @@ function makeFakeDocument() {
     },
     createElement(tag) {
       return makeElement(tag, "");
+    },
+  };
+}
+
+function makeAlarms() {
+  const alarms = new Map();
+  return {
+    onAlarm: makeEvent(),
+    create(name, {when, periodInMinutes}) {
+      alarms.set(name, {name, scheduledTime:when, periodInMinutes});
+    },
+    async get(name, cb) {
+      const alarm = alarms.get(name);
+      if (cb) cb(alarm);
+      return alarm;
+    },
+    async clear(name, cb) {
+      const cleared = alarms.delete(name);
+      if (cb) cb(cleared);
+      return cleared;
     },
   };
 }
@@ -681,7 +693,11 @@ async function runTests() {
     mock.chrome.proxy.settings.clear = clear;
     mock.setControl("controlled_by_this_extension", { mode: "direct" });
     assert.strictEqual((await ctrl.init()).lastError, "proxy_state_mismatch");
+    const clearCount = mock.getClearCalls().length;
+    assert.strictEqual((await ctrl.clearGroups()).error, "proxy_state_mismatch");
+    assert.strictEqual(mock.getClearCalls().length, clearCount);
     assert.strictEqual((await ctrl.disable()).state.enabled, false);
+    assert.strictEqual(mock.getClearCalls().length, clearCount + 1);
     await ctrl.enable();
     mock.setControl("controlled_by_other_extensions");
     assert.strictEqual((await ctrl.getState()).status, "controlled_by_other");
@@ -696,6 +712,21 @@ async function runTests() {
     assert.strictEqual((await ctrl.disable()).state.enabled, false);
   }
 
+  // A damaged record must not turn a timed session into a permanent one.
+  {
+    const mock = createChromeMock();
+    const adapter = chromeAdapterMod.createChromeAdapter(mock.chrome);
+    const ctrl = controllerMod.createController(adapter, contract);
+    await ctrl.importGroups(sampleImport());
+    assert.strictEqual((await ctrl.enable(undefined, 5)).error, "alarm_unavailable");
+    assert.strictEqual(mock.getSetCalls().length, 0);
+    mock.chrome.alarms = makeAlarms();
+    assert.strictEqual((await ctrl.enable(undefined, 5)).ok, true);
+    delete mock.getStorage()[controllerMod.STORAGE_KEY].session;
+    assert.strictEqual((await ctrl.init()).enabled, false);
+    assert.strictEqual(mock.getClearCalls().length, 1);
+  }
+
   // Firefox uses only settings (no page access), with a permission preflight.
   {
     const mock = createFirefoxMock();
@@ -703,11 +734,17 @@ async function runTests() {
     const ctrl = controllerMod.createController(adapter, contract);
     mock.grantAccess(false);
     assert.strictEqual((await ctrl.init()).status, "private_access_required");
-    await ctrl.importGroups(sampleImport());
+    assert.strictEqual((await ctrl.importGroups(sampleImport())).ok, true);
+    assert.strictEqual((await ctrl.exportSettings()).error, "private_access_required");
     assert.strictEqual((await ctrl.enable()).error, "private_access_required");
     assert.strictEqual(mock.getSettingsWriteCount(), 0);
     mock.grantAccess(true);
     assert.strictEqual((await ctrl.toggle()).state.enabled, true);
+    mock.grantAccess(false);
+    assert.strictEqual((await ctrl.importGroups(sampleImport().replace("8901", "8999"))).error,
+      "private_access_required");
+    mock.grantAccess(true);
+    assert.strictEqual((await ctrl.getState()).activeGroup.port, 8901);
     assert.deepStrictEqual(mock.getProxyValue(), {
       proxyType: "manual", passthrough: "localhost, 127.0.0.1, [::1]",
       http: "127.0.0.1:8901", ssl: "127.0.0.1:8901"
@@ -765,8 +802,14 @@ async function runTests() {
     // Chrome MV3 service worker bundle
     const chromeDir = process.env.PWB_CHROME_UNPACKED;
     const cMock = createChromeMock();
+    cMock.chrome.alarms = makeAlarms();
+    class Clock extends Date {
+      static now() { return Clock.time; }
+    }
+    Clock.time = Date.now();
     const cCtx = vm.createContext({
       chrome: cMock.chrome,
+      crypto: webcrypto, Date: Clock,
       URL,
       TextEncoder,
       console,
@@ -804,8 +847,10 @@ async function runTests() {
     // Firefox MV2 persistent background bundle
     const ffDir = process.env.PWB_FIREFOX_UNPACKED;
     const fMock = createFirefoxMock();
+    fMock.browser.alarms = makeAlarms();
     const fCtx = vm.createContext({
       browser: fMock.browser,
+      crypto: webcrypto, Date: Clock,
       URL,
       TextEncoder,
       console,
@@ -832,7 +877,7 @@ async function runTests() {
 
     // Exercise the real popup entry point, including callback vs Promise APIs.
     for (const [dir, key, initial] of [[chromeDir, "chrome", chromeToggle], [ffDir, "browser", ffToggle]]) {
-      const document = makeFakeDocument();
+      const document = makeFakeDocument(dir);
       let loaded;
       document.addEventListener = (event, fn) => { if (event === "DOMContentLoaded") loaded = fn; };
       const runtime = {
@@ -850,11 +895,134 @@ async function runTests() {
       loaded();
       await new Promise(resolve => setImmediate(resolve));
       assert.strictEqual(document.getElementById("status-badge").textContent, "Подключено");
+      assert.strictEqual(document.getElementById("echo-panel").hidden, true);
+
+      // Use the opt-in manifest with a fully synthetic reply. A control
+      // change during the read must invalidate the second measurement.
+      const echoDir = process.env["PWB_ECHO_" + (key === "chrome" ? "CHROME" : "FIREFOX")];
+      const panel = makeFakeDocument(echoDir);
+      panel.addEventListener = document.addEventListener;
+      const manifest = JSON.parse(fs.readFileSync(path.join(echoDir, "manifest.json"), "utf8"));
+      runtime.getManifest = () => manifest;
+      let requests = 0, current = initial;
+      const echoContext = vm.createContext({
+        [key]: {runtime:{...runtime, sendMessage(message, cb) {
+          assert.strictEqual(message.type, "get_state");
+          return cb ? cb(current) : Promise.resolve(current);
+        }}},
+        document:panel, addEventListener() {}, TextDecoder, AbortController, setTimeout, clearTimeout,
+        async fetch(url, opts) {
+          requests++;
+          assert.strictEqual(url, "https://ip.example.org/ip");
+          assert.strictEqual(opts.credentials, "omit");
+          assert.strictEqual(opts.redirect, "error");
+          assert.strictEqual(opts.referrerPolicy, "no-referrer");
+          assert.strictEqual(opts.cache, "no-store");
+          if (requests === 2) current = {ok:true, state:{...initial.state, enabled:false}};
+          const value = new TextEncoder().encode("192.0.2.55\n");
+          const chunks = [{done:false, value}, {done:true}];
+          return {status:200, headers:{get:() => "text/plain"},
+            body:{getReader:() => ({read:async () => chunks.shift()})}};
+        },
+      });
+      for (const file of ["contract.js", "popup.js"]) {
+        vm.runInContext(fs.readFileSync(path.join(echoDir, file), "utf8"), echoContext, {filename:file});
+      }
+      loaded();
+      await new Promise(resolve => setImmediate(resolve));
+      const check = panel.getElementById("echo-check");
+      const result = panel.getElementById("echo-result");
+      assert.strictEqual(requests, 0);
+      assert.strictEqual(check.disabled, false);
+      await check.trigger("click");
+      assert.ok(result.textContent.endsWith("192.0.2.55"));
+      await check.trigger("click");
+      assert.strictEqual(requests, 2);
+      assert.ok(result.textContent.startsWith("IP не подтверждён"));
+    }
+
+    // Both packaged backgrounds must route settings messages, persist
+    // review bindings and release only the matching timed configuration.
+    for (const [api, mock] of [[cMock.chrome, cMock], [fMock.browser, fMock]]) {
+      const {runtime, alarms} = api;
+      function send(type, params = {}) {
+        const message = {type, ...params}, sender = {id:runtime.id};
+        if (api === cMock.chrome) {
+          return new Promise(resolve => runtime.onMessage.emit(message, sender, resolve));
+        }
+        return runtime.onMessage.emit(message, sender)[0];
+      }
+      assert.strictEqual((await send("export_settings")).error, "disconnect_first");
+      assert.strictEqual((await send("disable")).ok, true);
+      const original = JSON.parse((await send("export_settings")).text);
+      assert.ok(original.groups.every(g => !("exit_ip" in g)));
+      const sites = [
+        {host:"shop.example", groupId:original.groups[0].id},
+        {host:"news.example", groupId:original.groups[1].id},
+      ];
+      const settings = {mode:"sites", durationMinutes:5, sites};
+      const change = {operation:"import", rawText:JSON.stringify({...original, ...settings})};
+      const {plan} = await send("preview_settings", change);
+      assert.strictEqual(plan.broader, true);
+      const apply = {...change, issued:plan.issued, digest:plan.digest, confirm:true};
+      assert.strictEqual((await send("apply_settings", apply)).error, "confirmation_required");
+      apply.confirmScope = true;
+      const edited = {...apply, rawText:apply.rawText.replace("shop.example", "other.example")};
+      assert.strictEqual((await send("apply_settings", edited)).error, "stale_settings");
+      const applied = await send("apply_settings", apply);
+      assert.strictEqual(applied.ok, true);
+      assert.strictEqual(applied.state.enabled, false);
+      assert.strictEqual(applied.state.canUndoSettings, true);
+      assert.strictEqual((await send("export_settings")).text, change.rawText);
+      const undo = await send("preview_settings", {operation:"undo"});
+      const undone = await send("apply_settings", {operation:"undo", digest:undo.plan.digest,
+        issued:undo.plan.issued, confirm:true, confirmScope:true});
+      assert.strictEqual(undone.ok, true);
+      assert.strictEqual(undone.state.canUndoSettings, false);
+      assert.deepStrictEqual(JSON.parse((await send("export_settings")).text), original);
+
+      assert.strictEqual((await send("configure", {...settings, confirm:true})).ok, true);
+      const moved = sampleImport().replace("8901", "8999");
+      assert.strictEqual((await send("import_groups", {rawText:moved})).error, "assigned_group_changed");
+      const connected = await send("enable");
+      assert.strictEqual(connected.ok, true);
+      const value = mock.getProxyValue();
+      const script = value.pacScript?.data || decodeURIComponent(value.autoConfigUrl.split(",")[1]);
+      const route = vm.runInNewContext(script + "; FindProxyForURL");
+      assert.strictEqual(route("", "SHOP.EXAMPLE."), "PROXY 127.0.0.1:8901");
+      assert.strictEqual(route("", "news.example"), "SOCKS5 127.0.0.1:8902");
+      assert.strictEqual(route("", "sub.shop.example"), "DIRECT");
+
+      const expiresAt = Clock.now() + 300000;
+      const name = controllerMod.SESSION_ALARM;
+      assert.strictEqual(connected.state.session.expiresAt, expiresAt);
+      Clock.time += 60000;
+      await alarms.clear(name);
+      runtime.onStartup.emit();
+      await send("get_state");
+      assert.strictEqual((await alarms.get(name)).scheduledTime, expiresAt);
+      assert.strictEqual((await alarms.get(name)).periodInMinutes, 1);
+      Clock.time = expiresAt;
+      mock.setControl("controlled_by_other_extensions");
+      alarms.onAlarm.emit({name});
+      assert.strictEqual((await send("get_state")).state.session.expiresAt, expiresAt);
+      mock.setControl("controlled_by_this_extension");
+      const field = value.pacScript || value;
+      const key = value.pacScript ? "data" : "autoConfigUrl";
+      const saved = field[key];
+      field[key] += " ";
+      alarms.onAlarm.emit({name});
+      assert.strictEqual((await send("get_state")).state.lastError, "proxy_state_mismatch");
+      field[key] = saved;
+      alarms.onAlarm.emit({name});
+      await new Promise(resolve => setImmediate(resolve));
+      assert.strictEqual(await alarms.get(name), undefined);
+      assert.strictEqual((await send("get_state")).state.enabled, false);
     }
   }
 }
 
-runTests().catch((err) => {
+runTests().then(() => console.log("Browser extension checks completed")).catch((err) => {
   console.error(err);
   process.exit(1);
 });
@@ -1031,8 +1199,18 @@ class BrowserExtensionPackagingTests(unittest.TestCase):
             env['PWB_EXT_ROOT'] = str(builder.DEFAULT_SOURCE_DIR)
             env['PWB_CHROME_UNPACKED'] = unpacked['chrome']
             env['PWB_FIREFOX_UNPACKED'] = unpacked['firefox']
+            echo = builder.build_extension('all', out_dir=Path(tmp) / 'echo', unpack=True,
+                                           echo_host='ip.example.org')
+            for item in echo['artifacts']:
+                archive = Path(item['zip'])
+                self.assertFalse(builder.verify_archive(archive)['ok'])
+                self.assertFalse(builder.verify_archive(archive, echo_host='other.example.org')['ok'])
+                self.assertTrue(builder.verify_archive(archive, echo_host='ip.example.org')['ok'])
+                env['PWB_ECHO_' + item['target'].upper()] = item['unpacked_dir']
             proc = subprocess.run(
-                [node, '-e', NODE_SUITE],
+                [node, '-'],
+                input=NODE_SUITE,
+                encoding='utf-8',
                 env=env,
                 capture_output=True,
                 text=True,
@@ -1040,6 +1218,7 @@ class BrowserExtensionPackagingTests(unittest.TestCase):
                 check=False,
             )
             self.assertEqual(proc.returncode, 0, f'STDOUT:\n{proc.stdout}\nSTDERR:\n{proc.stderr}')
+            self.assertIn('Browser extension checks completed', proc.stdout)
 
     def test_owner_documentation_present_and_clean(self):
         doc_path = ROOT / 'docs' / 'browser-extension.md'
