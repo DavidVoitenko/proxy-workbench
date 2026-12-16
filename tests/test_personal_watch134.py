@@ -93,17 +93,27 @@ class PersonalWatchTests(unittest.TestCase):
         self.assertEqual(self.second.requests, ['http://probe.invalid/health'])
         return item
 
-    def watch(self):
+    def watch(self, *, interval=.1):
         watch = vpn_pool_update.PoolSupervisor(self.pool, self.controller, stop_session=self.stopped.set,
-                                               interval=0.1)
+                                               interval=interval)
         self.addCleanup(watch.close)
         watch.start()
         self.assertEqual(watch.status()['members'], 2)
         self.assertEqual(self.controller.writes, [])
         return watch
 
+    def test_close_releases_the_watch_even_with_a_long_timer(self):
+        watch = self.watch(interval=60)
+        self.assertEqual(len(self.desk._pool_wakes), 1)
+        self.desk.close()
+        self.assertTrue(self.stopped.wait(3))
+        self.assertEqual(watch.status()['state'], 'stopped')
+        self.assertFalse(self.desk._pool_wakes)
+
     def test_automatic_narrowing_after_refused_connection(self):
-        watch = self.watch()
+        # The periodic fallback cannot fire during the five-second wait.
+        # This result must come from the normal post-commit notification.
+        watch = self.watch(interval=60)
         self.first.shutdown()
         self.first.server_close()
         item = self.latest('failed', 'proxy_error')
@@ -116,6 +126,7 @@ class PersonalWatchTests(unittest.TestCase):
             time.sleep(.02)
         self.assertEqual(self.controller.writes, [(self.exits[1].id,)])
         self.assertEqual(self.pool.resolve(), self.exits[1:])
+        self.assertEqual([len(keys) for keys in self.desk._pool_wakes.values()], [1])
         self.assertEqual(watch.status()['members'], 1)
         self.assertEqual(watch.status()['updates'], 1)
         self.assertFalse(self.stopped.is_set())

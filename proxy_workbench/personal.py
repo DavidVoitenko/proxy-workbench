@@ -422,6 +422,9 @@ class PersonalDesk:
         self._file = None
         self._db = {}
         self.lock = threading.RLock()
+        # Notify live private pools only after their own measured row commits.
+        # These events carry no account details or references to a controller.
+        self._pool_wakes = {}
         self.ticket = None
         self.timer = None
         self.worker = None
@@ -1001,6 +1004,9 @@ class PersonalDesk:
                         dbconn.execute('UPDATE personal SET checked_at=?,latency_ms=?,status=?,country=? '
                                        'WHERE id=? AND revision=?',
                                        (stamp, latency, status, country, item['id'], item['revision']))
+                    for wake, identities in self._pool_wakes.items():
+                        if (item['id'], item['revision'], item['storage']) in identities:
+                            wake.set()
                     self.trial.on_recorded(item['id'], stamp)
                     self.progress['checked'] += 1
                     self.outcomes[status] += 1
@@ -1407,6 +1413,8 @@ class PersonalDesk:
         self.schedule.close()
         with self.lock:
             self.closed = True
+            for wake in self._pool_wakes:
+                wake.set()
             self._provider_limits = {}
             self.sync.close()
             self._forget()

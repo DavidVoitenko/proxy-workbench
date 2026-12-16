@@ -179,6 +179,40 @@ class PersonalPool:
                 self._approved = ()
                 raise VpnError('unavailable') from None
 
+    def rank(self, selection, *, limit) -> list[dict]:
+        """Narrow a choice using comparable results. Never grant, revoke or read passwords."""
+        if type(limit) is not int or not 1 <= limit <= MAX_SELECTION:
+            raise VpnError('invalid_selection')
+        keys = _selection(selection)
+        with self._desk.lock:
+            available = self._available(set(keys))
+            if len(available) != len(keys):
+                raise VpnError('selection_changed')
+            scores, profile = {}, None
+            for key in keys:
+                item = available[key][1]
+                history = item.get('history') or {}
+                sites = history.get('sites')
+                if (not sites or sites[0].get('checked_at') != item['checked_at']
+                        or (len(sites) > 1 and sites[1]['checked_at'] == item['checked_at'])):
+                    raise VpnError('incomparable_checks')
+                site = sites[0]
+                stamp = site.get('profile_id')
+                if (site.get('status') != 'passed' or type(stamp) is not str
+                        or not re.fullmatch('[a-f0-9]{24}', stamp) or (profile and stamp != profile)):
+                    raise VpnError('incomparable_checks')
+                profile = stamp
+                rate, latency = site.get('success_rate'), site.get('avg_latency_ms')
+                if (type(rate) not in (int, float) or not 0 < rate <= 1
+                        or type(site.get('checks')) is not int or site['checks'] <= 0):
+                    raise VpnError('incomparable_checks')
+                if type(latency) not in (int, float) or not math.isfinite(latency) or latency < 0:
+                    latency = float('inf')
+                scores[key] = (-rate, latency, -site['checks'], -item['checked_at'])
+            # Preserve the owner's order for a complete tie.
+            best = sorted(keys, key=scores.__getitem__)[:limit]
+            return [dict(zip(_FIELDS, key)) for key in best]
+
     def approve(self, selection, *, confirm) -> list[dict]:
         with self._desk.lock:
             self._approved = ()

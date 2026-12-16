@@ -112,6 +112,19 @@ def render_config(exits, bindings: Bindings) -> PrivateConfig:
     })
 
 
+def render_supervised(exits, bindings: Bindings) -> tuple[PrivateConfig, PrivateConfig]:
+    """Prepare a pinned file-backed private pool. Caller owns the approved.json lifetime."""
+    config = json.loads(render_config(exits, bindings).to_bytes())
+    # One snapshot, one set of credentials. Do not retain inline copies
+    # after a failed member has been removed from the running provider.
+    provider = _encode({'proxies': config.pop('proxies')})
+    config['proxy-providers'] = {
+        'Approved': {'type': 'file', 'path': './approved.json', 'health-check': {'enable': False}}
+    }
+    config['proxy-groups'] = [dict(name='Personal', type='select', use=['Approved'])]
+    return _encode(config), provider
+
+
 class CheckStatus(Enum):
     """Closed event vocabulary. No process output or local identifiers."""
     OK = 'ok'

@@ -74,6 +74,9 @@ class PoolWatchLab(unittest.TestCase):
             self.assertIs(report[key], True)
         self.assertEqual(report['approved_counts'], [2, 1, 0])
         self.assertEqual(report['observation'], 'proxy_error')
+        self.assertGreater(report['check_ms'], 0)
+        self.assertLessEqual(report['check_ms'], report['update_confirmed_ms'])
+        self.assertLessEqual(report['update_confirmed_ms'], report['next_delivery_ms'])
         for key in ('automatic_updates', 'checks', 'delivered_before_failure', 'delivered_after_update'):
             self.assertEqual(report[key], 1)
         self.assertEqual(report['direct_requests'], 0)

@@ -153,17 +153,13 @@ def run(archive, *, relay_test=False, pool_watch=False, pool_failure=False):
             elif relays:
                 exits = relays.exits
             starting = exits if supervised else exits[:1]
-            initial = vpn_core.render_config(starting, bindings)
+            initial, provider = vpn_core.render_supervised(starting, bindings)
             config = json.loads(initial.to_bytes())
-            del config['proxies']
-            config['proxy-providers'] = {'Approved':{'type':'file','path':'./approved.json',
-                                                    'health-check':{'enable':False}}}
-            config['proxy-groups'] = [dict(name='Personal',type='select',use=['Approved'])]
             if config['allow-lan'] or config['tun']['enable'] or config['dns']['enable']:
                 raise VpnError('unsafe_fixture')
             with vpn_core._new_file(directory/'approved.json') as dest:
-                dest.write(vpn_core.render_provider(starting).to_bytes())
-            payload = json.dumps(config).encode()
+                dest.write(provider.to_bytes())
+            payload = initial.to_bytes()
             validate(payload)
         verify()
         child = subprocess.Popen([*external, '-d', name, '-f', '-'], stdin=subprocess.PIPE, **process_options)

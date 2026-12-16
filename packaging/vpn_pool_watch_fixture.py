@@ -50,7 +50,8 @@ class Watch:
                     raise VpnError('fixture_not_recorded')
                 db.execute("UPDATE personal SET checked_at=?,status='passed',latency_ms=10 WHERE id=?",
                            (at, item['id']))
-        self.pool.approve([{k: row[k] for k in ('id', 'revision', 'storage')} for row in rows], confirm=True)
+        selected = [{k: row[k] for k in ('id', 'revision', 'storage')} for row in rows]
+        self.pool.approve(self.pool.rank(selected, limit=2), confirm=True)
         self.exits = sorted(self.pool.resolve(), key=lambda entry: entry.id)
         if self.exits != [entry for entry, _ in pairs]:
             raise VpnError('unexpected_initial_membership')
@@ -187,18 +188,25 @@ class Watch:
                 raise VpnError('unexpected_fixture_traffic')
             self.live.shutdown()
             self.live.server_close()
+            before_check = time.monotonic()
             self._check_failed_exit()
+            after_check = time.monotonic()
             reserved.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
             reserved.bind((HOST, self.live.server_port))
             self._wait_for_update(watch, controller, self.exits[1])
+            confirmed = time.monotonic()
             with closing(HTTPConnection(HOST, ports.mixed_port, timeout=5)) as second:
                 with self._request(second, ports, owned) as reply:
                     if reply.status != 200 or reply.read(512) != self.other.marker:
                         raise VpnError('second_delivery_failed')
+            delivered = time.monotonic()
         trap = self.relays.trap
         if (trap.seen or trap.invalid or trap.tunnel
                 or any(s.invalid or s.seen != 1 for s in (self.live, self.other))):
             raise VpnError('unexpected_fixture_traffic')
         return dict(pool_failure=True, approved_counts=[2, 1, 0], automatic_updates=1,
                     observation='proxy_error', checks=1, delivered_before_failure=1,
+                    check_ms=round((after_check - before_check) * 1000, 3),
+                    update_confirmed_ms=round((confirmed - before_check) * 1000, 3),
+                    next_delivery_ms=round((delivered - before_check) * 1000, 3),
                     delivered_after_update=1, direct_requests=0, approval_revoked=True)

@@ -60,6 +60,8 @@ def _refresh(pool, controller, original, stop):
             # Narrow the original proof permanently. Never approve a new
             # revision, a recovered record or a replacement storage session.
             pool._approved = kept
+            # The observer also handles expiry, retirement and account deletion
+            # on its timer. Future checks of removed accesses do not re-add them.
         approval = pool._approved
         exits = pool.resolve()
 
@@ -154,6 +156,7 @@ class PoolSupervisor:
                 with self._lock:
                     if self._stop.is_set():
                         raise PoolStopRequired('pool_stop_required')
+                    pool._desk._pool_wakes[self._wake] = frozenset(grant.key for grant in approval)
                     self._members = len(approval)
                     self._state = 'running'
                     threading.Thread(target=self._watch, args=(approval,), daemon=True).start()
@@ -176,6 +179,9 @@ class PoolSupervisor:
                     break
                 kept = _checked_refresh(self._pool, self._controller, approval, self._stop)
                 if kept is not approval:
+                    with self._pool._desk.lock:
+                        if self._wake in self._pool._desk._pool_wakes:
+                            self._pool._desk._pool_wakes[self._wake] = frozenset(grant.key for grant in kept)
                     with self._lock:
                         if self._stop.is_set():
                             break
@@ -190,6 +196,7 @@ class PoolSupervisor:
     def _release(self):
         pool = self._pool
         with pool._desk.lock:
+            pool._desk._pool_wakes.pop(self._wake, None)
             if getattr(pool, '_pool_watch', None) is self._stop:
                 pool.revoke()
                 pool._pool_watch = None

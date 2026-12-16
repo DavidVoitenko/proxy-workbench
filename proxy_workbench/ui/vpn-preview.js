@@ -784,11 +784,42 @@
     chooseRules(restrict, byCountry, sites);
     chooseRules(byCountry, restrict, routes);
     const choices = node('div','imp-counters');
+    const keep = node('input');
+    Object.assign(keep, {type:'number', min:'1', max:'30', step:'1', required:true, value:'1'});
+    const rank = button(title('rankApply'), async () => {
+      if (current !== generation || controls.inert || rank.disabled || !keep.reportValidity()) return;
+      const selection = [...selected.values()], limit = keep.valueAsNumber;
+      controls.inert = restores.inert = true;
+      policyChanged();
+      try {
+        const result = await post({action:'rank', selection, limit});
+        if (current !== generation) return;
+        const chosen = result.selection.map(key => candidateFor(status, key));
+        if (chosen.length !== Math.min(limit, selection.length) || new Set(chosen).size !== chosen.length ||
+            !chosen.every(item => selected.has(item))) throw new Error();
+        selected.clear();
+        for (const item of chosen) {
+          const {id, revision, storage} = item;
+          selected.set(item,{id, revision, storage});
+        }
+        boxes.forEach((box, i) => {
+          box.checked = selected.has(status.candidates[i]);
+          box.disabled = selected.size >= 30 && !box.checked;
+        });
+        policyChanged();
+        message.textContent = title('rankReview');
+      } catch {
+        if (current === generation) message.textContent = title('rankUnavailable');
+      } finally {
+        controls.inert = restores.inert = false;
+      }
+    });
     if (status.candidates.some(item => item.exit_quality)) details.append(hint(title('exitQualityScope')));
     function update() {
       const confirmed = trust.input.checked && selected.size && selected.size <= 30;
       const incompatible = (restrict.input.checked || byCountry.input.checked) && !portableRules();
       const single = byCountry.input.checked && selected.size < 2;
+      rank.disabled = keep.disabled = byCountry.input.checked || selected.size < 2;
       modeNote.textContent = incompatible ? title('domainFormats') : single ? title('countryMinimum') : '';
       download.disabled = !confirmed || incompatible;
       issue.disabled = download.disabled || single;
@@ -912,7 +943,9 @@
         update();
       }
     }
-    controls.append(hint(title('trust')), choices, count, trust.label, check, hint(title('note')),
+    const ranking = node('div', 'vpn-rank', hint(title('rankNote')),
+      node('label', '', title('rankLimit'), keep), rank);
+    controls.append(hint(title('trust')), choices, count, ranking, trust.label, check, hint(title('note')),
       node('label', '', node('span', '', title('format')), output), udpReport, restrict.label, byCountry.label,
       ruleArea, modeNote, include.label, formats, transportReport, report, download,
       node('label', '', node('span', '', title('duration')), minutes), issue);

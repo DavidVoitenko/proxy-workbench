@@ -223,6 +223,12 @@ class Preview:
             return dict(version=1, can_enable_tunnel=False, checks=checks)
         pool = PersonalPool(self.desk, clock=self._now)
         data = self.desk.path.parent
+        if action == 'rank':
+            if set(body) != {'action', 'selection', 'limit'}:
+                raise VpnError('invalid_request')
+            if self.desk.running or self.desk.sync.busy:
+                raise VpnError('busy')
+            return dict(selection=pool.rank(body['selection'], limit=body['limit']))
         if body == {'action':'status'}:
             # This pool is new and unapproved. Use one eligibility snapshot
             # and expose only the protocol in addition to the chooser fields.
