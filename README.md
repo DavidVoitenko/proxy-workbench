@@ -62,6 +62,7 @@ The 3.1.0 installers are unsigned. [Check SHA-256 before opening a download](doc
 
 ### In development after 3.1.0
 
+- [Give each device its own allowed sites and subscription](docs/vpn-subscription.md#limit-a-device-to-approved-sites).
 - [Import a private JSON list](docs/personal-import.md#private-json-without-a-provider-account), [fetch an authorized page through a group](docs/owner-fetch.md) or [preview cleanup of archived observations](docs/retention-year.md).
 - [Sign your own HTTPS client requests](docs/web-bot-auth.md), [save a printable check report](docs/check-explanation.md) or [verify a portable source folder](docs/portable.md).
 

@@ -4,6 +4,14 @@ The format follows Keep a Changelog and semantic versioning.
 
 ## [Unreleased]
 
+### Per-device destinations and bounded search batches
+
+- Set exact allowed hosts separately for each device. Verify restricted Clash and sing-box files, require the same rules for recovery and enforce them on a bound personal port. Revoke a new link if the recovery journal cannot record it.
+- Stop copying page items for successful conditional reads. Check each grant and its policy in a single transaction and avoid materializing addresses beyond the remaining run budget.
+- Keep source membership and refresh state in the same transaction. Recover a server pause after an interrupted state write when its observation was recorded.
+- Preserve individual attempts in direct JSON check reports and archive eligible completed rechecks with their related rows.
+- Verify migrated workspace schedules, create separate Docker client profiles, export an independently confirmed TLS root and prepare a Linux AppDir.
+
 ### Result polling, private checks and recovery
 
 - Request `include_age=false` on a results page to keep its ETag stable while its contents remain unchanged. Validate access, freshness and page selection on every read.

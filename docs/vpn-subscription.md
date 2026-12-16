@@ -79,6 +79,35 @@ active. A device GET refused during that outage ends the link permanently.
   the window passes. A valid token is also refused during that time.
 - Nothing is logged. The grant journal has only codes and grant IDs.
 
+## Limit a device to approved sites
+
+In **VPN setup**, choose **Clash** or **sing-box** and enable **Limit
+this device to specific sites**. Add one exact DNS name per line under
+**Allowed sites**. List subdomains separately. Confirm trust after each
+edit. The formats check refuses links and Base64 for this selection.
+Both supported formats reject unlisted destinations and UDP. The desktop
+also checks the selected endpoints, credentials and rule order before
+issuing, renewing or serving the file.
+
+The local issue and export operations accept an optional policy object.
+
+~~~json
+{"destination_policy":{"schema":1,"rules":[{"match":"portal.example.test","action":"allow"}]}}
+~~~
+
+Omitting the field leaves the profile unrestricted by this feature.
+An empty rules array refuses all destinations. Duplicate names are
+invalid. A replacement after an interruption requires the original list
+in the original order and a new confirmation. Grant status exposes only
+`destination_restricted: true` for restricted grants. The grant store
+itself retains the rules privately and upgrades to schema 2 on first use.
+Keep the same application version across processes sharing this store.
+
+Downloaded files can be edited. For enforcement by Workbench itself,
+[assign the grant to a personal listener](listener-usage.md). A listener
+accepts one current access. Traffic outside Workbench is outside this
+control. See the [Russian instructions and request examples](device-rules.md).
+
 ## Paid term and remaining local traffic
 
 A successful refresh can return two optional numeric headers. The server
