@@ -510,6 +510,15 @@ def socks_check_files(token, password):
     }
 
 
+def _guest_runtime(profile, runtime):
+    for key in ('hosts', 'dns', 'tun', 'sniffer', 'external-controller', 'secret', 'log-level',
+                'geo-auto-update', 'profile', 'bind-address'):
+        if key in profile:
+            raise ValueError('guest setting overlaps device profile')
+        profile[key] = runtime[key]
+    return profile
+
+
 def policy_check_files(token, password, *, reload=False):
     """Use all device profile fields unchanged, adding guest-only I/O settings."""
     from proxy_workbench import vpn_devices
@@ -527,12 +536,7 @@ def policy_check_files(token, password, *, reload=False):
         if profile['rules'] != ['NETWORK,UDP,REJECT', f'DOMAIN,{allowed},Personal',
                                 f'DOMAIN,{denied},REJECT', 'MATCH,REJECT']:
             raise ValueError('unexpected device policy')
-        for key in ('hosts', 'dns', 'tun', 'sniffer', 'external-controller', 'secret', 'log-level',
-                    'geo-auto-update', 'profile', 'bind-address'):
-            if key in profile:
-                raise ValueError('guest setting overlaps device profile')
-            profile[key] = runtime[key]
-        return profile
+        return _guest_runtime(profile, runtime)
 
     first, second = 'before.dns.pwb.invalid', 'down.dns.pwb.invalid'
     original = profile_for(first, second)
@@ -547,10 +551,39 @@ def policy_check_files(token, password, *, reload=False):
     return files
 
 
+def country_check_files(token, password):
+    """Two symbolic country labels. Both responders terminate on guest loopback."""
+    from proxy_workbench import vpn_country_routes
+    from proxy_workbench.vpn_exits import Source, parse_exit
+
+    files = socks_check_files(token, password)
+    runtime = json.loads(files.pop('config.json'))
+    files.pop('provider-socks.json')
+    runtime['hosts'] = {'de.exit.pwb.invalid': '127.0.0.1', 'fr.exit.pwb.invalid': '127.0.0.1'}
+    other = secrets.token_hex(16)
+    de = parse_exit(f'socks5h://de-user:{password}@de.exit.pwb.invalid:19887', source=Source.OWNER_APPROVED)
+    fr = parse_exit(f'socks5h://fr-user:{other}@fr.exit.pwb.invalid:19889', source=Source.OWNER_APPROVED)
+    routes = [('before.dns.pwb.invalid', de.id), ('down.dns.pwb.invalid', fr.id)]
+    profile = json.loads(vpn_country_routes.render(
+        'clash', [fr, de], routes, include_credentials=True, confirm=True).to_bytes())
+    expected = [f'DOMAIN,{domain},exit-{identity}' for domain, identity in routes]
+    if profile['rules'] != ['NETWORK,UDP,REJECT', *expected, 'MATCH,REJECT'] or 'proxy-groups' in profile:
+        raise ValueError('unexpected country policy')
+    files['config.json'] = json.dumps(_guest_runtime(profile, runtime)).encode('ascii')
+    files['socks-name'] = ('exit-' + de.id).encode('ascii')
+    files['socks-name-fr'] = ('exit-' + fr.id).encode('ascii')
+    files['socks-connect-fr'] = _socks_connect(routes[1][0])
+    for key, login, secret in (('auth-good', b'de-user', password), ('auth-fr', b'fr-user', other)):
+        files[key] = (b'\x01\x07' + login + b'\x20' + secret.encode('ascii')).hex().encode('ascii')
+    files['policy-check-lab'] = (HERE / 'policy-check-lab').read_bytes()
+    files['country-check-lab'] = (HERE / 'country-check-lab').read_bytes()
+    return files
+
+
 def prepare(boot, archive, parent, *, firewall=None, recovery=None, udp_check=False,
             transfer_check=False, lifecycle_check=False, auth_check=False, dns_check=False, pool_check=False,
             https_check=None, socks_check=False, link_check=None, link_supervisor=None, policy_check=False,
-            policy_reload=False):
+            policy_reload=False, country_check=False):
     if type(udp_check) is not bool:
         raise ValueError('udp_check must be a bool')
     if type(transfer_check) is not bool:
@@ -563,6 +596,8 @@ def prepare(boot, archive, parent, *, firewall=None, recovery=None, udp_check=Fa
         raise ValueError('dns_check must be a bool')
     if type(pool_check) is not bool:
         raise ValueError('pool_check must be a bool')
+    if type(country_check) is not bool:
+        raise ValueError('country_check must be a bool')
     if type(policy_reload) is not bool:
         raise ValueError('policy_reload must be a bool')
     if type(policy_check) is not bool:
@@ -570,11 +605,12 @@ def prepare(boot, archive, parent, *, firewall=None, recovery=None, udp_check=Fa
     if type(socks_check) is not bool:
         raise ValueError('socks_check must be a bool')
     if sum((firewall is not None, recovery is not None, link_check is not None, link_supervisor is not None,
-            udp_check, transfer_check, policy_check, policy_reload,
+            udp_check, transfer_check, policy_check, policy_reload, country_check,
             lifecycle_check, auth_check, dns_check, pool_check, https_check is not None, socks_check)) > 1:
         raise ValueError(
             'firewall, recovery, link-check, link-supervisor, udp-check, transfer-check, lifecycle-check, auth-check, '
-            'dns-check, pool-check, https-check, socks-check, policy-check and policy-reload experiments are mutually exclusive'
+            'dns-check, pool-check, https-check, socks-check, policy-check, policy-reload and '
+            'country-check experiments are mutually exclusive'
         )
     kernel, base, modules = [local(boot / n, PINS[n]) for n in ('vmlinuz-virt', 'initramfs-virt', 'modloop-virt')]
     start, size = struct.unpack_from('<II', kernel, 8)
@@ -594,9 +630,13 @@ def prepare(boot, archive, parent, *, firewall=None, recovery=None, udp_check=Fa
         programs.append('run/pwb/dns-check-helper')
     else:
         password = secrets.token_hex(16)
-        if socks_check or policy_check or policy_reload:
-            payload = (socks_check_files(token, password) if socks_check else
-                       policy_check_files(token, password, reload=policy_reload))
+        if socks_check or policy_check or policy_reload or country_check:
+            if country_check:
+                payload = country_check_files(token, password)
+            elif socks_check:
+                payload = socks_check_files(token, password)
+            else:
+                payload = policy_check_files(token, password, reload=policy_reload)
             payload['dns-check-helper'] = dns_check_helper()
             programs.append('run/pwb/dns-check-helper')
         elif https_check is not None:
@@ -688,6 +728,8 @@ def _parser():
                              help='exercise exported device destination rules through guest TUN')
     experiments.add_argument('--policy-reload', action='store_true',
                              help='reload a second, reversed device policy on the same core')
+    experiments.add_argument('--country-check', action='store_true',
+                             help='exercise two independent guest-only exits with exact destination assignments')
     return parser
 
 
@@ -698,7 +740,7 @@ def main(argv=None):
                   lifecycle_check=args.lifecycle_check, auth_check=args.auth_check,
                   dns_check=args.dns_check, pool_check=args.pool_check, https_check=args.https_check,
                   socks_check=args.socks_check, link_check=args.link_check, link_supervisor=args.link_supervisor,
-                  policy_check=args.policy_check, policy_reload=args.policy_reload))
+                  policy_check=args.policy_check, policy_reload=args.policy_reload, country_check=args.country_check))
     return 0
 
 

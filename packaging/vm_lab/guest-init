@@ -83,6 +83,10 @@ elif [ -f ./socks-check-lab ]; then
     if [ -f ./policy-check-lab ]; then
         . ./policy-check-lab || fail policy_script
         policy_check_lab=1
+        if [ -f ./country-check-lab ]; then
+            . ./country-check-lab || fail country_script
+            country_check_lab=1
+        fi
     fi
     socks_prepare
 elif [ -f ./https-check-lab ]; then
@@ -535,6 +539,10 @@ if [ "$udp_check_lab" = 1 ]; then
 fi
 if [ "$transfer_check_lab" = 1 ]; then
     transfer_run
+    stop
+fi
+if [ "$country_check_lab" = 1 ]; then
+    country_run
     stop
 fi
 if [ "$policy_check_lab" = 1 ]; then

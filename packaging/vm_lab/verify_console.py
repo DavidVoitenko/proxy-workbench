@@ -687,6 +687,53 @@ _SESSION_END = (
 )
 
 _SOCKS_START = (*_SESSION_BASELINE, (b'upstream_watch', b'ready'), *_SESSION_CONTROLLER)
+_COUNTRY_CHECK = (
+    *_BOOT, (b'experiment', b'tun_country_routes'), *_SOCKS_START,
+    *_pair(b'start'), *_pair(b'aliases'), (b'country_aliases', b'3'), (b'distinct_responders', b'ready'),
+    *_pair(b'default_start'), *_pair(b'default_end'), (b'policy_default', b'rejected'), (b'payload_default', b'0'),
+    *_pair(b'de_start'), *_pair(b'de_partial'), (b'de_first_bytes', b'7'),
+    *_pair(b'fr_start'), *_pair(b'fr_end'), (b'fr_body_bytes', b'14'), (b'fr_listener', b'closed'),
+    *_pair(b'lost_start'), *_pair(b'lost_end'), (b'fr_retry', b'refused'), (b'fr_retry_bytes', b'0'),
+    (b'de_connection', b'same'), *_pair(b'de_resume'), *_pair(b'de_end'), (b'de_final_bytes', b'7'),
+    (b'if_after_final', None), (b'pid_after_final', None), (b'controller_final', b'verified'),
+    (b'upstream_queries', b'0'), (b'direct_deliveries', b'0'), *_SESSION_END,
+)
+
+
+def _country_error(code):
+    return dict(_error(code), country_check_verified=False)
+
+
+def _verify_country(samples, counters, fds):
+    if fds['baseline_fds'] != fds['fds_after']:
+        return _country_error('fd_count_changed')
+    # The TUN windows include headers and acknowledgements from both streams.
+    # Only the independently checked marker bodies are attributable per exit.
+    for start, end, rx_min, tx_min in (
+            (b'start', b'aliases', 256, 208), (b'default_start', b'default_end', 40, 40),
+            (b'de_start', b'de_partial', 58 + 7 + 40, 68 + 40), (b'fr_start', b'fr_end', 58 + 14 + 40, 66 + 40),
+            (b'lost_start', b'lost_end', 40, 40), (b'de_resume', b'de_end', 7 + 40, 0)):
+        if (counters[b'rx', end] - counters[b'rx', start] < rx_min or
+                counters[b'tx', end] - counters[b'tx', start] < tx_min):
+            return _country_error('tun_below_exchange')
+    tun = samples[b'if_start'] == samples[b'if_after_final']
+    process = samples[b'pid_start'] == samples[b'pid_after_final']
+    if not (tun and process):
+        return dict(_country_error('changed'), experiment_complete=True,
+                    tun_continuous=tun, process_continuous=process)
+    return dict(code='country_check_verified', country_check_verified=True, experiment_complete=True,
+                scope='disposable_offline_guest_lab_not_host_vpn', device_profile='clash',
+                synthetic_country_labels=True, geolocation_verified=False,
+                exit_body_bytes={'DE': 14, 'FR': 14}, domain_connects=2, unmapped_rejected=True,
+                second_exit_retry='connection_refused', first_stream_survived=True,
+                direct_deliveries=0, rejected_payload_bytes=0, upstream_queries=0,
+                guest_tun_rx_bytes=counters[b'rx', b'de_end'] - counters[b'rx', b'start'],
+                guest_tun_tx_bytes=counters[b'tx', b'de_end'] - counters[b'tx', b'start'],
+                tun_continuous=True, process_continuous=True, guest_controller_verified=True,
+                routes_restored=True, dns_restored=True, tun_removed=True, no_leftover_processes=True,
+                no_leftover_listeners=True, fd_count_stable=True, cleanup_confirmed=True)
+
+
 _POLICY_START = (
     *_SOCKS_START,
     *_pair(b'start'), *_pair(b'aliases'), (b'policy_aliases', b'3'),
@@ -1633,7 +1680,7 @@ def verify_console(raw: bytes, nonce: str, *, firewall=False, firewall_ipv4_lega
                    firewall_tcp_legacy=False, tun_legacy=False, recovery=False, udp_check=False,
                    transfer_check=False, lifecycle_check=False, auth_check=False, dns_check=False, pool_check=False,
                    https_check=False, socks_check=False, link_check=False, link_supervisor=False, policy_check=False,
-                   policy_reload=False):
+                   policy_reload=False, country_check=False):
     """Return redacted conclusions and, only on success, guest interface deltas."""
     def fail(code, *, phase=None, reason=None):
         if recovery:
@@ -1652,6 +1699,8 @@ def verify_console(raw: bytes, nonce: str, *, firewall=False, firewall_ipv4_lega
             return _supervisor_error(code)
         if link_check:
             return _link_error(code)
+        if country_check:
+            return _country_error(code)
         if policy_reload:
             return _policy_reload_error(code)
         if policy_check:
@@ -1691,9 +1740,11 @@ def verify_console(raw: bytes, nonce: str, *, firewall=False, firewall_ipv4_lega
             return _policy_check_error('invalid_nonce')
         if policy_reload is True:
             return _policy_reload_error('invalid_nonce')
+        if country_check is True:
+            return _country_error('invalid_nonce')
         return _error('invalid_nonce')
     modes = (
-        firewall, firewall_ipv4_legacy, firewall_tcp_legacy, tun_legacy, link_check, link_supervisor, policy_check, policy_reload,
+        firewall, firewall_ipv4_legacy, firewall_tcp_legacy, tun_legacy, link_check, link_supervisor, policy_check, policy_reload, country_check,
         recovery, udp_check, transfer_check, lifecycle_check, auth_check, dns_check, pool_check, https_check, socks_check,
     )
     if (any(type(value) is not bool for value in modes) or sum(modes) > 1
@@ -1724,6 +1775,8 @@ def verify_console(raw: bytes, nonce: str, *, firewall=False, firewall_ipv4_lega
             return _policy_check_error('invalid_capture')
         if policy_reload is True:
             return _policy_reload_error('invalid_capture')
+        if country_check is True:
+            return _country_error('invalid_capture')
         return _error('invalid_capture')
     expected_nonce = nonce.encode('ascii')
     fields = _FIELDS
@@ -1761,6 +1814,8 @@ def verify_console(raw: bytes, nonce: str, *, firewall=False, firewall_ipv4_lega
         fields = _POLICY_CHECK
     elif policy_reload:
         fields = _POLICY_RELOAD
+    elif country_check:
+        fields = _COUNTRY_CHECK
     drops = {}
     index = 0
     samples = {}
@@ -1933,6 +1988,8 @@ def verify_console(raw: bytes, nonce: str, *, firewall=False, firewall_ipv4_lega
         return fail('incomplete')
     if link_check or link_supervisor:
         return _verify_link_check(samples, stage_bytes, exit_metrics, drops, supervised=link_supervisor)
+    if country_check:
+        return _verify_country(samples, stage_bytes, auth_fds)
     if socks_check or policy_check or policy_reload:
         return _verify_socks_check(samples, stage_bytes, auth_fds, policy=policy_check or policy_reload,
                                    reload=policy_reload)
@@ -2187,7 +2244,7 @@ def _parser():
     for flag in (
         '--firewall', '--firewall-ipv4-legacy', '--firewall-tcp-legacy',
         '--tun-legacy', '--recovery', '--link-check', '--link-supervisor', '--udp-check', '--transfer-check', '--lifecycle-check',
-        '--auth-check', '--dns-check', '--pool-check', '--https-check', '--socks-check', '--policy-check', '--policy-reload',
+        '--auth-check', '--dns-check', '--pool-check', '--https-check', '--socks-check', '--policy-check', '--policy-reload', '--country-check',
     ):
         modes.add_argument(flag, action='store_true')
     parser.add_argument('--nonce', required=True)
@@ -2214,9 +2271,10 @@ def main(argv=None):
     socks_check = bool(argv) and argv[0] == '--socks-check'
     policy_check = bool(argv) and argv[0] == '--policy-check'
     policy_reload = bool(argv) and argv[0] == '--policy-reload'
+    country_check = bool(argv) and argv[0] == '--country-check'
     if (firewall or legacy or tcp_legacy or tun_legacy or recovery or link_check or link_supervisor or udp_check
             or transfer_check or lifecycle_check or auth_check or dns_check or pool_check or https_check or socks_check
-            or policy_check or policy_reload):
+            or policy_check or policy_reload or country_check):
         argv = argv[1:]
     err = ((lambda code: _recovery_error(code, phase='capture')) if recovery
            else _udp_check_error if udp_check
@@ -2231,6 +2289,7 @@ def main(argv=None):
            else _supervisor_error if link_supervisor
            else _policy_check_error if policy_check
            else _policy_reload_error if policy_reload
+           else _country_error if country_check
            else _error)
     if len(argv) != 3 or argv[0] != '--nonce':
         report = err('invalid_arguments')
@@ -2249,7 +2308,7 @@ def main(argv=None):
                                     lifecycle_check=lifecycle_check, auth_check=auth_check,
                                     dns_check=dns_check, pool_check=pool_check, https_check=https_check,
                                     socks_check=socks_check, link_check=link_check, link_supervisor=link_supervisor,
-                                    policy_check=policy_check, policy_reload=policy_reload)
+                                    policy_check=policy_check, policy_reload=policy_reload, country_check=country_check)
     print(json.dumps(report, sort_keys=True))
     if not report['experiment_complete']:
         return 2
@@ -2257,7 +2316,7 @@ def main(argv=None):
         'stable', 'firewall_verified', 'recovery_verified', 'link_check_verified', 'link_supervisor_verified', 'udp_check_verified',
         'transfer_check_verified', 'lifecycle_check_verified', 'auth_check_verified',
         'dns_check_verified', 'pool_check_verified', 'https_check_verified', 'socks_check_verified', 'policy_check_verified',
-        'policy_reload_verified',
+        'policy_reload_verified', 'country_check_verified',
     ) else 1
 
 
