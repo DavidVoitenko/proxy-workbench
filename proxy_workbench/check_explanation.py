@@ -57,7 +57,7 @@ _PROXY_SCHEMES = frozenset({'http', 'https', 'socks4', 'socks5', 'socks5h'})
 _TARGET_SCHEMES = frozenset({'http', 'https'})
 # Engine values that are not in the diagnostics catalogue but are written today.
 _ENGINE_VALUES = frozenset({
-    'ReadError', 'WriteError', 'CloseError', 'E_PROBE_CONNECT', 'E_CONFIRMATION_FAILED',
+    'ReadError', 'WriteError', 'CloseError', 'DecodingError', 'E_PROBE_CONNECT', 'E_CONFIRMATION_FAILED',
     'E_CONFIRMATION_REQUIRED', 'E_STATE_LATENCY', 'E_TARGET_LATENCY_EXCEEDED',
     'LOCAL_NETWORK_UNAVAILABLE', 'NetworkError', 'TransportError', 'ConnectionError',
 })
@@ -220,6 +220,13 @@ def _accepted_connect(proxy_status):
     return proxy_status is not None and 200 <= proxy_status < 300
 
 
+def _decode_failed(sample):
+    return (sample.get('error') == 'DecodingError'
+            and sample.get('error_code') in (None, 'DecodingError', 'UNKNOWN_FAILURE')
+            and sample.get('error_stage') in (None, 'target')
+            and sample.get('outcome') in (None, 'other'))
+
+
 def _classify(sample, target_scheme, known):
     """Return (kind, failing stage, owner, verdict, help code) from recorded facts only."""
     status, proxy_status = _status(sample.get('status')), _status(sample.get('proxy_status'))
@@ -269,6 +276,8 @@ def _classify(sample, target_scheme, known):
             return 'other', None, 'unknown', 'undetermined', None
     if status is not None and error and _HTTP_CODE.fullmatch(error):
         return 'http_status', 'response', origin, 'negative', error
+    if status is not None and _decode_failed(sample):
+        return 'incomplete', 'transfer', 'unknown', 'undetermined', None
     if status is not None:
         # A reset, a timeout or a protocol error after a valid status line.
         return 'incomplete', 'transfer', 'unknown', 'undetermined', 'CONTENT_TRUNCATED'
@@ -390,16 +399,26 @@ def _has_conflicting_markers(raw, entry, proxy_scheme):
             http_codes.add(int(val[5:]))
     if len(http_codes) > 1:
         return True
-    has_ref = any(k in raw for k in ('reference', 'reference_length', 'exact_length'))
-    if has_ref and entry.get('integrity') == 'unverified':
-        if (raw.get('reference') not in (None, 'matched', 'mismatch', 'unverified')
-                or raw.get('reference_length') not in (None, 'longer', 'shorter')
-                or raw.get('exact_length') not in (None, 'matched', 'longer', 'shorter', 'unverified')
-                or (raw.get('reference') == 'matched' and raw.get('ok') is False and entry.get('code') != 'JSON_ASSERT')
-                or (raw.get('reference') == 'mismatch' and raw.get('ok') is True)
-                or ('exact_length' in raw and ('reference' in raw or 'reference_length' in raw))
-                or (raw.get('reference_length') == 'longer' and entry.get('code') != 'BODY_TOO_LARGE')
-                or (raw.get('reference_length') == 'shorter' and entry.get('code') != 'BODY_TOO_SMALL')):
+    if 'reference_status' in raw:
+        # Private GET comparison is independent of the site's text rule,
+        # and has a different contract from the public digest rule.
+        state = raw['reference_status']
+        if state not in ('matched', 'changed', 'unverified') or entry.get('integrity') is not None:
+            return True
+        if state != 'unverified':
+            codes = [raw[k] for k in ('error', 'error_code', 'code') if raw.get(k) is not None]
+            text_rule = (not raw['ok'] and codes and all(c == 'CONTENT_MISMATCH' for c in codes)
+                         and raw.get('outcome') in (None, 'assertion'))
+            if (entry['status'] != 200 or raw.get('budget_limited', False) is not False
+                    or raw.get('error_stage') not in (None, 'assertion', 'assert')
+                    or not (raw['ok'] or text_rule)):
+                return True
+    if entry.get('integrity') == 'unverified':
+        # A claimed match, mismatch or direction rejected by _integrity
+        # conflicts with the other marks. A plain unverified result need not.
+        if ('reference_length' in raw or ('reference' in raw and 'exact_length' in raw)
+                or any(raw[k] != 'unverified' for k in ('reference', 'exact_length') if k in raw)
+                or raw.get('outcome') == 'hash_mismatch' or entry.get('code') == 'HASH_MISMATCH'):
             return True
     return False
 
@@ -407,6 +426,8 @@ def _has_conflicting_markers(raw, entry, proxy_scheme):
 def _attempt(sample, index, target_scheme, known, timings, proxy_scheme):
     kind, failed_at, owner, verdict, help_code = _classify(sample, target_scheme, known)
     code = _safe_code(sample.get('error_code'), known) or _safe_code(sample.get('error'), known)
+    if kind == 'incomplete' and _decode_failed(sample):
+        code = 'DecodingError'
     if kind == 'target_unavailable' and help_code:
         code = help_code
     recognized = all(sample.get(key) in (None, '') or _safe_code(sample[key], known) is not None
@@ -778,6 +799,9 @@ def explain(report, *, lang=None, attempt=None, include_evidence=False):
     elif working and not attempts:
         reason = _t('Отмечен положительный итог. Данных об HTTP-попытках нет.',
                     'The report records a positive verdict without HTTP attempt data.', lang)
+    if kind == 'incomplete' and decisive and decisive['code'] == 'DecodingError':
+        reason = _t('Получен HTTP-статус. Клиенту не удалось декодировать тело ответа.',
+                    'An HTTP status arrived. The client could not decode the response body.', lang)
     if kind == 'tls' and decisive:
         if _accepted_connect(decisive['proxy_status']):
             reason = _t('Прокси принял CONNECT. Затем произошла ошибка TLS. HTTP-ответ сайта не записан.',
