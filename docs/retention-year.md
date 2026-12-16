@@ -597,6 +597,77 @@ bytes between weeks 26 and 52. Run
 `python -m unittest -v tests.test_history_snapshots132` to check the
 selection, privacy of the report and recovery after exclusions.
 
+### What a verified year-end migration actually frees
+
+If the goal is to shrink the working folder, moving complete recovery
+points can help. If the goal is to free space on the same filesystem,
+**moving one copy saves no total bytes**. Copying all points before
+retiring the local duplicates temporarily increases the space required.
+The preceding original-rotation policy reduced the total in this test
+by 4,358,144 bytes (27.19%) compared with keeping every original.
+
+On macOS or Linux, repeat the comparison on a private local temporary
+filesystem with the following command. It accepts no workspace or archive
+path. Only the benchmark's disposable data is eligible for removal.
+
+~~~sh
+python packaging/benchmark_retention.py --compare-completed-jobs \
+  --include-superseded-checks --compress-cold --weeks 52 \
+  --churn-per-week 1 --active-pool 4 --unreferenced-obs-per-endpoint 3 \
+  --payload-pad-bytes 512 --partition-every-weeks 13 \
+  --keep-originals 1 --migrate-archives
+~~~
+
+One synthetic timeline produced recovery sets at weeks 26, 39 and 52.
+The experiment kept the newest original database and all original
+settings. It measured the same stopped year three times. First it kept
+the recovery sets locally. Next it copied all three through
+`history-archive --archive-into` and verified each staged restore. Finally
+it used the separate `--migrate-to` preview and confirmation for each
+duplicate. Both locations were on the same local filesystem.
+
+| Week 52 file lengths, bytes | Local only | Both copies | After migration |
+| --- | ---: | ---: | ---: |
+| Active profile including settings | 2,249,214 | 2,249,214 | 2,249,214 |
+| Original folders retained | 3,323,386 | 3,323,386 | 3,323,386 |
+| Recovery sets in the working folder | 6,099,949 | 6,099,949 | 0 |
+| **Working folder subtotal** | **11,672,549** | **11,672,549** | **5,572,600** |
+| Separate archive | 0 | 6,099,949 | 6,099,949 |
+| **Combined** | **11,672,549** | **17,772,498** | **11,672,549** |
+
+The working folder shrank by 52.26%. The combined total still grew by
+7,452,796 bytes from week 26 to week 52. Compact rollback databases used
+5,902,336 of the 6,099,949 archive bytes. Keeping only the gzip files
+would break restoration.
+
+| Allocated regular-file blocks, bytes | Local only | Both copies | After migration |
+| --- | ---: | ---: | ---: |
+| Working folder | 11,804,672 | 11,804,672 | 5,689,344 |
+| Separate archive | 0 | 6,115,328 | 6,115,328 |
+| **Combined** | **11,804,672** | **17,920,000** | **11,804,672** |
+
+The JSON under `scenarios.active_extended.archive_migration` records
+`local_only`, `both_copies` and `migrated`. The active profile is part of
+the working folder. `allocated_bytes` sums file block counts times 512.
+Both tables exclude the competing plain partitions and scratch restores.
+Filesystem metadata, shared blocks and snapshots affect actual free space.
+For this copy-first sequence, `planned_free_bytes_for_transfer` was
+13,935,597 bytes (13.29 MiB) on the destination. This estimate adds the
+CLI's largest remaining trial-restore allowance to bytes already copied
+at each step. Use fresh previews on the actual destination and allow
+additional headroom.
+
+After migration all three archived sets restored to their independently
+recorded full SQLite snapshot digests. A damaged copy of each was refused.
+The ten remaining working files matched their original byte hashes.
+All 693 jobs and 1,325 observations were accounted for, including
+47 mixed jobs and 474 protected control observations in the active copy.
+Settings, annotations, ten protected membership classes and observations
+referenced by checkpoints, audit and export data passed their checks.
+Run `python -m unittest tests.test_cold_year139` for the short two-point
+test. These results cover a synthetic year and one local filesystem.
+They do not establish an indefinite storage bound or off-device redundancy.
+
 ## What grew between weeks 26 and 52
 
 In the gzip comparison the working file added 954,368 bytes. SQLite
