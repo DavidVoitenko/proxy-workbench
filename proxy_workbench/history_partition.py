@@ -386,6 +386,7 @@ def _validate_observation_verdict(raw_blob, *, canonical, endpoint_id, profile_i
 
 def _superseded_public(conn, cutoff, now):
     """Require a current tracked result for every old public check identity on an endpoint."""
+    from .history_job_selection import PUBLIC_CHECK_KINDS
     # Results and items carry the public consumer ID. Only observations
     # carry the endpoint's anonymous access ID used by the history key.
     current = set()
@@ -398,7 +399,8 @@ def _superseded_public(conn, cutoff, now):
                 AND o.started_at=r.checked_at AND o.verdict=r.payload
            JOIN accesses a ON a.id=o.access_id AND a.endpoint_id=e.id AND a.access_revision=o.access_revision
                 AND a.mode='none' AND a.secret_ref IS NULL
-           JOIN job j ON j.id=r.job_id AND j.state='succeeded' AND j.kind='check' AND j.collection_id=?
+           JOIN job j ON j.id=r.job_id AND j.state='succeeded' AND j.kind IN (SELECT value FROM json_each(?))
+                AND j.collection_id=?
                 AND j.profile_id=r.profile_id AND j.profile_revision=r.profile_revision
            JOIN job_item i ON i.job_id=j.id AND i.item_id=e.id AND i.endpoint_id=e.id
                 AND i.observation_id=o.id AND i.state='done' AND i.access_id=r.access_id
@@ -406,7 +408,7 @@ def _superseded_public(conn, cutoff, now):
            WHERE r.access_id=? AND r.access_revision=1
              AND r.checked_at BETWEEN ? AND ? AND o.finished_at BETWEEN o.started_at AND ?
              AND j.started_at<=o.started_at AND j.finished_at BETWEEN o.finished_at AND ?""",
-        (db.PUBLIC_COLLECTION_ID, db.PUBLIC_ACCESS_ID, cutoff, now, now, now),
+        (json.dumps(PUBLIC_CHECK_KINDS), db.PUBLIC_COLLECTION_ID, db.PUBLIC_ACCESS_ID, cutoff, now, now, now),
     ):
         if _validate_observation_verdict(verdict, canonical=canonical, endpoint_id=ep, profile_id=profile,
                                          profile_revision=version, started_at=stamp, job_id=job_id):
@@ -471,7 +473,7 @@ def evaluate(data, conn, db_path, now, *, marked, retention_days=RETENTION_DAYS,
         if not structure_ok:
             blockers.append('unsupported_database_structure')
         return {
-            **({'eligible_jobs': 0} if job_rows is not None else {}),
+            **({'eligible_jobs': 0, 'eligible_rechecks': 0} if job_rows is not None else {}),
             'retention_days': retention_days, 'cutoff_at': cutoff,
             'total_observations': count, 'eligible_observations': 0, 'eligible_endpoints': 0,
             'retained_observations': count, 'eligible_payload_bytes': 0,
@@ -688,12 +690,12 @@ def evaluate(data, conn, db_path, now, *, marked, retention_days=RETENTION_DAYS,
     jobs = {}
     if job_rows is not None:
         from . import history_job_rows, history_job_selection
-        jobs['eligible_jobs'] = 0
+        jobs.update(eligible_jobs=0, eligible_rechecks=0)
         if not blockers:
             try:
                 history_job_rows.validate_source(conn)
                 selected = history_job_selection.select(
-                    conn, safe_endpoints, cutoff, now, protected=held
+                    conn, safe_endpoints, cutoff, now, protected=held, counts=jobs
                 )
                 linked = set(selected['observations'])
                 job_rows.update((name, selected[name]) for name in history_job_rows.TABLES)
@@ -1338,7 +1340,8 @@ def partition_database(
 
     return {
         'mode': 'partition',
-        **({'moved_jobs': plan['eligible_jobs']} if include_completed_jobs else {}),
+        **({'moved_jobs': plan['eligible_jobs'], 'moved_rechecks': plan['eligible_rechecks']}
+           if include_completed_jobs else {}),
         'verified': True,
         'deleted': 0,
         'moved': merge['moved_rows'],

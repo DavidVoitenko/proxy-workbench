@@ -20,6 +20,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from proxy_workbench import (
     db,
+    history_job_selection,
     history_partition,
     history_snapshots,
     jobs,
@@ -215,7 +216,7 @@ class _SyntheticWorkload:
 
     def __init__(self, root: Path, *, seed_epoch: int, churn_per_week: int, active_pool: int,
                  unreferenced_obs_per_endpoint: int, payload_pad_bytes: int, include_unreferenced: bool,
-                 split_cohorts: bool = False, separate_active: bool = False):
+                 split_cohorts: bool = False, separate_active: bool = False, repeat_checks: bool = False):
         self.root = root
         self.seed_epoch = seed_epoch
         self.churn_per_week = churn_per_week
@@ -225,6 +226,9 @@ class _SyntheticWorkload:
         self.include_unreferenced = include_unreferenced
         self.split_cohorts = split_cohorts
         self.separate_active = separate_active
+        self.repeat_checks = repeat_checks
+        self.measured = set()
+        self.recheck_jobs = set()
         self.mixed_jobs = set()
         self.active_jobs = set()
         self.protected_observations = set()
@@ -430,7 +434,14 @@ class _SyntheticWorkload:
             jobs.QueueItem(db.endpoint_id(proxy), db.endpoint_id(proxy), db.PUBLIC_ACCESS_ID, 1)
             for proxy, _ in targets
         ]
-        job = store.submit('check', scope, items)
+        kind = 'check'
+        if self.repeat_checks and all(proxy in self.measured for proxy, _ in targets):
+            kind = 'recheck'
+        job = store.submit(kind, scope, items)
+        if self.repeat_checks:
+            self.measured.update(proxy for proxy, _ in targets)
+            if kind == 'recheck':
+                self.recheck_jobs.add(job.id)
         store.start(job.id)
         protected = False
         if self.separate_active:
@@ -491,7 +502,11 @@ class _SyntheticWorkload:
             if not proxytool.finish_job_item(store, job.id, ep_id, row, obs_id):
                 raise RuntimeError('finish_job_item failed')
         clock_now = stamp + len(targets) + 2
-        store.finish(job.id)
+        if self.repeat_checks:
+            store.record_execution(job.id, dict(state='complete', checked=len(items), pending=0,
+                                                 stop_reason='complete'))
+        else:
+            store.finish(job.id)
         self.total_seeded_jobs += 1
 
     def advance_week(
@@ -847,6 +862,7 @@ def _run_scenario(
     retention_budget_bytes: int | None = None,
     protect_history: bool = False,
     keep_originals: int | None = None,
+    repeat_checks: bool = False,
 ) -> dict:
     """Execute one 52+ week controlled-clock experiment using only the real orphans CLI."""
     with tempfile.TemporaryDirectory() as tmp:
@@ -863,7 +879,7 @@ def _run_scenario(
             unreferenced_obs_per_endpoint=unreferenced_obs_per_endpoint,
             payload_pad_bytes=payload_pad_bytes,
             include_unreferenced=include_unreferenced,
-            split_cohorts=split_cohorts, separate_active=separate_active,
+            split_cohorts=split_cohorts, separate_active=separate_active, repeat_checks=repeat_checks,
         )
         workload.init_dir(work_dir)
         leak_markers = (
@@ -910,6 +926,7 @@ def _run_scenario(
         partition_runs = 0
         partition_moved_total = 0
         partition_jobs_moved_total = 0
+        rechecks_moved = 0
         reclaimed_main_bytes_total = 0
         partition_restores_verified = 0
         cumulative_cold_bytes = 0
@@ -986,6 +1003,8 @@ def _run_scenario(
                     part_dir = partitions_root / f'part-w{week:02d}'
                     with closing(sqlite3.connect((work_dir / db.DB_FILENAME).as_uri() + '?mode=ro&immutable=1', uri=True)) as pre_conn:
                         pre_digest = history_partition._full_snapshot_digest(pre_conn)
+                        if repeat_checks:
+                            cursor = pre_conn.execute('SELECT rowid, * FROM job_event ORDER BY rowid DESC LIMIT 1').fetchone()
 
                     part_res = _run_orphans_cli(
                         work_dir,
@@ -998,6 +1017,15 @@ def _run_scenario(
                         rep['partition_preview'],
                         leak_markers=leak_markers,
                     )
+                    if repeat_checks:
+                        if part_res['moved_rechecks'] != rep['partition']['eligible_rechecks']:
+                            raise RuntimeError('Recheck count differs from the approved partition')
+                        rechecks_moved += part_res['moved_rechecks']
+                        uri = (part_dir / db.DB_FILENAME).as_uri() + '?mode=ro&immutable=1'
+                        with closing(sqlite3.connect(uri, uri=True)) as compact:
+                            last = compact.execute('SELECT rowid, * FROM job_event ORDER BY rowid DESC LIMIT 1').fetchone()
+                            if last != cursor:
+                                raise RuntimeError('Partition changed the system event cursor')
                     if not part_res['verified'] or part_res['deleted'] != 0:
                         raise RuntimeError(f'Partition verification failed at week {week}: {part_res}')
                     if part_res['moved'] != rep['partition']['eligible_observations']:
@@ -1197,6 +1225,12 @@ def _run_scenario(
                 mixed_jobs_kept=len(workload.mixed_jobs),
                 protected_observations_kept=len(workload.protected_observations),
             )
+        if repeat_checks:
+            if rechecks_moved != len(workload.recheck_jobs - kept):
+                raise RuntimeError('Archived rechecks differ from the remaining job queue')
+            comparison_metrics.update(rechecks_seeded=len(workload.recheck_jobs),
+                                      rechecks_moved=len(workload.recheck_jobs - kept),
+                                      event_cursors_verified=partition_runs)
         if compress_cold:
             comparison_metrics['gzip_comparison'] = _gzip_comparison(gzip_archives, weekly, leak_markers)
             if keep_originals is not None:
@@ -1306,6 +1340,7 @@ def benchmark(
     retention_budget_bytes: int | None = None,
     protect_history: bool = False,
     keep_originals: int | None = None,
+    compare_rechecks: bool = False,
 ) -> dict:
     """Run the repeatable 52+ week retention benchmark and return measured conclusions."""
     config = dict(
@@ -1323,6 +1358,9 @@ def benchmark(
         if type(keep_originals) is not int or keep_originals < 1 or not compress_cold or retention_keep is not None:
             raise ValueError('--keep-originals needs a positive count and --compress-cold without retention trials')
         config['keep_originals'] = keep_originals
+    if type(compare_rechecks) is not bool or (compare_rechecks and any(
+            (compare_completed_jobs, include_superseded_checks, compress_cold))):
+        raise ValueError('--compare-rechecks is a separate whole-job comparison')
     if type(protect_history) is not bool or (protect_history and retention_keep is None):
         raise ValueError('--protect-history requires --retention-keep and --retention-budget-bytes')
     if retention_keep is not None or retention_budget_bytes is not None:
@@ -1358,7 +1396,15 @@ def benchmark(
 
     t0 = time.perf_counter()
     with offline_network() as attempts:
-        if include_superseded_checks:
+        if compare_rechecks:
+            common = dict(include_unreferenced=True, split_cohorts=True, separate_active=True,
+                          include_completed_jobs=True, include_superseded_checks=True, repeat_checks=True, **config)
+            # Identical submitted jobs and recovery logic. Change only the
+            # original eligibility rule in this synthetic control arm.
+            with patch.object(history_job_selection, 'PUBLIC_CHECK_KINDS', ('check',)):
+                baseline = _run_scenario('checks_only', **common)
+            candidate = _run_scenario('checks_and_rechecks', **common)
+        elif include_superseded_checks:
             common = dict(include_unreferenced=True, split_cohorts=True, separate_active=True,
                           include_completed_jobs=True, **config)
             if not compress_cold:
@@ -1407,7 +1453,15 @@ def benchmark(
         for scenario in (baseline, candidate)
     )
     extra = {}
-    if compare_completed_jobs:
+    if compare_rechecks:
+        comparison = _compare_cohorts(baseline, candidate)
+        comparison['final_savings_checks_minus_rechecks'] = comparison.pop('final_savings_v1_minus_v2')
+        extra['comparison'] = comparison
+        config['compare_rechecks'] = True
+        ok = (ok and baseline['rechecks_moved'] == 0 < candidate['rechecks_moved']
+              and baseline['mixed_jobs_kept'] == candidate['mixed_jobs_kept'] > 0
+              and comparison['same_accounted_rows'] and comparison['same_membership_counts_by_week'])
+    elif compare_completed_jobs:
         comparison = _compare_cohorts(baseline, candidate)
         extra['comparison'] = comparison
         config['compare_completed_jobs'] = True
@@ -1473,6 +1527,8 @@ def main(argv: list[str] | None = None) -> int:
                         help='Limit trial cleanup to verified standalone observations on archived public entries.')
     parser.add_argument('--keep-originals', type=int,
                         help='Keep this many recent synthetic source databases after full archive restoration checks.')
+    parser.add_argument('--compare-rechecks', action='store_true',
+                        help='Compare whole-job partitioning before and after including independent rechecks.')
     args = parser.parse_args(argv)
     try:
         result = benchmark(**vars(args))

@@ -8,9 +8,12 @@ from dataclasses import dataclass, field
 
 from . import db, history_partition as history, jobs, orphan_evidence
 
+# Both kinds use an immutable queue and the same complete-item journal.
+# A retry has extra state transitions and control references, so is excluded.
+PUBLIC_CHECK_KINDS = ('check', 'recheck')
 _TABLES = ('job', 'job_item', 'job_event', 'checkpoint', 'observations')
 _CONTROL = frozenset({
-    'retry_of', 'batch_of', 'schedule_run_id', 'schedule_id', 'cli_run', 'cli_resume',
+    'interactive_recheck', 'retry_of', 'batch_of', 'schedule_run_id', 'schedule_id', 'cli_run', 'cli_resume',
     'idempotency_key', 'action', 'paused', 'suspend', 'interrupt', 'batches', 'failed_cost',
 })
 
@@ -97,6 +100,7 @@ class _Check:
     profile: str
     revision: int
     digest: str
+    kind: str
     rows: dict = field(default_factory=lambda: {name: [] for name in _TABLES})
     items: dict = field(default_factory=dict)
     observed: set = field(default_factory=set)
@@ -114,7 +118,7 @@ class _Check:
             return False
         if seq == 1:
             return (kind == 'job.state' and at == self.created and type(data.get('queued')) is int
-                    and data == {'kind': 'check', 'queued': len(self.items), 'input_digest': self.digest,
+                    and data == {'kind': self.kind, 'queued': len(self.items), 'input_digest': self.digest,
                                  'from': None, 'to': 'created'})
         if seq == 2:
             return kind == 'job.state' and at <= self.started and data == {'from': 'created', 'to': 'queued'}
@@ -148,15 +152,16 @@ class _Check:
 
 def _queues(conn, refs, safe, cutoff):
     checks = {}
-    for rid, jid, created, start, finish, profile, revision, digest in conn.execute(
-        """SELECT _rowid_, id, created_at, started_at, finished_at, profile_id, profile_revision, input_digest
-           FROM job WHERE kind='check' AND state='succeeded' AND idempotency_key IS NULL AND collection_id=?
+    for rid, jid, created, start, finish, profile, revision, digest, kind in conn.execute(
+        """SELECT _rowid_, id, created_at, started_at, finished_at, profile_id, profile_revision, input_digest, kind
+           FROM job WHERE kind IN (SELECT value FROM json_each(?))
+           AND state='succeeded' AND idempotency_key IS NULL AND collection_id=?
            AND id NOT IN (SELECT job_id FROM job_event ORDER BY _rowid_ DESC LIMIT 1)""",
-        (db.PUBLIC_COLLECTION_ID,),
+        (json.dumps(PUBLIC_CHECK_KINDS), db.PUBLIC_COLLECTION_ID),
     ):
         if (all(map(history._is_finite_ts, (created, start, finish))) and created <= start <= finish < cutoff
                 and isinstance(profile, str) and profile.strip() and type(revision) is int and revision > 0):
-            check = _Check(created, start, finish, profile, revision, digest)
+            check = _Check(created, start, finish, profile, revision, digest, kind)
             check.rows['job'].append(rid)
             checks[jid] = check
 
@@ -192,7 +197,7 @@ def _queues(conn, refs, safe, cutoff):
             checks.pop(jid)
             continue
         queue = ((ep, ep, db.PUBLIC_ACCESS_ID, 1) for ep in check.items)
-        if jobs._digest_rows('check', jobs.Scope.from_json(raw), queue)[0] != check.digest:
+        if jobs._digest_rows(check.kind, jobs.Scope.from_json(raw), queue)[0] != check.digest:
             checks.pop(jid)
     return checks
 
@@ -270,7 +275,7 @@ def _observations(conn, refs, checks, safe, now):
         check.rows['observations'].append(rid)
 
 
-def select(conn, safe_endpoints, cutoff, now, *, protected=None) -> dict[str, tuple[int, ...]]:
+def select(conn, safe_endpoints, cutoff, now, *, protected=None, counts=None) -> dict[str, tuple[int, ...]]:
     """Select whole jobs from a validated v20 snapshot without writing even temporary tables.
 
     Add protected standalone observation IDs to the optional set. The caller
@@ -289,5 +294,7 @@ def select(conn, safe_endpoints, cutoff, now, *, protected=None) -> dict[str, tu
         raise ValueError('unverified job history') from exc
     if protected is not None:
         protected.update(key for key in refs.held if key in refs.owner and refs.owner[key] is None)
-    selected = [check.rows for jid, check in checks.items() if jid not in refs.held and check.complete()]
-    return {name: tuple(sorted(rid for rows in selected for rid in rows[name])) for name in _TABLES}
+    selected = [check for jid, check in checks.items() if jid not in refs.held and check.complete()]
+    if counts is not None:
+        counts['eligible_rechecks'] = sum(check.kind == 'recheck' for check in selected)
+    return {name: tuple(sorted(rid for check in selected for rid in check.rows[name])) for name in _TABLES}
