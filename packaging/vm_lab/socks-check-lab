@@ -1,0 +1,110 @@
+# Sourced only by /init in the disposable ARM64 guest.
+[ "$$" = 1 ] && [ "$PWD" = /run/pwb ] && [ "$(uname -m)" = aarch64 ] &&
+    [ "$(ls /sys/class/net)" = lo ] && [ -f nonce ] && [ -x ./core ] || exit 64
+
+socks_watch_ready() {
+    kill -0 "$watch_pid" 2>/dev/null && grep -q '0100007F:4DB0 ' /proc/net/udp
+}
+
+socks_prepare() {
+    note experiment tun_socks5h
+    auth_baseline
+    ! ip -4 route get 198.19.0.5 >/dev/null 2>&1 || fail alias_direct
+    echo direct-probe >dns-command
+    ./dns-check-helper <dns-command >dns-direct && [ "$(cat dns-direct)" = unreachable ] || fail dns_direct
+    echo watch >dns-command
+    ./dns-check-helper <dns-command >watch-result 2>&1 &
+    watch_pid=$!
+    for turn in $(seq 1 40); do
+        socks_watch_ready && break
+        sleep 0.05
+    done
+    socks_watch_ready || fail upstream_watch
+    note upstream_watch ready
+}
+
+# One non-forwarding server. A numeric IPv4 or IPv6 CONNECT always fails.
+socks_domain_exchange() {
+    case "$(read_hex 3)" in
+        050102) ;;
+        050200) [ "$(read_hex 1)" = 02 ] || return 11 ;;
+        050202) [ "$(read_hex 1)" = 00 ] || return 11 ;;
+        *) return 11 ;;
+    esac
+    printf '\005\002' || return 12
+    [ "$(read_hex 42)" = "$(cat auth-good)" ] || return 13
+    printf '\001\000' || return 12
+    prefix=$(read_hex 4)
+    [ "$prefix" = 05010003 ] || return 14
+    [ "$prefix$(read_hex 25)" = "$(cat socks-connect)" ] || return 15
+    if [ "$1" = X ]; then
+        printf '\005\004\000\001\000\000\000\000\000\000' || return 12
+        return 42
+    fi
+    printf '\005\000\000\001\177\000\000\001\115\257' || return 12
+    cr=$(printf '\r')
+    IFS= read -r line && [ "$line" = "GET /$1 HTTP/1.1$cr" ] || return 16
+    IFS= read -r line && [ "$line" = "Host: before.dns.pwb.invalid$cr" ] || return 16
+    IFS= read -r line && [ "$line" = "Connection: close$cr" ] || return 16
+    IFS= read -r line && [ "$line" = "$cr" ] || return 16
+    printf 'HTTP/1.1 200 OK\r\nContent-Length: 1\r\nConnection: close\r\n\r\n%s' "$1"
+}
+
+socks_domain_serve() {
+    fifo="auth-fifo-$1"
+    mkfifo "$fifo" || return 17
+    nc -n -l -w 10 -s 127.0.0.1 -p 19887 <"$fifo" 2>/dev/null | socks_domain_exchange "$1" >"$fifo"
+}
+
+socks_domain_stage() {
+    socks_watch_ready || fail upstream_query
+    api GET "$members" 200 && grep -q "\"name\":\"$(cat socks-name)\"" response || fail socks_provider
+    ip -4 route get "$alias_ip" 2>/dev/null | grep -Eq ' dev pwbtest0( |$)' || fail alias_route
+    auth_no_direct_target && ! grep -Fq "$alias_ip/" auth_addrs || fail alias_direct
+    socks_domain_serve "$1" &
+    auth_fixture_pid=$!
+    for turn in $(seq 1 40); do
+        auth_stub_listening && break
+        sleep 0.05
+    done
+    auth_stub_listening || fail socks_listener
+    sample_bytes "$2"
+    printf 'GET /%s HTTP/1.1\r\nHost: before.dns.pwb.invalid\r\nConnection: close\r\n\r\n' "$1" |
+        timeout 6 nc -n -w 4 "$alias_ip" 80 >receipt 2>/dev/null
+    wait "$auth_fixture_pid"
+    result=$?
+    auth_fixture_pid=''
+    sample_bytes "$3"
+    socks_watch_ready || fail upstream_query
+    if [ "$1" = X ]; then
+        [ "$result" = 42 ] && [ ! -s receipt ] || fail "socks_refusal_$result"
+        note domain_refusal host_unreachable
+        note rejected_payload 0
+    else
+        [ "$result" = 0 ] || fail "socks_domain_$result"
+        printf 'HTTP/1.1 200 OK\r\nContent-Length: 1\r\nConnection: close\r\n\r\n%s' "$1" >expected
+        auth_files_equal receipt expected || fail socks_marker
+        note "marker_$4" matched
+    fi
+    note "atyp_$4" domain
+    sample "$4"
+    controller_check "$4"
+}
+
+socks_domain_run() {
+    ip -4 route get 192.0.2.53 2>/dev/null | grep -Eq ' dev pwbtest0( |$)' || fail dns_route
+    echo alias >dns-command
+    sample_bytes start
+    ./dns-check-helper <dns-command >alias-octets || fail "dns_alias_$?"
+    IFS=' ' read -r third fourth extra <alias-octets && [ -z "$extra" ] || fail alias_invalid
+    alias_ip="198.19.$third.$fourth"
+    sample_bytes alias
+    note synthetic_alias matched
+    socks_domain_stage A before_start a before
+    socks_domain_stage X auth_deny_start auth_deny_end deny
+    socks_domain_stage B provider b restore
+    : >watch-stop
+    wait "$watch_pid" || fail upstream_query
+    note upstream_queries 0
+    auth_cleanup
+}

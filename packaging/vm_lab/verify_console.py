@@ -654,6 +654,56 @@ _SESSION_END = (
     (b'done', b'1'),
 )
 
+_SOCKS_CHECK = (
+    *_BOOT, (b'experiment', b'tun_socks5h'), (b'baseline_routes', b'captured'),
+    (b'baseline_dns', b'captured'), (b'baseline_fds', _AUTH_FDS),
+    (b'baseline_listeners', b'none'), (b'baseline_procs', b'clean'), (b'baseline_direct', b'unreachable'),
+    (b'upstream_watch', b'ready'),
+    (b'pid_start', None), (b'if_start', None), (b'controller_start', b'verified'), (b'auth', b'401'),
+    *_pair(b'start'), *_pair(b'alias'), (b'synthetic_alias', b'matched'),
+    *_pair(b'before_start'), *_pair(b'a'), (b'marker_before', b'matched'),
+    (b'atyp_before', b'domain'), (b'if_after_before', None), (b'pid_after_before', None),
+    (b'controller_before', b'verified'),
+    *_pair(b'auth_deny_start'), *_pair(b'auth_deny_end'),
+    (b'domain_refusal', b'host_unreachable'), (b'rejected_payload', b'0'),
+    (b'atyp_deny', b'domain'), (b'if_after_deny', None), (b'pid_after_deny', None),
+    (b'controller_deny', b'verified'),
+    *_pair(b'provider'), *_pair(b'b'), (b'marker_restore', b'matched'),
+    (b'atyp_restore', b'domain'), (b'if_after_restore', None), (b'pid_after_restore', None),
+    (b'controller_restore', b'verified'), (b'upstream_queries', b'0'), *_SESSION_END,
+)
+
+
+def _socks_check_error(code):
+    return dict(_error(code), socks_check_verified=False)
+
+
+def _verify_socks_check(samples, stage_bytes, fds):
+    if fds['baseline_fds'] != fds['fds_after']:
+        return _socks_check_error('fd_count_changed')
+    for start, end, rx_min, tx_min in ((b'start', b'alias', 56 + 28, 40 + 28),
+                                       (b'before_start', b'a', 58 + 40, 68 + 40),
+                                       (b'provider', b'b', 58 + 40, 68 + 40)):
+        for direction, minimum in ((b'rx', rx_min), (b'tx', tx_min)):
+            if stage_bytes[direction, end] - stage_bytes[direction, start] < minimum:
+                return _socks_check_error('tun_below_exchange')
+    stages = (b'before', b'deny', b'restore')
+    tun = all(samples[b'if_start'] == samples[b'if_after_' + stage] for stage in stages)
+    process = all(samples[b'pid_start'] == samples[b'pid_after_' + stage] for stage in stages)
+    if not (tun and process):
+        return dict(code='changed', experiment_complete=True, socks_check_verified=False,
+                    tun_continuous=tun, process_continuous=process)
+    return dict(code='socks_check_verified', experiment_complete=True, socks_check_verified=True,
+                scope='disposable_offline_guest_lab_not_host_vpn',
+                tun_continuous=True, process_continuous=True, guest_controller_verified=True,
+                markers_delivered=2, domain_connects=3, upstream_queries=0, synthetic_alias=True,
+                refusal='host_unreachable', rejected_payload_bytes=0, restored=True, core_exit='clean',
+                tun_removed=True, no_leftover_processes=True, no_leftover_listeners=True,
+                routes_restored=True, dns_restored=True, fd_count_stable=True, cleanup_confirmed=True,
+                guest_tun_rx_bytes=stage_bytes[b'rx', b'b'] - stage_bytes[b'rx', b'start'],
+                guest_tun_tx_bytes=stage_bytes[b'tx', b'b'] - stage_bytes[b'tx', b'start'])
+
+
 _HTTPS_CHECK = (
     *_BOOT, (b'experiment', b'tun_https_check'), *_SESSION_START,
     *_pair(b'start'), *_pair(b'a'), (b'marker_before', b'matched'),
@@ -1438,7 +1488,7 @@ def _recovery_guest_reason(value):
 def verify_console(raw: bytes, nonce: str, *, firewall=False, firewall_ipv4_legacy=False,
                    firewall_tcp_legacy=False, tun_legacy=False, recovery=False, udp_check=False,
                    transfer_check=False, lifecycle_check=False, auth_check=False, dns_check=False, pool_check=False,
-                   https_check=False):
+                   https_check=False, socks_check=False):
     """Return redacted conclusions and, only on success, guest interface deltas."""
     def fail(code, *, phase=None, reason=None):
         if recovery:
@@ -1453,6 +1503,8 @@ def verify_console(raw: bytes, nonce: str, *, firewall=False, firewall_ipv4_lega
             return _auth_check_error(code, phase=phase or _auth_phase(index), reason=reason)
         if dns_check:
             return _dns_check_error(code, phase=phase or _dns_phase(index), reason=reason)
+        if socks_check:
+            return _socks_check_error(code)
         if https_check:
             return _https_check_error(code)
         if pool_check:
@@ -1476,10 +1528,12 @@ def verify_console(raw: bytes, nonce: str, *, firewall=False, firewall_ipv4_lega
             return _pool_check_error('invalid_nonce')
         if https_check is True:
             return _https_check_error('invalid_nonce')
+        if socks_check is True:
+            return _socks_check_error('invalid_nonce')
         return _error('invalid_nonce')
     modes = (
         firewall, firewall_ipv4_legacy, firewall_tcp_legacy, tun_legacy,
-        recovery, udp_check, transfer_check, lifecycle_check, auth_check, dns_check, pool_check, https_check,
+        recovery, udp_check, transfer_check, lifecycle_check, auth_check, dns_check, pool_check, https_check, socks_check,
     )
     if (any(type(value) is not bool for value in modes) or sum(modes) > 1
             or type(raw) is not bytes or len(raw) > MAX_BYTES):
@@ -1499,6 +1553,8 @@ def verify_console(raw: bytes, nonce: str, *, firewall=False, firewall_ipv4_lega
             return _pool_check_error('invalid_capture')
         if https_check is True:
             return _https_check_error('invalid_capture')
+        if socks_check is True:
+            return _socks_check_error('invalid_capture')
         return _error('invalid_capture')
     expected_nonce = nonce.encode('ascii')
     fields = _FIELDS
@@ -1526,6 +1582,8 @@ def verify_console(raw: bytes, nonce: str, *, firewall=False, firewall_ipv4_lega
         fields = _POOL_CHECK
     elif https_check:
         fields = _HTTPS_CHECK
+    elif socks_check:
+        fields = _SOCKS_CHECK
     drops = {}
     index = 0
     samples = {}
@@ -1692,6 +1750,8 @@ def verify_console(raw: bytes, nonce: str, *, firewall=False, firewall_ipv4_lega
         index += 1
     if index != len(fields):
         return fail('incomplete')
+    if socks_check:
+        return _verify_socks_check(samples, stage_bytes, auth_fds)
     if https_check:
         return _verify_https_check(samples, stage_bytes, auth_fds)
     if pool_check:
@@ -1943,7 +2003,7 @@ def _parser():
     for flag in (
         '--firewall', '--firewall-ipv4-legacy', '--firewall-tcp-legacy',
         '--tun-legacy', '--recovery', '--udp-check', '--transfer-check', '--lifecycle-check',
-        '--auth-check', '--dns-check', '--pool-check', '--https-check',
+        '--auth-check', '--dns-check', '--pool-check', '--https-check', '--socks-check',
     ):
         modes.add_argument(flag, action='store_true')
     parser.add_argument('--nonce', required=True)
@@ -1965,8 +2025,9 @@ def main(argv=None):
     dns_check = bool(argv) and argv[0] == '--dns-check'
     pool_check = bool(argv) and argv[0] == '--pool-check'
     https_check = bool(argv) and argv[0] == '--https-check'
+    socks_check = bool(argv) and argv[0] == '--socks-check'
     if (firewall or legacy or tcp_legacy or tun_legacy or recovery or udp_check
-            or transfer_check or lifecycle_check or auth_check or dns_check or pool_check or https_check):
+            or transfer_check or lifecycle_check or auth_check or dns_check or pool_check or https_check or socks_check):
         argv = argv[1:]
     err = ((lambda code: _recovery_error(code, phase='capture')) if recovery
            else _udp_check_error if udp_check
@@ -1976,6 +2037,7 @@ def main(argv=None):
            else (lambda code: _dns_check_error(code, phase='capture')) if dns_check
            else _pool_check_error if pool_check
            else _https_check_error if https_check
+           else _socks_check_error if socks_check
            else _error)
     if len(argv) != 3 or argv[0] != '--nonce':
         report = err('invalid_arguments')
@@ -1992,14 +2054,15 @@ def main(argv=None):
                                     recovery=recovery, udp_check=udp_check,
                                     transfer_check=transfer_check,
                                     lifecycle_check=lifecycle_check, auth_check=auth_check,
-                                    dns_check=dns_check, pool_check=pool_check, https_check=https_check)
+                                    dns_check=dns_check, pool_check=pool_check, https_check=https_check,
+                                    socks_check=socks_check)
     print(json.dumps(report, sort_keys=True))
     if not report['experiment_complete']:
         return 2
     return 0 if report['code'] in (
         'stable', 'firewall_verified', 'recovery_verified', 'udp_check_verified',
         'transfer_check_verified', 'lifecycle_check_verified', 'auth_check_verified',
-        'dns_check_verified', 'pool_check_verified', 'https_check_verified',
+        'dns_check_verified', 'pool_check_verified', 'https_check_verified', 'socks_check_verified',
     ) else 1
 
 

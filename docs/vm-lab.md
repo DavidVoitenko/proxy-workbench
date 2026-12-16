@@ -373,3 +373,51 @@ returns 1 on a sampled PID or interface change and 2 for invalid evidence.
 This experiment covers a foreign issuer with a matching IP identity. It
 does not exercise certificate expiry, a mismatched hostname, remote services
 or host VPN operation.
+
+## Separate SOCKS5h domain forwarding experiment
+
+Use the verified boot files, pinned core archive, local AArch64 cross-build
+tools and isolated launcher from the DNS experiment. Run from the checkout
+root. Never execute the guest scripts or DNS helper on the host.
+
+```sh
+set -eu
+umask 077
+guest=$(PYTHONPATH="$PWD" python3 packaging/vm_lab/prepare.py --boot "$lab/boot" \
+    --archive "$archive" --parent "$lab" --socks-check)
+"$lab/IsolatedLinux" --kernel "$guest/Image" --initramfs "$guest/tests.cpio.gz" \
+    --timeout 90 > "$guest/serial" 2> "$guest/launcher.log"
+python3 packaging/vm_lab/verify_console.py --socks-check --nonce "$(cat "$guest/nonce")" "$guest/serial"
+```
+
+Preparation passes an approved synthetic `socks5h` entry for
+`exit.pwb.invalid` to `vpn_core.render_provider`. The unmodified provider
+uses the core's SOCKS5 protocol with UDP forwarding disabled. The guest
+maps that **proxy server** name to its loopback responder in the core's
+hosts configuration. The **destination** is a separate name,
+`before.dns.pwb.invalid`. The responder never opens an onward connection.
+
+1. Before core startup the guest binds a UDP monitor to the sole configured
+   DNS upstream on guest loopback. A DNS A question through TUN must yield
+   one synthetic address in the guest's `198.19.0.0/16` fake-IP range.
+   The helper checks the sender, transaction ID, question and answer. No
+   request may reach the monitored upstream. Packet sniffing is disabled.
+2. The guest connects to that synthetic address through TUN. Only the exact
+   destination domain and TCP port 80 can use the approved provider.
+   All three exchanges require RFC 1929 authentication and an exact SOCKS
+   CONNECT frame containing `ATYP=3`, the destination name and port.
+   A numeric CONNECT cannot pass, even with a correct HTTP Host header.
+3. The first request returns marker A. The second receives SOCKS reply
+   `0x04` (host unreachable) before any application response. The final
+   request must return marker B. Each stage checks controller ownership,
+   authorization, TUN traffic, route and absence of a local target listener.
+   After stopping the core, the guest checks process and socket cleanup,
+   TUN removal and restoration of its original routes and DNS files.
+
+Require normal shutdown and `socks_check_verified: true`, three domain
+CONNECT requests, two deliveries and zero observed upstream queries. Exit 1
+signals a sampled PID or interface change and exit 2 rejects incomplete or
+invalid evidence. This verifies domain forwarding with the tested TUN DNS
+mapping. The provider file alone cannot recover a domain from an arbitrary
+numeric connection. The test does not measure remote DNS resolution by an
+external provider, physical network leaks or host VPN protection.
