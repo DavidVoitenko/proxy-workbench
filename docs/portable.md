@@ -1,8 +1,47 @@
-# Windows portable kit
+# Portable mode
+
+## Linux source launcher
+
+Use a trusted copy of the source tree on a private, writable POSIX filesystem.
+Choose Python 3.11 or newer with the project dependencies already available in
+a virtual environment or system installation. The launcher disables user site
+packages. No Python runtime is bundled.
+
+```sh
+python3 "/path/to/Proxy Workbench/packaging/linux_portable.py" --print-paths
+python3 "/path/to/Proxy Workbench/packaging/linux_portable.py" profile list
+python3 "/path/to/Proxy Workbench/packaging/linux_portable.py"
+```
+
+The first command prepares the profile and prints the application's resolved
+paths. The second runs the regular CLI. With no arguments the desktop host
+starts. All three use `portable/data/` in the source tree, independent of the
+current directory. This keeps the profile separate from a checkout's ordinary
+`data/`. Stop the application before moving the tree and keep the entire
+`portable/` folder private. Use a compatible Python environment at the new
+location.
+
+The launcher sets `PROXY_WORKBENCH_DATA`, `PROXY_WORKBENCH_CACHE` and
+`PROXY_WORKBENCH_LOGS` for the application and workers. Consequently
+`--print-paths` reports `layout.mode` as `environment`. Check the actual
+`layout.data`, `layout.cache` and `layout.logs` paths. Cache, logs, temporary
+files and the process home live under `portable/data/`. The launcher redirects
+the XDG user folders and disables the OS keyring. Session secrets do not
+persist. Explicit file arguments and external applications such as a browser
+remain outside this isolation.
+
+Exit code 2 with a diagnostic indicates a refused launch. The managed folders
+must belong to the current user, support mode 0700 and pass a write probe.
+Links in the profile, including hard-linked files, are refused. There is no
+fallback to the user's home. Use a trusted parent directory and avoid changing
+the profile during startup. The launcher rejects `--data`, `--portable` and
+`--autostart`. Use the regular entry point for those options.
+
+## Windows portable kit
 
 The portable kit is a ZIP for Windows that needs no installer and no administrator rights. Unpack it to a USB stick or any writable folder. The program keeps its data, cache and logs in that folder.
 
-## Contents
+### Contents
 
 ```text
 proxy-workbench-<version>-windows-x64-portable-kit.zip
@@ -23,7 +62,7 @@ The archive can contain only these four files. User data (`data/`, `*.sqlite3`, 
 | marker present (as shipped) | `data\`, `cache\`, `logs\` next to the executables |
 | marker deleted | `%LOCALAPPDATA%\proxy-workbench` |
 
-## Build
+### Build
 
 Use the output folder of a verified Windows build. That build must have run `packaging/build_windows.py` without `--no-verify`.
 
@@ -44,7 +83,7 @@ Each executable is hashed while it is written into the archive. The packed bytes
 
 The archive is reproducible. Member order, timestamps and permissions are fixed, and the marker records the build time from the manifest. The same build therefore produces the same SHA-256. The checksum is written to `<kit>.sha256` in `sha256sum` format, so a user can check a download with `packaging/check_download.py <kit>`.
 
-## Verify or unpack
+### Verify or unpack
 
 `verify` reads the archive without running or unpacking anything. It accepts an archive only when all of these are true:
 
@@ -55,7 +94,7 @@ The archive is reproducible. Member order, timestamps and permissions are fixed,
 
 `build_portable.extract_kit(kit, folder)` runs the same check first. It then unpacks only into an empty folder that is not a link, using exclusive creates.
 
-## Install or update from an archive
+### Install or update from an archive
 
 `install` puts an archive you already have into a program folder. It checks the archive first and refuses before writing anything if a check fails.
 
@@ -84,7 +123,7 @@ New files are written next to their final names with exclusive creates and are c
 
 Exit codes: `0` installed, updated or planned, with the JSON plan on stdout; `2` refused, with the reason on stderr.
 
-## Signing and publishing
+### Signing and publishing
 
 The kit records the executables' signature state from the build manifest. It does not sign anything, and the ZIP itself is unsigned. The kit is not listed in the Windows build manifest. The Scoop contract in `packaging/package_managers.py` expects the existing `-portable.zip` to keep exactly two executables and the opt-in note, where portable mode is off by default. Publish the kit next to its `.sha256` file.
 
@@ -97,6 +136,7 @@ The kit records the executables' signature state from the build manifest. It doe
 | Windows portable kit with the marker, verified contents, reproducible checksum | this tool |
 | Checked install and in-place update from the kit or the older zip, data kept | this tool (`install`) |
 | Kit built by `build_windows.py`, CI and release workflow | not yet connected |
+| Linux portable source launch | `packaging/linux_portable.py` |
 | Linux AppImage | missing |
 | Auto-update that keeps portable mode | not checked against the kit; needs its own task |
 | Signed builds, antivirus false-positive work | separate tasks. The kit only records signing state |
