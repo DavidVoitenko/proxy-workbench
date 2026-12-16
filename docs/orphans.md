@@ -72,6 +72,14 @@ no eligible addresses.
   `reclaims_occupied_history` is always `false`. `compact_blockers` lists
   any reason free-page compaction cannot run, and `compact_preview` carries
   the confirmation token when `compact_blockers` is empty.
+* `partition` reports the quantitative offline history-partition plan
+  (`retention_days` >= 90, `cutoff_at`, `total_observations`,
+  `eligible_observations`, `eligible_endpoints`, `retained_observations`,
+  `eligible_payload_bytes`, `eligible_rowid_min`, `eligible_rowid_max`,
+  `retained_reasons`, and `reclaims_occupied_history: true`).
+  `partition_blockers` lists any reason partitioning cannot run, and
+  `partition_preview` carries the confirmation token when `partition_blockers`
+  is empty.
 
 ## Archive or undo
 
@@ -150,3 +158,89 @@ or remove journal files to force the operation.
 
 While the new directory is still offline, run `--dry-run` against it and
 check the counts. Keep the untouched copy for recovery.
+
+## Partition aged archive history into cold storage
+
+Run `orphans --partition-into` on a stopped copy to separate old observations
+of archived public endpoints (`orphan-archive-v1`) from the working database.
+The new directory contains a working database, cold history and a manifest.
+The command leaves the original stopped copy untouched. This one-time operation
+does not limit future growth. The working file may stay the same size, and
+keeping all three files can use more disk space than the original.
+
+```sh
+proxy-workbench orphans --data /path/to/offline-copy --dry-run
+proxy-workbench orphans --data /path/to/offline-copy --offline-copy --partition-into /path/to/NEW_DIR --confirm PARTITION_PREVIEW
+```
+
+### What can be partitioned and what stays protected
+
+* **Fixed retention window of 90 days** — both `started_at` and
+  `finished_at` must be finite timestamps older than `now - 90 * 86400`
+  seconds. Records with missing, zero, future, or inverted timestamps fail
+  closed for their entire key.
+* **Latest record per key** — for each `(endpoint_id, access_id,
+  access_revision, profile_id, profile_revision)`, the newest observation (and
+  any exact timestamp ties) always remains in the main database.
+* **User data and links stay intact.** Endpoints in `public-base`, user
+  private collections, other archived collections, `gui-annotations.json`,
+  private accesses (`mode <> 'none'` or `secret_ref IS NOT NULL`), pools,
+  scope exclusions, import history, active source feeds/generations, or
+  unverified provenance are never partitioned.
+* **Reference checks.** Rows linked from `results`
+  (`observation_id` or payload), `job_item.observation_id`, `job_event`,
+  `job.scope_json`, `checkpoint`, `audit_log`, or `export_artifact` stay in place.
+  JSON references are identified by fields containing `observation` in their
+  name. In schema v20,
+  tracked scan observations still referenced by `job_item.observation_id` or
+  `job_event` therefore stay protected in the main database and are reported
+  under `partition.retained_reasons`.
+* **Public verdicts.** Each moved observation must carry a valid,
+  credential-free public JSON verdict matching the endpoint's canonical address
+  and anonymous `accesses` row.
+
+### Output structure and pre-publication checks
+
+`NEW_DIR` must not exist beforehand (an existing file, empty directory,
+non-empty directory, or symbolic link is refused). Before publishing `NEW_DIR`,
+the command verifies the following files.
+
+1. `proxies.sqlite3` — a compacted schema v20 working database with zero free
+   pages, intact foreign keys, identical non-observation tables (including
+   rowids and sequence counters), and preserved kept observation rowids.
+2. `history-cold.sqlite3` — an autonomous SQLite archive (`application_id`
+   `0x50574248`, `user_version` `1`) storing `cold_observations` with exact
+   `source_rowid` values and `cold_meta` integrity digests.
+3. `partition-manifest.json` — sizes, SHA-256 checksums, observation counts,
+   row-level digests, and the original `source_snapshot_sha256` (with zero
+   proxy addresses, endpoint IDs, notes, URLs, secret references, or paths).
+
+A streaming disjoint-merge check confirms that `proxies.sqlite3` and
+`history-cold.sqlite3` reconstruct the exact original `observations` table
+(including every `rowid` and SQLite value type) and that exactly the confirmed
+IDs move. Use a private, idle parent directory. Publication requires an atomic
+directory rename that refuses existing destinations. Unsupported systems
+fail without publishing a partial set. Keep both databases private. They
+contain addresses and measurement records. The checksums detect damage but
+cannot authenticate a partition supplied by someone else.
+
+### Use the working copy and restore full history
+
+Keep `NEW_DIR` untouched if you want to verify or restore the partition later.
+Follow [the complete copy procedure](#use-the-compacted-copy) with
+`NEW_DIR/proxies.sqlite3` to prepare a separate working directory. Opening
+the partition itself in Workbench may change its files and invalidate the
+checksums. Restoring the partition recovers the original snapshot only.
+It cannot merge changes made later in another working copy.
+
+Run the following command to reconstruct the original schema, rows, rowids
+and sequence counters in a new standalone file. SQLite page layout and file
+bytes may differ. The command leaves `NEW_DIR` untouched.
+
+```sh
+proxy-workbench orphans --data /path/to/NEW_DIR --offline-copy --restore-partition-into /path/to/restored.sqlite3
+```
+
+The restore checks `partition-manifest.json`, both SQLite files, checksums,
+`cold_meta`, zero overlapping rowids/IDs, integrity, foreign keys, zero free
+pages, and the full `source_snapshot_sha256` before publishing the new file.
