@@ -127,25 +127,42 @@ class RunStream:
         self.save_collection(self.sources)
         return self.sources
 
+    def _resume_members(self, batches):
+        # The first unfiltered sweep after a restart has no rowid cursor.
+        # Exclude all journaled IDs before sorting and building QueueItems.
+        # The scanner still reads the existing queue, including pending work.
+        from .db import PUBLIC_ACCESS_ID
+        from .jobs import QueueItem
+
+        batches.last_row = self.conn.execute('SELECT coalesce(max(rowid),0) FROM membership').fetchone()[0]
+        rows = self.conn.execute(
+            'SELECT m.endpoint_id FROM membership m CROSS JOIN endpoints e ON e.id=m.endpoint_id '
+            'WHERE m.collection_id=? AND NOT EXISTS (SELECT 1 FROM job_item j '
+            'WHERE j.job_id=? AND j.item_id=m.endpoint_id) ORDER BY e.canonical',
+            (self.job.collection_id, self.job.id))
+        return [QueueItem(row[0], row[0], PUBLIC_ACCESS_ID, 1) for row in rows]
+
     def take_queue(self, batches):
         if self.failed:
             raise self.failed
         if self.store.job(self.job.id).state != 'running':
             raise asyncio.CancelledError
+        existing = self.cursor is None and self.conn.execute(
+            'SELECT 1 FROM job_item WHERE job_id=? LIMIT 1', (self.job.id,)).fetchone() is not None
         added = []
         if not self.sealed:
-            members = batches.take_queue(self.conn, self.job.collection_id, self.options['protocol'])
-            if members:
+            protocol = self.options['protocol']
+            recovering = existing and batches.last_row is None and protocol == 'all'
+            members = (self._resume_members(batches) if recovering else
+                       batches.take_queue(self.conn, self.job.collection_id, protocol))
+            if members or recovering:
                 try:
                     added = self.store.append_run_batch(self.job.id, members)
                 except sqlite3.Error as exc:
                     self.failed = exc
                     raise
-        if self.cursor is None:
-            # Even with no new members a recovered job may need to finish a
-            # pending queue and recompute its count of distinct matches.
-            if self.conn.execute('SELECT 1 FROM job_item WHERE job_id=? LIMIT 1', (self.job.id,)).fetchone():
-                return self.job
+        if existing or (self.cursor is None and added):
+            return self.job
         return added
 
     async def check(self, queue, limits, *, exhausted=None):
