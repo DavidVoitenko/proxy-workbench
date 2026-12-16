@@ -1,4 +1,4 @@
-"""Verify, install and review signed local check presets. Never starts a check."""
+"""Verify, install and review signed check presets. Never starts a check."""
 from __future__ import annotations
 
 import argparse
@@ -320,8 +320,28 @@ def _newest(source, public_key, country, now):
     return best_raw, best, rejected
 
 
-def update(data, source, public_key, *, country=None, confirmed=False, now=None):
-    """Import the newest eligible signed file from one explicit local directory."""
+def _remote(mirrors, public_key, country, now):
+    """Fetch one signed country catalog. The fixed path denotes schema 1."""
+    from . import asset_catalog, vpn_distribution
+    from .vpn_exits import VpnError
+
+    try:
+        sources = vpn_distribution._sources(mirrors)
+        if 'github' in sources:
+            raise PresetError('invalid_mirrors')
+        transport = asset_catalog._Mirrors(sources, version=1)
+        raw = transport.get('region-presets.json', _MAX_FILE)
+    except VpnError as exc:
+        raise PresetError(exc.code) from None
+    payload = _current(_verified(raw, public_key), _clock(now))
+    if country and country not in payload['countries']:
+        raise PresetError('no_matching_release')
+    return raw, payload, 0
+
+
+def update(data, source, public_key, *, country=None, confirmed=False, now=None,
+           mirrors=None, allow_download=False):
+    """Import a signed local release or explicitly opt in to an operator's mirrors."""
     from .corporate_bundle import local_path
 
     if confirmed is not True:
@@ -336,9 +356,23 @@ def update(data, source, public_key, *, country=None, confirmed=False, now=None)
         data = local_path(data)
     except (OSError, ValueError, TypeError):
         raise PresetError('unsafe_storage') from None
-    raw, payload, rejected = _newest(source, public_key, country, _clock(now))
+    if mirrors is None:
+        if allow_download or source is None:
+            raise PresetError('invalid_arguments')
+        raw, payload, rejected = _newest(source, public_key, country, _clock(now))
+    else:
+        if source is not None:
+            raise PresetError('invalid_arguments')
+        if allow_download is not True:
+            raise PresetError('download_confirmation_required')
+        raw, payload, rejected = _remote(mirrors, public_key, country, now)
     result = _publish(data, raw, payload, public_key, now, updating=True)
     return dict(result, rejected=rejected)
+
+
+def _update_once(args):
+    return update(args.data, args.source, args.public_key, country=args.country, confirmed=args.confirm,
+                  mirrors=args.mirror, allow_download=args.allow_download)
 
 
 def _watch(args):
@@ -355,10 +389,11 @@ def _watch(args):
             handlers[sig] = signal.signal(sig, request_stop)
         while not stop.is_set():
             try:
-                result = update(args.data, args.source, args.public_key, country=args.country, confirmed=args.confirm)
+                result = _update_once(args)
             except PresetError as exc:
                 if exc.code not in ('no_matching_release', 'revision_conflict', 'revision_not_newer',
-                                    'too_many_releases', 'storage_error', 'expired'):
+                                    'too_many_releases', 'storage_error', 'expired', 'not_yet_valid',
+                                    'download_failed', 'download_timeout'):
                     raise
                 result = dict(error=exc.code)
             print(json.dumps(result, sort_keys=True), flush=True)
@@ -458,7 +493,11 @@ def _parser() -> argparse.ArgumentParser:
             command.add_argument('--country', required=True)
             command.add_argument('--language', choices=_LANGUAGES, default='en')
         if name == 'update':
-            command.add_argument('--source', required=True, help='Local directory of signed .json releases')
+            origin = command.add_mutually_exclusive_group(required=True)
+            origin.add_argument('--source', help='Local directory of signed .json releases')
+            origin.add_argument('--mirror', action='append', help='Approved gcs:BUCKET or s3:BUCKET (up to 3)')
+            command.add_argument('--allow-download', action='store_true',
+                                 help='Allow HTTPS downloads from the specified mirrors for this command')
             command.add_argument('--country', help='Require this country in the selected release')
             command.add_argument('--watch', type=int, metavar='SECONDS', help='Repeat every 1..86400 seconds')
         if name in ('install', 'select', 'update'):
@@ -478,7 +517,7 @@ def main(argv=None):
         elif args.command == 'update':
             if args.watch is not None:
                 return _watch(args)
-            result = update(args.data, args.source, args.public_key, country=args.country, confirmed=args.confirm)
+            result = _update_once(args)
         elif args.command == 'show':
             result = show(args.data, args.country, args.public_key, language=args.language)
         else:
