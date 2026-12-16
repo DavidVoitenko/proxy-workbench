@@ -218,11 +218,13 @@ def _meta(body):
     return (*values, limit)
 
 
-def _records(conn):
-    return conn.execute("""SELECT p.*, a.mode, a.endpoint_id, a.access_revision, e.canonical AS proxy
-                            FROM personal p JOIN accesses a ON a.id=p.id
-                            JOIN endpoints e ON e.id=a.endpoint_id
-                            ORDER BY a.created_at, p.id""")
+def _records(conn, *, access_ids=None):
+    sql = """SELECT p.*, a.mode, a.endpoint_id, a.access_revision, e.canonical AS proxy
+             FROM personal p JOIN accesses a ON a.id=p.id
+             JOIN endpoints e ON e.id=a.endpoint_id"""
+    if access_ids is not None:
+        sql += ' WHERE p.id IN (' + ','.join('?' for _ in access_ids) + ')'
+    return conn.execute(sql + ' ORDER BY a.created_at, p.id', access_ids or ())
 
 
 def _public(row, storage):
@@ -478,7 +480,7 @@ class PersonalDesk:
             raise
         return dict(self.listing(), added=added, skipped=skipped)
 
-    def _items(self):
+    def _items(self, *, access_ids=None):
         from .provider_sync import linked
         for storage in ('session', 'system', 'file'):
             if storage == 'system' and storage not in self._db and self.path.exists():
@@ -486,14 +488,14 @@ class PersonalDesk:
             if storage in self._db:
                 conn = self._db[storage]
                 managed = linked(conn)
-                history = personal_history.summary(conn)
+                history = personal_history.summary(conn, access_ids=access_ids)
                 usage = {}
                 if conn.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='private_traffic'").fetchone():
                     usage = dict(conn.execute('SELECT id,bytes FROM private_traffic'))
                 held = {}
                 if conn.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='private_holds'").fetchone():
                     held = dict(conn.execute('SELECT id,ceiling FROM private_holds'))
-                for row in _records(conn):
+                for row in _records(conn, access_ids=access_ids):
                     result = _public(row, storage)
                     result['history'] = history.get(row['id'])
                     used = usage.get(row['id'], 0)
@@ -528,14 +530,21 @@ class PersonalDesk:
         ids = body.get('ids')
         if not isinstance(ids, list) or not ids or any(type(i) is not str for i in ids):
             raise PersonalError('invalid_selection')
+        wanted = set(ids)
+        if len(wanted) != len(ids):
+            raise PersonalError('invalid_selection')
+        # Small selections are common for checks and provider trials. Keep
+        # the full read for large operations above the SQLite binding budget.
+        # Visit every open storage to catch duplicate cache/device identities.
+        selected = tuple(ids) if len(ids) <= 500 else None
         records = {}
-        for row in self._items():
+        for row in self._items(access_ids=selected):
             key = row['id']
-            if key in records and key in ids and ('asset_cache_origins' in body or 'device_id' in body):
+            if key in records and key in wanted and ('asset_cache_origins' in body or 'device_id' in body):
                 # A cache or device meter must pin exactly one identity across open stores.
                 raise PersonalError('invalid_selection')
             records[key] = row
-        if len(set(ids)) != len(ids) or any(i not in records for i in ids):
+        if any(i not in records for i in ids):
             raise PersonalError('invalid_selection')
         return [records[i] for i in ids]
 

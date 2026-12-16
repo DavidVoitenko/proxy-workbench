@@ -372,11 +372,11 @@ def _stability_window(events, week, now):
                 failure_period_count=len(periods), failure_periods=periods[:MAX_FAILURE_PERIODS])
 
 
-def summary(conn, now=None):
+def summary(conn, now=None, *, access_ids=None):
     """One current revision per private access, with no endpoint or credential data."""
     now = time.time() if now is None else now
     result = {}
-    for key, rev, _, first, last_ok, streak, trimmed_at, events, facts in _rows(conn, now, include_facts=True):
+    for key, rev, _, first, last_ok, streak, trimmed_at, events, facts in _rows(conn, now, access_ids=access_ids, include_facts=True):
         day, week = _Totals(), _Totals()
         recent, sites = [], {}
         for event in events:
