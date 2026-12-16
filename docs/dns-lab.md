@@ -279,13 +279,11 @@ python -m proxy_workbench dns-lab servers \
 - On `refused`, no copy is created and the command returns 1, even if the
   measurements passed. Check `profile.reason`. Selection must have a unique
   winner, at least two matching samples for the eligible candidates and
-  a positive A case for this IPv4 profile. Use `udp` or `tcp`. The default
-  `auto` exports UDP only when the winner needed no TCP retry. A retry
-  yields `mixed_transport`. The standalone Clash export cannot guarantee
-  the lab's private TLS trust policy, so `--apply-to-clash` refuses DoT
-  and DoH. Use [DNS Lab's saved selection](#reuse-a-dot-or-doh-selection-in-dns-lab)
-  for encrypted checks. Unsupported options, missing approvals and file
-  errors return 2.
+  a positive A case for this IPv4 profile. For ordinary DNS use `udp` or
+  `tcp`. The default `auto` exports UDP only when the winner needed no TCP
+  retry. A retry yields `mixed_transport`. For encrypted DNS follow the
+  [additional trust check](#export-dot-or-doh-to-mihomo) below.
+  Unsupported options, missing approvals and file errors return 2.
 
 Import the new file as a **full local profile** in a compatible Mihomo
 client. Disable client overrides to preserve its DNS configuration. Verify
@@ -298,6 +296,48 @@ settings. Testing reserved names proves only how the local server answered
 these cases. It cannot establish how the server handles other names,
 where a remote proxy resolves destinations or whether other applications
 use this resolver.
+
+### Export DoT or DoH to Mihomo
+
+Use this option only if the target client **already trusts the test CA**
+and verifies the server certificate for IP address `127.0.0.1`. The client
+must support the encrypted address in all three DNS lists, including
+`default-nameserver`. Mihomo v1.19.35 accepted both profiles in an
+offline configuration check. This check did not exercise client DNS or
+TLS. If you cannot confirm support and trust, or need to restrict
+trust to just your PEM, use [the DNS Lab selection](#reuse-a-dot-or-doh-selection-in-dns-lab)
+instead. Leave certificate verification enabled.
+
+Inspect the public PEM with
+`python -m proxy_workbench corporate-ca --pem "$PWD/lab-ca.pem"`.
+Compare its top-level `sha256` with the independently approved SHA-256
+of the entire PEM file. Set `MIHOMO_CA_SHA256` to that approved 64-digit
+hex value. To compare your DoT servers and save the winner, run
+
+```sh
+python -m proxy_workbench dns-lab servers \
+  --server 127.0.0.1:8853 --server 127.0.0.1:8854 \
+  --transport dot --ca-file lab-ca.pem --cases cases.json --rounds 3 \
+  --apply-to-clash personal-device.yaml personal-dot.yaml --confirm-owner \
+  --confirm-mihomo-ca-sha256 "$MIHOMO_CA_SHA256"
+```
+
+For DoH, use `--transport doh`, your HTTPS ports and a new destination.
+DNS Lab verifies the CA chain and IP identity on each connection. Missing
+approval gives `unsupported_profile_transport`. A different or repeated
+digest gives `mihomo_ca_mismatch` before any query. DNS Lab rechecks the
+PEM and original export after measurement. If either changed, review the
+files and repeat the comparison.
+
+On success, `profile.target` is `mihomo` and `profile.trust` is
+`client_store`. The copy uses only `tls://127.0.0.1:PORT` for DoT or
+`https://127.0.0.1:PORT/dns-query` for DoH in `nameserver`,
+`proxy-server-nameserver` and `default-nameserver`. It has no fallback.
+The digest confirms your choice for this export. The profile contains
+no CA or pin. Workbench neither inspects nor changes the client's trust
+store, which may accept other roots. Before use, verify in an isolated
+client that a certificate error stops resolution and that no plaintext
+DNS server appears in its effective configuration.
 
 ### Reuse a DoT or DoH selection in DNS Lab
 

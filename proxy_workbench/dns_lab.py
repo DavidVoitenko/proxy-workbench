@@ -15,7 +15,8 @@ CLI::
     python -m proxy_workbench.dns_lab servers --server 127.0.0.1:PORT1 --server 127.0.0.1:PORT2
         --cases cases.json [--transport auto|udp|tcp|dot|doh] [--ca-file ca.pem]
         [--rounds N] [--timeout SECONDS] [--qps N] [--output report.json]
-        [--apply-to-clash INPUT COPY --confirm-owner [--confirm-credentials]]
+        [--apply-to-clash INPUT COPY --confirm-owner [--confirm-credentials]
+         [--confirm-mihomo-ca-sha256 HEX]]
         [--save-lab-profile INPUT SELECTION --confirm-owner]
     python -m proxy_workbench dns-lab run-profile --profile INPUT SELECTION
         --ca-file ca.pem --cases cases.json --confirm-owner
@@ -990,6 +991,9 @@ def _parser():
     servers.add_argument('--ca-file', help='Local PEM trust anchors, required for dot and doh')
     servers.add_argument('--apply-to-clash', nargs=2, action='append', metavar=('INPUT', 'COPY'),
                          help='write a new Workbench Mihomo profile with the measured local winner')
+    servers.add_argument('--confirm-mihomo-ca-sha256', action='append', metavar='HEX',
+                         help='DoT/DoH export only: my Mihomo client already trusts this PEM file '
+                              '(SHA-256 of its exact bytes) and verifies the loopback IP')
     servers.add_argument('--save-lab-profile', nargs=2, action='append', metavar=('INPUT', 'SELECTION'),
                          help='save a private DoT or DoH choice for DNS Lab only, bound to a reviewed export')
     for command in (servers, profile):
@@ -1052,7 +1056,8 @@ def main(argv=None):
                     from .dns_lab_profile import run_profile
                     report = run_profile(args, cases, **options)
                 elif args.command == 'servers' and (
-                        args.apply_to_clash or args.save_lab_profile or args.confirm_owner or args.confirm_credentials):
+                        args.apply_to_clash or args.save_lab_profile or args.confirm_mihomo_ca_sha256
+                        or args.confirm_owner or args.confirm_credentials):
                     from .dns_lab_profile import compare_for_profile
                     report = compare_for_profile(args, cases, **options)
                 elif args.command == 'servers':
