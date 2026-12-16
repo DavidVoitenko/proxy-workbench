@@ -285,17 +285,26 @@ workbench_api -G "$base/results" --data-urlencode protocol=http \
   --data-urlencode limit=100
 ```
 
-The service builds indexes on demand for the requested sort and protocol.
-It can reuse the same numeric column for different latency limits. Each
-page still scans the latency column to compute `total` and walks it up to
-the requested page to select rows. It copies details only for the rows
-that it returns. A time window ends at the next expiry or publication.
-No key, cursor or requested delay limit enters the index.
+For fresh results, Workbench builds indexes on demand by sort order,
+protocol and country. It reuses measurements across pages and changes
+of the numeric bounds. No access key, cursor or requested threshold is
+stored in the index. It expires on a freshness transition or publication.
 
-The latency index applies to fresh rows filtered by `max_latency_ms`,
-optionally with `protocol` and `sort`. Other conditions such as
-`country`, `max_age_seconds`, `min_mbps`, `anonymity`, `exclude_hosting`,
-`include_stale` and `include_unknown` use the general filtering path.
+- `sort=speed&max_latency_ms=400` can find the last qualifying latency
+  by binary search for all countries or one selected country.
+- `sort=bandwidth&min_mbps=4` uses binary search on descending throughput.
+  Equal readings are included. A missing measurement never meets a limit.
+- You can combine `min_mbps` with `max_latency_ms`, multiple countries,
+  and `exclude_hosting`. The last eligible selection uses at most two
+  numeric columns with a combined payload of 2 MiB. Excluding hosting
+  can leave gaps in the throughput order. The service scans the numeric
+  values in this case and copies only the page it returns. Building the
+  columns can increase latency on the first request.
+
+Larger selections, age limits, partial permissions, additional filters
+such as anonymity, and requests for stale or unknown records can require
+a full pass over the applicable rows.
+
 The server checks whether the key covers every collection in the current
 publication before taking a shortcut. Otherwise it checks access row by
 row. A malformed collection identifier in a legacy file is treated as

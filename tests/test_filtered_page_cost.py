@@ -194,10 +194,14 @@ class FilteredPageCostTests(unittest.TestCase):
         self.assertTrue(all(count <= 25 for count in scoped[1:]), scoped)
         _, scoped = self.walk(key='both', **query)
         self.assertTrue(all(count <= 25 for count in scoped), scoped)
-        # The general path is unchanged for filters outside the fast case, and
-        # the counter does see its per-page pass over every http row.
-        pages, general = self.walk(min_mbps=5, **query)
+        # The throughput column is reusable. An age filter still has to
+        # check the current time on every page, even when it excludes none.
+        pages, bandwidth = self.walk(min_mbps=5, **query)
+        self.assertTrue(all(count <= 25 for count in bandwidth[1:]), bandwidth)
+        control, general = self.walk(min_mbps=5, max_age_seconds=300, **query)
         self.assertTrue(all(count >= total // 4 for count in general), general)
+        self.assertEqual([[r['proxy'] for r in page['items']] for page in pages],
+                         [[r['proxy'] for r in page['items']] for page in control])
         everything, _ = self.walk(limit=1000, sort='speed')
         wanted = [r['proxy'] for p in everything for r in p['items']
                   if r['protocol'] == 'http' and r['latency_ms'] is not None

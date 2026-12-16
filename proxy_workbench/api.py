@@ -330,8 +330,17 @@ class _ExportView:
         key = (sort if sort in _SORT_KEYS else None, protocol)
         with self._lock:
             cached = self._orders.get(key)
+            order = self._orders.get(sort)
         if cached is None:
-            cached = tuple(row for row in self.ordered(sort) if row.get('protocol') == protocol)
+            # For a validated publication, sort the selected protocol only
+            # unless a full order already exists. Legacy sort fields may be
+            # ill-formed, so preserve sort-before-filter in that case.
+            if order is None and sort in _SORT_KEYS and self.status.get('reader_state') == 'ok':
+                matching = (r for r in self.fresh if r.get('protocol') == protocol)
+                cached = tuple(sort_rows(matching, sort))
+            else:
+                rows = order if order is not None else self.ordered(sort)
+                cached = tuple(row for row in rows if row.get('protocol') == protocol)
             with self._lock:
                 cached = self._orders.setdefault(key, cached)
         return cached
@@ -386,22 +395,24 @@ class _ExportView:
         with self._lock:
             return self._latencies.setdefault(key, column)
 
-    def non_hosting_measurements(self, rows, sort, protocol, countries):
-        """Latency and non-hosting throughput in this window's exact row order.
+    def measurement_columns(self, rows, sort, protocol, countries, *, exclude_hosting):
+        """Latency and negated throughput in the selected order.
 
         Like country_union, retain a single order, never thresholds, caller
         permissions or matching rows. Missing latency sorts last at +inf.
-        Missing bandwidth and hosting fail every lower bound via NaN.
+        Negation makes the descending bandwidth order searchable with the
+        same upper-bound operation. Missing or excluded measurements sort
+        as +inf. Excluding hosting can break the prefix, so scan that case.
         """
         if len(rows) > _MAX_MEASUREMENT_ROWS:
             return None
-        key = (sort if sort in _SORT_KEYS else None, protocol, countries)
+        key = (sort if sort in _SORT_KEYS else None, protocol, countries, exclude_hosting)
         with self._lock:
             cached = self._measurements
         if cached is not None and cached[0] == key:
             return cached[1]
         latency = array('d', [math.inf]) * len(rows)
-        bandwidth = array('d', [math.nan]) * len(rows)
+        bandwidth = array('d', [math.inf]) * len(rows)
         try:
             for i, row in enumerate(rows):
                 ms, mbps = row.get('latency_ms'), row.get('mbps')
@@ -413,8 +424,8 @@ class _ExportView:
                     mbps = float(mbps)
                     if math.isnan(mbps):
                         return None
-                    if not row.get('hosting'):
-                        bandwidth[i] = mbps
+                    if not exclude_hosting or not row.get('hosting'):
+                        bandwidth[i] = -mbps
         except (TypeError, ValueError, OverflowError):
             return None
         columns = latency, bandwidth
@@ -494,7 +505,12 @@ class _ExportView:
                             groups.setdefault(code, []).append(row)
                     self._countries = {key: tuple(group) for key, group in groups.items()}
                 return self._countries.get(next(iter(criterion.include)), ())
-        return [row for row in rows if geo.normalize_code(row.get('country')) in criterion.include]
+        # Most claims are already normalized. Validate non-matches as usual
+        # so lower-case codes, whitespace and malformed legacy values retain
+        # their previous meaning.
+        return [row for row in rows
+                if (isinstance(code := row.get('country'), str) and code in criterion.include)
+                or geo.normalize_code(code) in criterion.include]
 
 
 #: A pointer whose timestamps are this recent is read again on every request.
@@ -503,7 +519,7 @@ POINTER_SETTLE_SECONDS = 2.0
 
 
 class _LatencyBound(Sequence):
-    """Indexed rows with ``latency_ms <= bound``, in their indexed order.
+    """Rows with a numeric column at or below a bound, in indexed order.
 
     Counting and slicing walk a float column and the row tuple in C; only the
     rows of the requested page are touched.  The rows and the order are those
@@ -512,7 +528,7 @@ class _LatencyBound(Sequence):
 
     def __init__(self, rows, latencies, bound, *, ordered=False):
         self._rows, self._latencies, self._bound = rows, latencies, bound
-        # Speed is sorted by latency first. All matches form a prefix, so
+        # An ascending column gives a prefix of matching rows, so
         # even a deep cursor needs neither a recount nor a scan to its offset.
         self._ordered = ordered
         self._length = bisect_right(latencies, bound) if ordered else None
@@ -1317,35 +1333,46 @@ class WorkbenchService(apiv1.Service):
     def _latency_bound(view, rows, query, protocol, countries):
         """Apply numeric bounds to a fresh, fully authorized order."""
         bound = query.get('max_latency_ms')
-        if bound is None or (query.get('protocol') not in (None, '', 'all') or query.get('collection_id')
-                             or query.get('profile_id') or query.get('profile_revision') is not None
-                             or query.get('anonymity') not in (None, '', 'any')
-                             or query.get('max_age_seconds') is not None):
-            return None
-        bound = float(bound)
-        sort = query.get('sort')
         minimum = query.get('min_mbps')
-        exclude_hosting = _flag(query, 'exclude_hosting')
-        if minimum and exclude_hosting and view.status.get('reader_state') == 'ok':
-            minimum = float(minimum)
-            if not math.isfinite(minimum) or not math.isfinite(bound):
+        if ((bound is None and not minimum) or query.get('protocol') not in (None, '', 'all')
+                or query.get('collection_id') or query.get('profile_id')
+                or query.get('profile_revision') is not None
+                or query.get('anonymity') not in (None, '', 'any')
+                or query.get('max_age_seconds') is not None):
+            return None
+        if bound is not None:
+            bound = float(bound)
+            if not math.isfinite(bound):
                 return None
-            columns = view.non_hosting_measurements(rows, sort, protocol, countries)
+        sort = query.get('sort')
+        exclude_hosting = _flag(query, 'exclude_hosting')
+        if minimum:
+            ceiling = -float(minimum)
+            if not math.isfinite(ceiling) or view.status.get('reader_state') != 'ok':
+                return None
+            columns = view.measurement_columns(rows, sort, protocol, countries,
+                                               exclude_hosting=exclude_hosting)
             if columns is None:
                 return None
             latency, bandwidth = columns
-            passing = map(minimum.__le__, bandwidth)
-            if sort == 'speed':
-                passing = islice(passing, bisect_right(latency, bound))
-            else:
-                passing = map(and_, passing, map(bound.__ge__, latency))
+            ordered = sort == 'bandwidth' and not exclude_hosting
+            if bound is None and ordered:
+                return _LatencyBound(rows, bandwidth, ceiling, ordered=True)
+            passing = map(ceiling.__ge__, bandwidth)
+            if bound is not None:
+                if sort == 'speed':
+                    passing = islice(passing, bisect_right(latency, bound))
+                elif ordered:
+                    passing = islice(map(bound.__ge__, latency), bisect_right(bandwidth, ceiling))
+                else:
+                    passing = map(and_, passing, map(bound.__ge__, latency))
             return list(compress(rows, passing))
         # Never key permanent latency columns by arbitrary country unions.
-        if minimum or exclude_hosting or len(countries) > 1:
+        if exclude_hosting or len(countries) > 1:
             return None
         country = countries[0] if countries else None
         column = view.latencies(rows, sort, protocol, country)
-        if column is None or not math.isfinite(bound):
+        if column is None:
             return None
         return _LatencyBound(rows, column, bound, ordered=sort == 'speed')
 
