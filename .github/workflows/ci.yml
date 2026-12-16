@@ -321,3 +321,77 @@ jobs:
             dist/Proxy Workbench.app
             dist/proxy-workbench-*.zip
             dist/proxy-workbench-*.manifest.json
+
+  gallery-review:
+    name: Gallery review
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    env:
+      ALL_PROXY: ""
+      HTTP_PROXY: ""
+      HTTPS_PROXY: ""
+      NO_PROXY: "127.0.0.1,localhost"
+    steps:
+      - name: Check out trusted base validator
+        if: github.event_name == 'pull_request'
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+          path: base
+          submodules: false
+          lfs: false
+          persist-credentials: false
+
+      - name: Check out gallery proposals only from PR head
+        if: github.event_name == 'pull_request'
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          path: pr
+          sparse-checkout: |
+            examples/gallery
+            examples/gallery/**
+          sparse-checkout-cone-mode: false
+          submodules: false
+          lfs: false
+          persist-credentials: false
+
+      - name: Check out repository
+        if: github.event_name != 'pull_request'
+        uses: actions/checkout@v7
+        with:
+          submodules: false
+          lfs: false
+          persist-credentials: false
+
+      - name: Set up Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+
+      - name: Moderate PR gallery proposals with base validator
+        if: github.event_name == 'pull_request'
+        shell: bash
+        run: |
+          # Only regular gallery files from the contribution are data.
+          for directory in pr/examples pr/examples/gallery; do
+            if [ -L "$directory" ] || [ ! -d "$directory" ]; then
+              echo "::error::Gallery directories must be present and may not be symlinks"
+              exit 2
+            fi
+          done
+          if [ ! -e base/packaging/check_gallery.py ]; then
+            # The first PR installing this job has no trusted checker yet.
+            # Only an unchanged catalog may pass that one bootstrap step.
+            git diff --no-index --no-ext-diff --quiet -- base/examples/gallery pr/examples/gallery
+            echo "Gallery unchanged. No validator exists on the base commit."
+            exit 0
+          fi
+          test -f base/packaging/check_gallery.py && test ! -L base/packaging/check_gallery.py
+          python -I -B base/packaging/check_gallery.py pr/examples/gallery --summary
+
+      - name: Validate gallery catalog
+        if: github.event_name != 'pull_request'
+        run: python -I -B packaging/check_gallery.py examples/gallery
