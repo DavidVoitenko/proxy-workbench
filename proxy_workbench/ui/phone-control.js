@@ -3,6 +3,7 @@
   const anchor = document.getElementById('vpn-preview');
   if (!anchor) return;
   const text = key => uiLabel('phoneDesk.' + key);
+  const ops = key => uiLabel('phoneOps.' + key);
   const post = data => api('/api/phone-control', data);
   function node(tag, name, ...children) {
     const element = document.createElement(tag);
@@ -64,7 +65,7 @@
     timer = setTimeout(hide, seconds * 1000);
   }
   function draw(model) {
-    controls.replaceChildren(hint(text('hint')), button(text('refresh'), () => update()));
+    controls.replaceChildren(hint(text('hint')), hint(ops('hint')), button(text('refresh'), () => update()));
     if (!model.devices.length) controls.append(hint(text('empty')));
     for (const device of model.devices) {
       const suffix = device.id.slice(-8);
@@ -72,11 +73,22 @@
       const selection = suffix + ' · ' + text('expires') + ' ' + expires;
       const row = node('div', 'button-row', node('strong', '', selection));
       const right = device.permission;
+      const port = device.port_control;
+      if (port) {
+        row.append(hint(ops(port.paused ? 'paused' : 'running')));
+        if (port.paused) {
+          row.append(button(ops('resume'), () => {
+            if (window.confirm(selection + '\n' + ops('resumeConfirm'))) {
+              update({action:'resume-port', id:device.id, binding:port.binding, revision:model.revision, confirm:true});
+            }
+          }));
+        }
+      }
       if (right) {
-        row.append(hint([text(right.can_revoke ? 'canRevoke' : 'readOnly'),
+        row.append(hint([right.can_pause ? ops('scope') : text(right.can_revoke ? 'canRevoke' : 'readOnly'),
           text(right.opened ? 'used' : 'pending'), text('seconds') + ' ' + right.seconds].join(' · ')));
         row.append(button(text('stop'), () => {
-          if (window.confirm(selection + '\n' + text('stopConfirm'))) {
+          if (window.confirm(selection + '\n' + (right.can_pause ? ops('stopConfirm') : text('stopConfirm')))) {
             update({action:'cancel', id:device.id, permission:right.id, confirm:true});
           }
         }));
@@ -86,6 +98,13 @@
           row.append(button(text(caption), () => {
             if (window.confirm(selection + '\n' + text(caption + 'Confirm'))) {
               update({action:'allow', id:device.id, revision:model.revision, can_revoke, confirm:true});
+            }
+          }));
+        }
+        if (port) {
+          row.append(button(ops('allow'), () => {
+            if (window.confirm(selection + '\n' + ops('allowConfirm'))) {
+              update({action:'allow-port', id:device.id, binding:port.binding, revision:model.revision, confirm:true});
             }
           }));
         }
@@ -104,7 +123,7 @@
     try {
       if (change) {
         const reply = await post(change);
-        if (change.action === 'allow') issued = reply;
+        if (change.action === 'allow' || change.action === 'allow-port') issued = reply;
       }
       if (!live()) return;
       const model = await post({action:'status'});
@@ -112,8 +131,11 @@
       draw(model);
       if (issued) {
         const row = model.devices.find(item => item.id === change.id);
+        const portRole = change.action === 'allow-port';
         if (!row?.permission || row.permission.id !== issued.permission || row.permission.opened ||
-            row.permission.can_revoke !== change.can_revoke) throw new Error();
+            row.permission.can_revoke !== (change.can_revoke === true) ||
+            row.permission.can_pause !== portRole ||
+            (portRole && row.port_control?.binding !== change.binding)) throw new Error();
         qr(issued.link, row.permission.seconds, change.id.slice(-8));
         issued = null;
       }

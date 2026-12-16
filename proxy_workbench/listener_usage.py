@@ -311,6 +311,16 @@ class ListenerUsage:
         self.counts = None
         self.guard = None
 
+    def controls_port(self, device, guard):
+        """Only the currently open, finite, single-device session can be paused."""
+        limit = getattr(self, 'limit', None)
+        return (type(limit) is int and 0 < limit <= device_usage.MAX_BYTES
+                and self.counts is None and not self.retrying
+                and isinstance(guard, GrantGuard) and self.guard is guard
+                and device == self.device == guard._device
+                and self.session == guard._session and self.meter == guard._meter
+                and not guard.revoked)
+
     def capture(self, counts, observed):
         if self.guard is not None:
             self.guard.revoke()

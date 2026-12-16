@@ -40,8 +40,11 @@ _PAGE = """<!doctype html>
   <p id="traffic"></p>
   <p id="meter" class="note"></p>
   <p id="limits" class="note"></p>
+  <p id="port" class="note" hidden></p>
   <div class="actions">
     <button type="button" id="refresh"></button>
+    <button type="button" id="pause" hidden></button>
+    <button type="button" id="resume" hidden></button>
     <button type="button" id="revoke" hidden></button>
     <button type="button" id="close"></button>
   </div>
@@ -71,6 +74,11 @@ _SCRIPT = r"""(() => {
       unknown: 'Traffic measurement unavailable.',
       meter: 'Only this device’s metered Workbench gateway is counted. Pending usage can include reservations. This is not a provider bill.',
       limits: 'Revocation stops future downloads. It cannot remove a saved profile or credentials from your device.',
+      paused: 'This metered port is paused. The time limit continues to run. When your phone permission ends, only the owner can resume the port.',
+      running: 'This metered port is open. Pausing affects every program using this port. Other ports and downloaded profiles are unaffected.',
+      pause: 'Pause my device port', resume: 'Resume my device port',
+      pauseConfirm: 'Pause this port and disconnect all current users of this port? The subscription will stay active.',
+      resumeConfirm: 'Resume this same port with the remaining traffic and time limits?',
       confirm: 'Permanently revoke this subscription now? Future downloads will stop. You will need a new invitation from the owner.',
       revoked: 'Subscription revoked. Remove the saved profile and any copies from your device.',
       cleared: 'Page cleared.', expired: 'Phone permission expired. Ask the owner for a new QR.',
@@ -86,6 +94,11 @@ _SCRIPT = r"""(() => {
       unknown: 'Данных о трафике нет.',
       meter: 'Учтён только трафик через шлюз Workbench со счётчиком этого устройства. В расход могут входить зарезервированные байты. Счёт провайдера может отличаться.',
       limits: 'Отзыв остановит новые загрузки. Сохранённый профиль и данные для входа останутся на устройстве.',
+      paused: 'Порт со счётчиком на паузе. Отсчёт времени продолжается. После истечения разрешения для телефона возобновить работу порта сможет только владелец.',
+      running: 'Порт со счётчиком открыт. Пауза затронет все программы на этом порту. Остальные порты и скачанные профили продолжат работать независимо.',
+      pause: 'Приостановить мой порт', resume: 'Возобновить работу моего порта',
+      pauseConfirm: 'Приостановить порт и завершить все текущие подключения к нему? Подписка останется активной.',
+      resumeConfirm: 'Возобновить работу этого же порта с оставшимся лимитом трафика и времени?',
       confirm: 'Безвозвратно отозвать эту подписку сейчас? Загрузка профиля прекратится. Для нового доступа потребуется приглашение владельца.',
       revoked: 'Подписка отозвана. Удалите сохранённый профиль и его копии с устройства.',
       cleared: 'Страница очищена.', expired: 'Разрешение для телефона истекло. Попросите владельца показать новый QR-код.',
@@ -101,7 +114,7 @@ _SCRIPT = r"""(() => {
   function render() {
     const text = messages[lang()];
     document.documentElement.lang = lang();
-    for (const key of ['title','intro','open','refresh','revoke','close','meter','limits']) {
+    for (const key of ['title','intro','open','refresh','revoke','pause','resume','close','meter','limits']) {
       id(key).textContent = text[key];
     }
     id('status').textContent = text[state] || '';
@@ -109,7 +122,12 @@ _SCRIPT = r"""(() => {
     id('open').disabled = !ticket || busy;
     id('details').hidden = !data;
     id('revoke').hidden = !data?.can_revoke;
-    id('revoke').disabled = id('refresh').disabled = busy || !proof;
+    id('limits').hidden = !data?.can_revoke;
+    id('pause').hidden = data?.port_paused !== false;
+    id('resume').hidden = data?.port_paused !== true;
+    id('port').hidden = typeof data?.port_paused !== 'boolean';
+    id('port').textContent = id('port').hidden ? '' : text[data.port_paused ? 'paused' : 'running'];
+    for (const key of ['refresh','pause','resume','revoke']) id(key).disabled = busy || !proof;
     id('expiry').textContent = id('traffic').textContent = '';
     if (!data) return;
     id('expiry').textContent = text.expires + ' · ' + new Date(data.expires_at * 1000).toLocaleString(lang());
@@ -141,9 +159,12 @@ _SCRIPT = r"""(() => {
   async function send(event, operation) {
     if (!event.isTrusted || document.hidden || busy || !live()) return;
     const opening = operation === 'open', revoke = operation === 'revoke';
+    const portAction = operation === 'pause' || operation === 'resume';
     if (opening ? !ticket : !proof) return;
     if (revoke && (!data?.can_revoke || !window.confirm(messages[lang()].confirm) || !live())) return;
-    const body = opening ? {ticket} : revoke ? {proof,confirm:true} : {proof};
+    if (portAction && (data?.port_paused !== (operation === 'resume') ||
+        !window.confirm(messages[lang()][operation + 'Confirm']) || !live())) return;
+    const body = opening ? {ticket} : revoke || portAction ? {proof,confirm:true} : {proof};
     ticket = proof = '';
     busy = true;
     state = 'pending';
@@ -165,11 +186,15 @@ _SCRIPT = r"""(() => {
         return;
       }
       if (!valid(result.proof) || typeof result.can_revoke !== 'boolean' ||
+          (result.port_paused !== null && typeof result.port_paused !== 'boolean') ||
+          (result.can_revoke && result.port_paused !== null) ||
+          (portAction && result.port_paused !== (operation === 'pause')) ||
           !Number.isSafeInteger(result.expires_at) || !Number.isInteger(result.seconds) ||
           result.seconds < 1 || result.seconds > 300) throw new Error();
       proof = result.proof;
-      data = {can_revoke:result.can_revoke, expires_at:result.expires_at, traffic:result.traffic};
-      state = data.can_revoke ? 'active' : 'readOnly';
+      data = {can_revoke:result.can_revoke, expires_at:result.expires_at, traffic:result.traffic,
+              port_paused:result.port_paused};
+      state = data.can_revoke || data.port_paused !== null ? 'active' : 'readOnly';
       deadline = Math.min(deadline, Date.now() + result.seconds * 1000);
       expire();
     } catch {
@@ -183,7 +208,8 @@ _SCRIPT = r"""(() => {
   document.addEventListener('DOMContentLoaded', () => {
     id('language').value = navigator.language.toLowerCase().startsWith('ru') ? 'ru' : 'en';
     id('language').addEventListener('change', render);
-    for (const [key, op] of [['open','open'], ['refresh','status'], ['revoke','revoke']]) {
+    for (const [key, op] of [['open','open'], ['refresh','status'], ['pause','pause'],
+                             ['resume','resume'], ['revoke','revoke']]) {
       id(key).addEventListener('click', event => send(event, op));
     }
     id('close').addEventListener('click', () => clear('cleared'));
