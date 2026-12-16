@@ -455,7 +455,9 @@ class Sync:
                     # never restart the hour or erase a longer server delay.
                     next_sync = pause_until if pause_until is not None else time.time() + INTERVAL
                     if pause_key is not None and isinstance(exc, provider_lists.ProviderRate):
-                        next_sync = max(next_sync, getattr(exc, 'retry_at', 0))
+                        # Keep the full minimum even if the wall clock moved
+                        # backwards during cleanup of an interrupted response.
+                        next_sync = max(next_sync, exc.received_at + INTERVAL, getattr(exc, 'retry_at', 0))
                         self._pauses[pause_key] = pause_until = next_sync
                     if account:
                         conn.execute('UPDATE provider_account SET failure=?,next_sync=? WHERE ref=?',
