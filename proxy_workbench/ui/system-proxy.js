@@ -4,6 +4,7 @@
   if (!page) return;
 
   const label = (key, values) => uiLabel('sys.' + key, values);
+  const restore = key => uiLabel('restoreOwn.' + key);
   const post = body => api('/api/system-proxy', body);
   const visible = () => currentTab === 'gateway' && !document.hidden;
   const validPort = value => Number.isInteger(value) && value > 0 && value <= 65535;
@@ -11,6 +12,8 @@
   function problem(code) {
     switch (code) {
       case 'gateway_unavailable': return 'gateway';
+      case 'gateway_changed': return 'gateway';
+      case 'watch_failed': return 'watch';
       case 'stale_review': return 'stale';
       case 'settings_changed':
       case 'scope_changed': return 'conflict';
@@ -18,6 +21,7 @@
       default: return 'error';
     }
   }
+  const explain = key => key === 'watch' ? restore('watch') : label(key);
   function node(tag, className = '') {
     const element = document.createElement(tag);
     element.className = className;
@@ -64,8 +68,8 @@
       ? problem(snapshot.code) : '');
     title.textContent = label('name');
     hint.textContent = label('hint');
-    publicText.textContent = label('public');
-    start.textContent = label('start');
+    publicText.textContent = restore('public');
+    start.textContent = restore('start');
     stop.textContent = label('stop');
     recover.textContent = label('recover');
     start.hidden = choice.hidden = !idle;
@@ -74,9 +78,9 @@
     stop.disabled = busy || stop.hidden;
     banner.hidden = phase !== 'recovery';
     recover.disabled = busy || !available || banner.hidden;
-    warning.textContent = [label('recovery'), error && label(error)].filter(Boolean).join(' · ');
+    warning.textContent = [label('recovery'), error && explain(error)].filter(Boolean).join(' · ');
     const summary = !snapshot ? '' : idle && !available ? label('unavailable') : label(phase, {port:snapshot.port});
-    status.textContent = [summary, error && label(error)].filter((s, i, all) => s && all.indexOf(s) === i).join(' · ');
+    status.textContent = [summary, error && explain(error)].filter((s, i, all) => s && all.indexOf(s) === i).join(' · ');
   }
   function accept(value) {
     if (!phases.includes(value?.state) || typeof value.available !== 'boolean' ||
@@ -89,7 +93,8 @@
     clearTimeout(timer);
     // Recovery can be confirmed from the banner on any tab. Follow it
     // through completion even if the state stream was temporarily unavailable.
-    if (busy || document.hidden || (!visible() && snapshot?.state !== 'stopping')) return;
+    if (busy || document.hidden || (!visible() && !['stopping', 'recovery'].includes(snapshot?.state))) return;
+    if (snapshot?.state === 'recovery') timer = setTimeout(refresh, 3000);
     if (snapshot?.state === 'active') timer = setTimeout(refresh, 3000);
     if (['starting', 'stopping'].includes(snapshot?.state)) timer = setTimeout(refresh, 650);
   }
@@ -125,7 +130,8 @@
         if (review?.available !== true || !['off', 'error'].includes(review.state) ||
             !validPort(review.port) || review.personal !== !allow_public ||
             typeof review.review !== 'string' || !review.review) throw new Error();
-        const notice = (allow_public ? label('public') + '\n\n' : '') + label('confirm', {port:review.port});
+        const notice = (allow_public ? restore('public') + '\n\n' : '') +
+          label('confirm', {port:review.port}) + '\n\n' + restore('consent');
         if (!window.confirm(notice)) return;
         payload = {action, confirm:true, review:review.review, allow_public};
       } else if (action === 'recover') {
@@ -148,7 +154,7 @@
     ++generation;
     clearTimeout(timer);
     consent.checked = false;
-    if (visible()) refresh();
+    if (visible() || (!document.hidden && ['recovery', 'stopping'].includes(snapshot?.state))) refresh();
   }
   document.addEventListener('pwb:tab', follow);
   document.addEventListener('visibilitychange', follow);

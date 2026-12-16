@@ -3,13 +3,16 @@
 from __future__ import annotations
 
 import argparse
+from contextlib import ExitStack
 from dataclasses import dataclass, replace
 import hashlib
 import json
 import os
 from pathlib import Path
 import re
+import secrets
 import stat
+import time
 from typing import Protocol
 
 from .file_vault import _durable_file, _sync_directory
@@ -183,9 +186,12 @@ class Switch:
             raise ProxyError('write_failed')
         return result
 
-    def _record(self, state, port):
-        return {'version': 1, 'platform': self.adapter.name, 'port': port, 'before': state.fields.copy(),
+    def _record(self, state, port, *, watch=None):
+        body = {'version': 1, 'platform': self.adapter.name, 'port': port, 'before': state.fields.copy(),
                 'scope': hashlib.sha256(state.scope.encode('utf-8')).hexdigest()}
+        if watch is not None:
+            body.update(version=2, watch=watch)
+        return body
 
     def _load(self):
         try:
@@ -196,8 +202,14 @@ class Switch:
             with self.journal.open('rb') as stream:
                 raw = stream.read(8193)
             body = json.loads(raw.partition(b'\n')[2])
-            if (type(body) is not dict or set(body) != {'version', 'platform', 'port', 'before', 'scope'}
-                    or type(body['version']) is not int or body['version'] != 1
+            keys = {'version', 'platform', 'port', 'before', 'scope'}
+            if type(body) is not dict or type(body.get('version')) is not int:
+                raise ValueError
+            if body['version'] == 2:
+                keys.add('watch')
+                if type(body.get('watch')) is not str or not re.fullmatch('[0-9a-f]{64}', body['watch']):
+                    raise ValueError
+            if (set(body) != keys or body['version'] not in (1, 2)
                     or body['platform'] != self.adapter.name or type(body['scope']) is not str
                     or not re.fullmatch('[0-9a-f]{64}', body['scope']) or _encode(body) != raw):
                 raise ValueError
@@ -230,8 +242,20 @@ class Switch:
         except OSError:
             raise ProxyError('journal_cleanup_failed') from None
 
-    def _restore(self, record):
-        state = self._read()
+    def _restore(self, record, *, after_crash=False):
+        # A dying owner can release its journal lock just before the OS
+        # releases its native preferences lock. Retry only the initial read.
+        attempts = 10 if after_crash else 1
+        for attempt in range(attempts):
+            try:
+                state = self._read()
+                break
+            except ProxyError as exc:
+                if str(exc) != 'read_failed' or attempt + 1 == attempts:
+                    raise
+                time.sleep(0.1)
+        if after_crash and self._load() != record:
+            raise ProxyError('invalid_recovery_journal')
         if self._record(state, record['port'])['scope'] != record['scope']:
             raise ProxyError('scope_changed')
         if state.fields != record['before']:
@@ -243,7 +267,7 @@ class Switch:
                 # The adapter may have committed before losing its reply.
                 # Never repeat a write to resolve this uncertainty.
                 restored = None
-            if self._record(self._read(), record['port']) != record:
+            if self._record(self._read(), record['port'], watch=record.get('watch')) != record:
                 if restored is None:
                     raise ProxyError('write_failed')
                 if not restored:
@@ -257,7 +281,7 @@ class Switch:
         with self._guard():
             self._restore(self._load())
 
-    def run(self, port, *, probe, stop, confirmed=False, allow_public=False, on_active=None):
+    def run(self, port, *, probe, stop, confirmed=False, allow_public=False, on_active=None, watch=None):
         """Notify once after read-back and gateway verification, then block until stopped.
 
         The zero-argument callback runs under the session lock. A failed
@@ -268,25 +292,31 @@ class Switch:
         if on_active is not None and not callable(on_active):
             raise ProxyError('activation_callback_failed')
         target = self.adapter.target(port)
-        with self._guard():
+        with self._guard(), ExitStack() as session:
             if self.journal.exists():
                 raise ProxyError('recovery_pending')
             identity = _ready(probe, port, allow_public)
             state = self._read()
             if state.fields == target:
                 raise ProxyError('route_already_present')
-            record = self._record(state, port)
+            proof = secrets.token_bytes(32) if watch is not None else None
+            record = self._record(state, port, watch=hashlib.sha256(proof).hexdigest() if proof else None)
             self._save(record)
             changed = False
             try:
                 if stop.is_set():
                     return
+                # Arm before the first write. Keep the child alive until the
+                # normal guarded restore has finished, including read-back.
+                check_watch = session.enter_context(watch(record, proof)) if watch is not None else None
                 if _ready(probe, port, allow_public) != identity:
                     raise ProxyError('gateway_changed')
                 if stop.is_set():
                     return
                 if self._load() != record:
                     raise ProxyError('invalid_recovery_journal')
+                if check_watch is not None:
+                    check_watch()
                 # A missing reply may mean the write already committed.
                 changed = None
                 changed = self._exchange(state, target)
@@ -301,6 +331,8 @@ class Switch:
                         raise ProxyError('settings_changed')
                     if stop.is_set():
                         return
+                    if check_watch is not None:
+                        check_watch()
                     if on_active is not None:
                         if self._load() != record:
                             raise ProxyError('invalid_recovery_journal')
