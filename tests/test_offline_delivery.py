@@ -14,6 +14,7 @@ import zipfile
 from proxy_workbench import __main__ as app
 from proxy_workbench import offline_delivery as delivery_mod
 from proxy_workbench import offline_kit as kit
+from proxy_workbench import portable_verify
 from proxy_workbench import vpn_distribution as dist
 from proxy_workbench.branding import PRODUCT_VERSION
 from proxy_workbench.vpn_exits import VpnError
@@ -588,12 +589,66 @@ class OfflineDeliveryTests(unittest.TestCase):
         self.assertEqual(self.create_sample('linux-amd64'), dict(ok=False, code='binary_mismatch'))
         self.assertFalse(self.delivery.exists())
 
+    def test_portable_delivery_uses_external_digest_without_changing_format(self):
+        files = {name: b'fixture' for name in portable_verify.REQUIRED}
+        files[portable_verify.MANIFEST] = portable_verify.manifest_for(files)
+        package = portable_verify.archive_bytes(files)
+        app_path = self.downloads / 'Workbench portable.zip'
+        app_path.write_bytes(package)
+        digest = sha(package)
+        args = ('--delivery', self.delivery, '--app-sha256', digest.upper(), '--portable-zip')
+        made = self.cli('create-delivery', *args, '--app', app_path, self.archives['linux-amd64'], via_app=True)
+        self.assertEqual(made['format'], 1)
+        self.assertEqual(made['portable_zip']['zip_sha256'], digest)
+        self.assertEqual(made['portable_zip']['manifest_sha256'], sha(files[portable_verify.MANIFEST]))
+        app_path.unlink()
+        check = self.cli('verify-delivery', *args, '--details', via_app=True)
+        self.assertTrue(check['ok'])
+        self.assertEqual(check['portable_zip'], made['portable_zip'])
+        self.assertEqual(check['components']['portable_zip'], 'canonical')
+        legacy = self.cli('verify-delivery', '--delivery', self.delivery, '--app-sha256', digest)
+        self.assertTrue(legacy['ok'])
+        self.assertNotIn('portable_zip', legacy)
+
+        copy = self.delivery / 'app' / app_path.name
+        files['LICENSE'] = b'changed'
+        copy.write_bytes(portable_verify.archive_bytes(files))
+        self.assertEqual(self.cli('verify-delivery', *args)['code'], 'app_mismatch')
+        copy.unlink()
+        missing = self.cli('verify-delivery', *args, '--details')
+        self.assertEqual(missing['code'], 'app_missing')
+        self.assertEqual(missing['components']['portable_zip'], 'not_checked')
+
+    def test_portable_mode_refuses_other_zips_even_with_matching_hash(self):
+        app_path = self.downloads / 'sample.zip'
+        files = {name: b'fixture' for name in portable_verify.REQUIRED}
+        files[portable_verify.MANIFEST] = portable_verify.manifest_for(files)
+        files.pop('proxy_workbench/__main__.py')
+        for data in (portable_verify.archive_bytes(files), make_zip()):
+            app_path.write_bytes(data)
+            args = ('--app', app_path, '--app-sha256', sha(data))
+            self.assertEqual(self.cli('verify-portable', *args)['code'], 'invalid_portable_zip')
+            self.assertEqual(self.cli('create-delivery', '--delivery', self.delivery, '--portable-zip',
+                                      *args, self.archives['linux-amd64'])['code'], 'invalid_portable_zip')
+            self.assertFalse(self.delivery.exists())
+        self.assertEqual(self.cli('verify-portable', '--app', app_path, '--app-sha256', 'bad')['code'],
+                         'trusted_app_sha256_required')
+        self.assertTrue(self.cli('create-delivery', '--delivery', self.delivery, *args,
+                                 self.archives['linux-amd64'])['ok'])
+        strict = self.cli('verify-delivery', '--delivery', self.delivery, '--app-sha256', sha(data),
+                          '--portable-zip', '--details')
+        self.assertFalse(strict['ok'])
+        self.assertEqual(strict['components']['portable_zip'], 'invalid_portable_zip')
+        self.assertEqual(strict['components']['app'], 'matches_trusted_sha256')
+        app_path.unlink()
+        self.assertEqual(self.cli('verify-portable', *args)['code'], 'app_unavailable')
+
     def test_parser_exposes_existing_and_delivery_subcommands(self):
         parser = kit._parser()
         subparsers = next(a for a in parser._actions if hasattr(a, 'choices') and a.choices)
         self.assertEqual(
             set(subparsers.choices),
-            {'create', 'verify', 'install', 'create-delivery', 'verify-delivery'},
+            {'create', 'verify', 'install', 'verify-portable', 'create-delivery', 'verify-delivery'},
         )
         output, errors = io.StringIO(), io.StringIO()
         with redirect_stdout(output), redirect_stderr(errors), self.assertRaises(SystemExit) as caught:
