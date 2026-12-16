@@ -9,11 +9,12 @@ import math
 import os
 import sqlite3
 import sys
+import tempfile
 import time
 from contextlib import ExitStack, closing
 from pathlib import Path
 
-from . import db, history_partition, orphan_compact, orphan_evidence
+from . import db, history_partition, maintenance, orphan_compact, orphan_evidence
 
 DAY = 86400
 LOCKS = ('workbench.lock', 'gui-instance.lock', 'desktop-instance.lock', 'schedule-runtime.lock')
@@ -197,6 +198,77 @@ def report(directory, *, now=None, include_completed_jobs=False):
                 partition_preview=partition_preview)
 
 
+def _last_review(path, now):
+    if not path.exists():
+        return None
+    invalid = 'Invalid weekly review state. Check the separate review folder.'
+    if path.stat().st_size > 4096:
+        raise ReportError(invalid)
+    record = json.loads(path.read_text(encoding='utf-8'), object_pairs_hook=orphan_evidence.unique_fields)
+    if not isinstance(record, dict) or set(record) != {'reviewed_at', 'snapshot', 'public', 'eligible'}:
+        raise ReportError(invalid)
+    stamp, digest = record['reviewed_at'], record['snapshot']
+    if (type(stamp) not in (int, float) or not 0 < stamp <= now
+            or not isinstance(digest, str) or len(digest) != 64
+            or any(c not in '0123456789abcdef' for c in digest)
+            or any(type(record[k]) is not int for k in ('public', 'eligible'))
+            or not 0 <= record['eligible'] <= record['public']):
+        raise ReportError(invalid)
+    return record
+
+
+def _weekly_review(directory, folder):
+    """Run on demand. Only the separate review folder can receive writes."""
+    data, root = Path(directory).absolute(), Path(folder).absolute()
+    if (not folder.strip() or root.is_symlink() or not root.is_dir()
+            or (os.name != 'nt' and root.stat().st_mode & 0o022)
+            or root.resolve().is_relative_to(data.resolve())):
+        raise ReportError('Use a separate existing private review folder outside the offline copy.')
+    state = root / 'orphan-weekly-v1.json'
+    lock = root / 'orphan-weekly.lock'
+    for path in (state, lock):
+        if path.is_symlink() or (path.exists() and (not path.is_file() or path.stat().st_nlink != 1)):
+            raise ReportError('Review files must be independent regular files.')
+    if data.is_symlink() or (data / db.DB_FILENAME).lstat().st_nlink != 1:
+        raise ReportError('Use an independent database copy.')
+    try:
+        with maintenance.exclusive_lock(lock):
+            now = time.time()
+            previous = _last_review(state, now)
+            before = _snapshot(data)
+            # Even an early invocation must reject stale evidence and busy copies.
+            current = report(data, now=now)
+            if current['blockers']:
+                raise ReportError('Weekly review blocked by ' + ', '.join(current['blockers']))
+            groups = current['public_groups']
+            public, eligible = sum(groups.values()), current['eligible']
+            snapshot = _token(data, before, 'weekly-review', [groups, current['archive_preview']])
+            if _snapshot(data) != before:
+                raise ReportError(BUSY)
+            if previous and previous['snapshot'] == snapshot and now < previous['reviewed_at'] + 7 * DAY:
+                return dict(mode='weekly_review', due=False, next_review_at=previous['reviewed_at'] + 7 * DAY,
+                            summary='Unchanged since the last review. No action needed.', deleted=0, moved=0)
+            record = dict(reviewed_at=now, snapshot=snapshot, public=public, eligible=eligible)
+            with tempfile.TemporaryDirectory(dir=root) as staging:
+                with tempfile.NamedTemporaryFile(mode='w', encoding='utf-8', dir=staging, delete=False) as handle:
+                    temp = Path(handle.name)
+                    json.dump(record, handle)
+                    handle.flush()
+                    os.fsync(handle.fileno())
+                if _snapshot(data) != before:
+                    raise ReportError(BUSY)
+                os.replace(temp, state)
+            return dict(mode='weekly_review', due=True, next_review_at=now + 7 * DAY,
+                        summary=f'{eligible} of {public} public entries qualify for manual archive. '
+                                f'{public - eligible} stay in the public base. Nothing moved or deleted.',
+                        public=public, eligible=eligible, public_groups=groups,
+                        verified_sources=current['verified_sources'],
+                        latest_verified_scan_at=current['latest_verified_scan_at'], archived=current['archived'],
+                        archive_preview=current['archive_preview'], deleted=0, moved=0)
+    except RuntimeError:
+        raise ReportError('Cannot lock or update the weekly review folder.') from None
+
+
 def _move(directory, action, confirmation):
     """Revalidate in a write transaction. Membership is the only data moved."""
     data = Path(directory).absolute()
@@ -312,6 +384,8 @@ def _parser():
     parser.add_argument('--data', required=True, help='explicit path to a stopped Workbench data directory')
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument('--dry-run', action='store_true', help='print aggregate counts (default)')
+    mode.add_argument('--weekly-review', metavar='STATE_DIR',
+                      help='review weekly on a stopped copy, storing only separate review metadata')
     mode.add_argument('--archive', action='store_true', help='move reviewed public membership to the archive')
     mode.add_argument('--restore', action='store_true', help='restore archived membership still absent from the base')
     mode.add_argument(
@@ -364,15 +438,20 @@ def main(argv=None):
     )
     if args.include_completed_jobs and action not in (None, 'partition'):
         parser.error('--include-completed-jobs is for previews and --partition-into only.')
-    if action == 'restore-partition':
+    if args.weekly_review is not None:
+        if not args.offline_copy or args.confirm is not None or args.include_completed_jobs:
+            parser.error('--weekly-review requires --offline-copy without --confirm or --include-completed-jobs.')
+    elif action == 'restore-partition':
         if not args.offline_copy or args.confirm is not None:
             parser.error('A stopped offline copy without --confirm is required to restore a partition.')
     elif action and not (args.offline_copy and args.confirm):
         parser.error('A stopped offline copy and a matching preview token are required.')
-    if not action and (args.offline_copy or args.confirm is not None):
+    elif not action and (args.offline_copy or args.confirm is not None):
         parser.error('Choose an explicit operation for the confirmation.')
     try:
-        if action == 'compact':
+        if args.weekly_review is not None:
+            result = _weekly_review(args.data, args.weekly_review)
+        elif action == 'compact':
             result = _compact(args.data, args.compact_into, args.confirm)
         elif action == 'partition':
             result = _partition(args.data, args.partition_into, args.confirm,
