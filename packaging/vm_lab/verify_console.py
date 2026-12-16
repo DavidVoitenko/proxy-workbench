@@ -4,6 +4,7 @@ Continuity here means equality at the observation points. Sampling cannot
 rule out index/PID reuse between them. The host must supply its own run nonce
 and ensure a clean VM exit. A console transcript alone cannot attest isolation.
 """
+import argparse
 import io
 import json
 import os
@@ -25,6 +26,8 @@ _EXIT_METRIC = object()
 _UDP_METRIC = object()
 _TRANSFER_METRIC = object()
 _TRANSFER_SHA256 = object()
+_LIFECYCLE_FDS = object()
+_LIFECYCLE_METRIC = object()
 _EXIT_METRICS = (b'proxy_rx', b'proxy_tx', b'http_rx', b'http_tx', b'http_body_tx', b'client_rx')
 _EXIT_WINDOWS = (
     ('a', b'start', b'a'),
@@ -368,6 +371,245 @@ _TRANSFER_CHECK = (
 )
 
 
+_LIFECYCLE_CYCLES = 3
+_LIFECYCLE_MARKER_BYTES = 16
+_LIFECYCLE_HTTP_RX = 61
+_LIFECYCLE_HTTP_TX = 74
+_LIFECYCLE_PROXY_TX = 39
+_LIFECYCLE_TUN_FRAMING_MIN = 40
+_LIFECYCLE_MAX_FDS = 1024
+_LIFECYCLE_METRIC_NAMES = (
+    b'proxy_rx', b'proxy_tx', b'http_rx', b'http_tx', b'http_body_tx', b'client_rx',
+)
+
+
+def _lifecycle_cycle_fields(cycle):
+    c = str(cycle).encode('ascii')
+    return (
+        (b'cycle_' + c + b'_pid', None),
+        (b'cycle_' + c + b'_if', None),
+        (b'controller_cycle_' + c + b'_start', b'verified'),
+        (b'cycle_' + c + b'_route_tun', b'1'),
+        (b'cycle_' + c + b'_no_direct_listener', b'1'),
+        *_pair(b'cycle_' + c + b'_start'),
+        *_pair(b'cycle_' + c + b'_end'),
+        (b'cycle_' + c + b'_marker', b'matched'),
+        *((b'cycle_' + c + b'_' + metric, _LIFECYCLE_METRIC) for metric in _LIFECYCLE_METRIC_NAMES),
+        (b'cycle_' + c + b'_pid_after', None),
+        (b'cycle_' + c + b'_if_after', None),
+        (b'controller_cycle_' + c + b'_after', b'verified'),
+        (b'cycle_' + c + b'_core_exit', b'clean'),
+        (b'cycle_' + c + b'_tun_removed', b'1'),
+        (b'cycle_' + c + b'_procs_after', b'clean'),
+        (b'cycle_' + c + b'_listeners_after', b'none'),
+        (b'cycle_' + c + b'_routes_restored', b'1'),
+        (b'cycle_' + c + b'_dns_restored', b'1'),
+        (b'cycle_' + c + b'_fds_after', _LIFECYCLE_FDS),
+        (b'cycle_' + c + b'_direct_after', b'unreachable'),
+    )
+
+
+_LIFECYCLE_CHECK = (
+    *_BOOT, (b'experiment', b'tun_lifecycle_check'),
+    (b'baseline_routes', b'captured'),
+    (b'baseline_dns', b'captured'),
+    (b'baseline_fds', _LIFECYCLE_FDS),
+    (b'baseline_listeners', b'none'),
+    (b'baseline_procs', b'clean'),
+    (b'baseline_direct', b'unreachable'),
+    *sum((_lifecycle_cycle_fields(n) for n in range(1, _LIFECYCLE_CYCLES + 1)), ()),
+    (b'cycles_completed', b'3'),
+    (b'cleanup', b'1'),
+    (b'done', b'1'),
+)
+_LIFECYCLE_NAMES = tuple(item[0] for item in _LIFECYCLE_CHECK)
+_LIFECYCLE_PHASE_STARTS = (
+    (_LIFECYCLE_NAMES.index(b'arch'), 'setup'),
+    (_LIFECYCLE_NAMES.index(b'cycle_1_pid'), 'cycle_1'),
+    (_LIFECYCLE_NAMES.index(b'cycle_2_pid'), 'cycle_2'),
+    (_LIFECYCLE_NAMES.index(b'cycle_3_pid'), 'cycle_3'),
+    (_LIFECYCLE_NAMES.index(b'cycles_completed'), 'cleanup'),
+)
+_LIFECYCLE_GUEST_REASONS = frozenset({
+    'proc', 'sys', 'dev', 'not_isolated', 'loopback', 'drivers', 'modules', 'tun_driver', 'tun_dev',
+    'lifecycle_script', 'token', 'controller_pipe', 'install',
+    'process', 'interface', 'tun_bytes', 'controller_changed',
+    'auth', 'bad_token', 'good_token', 'version',
+    'tx_before', 'tx_after', 'rx_before', 'rx_after',
+    'exited', 'controller_owner', 'controller_port', 'shutdown', 'exit_code', 'cleanup',
+    'baseline_procs', 'baseline_listeners', 'baseline_direct', 'baseline_route_v4',
+    'baseline_route_v6', 'baseline_dns', 'baseline_routes', 'baseline_fds',
+    *{
+        f'cycle_{n}_{suffix}'
+        for n in range(1, _LIFECYCLE_CYCLES + 1)
+        for suffix in (
+            'install', 'exited', 'start_timeout', 'controller_owner', 'controller_port',
+            'interface', 'reused_pid', 'reused_if', 'reused_inode', 'provider',
+            'no_tun_route', 'direct_target', 'fixture_exited', 'stub_listener',
+            'req', 'expected', 'fixture', 'stub_leftover', 'no_tun_packets',
+            'marker', 'direct_leak', 'process_after', 'if_after', 'shutdown',
+            'exit_code', 'process_leftover', 'tun_leftover', 'listener_leftover',
+            'route_leftover', 'fd_leak', 'route_drift', 'dns_drift', 'direct_after',
+        )
+    },
+    *(f'meter_cycle_{n}' for n in range(1, _LIFECYCLE_CYCLES + 1)),
+})
+
+
+def _lifecycle_handoff(cycles_verified):
+    return {
+        'report_kind': 'guest_tun_lifecycle_evidence',
+        'can_enable_tunnel': False,
+        'protection_confirmed': False,
+        'opens_system_install': False,
+        'contains_executable_parameters': False,
+        'contains_personal_data': False,
+        'isolated_guest_without_nic': True,
+        'cycles_verified': cycles_verified,
+        'minimum_cycles_required': _LIFECYCLE_CYCLES,
+    }
+
+
+def _lifecycle_check_error(code, *, phase='capture', reason=None):
+    return {
+        'schema': 'proxy-workbench.vm-lifecycle-report',
+        'schema_version': 1,
+        'code': code,
+        'experiment_complete': False,
+        'lifecycle_check_verified': False,
+        'scope': 'disposable_offline_guest_lab_not_host_vpn',
+        'failed_phase': phase,
+        'failure_reason': code if reason is None else reason,
+        'vpn_setup_handoff': _lifecycle_handoff(0),
+    }
+
+
+def _lifecycle_phase(index):
+    if index >= len(_LIFECYCLE_CHECK):
+        return 'capture'
+    current = 'setup'
+    for start, phase in _LIFECYCLE_PHASE_STARTS:
+        if index >= start:
+            current = phase
+    return current
+
+
+def _lifecycle_guest_reason(value):
+    try:
+        text = value.decode('ascii')
+    except UnicodeDecodeError:
+        return 'unknown_guest_failure'
+    if text in _LIFECYCLE_GUEST_REASONS:
+        return text
+    return 'unknown_guest_failure'
+
+
+def _valid_lifecycle_metric(metric, value):
+    if metric == 'proxy_rx':
+        return 118 <= value <= 4096
+    expected = {
+        'proxy_tx': _LIFECYCLE_PROXY_TX,
+        'http_rx': _LIFECYCLE_HTTP_RX,
+        'http_tx': _LIFECYCLE_HTTP_TX,
+        'http_body_tx': _LIFECYCLE_MARKER_BYTES,
+        'client_rx': _LIFECYCLE_HTTP_TX,
+    }
+    return value == expected.get(metric)
+
+
+def _verify_lifecycle_check(samples, stage_bytes, lifecycle_metrics, lifecycle_fds):
+    baseline_fds = lifecycle_fds['baseline_fds']
+    seen_pids = set()
+    seen_ifs = set()
+    cycles = []
+    for n in range(1, _LIFECYCLE_CYCLES + 1):
+        phase = f'cycle_{n}'
+        pid_start = samples[f'cycle_{n}_pid'.encode('ascii')]
+        if_start = samples[f'cycle_{n}_if'.encode('ascii')]
+        pid_after = samples[f'cycle_{n}_pid_after'.encode('ascii')]
+        if_after = samples[f'cycle_{n}_if_after'.encode('ascii')]
+        if pid_after != pid_start:
+            return _lifecycle_check_error('cycle_process_unstable', phase=phase)
+        if if_after != if_start:
+            return _lifecycle_check_error('cycle_tun_unstable', phase=phase)
+        if pid_start in seen_pids:
+            return _lifecycle_check_error('process_not_recreated', phase=phase)
+        if if_start in seen_ifs:
+            return _lifecycle_check_error('tun_not_recreated', phase=phase)
+        seen_pids.add(pid_start)
+        seen_ifs.add(if_start)
+
+        if lifecycle_fds[f'cycle_{n}_fds_after'] != baseline_fds:
+            return _lifecycle_check_error('fd_count_changed', phase=phase)
+
+        metrics = lifecycle_metrics[n]
+        n_b = str(n).encode('ascii')
+        tun_rx = stage_bytes[(b'rx', b'cycle_' + n_b + b'_end')] - stage_bytes[(b'rx', b'cycle_' + n_b + b'_start')]
+        tun_tx = stage_bytes[(b'tx', b'cycle_' + n_b + b'_end')] - stage_bytes[(b'tx', b'cycle_' + n_b + b'_start')]
+        if (tun_rx < metrics['http_tx'] + _LIFECYCLE_TUN_FRAMING_MIN
+                or tun_tx < metrics['http_rx'] + _LIFECYCLE_TUN_FRAMING_MIN):
+            return _lifecycle_check_error('tun_below_http_exchange', phase=phase)
+
+        cycles.append({
+            'cycle': n,
+            'controller_verified': True,
+            'marker_matched': True,
+            'core_exit': 'clean',
+            'tun_removed': True,
+            'routes_restored': True,
+            'dns_restored': True,
+            'fd_count_stable': True,
+            'no_leftover_processes': True,
+            'no_leftover_listeners': True,
+            'direct_delivery_after': 'unreachable',
+            'http_request_bytes': metrics['http_rx'],
+            'http_response_bytes': metrics['http_tx'],
+            'http_response_body_bytes': metrics['http_body_tx'],
+            'proxy_overhead_rx_bytes': metrics['proxy_rx'],
+            'proxy_overhead_tx_bytes': metrics['proxy_tx'],
+            'tun_rx_bytes': tun_rx,
+            'tun_tx_bytes': tun_tx,
+            'tun_overhead_rx_bytes': tun_rx - metrics['http_tx'],
+            'tun_overhead_tx_bytes': tun_tx - metrics['http_rx'],
+        })
+
+    total_rx = sum(item['tun_rx_bytes'] for item in cycles)
+    total_tx = sum(item['tun_tx_bytes'] for item in cycles)
+    return {
+        'schema': 'proxy-workbench.vm-lifecycle-report',
+        'schema_version': 1,
+        'code': 'lifecycle_check_verified',
+        'experiment_complete': True,
+        'lifecycle_check_verified': True,
+        'scope': 'disposable_offline_guest_lab_not_host_vpn',
+        'measurement_basis': 'synthetic_guest_lifecycle_not_vpn_billing',
+        'cycles_completed': _LIFECYCLE_CYCLES,
+        'minimum_cycles_required': _LIFECYCLE_CYCLES,
+        'process_recreated_each_cycle': True,
+        'tun_recreated_each_cycle': True,
+        'routes_restored_each_cycle': True,
+        'dns_restored_each_cycle': True,
+        'fd_count_stable_each_cycle': True,
+        'no_leftover_processes_each_cycle': True,
+        'no_leftover_listeners_each_cycle': True,
+        'guest_controller_verified': True,
+        'cleanup_confirmed': True,
+        'guest_tun_rx_bytes': total_rx,
+        'guest_tun_tx_bytes': total_tx,
+        'cycles': cycles,
+        'totals': {
+            'payload_rx_bytes': sum(item['http_response_body_bytes'] for item in cycles),
+            'http_rx_bytes': sum(item['http_response_bytes'] for item in cycles),
+            'http_tx_bytes': sum(item['http_request_bytes'] for item in cycles),
+            'proxy_overhead_rx_bytes': sum(item['proxy_overhead_rx_bytes'] for item in cycles),
+            'proxy_overhead_tx_bytes': sum(item['proxy_overhead_tx_bytes'] for item in cycles),
+            'tun_rx_bytes': total_rx,
+            'tun_tx_bytes': total_tx,
+        },
+        'vpn_setup_handoff': _lifecycle_handoff(_LIFECYCLE_CYCLES),
+    }
+
+
 def _transfer_check_error(code):
     return {
         'code': code,
@@ -535,7 +777,7 @@ def _recovery_guest_reason(value):
 
 def verify_console(raw: bytes, nonce: str, *, firewall=False, firewall_ipv4_legacy=False,
                    firewall_tcp_legacy=False, tun_legacy=False, recovery=False, udp_check=False,
-                   transfer_check=False):
+                   transfer_check=False, lifecycle_check=False):
     """Return redacted conclusions and, only on success, guest interface deltas."""
     def fail(code, *, phase=None, reason=None):
         if recovery:
@@ -544,6 +786,8 @@ def verify_console(raw: bytes, nonce: str, *, firewall=False, firewall_ipv4_lega
             return _udp_check_error(code)
         if transfer_check:
             return _transfer_check_error(code)
+        if lifecycle_check:
+            return _lifecycle_check_error(code, phase=phase or _lifecycle_phase(index), reason=reason)
         return _error(code)
 
     if type(nonce) is not str or not _NONCE.fullmatch(nonce):
@@ -553,10 +797,12 @@ def verify_console(raw: bytes, nonce: str, *, firewall=False, firewall_ipv4_lega
             return _udp_check_error('invalid_nonce')
         if transfer_check is True:
             return _transfer_check_error('invalid_nonce')
+        if lifecycle_check is True:
+            return _lifecycle_check_error('invalid_nonce', phase='capture')
         return _error('invalid_nonce')
     modes = (
         firewall, firewall_ipv4_legacy, firewall_tcp_legacy, tun_legacy,
-        recovery, udp_check, transfer_check,
+        recovery, udp_check, transfer_check, lifecycle_check,
     )
     if (any(type(value) is not bool for value in modes) or sum(modes) > 1
             or type(raw) is not bytes or len(raw) > MAX_BYTES):
@@ -566,6 +812,8 @@ def verify_console(raw: bytes, nonce: str, *, firewall=False, firewall_ipv4_lega
             return _udp_check_error('invalid_capture')
         if transfer_check is True:
             return _transfer_check_error('invalid_capture')
+        if lifecycle_check is True:
+            return _lifecycle_check_error('invalid_capture', phase='capture')
         return _error('invalid_capture')
     expected_nonce = nonce.encode('ascii')
     fields = _FIELDS
@@ -583,6 +831,8 @@ def verify_console(raw: bytes, nonce: str, *, firewall=False, firewall_ipv4_lega
         fields = _UDP_CHECK
     elif transfer_check:
         fields = _TRANSFER_CHECK
+    elif lifecycle_check:
+        fields = _LIFECYCLE_CHECK
     drops = {}
     index = 0
     samples = {}
@@ -592,6 +842,8 @@ def verify_console(raw: bytes, nonce: str, *, firewall=False, firewall_ipv4_lega
     udp_metrics = {}
     transfer_metrics = {}
     transfer_digests = {}
+    lifecycle_metrics = {}
+    lifecycle_fds = {}
     for line in io.BytesIO(raw):
         # Ignore arbitrary boot noise, but never salvage a protocol record
         # embedded in other output or accept an unterminated final marker.
@@ -609,6 +861,9 @@ def verify_console(raw: bytes, nonce: str, *, firewall=False, firewall_ipv4_lega
             if recovery:
                 return fail('guest_failure', phase=_recovery_phase(min(index, len(_RECOVERY) - 1)),
                             reason=_recovery_guest_reason(value))
+            if lifecycle_check:
+                return fail('guest_failure', phase=_lifecycle_phase(min(index, len(_LIFECYCLE_CHECK) - 1)),
+                            reason=_lifecycle_guest_reason(value))
             return fail('guest_failure')
         if index >= len(fields) or name != fields[index][0]:
             return fail('unexpected_metric')
@@ -630,7 +885,10 @@ def verify_console(raw: bytes, nonce: str, *, firewall=False, firewall_ipv4_lega
                 return fail('invalid_counter')
             direction, stage = name.split(b'_', 1)
             current = int(value)
-            if stage in (b'start', b'recovery_start', b'udp_disabled_start', b'transfer_full_start'):
+            if stage in (
+                b'start', b'recovery_start', b'udp_disabled_start', b'transfer_full_start',
+                b'cycle_1_start', b'cycle_2_start', b'cycle_3_start',
+            ):
                 counters[direction] = current
                 stage_bytes[(direction, stage)] = current
                 samples[name] = current
@@ -644,7 +902,7 @@ def verify_console(raw: bytes, nonce: str, *, firewall=False, firewall_ipv4_lega
                         stage in (
                             b'a', b'b', b'c', b'socks_good_end', b'recovery_after', b'udp_ok_end',
                             b'transfer_full_end', b'transfer_cutoff_end', b'transfer_corrupt_end',
-                            b'transfer_recovery_end',
+                            b'transfer_recovery_end', b'cycle_1_end', b'cycle_2_end', b'cycle_3_end',
                         )
                         or direction == b'tx' and stage in (
                             b'probes', b'socks_bad_end', b'udp_disabled_end', b'udp_refuse_end')):
@@ -667,6 +925,18 @@ def verify_console(raw: bytes, nonce: str, *, firewall=False, firewall_ipv4_lega
             if not _SHA256.fullmatch(value):
                 return fail('invalid_transfer_sha256')
             transfer_digests[name.decode('ascii')] = value.decode('ascii')
+        elif expected is _LIFECYCLE_FDS:
+            if not _NUMBER.fullmatch(value) or int(value) > _LIFECYCLE_MAX_FDS:
+                return fail('invalid_fd_count')
+            lifecycle_fds[name.decode('ascii')] = int(value)
+        elif expected is _LIFECYCLE_METRIC:
+            if not _BYTES.fullmatch(value) or int(value) >= 1 << 64:
+                return fail('invalid_lifecycle_metric')
+            current = int(value)
+            _, cycle_num, metric_name = name.decode('ascii').split('_', 2)
+            if not _valid_lifecycle_metric(metric_name, current):
+                return fail('unexpected_lifecycle_metric')
+            lifecycle_metrics.setdefault(int(cycle_num), {})[metric_name] = current
         elif expected is _EXIT_METRIC:
             if not _BYTES.fullmatch(value) or int(value) >= 1 << 64:
                 return fail('invalid_exit_bytes')
@@ -691,6 +961,8 @@ def verify_console(raw: bytes, nonce: str, *, firewall=False, firewall_ipv4_lega
         index += 1
     if index != len(fields):
         return fail('incomplete')
+    if lifecycle_check:
+        return _verify_lifecycle_check(samples, stage_bytes, lifecycle_metrics, lifecycle_fds)
     if transfer_check:
         return _verify_transfer_check(samples, counters, stage_bytes, transfer_metrics, transfer_digests)
     if udp_check:
@@ -926,6 +1198,19 @@ def _read_capture(path):
     return data
 
 
+def _parser():
+    parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
+    modes = parser.add_mutually_exclusive_group()
+    for flag in (
+        '--firewall', '--firewall-ipv4-legacy', '--firewall-tcp-legacy',
+        '--tun-legacy', '--recovery', '--udp-check', '--transfer-check', '--lifecycle-check',
+    ):
+        modes.add_argument(flag, action='store_true')
+    parser.add_argument('--nonce', required=True)
+    parser.add_argument('capture')
+    return parser
+
+
 def main(argv=None):
     argv = sys.argv[1:] if argv is None else argv
     firewall = bool(argv) and argv[0] == '--firewall'
@@ -935,11 +1220,14 @@ def main(argv=None):
     recovery = bool(argv) and argv[0] == '--recovery'
     udp_check = bool(argv) and argv[0] == '--udp-check'
     transfer_check = bool(argv) and argv[0] == '--transfer-check'
-    if firewall or legacy or tcp_legacy or tun_legacy or recovery or udp_check or transfer_check:
+    lifecycle_check = bool(argv) and argv[0] == '--lifecycle-check'
+    if (firewall or legacy or tcp_legacy or tun_legacy or recovery or udp_check
+            or transfer_check or lifecycle_check):
         argv = argv[1:]
     err = ((lambda code: _recovery_error(code, phase='capture')) if recovery
            else _udp_check_error if udp_check
            else _transfer_check_error if transfer_check
+           else (lambda code: _lifecycle_check_error(code, phase='capture')) if lifecycle_check
            else _error)
     if len(argv) != 3 or argv[0] != '--nonce':
         report = err('invalid_arguments')
@@ -954,12 +1242,14 @@ def main(argv=None):
             report = verify_console(raw, argv[1], firewall=firewall, firewall_ipv4_legacy=legacy,
                                     firewall_tcp_legacy=tcp_legacy, tun_legacy=tun_legacy,
                                     recovery=recovery, udp_check=udp_check,
-                                    transfer_check=transfer_check)
+                                    transfer_check=transfer_check,
+                                    lifecycle_check=lifecycle_check)
     print(json.dumps(report, sort_keys=True))
     if not report['experiment_complete']:
         return 2
     return 0 if report['code'] in (
-        'stable', 'firewall_verified', 'recovery_verified', 'udp_check_verified', 'transfer_check_verified',
+        'stable', 'firewall_verified', 'recovery_verified', 'udp_check_verified',
+        'transfer_check_verified', 'lifecycle_check_verified',
     ) else 1
 
 

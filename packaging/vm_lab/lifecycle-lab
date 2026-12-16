@@ -1,0 +1,429 @@
+# Sourced only by /init in the disposable, NIC-less Linux ARM64 guest.
+[ "$$" = 1 ] && [ "$PWD" = /run/pwb ] && [ "$(uname -m)" = aarch64 ] &&
+    [ "$(ls /sys/class/net)" = lo ] && [ -f nonce ] && [ -x ./core ] || exit 64
+
+lifecycle_teardown() {
+    if [ -n "${lc_fixture_pid:-}" ] && kill -0 "$lc_fixture_pid" 2>/dev/null; then
+        kill -TERM "$lc_fixture_pid" 2>/dev/null
+        wait "$lc_fixture_pid" 2>/dev/null
+    fi
+    if [ -n "${pid:-}" ] && kill -0 "$pid" 2>/dev/null; then
+        kill -TERM "$pid" 2>/dev/null
+        wait "$pid" 2>/dev/null
+    fi
+    rm -f lc-fifo-* lc-routes-*.tmp
+}
+
+lc_files_equal() {
+    [ -f "$1" ] && [ -f "$2" ] || return 1
+    lc_hex_a=$(od -An -v -tx1 <"$1" | tr -d '[:space:]') || return 1
+    lc_hex_b=$(od -An -v -tx1 <"$2" | tr -d '[:space:]') || return 1
+    [ "$lc_hex_a" = "$lc_hex_b" ]
+}
+
+lc_no_direct_target() {
+    ip addr show >lc_addrs 2>/dev/null && ! grep -q '192[.]0[.]2[.]1/' lc_addrs || return 1
+    awk '
+        FNR == 1 {
+            if ($1 != "sl" || $2 != "local_address" || $4 != "st") exit 1
+            tables++
+            next
+        }
+        NF < 10 { exit 1 }
+        $2 ~ /010200C0:/ || $2 ~ /:0050$/ { exit 1 }
+        END { if (tables != 2) exit 1 }
+    ' /proc/net/tcp /proc/net/tcp6 2>/dev/null
+}
+
+lc_no_listeners() {
+    awk '
+        FNR == 1 {
+            if ($1 != "sl" || $2 != "local_address" || $4 != "st") exit 1
+            tables++
+            next
+        }
+        NF < 10 || $4 !~ /^[0-9A-F][0-9A-F]$/ { exit 1 }
+        $4 == "0A" { exit 1 }
+        END { if (tables != 2) exit 1 }
+    ' /proc/net/tcp /proc/net/tcp6 2>/dev/null || return 1
+    awk '
+        FNR == 1 {
+            if ($1 != "sl" || $2 != "local_address" || $4 != "st") exit 1
+            tables++
+            next
+        }
+        { exit 1 }
+        END { if (tables != 2) exit 1 }
+    ' /proc/net/udp /proc/net/udp6 2>/dev/null
+}
+
+lc_stub_listening() {
+    grep -Eq ' 0100007F:4DAE +00000000:0000 +0A ' /proc/net/tcp
+}
+
+lc_no_leftover_procs() {
+    lc_tab=$(printf '\t')
+    for pdir in /proc/[0-9]*; do
+        [ -d "$pdir" ] || continue
+        pnum=${pdir##*/}
+        case "$pnum" in
+            ''|*[!0-9]*) continue ;;
+            1|2) continue ;;
+        esac
+        [ -r "$pdir/status" ] || continue
+        lc_ppid=''
+        lc_kthread=''
+        while IFS=" ${lc_tab}" read -r key val _rest; do
+            case "$key" in
+                PPid:) lc_ppid=$val ;;
+                Kthread:) lc_kthread=$val ;;
+            esac
+        done <"$pdir/status" 2>/dev/null || continue
+        if [ "$lc_kthread" = 1 ] || [ "$lc_ppid" = 2 ]; then
+            continue
+        fi
+        return 1
+    done
+    return 0
+}
+
+lc_check_fds() {
+    # Call directly (never in command substitution) so /proc/1/fd reflects PID 1 only.
+    lc_fd_count=0
+    for fd in /proc/1/fd/*; do
+        [ -L "$fd" ] || continue
+        target=$(readlink "$fd" 2>/dev/null) || return 1
+        case "$target" in
+            socket:*|pipe:*|*"(deleted)"*|*/lc-fifo-*|*/api_input) return 1 ;;
+        esac
+        lc_fd_count=$((lc_fd_count + 1))
+    done
+    [ "$lc_fd_count" -ge 1 ]
+}
+
+lc_snapshot_routes() {
+    lc_out=$1
+    lc_tmp="${lc_out}.tmp"
+    : >"$lc_out" || return 1
+
+    awk '
+        NR == 1 {
+            if ($1 != "Iface" || $2 != "Destination") exit 1
+            next
+        }
+        NF < 8 { exit 1 }
+        { print "v4", $1, $2, $3, $4, $7, $8 }
+    ' /proc/net/route >"$lc_tmp" 2>/dev/null || { rm -f "$lc_tmp"; return 1; }
+    LC_ALL=C sort "$lc_tmp" >>"$lc_out" || { rm -f "$lc_tmp"; return 1; }
+
+    if [ -r /proc/net/ipv6_route ]; then
+        awk '
+            NF < 10 { exit 1 }
+            { print "v6", $1, $2, $3, $4, $5, $6, $9, $10 }
+        ' /proc/net/ipv6_route >"$lc_tmp" 2>/dev/null || { rm -f "$lc_tmp"; return 1; }
+        LC_ALL=C sort "$lc_tmp" >>"$lc_out" || { rm -f "$lc_tmp"; return 1; }
+    fi
+
+    ip -4 route >"$lc_tmp" 2>/dev/null || { rm -f "$lc_tmp"; return 1; }
+    LC_ALL=C sort "$lc_tmp" >>"$lc_out" || { rm -f "$lc_tmp"; return 1; }
+
+    if [ -e /proc/net/if_inet6 ]; then
+        ip -6 route >"$lc_tmp" 2>/dev/null || { rm -f "$lc_tmp"; return 1; }
+        LC_ALL=C sort "$lc_tmp" >>"$lc_out" || { rm -f "$lc_tmp"; return 1; }
+    fi
+
+    ip addr show >"${lc_tmp}.raw" 2>/dev/null || { rm -f "$lc_tmp" "${lc_tmp}.raw"; return 1; }
+    awk '
+        /^[0-9]+:/ { print "link", $2 }
+        /inet/ { print "addr", $1, $2 }
+    ' "${lc_tmp}.raw" >"$lc_tmp" || { rm -f "$lc_tmp" "${lc_tmp}.raw"; return 1; }
+    rm -f "${lc_tmp}.raw"
+    LC_ALL=C sort "$lc_tmp" >>"$lc_out" || { rm -f "$lc_tmp"; return 1; }
+
+    if [ "${lc_has_ip_rule:-0}" = 1 ]; then
+        ip -4 rule >"$lc_tmp" 2>/dev/null || { rm -f "$lc_tmp"; return 1; }
+        LC_ALL=C sort "$lc_tmp" >>"$lc_out" || { rm -f "$lc_tmp"; return 1; }
+        if [ -e /proc/net/if_inet6 ]; then
+            ip -6 rule >"$lc_tmp" 2>/dev/null || { rm -f "$lc_tmp"; return 1; }
+            LC_ALL=C sort "$lc_tmp" >>"$lc_out" || { rm -f "$lc_tmp"; return 1; }
+        fi
+    fi
+
+    if [ "${lc_has_table_all:-0}" = 1 ]; then
+        ip -4 route show table all >"$lc_tmp" 2>/dev/null || { rm -f "$lc_tmp"; return 1; }
+        LC_ALL=C sort "$lc_tmp" >>"$lc_out" || { rm -f "$lc_tmp"; return 1; }
+        if [ -e /proc/net/if_inet6 ]; then
+            ip -6 route show table all >"$lc_tmp" 2>/dev/null || { rm -f "$lc_tmp"; return 1; }
+            LC_ALL=C sort "$lc_tmp" >>"$lc_out" || { rm -f "$lc_tmp"; return 1; }
+        fi
+    fi
+
+    rm -f "$lc_tmp"
+    return 0
+}
+
+lc_snapshot_dns() {
+    lc_out=$1
+    : >"$lc_out" || return 1
+    for lc_dns_path in /etc/resolv.conf /etc/hosts /etc/nsswitch.conf; do
+        if [ -L "$lc_dns_path" ]; then
+            lc_target=$(readlink "$lc_dns_path" 2>/dev/null) || return 1
+            printf 'symlink %s %s\n' "$lc_dns_path" "$lc_target" >>"$lc_out" || return 1
+        elif [ -f "$lc_dns_path" ]; then
+            lc_hex=$(od -An -v -tx1 <"$lc_dns_path" | tr -d '[:space:]') || return 1
+            printf 'file %s %s\n' "$lc_dns_path" "$lc_hex" >>"$lc_out" || return 1
+        elif [ ! -e "$lc_dns_path" ]; then
+            printf 'absent %s\n' "$lc_dns_path" >>"$lc_out" || return 1
+        else
+            return 1
+        fi
+    done
+}
+
+lc_respond_exchange() {
+    n=$1
+    meter_file=${2:-}
+    cr=$(printf '\r')
+    nl=$(printf '\n_')
+    nl=${nl%_}
+    IFS= read -r line && [ "$line" = "CONNECT 192.0.2.1:80 HTTP/1.1$cr" ] || return 1
+    proxy_rx=$((${#line} + 1))
+    found=no
+    blank=no
+    while IFS= read -r line; do
+        case "$line" in
+            *"$cr") ;;
+            *) return 1 ;;
+        esac
+        proxy_rx=$((proxy_rx + ${#line} + 1))
+        if [ "$line" = "$cr" ]; then
+            blank=yes
+            break
+        fi
+        if [ "$line" = "Proxy-Authorization: Basic $(cat basic)$cr" ]; then found=yes; fi
+    done
+    [ "$blank" = yes ] && [ "$found" = yes ] || return 1
+    connect_reply="HTTP/1.1 200 Connection established${cr}${nl}${cr}${nl}"
+    proxy_tx=${#connect_reply}
+    printf '%s' "$connect_reply" || return 1
+    IFS= read -r line && [ "$line" = "GET /cycle-$n HTTP/1.1$cr" ] || return 1
+    http_rx=$((${#line} + 1))
+    blank=no
+    while IFS= read -r line; do
+        case "$line" in
+            *"$cr") ;;
+            *) return 1 ;;
+        esac
+        http_rx=$((http_rx + ${#line} + 1))
+        if [ "$line" = "$cr" ]; then
+            blank=yes
+            break
+        fi
+    done
+    [ "$blank" = yes ] || return 1
+    http_body=$(cat "marker-$n") || return 1
+    [ "${#http_body}" = 16 ] || return 1
+    http_head="HTTP/1.1 200 OK${cr}${nl}Content-Length: 16${cr}${nl}Connection: close${cr}${nl}${cr}${nl}"
+    http_tx=$((${#http_head} + ${#http_body}))
+    printf '%s%s' "$http_head" "$http_body" || return 1
+    if [ -n "$meter_file" ]; then
+        printf '%s %s %s %s %s\n' "$proxy_rx" "$proxy_tx" "$http_rx" "$http_tx" "${#http_body}" >"$meter_file" || return 1
+    fi
+}
+
+lc_respond() {
+    n=$1
+    fifo="lc-fifo-$n"
+    : >"lc-meter-$n" || return 1
+    mkfifo "$fifo" || return 1
+    nc -n -l -w 25 -s 127.0.0.1 -p 19886 <"$fifo" 2>/dev/null | lc_respond_exchange "$n" "lc-meter-$n" >"$fifo"
+}
+
+lifecycle_prepare() {
+    note experiment tun_lifecycle_check
+    [ "$(ls /sys/class/net)" = lo ] || fail not_isolated
+    lc_no_leftover_procs || fail baseline_procs
+    lc_no_listeners || fail baseline_listeners
+    lc_no_direct_target || fail baseline_direct
+    ! ip -4 route get 192.0.2.1 >/dev/null 2>&1 || fail baseline_route_v4
+    ! ip -6 route get 2001:db8::1 >/dev/null 2>&1 || fail baseline_route_v6
+
+    if [ ! -e /etc/resolv.conf ] && [ ! -L /etc/resolv.conf ]; then
+        mkdir -p /etc || fail baseline_dns
+        printf 'nameserver 192.0.2.53\noptions ndots:1\n' >/etc/resolv.conf || fail baseline_dns
+    fi
+    [ -f /etc/resolv.conf ] && [ ! -L /etc/resolv.conf ] || fail baseline_dns
+
+    lc_has_ip_rule=0
+    if ip -4 rule >/dev/null 2>&1; then
+        lc_has_ip_rule=1
+    fi
+    lc_has_table_all=0
+    if ip -4 route show table all >/dev/null 2>&1; then
+        lc_has_table_all=1
+    fi
+
+    lc_snapshot_routes lc-routes-baseline || fail baseline_routes
+    lc_snapshot_dns lc-dns-baseline || fail baseline_dns
+    lc_check_fds || fail baseline_fds
+    lc_baseline_fds=$lc_fd_count
+
+    note baseline_routes captured
+    note baseline_dns captured
+    note baseline_fds "$lc_baseline_fds"
+    note baseline_listeners none
+    note baseline_procs clean
+    note baseline_direct unreachable
+}
+
+lc_seen_append() {
+    case "$1" in
+        *" $2 "*) return 1 ;;
+    esac
+    return 0
+}
+
+lc_cycle() {
+    n=$1
+    cp provider-lifecycle.json approved.json || fail "cycle_${n}_install"
+    pinned_listener=''
+    endpoint=''
+    port=''
+
+    ./core -d "$HOME" -f "$HOME/config.json" >"private-cycle-$n.log" 2>&1 &
+    pid=$!
+    for turn in $(seq 1 50); do
+        kill -0 "$pid" 2>/dev/null || fail "cycle_${n}_exited"
+        [ -f /sys/class/net/pwbtest0/ifindex ] && pinned_listener=$(socket_table listener) && break
+        sleep 0.1
+    done
+    [ -n "$pinned_listener" ] || fail "cycle_${n}_start_timeout"
+    endpoint=${pinned_listener% *}
+    cur_inode=${pinned_listener#* }
+    controller_owned || fail "cycle_${n}_controller_owner"
+    port=$(printf '%d' "0x${endpoint#*:}") || fail "cycle_${n}_controller_port"
+    [ "$port" -ge 1024 ] && [ "$port" -le 65535 ] || fail "cycle_${n}_controller_port"
+    idx=$(cat /sys/class/net/pwbtest0/ifindex) || fail "cycle_${n}_interface"
+
+    lc_seen_append "$seen_pids" "$pid" || fail "cycle_${n}_reused_pid"
+    lc_seen_append "$seen_ifs" "$idx" || fail "cycle_${n}_reused_if"
+    lc_seen_append "$seen_inodes" "$cur_inode" || fail "cycle_${n}_reused_inode"
+    seen_pids="${seen_pids}${pid} "
+    seen_ifs="${seen_ifs}${idx} "
+    seen_inodes="${seen_inodes}${cur_inode} "
+
+    note "cycle_${n}_pid" "$pid"
+    note "cycle_${n}_if" "$idx"
+    controller_check "cycle_${n}_start"
+    check_member lifecycle none || fail "cycle_${n}_provider"
+    ip -4 route get 192.0.2.1 2>/dev/null | grep -Eq ' dev pwbtest0( |$)' || fail "cycle_${n}_no_tun_route"
+    note "cycle_${n}_route_tun" 1
+    lc_no_direct_target || fail "cycle_${n}_direct_target"
+    note "cycle_${n}_no_direct_listener" 1
+
+    sample_bytes "cycle_${n}_start"
+    before_tx=$(cat /sys/class/net/pwbtest0/statistics/tx_packets) || fail tx_before
+    before_rx=$(cat /sys/class/net/pwbtest0/statistics/rx_packets) || fail rx_before
+
+    lc_respond "$n" &
+    lc_fixture_pid=$!
+    for turn in $(seq 1 40); do
+        lc_stub_listening && break
+        kill -0 "$lc_fixture_pid" 2>/dev/null || fail "cycle_${n}_fixture_exited"
+        sleep 0.05
+    done
+    lc_stub_listening || fail "cycle_${n}_stub_listener"
+
+    printf 'GET /cycle-%s HTTP/1.1\r\nHost: 192.0.2.1\r\nConnection: close\r\n\r\n' "$n" >"lc-req-$n" || fail "cycle_${n}_req"
+    {
+        printf 'HTTP/1.1 200 OK\r\nContent-Length: 16\r\nConnection: close\r\n\r\n'
+        cat "marker-$n"
+    } >"lc-expected-$n" || fail "cycle_${n}_expected"
+
+    cat "lc-req-$n" | timeout 6 nc -n -w 4 192.0.2.1 80 >"lc-receipt-$n" 2>/dev/null
+    wait "$lc_fixture_pid" || fail "cycle_${n}_fixture"
+    lc_fixture_pid=''
+    rm -f "lc-fifo-$n"
+    ! lc_stub_listening || fail "cycle_${n}_stub_leftover"
+
+    after_tx=$(cat /sys/class/net/pwbtest0/statistics/tx_packets) || fail tx_after
+    after_rx=$(cat /sys/class/net/pwbtest0/statistics/rx_packets) || fail rx_after
+    [ "$after_tx" -gt "$before_tx" ] && [ "$after_rx" -gt "$before_rx" ] || fail "cycle_${n}_no_tun_packets"
+
+    lc_files_equal "lc-receipt-$n" "lc-expected-$n" || fail "cycle_${n}_marker"
+    lc_no_direct_target || fail "cycle_${n}_direct_leak"
+    verify_exit_meter "cycle_$n" "lc-meter-$n" "lc-receipt-$n" "lc-req-$n" "lc-client-rx-$n"
+    sample_bytes "cycle_${n}_end"
+
+    note "cycle_${n}_marker" matched
+    note "cycle_${n}_proxy_rx" "$m_prx"
+    note "cycle_${n}_proxy_tx" "$m_ptx"
+    note "cycle_${n}_http_rx" "$m_hrx"
+    note "cycle_${n}_http_tx" "$m_htx"
+    note "cycle_${n}_http_body_tx" "$m_hbody"
+    note "cycle_${n}_client_rx" "$c_rx"
+
+    kill -0 "$pid" && [ "$(readlink /proc/"$pid"/exe)" = "$HOME/core" ] || fail "cycle_${n}_process_after"
+    idx_after=$(cat /sys/class/net/pwbtest0/ifindex) || fail "cycle_${n}_if_after"
+    note "cycle_${n}_pid_after" "$pid"
+    note "cycle_${n}_if_after" "$idx_after"
+    controller_check "cycle_${n}_after"
+
+    old_pid=$pid
+    kill -TERM "$pid" || fail "cycle_${n}_shutdown"
+    wait "$pid" || fail "cycle_${n}_exit_code"
+    pid=''
+    pinned_listener=''
+    endpoint=''
+    port=''
+
+    for turn in $(seq 1 60); do
+        [ ! -e "/proc/$old_pid" ] && [ ! -e /sys/class/net/pwbtest0 ] &&
+            [ "$(ls /sys/class/net)" = lo ] && lc_no_listeners && lc_no_leftover_procs && break
+        sleep 0.05
+    done
+
+    [ ! -e "/proc/$old_pid" ] || fail "cycle_${n}_process_leftover"
+    lc_no_leftover_procs || fail "cycle_${n}_process_leftover"
+    [ ! -e /sys/class/net/pwbtest0 ] && [ "$(ls /sys/class/net)" = lo ] || fail "cycle_${n}_tun_leftover"
+    lc_no_listeners || fail "cycle_${n}_listener_leftover"
+    ! ip -4 route get 192.0.2.1 >/dev/null 2>&1 || fail "cycle_${n}_route_leftover"
+    ! ip -6 route get 2001:db8::1 >/dev/null 2>&1 || fail "cycle_${n}_route_leftover"
+
+    rm -f "lc-fifo-$n" "lc-req-$n" "lc-receipt-$n" "lc-expected-$n" "lc-meter-$n" "lc-client-rx-$n" response
+    [ ! -e "lc-fifo-$n" ] || fail "cycle_${n}_fd_leak"
+
+    lc_snapshot_routes "lc-routes-after-$n" || fail "cycle_${n}_route_drift"
+    lc_files_equal lc-routes-baseline "lc-routes-after-$n" || fail "cycle_${n}_route_drift"
+    rm -f "lc-routes-after-$n"
+
+    lc_snapshot_dns "lc-dns-after-$n" || fail "cycle_${n}_dns_drift"
+    lc_files_equal lc-dns-baseline "lc-dns-after-$n" || fail "cycle_${n}_dns_drift"
+    rm -f "lc-dns-after-$n"
+
+    lc_check_fds || fail "cycle_${n}_fd_leak"
+    [ "$lc_fd_count" = "$lc_baseline_fds" ] || fail "cycle_${n}_fd_leak"
+    lc_no_direct_target || fail "cycle_${n}_direct_after"
+
+    note "cycle_${n}_core_exit" clean
+    note "cycle_${n}_tun_removed" 1
+    note "cycle_${n}_procs_after" clean
+    note "cycle_${n}_listeners_after" none
+    note "cycle_${n}_routes_restored" 1
+    note "cycle_${n}_dns_restored" 1
+    note "cycle_${n}_fds_after" "$lc_fd_count"
+    note "cycle_${n}_direct_after" unreachable
+}
+
+lifecycle_run() {
+    seen_pids=' '
+    seen_ifs=' '
+    seen_inodes=' '
+    for cycle_num in 1 2 3; do
+        lc_cycle "$cycle_num"
+    done
+    rm -f lc-routes-baseline lc-dns-baseline lc_addrs approved.json
+    note cycles_completed 3
+    note cleanup 1
+    note done 1
+}

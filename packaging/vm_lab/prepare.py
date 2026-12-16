@@ -50,6 +50,9 @@ TRANSFER_DEADLINE_MS = 15000
 TRANSFER_FULL_SHA256 = 'e51ff5a5321de02e242a706325ed91d0b549e3d8a7c348c8620785fc17af4c50'
 TRANSFER_CUTOFF_SHA256 = 'e46a48c883ca02358177b2e5bbe6cec63913b492ca2397790fe9976b8eee1a4f'
 TRANSFER_CORRUPT_SHA256 = '9152d01bcafbd7460c67d4992c3703f0e2298cb4dffbcb4382bee03ca8e2e12e'
+LIFECYCLE_CYCLES = 3
+LIFECYCLE_MARKER_BYTES = 16
+LIFECYCLE_STUB_PORT = 19886
 
 
 def verified(raw, digest):
@@ -272,13 +275,73 @@ def transfer_check_helper() -> bytes:
     )
 
 
-def prepare(boot, archive, parent, *, firewall=None, recovery=None, udp_check=False, transfer_check=False):
+def lifecycle_check_files(token: str, password: str) -> dict[str, bytes]:
+    """Private guest files for the separate --lifecycle-check experiment only."""
+    if any(type(value) is not str or not re.fullmatch('[0-9a-f]{32}', value) for value in (token, password)):
+        raise ValueError('invalid_lab_credentials')
+
+    def encode(document):
+        return (json.dumps(document, sort_keys=True, separators=(',', ':')) + '\n').encode('ascii')
+
+    markers = []
+    while len(markers) < LIFECYCLE_CYCLES:
+        candidate = secrets.token_hex(LIFECYCLE_MARKER_BYTES // 2).encode('ascii')
+        if candidate not in markers:
+            markers.append(candidate)
+
+    destination = '192.0.2.1/32'
+    config = {
+        'mode': 'rule', 'allow-lan': False, 'bind-address': '127.0.0.1',
+        'external-controller': '127.0.0.1:0', 'secret': token,
+        'log-level': 'info', 'geo-auto-update': False, 'profile': {'store-selected': False},
+        'ipv6': True, 'dns': {'enable': False}, 'sniffer': {'enable': False},
+        'tun': {
+            'enable': True, 'device': 'pwbtest0', 'stack': 'gvisor',
+            'auto-route': True, 'route-address': [destination, '2001:db8::1/128'],
+            'inet6-address': ['fd00:7777::1/126'],
+            'auto-detect-interface': False, 'auto-redirect': False, 'dns-hijack': [],
+        },
+        'proxy-providers': {
+            'Approved': {'type': 'file', 'path': './approved.json', 'health-check': {'enable': False}},
+        },
+        'proxy-groups': [{'name': 'Personal', 'type': 'select', 'use': ['Approved']}],
+        'rules': [
+            'NETWORK,UDP,REJECT',
+            'DST-PORT,53,REJECT',
+            'IP-CIDR6,2001:db8::1/128,REJECT,no-resolve',
+            f'IP-CIDR,{destination},Personal,no-resolve',
+            'MATCH,REJECT',
+        ],
+    }
+    provider = {
+        'proxies': [{
+            'name': 'lab-lifecycle', 'type': 'http', 'server': '127.0.0.1',
+            'port': LIFECYCLE_STUB_PORT, 'username': 'fixture', 'password': password, 'tls': False,
+        }]
+    }
+    files = {
+        'config.json': encode(config),
+        'provider-lifecycle.json': encode(provider),
+        'basic': base64.b64encode(('fixture:' + password).encode('ascii')),
+        'lifecycle-lab': (HERE / 'lifecycle-lab').read_bytes(),
+    }
+    for idx, marker in enumerate(markers, 1):
+        files[f'marker-{idx}'] = marker
+    return files
+
+
+def prepare(boot, archive, parent, *, firewall=None, recovery=None, udp_check=False,
+            transfer_check=False, lifecycle_check=False):
     if type(udp_check) is not bool:
         raise ValueError('udp_check must be a bool')
     if type(transfer_check) is not bool:
         raise ValueError('transfer_check must be a bool')
-    if sum((firewall is not None, recovery is not None, udp_check, transfer_check)) > 1:
-        raise ValueError('firewall, recovery, udp-check and transfer-check experiments are mutually exclusive')
+    if type(lifecycle_check) is not bool:
+        raise ValueError('lifecycle_check must be a bool')
+    if sum((firewall is not None, recovery is not None, udp_check, transfer_check, lifecycle_check)) > 1:
+        raise ValueError(
+            'firewall, recovery, udp-check, transfer-check and lifecycle-check experiments are mutually exclusive'
+        )
     kernel, base, modules = [local(boot / n, PINS[n]) for n in ('vmlinuz-virt', 'initramfs-virt', 'modloop-virt')]
     start, size = struct.unpack_from('<II', kernel, 8)
     image = verified(gzip.decompress(kernel[start:start + size]), PINS['Image'])
@@ -298,6 +361,8 @@ def prepare(boot, archive, parent, *, firewall=None, recovery=None, udp_check=Fa
         payload = transfer_check_files(token, password)
         payload['transfer-check-helper'] = transfer_check_helper()
         programs.append('run/pwb/transfer-check-helper')
+    elif lifecycle_check:
+        payload = lifecycle_check_files(token, password)
     else:
         payload = render_lab(token, password)
         payload.update(probe_payloads())
@@ -321,7 +386,7 @@ def prepare(boot, archive, parent, *, firewall=None, recovery=None, udp_check=Fa
     return folder
 
 
-if __name__ == '__main__':
+def _parser():
     parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
     for name in ('boot', 'archive', 'parent'):
         parser.add_argument('--' + name, type=Path, required=True)
@@ -334,6 +399,18 @@ if __name__ == '__main__':
                              help='prepare the separate guest TUN UDP capability test')
     experiments.add_argument('--transfer-check', action='store_true',
                              help='prepare the separate guest TUN 256 KiB transfer test')
-    args = parser.parse_args()
+    experiments.add_argument('--lifecycle-check', action='store_true',
+                             help='prepare the separate guest TUN repeated start/stop lifecycle test')
+    return parser
+
+
+def main(argv=None):
+    args = _parser().parse_args(argv)
     print(prepare(args.boot, args.archive, args.parent, firewall=args.firewall, recovery=args.recovery,
-                  udp_check=args.udp_check, transfer_check=args.transfer_check))
+                  udp_check=args.udp_check, transfer_check=args.transfer_check,
+                  lifecycle_check=args.lifecycle_check))
+    return 0
+
+
+if __name__ == '__main__':
+    raise SystemExit(main())

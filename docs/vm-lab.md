@@ -228,3 +228,21 @@ Before startup and after cleanup the guest requires a direct TCP connection to `
 Both sides must agree on byte counts and digests, and each digest must match the independent reference for its stage. The receipt separates HTTP headers, proxy overhead and payload from guest interface counters. TUN deltas must cover at least the HTTP exchange plus 40 bytes in each direction per request. A successful run receives 802,816 payload bytes across all four stages, of which 524,288 bytes belong to the two verified full downloads.
 
 Require a clean launcher exit and `transfer_check_verified` from the verifier (exit 0). Exit 1 indicates a changed PID or interface index. Exit 2 rejects incomplete or inconsistent evidence. The test verifies a fresh successful download after the two failure controls, with matching process and interface samples. It does not measure a remote service, resume an interrupted connection or certify host VPN performance.
+
+## Separate guest TUN repeated lifecycle experiment
+
+This opt-in experiment runs three consecutive start, synthetic delivery and clean-stop cycles of the test TUN device `pwbtest0` inside the disposable NIC-less ARM64 Linux guest. It uses only the BusyBox tools already present in the Alpine Virt base image, requires no Alpine library directory and no host cross-compiler, and is mutually exclusive with `--firewall`, `--recovery`, `--udp-check` and `--transfer-check`. Never run `guest-init` or `lifecycle-lab` on a host.
+
+```sh
+guest=$(python3 packaging/vm_lab/prepare.py --boot "$lab/boot" --archive "$archive" \
+    --parent "$lab" --lifecycle-check)
+"$lab/IsolatedLinux" --kernel "$guest/Image" --initramfs "$guest/tests.cpio.gz" \
+    --timeout 90 > "$guest/serial"
+python3 packaging/vm_lab/verify_console.py --lifecycle-check --nonce "$(cat "$guest/nonce")" "$guest/serial"
+```
+
+1. **Baseline capture:** Before starting the core, the guest verifies that only `lo` exists, no extra processes or TCP/UDP listeners are present and `192.0.2.1` / `2001:db8::1` are unreachable. It snapshots the initial guest routing tables, interface addresses and `/etc/resolv.conf` / `/etc/hosts` / `/etc/nsswitch.conf` state, along with PID 1's baseline file descriptor count.
+2. **Three sequential start/stop cycles:** For each of cycles 1, 2 and 3, the guest launches the core with `pwbtest0`, requires a fresh PID, controller socket inode and interface index not seen in prior cycles, verifies controller authentication and the `192.0.2.1/32` TUN route, and delivers a distinct synthetic 16-byte marker through a local non-forwarding HTTP CONNECT stub on `127.0.0.1:19886` while verifying growth in both TUN directions.
+3. **Post-stop restoration checks:** After stopping the core with `SIGTERM` in every cycle, the guest verifies clean exit, disappearance of `pwbtest0`, zero leftover child processes or zombies, zero TCP/UDP listeners, exact byte-for-byte restoration of routes and DNS configuration, no leaked temporary FIFOs or file descriptors relative to baseline, and unreachability of the documentation targets.
+
+A normal launcher exit and exit `0` from `verify_console.py --lifecycle-check` emit a redacted `proxy-workbench.vm-lifecycle-report` JSON receipt (`lifecycle_check_verified: true`) containing per-cycle restoration flags, synthetic byte totals and a `vpn_setup_handoff` block (`can_enable_tunnel: false`, `opens_system_install: false`, `contains_personal_data: false`, `contains_executable_parameters: false`). Exit `2` rejects incomplete, out-of-order, reused-PID/ifindex, FD-leaking or mismatched captures with `failed_phase` and a sanitized `failure_reason`. Like the other guest experiments, this measures disposable NIC-less guest lifecycle hygiene only and does not enable a host tunnel or certify host VPN isolation.
