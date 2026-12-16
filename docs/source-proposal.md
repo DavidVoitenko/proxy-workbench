@@ -3,11 +3,12 @@
 Open **Sources → Add your own list address → Suggest a source**. You can compare a URL with the installed catalog and prepare a GitHub issue without changing your collection.
 
 1. Enter a public HTTP or HTTPS list URL and choose its data format. Leave **Allow local addresses** off. Use a URL you have permission to access and share. Keep private feeds, credentials, query parameters, fragments and signed links out of this form.
-2. Select **Check catalog** for a local lookup. A match displays its catalog ID. Search the catalog for that ID to review the existing entry. This step performs no download and does not change your selection.
+2. Select **Check catalog** for a local lookup. A match shows its ID and **View catalog entry**. If the source is available but inactive, **Enable this source** asks for confirmation, rechecks the match and includes it in the next collection. Looking it up does not download the list or enable anything.
 3. Select **Preview and draft a suggestion** to request a bounded preview. The app checks the catalog again and skips the download if it finds a duplicate. Otherwise it contacts the list provider using the standard source preview. The provider may see your network address.
 4. Review the selected format, availability and record counts. A partial preview covers only the records read before the limit. **The counts do not measure working proxies.** No individual proxy is contacted. An empty list can still have a draft.
-5. Enter the public list link manually in the editor. Even a URL path can contain a private token, so the app always leaves this line blank. Check the link and remove any private details.
-6. Select **Copy report**, then **Open blank GitHub issue**. Paste the reviewed text into GitHub and decide whether to submit it. The app neither posts an issue nor puts the draft into a GitHub URL.
+5. For a sample, wait for the results described below. Click **Insert the reviewed public URL** only after you confirm the URL contains no private path or token. It is omitted by default.
+6. Review the entire draft. **Open a filled GitHub issue** asks for confirmation before opening GitHub with the generated subject and body. This places them in the URL, which GitHub receives and which may remain in browser history. Nothing is submitted automatically.
+7. For edits, additional notes or a long URL, use **Copy report** and **Open blank GitHub issue**. Paste only the text you want to share. Edited text is never included in the prefilled link. Post the issue yourself when ready.
 
 ## Run a sample from the draft
 
