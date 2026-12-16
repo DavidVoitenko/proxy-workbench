@@ -11,6 +11,7 @@ CLI::
         [--transport auto|udp|tcp] [--rounds N] [--timeout SECONDS] [--qps N]
     python -m proxy_workbench dns-lab compare --server 127.0.0.1:PORT --dot 127.0.0.1:PORT
         --doh 127.0.0.1:PORT --ca-file ca.pem --cases cases.json
+        [--recommend] [--baseline baseline.json] [--output report.json]
     python -m proxy_workbench.dns_lab self-test [--rounds N] [--transport auto|udp|tcp]
 
 Integration interface (v1, stable):
@@ -19,7 +20,11 @@ Integration interface (v1, stable):
     load_cases(document) -> tuple[Case, ...]          decoded v1 JSON, raises LabInputError
     load_cases_json(raw: bytes) -> tuple[Case, ...]   bounded, rejects duplicate keys
     run_lab(server, cases, *, transport='auto', rounds=1, timeout=1.0, qps=20.0) -> dict
-    compare_lab(server, cases, *, dot, doh, ca_file, rounds=1, timeout=1.0, qps=20.0) -> dict
+    compare_lab(server, cases, *, dot, doh, ca_file, rounds=1, timeout=1.0, qps=20.0,
+                recommend=False, baseline=None, include_conditions=False) -> dict
+    load_baseline_file(path) -> dict                  bounded v1 compare report loader
+    load_baseline_json(raw: bytes) -> dict            strict schema/consistency check
+    compare_with_baseline(baseline, current) -> dict  anonymous regression comparison
     self_test(rounds=1, transport='auto') -> dict     in-process fixture, no other I/O
     LoopbackZone(records, *, zones=..., faults=None, delay=0.0, tcp=True)
         context manager; ``.port``; authoritative UDP+TCP fixture on 127.0.0.1 only
@@ -34,6 +39,7 @@ from functools import partial
 import ipaddress
 import json
 import math
+import os
 from pathlib import Path
 import re
 import secrets
@@ -550,13 +556,13 @@ def _new_report(cases):
                                         warnings=dict(recursion_available=0, not_authoritative=0)))
 
 
-def _measure(services, cases, rounds, timeout, qps):
+def _measure(services, cases, rounds, timeout, qps, *, _trace=None):
     # Interleave the transports under ONE budget instead of giving each a
     # fresh 60-second allowance and a separate rate limiter.
     reports = {name: _new_report(cases) for name in services}
     paired = {name: [] for name in services}
     pace = _Pacer(qps, time.monotonic() + RUN_BUDGET_S)
-    for _ in range(rounds):
+    for round_idx in range(rounds):
         for index, case in enumerate(cases):
             matches = {}
             for name, (port, exchange) in services.items():
@@ -575,6 +581,8 @@ def _measure(services, cases, rounds, timeout, qps):
                     row['samples'].append(elapsed * 1000)
                     if outcome == 'match':
                         matches[name] = elapsed * 1000
+            if _trace is not None:
+                _trace.append((round_idx, index, dict(matches)))
             # A quick failure must not make one transport look faster.
             if len(matches) == len(services):
                 for name, ms in matches.items():
@@ -609,28 +617,48 @@ def run_lab(server, cases, *, transport='auto', rounds=1, timeout=1.0, qps=20.0)
                 transport=transport, rounds=rounds, **report)
 
 
-def compare_lab(server, cases, *, dot, doh, ca_file, rounds=1, timeout=1.0, qps=20.0):
+def compare_lab(server, cases, *, dot, doh, ca_file, rounds=1, timeout=1.0, qps=20.0,
+                recommend=False, baseline=None, include_conditions=False):
     """Compare four transports on one case set, with no automatic fallback."""
     try:
+        if type(recommend) is not bool or type(include_conditions) is not bool:
+            raise LabInputError('invalid_option')
         _, plain = parse_server(server)
         _, dot_port = parse_server(dot)
         _, doh_port = parse_server(doh)
         cases = _validate(cases, rounds, timeout, qps, len(COMPARISON))
         context = _lab_context(ca_file)
+        baseline_doc = None
+        if baseline is not None:
+            if type(baseline) is dict:
+                baseline_doc = validate_baseline_report(baseline)
+            elif isinstance(baseline, (str, os.PathLike)):
+                baseline_doc = load_baseline_file(baseline)
+            else:
+                raise LabInputError('invalid_baseline')
     except LabInputError as error:
         return _invalid(error.code, error.index)
     services = dict(udp=(plain, _exchange_udp), tcp=(plain, _exchange_tcp),
                     dot=(dot_port, partial(_encrypted, context=context, doh=False)),
                     doh=(doh_port, partial(_encrypted, context=context, doh=True)))
-    reports = _measure(services, cases, rounds, timeout, qps)
+    trace = [] if recommend else None
+    reports = _measure(services, cases, rounds, timeout, qps, _trace=trace)
     for report in reports.values():
         summary = report['summary']
         mismatch = sum(summary['outcomes'].get(code, 0) for code in ('rcode_mismatch', 'answer_mismatch'))
         summary.update(mismatched=mismatch, missing=summary['failed'] - mismatch)
     totals = {key: sum(item['summary'][key] for item in reports.values())
               for key in ('queries', 'sent', 'matched', 'failed', 'mismatched', 'missing')}
-    return dict(version=VERSION, mode='compare', rounds=rounds, transports=reports, summary=totals,
-                verdict='fail' if totals['failed'] else 'pass')
+    report = dict(version=VERSION, mode='compare', rounds=rounds, transports=reports, summary=totals,
+                  verdict='fail' if totals['failed'] else 'pass')
+    if recommend or baseline_doc is not None or include_conditions:
+        report['run_conditions'] = build_run_conditions(cases, rounds, timeout, qps)
+    if recommend:
+        report['recommendation'] = recommend_transport(reports, cases, rounds, trace=trace)
+        report['case_conditions'] = build_case_conditions(reports, cases, rounds, trace=trace)
+    if baseline_doc is not None:
+        report['baseline_comparison'] = compare_with_baseline(baseline_doc, report)
+    return report
 
 
 # In-process authoritative fixture ----------------------------------------
@@ -878,6 +906,12 @@ def _parser():
     compare.add_argument('--dot', required=True, help='TLS server, exactly 127.0.0.1:PORT')
     compare.add_argument('--doh', required=True, help='HTTPS server, exactly 127.0.0.1:PORT at /dns-query')
     compare.add_argument('--ca-file', required=True, help='Local PEM trust anchors for this comparison only')
+    compare.add_argument('--recommend', action='store_true',
+                         help='select the most reliable transport and summarize per-case conditions')
+    compare.add_argument('--baseline', metavar='FILE',
+                         help='earlier compare JSON report for anonymous regression comparison')
+    compare.add_argument('--output', metavar='FILE',
+                         help='write the JSON report to a new local file instead of stdout')
     check = commands.add_parser('self-test', help='run against the built-in loopback fixture')
     check.add_argument('--rounds', type=int, default=1)
     check.add_argument('--transport', choices=TRANSPORTS, default='auto')
@@ -886,6 +920,7 @@ def _parser():
 
 def main(argv=None):
     args = _parser().parse_args(argv)
+    output_path = None
     if args.command == 'self-test':
         report = self_test(args.rounds, args.transport) if 1 <= args.rounds <= MAX_ROUNDS \
             else _invalid('invalid_rounds')
@@ -897,6 +932,11 @@ def main(argv=None):
                 parse_server(args.doh)
                 if args.cases.startswith(('//', '\\\\')):
                     raise LabInputError('cases_unreadable')
+                if args.output is not None:
+                    output_path = validate_output_path(
+                        args.output,
+                        disallow=(args.ca_file, args.baseline, None if args.cases == '-' else args.cases),
+                    )
             if args.cases == '-':
                 raw = sys.stdin.buffer.read(MAX_INPUT_BYTES + 1)
             else:
@@ -911,14 +951,40 @@ def main(argv=None):
                 cases = load_cases_json(raw)
                 options = dict(rounds=args.rounds, timeout=args.timeout, qps=args.qps)
                 if args.command == 'compare':
-                    report = compare_lab(args.server, cases, dot=args.dot, doh=args.doh,
-                                         ca_file=args.ca_file, **options)
+                    report = compare_lab(
+                        args.server, cases, dot=args.dot, doh=args.doh, ca_file=args.ca_file,
+                        recommend=args.recommend, baseline=args.baseline,
+                        include_conditions=args.output is not None, **options,
+                    )
                 else:
                     report = run_lab(args.server, cases, transport=args.transport, **options)
             except LabInputError as error:
                 report = _invalid(error.code, error.index)
-    print(json.dumps(report, sort_keys=True))
+    if output_path is not None and report['verdict'] != 'invalid_input':
+        try:
+            write_report_file(output_path, report)
+            return EXIT_CODES[report['verdict']]
+        except FileExistsError:
+            report = _invalid('output_exists')
+        except OSError:
+            report = _invalid('output_unwritable')
+    print(json.dumps(report, sort_keys=True, allow_nan=False))
     return EXIT_CODES[report['verdict']]
+
+
+from .dns_lab_baseline import (  # noqa: E402
+    MAX_BASELINE_BYTES,
+    build_case_conditions,
+    build_run_conditions,
+    compare_with_baseline,
+    load_baseline_file,
+    load_baseline_json,
+    recommend_transport,
+    unexpected_failure_count,
+    validate_baseline_report,
+    validate_output_path,
+    write_report_file,
+)
 
 
 if __name__ == '__main__':
