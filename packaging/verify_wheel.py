@@ -27,7 +27,15 @@ def verify(path):
                        'vpn_invites', 'vpn_invite_page', 'vpn_share_tls', 'vpn_share', 'device_attention', 'run_eta',
                        'dns_lab', 'dns_lab_profile', 'integrity_pair', 'update_preflight',
                        'corporate_pac_status', 'dev_user_check', 'dev_user_profile', 'oci_cache',
-                       'region_presets', 'history_partition', 'grants_panel', 'export_events', 'check_explanation'):
+                       'region_presets', 'history_partition', 'grants_panel', 'export_events', 'check_explanation',
+                       'completion', 'asset_catalog', 'delivery_signature', 'offline_delivery', 'pipx_update',
+                       'pipx_mirror', 'domain_blocklist', 'filter_presets', 'gallery_repository',
+                       'allowlist_from_usage', 'allowlist_from_usage_group', 'group_plan',
+                       'quick_find', 'quick_find_plan', 'personal_pair', 'private_find_plan', 'private_find_api', 'collection_find',
+                       'device_bundle', 'device_bundle_check', 'phone_control', 'phone_control_page',
+                       'mcp_status', 'network_trust_panel', 'trusted_networks', 'trusted_networks_windows',
+                       'trusted_networks_linux', 'trusted_networks_macos', 'host_vpn', 'host_vpn_linux',
+                       'host_vpn_macos', 'wireguard_profile', 'wireguard_nm', 'wireguard_register', 'wireguard_service'):
             if not resource(f'proxy_workbench/{module}.py'):
                 raise ValueError(f'{module}.py is empty')
         for filename in ('sources.json', 'source-catalog.json', 'openapi.json', 'vpn-cores.json'):

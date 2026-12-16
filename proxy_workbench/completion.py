@@ -39,7 +39,7 @@ def _names(stream):
 _LIST_INPUT = '--format= --plain= --except-file= --except-name='
 _TOOLS = {
     'verify-release': '--all= --commit= --json',
-    'wireguard-profile': '--conf= --stdin --register-nm --export-nm= --nm-user= --confirm=',
+    'wireguard-profile': '--conf= --stdin --register-nm --connect-nm= --disconnect-nm= --export-nm= --nm-user= --confirm=',
     'vpn': '--data= --archive= --repair= --download --mirror= --status --inventory --rollback',
     'vpn-leaks': '--before= --after= --policy= --timezone',
     'history-snapshots': '--point= --keep-latest= --pin= --retired= --budget-bytes=',
@@ -88,7 +88,7 @@ _TOOLS = {
 
 def _grammar(names):
     from . import browser_check, corporate_chain, exit_sample, region_report, region_run, workspace_plan, workspace_transfer
-    from . import check_bundle, dashboard_widgets, offline_kit, source_bundle
+    from . import asset_catalog, check_bundle, dashboard_widgets, offline_kit, source_bundle
     from . import apiv1, diagnostics, dns_lab, doctor, doctor_explain, domain_blocklist
     from . import audit_compare, dev_clients, group_metrics, launch_local, trusted_networks
     from . import local_explanation, device_usage, provider_cost
@@ -144,6 +144,8 @@ def _grammar(names):
     flags(integrity._parser(), 'integrity')
     flags(integrity_batch._parser(), 'integrity-batch')
     flags(integrity_pair._parser(), 'integrity-pair')
+    flags(asset_catalog._parser(), 'asset-catalog')
+    table['value/asset-catalog/create/--asset'] = tuple(asset_catalog._LIMITS)
     flags(update_preflight._parser(), 'update-preflight')
     flags(export_templates._parser(), 'template-transfer')
     table['value/integrity-batch/--sample-encoding'] = tuple(integrity.SAMPLE_ENCODINGS)
@@ -175,6 +177,11 @@ def _grammar(names):
     flags(family_kit._parser(), 'family-kit')
     flags(device_bundle._parser(), 'device-bundle')
     flags(allowlist_from_usage._parser(), 'allowlist-from-usage')
+    group_ids = [name for name in names.get('groups', ()) if allowlist_from_usage._GROUP.fullmatch(name)]
+    for action in ('plan', 'apply', 'rollback-plan', 'rollback'):
+        path = 'allowlist-from-usage/' + action
+        flags(allowlist_from_usage._parser(action), path)
+        table[f'value/{path}/--group'] = group_ids
     from . import quick_find, pipx_update
     flags(quick_find._parser(), 'quick-find')
     flags(quick_find._parser(resume=True), 'quick-find')
@@ -221,7 +228,8 @@ def _grammar(names):
                 table.setdefault('flags/' + path, ['-h', '--help'])
                 table.setdefault('after/' + path, []).append(sub)
             table['root'].append(path)
-    table['value/group-plan/export/--group'] = names.get('groups', ())
+    for path in ('group-plan/export', 'network-lab', 'group-network-lab/run'):
+        table[f'value/{path}/--group'] = names.get('groups', ())
     table['value/group-plan/export/--tag'] = names.get('tags', ())
     table['value/home-metrics/--format'] = home_metrics.OUTPUT_FILES.keys()
     table['value/vpn-conflicts/--format'] = ['auto', 'json', *(k for k in vpn_conflicts.FORMATS if k != 'records')]
@@ -234,8 +242,13 @@ def _grammar(names):
     table['value/explain-check/--lang'] = ('en', 'ru')
     table['value/evidence-self-check/--lang'] = ('en', 'ru')
     table['value/source-assessment/--source-format'] = table['value/--source-format']
-    table['value/source-assessment/--collection'] = names.get('collections', ())
-    table['value/source-assessment/--profile'] = names.get('profiles', ())
+    for path in ('source-assessment', 'source-sample', 'proxy-pool', 'quick-find'):
+        table[f'value/{path}/--collection'] = names.get('collections', ())
+        table[f'value/{path}/--profile'] = names.get('profiles', ())
+    table['value/quick-find/--profile-id'] = names.get('profiles', ())
+    for path in ('team-access/preview', 'team-access/issue'):
+        table[f'value/{path}/--collection'] = names.get('collections', ())
+        table[f'value/{path}/--pool'] = names.get('pools', ())
     table['value/profile-gallery/export/--name'] = names.get('profiles', ())
     codes = set(diagnostics.CODES) | set(i18n.CODES) | set(doctor_explain._ALIASES) | set(apiv1.MESSAGES)
     codes.update(('PORT_UNAVAILABLE', 'DATABASE_VERSION', 'DATABASE_BUSY', 'DEPENDENCY_MISSING', 'DISK_LOW',
