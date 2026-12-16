@@ -27,14 +27,18 @@ All commands accept `--json`. A completed command returns 0, an operation error 
 
 The list includes approved exit options reported by Tailscale with the same positive user ID as the local device. Both devices must be personal and untagged. Shared devices, other owners and the local device are excluded. Both devices must be online and unexpired to start. An offline home device can still be deselected if Tailscale continues to identify it as the same personal exit option.
 
-Workbench refuses to replace an existing exit or change an automatic, IP-based or temporarily suspended selection. It also refuses conflicting LAN access preferences and local devices already offering an exit. Use Tailscale directly to manage incompatible settings. The only write to its local service is a masked change of `ExitNodeID`. Workbench never sets manual routes, enables LAN access or contacts a public test endpoint.
+Workbench refuses to replace an existing exit or change an automatic, IP-based or temporarily suspended selection. It also refuses conflicting LAN access preferences and local devices already offering an exit. When Tailscale records a paused exit, Workbench shows `conflict`. This can persist after resuming the exit in Tailscale while the service still reports the prior selection. Use Tailscale to clear it and refresh Workbench before starting a new review. The only write to its local service is a masked change of `ExitNodeID`. Workbench never sets manual routes, enables LAN access or contacts a public test endpoint.
+
+Stable IDs must be 3–80 characters. Workbench rejects a status containing a shorter ID, including one- or two-digit IDs issued by some Headscale installations. Do not pad an ID or substitute an address.
 
 ## Read the result and recover
 
 - `none` means no selected exit. `external` means the selected ID is outside the list of personal exit options. `conflict` identifies an incompatible setting.
 - `online` requires matching live peer selection, the selected ID in preferences and an online exit reported by Tailscale. It does not measure external reachability or verify a public IP. `unconfirmed` means the personal selection is visible but the live online indications are incomplete.
 - `managed_by_workbench` requires a matching local record. A `pending` operation error after applying means the selection was read back but online use is unconfirmed. Read status before further changes. If the record is valid, you can clear the selection.
-- An unknown outcome, lost login storage, daemon restart, owner change or conflicting selection can leave a selection without a usable Workbench record. Inspect the current exit in the Tailscale client and manage it there. Workbench never claims an existing selection by ID alone.
+- If the home device goes offline, status can change to `unconfirmed`. Refresh after it reconnects. If the same selection and local record remain valid, no new selection is needed.
+- If the local service stops, Workbench cannot determine the current selection. After the service restarts, refresh status. Tailscale can restore the exit, but the new daemon instance invalidates Workbench ownership. Clear the restored selection in Tailscale before starting a new review.
+- An unknown outcome, lost login storage, owner change or conflicting selection can leave a selection without a usable Workbench record. Inspect the current exit in the Tailscale client and manage it there. Workbench never claims an existing selection by ID alone.
 
 The private login record shares the Workbench VPN command lock. It stores a digest tied to the login, daemon instance, tailnet, local device, owner and reviewed home node. Workbench discards a recorded claim when it observes a different selection. It retains no raw status or preferences response.
 
