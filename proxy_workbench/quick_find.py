@@ -1,0 +1,223 @@
+"""Find usable endpoints in one existing collection without publishing an export."""
+from __future__ import annotations
+
+import heapq
+import json
+import math
+import sys
+import time
+
+from . import core, db, geoip, jobrunner, jobs, maintenance, proxytool as engine
+from .i18n import tr
+from .redirect_compare import write_new_file
+from .source_assessment import Refusal, _local, _Parser
+
+
+def _parser():
+    parser = _Parser(prog='proxy-workbench quick-find', description=__doc__, allow_abbrev=False)
+    parser.add_argument('--data', required=True, help='existing local Workbench data directory')
+    parser.add_argument('--collection', required=True, help='active collection ID')
+    parser.add_argument('--profile', '--profile-id', required=True, help='saved profile ID without a revision suffix')
+    parser.add_argument('--profile-revision', '--revision', type=int, default=1)
+    parser.add_argument('--want', required=True, type=int, help='total number of usable endpoints')
+    parser.add_argument('--country', '--countries', action='append', default=[], metavar='DE,NL',
+                        help='endpoint countries, comma-separated or repeated')
+    parser.add_argument('--protocol', choices=engine.PROTOCOLS, default='all')
+    parser.add_argument('--max-requests', type=int, default=100, help='check request limit (default 100)')
+    parser.add_argument('--max-bytes', type=int, default=8 * 1024 * 1024, help='response byte limit (default 8388608)')
+    parser.add_argument('--deadline', '--max-seconds', type=float, default=60, help='time limit in seconds (default 60)')
+    parser.add_argument('--json', action='store_true', help='include counters, expiry times and any shortfall')
+    parser.add_argument('--output', help='create a new private file outside the data directory')
+    return parser
+
+
+def _selection(conn, collection, protocol, countries, geo):
+    """Freeze local eligibility before starting any probes. Never infer an exit country."""
+    items, selected = [], {}
+    size = 0
+    for endpoint, address, declared in conn.execute(
+            'SELECT m.endpoint_id,e.canonical,c.country FROM membership m '
+            'JOIN endpoints e ON e.id=m.endpoint_id LEFT JOIN candidate_meta c ON c.proxy=e.canonical '
+            'WHERE m.collection_id=? ORDER BY e.canonical', (collection,)):
+        size += 1
+        if not isinstance(address, str) or not address or '@' in address or engine.normalize_custom(address) != address:
+            continue
+        if db.endpoint_id(address) != endpoint or not engine.matches_selection({'proxy': address}, protocol):
+            continue
+        country = (declared or (geo.country_of(address) if geo else None))
+        country = country.strip().upper() if isinstance(country, str) else ''
+        if not geoip.COUNTRY_CODE.fullmatch(country) or country == 'ZZ':
+            country = None
+        if countries and country not in countries:
+            continue
+        selected[address] = country
+        items.append(jobs.QueueItem(endpoint, access_id=engine.PUBLIC_ACCESS_ID, access_revision=1))
+    return size, items, selected
+
+
+def _queue(wb, args, countries, geo, started):
+    store = wb.jobs()
+    with store._write() as conn:
+        if store.jobs(state='running', limit=1):
+            raise Refusal('worker_busy')
+        if not conn.execute('SELECT 1 FROM collections WHERE id=? AND archived_at IS NULL',
+                            (args.collection,)).fetchone():
+            raise Refusal('unknown_collection')
+        profile, revision, raw = jobrunner.resolve_profile(wb, args.profile, args.profile_revision, active=True)
+        if profile != args.profile or revision != args.profile_revision:
+            raise Refusal('unknown_profile_revision')
+        config, named, _ = jobrunner._scan_config(wb, raw)
+        if not config.get('targets'):
+            raise Refusal('invalid_profile')
+        minimum = jobrunner._saved_min_success(raw) if named is None else 0.0
+        size, items, selected = _selection(conn, args.collection, args.protocol, countries, geo)
+        # One worker prevents starting an extra address while the last
+        # required check is in flight. All transport accounting stays in scan.
+        limits = dict(workers=1, rate=2, max_requests=args.max_requests,
+                      max_bytes=args.max_bytes, max_seconds=args.deadline)
+        filters = dict(no_sources=True, reuse_fresh=True, protocol=args.protocol,
+                       countries=countries, want=args.want, count_what='endpoint', cancel_on_goal=True)
+        scope = jobs.Scope(args.collection, profile, revision, filters=filters, budgets=limits)
+        job = store.submit('run', scope, items)
+        # Publish only the durable queue checkpoint in the same transaction.
+        # A restarted worker must never rebuild it from unfiltered membership.
+        store.save_checkpoint(job.id, 'collection', dict(
+            queue_ready=True, state='complete', collection_size=size, collection_before=size,
+            sources_total=0, sources_done=0, raw_rows=0, added=0, blocked=0,
+            requests=0, bytes=0, seconds=time.monotonic() - started), emit=False)
+    return job, selected, config, minimum
+
+
+def _accepted(wb, job, selected, config, minimum, now):
+    """Read only eligible, finished members of this job. Never expose raw payloads."""
+    reputation = config.get('reputation') or {}
+    denylist = engine.load_local_denylist(wb.data) if reputation.get('local_enabled', True) else None
+    engine._require_readable_denylist(denylist)
+    policy = core.Policy(min_success=engine.policy_min_success(minimum), strict=bool(reputation.get('strict')),
+                         deny_match=denylist.match if denylist is not None else None)
+    identity = core.Scope(job.collection_id, job.profile_id, job.profile_revision, engine.snapshot_network(config))
+    window = ("SELECT endpoint_id FROM job_item WHERE job_id=? AND state IN ('done','partial')", (job.id,))
+    rows = engine._scoped_measurements(wb.conn, job.profile_id, identity, engine.PUBLIC_ACCESS, policy,
+                                       frozen=selected, compact=True, window=window)
+    for address, row, endpoint, _ in rows:
+        if row.get('endpoint_id', endpoint) != endpoint:
+            continue
+        verdict = core.admit(row, identity, engine.PUBLIC_ACCESS, policy, now)
+        if not verdict.admitted or not engine.result_allowed(row, minimum, denylist=denylist, strict=policy.strict):
+            continue
+        yield dict(proxy=address, country=selected[address], checked_at=verdict.checked_at,
+                   valid_until=verdict.valid_until, reused=row.get('job_id') != job.id)
+
+
+def _hint(reason, eligible, countries):
+    if not eligible and countries:
+        return tr('Проверьте локальные данные о странах и выбранный протокол.',
+                  'Check the local country data and the selected protocol.')
+    if not eligible:
+        return tr('Проверьте состав коллекции и выбранный протокол.',
+                  'Check collection membership and the selected protocol.')
+    if reason in ('RATE_LIMITED', 'TARGET_UNAVAILABLE'):
+        return tr('Дождитесь восстановления целевого сервиса и истечения Retry-After.',
+                  'Wait for the target to recover and respect Retry-After.')
+    if reason == 'LOCAL_NETWORK_UNAVAILABLE':
+        return tr('Восстановите соединение и повторите команду.', 'Reconnect and repeat the command.')
+    if reason == 'DEADLINE_EXCEEDED':
+        return tr('Для продолжения увеличьте --deadline.', 'Increase --deadline to allow more time.')
+    if reason == 'E_LIMIT_BUDGET':
+        return tr('Проверьте остатки запросов, байтов и ограничения профиля.',
+                  'Check the remaining requests, bytes and profile limits.')
+    if reason in ('paused', 'cancelled', 'stopped'):
+        return tr('Проверка прервана. Повторите команду, когда будете готовы.',
+                  'Checking was interrupted. Repeat the command when ready.')
+    return tr('Уменьшите --want или добавьте свои адреса в выбранную коллекцию.',
+              'Reduce --want or add your own addresses to the selected collection.')
+
+
+def _find(args, data, countries):
+    started = time.monotonic()
+    geo = geoip.CountryDB.load_optional(geoip.default_path(data)) if countries else None
+    with maintenance.exclusive_lock(data / 'workbench.lock'), engine.Workbench(data) as wb:
+        job, selected, config, minimum = _queue(wb, args, countries, geo, started)
+        try:
+            # Run this job only. run_pending could claim an unrelated queued task.
+            outcome = jobrunner.JobRunner(data)._execute(wb, job)
+        except BaseException:
+            if wb.jobs().job(job.id).state in ('running', 'queued'):
+                wb.jobs().pause(job.id, reason_code=jobs.CODE_INTERRUPTED)
+            raise
+        if outcome['state'] == 'failed':
+            raise Refusal('check_failed')
+        state = (wb.jobs().checkpoint(job.id, 'execution') or {}).get('state') or {}
+        now = time.time()
+        items = heapq.nsmallest(args.want, _accepted(wb, job, selected, config, minimum, now),
+                                key=lambda item: (not item['reused'], item['proxy']))
+        met = len(items) == args.want
+        reason = state.get('stop_reason') or outcome['state']
+        if not met and reason in ('complete', 'want_reached', 'succeeded'):
+            reason = 'want_short_endpoint'
+        balance = state.get('budget_remaining') or {}
+        return dict(job_id=job.id, state=outcome['state'], requested=args.want, found=len(items),
+                    missing=args.want - len(items), goal_met=met, stop_reason=reason,
+                    countries=countries, protocol=args.protocol, eligible=len(selected),
+                    checked=state.get('checked', 0), reused=sum(item['reused'] for item in items),
+                    requests=state.get('requests', 0), bytes=state.get('bytes', 0),
+                    elapsed_s=round(time.monotonic() - started, 3), as_of=now,
+                    limits=dict(requests=args.max_requests, bytes=args.max_bytes, seconds=args.deadline),
+                    budget_remaining={k: balance[k] for k in ('requests', 'bytes', 'seconds') if k in balance},
+                    next_attempt_at=state.get('next_attempt_at'), items=items,
+                    hint=None if met else _hint(reason, selected, countries))
+
+
+def main(argv=None):
+    try:
+        args = _parser().parse_args(argv)
+        data = _local(args.data).resolve()
+        if not (data / db.DB_FILENAME).is_file():
+            raise Refusal('existing_database_required')
+        if (not args.collection.strip() or not args.profile.strip() or args.profile == 'unprofiled'
+                or '@' in args.profile or not 1 <= args.profile_revision <= 2**31 - 1):
+            raise Refusal('invalid_scope')
+        if (not 1 <= args.want <= jobs.DEFAULT_MAX_QUEUE_ITEMS or not 1 <= args.max_requests < 2**63
+                or not 1 <= args.max_bytes < 2**63 or not math.isfinite(args.deadline) or args.deadline <= 0):
+            raise Refusal('invalid_limit')
+        countries = geoip.parse_countries(','.join(args.country))
+        if args.country and not countries:
+            raise Refusal('invalid_country')
+        output = _local(args.output) if args.output is not None else None
+        if output is not None:
+            if output.resolve().is_relative_to(data):
+                raise Refusal('output_inside_data')
+            if output.exists():
+                raise Refusal('output_exists')
+            if not output.parent.is_dir():
+                raise Refusal('output_directory_missing')
+        result = _find(args, data, countries)
+        text = (json.dumps(result, ensure_ascii=False, allow_nan=False, indent=2) + '\n' if args.json
+                else ''.join(item['proxy'] + '\n' for item in result['items']))
+        if output is not None:
+            write_new_file(output, text)
+        else:
+            sys.stdout.write(text)
+        if not args.json or output is not None:
+            print(tr('Найдено {found} из {requested}. Повторно использовано {reused}. '
+                     'Запросов {requests}, байтов {bytes}, время {elapsed_s} с.',
+                     'Found {found} of {requested}. Reused {reused}. '
+                     'Requests {requests}, bytes {bytes}, time {elapsed_s} s.').format(**result), file=sys.stderr)
+            if result['hint']:
+                print(result['hint'], file=sys.stderr)
+        return 0 if result['goal_met'] else 1
+    except KeyboardInterrupt:
+        return 130
+    except Refusal as exc:
+        code = str(exc)
+    except FileExistsError:
+        code = 'output_exists'
+    except jobs.Validation:
+        code = 'invalid_profile_or_queue'
+    except RuntimeError:
+        code = 'workbench_busy'
+    except Exception:
+        # Profile configuration, transport exceptions and paths may be private.
+        code = 'quick_find_failed'
+    print(json.dumps({'error': code}), file=sys.stderr)
+    return 2
