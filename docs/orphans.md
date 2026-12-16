@@ -253,3 +253,9 @@ proxy-workbench orphans --data /path/to/NEW_DIR --offline-copy --restore-partiti
 The restore checks `partition-manifest.json`, both SQLite files, checksums,
 `cold_meta`, zero overlapping rowids/IDs, integrity, foreign keys, zero free
 pages, and the full `source_snapshot_sha256` before publishing the new file.
+
+## Disk usage over time
+
+Archiving a public membership leaves related measurements in the database.
+See the [52-week storage experiment](retention-year.md) for measured file
+growth, protected entries and recovery checks on synthetic workspaces.
