@@ -74,6 +74,11 @@ class RunStream:
             self.store.save_checkpoint(self.job.id, phase, counters, emit=False)
         except BaseException as exc:
             self.failed = exc
+            # A shared commit writes the check checkpoint first. If it
+            # fails, sample the reader before cleanup detaches its meter.
+            # The guard above retains this cost without another SQL write.
+            if phase == 'execution' and isinstance(exc, sqlite3.Error) and self.batches.collect_cost:
+                self.batches.collect_cost()
             raise
 
     def save_check(self, counters):
