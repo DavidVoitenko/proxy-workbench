@@ -5,7 +5,7 @@ Usage::
     python -m proxy_workbench.group_plan check  FILE [--strict]
     python -m proxy_workbench.group_plan export --data DIR
     python -m proxy_workbench.group_plan plan   --data DIR FILE
-    python -m proxy_workbench.group_plan apply  --data DIR FILE --confirm PLAN_ID
+    python -m proxy_workbench.group_plan apply  --data DIR FILE --confirm PLAN_ID [--approve-policy POLICY_ID]
 
 FILE is JSON, the subset of YAML 1.2 that needs no new dependency. It may
 use a ``.json``, ``.yaml`` or ``.yml`` name, but YAML-only syntax is refused::
@@ -22,24 +22,25 @@ Integration interface (stable):
   ``unverified``. The CLI exits 0 when clean, 1 with findings.
 * ``plan(data, desired) -> dict`` is read-only. Its ``plan_id`` covers the
   data folder, the exact ``group-ports.json`` bytes and the desired settings.
-* ``apply(data, desired, confirm) -> dict`` holds ``gui-instance.lock`` (the
+* ``apply(data, desired, confirm, *, approve_policy=None) -> dict`` holds ``gui-instance.lock`` (the
   GUI's owner lock) for the whole change, recomputes the plan, refuses a stale
   ``confirm``, writes a private backup, saves each group through
-  ``GroupPorts.action({'action': 'save', ...})``, verifies the result by
+  ``GroupPorts.action`` using save and separately approved policy-set, verifies the result by
   reopening the file and restores the backup on any failure.
 * Errors are ``PlanError(code, index=None)``. The CLI prints
   ``{"error": code[, "index": n]}`` to stderr and exits with 2. Messages never
   contain input values, proxy addresses or counters.
 
-The file can only edit ``SAFE_FIELDS`` of groups that already exist. It never
-creates or deletes groups, starts listeners, changes selections, access rules,
-usage counters or reservations, and it holds no secrets.
+The file edits ``SAFE_FIELDS`` and optionally replaces ordered destination rules
+of existing groups. It cannot remove a policy, start listeners or supply
+selections, target IDs, usage counters or reservations.
 """
 from __future__ import annotations
 
 import argparse
 from contextlib import ExitStack, closing
 import hashlib
+from itertools import zip_longest
 import json
 import os
 from pathlib import Path
@@ -57,7 +58,9 @@ SCHEMA = 1
 MAX_BYTES = 256 * 1024
 MAX_GROUPS = 256
 SAFE_FIELDS = ('name', 'port', 'protocol', 'country', 'max_latency', 'tag', 'pool_id', 'limit_bytes', 'period')
-# Fields only the group manager itself may change, never the file.
+# The internal route_policy field is never accepted directly. Destinations
+# go through the policy validator, a separate confirmation and policy-set.
+_INPUT_FIELDS = frozenset(('id', *SAFE_FIELDS, 'destinations'))
 _KEPT = ('selection', 'route_policy', 'target_id', 'used_bytes', 'period_start')
 LOCK = 'gui-instance.lock'
 BACKUPS = 'group-plan-backups'
@@ -118,9 +121,9 @@ def read_desired(path):
 
 
 # Field names that may appear in findings. Any other key is input text.
-_NAMEABLE = frozenset(('schema', 'groups', 'id', *SAFE_FIELDS, *_KEPT, 'members', 'running', 'host', 'reserved'))
+_NAMEABLE = frozenset(('schema', 'groups', *_INPUT_FIELDS, *_KEPT, 'members', 'running', 'host', 'reserved'))
 # Codes that plan/apply have always raised with the group index.
-_INDEXED = frozenset(('invalid_group', 'unsupported_field', 'duplicate_group'))
+_INDEXED = frozenset(('invalid_group', 'unsupported_field', 'duplicate_group', 'invalid_policy'))
 _TYPES = dict(name=(str,), tag=(str,), pool_id=(str,), protocol=(str,), country=(str,), period=(str,),
               port=(int,), max_latency=(int,), limit_bytes=(int, type(None)))
 # A valid group the static check changes one field at a time.
@@ -190,9 +193,17 @@ def _structure(doc):
             yield _finding('invalid_group', index, 'id', reason='missing')
             continue
         for key in item:
-            if key != 'id' and key not in SAFE_FIELDS:
-                # Counters, selections, rules and anything unknown stay with the app.
+            if key not in _INPUT_FIELDS:
                 yield _finding('unsupported_field', index, key)
+        if 'destinations' in item:
+            try:
+                # Reject encoded JSON strings and null. Neither may act as a
+                # back door to policy-clear or override the outer parser.
+                if not isinstance(item['destinations'], dict):
+                    raise ValueError
+                route_policy.Policy(item['destinations'])
+            except ValueError:
+                yield _finding('invalid_policy', index, 'destinations')
         identifier = item['id']
         if not isinstance(identifier, str) or not group_ports._ID.fullmatch(identifier):
             yield _finding('invalid_group', index, 'id',
@@ -300,6 +311,7 @@ def _unverified(groups, skip):
               if isinstance(item, dict) and index not in skip]
     needs = (
         ('group_exists', 'id', [index for index, _item in listed]),
+        ('policy_change', 'destinations', [index for index, item in listed if 'destinations' in item]),
         ('port_unique_with_current', 'port', [index for index, item in listed if 'port' in item]),
         ('budget_usage_after_edit', 'limit_bytes',
          [index for index, item in listed if {'limit_bytes', 'period'} & set(item)]),
@@ -393,7 +405,13 @@ def _steps(current, changes):
     """
     ports = {identifier: group['port'] for identifier, group in current.items()}
     final = set(ports.values()) | {fields['port'] for fields in changes.values() if 'port' in fields}
-    pending, steps = dict(changes), []
+    pending, steps, policies = {}, [], []
+    for identifier, fields in changes.items():
+        ordinary = fields.copy()
+        if 'route_policy' in ordinary:
+            policies.append((identifier, {'route_policy': ordinary.pop('route_policy')}))
+        if ordinary:
+            pending[identifier] = ordinary
     while pending:
         ready = [identifier for identifier in sorted(pending)
                  if not any(port == pending[identifier].get('port', ports[identifier]) and other != identifier
@@ -408,17 +426,38 @@ def _steps(current, changes):
         park = next(port for port in _PARK_PORTS if port not in final and port not in ports.values())
         steps.append((identifier, dict(port=park)))
         ports[identifier] = park
-    return steps
+    return steps + policies
+
+
+def _policy_change(previous, desired):
+    """Compare ordered canonical rules without printing private destinations."""
+    before = route_policy.Policy(previous).document()['rules'] if previous is not None else []
+    after = desired['rules']
+    if previous is not None and before == after:
+        return None
+
+    def summary(rules, default):
+        allowed = sum(rule['action'] == 'allow' for rule in rules)
+        return dict(default=default, allow=allowed, block=len(rules) - allowed)
+
+    # A missing policy allows unmatched destinations. An installed policy,
+    # including one with zero rules, blocks every unmatched destination.
+    edits = []
+    for position, (old, new) in enumerate(zip_longest(before, after, fillvalue={}), 1):
+        if old != new:
+            edits.append({'position': position, 'from': old.get('action'), 'to': new.get('action'),
+                          'match_changed': old.get('match') != new.get('match')})
+    return {'from': summary(before, 'allow' if previous is None else 'block'),
+            'to': summary(after, 'block'), 'edits': edits}
 
 
 def _compute(data, raw, current, desired):
+    # Python callers may bypass read_desired. Recheck the same boundaries
+    # and take a fresh copy before computing and executing the plan.
+    desired = parse_desired({'schema': SCHEMA, **desired})
     changes, report, untouched = {}, [], set(current) - {g['id'] for g in desired['groups']}
     final_ports = {identifier: group['port'] for identifier, group in current.items()}
     for index, item in enumerate(desired['groups']):
-        # Python callers can supply a pre-parsed plan directly. Keep the
-        # same boundary as check/read_desired for manager-owned fields.
-        if set(item) - {'id', *SAFE_FIELDS}:
-            raise PlanError('unsupported_field', index)
         identifier = item['id']
         if identifier not in current:
             # Creating groups is out of scope; so is guessing which group was meant.
@@ -430,11 +469,17 @@ def _compute(data, raw, current, desired):
         except (group_ports.GroupPortError, ValueError, TypeError, KeyError):
             raise PlanError('invalid_group', index) from None
         fields = {key: item[key] for key in SAFE_FIELDS if key in item and item[key] != before[key]}
+        diff = {key: {'from': before[key], 'to': value} for key, value in fields.items()}
+        if 'destinations' in item:
+            policy = route_policy.Policy(item['destinations']).document()
+            policy_diff = _policy_change(before.get('route_policy'), policy)
+            if policy_diff:
+                fields['route_policy'] = policy
+                diff['destinations'] = policy_diff
         final_ports[identifier] = after['port']
         if fields:
             changes[identifier] = fields
-            entry = dict(id=identifier, name=after['name'],
-                         changes={key: {'from': before[key], 'to': value} for key, value in fields.items()})
+            entry = dict(id=identifier, name=after['name'], changes=diff)
             if {'limit_bytes', 'period'} & set(fields):
                 # The manager keeps usage of the current window and charges an
                 # unresolved reservation in full. Nothing is reset here.
@@ -445,9 +490,13 @@ def _compute(data, raw, current, desired):
         if port in seen:
             raise PlanError('duplicate_port')
         seen[port] = identifier
-    return dict(plan_id=_plan_id(data, raw, desired), changes=report,
-                unchanged=len(desired['groups']) - len(report), untouched=len(untouched),
-                steps=len(_steps(current, changes)) if changes else 0), changes
+    result = dict(plan_id=_plan_id(data, raw, desired), changes=report,
+                  unchanged=len(desired['groups']) - len(report), untouched=len(untouched),
+                  steps=len(_steps(current, changes)) if changes else 0)
+    if any('route_policy' in fields for fields in changes.values()):
+        result['policy_id'] = hashlib.sha256(
+            b'proxy-workbench/group-plan/policy/1\0' + result['plan_id'].encode('ascii')).hexdigest()
+    return result, changes
 
 
 def _load(data):
@@ -531,12 +580,13 @@ def _verify(data, before, held, changes):
         expected = dict(group, **changes.get(identifier, {}))
         if any(after[identifier].get(key) != expected.get(key) for key in SAFE_FIELDS):
             return False
-        if (after[identifier].get('route_policy') != group.get('route_policy')
+        if (after[identifier].get('route_policy') != expected.get('route_policy')
                 or after[identifier].get('target_id', '') != group.get('target_id', '')
                 or after[identifier]['selection'] != group['selection']):
             return False
         budget_edit = {'limit_bytes', 'period'} & set(changes.get(identifier, {}))
-        if not budget_edit and any(after[identifier][key] != group[key] for key in ('used_bytes', 'period_start')):
+        if not budget_edit and any(after[identifier].get(key) != group.get(key)
+                                   for key in ('used_bytes', 'period_start', 'spent_until')):
             return False
         if budget_edit and after[identifier]['used_bytes'] < group['used_bytes'] \
                 and after[identifier]['period_start'] == group['period_start']:
@@ -545,7 +595,7 @@ def _verify(data, before, held, changes):
     return True
 
 
-def apply(data, desired, confirm):
+def apply(data, desired, confirm, *, approve_policy=None):
     """Apply a previewed plan under the GUI owner lock, or change nothing."""
     data = _check_folder(data)
     if not isinstance(confirm, str) or len(confirm) != 64:
@@ -559,14 +609,18 @@ def apply(data, desired, confirm):
         except RuntimeError:
             # The GUI keeps its manager and any running listener for its whole life.
             raise PlanError('gui_or_manager_busy') from None
-        return _apply_locked(data, desired, confirm)
+        return _apply_locked(data, desired, confirm, approve_policy)
 
 
-def _apply_locked(data, desired, confirm):
+def _apply_locked(data, desired, confirm, approve_policy):
     raw, current, held = _load(data)
     report, changes = _compute(data, raw, current, desired)
     if report['plan_id'] != confirm:
         raise PlanError('stale_plan')
+    if 'policy_id' in report and approve_policy is None:
+        raise PlanError('policy_confirmation_required')
+    if approve_policy != report.get('policy_id'):
+        raise PlanError('stale_policy')
     if not changes:
         return dict(applied=False, plan_id=confirm, changed=0, backup=None)
     backup = _backup(data, raw, confirm)
@@ -579,7 +633,10 @@ def _apply_locked(data, desired, confirm):
         if manager._listeners:
             raise PlanError('stop_first')
         for identifier, fields in _steps(current, changes):
-            manager.action(dict(fields, action='save', id=identifier))
+            if 'route_policy' in fields:
+                manager.action(dict(action='policy-set', id=identifier, policy=fields['route_policy']))
+            else:
+                manager.action(dict(fields, action='save', id=identifier))
     except group_ports.GroupPortError as exc:
         failure = exc.code
     except (PlanError, OSError, ValueError) as exc:
@@ -640,6 +697,7 @@ def main(argv=None):
             command.add_argument('file', type=Path, help='JSON (YAML-compatible) settings file')
         if name == 'apply':
             command.add_argument('--confirm', required=True, help='plan_id printed by plan')
+            command.add_argument('--approve-policy', help='Separate policy_id printed for destination rule changes')
     args = parser.parse_args(argv)
     if args.command == 'check':
         report = check(args.file)
@@ -651,7 +709,7 @@ def main(argv=None):
         elif args.command == 'plan':
             result = plan(args.data, read_desired(args.file))
         else:
-            result = apply(args.data, read_desired(args.file), args.confirm)
+            result = apply(args.data, read_desired(args.file), args.confirm, approve_policy=args.approve_policy)
     except PlanError as exc:
         print(json.dumps(exc.payload()), file=sys.stderr)
         return 2
