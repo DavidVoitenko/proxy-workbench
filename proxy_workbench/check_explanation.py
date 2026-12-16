@@ -21,11 +21,12 @@ only the proxy scheme and the target scheme are derived from them.
 Integration interface:
     explain(report, *, lang=None, attempt=None, include_evidence=False) -> dict
     render(explanation, lang=None) -> str                 # plain text for a terminal
+    render_html(report, *, lang=None, attempt=None, include_evidence=False) -> str
     compare(before, after, *, lang=None, attempt=None, include_evidence=False) -> dict
     render_comparison(comparison, lang=None) -> str
     load_report(path) -> dict                             # raises ReportFormatError
     main(argv=None) -> int                                # 0 explained, 2 bad input
-CLI: python -m proxy_workbench.check_explanation REPORT.json [--json] [--lang ru|en] [--attempt N]
+CLI: python -m proxy_workbench.check_explanation REPORT.json [--json | --html FILE] [--lang ru|en] [--attempt N]
                                                  [--compare SECOND.json] [--evidence]
      One of REPORT and SECOND may be ``-`` for stdin.
 """
@@ -34,7 +35,9 @@ from __future__ import annotations
 import argparse
 from collections.abc import Mapping
 import datetime as _dt
+from html import escape
 import json
+import os
 import re
 import sys
 
@@ -946,11 +949,33 @@ def _stage_lines(stages, lang, indent):
     return lines
 
 
-def render(explanation, lang=None):
-    lang = lang or explanation.get('lang')
-    e = explanation
-    lines = [_t('Разбор проверки по сохранённому отчёту (сеть не используется)',
-                'Check walkthrough from a saved report (no network used)', lang)]
+def _attempt_heading(item, decisive, lang):
+    head = _t(f'Попытка {item["index"]}', f'Attempt {item["index"]}', lang)
+    if item['target'] is not None:
+        head += _t(f' · цель {item["target"] + 1}', f' · target {item["target"] + 1}', lang)
+    if item['target_scheme']:
+        head += f' ({item["target_scheme"]})'
+    if item['status'] is not None:
+        head += f' · HTTP {item["status"]}'
+    if item['proxy_status'] is not None:
+        head += _t(f' · ответ прокси {item["proxy_status"]}', f' · proxy answer {item["proxy_status"]}', lang)
+    if item['total_ms'] is not None:
+        head += _t(f' · {item["total_ms"]:g} мс', f' · {item["total_ms"]:g} ms', lang)
+    if item['result'] == 'passed' and item['verdict'] != 'positive':
+        head += ' · ' + _t('успех не подтверждён', 'success unverified', lang)
+    else:
+        head += ' · ' + (_t('успешно', 'passed', lang) if item['result'] == 'passed'
+                         else _t('не пройдена', 'failed', lang))
+    if item['code']:
+        head += f' [{item["code"]}]'
+    elif not item['code_recognized']:
+        head += _t(' [код не распознан]', ' [unrecognized code]', lang)
+    if item['index'] == decisive:
+        head += _t(' ← определила итог', ' ← decided the result', lang)
+    return head
+
+
+def _check_facts(e, lang):
     facts = []
     if e['proxy_scheme']:
         facts.append(_t(f'схема прокси {e["proxy_scheme"]}', f'proxy scheme {e["proxy_scheme"]}', lang))
@@ -958,8 +983,17 @@ def render(explanation, lang=None):
         facts.append(_t(f'проверено {e["checked_at"]}', f'checked {e["checked_at"]}', lang))
     if e['duration_ms'] is not None:
         facts.append(_t(f'длительность {e["duration_ms"]:g} мс', f'duration {e["duration_ms"]:g} ms', lang))
+    return ' · '.join(facts)
+
+
+def render(explanation, lang=None):
+    lang = lang or explanation.get('lang')
+    e = explanation
+    lines = [_t('Разбор проверки по сохранённому отчёту (сеть не используется)',
+                'Check walkthrough from a saved report (no network used)', lang)]
+    facts = _check_facts(e, lang)
     if facts:
-        lines.append(' · '.join(facts))
+        lines.append(facts)
     headline = _t(f'Итог: {e["verdict_text"]}', f'Result: {e["verdict_text"]}', lang)
     if e['title']:
         headline += f' — {e["title"]}'
@@ -977,28 +1011,7 @@ def render(explanation, lang=None):
     if e['stages_without_attempts']:
         lines += _stage_lines(e['stages_without_attempts'], lang, '  ')
     for item in e['attempts']:
-        head = _t(f'Попытка {item["index"]}', f'Attempt {item["index"]}', lang)
-        if item['target'] is not None:
-            head += _t(f' · цель {item["target"] + 1}', f' · target {item["target"] + 1}', lang)
-        if item['target_scheme']:
-            head += f' ({item["target_scheme"]})'
-        if item['status'] is not None:
-            head += f' · HTTP {item["status"]}'
-        if item['proxy_status'] is not None:
-            head += _t(f' · ответ прокси {item["proxy_status"]}', f' · proxy answer {item["proxy_status"]}', lang)
-        if item['total_ms'] is not None:
-            head += _t(f' · {item["total_ms"]:g} мс', f' · {item["total_ms"]:g} ms', lang)
-        if item['result'] == 'passed' and item['verdict'] != 'positive':
-            head += ' · ' + _t('успех не подтверждён', 'success unverified', lang)
-        else:
-            head += ' · ' + (_t('успешно', 'passed', lang) if item['result'] == 'passed'
-                             else _t('не пройдена', 'failed', lang))
-        if item['code']:
-            head += f' [{item["code"]}]'
-        elif not item['code_recognized']:
-            head += _t(' [код не распознан]', ' [unrecognized code]', lang)
-        if item['index'] == e['decisive_attempt']:
-            head += _t(' ← определила итог', ' ← decided the result', lang)
+        head = _attempt_heading(item, e['decisive_attempt'], lang)
         lines.append(head)
         if 'integrity' in item:
             message = _t(*_INTEGRITY_NAMES[item['integrity']], lang)
@@ -1014,6 +1027,123 @@ def render(explanation, lang=None):
         lines.append('')
         lines.append(check_evidence.render(e['evidence_report'], lang))
     return '\n'.join(lines)
+
+
+# --- offline print view -------------------------------------------------------
+
+_PRINT_CSS = """
+body { max-width: 64rem; margin: auto; padding: 1.25rem; font: 1rem/1.45 system-ui, sans-serif }
+h1, h2, caption { line-height: 1.25; break-after: avoid }
+h1 { font-size: 1.65em }
+h2 { font-size: 1.18em; margin: 0 0 .6em }
+section { margin-top: 1.6em; border-top: 2px solid; padding-top: .8em }
+p { margin: .45em 0 }
+table { width: 100%; border-collapse: collapse; font-size: .9em; font-variant-numeric: tabular-nums }
+caption { padding: .6em 0; text-align: left; font-weight: bold }
+th, td { padding: .45em; text-align: left; vertical-align: top; border-bottom: 1px solid #888 }
+tr, li { break-inside: avoid }
+main { overflow-wrap: anywhere }
+@page { margin: 14mm }
+@media print {
+  body { max-width: none; padding: 0; font-size: 10pt }
+  section { break-inside: avoid }
+  thead { display: table-header-group }
+}
+"""
+
+
+def _html_stages(stages, lang, details):
+    from . import check_evidence as evidence
+    columns = [('Этап', 'Stage'), ('Статус', 'Status'), ('Основание', 'Basis'),
+               ('От начала', 'Elapsed'), ('Длительность', 'Duration'), ('Источник времени', 'Timing source')]
+    title = _t('Последовательность этапов', 'Stage timeline', lang)
+    rows = [f'<table><caption>{title}</caption><thead><tr>']
+    rows.extend(f'<th scope="col">{_t(*pair, lang)}</th>' for pair in columns)
+    rows.append('</tr></thead><tbody>')
+    for number, stage in enumerate(stages, 1):
+        name = _t(*_STAGE_NAMES[stage['stage']], lang)
+        status = _t(*_STATE_NAMES[stage['status']], lang)
+        basis = _t(*evidence._PROVENANCE_NAMES[stage['provenance']], lang)
+        if details and stage['marks']:
+            basis += ' (' + ', '.join(stage['marks']) + ')'
+        timing = _t(*evidence._TIMING_SOURCE_NAMES[stage['timing_source']], lang)
+        elapsed = _ms_text(stage['elapsed_ms'], lang)
+        duration = _ms_text(stage['duration_ms'], lang)
+        rows.append(f'<tr><th scope="row">{number}. {escape(name)}</th><td>{escape(status)}</td>'
+                    f'<td>{escape(basis)}</td><td>{elapsed}</td><td>{duration}</td><td>{escape(timing)}</td></tr>')
+    rows.append('</tbody></table>')
+    return ''.join(rows)
+
+
+def render_html(report, *, lang=None, attempt=None, include_evidence=False):
+    """Build the print view from a decoded report. Only explain() projections reach markup."""
+    from . import check_evidence as evidence
+    lang = lang if lang in ('ru', 'en') else i18n.LANG
+    e = explain(report, lang=lang, attempt=attempt, include_evidence=True)
+    analysis = e['evidence_report']
+    trace = analysis['stage_trace']
+    title = _t('Разбор сохранённой проверки', 'Saved check walkthrough', lang)
+    scope = _t('Итог всей проверки', 'Overall check result', lang)
+    total, passed, shown = e['attempts_total'], e['attempts_passed'], e['attempts_shown']
+    counts = _t(f'Успешных попыток {passed} из {total}. Показано {shown}.',
+                f'{passed} of {total} attempts passed. Showing {shown}.', lang)
+    lines = [
+        f'<!doctype html><html lang="{lang}"><head><meta charset="utf-8">',
+        """<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">""",
+        '<meta name="viewport" content="width=device-width, initial-scale=1">',
+        f'<title>{title}</title><style>{_PRINT_CSS}</style></head><body><main><h1>{title}</h1>',
+        '<p>' + _t('Разбор выполнен без сети и повторных запросов.',
+                    'Prepared offline without repeating requests.', lang) + '</p>',
+        f'<section><h2>{scope} · {escape(e["verdict_text"])}</h2><p>{escape(e["reason"])}</p>',
+        f'<p>{counts}</p>',
+    ]
+    if facts := _check_facts(e, lang):
+        lines.append(f'<p>{escape(facts)}</p>')
+    if e['decisive_attempt'] is not None:
+        index = e['decisive_attempt']
+        lines.append('<p>' + _t(f'Итог определила попытка {index}.', f'Attempt {index} decided the result.', lang) + '</p>')
+    if include_evidence:
+        lines.append('<p>' + escape(analysis['failure_separation']['summary']) + '</p>')
+    if trace['attempts'] or trace['stages_without_attempts']:
+        lines.append('<p>' + _t('Прочерк означает, что отдельного замера нет.',
+                               'A dash means no separate measurement is available.', lang) + '</p>')
+    lines.append('</section>')
+    if trace['stages_without_attempts']:
+        lines.append('<section><h2>' + _t('До HTTP-запроса', 'Before the HTTP request', lang) + '</h2>')
+        lines.append(_html_stages(trace['stages_without_attempts'], lang, include_evidence))
+        lines.append('</section>')
+    for item, observed in zip(e['attempts'], trace['attempts']):
+        heading = _attempt_heading(item, None, lang)
+        lines.append(f'<section><h2>{escape(heading)}</h2>')
+        origin = _t(*evidence._RESPONSE_ORIGIN_TEXT[observed['response_origin']], lang)
+        lines.append(f'<p>{escape(origin)}</p>')
+        if item['index'] != e['decisive_attempt'] and item['result'] == 'failed':
+            reason = _special_reason(item, lang) or _text(item['kind'], item['owner'], item['verdict'],
+                                                         lang, help_code=item['help_code'])[0]
+            lines.append(f'<p>{escape(reason)}</p>')
+        if observed.get('integrity_reason'):
+            lines.append('<p>' + escape(observed['integrity_reason']) + '</p>')
+        lines.append(_html_stages(observed['stages'], lang, include_evidence))
+        lines.append('</section>')
+    if include_evidence and analysis['missing_evidence']:
+        lines.append('<section><h2>' + _t('Ограничения всей проверки', 'Limits of the full check', lang) + '</h2><ul>')
+        lines.extend('<li>' + escape(warning['message']) + '</li>' for warning in analysis['missing_evidence'])
+        lines.append('</ul></section>')
+    lines.append('</main></body></html>')
+    return '\n'.join(lines)
+
+
+def _write_html(path, document):
+    def exclusive(name, flags):
+        return os.open(name, flags | getattr(os, 'O_NOFOLLOW', 0), 0o600)
+
+    try:
+        with open(path, 'x', encoding='utf-8', opener=exclusive) as handle:
+            handle.write(document)
+    except FileExistsError:
+        raise ReportFormatError('html_exists') from None
+    except (OSError, ValueError):
+        raise ReportFormatError('html_unwritable') from None
 
 
 # --- comparison of two saved checks ------------------------------------------
@@ -1285,6 +1415,10 @@ def render_comparison(comparison, lang=None):
 
 
 _ERRORS = {
+    'html_conflict': ('Для --html нужен новый файл без --json и --compare.',
+                      'Use --html with a new file and without --json or --compare.'),
+    'html_exists': ('Файл уже существует. Выберите новое имя.', 'The file already exists. Choose a new name.'),
+    'html_unwritable': ('Не удалось записать HTML-отчёт.', 'Could not write the HTML report.'),
     'unreadable': ('Не удалось прочитать файл отчёта.', 'Could not read the report file.'),
     'too_large': ('Файл отчёта больше 8 МиБ.', 'The report file is larger than 8 MiB.'),
     'invalid_json': ('Файл отчёта не является корректным JSON в UTF-8.',
@@ -1317,6 +1451,9 @@ def main(argv=None):
                        'Explain one saved check without network access.', None))
     parser.add_argument('report', help=_t('JSON-файл отчёта или - для stdin', 'report JSON file or - for stdin', None))
     parser.add_argument('--json', action='store_true')
+    parser.add_argument('--html', metavar='FILE', help=_t(
+        'сохранить печатный отчёт в новый HTML-файл без --json и --compare',
+        'save a printable report to a new HTML file without --json or --compare', None))
     parser.add_argument('--lang', choices=('ru', 'en'))
     parser.add_argument('--attempt', type=int)
     parser.add_argument('--compare', metavar='PATH',
@@ -1329,10 +1466,17 @@ def main(argv=None):
     lang = args.lang or i18n.LANG
     schema, failed_input = (COMPARE_SCHEMA if args.compare is not None else SCHEMA), 'report'
     try:
+        if args.html is not None and (args.json or args.compare is not None or args.html in ('', '-')):
+            raise ReportFormatError('html_conflict')
         if args.compare == '-' and args.report == '-':
             failed_input = 'compare'
             raise ReportFormatError('stdin_twice')
         first = load_report(args.report)
+        if args.html is not None:
+            document = render_html(first, lang=lang, attempt=args.attempt, include_evidence=args.evidence)
+            _write_html(args.html, document)
+            print(_t('HTML-отчёт сохранён.', 'HTML report saved.', lang))
+            return 0
         if args.compare is None:
             result = explain(first, lang=lang, attempt=args.attempt, include_evidence=args.evidence)
         else:
