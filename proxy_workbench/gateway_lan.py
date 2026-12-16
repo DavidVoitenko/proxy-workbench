@@ -49,6 +49,8 @@ def interfaces():
         for host, name, prefix, marker in rows:
             network = str(ipaddress.IPv4Interface(f'{host}/{prefix}').network)
             if not name or not name.isprintable() or len(name) > 128:
+                # An adapter without a usable label still owns this address.
+                found[host] = None
                 continue
             item = Interface(name, network, marker)
             found[host] = item if found.get(host, item) == item else None
