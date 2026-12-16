@@ -826,3 +826,48 @@ signals a sampled PID or interface change and exit 2 rejects incomplete or
 inconsistent evidence. The test uses a scripted approval sequence and its
 own Linux packet transport. It does not execute the Rust stream library,
 install a service or demonstrate host-wide VPN operation.
+
+## Control client death and a fresh guest session
+
+The `--service-disconnect` experiment uses the [guest admission helper and
+worker](#separate-guest-helper-and-unprivileged-client) and the same pinned
+local inputs. Use only the isolated launcher. Never run or source guest
+programs on the host.
+
+```sh
+set -eu
+umask 077
+guest=$(python3 packaging/vm_lab/prepare.py --boot "$lab/boot" --archive "$archive" \
+    --parent "$lab" --service-disconnect)
+"$lab/IsolatedLinux" --kernel "$guest/Image" --initramfs "$guest/tests.cpio.gz" \
+    --timeout 180 > "$guest/serial" 2> "$guest/launcher.log"
+python3 packaging/vm_lab/verify_console.py --service-disconnect --nonce "$(cat "$guest/nonce")" "$guest/serial"
+```
+
+1. The guest client drops privileges to UID/GID 1200, confirms start and
+   requests status. The controller must report the selected exit. Marker L
+   must arrive over TUN before the interruption.
+2. On receipt of the next challenge the client sends itself SIGKILL before
+   replying. The gate requires a kernel socket hangup and a zero-length
+   receive. It immediately closes the worker's command pipe and checks the
+   child's signal termination with `wait4`. No stop command is submitted.
+   The worker reacts to EOF while active, verifies the executable of its
+   own child, sends SIGTERM and requires a clean core exit.
+3. Before any new admission, PID 1 checks that TUN, listeners and child
+   processes are gone. It compares guest routes, DNS files and descriptor
+   count with the pre-start baseline and checks direct unreachability.
+4. Only after these checks does the harness revalidate the pinned inputs
+   and explicitly start a fresh admission cycle. A new client and a new
+   core must have distinct PIDs and TUN must have a new interface index.
+   The replacement must complete the original service check, including
+   markers A and B across hot apply, normal stop and a second cleanup
+   against the original baseline.
+
+Require normal launcher exit and `service_disconnect_verified: true`.
+The verifier rejects an ordinary client exit, timeout, missing signal or
+hangup evidence, absent delivery, incomplete cleanup or reused identities.
+Counters for the interrupted session and replacement are separate.
+**Shutdown is automatic on command-channel EOF. The harness explicitly
+requests the restart.** This test covers client death between commands
+inside one guest. It does not cover a hung client with an open socket,
+a crash during apply, the Rust stream library or host service behavior.

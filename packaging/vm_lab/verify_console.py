@@ -686,19 +686,73 @@ _SESSION_END = (
     (b'done', b'1'),
 )
 
-_SERVICE_CHECK = (
-    *_BOOT, (b'experiment', b'tun_service'), *_SESSION_BASELINE, (b'pinned_profiles', b'2'),
+_SERVICE_BASELINE = (*_SESSION_BASELINE, (b'pinned_profiles', b'2'))
+_SERVICE_CYCLE = (
     *_SESSION_CONTROLLER, (b'start', b'active'), (b'status_first', b'active'),
     *_pair(b'start'), *_pair(b'a'), (b'marker_first', b'matched'),
     (b'if_after_apply', None), (b'pid_after_apply', None), (b'controller_apply', b'verified'),
     (b'apply', b'active'), (b'status_second', b'active'),
     *_pair(b'provider'), *_pair(b'b'), (b'marker_second', b'matched'),
     (b'if_after_final', None), (b'pid_after_final', None), (b'controller_final', b'verified'),
-    (b'stop', b'confirmed'), (b'status_final', b'stopped'), (b'client_uid', b'1200'),
+    (b'stop', b'confirmed'), (b'status_final', b'stopped'),
+)
+_SERVICE_END = (
+    (b'client_uid', b'1200'),
     (b'other_uid', b'denied'), (b'invalid_opcode', b'denied'), (b'stale_start', b'denied'),
     (b'replay', b'denied'), (b'stale_apply', b'denied'), (b'direct_deliveries', b'0'),
     *_SESSION_END,
 )
+
+
+_SERVICE_CHECK = (
+    *_BOOT, (b'experiment', b'tun_service'), *_SERVICE_BASELINE, *_SERVICE_CYCLE, *_SERVICE_END,
+)
+_SERVICE_DISCONNECT = (
+    *_BOOT, (b'experiment', b'tun_service_disconnect'), *_SERVICE_BASELINE,
+    (b'if_after_original', None), (b'pid_after_original', None), (b'controller_original', b'verified'),
+    (b'original_start', b'active'), (b'original_status', b'active'),
+    *_pair(b'original_start'), *_pair(b'original_end'), (b'original_marker', b'matched'),
+    (b'worker_channel', b'eof'), (b'automatic_stop', b'clean'), (b'original_client', None),
+    (b'owner_exit', b'sigkill'), (b'owner_socket', b'hangup'), (b'stop_request', b'absent'),
+    (b'loss_tun_removed', b'1'), (b'loss_procs', b'clean'), (b'loss_listeners', b'none'),
+    (b'loss_routes', b'restored'), (b'loss_dns', b'restored'), (b'loss_fds', _AUTH_FDS),
+    (b'loss_direct', b'unreachable'), (b'restart_inputs', b'verified'),
+    *_SERVICE_CYCLE, (b'replacement_client', None), *_SERVICE_END,
+)
+
+
+def _disconnect_error(code):
+    return dict(_error(code), service_disconnect_verified=False)
+
+
+def _verify_disconnect(samples, counters, fds):
+    pids = {samples[key] for key in (b'original_client', b'pid_after_original', b'replacement_client', b'pid_start')}
+    if len(pids) != 4 or b'1' in pids:
+        return _disconnect_error('invalid_session_processes')
+    if samples[b'if_after_original'] in (b'1', samples[b'if_start']):
+        return _disconnect_error('tun_not_recreated')
+    if fds['loss_fds'] != fds['baseline_fds']:
+        return _disconnect_error('interrupted_fd_count_changed')
+    rx = counters[b'rx', b'original_end'] - counters[b'rx', b'original_start']
+    tx = counters[b'tx', b'original_end'] - counters[b'tx', b'original_start']
+    if rx < 58 + 40 or tx < 55 + 40:
+        return _disconnect_error('interrupted_tun_below_http_exchange')
+    restart = _verify_service(samples, counters, fds)
+    if not restart['service_check_verified']:
+        return _disconnect_error('restart_' + restart['code'])
+    return dict(code='service_disconnect_verified', service_disconnect_verified=True,
+                experiment_complete=True, scope=restart['scope'], helper=restart['helper'],
+                guest_client_uid=restart['guest_client_uid'], peer_identity=restart['peer_identity'],
+                transport=restart['transport'], direct_deliveries=0, cleanup_confirmed=True,
+                interrupted=dict(commands=['start', 'status'], marker_delivered=True,
+                                 guest_tun_rx_bytes=rx, guest_tun_tx_bytes=tx,
+                                 client_exit='SIGKILL', owner_socket_hangup=True, worker_eof=True,
+                                 stop_requested=False, automatic_stop=True, core_exit='clean',
+                                 tun_removed=True, no_leftover_processes=True, no_leftover_listeners=True,
+                                 routes_restored=True, dns_restored=True, fd_count_stable=True,
+                                 direct_after='unreachable'),
+                fresh_client=True, core_recreated=True, tun_recreated=True,
+                restart_by_fixture=True, restart_inputs_verified=True, restart=restart)
 
 
 def _service_error(code):
@@ -1825,7 +1879,8 @@ def verify_console(raw: bytes, nonce: str, *, firewall=False, firewall_ipv4_lega
                    firewall_tcp_legacy=False, tun_legacy=False, recovery=False, udp_check=False,
                    transfer_check=False, lifecycle_check=False, auth_check=False, dns_check=False, pool_check=False,
                    https_check=False, socks_check=False, link_check=False, link_supervisor=False, policy_check=False,
-                   policy_reload=False, country_check=False, pool_loss=False, process_check=False, service_check=False):
+                   policy_reload=False, country_check=False, pool_loss=False, process_check=False, service_check=False,
+                   service_disconnect=False):
     """Return redacted conclusions and, only on success, guest interface deltas."""
     def fail(code, *, phase=None, reason=None):
         if recovery:
@@ -1844,6 +1899,8 @@ def verify_console(raw: bytes, nonce: str, *, firewall=False, firewall_ipv4_lega
             return _supervisor_error(code)
         if link_check:
             return _link_error(code)
+        if service_disconnect:
+            return _disconnect_error(code)
         if service_check:
             return _service_error(code)
         if process_check:
@@ -1899,10 +1956,12 @@ def verify_console(raw: bytes, nonce: str, *, firewall=False, firewall_ipv4_lega
             return _process_error('invalid_nonce')
         if service_check is True:
             return _service_error('invalid_nonce')
+        if service_disconnect is True:
+            return _disconnect_error('invalid_nonce')
         return _error('invalid_nonce')
     modes = (
         firewall, firewall_ipv4_legacy, firewall_tcp_legacy, tun_legacy, link_check, link_supervisor, policy_check, policy_reload,
-        country_check, pool_loss, process_check, service_check,
+        country_check, pool_loss, process_check, service_check, service_disconnect,
         recovery, udp_check, transfer_check, lifecycle_check, auth_check, dns_check, pool_check, https_check, socks_check,
     )
     if (any(type(value) is not bool for value in modes) or sum(modes) > 1
@@ -1941,6 +2000,8 @@ def verify_console(raw: bytes, nonce: str, *, firewall=False, firewall_ipv4_lega
             return _process_error('invalid_capture')
         if service_check is True:
             return _service_error('invalid_capture')
+        if service_disconnect is True:
+            return _disconnect_error('invalid_capture')
         return _error('invalid_capture')
     expected_nonce = nonce.encode('ascii')
     fields = _FIELDS
@@ -1976,6 +2037,8 @@ def verify_console(raw: bytes, nonce: str, *, firewall=False, firewall_ipv4_lega
         fields = _PROCESS_CHECK
     elif service_check:
         fields = _SERVICE_CHECK
+    elif service_disconnect:
+        fields = _SERVICE_DISCONNECT
     elif https_check:
         fields = _HTTPS_CHECK
     elif socks_check:
@@ -2055,7 +2118,7 @@ def verify_console(raw: bytes, nonce: str, *, firewall=False, firewall_ipv4_lega
             if stage in (
                 b'start', b'recovery_start', b'udp_disabled_start', b'transfer_full_start',
                 b'cycle_1_start', b'cycle_2_start', b'cycle_3_start', b'auth_before_start',
-                b'dns_before_start', b'deny_beta_start',
+                b'dns_before_start', b'deny_beta_start', b'original_start',
             ):
                 counters[direction] = current
                 stage_bytes[(direction, stage)] = current
@@ -2165,6 +2228,8 @@ def verify_console(raw: bytes, nonce: str, *, firewall=False, firewall_ipv4_lega
                                    reload=policy_reload)
     if https_check:
         return _verify_https_check(samples, stage_bytes, auth_fds)
+    if service_disconnect:
+        return _verify_disconnect(samples, stage_bytes, auth_fds)
     if service_check:
         return _verify_service(samples, stage_bytes, auth_fds)
     if process_check:
@@ -2420,7 +2485,7 @@ def _parser():
     for flag in (
         '--firewall', '--firewall-ipv4-legacy', '--firewall-tcp-legacy',
         '--tun-legacy', '--recovery', '--link-check', '--link-supervisor', '--udp-check', '--transfer-check', '--lifecycle-check',
-        '--auth-check', '--dns-check', '--pool-check', '--https-check', '--socks-check', '--policy-check', '--policy-reload', '--country-check', '--pool-loss', '--process-check', '--service-check',
+        '--auth-check', '--dns-check', '--pool-check', '--https-check', '--socks-check', '--policy-check', '--policy-reload', '--country-check', '--pool-loss', '--process-check', '--service-check', '--service-disconnect',
     ):
         modes.add_argument(flag, action='store_true')
     parser.add_argument('--nonce', required=True)
@@ -2451,9 +2516,11 @@ def main(argv=None):
     pool_loss = bool(argv) and argv[0] == '--pool-loss'
     process_check = bool(argv) and argv[0] == '--process-check'
     service_check = bool(argv) and argv[0] == '--service-check'
+    service_disconnect = bool(argv) and argv[0] == '--service-disconnect'
     if (firewall or legacy or tcp_legacy or tun_legacy or recovery or link_check or link_supervisor or udp_check
             or transfer_check or lifecycle_check or auth_check or dns_check or pool_check or https_check or socks_check
-            or policy_check or policy_reload or country_check or pool_loss or process_check or service_check):
+            or policy_check or policy_reload or country_check or pool_loss or process_check or service_check
+            or service_disconnect):
         argv = argv[1:]
     err = ((lambda code: _recovery_error(code, phase='capture')) if recovery
            else _udp_check_error if udp_check
@@ -2472,6 +2539,7 @@ def main(argv=None):
            else _pool_loss_error if pool_loss
            else _process_error if process_check
            else _service_error if service_check
+           else _disconnect_error if service_disconnect
            else _error)
     if len(argv) != 3 or argv[0] != '--nonce':
         report = err('invalid_arguments')
@@ -2491,7 +2559,7 @@ def main(argv=None):
                                     dns_check=dns_check, pool_check=pool_check, https_check=https_check,
                                     socks_check=socks_check, link_check=link_check, link_supervisor=link_supervisor,
                                     policy_check=policy_check, policy_reload=policy_reload, country_check=country_check, pool_loss=pool_loss,
-                                    process_check=process_check, service_check=service_check)
+                                    process_check=process_check, service_check=service_check, service_disconnect=service_disconnect)
     print(json.dumps(report, sort_keys=True))
     if not report['experiment_complete']:
         return 2
@@ -2500,7 +2568,7 @@ def main(argv=None):
         'transfer_check_verified', 'lifecycle_check_verified', 'auth_check_verified',
         'dns_check_verified', 'pool_check_verified', 'https_check_verified', 'socks_check_verified', 'policy_check_verified',
         'policy_reload_verified', 'country_check_verified', 'pool_loss_verified', 'process_check_verified',
-        'service_check_verified',
+        'service_check_verified', 'service_disconnect_verified',
     ) else 1
 
 
