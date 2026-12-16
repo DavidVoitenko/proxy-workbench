@@ -297,25 +297,40 @@ The `--badges` folder follows the same rules as `--write`. It may be the same fo
 
 To show a badge in a README, publish `shields/<pseudonym>.json` to a public address yourself and pass that address to `https://img.shields.io/endpoint?url=...`. Don't put credentials or tokens in that address. The pseudonym is the only group reference in the files.
 
+### Live loopback endpoint for local dashboards
+
+```sh
+python -m proxy_workbench group-metrics --data ./data --serve-port 0
+python -m proxy_workbench group-metrics --data ./data --working-from-publication --serve-port 8910
+```
+
+Pass `--serve-port PORT` (`0` for an automatic port, or `1024..65535`) to serve the same anonymized documents dynamically on IPv4 loopback (`127.0.0.1`) without writing files. On startup, the command flushes one JSON line with `base_url` and `dashboard` to stdout (`{"base_url": "http://127.0.0.1:8910", "dashboard": "http://127.0.0.1:8910/group-dashboard.json", "port": 8910, "result": "serving"}`). Stop it with `Ctrl-C` (exit code `130`), which releases the port.
+
+- Only `GET` and `HEAD` for `/group-dashboard.json` and `/shields/<pseudonym>.json` are served. Every other route, query string, path traversal, `Origin` header, CORS preflight, `PUT`/`POST`, or `HTTP/0.9` request is refused, and `Host` must match `127.0.0.1:<port>` exactly.
+- Requests log nothing, run no outbound connections or proxy probes, and return only pseudonymous counts, byte budgets, states, and timestamps (never paths, addresses, group names, internal IDs, or error details).
+- Snapshots and working counts are cached for at most a second and re-read whenever a source file changes or an age/window limit expires. A damaged or missing snapshot or expired reading never reuses an earlier success (`503` with `check failed` badges for damaged snapshots).
+- Static output flags (`--format`, `--write`, `--keep`, `--badges`, `--history`) cannot be combined with `--serve-port` and write nothing in this mode.
+
 ### CLI contract
 
 | Option | Rule |
 | --- | --- |
-| `--badges DIR` | Write `group-dashboard.json` and `shields/`. Can be combined with `--write`, not with `--format`. Logs `{"result": "badges_written", "snapshot", "badges", "removed", "working", "dropped"}`. |
+| `--badges DIR` | Write `group-dashboard.json` and `shields/`. Can be combined with `--write`, not with `--format` or `--serve-port`. Logs `{"result": "badges_written", "snapshot", "badges", "removed", "working", "dropped"}`. |
 | `--format dashboard` | Print the dashboard document to stdout. |
-| `--working FILE` | Opt in to working counts. Only with `--badges` or `--format dashboard`. Read before anything is written. |
-| `--working-from-publication` | Count fresh published measurements for `--badges` or `--format dashboard`. Mutually exclusive with `--working FILE`. |
+| `--serve-port PORT` | Serve `/group-dashboard.json` and `/shields/<pseudonym>.json` on `127.0.0.1:PORT` (`0` or `1024..65535`). Cannot be combined with `--format`, `--write`, `--keep`, `--badges`, or `--history`. |
+| `--working FILE` | Opt in to working counts. Only with `--badges`, `--format dashboard`, or `--serve-port`. Read before anything is written or served. |
+| `--working-from-publication` | Count fresh published measurements for `--badges`, `--format dashboard`, or `--serve-port`. Mutually exclusive with `--working FILE`. |
 | `--working-max-age SECONDS` | 60 to 10000000, default 3600. Requires either working-count source. |
-| `--label TEXT` | Badge label. Only with `--badges` or `--format dashboard`. |
+| `--label TEXT` | Badge label. Only with `--badges`, `--format dashboard`, or `--serve-port`. |
 
-`--history` accepts none of these options. Exit codes are the same as below. An invalid working file gives code 2 and changes nothing. A badge folder that can't be written gives code 1 and `{"result": "write_failed"}`.
+`--history` accepts none of these options. Exit codes are the same as below. An invalid working file gives code 2 and changes nothing. A badge folder that can't be written or a port that can't be bound gives code 1 (`{"result": "write_failed"}` or `{"result": "serve_failed"}`).
 
 ## Exit codes
 
 | Code | Meaning |
 | --- | --- |
 | 0 | The sample was printed or written. A damaged snapshot is reported in `snapshot`, not in the exit code. |
-| 1 | The files or the history couldn't be written. |
+| 1 | The files or history couldn't be written, or `--serve-port` couldn't bind. |
 | 2 | Invalid arguments, an invalid output folder, key file or working file, a missing data folder or an unavailable history file. |
 | 130 | Interrupted. |
 
@@ -346,3 +361,5 @@ To show a badge in a README, publish `shields/<pseudonym>.json` to a public addr
 Для группы с фильтром по цели команда сверяет локальный профиль и результаты попыток для выбранного сервиса в этой публикации. Если подтвердить цель, версию профиля или успешность попыток нельзя, поле `working` остаётся равным `null`. Группы без такого фильтра продолжают учитывать общие результаты. Отчёт не содержит идентификаторов целей, адресов и названий сервисов.
 
 Собственные замеры по-прежнему можно передать через `--working ФАЙЛ`. Выберите один источник показаний. Для обоих действует `--working-max-age` (по умолчанию 3600 секунд). Повреждённый файл ручных замеров отклоняется целиком без записи.
+
+Для динамической отдачи локальному дашборду без записи файлов на диск укажите `--serve-port ПОРТ` (`0` для автоматического выбора порта или `1024..65535`). Сервер слушает только IPv4 loopback `127.0.0.1`, печатает в `stdout` стартовую строку JSON с полями `base_url` и `dashboard` и корректно освобождает порт по `Ctrl-C` (код `130`). Доступны только `GET` и `HEAD` на `/group-dashboard.json` и `/shields/<псевдоним>.json` с точным заголовком `Host: 127.0.0.1:<порт>`, без `Origin`, CORS, лишних параметров, логов, путей, адресов, имён групп и подробностей ошибок. Снимки перечитываются при изменении файлов или истечении срока действия (не дольше секунды кэша), а при повреждении или устаревании данных прошлый успех не отдаётся. Статические флаги вывода (`--format`, `--write`, `--keep`, `--badges`, `--history`) с `--serve-port` несовместимы.
