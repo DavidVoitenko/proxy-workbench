@@ -1,0 +1,306 @@
+"""Verify, install and review signed local check presets. Never starts a check."""
+from __future__ import annotations
+
+import argparse
+import base64
+import hashlib
+from importlib.resources import files
+import json
+import math
+import os
+from pathlib import Path
+import re
+import stat
+import tempfile
+import time
+
+from cryptography.exceptions import InvalidSignature, UnsupportedAlgorithm
+from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey
+
+from .branding import REQUEST_PROFILES
+from .file_vault import _durable_file, _sync_directory
+from .maintenance import exclusive_lock
+from .route_policy import unique_fields
+
+
+_MAX_FILE = 256 * 1024
+_MAX_REVISION = 2**53 - 1
+_LIMITS = {'timeout': (1, 60), 'rate': (1, 100), 'workers': (1, 128), 'max_bytes': (1024, 1048576)}
+_FIELDS = {'schema', 'revision', 'issued_at', 'expires_at', 'countries'}
+_LANGUAGES = ('en', 'ru')
+
+
+class PresetError(ValueError):
+    """Fixed refusal codes only."""
+
+    def __init__(self, code):
+        self.code = code
+        super().__init__(code)
+
+
+def signing_bytes(payload):
+    """Canonical representation for an operator's separate offline signing tool."""
+    if type(payload) is not dict or payload.keys() != _FIELDS:
+        raise PresetError('invalid_package')
+    return b'proxy-workbench-region-presets-v1\0' + json.dumps(
+        payload, sort_keys=True, separators=(',', ':'), ensure_ascii=False, allow_nan=False).encode('utf-8')
+
+
+def _clock(now):
+    value = time.time() if now is None else now
+    if type(value) not in (int, float) or not 0 < value < 253402300800 or not math.isfinite(value):
+        raise PresetError('invalid_clock')
+    return value
+
+
+def _countries():
+    # The pinned tzdata package supplies the ISO table on all supported platforms.
+    try:
+        table = files('tzdata.zoneinfo').joinpath('iso3166.tab').read_text(encoding='utf-8')
+    except (ImportError, OSError, UnicodeError):
+        raise PresetError('country_table_unavailable') from None
+    return {line.split('\t', 1)[0] for line in table.splitlines() if line and not line.startswith('#')}
+
+
+def _validate(payload):
+    if (type(payload['schema']) is not int or payload['schema'] != 1
+            or type(payload['revision']) is not int or not 1 <= payload['revision'] <= _MAX_REVISION):
+        raise PresetError('invalid_package')
+    start, end = payload['issued_at'], payload['expires_at']
+    if type(start) is not int or type(end) is not int or not 0 < start < end < 253402300800:
+        raise PresetError('invalid_time')
+    countries = payload['countries']
+    if type(countries) is not dict or not countries or countries.keys() - _countries():
+        raise PresetError('invalid_country')
+    for item in countries.values():
+        if type(item) is not dict or item.keys() != {'warning', 'options'}:
+            raise PresetError('invalid_preset')
+        warning = item['warning']
+        if (type(warning) is not dict or warning.keys() != set(_LANGUAGES)
+                or any(type(text) is not str or not 1 <= len(text) <= 400 or not text.isprintable()
+                       or text != text.strip() or any(char in text for char in '<>') for text in warning.values())):
+            raise PresetError('invalid_warning')
+        options = item['options']
+        if (type(options) is not dict or options.keys() != {*_LIMITS, 'request_profile'}
+                or type(options['request_profile']) is not str or options['request_profile'] not in REQUEST_PROFILES
+                or any(type(options[k]) is not int or not lo <= options[k] <= hi for k, (lo, hi) in _LIMITS.items())):
+            raise PresetError('invalid_options')
+
+
+def _read(path):
+    if str(path).replace('\\', '/').startswith('//'):
+        raise PresetError('local_file_required')
+    try:
+        path = Path(path)
+        before = path.lstat()
+        if not stat.S_ISREG(before.st_mode) or not 0 < before.st_size <= _MAX_FILE:
+            raise PresetError('invalid_file')
+        flags = os.O_RDONLY | getattr(os, 'O_BINARY', 0) | getattr(os, 'O_NOFOLLOW', 0) | getattr(os, 'O_NONBLOCK', 0)
+        with os.fdopen(os.open(path, flags), 'rb') as stream:
+            if not os.path.samestat(before, os.fstat(stream.fileno())):
+                raise PresetError('invalid_file')
+            raw = stream.read(_MAX_FILE + 1)
+        if len(raw) != before.st_size:
+            raise PresetError('invalid_file')
+        return raw
+    except PresetError:
+        raise
+    except (OSError, TypeError, ValueError):
+        raise PresetError('invalid_file') from None
+
+
+def _verified(raw, public_key):
+    if type(public_key) is not str or not re.fullmatch('[a-fA-F0-9]{64}', public_key):
+        raise PresetError('invalid_public_key')
+    try:
+        doc = json.loads(raw.decode('utf-8'), object_pairs_hook=unique_fields)
+        if type(doc) is not dict or doc.keys() != _FIELDS | {'signature'}:
+            raise PresetError('invalid_package')
+        encoded = doc.pop('signature')
+        signature = base64.b64decode(encoded, validate=True)
+        if len(signature) != 64 or base64.b64encode(signature).decode('ascii') != encoded:
+            raise PresetError('invalid_signature')
+        Ed25519PublicKey.from_public_bytes(bytes.fromhex(public_key)).verify(signature, signing_bytes(doc))
+    except (InvalidSignature, UnsupportedAlgorithm):
+        raise PresetError('invalid_signature') from None
+    except PresetError:
+        raise
+    except (TypeError, ValueError, RecursionError):
+        raise PresetError('invalid_package') from None
+    _validate(doc)
+    return doc
+
+
+def _current(payload, now):
+    if now < payload['issued_at']:
+        raise PresetError('not_yet_valid')
+    if now >= payload['expires_at']:
+        raise PresetError('expired')
+    return payload
+
+
+def _summary(payload):
+    return dict(schema=1, revision=payload['revision'], issued_at=payload['issued_at'],
+                expires_at=payload['expires_at'], countries=sorted(payload['countries']))
+
+
+def verify(path, public_key, *, now=None):
+    return _summary(_current(_verified(_read(path), public_key), _clock(now)))
+
+
+def _directory(data, *, create=False):
+    if str(data).replace('\\', '/').startswith('//'):
+        raise PresetError('unsafe_storage')
+    root = Path(data)
+    folder = root / 'region-presets'
+    if root.is_symlink() or folder.is_symlink():
+        raise PresetError('unsafe_storage')
+    if create:
+        folder.mkdir(mode=0o700, parents=True, exist_ok=True)
+    if not folder.exists():
+        raise PresetError('not_installed')
+    info = folder.lstat()
+    if (not stat.S_ISDIR(info.st_mode) or os.name == 'posix'
+            and (info.st_uid != os.getuid() or info.st_mode & 0o077)):
+        raise PresetError('unsafe_storage')
+    return folder
+
+
+def _latest(folder):
+    # The signed revision and digest are part of the immutable filename.
+    # An interrupted staging file cannot supersede a published revision.
+    names = [entry.name for entry in folder.iterdir() if entry.name.endswith('.json')]
+    if not names:
+        return None
+    if any(not re.fullmatch('[0-9]{16}-[0-9a-f]{64}\\.json', name) for name in names):
+        raise PresetError('invalid_store')
+    if len({name[:16] for name in names}) != len(names):
+        raise PresetError('invalid_store')
+    return folder / max(names)
+
+
+def _filename(payload, raw):
+    return f"{payload['revision']:016d}-{hashlib.sha256(raw).hexdigest()}.json"
+
+
+def _stored(path, public_key):
+    raw = _read(path)
+    payload = _verified(raw, public_key)
+    if path.name != _filename(payload, raw):
+        raise PresetError('invalid_store')
+    return payload
+
+
+def install(data, path, public_key, *, confirmed=False, now=None):
+    """Publish one fully verified release. Retain the high-water mark across restarts."""
+    if confirmed is not True:
+        raise PresetError('confirmation_required')
+    raw = _read(path)
+    payload = _current(_verified(raw, public_key), _clock(now))
+    try:
+        folder = _directory(data, create=True)
+        lock = folder / '.install.lock'
+        if lock.is_symlink() or lock.exists() and (not lock.is_file() or lock.stat().st_nlink != 1):
+            raise PresetError('unsafe_storage')
+        with exclusive_lock(lock, blocking=True):
+            current = _latest(folder)
+            if current is not None:
+                # An expired release still sets the revision floor.
+                previous = _stored(current, public_key)
+                if payload['revision'] <= previous['revision']:
+                    raise PresetError('revision_not_newer')
+            fd, temp = tempfile.mkstemp(dir=folder)
+            try:
+                with os.fdopen(fd, 'wb') as pending:
+                    pending.write(raw)
+                    pending.flush()
+                    _durable_file(pending.fileno())
+                _current(payload, _clock(now))
+                os.replace(temp, folder / _filename(payload, raw))
+            except BaseException:
+                Path(temp).unlink(missing_ok=True)
+                raise
+            _sync_directory(folder)
+        return _summary(payload)
+    except PresetError:
+        raise
+    except (OSError, ValueError, TypeError):
+        raise PresetError('storage_error') from None
+
+
+def show(data, country, public_key, *, language='en', now=None):
+    """Review all check settings and one localized warning without applying them."""
+    if type(country) is not str or not re.fullmatch('[A-Za-z]{2}', country):
+        raise PresetError('invalid_country')
+    if language not in _LANGUAGES:
+        raise PresetError('invalid_language')
+    code = country.upper()
+    try:
+        folder = _directory(data)
+        path = _latest(folder)
+        if path is None:
+            raise PresetError('not_installed')
+        payload = _current(_stored(path, public_key), _clock(now))
+        if path != _latest(folder):
+            raise PresetError('revision_changed')
+    except PresetError:
+        raise
+    except (OSError, ValueError, TypeError):
+        raise PresetError('storage_error') from None
+    if code not in payload['countries']:
+        raise PresetError('country_unavailable')
+    item = payload['countries'][code]
+    return dict(country=code, revision=payload['revision'], expires_at=payload['expires_at'],
+                warning=item['warning'][language], options=item['options'])
+
+
+def select(data, country, public_key, *, confirmed=False, language='en', now=None):
+    """Return check-only options after explicit approval and fresh verification."""
+    if confirmed is not True:
+        raise PresetError('confirmation_required')
+    return show(data, country, public_key, language=language, now=now)
+
+
+class _Parser(argparse.ArgumentParser):
+    def error(self, message):
+        raise PresetError('invalid_arguments')
+
+
+def _parser() -> argparse.ArgumentParser:
+    parser = _Parser(prog='python -m proxy_workbench.region_presets', description=__doc__, allow_abbrev=False)
+    commands = parser.add_subparsers(dest='command', required=True)
+    for name in ('verify', 'install', 'show', 'select'):
+        command = commands.add_parser(name, allow_abbrev=False)
+        command.add_argument('--public-key', required=True, help='Independent Ed25519 public key in hex')
+        if name in ('verify', 'install'):
+            command.add_argument('file')
+        if name != 'verify':
+            command.add_argument('--data', required=True)
+        if name in ('show', 'select'):
+            command.add_argument('--country', required=True)
+            command.add_argument('--language', choices=_LANGUAGES, default='en')
+        if name in ('install', 'select'):
+            command.add_argument('--confirm', action='store_true')
+    return parser
+
+
+def main(argv=None):
+    try:
+        args = _parser().parse_args(argv)
+        if args.command == 'verify':
+            result = verify(args.file, args.public_key)
+        elif args.command == 'install':
+            result = install(args.data, args.file, args.public_key, confirmed=args.confirm)
+        elif args.command == 'show':
+            result = show(args.data, args.country, args.public_key, language=args.language)
+        else:
+            result = select(args.data, args.country, args.public_key, language=args.language, confirmed=args.confirm)
+    except PresetError as error:
+        print(json.dumps(dict(error=error.code)))
+        return 2
+    print(json.dumps(result, sort_keys=True))
+    return 0
+
+
+if __name__ == '__main__':
+    raise SystemExit(main())
