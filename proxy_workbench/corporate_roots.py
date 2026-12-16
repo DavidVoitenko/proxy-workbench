@@ -1,4 +1,4 @@
-"""Offline diagnosis of an HTTPS certificate chain against Python's default TLS trust store."""
+"""Match an HTTPS certificate chain against public CAs from a Python TLS context."""
 from __future__ import annotations
 
 from datetime import datetime, timezone
@@ -166,11 +166,18 @@ def _diagnose(chain, host, pin, bundle_dir, context_factory):
     host_kind, host_val = corporate_chain._parse_host(host)
     chain_raw = corporate_chain._read_local_pem(chain)
     presented = corporate_chain._parse_certificates(chain_raw)
+    store_certs = _load_store_certificates(context_factory=context_factory)
+    return _diagnose_certificates(verification, host_kind, host_val, presented, store_certs,
+                                  pin=pin, bundle_dir=bundle_dir)
+
+
+def _diagnose_certificates(verification, host_kind, host_val, presented, store_certs, *,
+                           pin, bundle_dir, tls_path=None):
+    """Only material from the local store can become a bundle's trust anchor."""
     leaf = presented[0]
     leaf_sha256 = leaf.fingerprint(hashes.SHA256()).hex()
     presented_inters = [cert for cert in presented[1:] if not corporate_chain._is_self_signed(cert)]
 
-    store_certs = _load_store_certificates(context_factory=context_factory)
     # A path must finish at an issuer of the leaf or a supplied intermediate.
     # This is only a prefilter. Never choose between same-name anchors by DN.
     presented_issuers = {cert.issuer for cert in (leaf, *presented_inters)}
@@ -227,6 +234,13 @@ def _diagnose(chain, host, pin, bundle_dir, context_factory):
 
     root, verified_chain = matched_roots[0]
     _check_path_constraints(verified_chain)
+    if tls_path is not None:
+        if [cert.public_bytes(serialization.Encoding.DER) for cert in verified_chain] != tls_path:
+            raise CorporateCAError('tls_chain_inconsistent')
+        summary.update(
+            verified_chain_sha256=[hashlib.sha256(der).hexdigest() for der in tls_path],
+            root_not_after=root.not_valid_after_utc.isoformat(),
+        )
     canonical_bytes = root.public_bytes(serialization.Encoding.PEM)
     if len(canonical_bytes) > corporate_ca.MAX_PEM_BYTES:
         raise CorporateCAError('pem_too_large')
@@ -253,6 +267,8 @@ def _diagnose(chain, host, pin, bundle_dir, context_factory):
         'confirmed': pin is not None,
     }
     if bundle_dir is not None:
+        if pin is None:
+            raise CorporateCAError('pem_pin_required')
         report['files'] = _publish_confirmed_bundle(bundle_dir, canonical_pem)
         report['code'] = 'bundle_created'
     return report

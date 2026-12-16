@@ -45,6 +45,16 @@ Neither configures trust for the Docker daemon or registry operations.
 
     docker build --network=none --secret id=company_ca,src=company-ca.pem -f Dockerfile.example .
     docker compose --project-name ca-check -f compose.example.yaml run --rm ca-check
+
+## End this task or withdraw approval
+
+Stop the selected clients, their child processes and any services using
+the mount. Remove the per-command prefix, env-file reference or container
+mount and restart from a clean environment. A running client may cache
+the CA. Deleting the PEM alone cannot revoke it. Retire copies of the
+bundle and ask the administrator about revocation or trust-store policy.
+For a replacement CA, verify the new fingerprint independently and create
+a new bundle. No system trust changes are needed to undo these examples.
 """
 _DOCKERFILE = """FROM python:3.12-slim
 RUN --mount=type=secret,id=company_ca,required=true \\
