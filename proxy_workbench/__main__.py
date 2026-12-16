@@ -203,6 +203,9 @@ def main(argv=None):
     if argv[:1] == ['vpn-grants']:
         from . import vpn_grants
         return vpn_grants.main(argv[1:])
+    if argv[:1] == ['run-eta']:
+        from . import run_eta
+        return run_eta.main(argv[1:])
     if argv[:1] == ['history-snapshots']:
         from . import history_snapshots
         return history_snapshots.main(argv[1:])

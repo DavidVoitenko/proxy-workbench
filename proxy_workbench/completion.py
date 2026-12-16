@@ -43,7 +43,9 @@ _TOOLS = {
     'vpn-leaks': '--before= --after= --policy= --timezone',
     'history-snapshots': '--point= --keep-latest= --pin= --retired= --budget-bytes=',
     'vpn-grants': '--data=',
+    'run-eta': '--data= --job=',
     'vpn-grants/status': '',
+    'vpn-grants/attention': '--days=',
     'vpn-grants/activity': '',
     'vpn-grants/journal': '',
     'vpn-grants/revoke': '',
@@ -70,7 +72,7 @@ _TOOLS = {
     'provider-audit': '--report= --terms= --output= --html= --invoice-csv=',
     'pool-report': '--data= --output=',
     'research-report': '--db= --before= --output= --sqlite --measurements --verify --reproduce --all-history',
-    'source-assessment': '--data= --input= --compare-input= --source-format= --collection= --profile= --profile-revision= --output= --baseline=',
+    'source-assessment': '--data= --input= --compare-input= --source-format= --collection= --profile= --profile-revision= --output= --baseline= --diagnostics --history=',
     'pool-alerts': '--data= --min= --once --interval= --send --notify --dry-run',
     'gui': '--version --data= --port= --no-browser --api-port= --no-api --gateway-port= '
            '--gateway-host= --gateway-interface= --gateway-token= --no-gateway --lan',

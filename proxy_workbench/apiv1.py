@@ -1533,7 +1533,7 @@ ROUTES = (
     Route('GET', '/v1/jobs', 'jobs.list', 'jobs.read', 'jobs inside the scope of the key',
           paginated=True, query=PAGE_QUERY + (Field('compact', 'bool'),), tags=('jobs',)),
     Route('GET', '/v1/jobs/{id}', 'jobs.get', 'jobs.read', 'one job with progress and scope',
-          query=(Field('progress', 'bool'),), tags=('jobs',)),
+          query=(Field('progress', 'bool'), Field('eta', 'bool')), tags=('jobs',)),
     Route('POST', '/v1/jobs/{id}/pause', 'jobs.pause', 'jobs.control', 'pause a job',
           mutating=True, body=(), tags=('jobs',)),
     Route('POST', '/v1/jobs/{id}/resume', 'jobs.resume', 'jobs.control',

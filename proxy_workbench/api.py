@@ -2758,6 +2758,10 @@ class WorkbenchService(apiv1.Service):
         with self._job_reader() as store:
             job = self._read_job(store, call, call.params.get('id'))
             answer = _job_dict(job)
+            if call.query.get('eta'):
+                if job.kind != 'run':
+                    raise apiv1.field_error('eta', 'run only')
+                answer['eta'] = store.run_eta(job.id)
             progress = store.queue_progress(job) if call.query.get('progress') else None
             if progress is not None:
                 answer['progress'] = progress

@@ -7622,6 +7622,9 @@
               "properties": {
                 "progress": {
                   "type": "boolean"
+                },
+                "eta": {
+                  "type": "boolean"
                 }
               }
             },

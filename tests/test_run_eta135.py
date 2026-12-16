@@ -116,3 +116,32 @@ class RunForecast(unittest.TestCase):
         self.assertEqual((view['eta_goal_s'], view['remaining'], view['eta_queue_s']), (0, 0, 0))
         self.assertAlmostEqual(view['checks_per_s'], 1 / view['active_s'])
         self.assertNotIn('.invalid', json.dumps(view))
+
+
+class PublicRunForecast(unittest.TestCase):
+    def test_api_and_cli_return_the_same_committed_counts(self):
+        import subprocess
+        import sys
+        case = overlap.ApiRunOverlapTests()
+        self.addCleanup(case.doCleanups)
+        case.setUp()
+        case.submit(want=2)
+        case.execute()
+        base = overlap.get(case.api, case.path, key=overlap.ADMIN.key_id)
+        self.assertNotIn('eta', base.json())
+        response = overlap.get(case.api, case.path, key=overlap.ADMIN.key_id, query='eta=true')
+        self.assertEqual(response.status_code, 200)
+        result = response.json()['eta']
+        self.assertEqual(result['state'], 'succeeded')
+        self.assertEqual(result['remaining'], 0)
+        self.assertEqual(result['eta_goal_s'], 0)
+        def run(job):
+            return subprocess.run([sys.executable, '-m', 'proxy_workbench', 'run-eta',
+                                   '--data', str(case.home), '--job', job],
+                                  capture_output=True, timeout=20, text=True)
+        reply = run(case.job)
+        self.assertEqual(reply.returncode, 0)
+        self.assertEqual(json.loads(reply.stdout), result)
+        denied = run('private-marker')
+        self.assertEqual(denied.returncode, 2)
+        self.assertNotIn('private-marker', denied.stdout + denied.stderr)

@@ -91,3 +91,27 @@ def estimate(job, execution, collection, counts, *, current):
                 reused_share=reused / checked if checked and reused is not None else None,
                 eta_goal_s=goal_eta, eta_goal_reason=goal_reason,
                 eta_queue_s=queue_eta, eta_queue_reason=queue_reason)
+
+
+def main(argv=None):
+    """Read the same committed estimate as the jobs API without starting a worker."""
+    import argparse
+    import json
+    from pathlib import Path
+    from . import api, apiv1, jobs
+
+    parser = argparse.ArgumentParser(prog='proxy-workbench run-eta', allow_abbrev=False,
+                                     description='Inspect a saved run forecast without changing the queue.')
+    parser.add_argument('--data', type=Path, required=True, help='local Workbench data directory')
+    parser.add_argument('--job', required=True, help='run job identifier')
+    args = parser.parse_args(argv)
+    try:
+        with api.WorkbenchService(args.data)._job_reader() as store:
+            if store is None:
+                raise jobs.JobNotFound()
+            result = store.run_eta(args.job)
+    except (OSError, ValueError, jobs.JobError, apiv1.ApiError):
+        print(json.dumps({'error':'run_eta_unavailable'}))
+        return 2
+    print(json.dumps(result, indent=2, allow_nan=False))
+    return 0
