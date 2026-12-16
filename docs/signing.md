@@ -86,6 +86,8 @@ For the container, replace the file with the full `oci://ghcr.io/davidvoitenko/p
 
 ## Configure a release runner
 
+The macOS builder checks the Swift helper in `Contents/MacOS`. If PyInstaller also creates a dangling link to an empty helper resource directory, the builder removes that link, signs the bundle again and runs `codesign --verify --deep --strict` before making the ZIP. A link to an existing resource is preserved.
+
 With no macOS signing configuration the workflow requests an unsigned build. A local ad-hoc signature may be present. The manifest records `signed: false`.
 
 For a signed release, each macOS runner must already have an unlocked keychain containing a working Apple notarytool profile. A fresh GitHub-hosted runner has no such profile by default. This workflow does not provision one. Setting only its name cannot enable notarization.
