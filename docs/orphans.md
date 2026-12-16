@@ -241,6 +241,11 @@ proxy-workbench orphans --data /path/to/offline-copy --offline-copy --partition-
 
 ### Include complete public checks
 
+To include earlier checks on still-active public members with a newer
+verified result, see the [extended v2 preview and restore procedure](retention-year.md#optional-v2-review-of-superseded-public-checks).
+This wider selection requires `--include-superseded-checks` in addition
+to `--include-completed-jobs`, and its own confirmation token.
+
 By default, the command keeps observations referenced by jobs. To move
 a complete old check and its dependent records together, add
 `--include-completed-jobs` to **both** the preview and the operation.

@@ -62,6 +62,7 @@ The 3.1.0 installers are unsigned. [Check SHA-256 before opening a download](doc
 
 ### In development after 3.1.0
 
+- [Download a text and JavaScript test kit for your site](docs/integrity.md) or [compare distinct exit IPs across your providers](docs/provider-trial-ui.md).
 - [Launch a browser through a local gateway](docs/launch-local.md), [check how clients send destinations](docs/gateway-stats.md) or [compare local DNS servers](docs/dns-lab.md).
 
 - [Review purchases and upcoming renewals](docs/purchase-history.md), [measure exit stability](docs/exit-audit.md), [schedule site and redirect checks across 2–20 countries](docs/region-report.md) or [verify a local certificate chain](docs/corporate-chain.md).

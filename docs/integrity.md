@@ -1,4 +1,41 @@
-# Integrity of your own service, offline
+# Check the integrity of your site
+
+## Get ready-to-host text and JavaScript files
+
+Open **Sources → My proxies → Checks and profiles**. Enter a URL on a
+domain you control, then choose **Download test files for my site**.
+Only the origin goes to the local package builder. The builder makes no
+request to your site. The same ZIP is available from the terminal.
+
+~~~sh
+python -m proxy_workbench integrity site-files --origin https://owned.example --out controls.zip
+~~~
+
+1. Extract the archive. Keep `checks.json` local. Upload the **contents**
+   of `public` to the site, including the hidden `.well-known` directory.
+   Serve files as-is with HTTP 200. Disable transformations at your CDN.
+2. Select one of the two URL buttons to fill in the target. This selects
+   HTTP 200 and resets the keyword, exit lookup and manual file reference.
+   Start the check separately. You can also use `checks.json` as the
+   configuration for both files in the CLI.
+3. Look for **Matches reference** or **Differs from reference** and
+   filter by the last check for that profile. A difference alone cannot
+   identify the party responsible. A proxy could also recognize a public
+   control file. For an independent check choose your own trusted file.
+
+The two exact paths are `/.well-known/proxy-workbench/v1/check.txt` and
+`/.well-known/proxy-workbench/v1/check.js`. Workbench compares the bytes
+during the original GET, without executing scripts or sending a second
+request. The built-in comparison applies to the plain check of either
+path and to the generated config. The private check records an independent
+comparison. Explicit file references take precedence. Other paths,
+custom rules and URL queries do not opt into this fixture.
+
+The site kit also accepts an explicit HTTP origin for testing the
+unencrypted path with these public files. HTTP carries no proof of
+authenticity. Keep credentials and personal information out of this check.
+The browser downloads a ZIP. It does not publish files or change the server.
+The separate `rule` and `bundle` commands below still require HTTPS.
 
 ## Compare a private check with a local file
 
@@ -17,7 +54,7 @@ ignore the reference profiles and can still read ordinary profiles.
 A check compares the body during the existing GET. It makes no extra
 request. The result is independent of the usual status and keyword rule.
 Only a complete HTTP 200 response with a known end can be compared.
-A single complete gzip member is compared after decoding. A byte cap,
+A single complete gzip member or zlib-wrapped deflate stream is compared after decoding. Raw deflate is unsupported. A byte cap,
 ambiguous length, range or unsupported encoding leaves the result
 unverified. A service refusal or temporary outage is not proof of a
 content change. The HTTPS CONNECT indication requires a response through

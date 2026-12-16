@@ -61,6 +61,11 @@ fields, `NaN`/`Infinity`, trial exports larger than 128 KiB, and bill files
 larger than 64 KiB. Invalid inputs return exit code `2` with a short JSON error
 on standard error (`{"error":"<code>"}`) without echoing paths or labels.
 
+An export from an HTTPS exit-lookup trial can include
+`providers[].exit_diversity`. The cost reader validates the number of
+observations, unique exits and repeats. Missing readings do not imply
+additional exits and these counts do not alter the bill calculation.
+
 ## Reference input (`provider-trial-bills/1`)
 
 ```json

@@ -4,6 +4,15 @@ The format follows Keep a Changelog and semantic versioning.
 
 ## [Unreleased]
 
+### Verification and provider comparisons
+
+- Create a static test kit for your own site with `integrity site-files` or in My proxies. Check the two standard paths during the original GET and distinguish inconclusive responses from changed files.
+- Compare distinct exits and repeated observations across private provider trials with exit lookup enabled. Keep the counts in cost previews and both JSON exports without retaining exit addresses.
+- Stop source readers when a streaming check reaches its goal or records a service stop. Skip redundant filtering of homogeneous publications only after checking caller scope.
+- Add an optional MCP job summary and an extended review for older public checks with current replacements. Only a separate, confirmed copy is changed.
+- Require profile-bound evidence for sensitive destinations and reject overlapping VPN pool refreshes. The system VPN stays disabled.
+- Move the full activity log and HAR comparison to advanced mode and keep them reachable from tool search.
+
 ### Search, recovery and local tools
 
 - Load only the requested rows when paging through age-filtered results. Reduce repeated work in job event and queue progress reads. Bound memory when validating companion files in an export.

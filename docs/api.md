@@ -315,8 +315,13 @@ positions in a request-local array. A page reads the selected row objects
 at those positions. Reusing the same cursor still rechecks the caller and
 the current time. An expired tail can produce an empty page.
 
-Larger selections, partial permissions, additional filters
-such as anonymity, and requests for stale or unknown records can require
+For fresh rows with no numeric limits, the service can verify once per
+publication window that a collection, profile, revision or anonymity level
+is uniform. It records only the uniformity flag for each requested field.
+Each caller still needs access to the whole publication to use this shortcut.
+
+Larger selections, partial permissions, mixed fields, additional filters
+and requests for stale or unknown records can require
 a full pass over the applicable rows.
 
 The server checks whether the key covers every collection in the current
