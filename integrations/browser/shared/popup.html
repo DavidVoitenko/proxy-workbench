@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Proxy Workbench Local Port</title>
+  <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+  <main class="panel">
+    <header class="header">
+      <div class="title-wrap">
+        <h1 class="title">Proxy Workbench</h1>
+        <p class="subtitle">Локальный порт группы</p>
+      </div>
+      <span id="status-badge" class="badge badge-off">Отключено</span>
+    </header>
+
+    <section class="card" aria-label="Текущее состояние">
+      <div class="row">
+        <span class="label">Локальный порт</span>
+        <strong id="endpoint-value" class="mono">Не выбран</strong>
+      </div>
+      <div class="row">
+        <span class="label">Последний IP выхода</span>
+        <strong id="exit-ip-value" class="mono">Неизвестно</strong>
+      </div>
+      <p id="exit-ip-note" class="hint">Нет локального подтверждённого измерения</p>
+    </section>
+
+    <section class="controls" aria-label="Выбор группы">
+      <label class="field" for="country-select">
+        <span>Страна</span>
+        <select id="country-select"></select>
+      </label>
+
+      <label class="field" for="group-select">
+        <span>Группа</span>
+        <select id="group-select"></select>
+      </label>
+
+      <button id="toggle-btn" disabled type="button" class="primary-btn">Включить</button>
+      <p id="lock-hint" class="hint" hidden>Для смены группы сначала выключите подключение.</p>
+    </section>
+
+    <section class="import-row" aria-label="Импорт групп">
+      <label class="secondary-btn file-label" for="import-input">Импорт JSON</label>
+      <input id="import-input" type="file" accept=".json,application/json" hidden>
+      <button id="clear-btn" type="button" class="secondary-btn">Очистить</button>
+    </section>
+
+    <p id="feedback" class="feedback" role="status" aria-live="polite" hidden></p>
+
+    <footer class="footer">
+      Только 127.0.0.1 · без внешних проверок IP
+    </footer>
+  </main>
+
+  <script src="contract.js"></script>
+  <script src="popup.js"></script>
+</body>
+</html>
