@@ -260,6 +260,32 @@ def _header(columns):
     return columns
 
 
+def exported_access(fields):
+    """One explicitly mapped private export row. Credentials are literal cells."""
+    from . import personal
+
+    fields = fields.copy()
+    if type(fields.get('port')) is int:
+        fields['port'] = str(fields['port'])
+    if fields.keys() not in ({'scheme', 'host', 'port'}, {'scheme', 'host', 'port', 'user', 'password'}):
+        raise FormatError('invalid_table')
+    if fields.get('user') in (None, '') and fields.get('password') in (None, ''):
+        fields.pop('user', None)
+        fields.pop('password', None)
+    if any(type(value) is not str or '\ufffd' in value for value in fields.values()):
+        raise FormatError('invalid_table')
+    host = fields['host'].strip()
+    if ':' in host and not host.startswith('['):
+        fields['host'] = '[' + host + ']'
+    row = _record(fields)
+    entry = personal.parse_entry(row.address)
+    if row.user is None:
+        return entry
+    scheme = entry.endpoint.scheme
+    return personal.Entry(entry.endpoint, personal._credential(row.user, scheme, login=True),
+                          personal._credential(row.password, scheme))
+
+
 class MixedRows:
     """One header applies only to the current contiguous table."""
 

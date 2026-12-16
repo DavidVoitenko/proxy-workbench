@@ -6,6 +6,38 @@
 
 ## Русский
 
+### Перенос локального списка в Desktop
+
+1. В Scrapoxy выгрузите **только свои доступы**. Сохраните локальный файл
+   UTF-8 размером до 2 МиБ и до 1000 записей. Подойдут строки URI, CSV
+   или TSV с заголовками, массив JSON либо объект JSON с единственным
+   полем `proxies`, содержащим массив. Примеры ниже. Не переносите базу,
+   проект, сеансы, служебные ключи или настройки коннекторов.
+2. Откройте **Источники → Переезд со Scrapoxy → Перенести свой список**.
+   Чтобы сохранить данные в зашифрованном файле, предварительно откройте
+   его в разделе личных прокси. Выберите локальный файл и нажмите
+   **Просмотреть записи**. Файл передаётся локальному приложению.
+   Предпросмотр показывает формат, поля, число записей каждого протокола,
+   число доступов с паролем, повторов и ошибок. Адреса и реквизиты в
+   ответ не входят. Для ошибок выводятся номера первых 50 проблемных записей.
+3. При ошибке исправьте файл и откройте его заново. Полные дубликаты
+   объединяются. Два разных логина на одном адресе считаются разными
+   доступами. Два разных пароля для одного адреса и логина блокируют
+   весь перенос. Пустая пара ячеек логина и пароля означает доступ без
+   авторизации. Одна пустая ячейка из пары считается ошибкой.
+4. Выберите **Только на время сеанса**, открытый **Зашифрованный файл**
+   или доступное **Системное хранилище паролей**. Подтвердите право
+   использовать записи, нажмите **Перенести в «Мои прокси»** и подтвердите
+   выбранное хранилище. Предпросмотр действует две минуты. Новый
+   предпросмотр личного списка заменяет предыдущий, в том числе в другой вкладке.
+5. Сверьте число добавленных и пропущенных записей. Существующий доступ
+   с тем же адресом и логином в выбранном хранилище остаётся без изменений.
+   Для обновления его пароля используйте «Сменить пароль». Новые записи
+   получают метку Scrapoxy и статус «Не проверено». Приложение не начинает
+   проверку, не открывает шлюз и не добавляет записи в публичную коллекцию.
+
+### Перенос через обычный импорт и дальнейшая настройка
+
 1. **Подготовьте копию списка.** Оставьте протокол, адрес, порт и, если нужны, логин и пароль. Сохраните в UTF-8, до 1000 строк и 2 МиБ за один импорт. Выберите один из [примеров](#examples). Не загружайте пароли в публичные списки.
 2. **Импортируйте через «Источники → Добавить свои прокси».** Проверьте числа и отклонённые строки. Выберите хранилище ОС, открытый зашифрованный файл или «Только на время сеанса» и подтвердите импорт. Два логина на одном адресе останутся отдельными записями. Добавьте к ним разные заметки без секретов. Для смены пароля используйте отдельное действие в [«Моих прокси»](personal.ru.md).
 3. **Проверьте доступы.** Укажите разрешённый URL без секретов и проверьте выбранные строки. Для страны выхода включите локальное определение и используйте HTTPS-сервис, возвращающий один публичный IP текстом или в поле JSON `ip` либо `origin`. Нужна локальная база стран. Пустое поле означает, что страна неизвестна.
@@ -16,6 +48,48 @@
 **Для интеграций.** В [шаблоне экспорта](export-templates.md) используйте `{scheme}://{host}:{port}` для адресов без реквизитов. Логин и пароль требуют явного подтверждения, после которого файл читается открытым текстом. [API Workbench](api.md) проверяет существующую коллекцию через `POST /v1/checks/check`. Используйте ключ API с правами на эту коллекцию и новый `Idempotency-Key` для каждого нового задания. Состояние доступно через `GET /v1/jobs/{id}?progress=true`. Это задание не проверяет записи из «Моих прокси».
 
 ## Examples
+
+Пример локального JSON. Две записи используют разные формы полей.
+Укажите протокол явно. Поддерживаются HTTP, HTTPS, SOCKS5 и SOCKS5h.
+
+Example local JSON. The two records use different field layouts.
+Specify HTTP, HTTPS, SOCKS5 or SOCKS5h explicitly.
+
+```json
+[
+  {
+    "type": "http",
+    "address": {"hostname": "edge.invalid", "port": 8080},
+    "auth": {"username": "demo-a", "password": "sample@one"}
+  },
+  {
+    "protocol": "socks5h",
+    "host": "second.invalid",
+    "port": 1080
+  }
+]
+```
+
+Для CSV и плоского JSON / CSV and flat JSON fields:
+
+| Поле / Field | Допустимые названия / Accepted names |
+| --- | --- |
+| Протокол / Protocol | `protocol`, `type`, `scheme` |
+| Адрес / Host | `host`, `hostname`, `ip`, `address` |
+| Порт / Port | `port` |
+| Логин / Username | `username`, `user`, `login` |
+| Пароль / Password | `password`, `pass` |
+
+Задавайте каждое поле один раз. В JSON также допустимы `address` в виде
+`host:port`, отдельные URI и объекты с единственным полем `proxy` со
+значением URI. Неизвестные поля отклоняются. В таблицах используйте
+запятую, точку с запятой или табуляцию. В URI экранируйте реквизиты,
+в отдельных полях вводите их буквально.
+
+Use each field once. JSON also accepts an `address` in `host:port` form,
+URI strings and single-field objects with a `proxy` URI. Unknown fields
+are rejected. Use commas, semicolons or tabs in tables. Percent-encode
+credentials in URIs and keep them literal in separate fields.
 
 Вымышленные строки. Оба варианта описывают те же два доступа. В URI знак `@` внутри пароля записан как `%40`, в отдельной ячейке CSV он передаётся буквально.
 
@@ -33,6 +107,34 @@ https,edge.invalid,8443,demo-b,sample@two
 ```
 
 ## English
+
+### Import a local list in Desktop
+
+1. Export only the private accounts you control. Choose a UTF-8 list of
+   up to 1,000 records and 2 MiB. Use URI lines, a labeled CSV or TSV
+   table, a JSON array, or a JSON object containing only a `proxies` array.
+   Do not select a database, session, project or connector configuration.
+2. Open **Sources → Move from Scrapoxy → Import my exported list**.
+   Unlock an encrypted file first if you intend to use it. Select the file
+   and choose **Review records**. The local app receives the file contents.
+   The preview reports fields, protocol counts, authenticated entries,
+   duplicates and up to 50 issues by record number. It omits endpoints
+   and credentials.
+3. Fix all rejected entries before importing. Exact duplicates collapse.
+   Distinct logins on one endpoint remain separate. Different passwords for
+   one endpoint and login block the whole import. Leave both credential
+   cells empty for an unauthenticated entry.
+4. Choose **This session only**, an unlocked **Encrypted file** or an
+   available **System password store**. Confirm that you may use these
+   accounts, choose **Import to My proxies** and confirm the destination.
+   A preview expires after two minutes. Another private import preview
+   replaces it, even in a different window.
+5. Review the added and skipped counts. Existing logins on the same
+   endpoint in that store keep their passwords. Use **Change password**
+   separately. New records are labeled Scrapoxy and start unchecked.
+   Import starts no connection tests or gateways and changes no public pool.
+
+### Generic import and next steps
 
 Use a copy of your own exported list and accounts you are authorized to use. This guide describes the current source checkout. It assumes no compatibility with Scrapoxy configuration files, saved sessions, databases or API calls.
 

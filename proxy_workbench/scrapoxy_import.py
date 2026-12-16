@@ -1,0 +1,191 @@
+"""Explicit offline migration from a local list of the owner's Scrapoxy accesses."""
+from __future__ import annotations
+
+from collections import Counter
+import csv
+import hashlib
+import hmac
+import io
+import json
+import re
+import sqlite3
+
+from . import personal, personal_import, route_policy, secrets as vaults
+
+
+# Strict list schemas. Do not select arbitrary fields out of a project backup.
+_COLUMNS = {
+    'protocol': 'scheme', 'type': 'scheme', 'scheme': 'scheme',
+    'host': 'host', 'hostname': 'host', 'ip': 'host', 'address': 'host',
+    'port': 'port', 'username': 'user', 'login': 'user', 'user': 'user',
+    'password': 'password', 'pass': 'password',
+}
+_NAMES = {'scheme': 'protocol', 'host': 'host', 'port': 'port', 'user': 'username', 'password': 'password'}
+_URI = re.compile(r'^[A-Za-z][A-Za-z0-9+.-]*://')
+_ISSUES = {'invalid_address', 'unsupported_scheme', 'invalid_table', 'invalid_credentials',
+           'conflicting_password', 'too_long'}
+
+
+def _columns(names):
+    roles = [_COLUMNS.get(key.strip().lower()) for key in names]
+    if (None in roles or len(set(roles)) != len(roles)
+            or set(roles) not in ({'scheme', 'host', 'port'}, set(_NAMES))):
+        raise personal_import.FormatError('invalid_table')
+    return roles
+
+
+def _json_rows(text):
+    document = json.loads(text, object_pairs_hook=route_policy.unique_fields)
+    if type(document) is dict and document.keys() == {'proxies'}:
+        document = document['proxies']
+    if type(document) is not list:
+        raise personal.PersonalError('invalid_table')
+    return enumerate(document, 1)
+
+
+def _records(text):
+    if (type(text) is not str or len(text) > personal.MAX_INPUT or re.search(r'[\ud800-\udfff]', text)
+            or len(text.encode('utf-8')) > personal.MAX_INPUT or '\x00' in text):
+        raise personal.PersonalError('invalid_size')
+    text = text.removeprefix('\ufeff')
+    if not text.strip():
+        raise personal.PersonalError('invalid_table')
+    if text.lstrip().startswith(('[', '{')):
+        return 'JSON', _json_rows(text)
+    stream = io.StringIO(text, newline=None)
+    first = stream.readline()
+    stream.seek(0)
+    if _URI.match(first.strip()):
+        return 'URI', ((i, line.strip()) for i, line in enumerate(stream, 1) if line.strip())
+    delimiter = '\t' if '\t' in first else ';' if ';' in first else ','
+    reader = csv.reader(stream, delimiter=delimiter, strict=True)
+    roles = _columns(next(reader))
+
+    def records():
+        for row in reader:
+            if row:
+                yield reader.line_num, dict(zip(roles, row)) if len(row) == len(roles) else None
+
+    return ('TSV' if delimiter == '\t' else 'CSV'), records()
+
+
+def _entry(row):
+    if type(row) is dict and row.keys() == {'proxy'}:
+        row = row['proxy']
+    if type(row) is str and _URI.match(row):
+        return personal.parse_entry(row)
+    if type(row) is not dict:
+        raise personal_import.FormatError('invalid_table')
+    # Some exports separate the server address and authentication into
+    # subobjects. Refuse an overlapping alias even if both values agree.
+    fields = {}
+    for key, value in row.items():
+        if key == 'address' and type(value) is dict:
+            if value.keys() not in ({'hostname', 'port'}, {'host', 'port'}, {'ip', 'port'}):
+                raise personal_import.FormatError('invalid_table')
+        elif key == 'address' and type(value) is str and 'port' not in row:
+            match = re.fullmatch(r'(\[[0-9A-Fa-f:.]+\]|[A-Za-z0-9.-]+):([0-9]{1,5})', value)
+            if not match:
+                raise personal_import.FormatError('invalid_address')
+            value = {'host': match[1], 'port': match[2]}
+        elif key == 'auth':
+            if any(name in row for name in ('username', 'user', 'login', 'password', 'pass')):
+                raise personal_import.FormatError('invalid_table')
+            if value is None:
+                continue
+            if type(value) is not dict or value.keys() != {'username', 'password'}:
+                raise personal_import.FormatError('invalid_credentials')
+        else:
+            value = {key: value}
+        if fields.keys() & value.keys():
+            raise personal_import.FormatError('invalid_table')
+        fields.update(value)
+    roles = _columns(fields)
+    return personal_import.exported_access(dict(zip(roles, fields.values())))
+
+
+def _parse(text):
+    try:
+        fmt, rows = _records(text)
+        unique, issues, duplicates, total = {}, [], 0, 0
+        for line, row in rows:
+            total += 1
+            if total > personal.MAX_ROWS:
+                raise personal.PersonalError('too_many_rows')
+            try:
+                entry = _entry(row)
+                prior = unique.get(entry.key)
+                if prior is None:
+                    unique[entry.key] = entry
+                elif prior.password != entry.password:
+                    raise personal_import.FormatError('conflicting_password')
+                else:
+                    duplicates += 1
+            except (personal_import.FormatError, personal.PersonalError) as error:
+                code = str(error)
+                issues.append(dict(line=line, code=code if code in _ISSUES else 'invalid_table'))
+        if not total:
+            raise personal.PersonalError('invalid_table')
+    except (ValueError, RecursionError, csv.Error, personal_import.FormatError):
+        raise personal.PersonalError('invalid_table') from None
+    entries = list(unique.values())
+    authenticated = sum(item.username is not None for item in entries)
+    columns = ['protocol', 'host', 'port']
+    if authenticated:
+        columns.extend(('username', 'password'))
+    return entries, dict(format=fmt, columns=columns, valid=len(entries), authenticated=authenticated,
+                         duplicates=duplicates, rejected=len(issues), issues=issues[:50],
+                         protocols=dict(Counter(item.endpoint.scheme for item in entries)))
+
+
+def _binding(token):
+    # The migration receipt is not a ticket for the ordinary import endpoint.
+    return hashlib.sha256(b'workbench-scrapoxy-v1\0' + token.encode('ascii')).hexdigest()
+
+
+def _preview(desk, entries, report):
+    if not entries or report['rejected']:
+        return dict(report, ticket=None, system_available=False, file_unlocked=False)
+    text = '\n'.join(item.endpoint.url(item if item.username is not None else None) for item in entries)
+    plan = desk.handle('preview', dict(text=text))
+    # Do not silently drop, reinterpret or merge credentials on the round trip.
+    if not plan['ticket'] or not desk.ticket or desk.ticket[2] != entries:
+        desk.handle('discard', dict(ticket=plan['ticket']))
+        raise personal.PersonalError('invalid_table')
+    return dict(report, ticket=_binding(plan['ticket']), system_available=plan['system_available'],
+                file_unlocked=plan['file_unlocked'])
+
+
+def handler(app, payload):
+    """Owner-only POST. Only a fixed summary and a short-lived receipt leave the desk."""
+    if type(payload) is not dict:
+        raise personal.PersonalError('invalid_request')
+    action = payload.get('action')
+    if action == 'preview' and payload.keys() == {'action', 'text'}:
+        entries, report = _parse(payload['text'])
+    elif action == 'import' and payload.keys() == {'action', 'ticket', 'storage', 'confirm'}:
+        if payload['confirm'] is not True:
+            raise personal.PersonalError('confirmation_required')
+        if payload['storage'] not in ('session', 'system', 'file'):
+            raise personal.PersonalError('select_storage')
+    elif action != 'discard' or payload.keys() != {'action', 'ticket'}:
+        raise personal.PersonalError('invalid_request')
+
+    desk = app.personal
+    try:
+        with desk.lock:
+            if action == 'preview':
+                return _preview(desk, entries, report)
+            token = payload['ticket']
+            if (not desk.ticket or type(token) is not str or not re.fullmatch('[a-f0-9]{64}', token)
+                    or not hmac.compare_digest(token, _binding(desk.ticket[0]))):
+                if action == 'discard':
+                    return {}
+                raise personal.PersonalError('preview_expired')
+            native = desk.ticket[0]
+            if action == 'discard':
+                return desk.handle('discard', dict(ticket=native))
+            result = desk.handle('import', dict(ticket=native, storage=payload['storage'], provider='Scrapoxy'))
+            return dict(added=result['added'], skipped=result['skipped'])
+    except (sqlite3.Error, vaults.SecretError, OSError, ValueError):
+        raise personal.PersonalError('unavailable') from None
