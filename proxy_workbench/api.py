@@ -1115,6 +1115,9 @@ class WorkbenchService(apiv1.Service):
         handler = getattr(self, '_op_' + operation.replace('.', '_'), None)
         if handler is None:
             raise NotImplementedError(operation)
+        if getattr(getattr(call, 'principal', None), 'kind', None) == 'team_guest':
+            from . import team_reader
+            return team_reader.read(self, operation, call, handler)
         return handler(call)
 
     # -- service area ------------------------------------------------------

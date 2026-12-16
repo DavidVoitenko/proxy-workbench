@@ -82,6 +82,7 @@ def _grammar(names):
     from . import apiv1, diagnostics, dns_lab, doctor, doctor_explain, domain_blocklist
     from . import audit_compare, dev_clients, group_metrics, trusted_networks
     from . import local_explanation, device_usage, provider_cost
+    from . import team_access
     from . import export_events, target_health, vpn_platform_evidence
     from . import export_templates, integrity, integrity_batch, network_lab
     from . import gallery_bundle, home_metrics, i18n, orphans, profile_gallery, proxytool, vpn_conflicts
@@ -138,6 +139,7 @@ def _grammar(names):
     flags(local_explanation._parser(), 'explain-local')
     flags(device_usage._parser(), 'device-usage')
     flags(provider_cost._parser(), 'provider-cost')
+    flags(team_access._parser(), 'team-access')
     flags(workspace_plan._parser(), 'workspace-plan')
     flags(workspace_transfer._parser(), 'workspace-transfer')
     for path, spec in _TOOLS.items():
@@ -201,7 +203,7 @@ def _grammar(names):
     # A transfer pack takes a confirmation switch. Plans and archive
     # operations require an explicit confirmation identifier instead.
     values.discard('--confirm')
-    for verb in ('workspace-plan/apply', 'group-plan/apply', 'orphans'):
+    for verb in ('workspace-plan/apply', 'group-plan/apply', 'team-access/issue', 'orphans'):
         table['operand/' + verb] = ('--confirm',)
     values.discard('--archive')
     table['operand/vpn'] = ('--archive',)

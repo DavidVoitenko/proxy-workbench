@@ -8492,6 +8492,7 @@ Additional commands (use COMMAND --help)
   workspace-plan, workspace-transfer            set up or securely move a local workspace
   browser-check, region-report                 test page readiness and compare saved regions
   explain-local, evidence-self-check            local model and diagnostic evidence
+  team-access                                   read-only guest access to shared lists and pools
   device-usage, provider-cost                   device limits and provider bills
   audit-compare                                 compare two offline audit periods
   pool-report                                  standalone HTML of the active pool
@@ -8532,6 +8533,7 @@ EPILOG_RU = """примеры:
   workspace-plan, workspace-transfer            создание и перенос рабочей папки
   browser-check, region-report                 готовность страницы и сравнение регионов
   explain-local, evidence-self-check            локальная модель и данные для диагностики
+  team-access                                   доступ гостя к общим спискам и пулам
   device-usage, provider-cost                   лимиты устройства и счета провайдеров
   audit-compare                                 сравнение двух периодов
   pool-report                                  сводка текущего пула в одном HTML-файле

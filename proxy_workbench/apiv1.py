@@ -56,6 +56,14 @@ from .local_network import LocalHTTPServer
 from .i18n import tr
 from . import apikeys
 
+# A normal pools.read grant also supports reservations. A team guest
+# may only read the explicitly named resources and the published list.
+TEAM_GUEST_OPERATIONS = frozenset({
+    'collections.list', 'collections.get', 'collections.members',
+    'pools.list', 'pools.get', 'pools.members', 'pools.status',
+    'results.list', 'results.random', 'results.top',
+})
+
 API_PREFIX = '/v1'
 API_VERSION = '1.0.0'
 OPENAPI_FILE = 'openapi.json'
@@ -391,9 +399,9 @@ def parse_query_fields(fields, query, *, extra=()):
 
 @dataclass(frozen=True)
 class Principal:
-    """Who is calling.  Four identities exist and none substitutes for another."""
+    """Who is calling.  Identity restrictions apply in addition to permissions."""
     key_id: str
-    kind: str = 'api_key'          # api_key | subscription | legacy | bootstrap
+    kind: str = 'api_key'          # api_key | subscription | legacy | bootstrap | team_guest
     permissions: frozenset = frozenset()
     collections: tuple = ()        # empty = everything the permissions allow
     pools: tuple = ()
@@ -558,6 +566,8 @@ class ApiKeyStore:
         if permissions and permissions <= SUBSCRIPTION_PERMISSIONS and \
                 not permissions & (PERMISSIONS - SUBSCRIPTION_PERMISSIONS):
             kind = 'subscription'
+        if apikeys.team_key_marker(principal.info.name, principal.info.purpose):
+            kind = 'team_guest'
         scope = principal.scope
         rate = principal.rate_limit
         return Principal(
@@ -2217,6 +2227,10 @@ class ApiV1:
         if principal is None:
             raise ApiError('E_AUTH_INVALID', status=401)
         principal.check_time(self.clock())
+        if principal.kind == 'team_guest' and (
+                legacy_used or route.method != 'GET' or route.mutating
+                or route.operation not in TEAM_GUEST_OPERATIONS):
+            raise ApiError('E_AUTH_PERMISSION', status=403, details={'kind': 'team_guest'})
         if not route.anonymous:
             self._check_identity(principal, route)
         return principal, legacy_used

@@ -269,6 +269,9 @@ def main(argv=None):
     if argv[:1] == ['provider-cost']:
         from . import provider_cost
         return provider_cost.main(argv[1:])
+    if argv[:1] == ['team-access']:
+        from . import team_access
+        return team_access.main(argv[1:])
     if argv[:1] == ['provider-audit']:
         from . import provider_audit
         return provider_audit.main(argv[1:])
