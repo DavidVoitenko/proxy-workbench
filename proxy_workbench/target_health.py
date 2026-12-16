@@ -843,6 +843,182 @@ def _target_history(target, profile, history, measurements, windows):
     return dict(target=target, incidents=incidents, recoveries=recoveries, windows=timeline)
 
 
+def _comparison_host(url):
+    # Reuse the local policy parser to reject ambiguous numeric forms and
+    # compare canonical host identities without resolving any names.
+    from .route_policy import _host
+
+    try:
+        return _host(urlsplit(url).hostname) if url else None
+    except ValueError:
+        return None
+
+
+def _path_failure(item):
+    """The broad connection bucket also includes auth and post-response errors."""
+    if (any(item.get(k) is not None for k in ('status', 'proxy_status', 'socks5_rep'))
+            or item.get('budget_limited', False) is not False
+            or item.get('outcome') not in (None, 'transport_error', 'other')
+            or any(item.get(k) is not None and (type(item[k]) is not str or item[k] not in _PRE_HTTP_STAGES)
+                   for k in ('error_stage', 'stage'))):
+        return False
+    return all(_classify_marker(item[k])[0] in _PRE_HTTP_STAGES
+               for k in ('error', 'error_code', 'code') if item.get(k))
+
+
+def _device_failure(control):
+    """A device verdict cannot override a successful or rejected HTTP reply."""
+    device = control['probes'][:len(diagnostics.CONTROL_CHECKS)]
+    codes = {'resolve': 'DEVICE_DNS_FAILURE', 'connect': 'DEVICE_NETWORK_DOWN'}
+    for probe in device:
+        expected = None if probe['ok'] else codes[probe['kind']]
+        if (probe.get('code') not in (None, expected)
+                or any(probe.get(k) is not None for k in ('error', 'error_code'))):
+            return False
+    first = next(p for p in device if not p['ok'])
+    return (control.get('code') in (None, codes[first['kind']])
+            and all(p.get('status') is None and p.get('proxy_status') is None
+                    for p in control['probes'])
+            and all(p['kind'] == 'http' and not p['ok'] and _path_failure(p)
+                    for p in control['probes'][len(device):]))
+
+
+def _comparison_row(entry, profiles, reports):
+    """Require one coherent pattern for the whole measurement, including peers."""
+    row = entry['row']
+    if not all(r['complete'] for r in reports):
+        return 'incomplete', None
+    if row.get('aborted', False) is not False:
+        return 'aborted', None
+    for report in reports:
+        if report['control'] in ('missing', 'invalid', 'stale'):
+            return 'control_' + report['control'], None
+
+    control = entry['control']
+    if any(p.get('budget_limited', False) is not False or p.get('socks5_rep') is not None
+           for p in control['probes']):
+        return 'control_conflict', None
+    probes = control['probes'][len(diagnostics.CONTROL_CHECKS):]
+    urls = {profile['url']: i for i, profile in enumerate(profiles)}
+    if (len(urls) != len(profiles) or len({p['target'] for p in probes}) != len(probes)
+            or any(p['kind'] != 'http' or p['target'] not in urls for p in probes)):
+        return 'control_conflict', None
+
+    if all(r['finding'] == 'connection' for r in reports):
+        if not all(_path_failure(s) for s in row['samples']):
+            return 'ambiguous_connection', None
+        for item, report in zip(row.get('probe_targets') or (), reports):
+            if (not _path_failure(item) or item.get('ok', False) is not False
+                    or item.get('skipped', False) is not False or item.get('successes', 0) != 0
+                    or item.get('reliability', 0) != 0 or item.get('http_responses', 0) != 0
+                    or 'outcomes' in item and item['outcomes'] != {'transport_error': report['observed']}):
+                return 'summary_conflict', None
+        if all(r['control'] == 'device_network' for r in reports):
+            return ('device_network' if _device_failure(control) else 'control_conflict'), None
+        outcome = 'connection'
+        failed = None
+    else:
+        failed = None
+        outcome = 'passed'
+        for i, (profile, report) in enumerate(zip(profiles, reports)):
+            if (report['finding'] == 'passed'
+                    and _confirmed_success(row, profile, i, report['observed'])):
+                continue
+            signal = _history_signal(entry, profile, report)
+            if signal not in ('http_502', 'http_503', 'http_504') or failed is not None:
+                return 'mixed_or_unconfirmed', None
+            outcome, failed = signal, i
+
+    # A default saved control has only one HTTP probe. Require a common
+    # direct comparator across rows, and honour any additional probes.
+    if not probes:
+        return 'control_incomplete', None
+    direct = set()
+    for probe in probes:
+        i = urls[probe['target']]
+        if i == failed:
+            continue
+        if (not probe['ok'] or reports[i]['control'] not in ('reachable', 'inconclusive')
+                or not _clean_success(probe, profiles[i].get('statuses', range(200, 300)))
+                or not 200 <= probe['status'] < 400):
+            return 'control_conflict', None
+        direct.add(i)
+    if failed is None:
+        if control['state'] != 'ok' or control.get('code') is not None:
+            return 'control_conflict', None
+        return outcome, frozenset(direct)
+    return outcome, failed
+
+
+def _compare_patterns(observations, addresses, result, reasons):
+    patterns = {kind for kind, _ in observations.values()}
+    gateways = {'http_502', 'http_503', 'http_504'}
+    reasons.update(patterns - gateways - {'connection', 'passed', 'device_network'})
+    if reasons:
+        return
+    if patterns == {'device_network'}:
+        result['finding'] = 'device_network'
+        reasons.add('device_check_and_all_paths_failed')
+    elif patterns <= gateways and len(set(observations.values())) == 1:
+        status, target = next(iter(observations.values()))
+        result.update(finding='target', target=target)
+        reasons.update((status, 'direct_refusal_and_peers_passed'))
+    elif patterns <= {'connection', 'passed'}:
+        common_controls = frozenset.intersection(*(direct for _, direct in observations.values()))
+        if not common_controls:
+            reasons.add('no_common_control')
+            return
+        failed = [i for i, (kind, _) in observations.items() if kind == 'connection']
+        failed_hosts = {addresses[i] for i in failed}
+        passed_hosts = {addresses[i] for i, (kind, _) in observations.items() if kind == 'passed'}
+        if not failed:
+            result['finding'] = 'passed'
+            reasons.add('all_paths_passed')
+        elif len(failed_hosts) == 1 and failed_hosts.isdisjoint(passed_hosts):
+            result.update(finding='single_address', failed_rows=[i + 1 for i in failed])
+            reasons.add('direct_and_other_addresses_passed')
+        else:
+            reasons.add('multiple_or_inconsistent_paths')
+    else:
+        reasons.add('inconsistent_observations')
+
+
+def _compare_history(config, history, measurements, intervals, windows):
+    from .proxytool import TARGET_OUTAGE_HOSTS, TARGET_OUTAGE_WINDOW_S, normalize_custom
+
+    profiles = config['targets']
+    hosts = {_comparison_host(p['url']) for p in profiles}
+    addresses = [_comparison_host(normalize_custom(entry['row'].get('proxy'))) for entry in history]
+    origin = min(start for start, _, _ in intervals)
+    comparisons = []
+    for indices in windows:
+        start = min(intervals[i][0] for i in indices)
+        end = max(intervals[i][1] for i in indices)
+        endpoints = {addresses[i] for i in indices}
+        reasons = set()
+        result = dict(rows=[i + 1 for i in indices], start_offset_s=start - origin, end_offset_s=end - origin,
+                      endpoint_hosts=len(endpoints - {None}), target_hosts=len(hosts - {None}),
+                      finding='unknown')
+        if None in hosts or None in endpoints:
+            reasons.add('unidentified_host')
+        if result['target_hosts'] < 2:
+            reasons.add('insufficient_target_hosts')
+        if result['endpoint_hosts'] < TARGET_OUTAGE_HOSTS:
+            reasons.add('insufficient_endpoint_hosts')
+        if config['attempts'] < 2:
+            reasons.add('insufficient_attempts')
+        if end - start > TARGET_OUTAGE_WINDOW_S:
+            reasons.add('extended_window')
+        if len({history[i].get('control_at') for i in indices} - {None}) < 2:
+            reasons.add('insufficient_control_times')
+
+        observations = {i: _comparison_row(history[i], profiles, measurements[i]) for i in indices}
+        _compare_patterns(observations, addresses, result, reasons)
+        result['reasons'] = sorted(reasons)
+        comparisons.append(result)
+    return comparisons
+
+
 def _review_history(document, now):
     from .proxytool import TARGET_OUTAGE_WINDOW_S
 
@@ -868,7 +1044,8 @@ def _review_history(document, now):
     targets = [_target_history(i, profile, history, measurements, windows)
                for i, profile in enumerate(config['targets'])]
     return dict(version=2, total=len(history), sampled=len(history), measurements=measurements,
-                window_seconds=TARGET_OUTAGE_WINDOW_S, targets=targets)
+                window_seconds=TARGET_OUTAGE_WINDOW_S, targets=targets,
+                comparisons=_compare_history(config, history, measurements, intervals, windows))
 
 
 def _number(text):
