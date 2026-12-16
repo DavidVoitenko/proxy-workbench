@@ -185,6 +185,9 @@ def main(argv=None):
     if argv[:1] == ['trusted-networks']:
         from . import trusted_networks
         return trusted_networks.main(argv[1:])
+    if argv[:1] == ['launch-local']:
+        from . import launch_local
+        return launch_local.main(argv[1:])
     if argv[:1] == ['dev-clients']:
         from . import dev_clients
         return dev_clients.main(argv[1:])

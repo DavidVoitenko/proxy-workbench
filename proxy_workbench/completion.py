@@ -80,7 +80,7 @@ def _grammar(names):
     from . import browser_check, corporate_chain, exit_sample, region_report, region_run, workspace_plan, workspace_transfer
     from . import check_bundle, dashboard_widgets, offline_kit, source_bundle
     from . import apiv1, diagnostics, dns_lab, doctor, doctor_explain, domain_blocklist
-    from . import audit_compare, dev_clients, group_metrics, trusted_networks
+    from . import audit_compare, dev_clients, group_metrics, launch_local, trusted_networks
     from . import local_explanation, device_usage, provider_cost
     from . import team_access
     from . import browser_groups, group_network_lab, corporate_pac, workload_proxy
@@ -119,6 +119,7 @@ def _grammar(names):
     flags(dashboard_widgets._parser(), 'dashboard-widgets')
     flags(trusted_networks._parser(), 'trusted-networks')
     flags(dev_clients._parser(), 'dev-clients')
+    flags(launch_local._parser(), 'launch-local')
     flags(audit_compare._parser(), 'audit-compare')
     flags(target_health._parser(), 'service-evidence')
     flags(vpn_platform_evidence._parser(), 'vpn-platform-evidence')
