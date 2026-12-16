@@ -6,6 +6,10 @@ Bootstrap a brand-new Proxy Workbench data directory from one local configuratio
 python -m proxy_workbench.workspace_plan check examples/workspace-plan.json
 python -m proxy_workbench.workspace_plan plan  --data /path/to/new-data examples/workspace-plan.json
 python -m proxy_workbench.workspace_plan apply --data /path/to/new-data examples/workspace-plan.json --confirm PLAN_ID --approve-policy POLICY_ID
+
+# Safe offline upgrade/migration of an existing managed directory into a new directory:
+python -m proxy_workbench.workspace_plan plan  --data /path/to/current-data --to /path/to/upgraded-data updated-plan.json
+python -m proxy_workbench.workspace_plan apply --data /path/to/current-data --to /path/to/upgraded-data updated-plan.json --confirm PLAN_ID --approve-policy POLICY_ID
 ```
 
 The shipped example includes ordered destination rules. Use the two IDs from the same preview. For a plan without rules, omit `--approve-policy`. Choose an existing private parent and a new directory name. Run the application with `--data` pointing to the new directory after verification.
@@ -48,11 +52,18 @@ The plan file uses UTF-8 JSON, the dependency-free subset of YAML 1.2 (`.json`, 
 
 ## Limitations
 
-- **New installations only**: `apply` never modifies, merges, or migrates an existing data directory.
-- **No activation or network I/O**: schedules stay `enabled: false`, group listeners stay stopped, and no source downloads, scans, or pool refills are executed.
+- **Initial mode (`plan` / `apply` without `--to`)**: creates only brand-new directories or confirms `noop` on an unmodified creation. After first use, Workbench adds locks, logs, or runtime state, so `plan` without `--to` reports `conflict`.
+- **Upgrade mode (`--data CURRENT --to NEW`)**:
+  - Works strictly offline on a **stopped** directory that was initialized with `workspace-plan` (contains a valid `workspace-plan.state.json` manifest). Unmanaged directories, running instances (held lock files or control sockets), pending SQLite WAL/SHM/journal sidecars, symlinks, hard links, and damaged files are refused.
+  - Never modifies `CURRENT` and never writes into an existing `NEW` directory. All updates are staged in a private sibling directory (`0o700`), verified by read-back (managed sections, user files, user profiles/pools/schedules/groups, and SQLite history tables), and published atomically into `NEW`.
+  - The preview shows section changes and counts of preserved user objects. It keeps existing profile names, filenames and source and destination paths out of the report. Cancelling means stopping after preview. A changed input, source file or destination requires a fresh confirmation.
+  - Alongside the managed files, the upgrade accepts validated saved views, the local denylist and UTF-8 notes in `notes/*.txt` with simple filenames. Inactive lock files and the previous GUI address are local to the old process. Unknown files, private stores, credentials, device grants, API keys, unsupported database tables, triggers and unfinished jobs block the upgrade. Keep the original directory intact. The separate [workspace transfer](workspace-transfer.md) supports encrypted personal files.
+  - An upgrade cannot re-enable disabled downloads, remove a group budget, increase its allowance or change its accounting period. It can add catalog sources and profiles, update unused managed profiles and compatible pools, add disabled schedules and stopped groups, and edit compatible settings.
+  - Refuses ambiguous or destructive changes instead of guessing: catalog downgrades, removing managed sources/profiles, changing pool `collection_id` or `profile`, modifying a profile currently used by a pool, editing a runtime-enabled schedule (unchanged enabled schedules are preserved with a warning), port collisions with untouched user groups, modifying budgets of reserved groups, or removing existing `destinations` rules.
+  - Adding or changing group `destinations` rules requires a separate `--approve-policy POLICY_ID` printed by the same `plan --to` preview. After migration, launch Workbench with `--data /path/to/upgraded-data`.
+- **No activation or network I/O**: schedules added or updated stay `enabled: false`, group listeners stay stopped, and no source downloads, scans, or pool refills are executed.
 - **Bundled catalogs only**: arbitrary client source URLs, custom probe targets and demo-only references, credentials, private links, file includes, and environment reads are forbidden.
-- **Host ports not probed**: `check` and `plan` verify port uniqueness within the workspace plan, not whether a port is currently free on the OS.
-- **After first use** Workbench can add locks, logs and other runtime files. Further planning then reports a conflict. The tool has no update or merge mode. Even a formatting change in the input requires a new preview.
+- **Host ports not probed**: `check` and `plan` verify port uniqueness within the workspace plan (and existing groups during upgrade), not whether a port is currently free on the OS.
 
 ---
 
@@ -64,15 +75,29 @@ The plan file uses UTF-8 JSON, the dependency-free subset of YAML 1.2 (`.json`, 
 python -m proxy_workbench.workspace_plan check examples/workspace-plan.json
 python -m proxy_workbench.workspace_plan plan  --data /path/to/new-data examples/workspace-plan.json
 python -m proxy_workbench.workspace_plan apply --data /path/to/new-data examples/workspace-plan.json --confirm PLAN_ID --approve-policy POLICY_ID
+
+# Безопасное офлайн-обновление и перенос уже инициализированного каталога в новый каталог:
+python -m proxy_workbench.workspace_plan plan  --data /path/to/current-data --to /path/to/upgraded-data updated-plan.json
+python -m proxy_workbench.workspace_plan apply --data /path/to/current-data --to /path/to/upgraded-data updated-plan.json --confirm PLAN_ID --approve-policy POLICY_ID
 ```
 
 В примере используются два профиля штатного каталога. Проверяющий модуль должен уметь найти каждую цель по её идентификатору. Демонстрационные профили с отдельными описаниями запросов для этого режима не подходят. Коллекция расписания должна совпадать с коллекцией указанного пула.
 
 Если план не содержит правил назначения, опустите `--approve-policy`. Сохраните исходный файл без изменений. При повторном чтении сверяются его байты, определения каталогов, квитанция и записанные настройки. После первого запуска приложения в каталоге могут появиться служебные файлы. В таком случае команда сообщит о конфликте и сохранит каталог без изменений.
 
+### Обновление и миграция в новый каталог (`--to`)
+
+- **Офлайн и без изменения текущей папки**: режим `--data CURRENT --to NEW` работает только при полностью остановленном приложении, никогда не изменяет файлы в `CURRENT` и не записывает поверх существующей папки `NEW`.
+- **Только управляемые каталоги**: `CURRENT` должен содержать корректный манифест `workspace-plan.state.json`. Каталоги без манифеста, с запущенным экземпляром (активные lock-файлы или сокет управления), незавершёнными файлами WAL/SHM/journal, симлинками, жёсткими ссылками или частичными повреждениями отклоняются.
+- План показывает изменения по разделам и количество сохраняемых объектов. Имена существующих пользовательских профилей, файлов и пути к папкам остаются закрытыми. Для отмены достаточно остановиться после просмотра. При изменении исходных файлов или пути назначения потребуется новый план.
+- Кроме управляемых файлов переносятся проверенные сохранённые представления, локальный список запретов и текстовые заметки UTF-8 с простыми именами в `notes/*.txt`. Файлы блокировки и адрес старого процесса остаются в исходной папке. Неизвестные файлы, личные хранилища, признаки учётных данных, разрешения устройств, ключи API, посторонние таблицы, триггеры и незавершённые задания блокируют обновление. Сохраните исходную папку целиком. Для зашифрованного личного файла предусмотрен отдельный [перенос рабочего пространства](workspace-transfer.md).
+- Обновление не включает отключённые загрузки, не снимает и не увеличивает лимит группы, не меняет его период.
+- **Отказ при неоднозначности и потерях**: даунгрейд каталога, удаление управляемых источников или профилей, смена `collection_id` или `profile` у пула, изменение используемого профиля, правка расписания с `enabled: true`, конфликт портов с пользовательской группой и удаление `destinations` отклоняются без записи.
+- **Подтверждения и запуск**: `apply --to` проверяет привязку `PLAN_ID` к исходной папке, целевому пути, снимку исходных файлов и плану. При добавлении или изменении правил `destinations` требуется отдельное подтверждение `--approve-policy POLICY_ID`. После миграции запускайте приложение с `--data /path/to/upgraded-data`.
+
 ### Ограничения и гарантии
 
-- **Только новая инсталляция**: `apply` никогда не изменяет и не перезаписывает существующие пользовательские директории и файлы. Повторный `plan`/`apply` для неизменённой конфигурации сообщает `noop`, а при ручных изменениях или чужой директории — `conflict`.
-- **Без активации и сети**: расписания создаются только с `"enabled": false` (`"enabled": true` запрещён), группы остаются остановленными без запущенных сокетов, внешние каналы (`email`/`webhook`) и сетевые обращения не выполняются.
+- **Режим без `--to` (новая инсталляция)**: `apply` никогда не изменяет и не перезаписывает существующие пользовательские директории и файлы. Повторный `plan`/`apply` для неизменённой конфигурации сообщает `noop`, а при ручных изменениях, следах работы приложения или чужой директории — `conflict`.
+- **Без активации и сети**: добавляемые и обновляемые расписания остаются с `"enabled": false` (`"enabled": true` в файле плана запрещён), группы остаются остановленными без запущенных сокетов, внешние каналы (`email`/`webhook`) и сетевые обращения не выполняются.
 - **Без секретов, произвольных URL и выполнения кода**: запрещены произвольные клиентские URL, учётные данные, приватные ключи/ссылки, файловые включения, чтение переменных окружения, синтаксис только YAML и дубликаты ключей.
-- **Отдельное подтверждение политик групп**: при наличии `destinations` в группах требуется `--approve-policy POLICY_ID` из того же вывода `plan`, аналогично `group-plan`.
+- **Отдельное подтверждение политик групп**: при добавлении или изменении `destinations` в группах требуется `--approve-policy POLICY_ID` из того же вывода `plan`, аналогично `group-plan`.

@@ -3,8 +3,8 @@
 Usage::
 
     python -m proxy_workbench.workspace_plan check FILE [--strict]
-    python -m proxy_workbench.workspace_plan plan  --data DIR FILE
-    python -m proxy_workbench.workspace_plan apply --data DIR FILE --confirm PLAN_ID [--approve-policy POLICY_ID]
+    python -m proxy_workbench.workspace_plan plan  --data DIR [--to NEW_DIR] FILE
+    python -m proxy_workbench.workspace_plan apply --data DIR [--to NEW_DIR] FILE --confirm PLAN_ID [--approve-policy POLICY_ID]
 
 FILE is UTF-8 JSON, the dependency-free subset of YAML 1.2 (``.json``,
 ``.yaml``, or ``.yml``). YAML-only syntax, includes, environment references,
@@ -38,6 +38,7 @@ from . import (
     servicecatalog,
     source_catalog,
     workspace_plan_store,
+    workspace_upgrade,
 )
 
 SCHEMA = 1
@@ -1394,8 +1395,10 @@ def _plan_id(
     return _canonical_sha256(payload)
 
 
-def plan(data: Any, spec_or_path: Any) -> dict[str, Any]:
-    """Read-only plan against ``data``: returns create, noop, or conflict without creating files."""
+def plan(data: Any, spec_or_path: Any, *, to: Any = None) -> dict[str, Any]:
+    """Read-only plan against ``data`` (or upgrade preview into ``to``): returns create/upgrade/noop/conflict."""
+    if to is not None:
+        return workspace_upgrade.plan_upgrade(data, to, spec_or_path)
     catalog = source_catalog.load_bundled()
     svc_catalog = servicecatalog.load_catalog()
     model = _resolve_plan_input(spec_or_path, source_catalog_doc=catalog, svc_catalog=svc_catalog)
@@ -1471,8 +1474,13 @@ def apply(
     confirm: str,
     *,
     approve_policy: str | None = None,
+    to: Any = None,
 ) -> dict[str, Any]:
     """Atomically apply a reviewed workspace plan into a brand-new data directory."""
+    if to is not None:
+        return workspace_upgrade.apply_upgrade(
+            data, to, spec_or_path, confirm, approve_policy=approve_policy
+        )
     if not isinstance(confirm, str) or not _SHA256_RE.fullmatch(confirm):
         raise WorkspacePlanError('confirmation_required')
 
@@ -1542,13 +1550,15 @@ def _parser() -> argparse.ArgumentParser:
     checker.add_argument('--strict', action='store_true', help='Also fail on warnings')
 
     planner = commands.add_parser('plan', allow_abbrev=False,
-                                  help='Preview creating a new data directory or detect no-op / conflict')
-    planner.add_argument('--data', type=Path, required=True, help='Target new data directory')
+                                  help='Preview creating a new data directory, upgrading into --to, or detecting no-op / conflict')
+    planner.add_argument('--data', type=Path, required=True, help='Target new data directory (or existing source with --to)')
+    planner.add_argument('--to', type=Path, default=None, help='New destination data directory for safe offline upgrade migration')
     planner.add_argument('file', type=Path, help='JSON (YAML 1.2 subset) workspace plan file')
 
     applier = commands.add_parser('apply', allow_abbrev=False,
-                                  help='Atomically stage, verify, and publish a new data directory')
-    applier.add_argument('--data', type=Path, required=True, help='Target new data directory')
+                                  help='Atomically stage, verify, and publish a new or upgraded data directory')
+    applier.add_argument('--data', type=Path, required=True, help='Target new data directory (or existing source with --to)')
+    applier.add_argument('--to', type=Path, default=None, help='New destination data directory for safe offline upgrade migration')
     applier.add_argument('file', type=Path, help='JSON (YAML 1.2 subset) workspace plan file')
     applier.add_argument('--confirm', required=True, help='plan_id printed by plan')
     applier.add_argument('--approve-policy', default=None,
@@ -1564,10 +1574,10 @@ def main(argv: list[str] | None = None) -> int:
         return 0 if report['ok'] and not (args.strict and report['warnings']) else 1
     try:
         if args.command == 'plan':
-            result = plan(args.data, args.file)
+            result = plan(args.data, args.file, to=args.to)
             print(json.dumps(result, ensure_ascii=False, indent=2))
             return 2 if result['status'] == 'conflict' else 0
-        result = apply(args.data, args.file, args.confirm, approve_policy=args.approve_policy)
+        result = apply(args.data, args.file, args.confirm, approve_policy=args.approve_policy, to=args.to)
         print(json.dumps(result, ensure_ascii=False, indent=2))
         return 0
     except (WorkspacePlanError, workspace_plan_store.WorkspaceStoreError) as exc:
