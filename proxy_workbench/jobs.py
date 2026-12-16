@@ -974,6 +974,56 @@ class JobStore:
             self._emit(conn, job_id, 'job.progress', CODE_OK, {'queued': count})
             return count
 
+    def _run_batch_scope(self, conn, job_id):
+        job = self._job(conn, job_id)
+        if (job.kind != 'run' or job.state != 'running' or job.cli_owned
+                or job.scope.filters.get('check_as_collected') is not True):
+            raise StateConflict('only a running incremental API run can append items')
+        if not conn.execute('SELECT 1 FROM collections WHERE id=? AND archived_at IS NULL',
+                            (job.collection_id,)).fetchone():
+            raise Validation('collection is unavailable')
+        # Resolve the pinned named revision first, then legacy profile IDs.
+        named = f'{job.profile_id}@{job.profile_revision}'
+        profile = conn.execute('SELECT revision, archived_at FROM profiles WHERE id IN (?,?) '
+                               'ORDER BY id=? DESC LIMIT 1', (named, job.profile_id, named)).fetchone()
+        if not profile or profile[1] is not None or (profile[0] or 1) != job.profile_revision:
+            raise Validation('profile is unavailable')
+        saved = self._get_checkpoint(conn, job_id, 'collection')
+        sealed = bool(saved and saved['state'].get('queue_ready'))
+        limit = job.scope.budgets.get('max_items')
+        if limit is not None and (type(limit) is not int or limit < 0):
+            raise Validation('max_items must be a non-negative integer')
+        return job, saved, sealed, limit
+
+    def seed_run_queue(self, job_id):
+        """Copy an initial unfiltered collection to an empty journal in address order."""
+        from .db import PUBLIC_ACCESS_ID
+
+        with self._write() as conn:
+            job, _, sealed, limit = self._run_batch_scope(conn, job_id)
+            if (sealed or limit is not None or job.scope.filters.get('protocol', 'all') != 'all'
+                    or conn.execute('SELECT 1 FROM job_item WHERE job_id=? LIMIT 1', (job_id,)).fetchone()):
+                raise StateConflict('direct admission requires an empty, open, unfiltered queue')
+            # Membership is unique per collection. Validate its keys with the
+            # same rule as QueueItem before copying them under the same lock.
+            total = 0
+            for key, in conn.execute('SELECT endpoint_id FROM membership WHERE collection_id=?', (job.collection_id,)):
+                _validate_queue_identity(key, key, 1)
+                total += 1
+                if total > self.max_queue_items:
+                    raise QueueLimit(f'run exceeds max_queue_items={self.max_queue_items}')
+            if not total:
+                return 0
+            inserted = conn.execute(
+                'INSERT INTO job_item(job_id, item_id, endpoint_id, access_id, access_revision, state) '
+                "SELECT ?,m.endpoint_id,m.endpoint_id,?,1,'pending' FROM membership m "
+                'CROSS JOIN endpoints e ON e.id=m.endpoint_id WHERE m.collection_id=? ORDER BY e.canonical',
+                (job_id, PUBLIC_ACCESS_ID, job.collection_id))
+            if inserted.rowcount != total:
+                raise StateConflict('incomplete run queue batch')
+            self._emit(conn, job_id, 'job.progress', CODE_OK, {'queued': total})
+            return total
+
     def append_run_batch(self, job_id: str, items: Iterable[QueueItem], *, seal: bool = False) -> list[QueueItem]:
         """Admit public members once while an opted-in API run is collecting.
 
@@ -985,24 +1035,7 @@ class JobStore:
         if type(seal) is not bool or not isinstance(items, Iterable) or isinstance(items, (str, bytes, Mapping)):
             raise Validation('expected a batch of queue items and a boolean seal')
         with self._write() as conn:
-            job = self._job(conn, job_id)
-            if (job.kind != 'run' or job.state != 'running' or job.cli_owned
-                    or job.scope.filters.get('check_as_collected') is not True):
-                raise StateConflict('only a running incremental API run can append items')
-            if not conn.execute('SELECT 1 FROM collections WHERE id=? AND archived_at IS NULL',
-                                (job.collection_id,)).fetchone():
-                raise Validation('collection is unavailable')
-            # Resolve the pinned named revision first, then legacy profile IDs.
-            named = f'{job.profile_id}@{job.profile_revision}'
-            profile = conn.execute('SELECT revision, archived_at FROM profiles WHERE id IN (?,?) '
-                                   'ORDER BY id=? DESC LIMIT 1', (named, job.profile_id, named)).fetchone()
-            if not profile or profile[1] is not None or (profile[0] or 1) != job.profile_revision:
-                raise Validation('profile is unavailable')
-            saved = self._get_checkpoint(conn, job_id, 'collection')
-            sealed = bool(saved and saved['state'].get('queue_ready'))
-            limit = job.scope.budgets.get('max_items')
-            if limit is not None and (type(limit) is not int or limit < 0):
-                raise Validation('max_items must be a non-negative integer')
+            job, saved, sealed, limit = self._run_batch_scope(conn, job_id)
             # Count on the covering index once. Probe only the incoming keys
             # for membership and duplicates, including already finished items.
             total = conn.execute('SELECT count(*) FROM job_item WHERE job_id=?', (job_id,)).fetchone()[0]
