@@ -79,7 +79,7 @@ for replay protection.
 
 ## Check a configured service
 
-Only the `check` subcommand sends a request. First review the destination
+Among `web-bot-auth` subcommands, only `check` sends a request. First review the destination
 and the [local gateway](clients.md) settings. Use it only with your own
 service and an approved local route. The gateway must already be running.
 The destination can see the agent directory URL and key identifier.
@@ -100,23 +100,108 @@ server enforced a signature policy.
 
 ## Use the Python clients
 
+Review the [local gateway configuration](clients.md) and
+[owner fetch guide](owner-fetch.md). Replace the example hosts with your
+approved service and agent directory. Keep the key path outside the project.
+Use the following setup together with **one** client example below. Run
+from the directory containing `wba-private`, or pass an absolute key path.
+
 ~~~python
 from proxy_workbench import clients, web_bot_auth, web_bot_keys
 
 agent = "https://agent.example.test" + web_bot_auth.DIRECTORY_PATH
 origin = "https://service.example.test"
+url = origin + "/health"
 signer = web_bot_auth.Signer(web_bot_keys.load("wba-private/agent.pem"),
                              agent=agent, origin=origin)
+~~~
+
+Signing covers one exact HTTPS origin. Use only a bodyless `GET` or `HEAD`
+and an already encoded URL. Keep verification enabled. Do not combine the
+signature with cookies, credentials, or other authentication. Review any
+redirect separately and respect refusals and rate limits. Do not log request
+headers, traces, or exception objects containing wire data.
+
+### HTTPX or Requests
+
+~~~python
 with clients.httpx_client(port=8899, signer=signer) as client:
-    response = client.get(origin + "/health", timeout=5)
+    response = client.get(url, timeout=5)
     print(response.status_code)
 ~~~
 
-`clients.requests_session` also accepts `signer=signer`. Both clients
-sign only prepared, bodyless HTTPS GET and HEAD requests to the configured
-origin. Do not combine signing with cookies or an Authorization header.
-The default clients remain unsigned. Browser navigation, Scrapy and the
-general scanning engine do not use this signer.
+`clients.requests_session` also accepts `signer=signer`. These clients sign
+each eligible prepared request for the lifetime of the client. A cookie
+saved from an earlier response can prevent the next call from being signed.
+
+### Playwright request API
+
+Install the optional Python Playwright package. This standalone synchronous
+call needs its driver only. Choose a small approved endpoint. Playwright
+buffers the response, even though the helper returns only its integer status.
+
+~~~python
+from playwright.sync_api import sync_playwright
+
+with sync_playwright() as pw:
+    status = clients.signed_playwright_request(
+        pw, url, signer=signer, method="HEAD", port=8899)
+    print(status)
+~~~
+
+Each call creates and disposes a separate API request context with an
+eight-second request timeout, no redirects and no retries. It does not open a
+browser, sign page resources or share a cookie jar. Avoid explicit `:443`,
+dot path segments (including encoded dots) and apostrophes in the query.
+The helper rejects these forms because the driver can rewrite them. Keep
+Node TLS verification enabled. On driver failure the helper raises
+`web_bot_auth.AuthError` with code `request_failed`.
+
+### Scrapy spider
+
+Install Scrapy 2.15 or later. Put the setup and this spider together in a
+file such as `health.py`. Update `allowed_domains` to match the service.
+Run `scrapy runspider health.py` in your approved environment. The helper
+can also be awaited inside an async spider callback.
+
+~~~python
+import scrapy
+
+class HealthSpider(scrapy.Spider):
+    name = "signed_health"
+    allowed_domains = ["service.example.test"]
+    custom_settings = {"ROBOTSTXT_OBEY": True, "DOWNLOAD_TIMEOUT": 8,
+                       "TELNETCONSOLE_ENABLED": False}
+
+    async def start(self):
+        response = await clients.signed_scrapy_fetch(
+            self.crawler, url, signer=signer, method="GET", port=8899)
+        yield {"status": response.status}
+~~~
+
+Do not yield a separate `scrapy.Request`. Each call checks `allowed_domains`
+and uses an HTTPX worker thread to fetch `/robots.txt` **unsigned** through
+the gateway. A separate client sends the signed request only if the
+configured robots parser permits both the outgoing user agent and any
+`ROBOTSTXT_USER_AGENT`. This applies even with `ROBOTSTXT_OBEY` disabled.
+Each client makes its own local `/status` check. The robots check accepts
+200 with UTF-8 plain text (a missing content type is allowed), 404 or 410.
+Other statuses, including redirects, stop the call. The robots path itself
+cannot be a signed target.
+
+The helper honors download timeout, delay and supported crawl-delay rules,
+and accepts uncompressed responses up to 1 MiB for robots and 16 MiB for the
+target, subject to a smaller positive `DOWNLOAD_MAXSIZE`. It bypasses the
+scheduler and downloader middleware. Set your own concurrency and quota
+limits across calls. Only the chosen user agent is carried over. Spider
+request headers, cookies and credentials stay out of both clients.
+The returned Scrapy response has no attached request and includes selected
+headers such as `Location` and `Retry-After`. Redirects and refusals are
+returned without retry. A policy denial or HTTPX transport error raises
+`scrapy.exceptions.IgnoreRequest`. Local gateway failures raise
+`clients.GatewayError`. Leave the URL unscheduled on failure.
+
+The ordinary browser, Scrapy middleware and scanning engine remain unsigned.
 
 ## Verify at a trusted origin
 
@@ -125,6 +210,9 @@ import json
 from pathlib import Path
 from proxy_workbench.web_bot_auth import Verifier
 
+# Pin both values independently in the server configuration.
+agent = "https://agent.example.test/.well-known/http-message-signatures-directory"
+origin = "https://service.example.test"
 directory = json.loads(Path("agent-public.json").read_text(encoding="utf-8"))
 verifier = Verifier(directory, agent=agent, origin=origin)
 ~~~

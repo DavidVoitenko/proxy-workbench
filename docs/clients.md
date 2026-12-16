@@ -25,6 +25,8 @@ Expect a positive integer. On failure, catch `proxy_workbench.clients.GatewayErr
 | `authentication` | Check the current gateway password. It may have changed on restart. |
 | `empty` | Run a scan. Check the active export, pool filters and available slots. |
 | `missing_requests` | Install Requests in the Python environment running your script. |
+| `missing_playwright` | Install the Playwright Python package for the signed request API. |
+| `missing_scrapy` | Install Scrapy 2.15 or later in the spider environment. |
 
 For a [private gateway](personal.md), use its temporary port and unset `PROXY_WORKBENCH_GATEWAY_TOKEN` in the client environment. This listener holds the upstream credentials and permits local applications to connect without a password. Stop the private listener when finished.
 
@@ -113,6 +115,26 @@ DOWNLOADER_MIDDLEWARES = {
 ```
 
 Expect one local route. This middleware sets `request.meta["proxy"]` and `dont_retry=True`. If a request uses a different proxy, review other [downloader middleware](https://docs.scrapy.org/en/latest/topics/downloader-middleware.html) and the [configured order](https://docs.scrapy.org/en/latest/topics/settings.html). Priority 760 puts this adapter after the standard HTTP proxy middleware. The request can carry a gateway authentication header until it reaches the listener. Keep request headers and serialized requests out of logs and shared files.
+
+## Signed calls for a service you control
+
+Import `proxy_workbench.clients` with just the project dependencies. Install
+the optional package for the client you choose. Read the
+[key setup and runnable examples](web-bot-auth.md#use-the-python-clients)
+and the [owner fetch guide](owner-fetch.md) before contacting your service.
+Confirm the origin, exact URL, agent directory, route and request budget
+with the service operator. Passing a `Signer` opts in for that call only.
+
+| Explicit call | Result and scope |
+| --- | --- |
+| `clients.signed_playwright_request(pw, url, signer=signer, method="HEAD")` | HTTP status from a fresh synchronous Playwright API request context. No browser installation or navigation is required. |
+| `await clients.signed_scrapy_fetch(self.crawler, url, signer=signer)` | Scrapy response without an attached request. Each call first sends an unsigned robots check through the gateway. |
+
+Both helpers accept `port=` and a bodyless `GET` (default) or `HEAD`.
+They verify TLS, use the local gateway and stop on redirects and refusals.
+Neither changes the behavior of `launch_chromium`, ordinary spider requests
+or `ScrapyGatewayMiddleware`. Do not retry a failure by scheduling the URL
+through an unsigned client.
 
 ## Verification scope
 
