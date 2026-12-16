@@ -261,12 +261,30 @@ class _Preview:
     plan: _Plan
     credential: vaults.SecretPayload | None = None
 
+
+@dataclass
+class _Batch:
+    run: int
+    total: int
+    state: str = 'running'
+    updated: int = 0
+    review: int = 0
+    failed: int = 0
+    skipped: int = 0
+    cancel: threading.Event = field(default_factory=threading.Event, repr=False)
+
+    def public(self):
+        return dict(run=self.run, state=self.state, total=self.total, updated=self.updated,
+                    review=self.review, failed=self.failed, skipped=self.skipped)
+
+
 class Sync:
     def __init__(self, desk, *, transport=None):
         self.desk = desk
         self.transport = transport
         self.preview = self.expiry = self.timer = None
         self.busy = False
+        self._batch = None
         # A preview has no saved account. Match retries in this desk only,
         # without retaining the submitted API key or a reusable fingerprint.
         self._pause_secret = secrets.token_bytes(32)
@@ -283,6 +301,8 @@ class Sync:
                 self._forget()
 
     def close(self):
+        if self._batch:
+            self._batch.cancel.set()
         self._forget()
         self._pauses.clear()
         if self.timer:
@@ -315,7 +335,7 @@ class Sync:
         for storage, conn in self.desk._db.items():
             for source in LABELS:
                 account = _account(conn, source)
-                if account and account['automatic']:
+                if account and account['automatic'] == 1 and _timestamp(account['next_sync']):
                     due.append((self._due(account, storage, now), storage, source))
         if due:
             at, storage, source = min(due)
@@ -403,10 +423,81 @@ class Sync:
 
         items.sort(key=lambda r: (r['next_sync'] or r['manual_at'] or float('inf'), r['source'], r['storage']))
         return dict(as_of=now, busy=busy, items=items, next_manual_at=earliest('manual_at'),
+                    batch=self._batch.public() if self._batch else None,
                     next_sync=earliest('next_sync'), available_now=sum(r['available_now'] for r in items),
                     overdue=sum(r['overdue'] for r in items),
                     paused=sum(r['rate_limited_until'] is not None for r in items),
                     file_locked=self.desk._file is None and self.desk._file_status()['exists'])
+
+    def _overdue(self, account, storage, now):
+        return (account is not None and account['automatic'] == 1
+                and _timestamp(account['next_sync']) is not None and self._due(account, storage, now) < now)
+
+    def _batch_action(self, action, body):
+        with self.desk.lock:
+            if self.desk.closed:
+                raise personal.PersonalError('unavailable')
+            if action == 'provider-cancel-overdue':
+                batch = self._batch
+                if (set(body) != {'run'} or type(body['run']) is not int
+                        or not batch or body['run'] != batch.run):
+                    raise personal.PersonalError('invalid_request')
+                if batch.state == 'running':
+                    batch.state = 'cancelling'
+                    batch.cancel.set()
+                return batch.public()
+            if set(body) - {'confirm'}:
+                raise personal.PersonalError('invalid_request')
+            if body.get('confirm') is not True:
+                raise personal.PersonalError('confirmation_required')
+            if self.busy or self.desk.running:
+                raise personal.PersonalError('busy')
+            if 'system' not in self.desk._db and self.desk.path.exists():
+                self.start()
+            # Freeze only the existing scheduled accounts. Recheck each row
+            # just before use, including its private reference and deadline.
+            now = time.time()
+            queue = []
+            for storage, conn in self.desk._db.items():
+                for source in LABELS:
+                    account = _account(conn, source)
+                    if self._overdue(account, storage, now):
+                        queue.append((storage, source, account))
+            queue.sort(key=lambda item: (item[2]['next_sync'], item[0], item[1]))
+            batch = self._batch = _Batch(1 if not self._batch else self._batch.run + 1, len(queue))
+            if not queue:
+                batch.state = 'completed'
+                return batch.public()
+            self.busy = True
+            self._schedule()  # Disarm the timer for the entire batch.
+            try:
+                threading.Thread(target=self._refresh_overdue, args=(batch, queue), daemon=True).start()
+            except RuntimeError:
+                self.busy = False
+                self._batch = None
+                self._schedule()
+                raise personal.PersonalError('unavailable') from None
+            return batch.public()
+
+    def _refresh_overdue(self, batch, queue):
+        try:
+            for storage, source, account in queue:
+                if batch.cancel.is_set():
+                    break
+                try:
+                    result = self._fetch(storage, None, scheduled=True, source=source, batch=batch, expected=account)
+                    outcome = 'updated' if result is not None else 'skipped'
+                except Exception as exc:
+                    code = _failure(exc)
+                    outcome = 'review' if code == 'provider_reduced' else 'failed'
+                with self.desk.lock:
+                    setattr(batch, outcome, getattr(batch, outcome) + 1)
+        finally:
+            with self.desk.lock:
+                batch.skipped = batch.total - batch.updated - batch.review - batch.failed
+                batch.state = 'cancelled' if batch.cancel.is_set() else 'completed'
+                self.busy = False
+                self._schedule()
 
     def _ready(self, plan):
         if self.desk.running:
@@ -414,7 +505,7 @@ class Sync:
         if self.desk.listener and any(k == self.desk.listener.access_id for k, _ in plan.remove):
             raise personal.PersonalError('disconnect_first')
 
-    def _fetch(self, storage, key, *, scheduled=False, source=SOURCE):
+    def _fetch(self, storage, key, *, scheduled=False, source=SOURCE, batch=None, expected=None):
         with self.desk.lock:
             if self.desk.closed:
                 raise personal.PersonalError('unavailable')
@@ -423,10 +514,14 @@ class Sync:
             # A running fetch re-arms the timer in its finally block. Updating
             # next_sync here would make its own database snapshot stale.
             now = time.time()
-            if scheduled and (self.busy or not account or not account['automatic']
-                              or self._due(account, storage, now) > now):
+            if batch is not None:
+                if (batch is not self._batch or batch.cancel.is_set() or self.desk.running
+                        or account != expected or not self._overdue(account, storage, now)):
+                    return
+            elif scheduled and (self.busy or not account or not account['automatic']
+                                or self._due(account, storage, now) > now):
                 return
-            if self.busy or self.desk.running:
+            elif self.busy or self.desk.running:
                 if scheduled:
                     # A local reschedule after an expired 429 must not turn
                     # the extra minute into a new provider-imposed pause.
@@ -441,12 +536,15 @@ class Sync:
                 raise _rate_error(until)
             self.busy = True
         pause_key = pause_until = None
+        contacted = False
         try:
             with self.desk.lock:
                 if self.desk.closed:
                     raise personal.PersonalError('unavailable')
                 store = self.desk._store(storage)
                 conn = store.conn
+                if batch and (store.vault.locked or getattr(store.vault, 'expired', False)):
+                    raise personal.PersonalError('vault_unavailable')
                 _setup(conn)
                 _cleanup(store)
                 if account:
@@ -464,14 +562,20 @@ class Sync:
                     if not account and preview_storage is None:
                         self._pauses[pause_key] = (pause_until, storage)
                     raise personal.PersonalError('provider_rate')
+                if batch and (batch.cancel.is_set() or _account(conn, source) != expected
+                              or not self._overdue(account, storage, time.time())):
+                    return
                 stamp = _stamp(conn)
             # Do not keep the GUI lock while waiting for an external service.
             adapter = providers.ADAPTERS[source]
             options = {'transport': self.transport}
             if adapter in (providers.webshare, provider_lists.proxycheap, provider_lists.proxyseller):
-                options['cancelled'] = lambda: self.desk.closed
+                options['cancelled'] = lambda: self.desk.closed or (batch is not None and batch.cancel.is_set())
+            contacted = True
             rows = adapter(key, **options)
             with self.desk.lock:
+                if batch and batch.cancel.is_set():
+                    raise personal.PersonalError('unavailable')
                 if self.desk.closed or _stamp(conn) != stamp:
                     raise personal.PersonalError('preview_expired')
                 plan = _plan(store, rows, source)
@@ -485,13 +589,16 @@ class Sync:
                 # Without a declared count even a well-formed response can
                 # drop an ID and add another, leaving the total unchanged.
                 summary = plan.summary()
-                review = account and (summary['removed'] > summary['added'] or
-                                      source in ('proxycheap', 'proxyseller') and summary['removed'] > 0)
+                review = account and summary['removed'] > 0 and (
+                    batch is not None or account['failure'] == 'provider_reduced'
+                    or source in ('proxycheap', 'proxyseller') or summary['removed'] > summary['added'])
                 if review and scheduled:
                     raise personal.PersonalError('provider_reduced')
                 if account and not review:
                     _apply(store, plan, stamp=stamp, credential=payload, source=source)
-                    return dict(self._status(storage, source), busy=False, **plan.summary())
+                    if batch:
+                        return summary
+                    return dict(self._status(storage, source), busy=False, **summary)
                 self._forget()
                 ticket = secrets.token_urlsafe(32)
                 ttl = personal.PREVIEW_SECONDS
@@ -504,6 +611,15 @@ class Sync:
         except Exception as exc:
             code = _failure(exc)
             with self.desk.lock:
+                if batch and batch.cancel.is_set() and code != 'provider_rate':
+                    # Do not let the timer immediately repeat a request that
+                    # was already sent. Untouched accounts keep their dates.
+                    if contacted and not self.desk.closed:
+                        conn.execute("""UPDATE provider_account SET next_sync=max(next_sync, ?),
+                            failure=CASE WHEN failure='provider_rate' THEN '' ELSE failure END
+                            WHERE ref=? AND next_sync=? AND automatic=1""",
+                            (time.time() + INTERVAL, account['ref'], account['next_sync']))
+                    return
                 if not self.desk.closed:
                     # An existing pause is absolute. A blocked attempt must
                     # never restart the hour or erase a longer server delay.
@@ -515,19 +631,34 @@ class Sync:
                         pause_until = next_sync
                         self._pauses[pause_key] = (next_sync, None if account else storage)
                     if account:
-                        conn.execute('UPDATE provider_account SET failure=?,next_sync=? WHERE ref=?',
-                                     (code, next_sync, account['ref']))
+                        # Another desk can write a newer schedule while the
+                        # controller lock is released for the request. A stale
+                        # result may only extend an existing provider wait.
+                        saved = conn.execute("""UPDATE provider_account SET failure=?,next_sync=?
+                            WHERE ref=? AND (next_sync=? OR
+                                (?='provider_rate' AND (failure!='provider_rate' OR next_sync<?)))""",
+                            (code, next_sync, account['ref'], account['next_sync'], code, next_sync))
+                        if not saved.rowcount and pause_key is not None:
+                            current = _account(conn, source)
+                            until = _rate_deadline(current, time.time())
+                            if until and current['ref'] == account['ref']:
+                                pause_until = until
+                                self._pauses[pause_key] = (until, None)
             if code == 'provider_rate' and pause_until is not None:
                 raise _rate_error(pause_until) from None
             raise personal.PersonalError(code) from None
         finally:
             with self.desk.lock:
-                self.busy = False
+                if batch is None:
+                    self.busy = False
                 if storage == 'file' and not self.desk.closed:
                     self.desk._save_file()
-                self._schedule()
+                if batch is None:
+                    self._schedule()
 
     def handle(self, action, body):
+        if action in ('provider-refresh-overdue', 'provider-cancel-overdue'):
+            return self._batch_action(action, body)
         source = body.get('source', SOURCE)
         if not isinstance(source, str) or source not in LABELS:
             raise personal.PersonalError('invalid_request')
@@ -538,6 +669,8 @@ class Sync:
             # A replacement preview invalidates the first approval even if
             # the new key is malformed or its request never succeeds.
             with self.desk.lock:
+                if self.busy:
+                    raise personal.PersonalError('busy')
                 self._forget()
             if not isinstance(body.get('key'), str):
                 raise personal.PersonalError('provider_key')

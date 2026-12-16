@@ -30,6 +30,32 @@ Open **Sources → Provider refresh calendar** to compare the next manual and sc
 
 The authenticated local action `POST /api/personal/provider-calendar` accepts only `{}`. Its `items` include the built-in provider code, storage mode, connection and schedule flags, last success, manual and automatic timing, active pause and fixed error code. Times are Unix seconds (UTC). Unknown or disabled times are null. The response omits user labels, addresses, vault references, keys, fingerprints and tickets.
 
+### Refresh all overdue accounts
+
+Choose **Refresh all overdue accounts** and confirm to contact only providers
+whose automatic refresh time has already passed. This is separate from the
+calendar's **Refresh** button, which only reads the local schedule. The batch
+uses existing credentials and the same fixed provider destinations. It skips
+manual accounts, unknown dates, locked files, pending review windows and
+active provider delays. It checks each eligible account again before its turn.
+An unavailable credential is a failed attempt and sends no provider request.
+
+The batch runs one account at a time. The calendar shows updated, awaiting
+review, failed and skipped counts. Even if the total stays the same, removal
+of a managed ID requires a separate **Review changes** and **Apply changes**
+in the provider panel. Completed changes stay in place if you stop the batch.
+
+**Stop batch refresh** discards the current uncommitted response and skips the
+remaining accounts. A request already in flight may take time to finish.
+Its next automatic attempt waits the usual hour or a longer provider delay.
+Untouched accounts keep their existing automatic schedules. Closing the
+panel leaves the batch running. Reopen the calendar to see the result.
+
+The authenticated local actions are `POST /api/personal/provider-refresh-overdue`
+with `{"confirm":true}` and `POST /api/personal/provider-cancel-overdue` with
+the integer `run` from the active batch. Neither accepts URLs or credentials.
+The calendar's `batch` field holds the current or last result for this session.
+
 ## Proxy-Seller
 
 Use **Sources → Providers → Proxy-Seller**. The account-wide [active-list endpoint](https://docs.proxy-seller.com/api-v2/actions-with-proxies-2/retrieve-active-proxy) places your key inside the HTTPS path. The provider may retain the path in its server logs. Review the [access controls for your key](https://docs.proxy-seller.com/api-v2/authorization). Workbench makes a single GET without system proxies, redirects or HTTPX client URL logging. It never uses an entry's rotation or renewal link. Use **Add my proxies** with a saved JSON file if you prefer to keep the key outside Workbench.
