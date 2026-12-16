@@ -24,12 +24,15 @@ def _identity(fd):
     return [info.st_dev, info.st_ino]
 
 
-def _files(project, project_fd, profile_fd, port):
+def _files(project, project_fd, profile_fd, port, kind, binding):
     if type(port) is not int or not 1 <= port <= 65535:
         raise ValueError
     endpoint = f'http://127.0.0.1:{port}'
     record = dict(format='workbench-dev-1', port=port, project=str(project),
                   project_id=_identity(project_fd), profile_id=_identity(profile_fd))
+    if kind == 'docker':
+        from . import dev_docker
+        return dev_docker.files(record, binding)
     return {
         'profile.json': json.dumps(record, sort_keys=True) + '\n',
         'gitconfig': f'[http]\n\tproxy = {endpoint}\n\tfollowRedirects = false\n[credential]\n\thelper =\n',
@@ -50,9 +53,11 @@ def _read(fd, name):
         return os.read(file, 32769).decode('utf-8')
 
 
-def manage(action, directory, project, *, confirm, port=None):
+def manage(action, directory, project, *, confirm, port=None, kind='developer', binding=None):
     """No implicit creation, adoption, or recursive deletion of a directory."""
-    if os.name != 'posix' or confirm is not True or action not in ('create', 'run', 'rollback'):
+    actions = {'developer': ('create', 'run', 'rollback'), 'docker': ('create', 'check', 'rollback')}
+    if (os.name != 'posix' or action not in actions.get(kind, ())
+            or (action != 'check' and confirm is not True)):
         raise ValueError
     if not directory or not project or (action == 'create' and (type(port) is not int or not 1 <= port <= 65535)):
         raise ValueError
@@ -75,7 +80,7 @@ def manage(action, directory, project, *, confirm, port=None):
         if info.st_uid != os.getuid() or stat.S_IMODE(info.st_mode) != 0o700:
             raise ValueError
         if action == 'create':
-            files = _files(folder, project_fd, fd, port)
+            files = _files(folder, project_fd, fd, port, kind, binding)
             for name, value in files.items():
                 target = _open(stack, name, os.O_WRONLY | os.O_CREAT | os.O_EXCL, fd)
                 data = value.encode('utf-8')
@@ -86,8 +91,12 @@ def manage(action, directory, project, *, confirm, port=None):
             if not isinstance(record, dict):
                 raise ValueError
             port = record.get('port')
-            files = _files(folder, project_fd, fd, port)
-        if set(os.listdir(fd)) != set(files) or any(_read(fd, k) != v for k, v in files.items()):
+            binding = record.get('docker')
+            files = _files(folder, project_fd, fd, port, kind, binding)
+        if set(os.listdir(fd)) != set(files):
+            raise ValueError
+        saved = {name: _read(fd, name) for name in files}
+        if saved != files:
             raise ValueError
         if not os.path.samestat(info, os.stat(root.name, dir_fd=parent, follow_symlinks=False)):
             raise ValueError
@@ -95,4 +104,4 @@ def manage(action, directory, project, *, confirm, port=None):
             for name in files:
                 os.unlink(name, dir_fd=fd)
             os.rmdir(root.name, dir_fd=parent)
-        return port, files
+        return port, saved

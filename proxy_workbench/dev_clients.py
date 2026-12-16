@@ -70,6 +70,9 @@ USAGE = ('python -m proxy_workbench.dev_clients plan --port N --tool TOOL [--too
          'python -m proxy_workbench.dev_clients profile-create --directory DIR --project DIR --port N --confirm\n'
          'python -m proxy_workbench.dev_clients profile-run --directory DIR --tool git|pip|npm [--url URL] --confirm\n'
          'python -m proxy_workbench.dev_clients profile-rollback --directory DIR --project DIR --confirm\n'
+         'python -m proxy_workbench.dev_clients docker-create --directory DIR --base-compose FILE --service NAME --network NAME --port N --confirm\n'
+         'python -m proxy_workbench.dev_clients docker-check --directory DIR --base-compose FILE\n'
+         'python -m proxy_workbench.dev_clients docker-rollback --directory DIR --project DIR --confirm\n'
          f'TOOL: {", ".join(TOOLS)} or all')
 
 
@@ -461,6 +464,22 @@ def _profile(options):
             'Check profile directory, project, permissions and file integrity. POSIX required.')) from None
 
 
+def _docker(options):
+    from . import dev_docker
+    action = options['command'].removeprefix('docker-')
+    if action == 'create':
+        _passwordless()
+    port = _port(options['port']) if action == 'create' else None
+    try:
+        return dev_docker.manage(action, options['directory'], confirm=options.get('confirm', False),
+                                 project=options.get('project'), base_compose=options.get('base_compose'),
+                                 service=options.get('service'), network=options.get('network'), port=port)
+    except (OSError, ValueError, RecursionError):
+        raise DevClientError('docker', tr(
+            'Проверьте отдельную папку профиля Docker, файлы и разрешённую службу внутренней сети Compose.',
+            'Check the private Docker profile directory, file integrity and approved internal Compose service.')) from None
+
+
 class _Parser(argparse.ArgumentParser):
     def error(self, message):
         # Never echo an untrusted URL or value from argv.
@@ -504,6 +523,23 @@ def _parser():
             sub.add_argument('--project', required=True)
         if verb == 'create':
             sub.add_argument('--port', required=True)
+    for verb, help_text in (
+            ('create', 'Save Docker CLI proxy defaults for an approved internal Compose service.'),
+            ('check', 'Check the separate client config against Compose offline.'),
+            ('rollback', 'Remove only an unchanged Docker CLI profile.')):
+        sub = commands.add_parser('docker-' + verb, allow_abbrev=False, help=help_text)
+        sub.add_argument('--directory', required=True)
+        sub.add_argument('--json', action='store_true')
+        if verb != 'check':
+            sub.add_argument('--confirm', action='store_true', required=True)
+        if verb == 'rollback':
+            sub.add_argument('--project', required=True, help='Directory containing the Compose file')
+        else:
+            sub.add_argument('--base-compose', required=True, help='JSON-compatible Compose file')
+        if verb == 'create':
+            sub.add_argument('--service', required=True)
+            sub.add_argument('--network', required=True)
+            sub.add_argument('--port', required=True)
     return parser
 
 
@@ -514,6 +550,10 @@ def main(argv=None):
         except SystemExit as exc:
             return exc.code
         command = options['command']
+        if command.startswith('docker-'):
+            result = _docker(options)
+            print(json.dumps(result, indent=None if options['json'] else 2))
+            return 0
         if command.startswith('profile-'):
             result = _profile(options)
             print(json.dumps(result) if options['json'] else 'OK ' + ' '.join(map(str, result.values())))

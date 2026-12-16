@@ -121,6 +121,66 @@ list, contents, owner, permissions and project identity. Missing, changed,
 linked or extra files stop the operation. Inspect any rejected directory
 manually. Removing the profile does not require the gateway to be online.
 
+## Separate Docker CLI profile on POSIX
+
+Use this profile only for new containers and build steps that share an
+isolated network with a reviewed, passwordless HTTP proxy service.
+`127.0.0.1` inside a container refers to that container. Workbench accepts
+only an approved Compose service name and its exposed TCP port. It never
+copies registry credentials or reads the default Docker client directory.
+
+Supply a JSON-compatible Compose file. This illustrative declaration assumes
+a local proxy image. It creates no route out of the internal network.
+
+```json
+{
+  "networks": {"isolated": {"internal": true, "driver": "bridge"}},
+  "services": {
+    "egress": {
+      "image": "example-proxy:local",
+      "networks": ["isolated"],
+      "expose": ["8899/tcp"],
+      "labels": {"proxy-workbench.local/docker-proxy": "enabled"}
+    }
+  }
+}
+```
+
+The proxy must have that approval label, attach only to the named internal
+bridge and publish no host ports. External or custom-named networks, network
+aliases, custom DNS, host mappings, includes and inheritance are refused.
+Use a new private directory outside the Compose project. Leave
+`DOCKER_CONFIG` unset for this directory.
+
+```sh
+project="$HOME/src/example"
+profile="$HOME/example-docker-client"
+proxy-workbench dev-clients docker-create --directory "$profile" --base-compose "$project/compose.json" --service egress --network isolated --port 8899 --confirm
+proxy-workbench dev-clients docker-check --directory "$profile" --base-compose "$project/compose.json" --json
+```
+
+`docker-check` reads `config.json` and reports the verified
+`proxies.default` settings as `effective`. It rechecks the Compose document
+against the approved snapshot. It needs no Docker process or daemon. A changed
+declaration requires a fresh review and profile.
+
+Select the directory per command with `docker --config "$profile" …`.
+These defaults supply proxy environment variables to new containers and
+proxy build arguments to builds. Explicit options can override them.
+The file cannot attach a container or builder to a network, verify DNS or
+guarantee connectivity. Make sure the intended workload can resolve the
+service before using it. Docker daemon image pulls, existing containers and
+the host keep their previous settings.
+
+```sh
+proxy-workbench dev-clients docker-rollback --directory "$profile" --project "$project" --confirm
+```
+
+Rollback removes only the unchanged profile. Workbench refuses existing
+output directories, changed or linked files, and additional files such as
+Docker login credentials. Inspect the directory manually if another program
+has written to it.
+
 ## Gradle and apt project previews
 
 Use a separate, trusted project directory and a POSIX shell. These examples
@@ -148,7 +208,7 @@ Actual Gradle and apt routing remains unverified.
 
 ## Limits
 
-- Passwordless loopback gateway only. A nonempty
+- Host tool plans require a passwordless loopback gateway. A nonempty
   `PROXY_WORKBENCH_GATEWAY_TOKEN` stops `plan` and `check`.
 - A URL-specific `http.<url>.proxy` in your Git configuration still wins.
   `check` shows its scope. Change it yourself if needed.
@@ -156,7 +216,7 @@ Actual Gradle and apt routing remains unverified.
   tokens that your tools send.
 - Programs started from the configured terminal inherit the variables.
   Tools that ignore these variables are not covered.
-- Docker is not covered. Gradle and apt are separate from `--tool all`.
+- Docker, Gradle and apt are separate from `--tool all`.
 
 ## Offline routing test
 
