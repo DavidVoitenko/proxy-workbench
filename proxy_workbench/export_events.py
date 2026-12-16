@@ -276,7 +276,7 @@ def _superseded(db, name):
     _log('superseded')
 
 
-def _resume(db, names, now):
+def _resume(db, names, now, *, legacy=False):
     """Only resume a recent sender. First opt-in starts at the active release."""
     for index in range(len(names) - 1, -1, -1):
         key = _event_id(names[index])
@@ -286,6 +286,8 @@ def _resume(db, names, now):
             if type(attempted) is int and 0 <= now - attempted <= BACKOFF_MAX:
                 if delivered is not None:
                     return names[index + 1:] or names[-1:]
+                if legacy:  # No outcome table before journal version 2.
+                    return names[index:]
                 latest = db.execute('SELECT result FROM outcome WHERE event_id=? ORDER BY seq DESC LIMIT 1',
                                     (key,)).fetchone()
                 if latest != ('superseded',):
@@ -452,28 +454,74 @@ def _summary(raw):
     """Parse a stored confirmed body. Damaged text yields None instead of an error."""
     try:
         event = json.loads(raw) if isinstance(raw, str) and len(raw) <= 4096 else None
-    except ValueError:
+    except (ValueError, RecursionError):
         return None
     if (not isinstance(event, dict) or event.keys() != {'published_at', *_COUNTS}
-            or any(_int(event[name]) is None for name in _COUNTS)
-            or type(event['published_at']) not in (int, float)):
+            or any(_int(event[name]) is None or event[name] < 0 for name in _COUNTS)
+            or type(event['published_at']) not in (int, float) or not 0 < event['published_at'] < 8.64e12):
         return None
     return event
 
 
-def _report(data, limit):
+def _queue(root, db, confirmed, backoff, legacy=False):
+    """Project a watcher restart without consuming events or repairing the journal."""
+    now = time.time()
+    pointer = _pointer(root)
+    names = []
+    pending = 0
+    recorded = db is not None and not legacy and db.execute(
+        "SELECT 1 FROM outcome WHERE result='superseded' LIMIT 1").fetchone() is not None
+    if pointer:
+        names = list(exportsvc._publication_window(pointer)) or [pointer['generation']]
+        candidates = names[-1:]
+        if db is not None:
+            candidates = [name for name in _resume(db, names, now, legacy=legacy) if not db.execute(
+                'SELECT 1 FROM delivery WHERE event_id=? AND delivered_at IS NOT NULL',
+                (_event_id(name),)).fetchone()]
+            db.rollback()  # Release the read transaction before verifying large exports.
+        _status(root, pointer)
+        for name in candidates:
+            try:
+                if _read_event(root, pointer, name) is not None:
+                    pending += 1
+            except _Withdrawn:
+                continue
+        if _pointer(root) != pointer:
+            raise ValueError
+    keys = [_event_id(name) for name in names]
+    newer = gap = None
+    if confirmed and keys:
+        key = confirmed['event_id']
+        gap = key not in keys
+        if not gap:
+            newer = len(keys) - keys.index(key) - 1
+    retry = backoff['retry_at'] if backoff and backoff['retry_at'] > now else None
+    return dict(retained=len(names), newer=newer, pending=pending, window_gap=gap,
+                gap_recorded=recorded, retry_at=retry)
+
+
+def _safe_key(key):
+    return key if isinstance(key, str) and re.fullmatch('[0-9a-f]{64}', key) else None
+
+
+def _report(data, limit, *, diagnose=False):
     """Read the journal without creating, locking or changing it. Never prints the webhook."""
     journal = data / JOURNAL
     if journal.is_symlink() or not data.is_dir():
         raise ValueError
+    result = 'diagnose' if diagnose else 'status'
     if not journal.exists():
+        if diagnose:
+            return dict(result=result, journal='missing', confirmed=None,
+                        queue=_queue(data / 'exports', None, None, None))
         return dict(result='status', journal='missing', confirmed=None, backoff=None, outcomes=[])
     uri = journal.resolve().as_uri() + '?mode=ro'
     with closing(sqlite3.connect(uri, uri=True)) as db:
+        db.execute('BEGIN')
         try:
             version = _check(db)
         except _JournalError as exc:
-            return dict(result='status', journal=exc.args[0])
+            return dict(result=result, journal=exc.args[0])
         legacy = version < SCHEMA
         if legacy:
             row = db.execute('''SELECT event_id, delivered_at, http_status, NULL, published_at FROM delivery
@@ -481,12 +529,13 @@ def _report(data, limit):
             backoff, outcomes = None, []
         else:
             row = db.execute('''SELECT c.event_id, c.delivered_at, c.http_status, c.event, d.published_at
-                FROM confirmed c LEFT JOIN delivery d USING(event_id) WHERE c.id = 1''').fetchone()
+                FROM confirmed c LEFT JOIN delivery d ON d.event_id=c.event_id
+                AND d.delivered_at=c.delivered_at AND d.http_status=c.http_status WHERE c.id = 1''').fetchone()
             failures, retry_at = _backoff(db)
             last = db.execute('SELECT last_status FROM backoff WHERE id=1').fetchone()
             backoff = (dict(failures=failures, retry_at=retry_at, last_status=_int(last[0]))
                        if failures else None)
-            outcomes = [dict(at=_int(at), event_id=key if isinstance(key, str) and len(key) <= 64 else None,
+            outcomes = [dict(at=_int(at), event_id=_safe_key(key),
                              result=result if result in _RESULTS else 'unknown', status=_int(status),
                              attempt=_int(attempt), retry_at=_int(retry))
                         for at, key, result, status, attempt, retry in reversed(db.execute(
@@ -496,12 +545,18 @@ def _report(data, limit):
         if row is not None:
             key, at, status, raw, published = row
             summary = _summary(raw)
-            confirmed = dict(event_id=key if isinstance(key, str) and len(key) <= 64 else None,
+            confirmed = dict(event_id=_safe_key(key),
                              delivered_at=_int(at), status=_int(status),
-                             published_at=published if type(published) in (int, float) else None,
+                             published_at=published if type(published) in (int, float) and 0 < published < 8.64e12 else None,
                              summary=summary)
             if raw is not None and summary is None:
                 confirmed['summary_damaged'] = True
+        if diagnose:
+            if confirmed and (not confirmed['event_id'] or confirmed['published_at'] is None
+                              or confirmed['delivered_at'] is None or not 200 <= (confirmed['status'] or 0) < 300):
+                return dict(result=result, journal='journal_corrupt')
+            return dict(result=result, journal='legacy' if legacy else 'ok', confirmed=confirmed,
+                        queue=_queue(data / 'exports', db, confirmed, backoff, legacy))
         return dict(result='status', journal='legacy' if legacy else 'ok', confirmed=confirmed,
                     backoff=backoff, outcomes=outcomes)
 
@@ -527,6 +582,8 @@ def _parser():
     mode.add_argument('--send', action='store_true', help=f'opt in to local delivery using {WEBHOOK_ENV}')
     mode.add_argument('--status', action='store_true',
                       help='print the last confirmed summary, backoff and recent outcomes, then exit')
+    mode.add_argument('--diagnose', action='store_true',
+                      help='inspect the last confirmation and local delivery queue without sending')
     parser.add_argument('--limit', type=_limit, default=STATUS_LIMIT,
                         metavar=f'0..{OUTCOME_LIMIT}', help='number of recent outcomes shown by --status')
     return parser
@@ -537,8 +594,8 @@ def main(argv=None):
     args = parser.parse_args(argv)
     root = args.data / 'exports'
     try:
-        if args.status:
-            report = _report(args.data, args.limit)
+        if args.status or args.diagnose:
+            report = _report(args.data, 0 if args.diagnose else args.limit, diagnose=args.diagnose)
             print(json.dumps(report), flush=True)
             return 0 if report['journal'] in ('ok', 'missing', 'legacy') else 2
         if not args.data.is_dir():
