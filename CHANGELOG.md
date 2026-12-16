@@ -6,6 +6,10 @@ The format follows Keep a Changelog and semantic versioning.
 
 ### Integrated source changes awaiting acceptance
 
+- Use the existing access index during private search previews and result refreshes. Older databases keep their previous read-only lookup.
+- Close blocked WebSockets without hanging a browser check, keep a personal selection stable when a reference hint appears and preserve a provider's retry deadline.
+- Combine all seven CI tasks in **PR ready** and include a disabled repository rule template for owner review.
+
 - Compare text and JavaScript in one private check with `integrity-pair`. Read saved CONNECT and SOCKS5 results in the interface language. Copy an individual error report without raw server text.
 - Apply decisions from a local DNS comparison to a new Mihomo profile, export app rules and AdGuard Home filters, and update selected exits and refresh intervals for activated HTTPS devices. Keep protected destinations off shared exits.
 - Check an approved corporate PAC route or prepare client settings for a verified root. Activate APT and Docker CLI configuration in a chosen POSIX shell and restore the previous file.

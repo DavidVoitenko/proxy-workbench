@@ -72,6 +72,8 @@ printf 'Authorization: Bearer %s\n' "${PROXY_WORKBENCH_KEY:?}" |
 
 For HTTP 403, check the key's permissions and collection. For a lost response to a job submission, repeat the same request with its original idempotency key. [API guide and examples](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/api.md)
 
+**Source checkout.** [Private search](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/quick-find.md) uses existing per-address indexes to avoid reading the entire access history on each refresh. If a provider limits requests, check the next retry time before refreshing. A missing live device counter is shown as unavailable.
+
 <a id="export"></a>
 
 ## Export results

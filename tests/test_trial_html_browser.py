@@ -69,7 +69,7 @@ class TrialHTMLBrowser(unittest.TestCase):
         self.assertNotIn('Private-Org', self.area.inner_html())
         save = self.control('Save anonymized HTML')
         downloads = []
-        self.page.on('download', downloads.append)
+        self.page.on('download', lambda download: downloads.append(download))
         for prices in (('1000', '2000'), ('3000', '4000')):
             for provider, price in zip(providers, prices):
                 self.area.get_by_label(provider + ' · USD per GB (optional)', exact=True).fill(price)

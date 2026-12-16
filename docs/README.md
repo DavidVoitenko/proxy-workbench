@@ -52,6 +52,8 @@ The guides cover the current checkout. The downloadable 3.1.0 builds predate pri
 
 ## New in this checkout
 
+- [Review a pull request across platforms](ci-checks.md) and check the Windows installer before merging. The repository rule template is disabled until the owner imports and enables it.
+
 - [Review a translated error](error-messages.md#recent-errors-in-desktop), [compare two reference files](integrity.md#check-both-saved-files-in-one-run) or [explain a saved check](check-explanation.md).
 - [Review system proxy recovery](system-proxy.md), [update an activated device](vpn-subscription.md#refresh-an-activated-device), [export application rules](app-routes.md) or [prepare a DNS filter](domain-blocklist.md#use-the-same-rules-in-adguard-home).
 - [Choose a measured local DNS server](dns-lab.md#save-the-selected-dns-server-in-a-mihomo-profile), [check a corporate PAC route](corporate-pac.md) or [verify a corporate root](corporate-setup.md).

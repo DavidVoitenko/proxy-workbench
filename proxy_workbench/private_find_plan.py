@@ -41,11 +41,9 @@ def _members(wb, args, cap, deny, digest, deadline):
                    unknown_country=0, country=0, denied=0, max_items=0)
     items, selected = [], {}
     total = 0
-    # A single IN subquery avoids a per-endpoint scan of the access catalogue.
-    rows = wb.conn.execute("""
-        SELECT m.endpoint_id,e.canonical,m.origin,m.added_at,c.country,
-               m.endpoint_id IN (SELECT endpoint_id FROM accesses
-                                WHERE mode IS NOT 'none' OR secret_ref IS NOT NULL OR access_revision IS NOT 1)
+    restricted_sql = quick_find._restricted_member_sql(wb.conn)
+    rows = wb.conn.execute(f"""
+        SELECT m.endpoint_id,e.canonical,m.origin,m.added_at,c.country,{restricted_sql}
         FROM membership m LEFT JOIN endpoints e ON e.id=m.endpoint_id
         LEFT JOIN candidate_meta c ON c.proxy=e.canonical
         WHERE m.collection_id=? ORDER BY e.canonical,m.endpoint_id""", (args.collection,))

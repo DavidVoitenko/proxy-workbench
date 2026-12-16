@@ -109,7 +109,7 @@ class RenewalBrowser(unittest.TestCase):
         expect(box).to_be_hidden()
         self.assertEqual(box.inner_text(),'')
         delayed=[]
-        page.route('**/api/personal/renewal-alerts',delayed.append)
+        page.route('**/api/personal/renewal-alerts', lambda route: delayed.append(route))
         with page.expect_request('**/api/personal/renewal-alerts'):
             sources.click()
         results.click()

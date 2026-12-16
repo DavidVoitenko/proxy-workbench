@@ -53,6 +53,18 @@ def _eligible_member(endpoint, address, declared, protocol, countries, geo):
     return not countries or country in countries, country
 
 
+def _restricted_member_sql(conn):
+    """Match restricted access on membership alias m, including old read-only databases."""
+    # The first tracked measurement creates the optional lookup index. With it,
+    # use a point lookup so a small private collection costs only its own rows.
+    # Older databases need a single scan, never a scan per collection member.
+    predicate = "mode IS NOT 'none' OR secret_ref IS NOT NULL OR access_revision IS NOT 1"
+    if conn.execute("SELECT 1 FROM sqlite_master WHERE type='index' "
+                    "AND tbl_name='accesses' AND name='accesses_by_endpoint'").fetchone():
+        return f"EXISTS (SELECT 1 FROM accesses a WHERE a.endpoint_id=m.endpoint_id AND ({predicate}))"
+    return f"m.endpoint_id IN (SELECT endpoint_id FROM accesses WHERE {predicate})"
+
+
 def _selection(conn, collection, protocol, countries, geo, *, owned_only=False, finished_job=None, max_items=None):
     """Freeze local eligibility before starting any probes. Never infer an exit country."""
     items, selected = [], {}
@@ -62,10 +74,7 @@ def _selection(conn, collection, protocol, countries, geo, *, owned_only=False, 
              'WHERE m.collection_id=?')
     params = (collection,)
     if owned_only:
-        query += """ AND m.origin IN ('manual','import')
-                     AND m.endpoint_id NOT IN (
-                       SELECT endpoint_id FROM accesses
-                       WHERE mode IS NOT 'none' OR secret_ref IS NOT NULL OR access_revision IS NOT 1)"""
+        query += f" AND m.origin IN ('manual','import') AND NOT ({_restricted_member_sql(conn)})"
     if finished_job is not None:
         # A later measurement can replace a result with the same endpoint.
         # Only the observation attached to the original verdict is exportable.
