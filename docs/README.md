@@ -2,7 +2,7 @@
 
 [Install, check and export](manual.en.md) · [Установка, проверка и экспорт](manual.ru.md) · [Questions from GitHub](manual.en.md#faq) · [Вопросы из GitHub](manual.ru.md#faq)
 
-[Новые действия в исходниках](integrated-workflows.ru.md) · [English user guide](guide.md) · [Руководство на русском](guide.ru.md) · [Release history](../CHANGELOG.md)
+[Приёмка 100 требований](acceptance-100.ru.md) · [Новые действия в исходниках](integrated-workflows.ru.md) · [English user guide](guide.md) · [Руководство на русском](guide.ru.md) · [Release history](../CHANGELOG.md)
 
 The guides cover the current checkout. The downloadable 3.1.0 builds predate private accounts, the encrypted file, version notices and live progress. Read the unreleased section of the changelog before comparing a local build with a downloaded installer.
 
