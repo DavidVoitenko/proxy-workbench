@@ -25,6 +25,14 @@ The full export comparison fixed the publication clock and generation name. All 
 
 Memory still grows with the size of the ranking, especially for sorting, admission decisions, compatibility reports, unique addresses and per-address warnings. These measurements exclude native SQLite allocations and operating system buffers. They do not predict peak process memory for a larger database.
 
+## Reading a saved ranking
+
+When a reader requests only summaries, many short attempts can still account for most of a ranking's memory use. For large files, `load_snapshot(..., include_samples=False)` estimates the number of attempts per row from the first 64 KiB. It can use SQLite to validate each row and omit the top-level `samples` array before building Python objects. This also works for short rows with roughly 12 or more attempts. The full reader still returns every attempt. Both paths check the original bytes against the manifest by default.
+
+One offline comparison with Python 3.14 used the same saved generation for seven alternating reads per version. It contained 5,000 synthetic rows with 16 attempts each. Compared with revision `dbf0bb2`, median summary read time dropped from 110.5 to 75.0 ms. Peak Python allocations measured separately with `tracemalloc` fell from 45.4 to 15.8 MB. The ordered public rows had the same SHA-256 digest at a fixed clock time. These numbers measure reopening the files, excluding any higher-level cache.
+
 ## Regression checks
 
 Run `python -m unittest tests.test_large_export` for the synthetic streaming cases. The tests check that both ranked files receive bytes before the last input, compare output against the standalone renderers, check compatibility counts and limits, and verify that failed writes and name collisions preserve the previous publication.
+
+Run `python -m unittest tests.test_exportsvc159 tests.test_snapshot_compact_reads` to check summary reads, expiry, malformed attempts, checksum mismatches and fallback when SQLite JSON support is unavailable.

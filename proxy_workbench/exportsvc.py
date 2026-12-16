@@ -2062,8 +2062,8 @@ def read_pointer(directory: Any, pointer_name: str = POINTER_NAME) -> Pointer | 
                    collection_id=data.get('collection_id'))
 
 
-def _summary_records(raw: bytes) -> list | None:
-    """Project wide rows written by _redacted_json, or request normal decoding.
+def _summary_records(raw: bytes, *, allow_short_rows: bool = False) -> list | None:
+    """Project rows written by _redacted_json, or request normal decoding.
 
     The API never exposes individual attempts. SQLite can validate them
     without allocating a Python object for every sample. Accept only the
@@ -2071,10 +2071,14 @@ def _summary_records(raw: bytes) -> list | None:
     """
     if len(raw) < 256 * 1024 or not raw.startswith(b'[\n{') or not raw.endswith(b'}\n]\n'):
         return None
-    # Small records cost less to decode directly. Estimate width on a prefix
-    # rather than making an extra pass over the entire file.
+    # Short rows can still hold many attempt dictionaries. Estimate the
+    # allocation cost on a prefix. Both decoders still validate every
+    # row including the omitted attempts.
     prefix = raw[:65536]
-    if b'"samples"' not in prefix or prefix.count(b'\n') > 32:
+    complete_rows = prefix.count(b'\n') - 1  # Exclude the opening bracket.
+    if b'"samples"' not in prefix:
+        return None
+    if complete_rows >= 32 and (not allow_short_rows or prefix.count(b'"attempt":') < 12 * complete_rows):
         return None
     limit = sys.get_int_max_str_digits()
     long_integer = re.compile(rb'[0-9]{%d}' % (limit + 1)) if limit else None
@@ -2147,7 +2151,9 @@ def load_snapshot(directory: Any, generation: str | None = None, *, verify: bool
     if status.generation and status.generation != name:
         raise ExportError('E_STATE_SNAPSHOT_MIXED', pointer=name, generation=name,
                           declared=status.generation)
-    rows = None if include_samples else _summary_records(rows_raw)
+    # Opt in here only. Other readers can have stricter fallback decoders
+    # for short rows (e.g. rejecting duplicate keys in group membership).
+    rows = None if include_samples else _summary_records(rows_raw, allow_short_rows=True)
     if rows is None:
         rows = json.loads(rows_raw.decode('utf-8'))
     if not isinstance(rows, list) or any(not isinstance(row, Mapping) for row in rows):
