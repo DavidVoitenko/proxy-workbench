@@ -615,7 +615,8 @@ class CorporateChainTests(unittest.TestCase):
     def test_ordinary_cli_subprocess_parser_and_redacted_errors(self):
         parser = chain._parser()
         options = {opt for action in parser._actions for opt in action.option_strings}
-        self.assertEqual(options, {'-h', '--help', '--chain', '--host', '--ca'})
+        self.assertEqual(options, {'-h', '--help', '--chain', '--host', '--ca', '--system-roots',
+                                   '--confirm-sha256', '--bundle-dir'})
         self.assertFalse(parser.allow_abbrev)
 
         before = sorted(p.name for p in self.home.iterdir())
