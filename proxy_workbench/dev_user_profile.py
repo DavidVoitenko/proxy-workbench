@@ -228,6 +228,10 @@ def _plan(home, tools, port, docker, project, shell_profile):
     record = dict(schema=1, home=dev_profile._identity(home), tools=rows, port=port,
                   docker=docker, project=str(Path(project).absolute()) if docker else None)
     if shell_profile is not None:
+        # Zsh reads $ZDOTDIR/.zshrc when set. Never edit a different file or
+        # follow a custom path. A later change of ZDOTDIR must not block undo.
+        if shell_profile == 'zshrc' and 'ZDOTDIR' in os.environ and Path(os.environ['ZDOTDIR']) != Path.home():
+            raise Conflict
         if any(name in os.environ for tool, (name, _) in _VARIABLES.items() if tool in tools):
             raise Conflict
         # Older versions must refuse to restore only the tool files.
