@@ -1,0 +1,79 @@
+# Offline encrypted workspace transfer
+
+Move portable Proxy Workbench settings, collections, saved views, and the
+sealed `personal.pwv` vault between **stopped** instances using a single
+encrypted archive file, without cloud services or background listeners.
+
+## Move a workspace
+
+1. Close Workbench, workers, schedulers and containers sharing the source.
+   Keep the source intact. Choose a new archive outside the source directory.
+2. Run `pack` and keep its `artifact_sha256` separately. Read the omission
+   codes and warnings before moving the encrypted file.
+3. On the other machine, compare the digest with the one from the first
+   computer. Run `preview`, then confirm that same digest for `restore`.
+   Use a new directory name in a private local folder. Even an empty
+   existing directory is refused.
+
+```sh
+python -m proxy_workbench.workspace_transfer pack --source ./stopped-data --output ./move.pwbws --confirm
+python -m proxy_workbench.workspace_transfer preview --bundle ./move.pwbws --expected-sha256 "$DIGEST"
+python -m proxy_workbench.workspace_transfer restore --bundle ./move.pwbws --target ./new-data --confirm-sha256 "$DIGEST"
+```
+
+Set `DIGEST` to the 64 hexadecimal characters printed on the source
+computer. CLI reports contain counts and known omission codes. Private
+names, addresses, arbitrary filenames and notes stay out of these reports.
+A warning about a missing or archived collection means the link needs review
+before use. Open the new workspace and check the collection and view lists.
+Recheck proxies on the destination network before using them.
+
+Use a separate transfer passphrase of 12 to 1,024 characters. The prompt hides
+it. Automation can supply one line through a protected noninteractive pipe
+with `--passphrase-stdin`. Never pass a password as a command argument.
+
+## Scope
+
+| Component | Status | Details |
+| --- | --- | --- |
+| `gui-settings.json` (v3) & `denylist.txt` | Transferred | Validated before export. `watch` is reset to `0` and reported in `omitted_fields` so no polling starts automatically. |
+| `gui-views.json` | Transferred | Preserves view IDs, names, columns, timestamps, and portable filters. Rejects `note_q` and unknown filters. |
+| `proxies.sqlite3` collections & memberships | Transferred | Preserves stable collection IDs, names, kinds, archived state, revisions, and credential-free endpoints (`host:port` / `scheme://host:port`). |
+| `personal.pwv` | Transferred (opaque) | Copied as an opaque encrypted container with size and SHA-256 verification. Unlock it with its original password after restore. |
+| `personal.sqlite3`, OS keychain, API tokens | Excluded | Excluded and reported in `excluded_files` / `excluded_database_tables`. |
+| Measurements, network admission, GeoIP/ASN | Excluded | `results`, `observations`, unreferenced endpoints, and GeoIP/ASN/provider columns are omitted. Re-check on the destination network. |
+| Active services, schedules, pools, listeners | Excluded | `schedules`, `pools`, `gui-schedules.json`, `gui-gateway.json`, and `job*` tables are excluded. Nothing is started. |
+| Logs, runtime state, exports, backups, annotations | Excluded | Known skipped files appear in `excluded_files`. Lock files are never copied. |
+
+If `denylist.txt` differs from the list in settings, the settings value
+wins and the report includes `denylist_sidecar_differs`. Resolve differences
+before moving if both lists matter. Check filters relying on local marks.
+
+**The personal vault stays sealed.** The transfer checks its header, size
+and byte identity. Only unlocking it with its original password can verify
+the inner encrypted content. Any private account metadata or history already
+sealed inside travels with it. The exclusion of measurements applies to the
+main database. Keep the original until the restored vault opens successfully.
+
+## Refusals and storage
+
+- Export checks existing GUI, desktop, worker, settings and scheduler locks,
+  the desktop socket and unfinished writes. Any WAL, SHM or rollback journal
+  beside the main or personal SQLite database blocks export, even when empty.
+  A read-only session can leave empty sidecars. Do not remove them to force
+  a transfer. Use a clean, closed workspace. The main database is read with
+  `mode=ro&immutable=1`.
+- Workbench uses the existing scrypt parameters (`n=2**15, r=8, p=3`) and
+  AES-256-GCM with a fresh 16-byte salt, 12-byte nonce and authenticated header.
+  Credentials are screened by recognizable patterns. Review custom URLs and
+  free text yourself before transfer.
+- The archive requires hard-link support. Restoration builds a new database
+  in memory and writes files exclusively in a private staging directory.
+  The final directory appears through one atomic rename without replacement.
+  Keep both parent directories idle and private. Use a filesystem that
+  supports these operations. POSIX permissions are `0700` for directories
+  and `0600` for files. A crash or competing writer can leave staging files.
+- Size limits are 8 MiB each for settings and views, 2 MiB for the denylist,
+  16 MiB for the manifest, 64 MiB for the sealed vault and 256 MiB for the
+  source database. The portable subset supports up to 1,000 collections,
+  100,000 distinct endpoints, 200,000 memberships and 1,000 views.
