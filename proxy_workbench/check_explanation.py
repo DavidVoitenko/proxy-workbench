@@ -1,6 +1,6 @@
 """Offline walkthrough of one saved check of the built-in HTTP client (roadmap N38).
 
-Input: the JSON the engine already writes, without any new fields:
+Input: saved engine JSON, including optional structural observations:
 
 * a result row, as stored in ``results.payload`` by ``proxytool.check_proxy``
   (``proxy``, ``samples[]``, ``probe_targets[]``, ``is_working``, ``code``,
@@ -42,7 +42,7 @@ import os
 import re
 import sys
 
-from . import diagnostics, i18n, probes
+from . import diagnostics, i18n, probes, wire_report
 
 SCHEMA = 'proxy-workbench/check-explanation'
 VERSION = 1
@@ -446,6 +446,24 @@ def _has_conflicting_markers(raw, entry, proxy_scheme):
         return True
     if entry['proxy_status'] is not None and proxy_scheme in ('socks5', 'socks5h', 'socks4'):
         return True
+    wire = entry.get('wire', {})
+    if wire:
+        if wire.get('conflict'):
+            return True
+        if raw.get('error_stage') in ('dns', 'tcp', 'device_network'):
+            return True
+        if 'status' in wire and raw.get('proxy_status') not in (None, wire['status']):
+            return True
+        if 'reply' in wire:
+            rep = wire['reply'][1]
+            if (raw.get('socks5_rep') not in (None, rep)
+                    or (entry['code'] in _SOCKS_REPLIES and rep != int(entry['code'][-1]))
+                    or (rep and (raw.get('ok') or entry['status'] is not None or raw.get('method')))
+                    or raw.get('outcome') == 'proxy_auth'):
+                return True
+        if 'selection' in wire and wire['selection'][1] not in wire['hello'][2:]:
+            if raw.get('ok') or entry['status'] is not None or raw.get('method') or 'socks5_rep' in raw:
+                return True
     if 'socks5_rep' in raw:
         rep = raw['socks5_rep']
         if (type(rep) is not int or not 1 <= rep <= 8 or proxy_scheme not in ('socks5', 'socks5h')
@@ -542,17 +560,33 @@ def _attempt(sample, index, target_scheme, known, timings, proxy_scheme):
         'status': _status(sample.get('status')), 'proxy_status': _status(sample.get('proxy_status')),
         'total_ms': timings.get('total_ms'), 'bytes': _count(sample.get('bytes')),
     }
+    if wire := wire_report.clean(sample.get('wire'), proxy_scheme, target_scheme):
+        entry['wire'] = wire
+        # A separate observation does not alter the engine's proxy_status,
+        # which admission and retry logic reserve for tunnel refusals.
+        if 'status' in wire and (wire['status'] >= 300 or entry['status'] is not None or kind == 'tls'):
+            entry['proxy_status'] = wire['status']
+            if wire['status'] >= 300 and not sample['ok']:
+                kind, failed_at, owner, verdict, help_code = _classify(
+                    dict(sample, proxy_status=wire['status']), target_scheme, known)
+                entry.update(kind=kind, owner=owner, verdict=verdict, help_code=help_code)
     integrity = _integrity(sample)
     if code == 'REFERENCE_UNVERIFIED' and integrity is None:
         integrity = 'unverified'
     if integrity is not None:
         entry['integrity'] = integrity
     if _has_conflicting_markers(sample, entry, proxy_scheme):
+        if 'wire' in entry:
+            entry['wire'] = {'conflict': True}
+            entry['proxy_status'] = _status(sample.get('proxy_status'))
         entry.update(kind='other', owner='unknown', verdict='undetermined', help_code=None)
         if integrity is not None:
             entry['integrity'] = 'unverified'
         entry['stages'] = _stages('other', None, None, None, {})
     else:
+        if (sample.get('headers_sent') is True and sample.get('method') in probes.METHODS
+                and failed_at not in ('dns', 'connect', 'handshake', 'tls')):
+            entry['sent_method'] = sample['method']
         if 'socks5_rep' in sample:
             # Preserve the engine's original error and outcome in the input.
             # The walkthrough can interpret this additional refusal marker.
@@ -1065,7 +1099,55 @@ def explain(report, *, lang=None, attempt=None, include_evidence=False):
     if include_evidence:
         from . import check_evidence
         result['evidence_report'] = check_evidence.analyze(report, result, lang=lang, attempt=attempt)
+        if source == 'result_row':
+            _observations(report, result, result['lang'])
     return result
+
+
+def _observations(report, result, lang):
+    evidence = result['evidence_report']
+    judge = evidence['anonymity']
+    if judge['status'] == 'evaluated':
+        obs = report['anonymity'].get('observation')
+        if type(obs) is dict and type(obs.get('baseline')) is bool:
+            fields = {'baseline': obs['baseline']}
+            if status := _status(obs.get('status')):
+                fields['status'] = status
+                if type(obs.get('bytes')) is int and 0 <= obs['bytes'] <= 262144:
+                    fields['bytes'] = obs['bytes']
+            judge['observation'] = fields
+            if judge['level'] != 'unknown' and (not fields['baseline'] or
+                                                 'status' in fields and not 200 <= fields['status'] < 300):
+                judge.update(basis='contradictory_evidence', confirmed=False, consistent=False,
+                             explanation=_t('Данные судьи противоречат оценке. Уровень не подтверждён.',
+                                            'The judge observations conflict with the rating. It is unconfirmed.', lang))
+    for item, observed in zip(result['attempts'], evidence['stage_trace']['attempts']):
+        wire, hs = item.get('wire'), observed['handshake']
+        if not wire or not hs or wire.get('conflict'):
+            continue
+        hs['observed'] = wire
+        if 'hello' in wire:
+            fields = {'VER'}
+            if 'selection' in wire:
+                fields.add('METHOD')
+            if 'reply' in wire:
+                rep = wire['reply'][1]
+                fields.add('REP')
+                meaning = (_SOCKS_REPLIES[f'SOCKS5_REJECTED_{rep}'] if rep else
+                           ('запрос на туннель принят', 'tunnel request accepted'))
+                hs.update(step='connect_reply', reply_byte=rep, provenance='recorded_mark',
+                          explanation=f'REP 0x{rep:02X} · ' + _t(*meaning, lang))
+            hs['unrecorded_fields'] = [key for key in hs['unrecorded_fields'] if key not in fields]
+        if 'status' in wire and hs['proxy_status'] is None:
+            hs.update(step='connect_reply', proxy_status=wire['status'], provenance='recorded_mark',
+                      unrecorded_fields=[], explanation=f"CONNECT · HTTP {wire['status']}")
+        if 'status' in wire or 'reply' in wire:
+            stage = next(s for s in observed['stages'] if s['stage'] == 'handshake')
+            stage['provenance'] = 'recorded_mark'
+            if stage['status'] == 'unknown':
+                stage['status'] = 'passed' if wire.get('status', 200) < 300 and not hs['reply_byte'] else 'failed'
+            if 'status' in wire and 'proxy_status' not in stage['marks']:
+                stage['marks'].append('proxy_status')
 
 
 # --- text --------------------------------------------------------------------
@@ -1149,6 +1231,42 @@ def _check_facts(e, lang):
     return ' · '.join(facts)
 
 
+def _wire_lines(item, lang, *, include_method=True):
+    wire = item.get('wire')
+    method = item.get('sent_method') if include_method else None
+    if (not wire and not method) or (wire and wire.get('conflict')):
+        return []
+    wire = wire or {}
+    sent = _t('Клиент отправил', 'Client sent', lang)
+    received = _t('Прокси ответил', 'Proxy replied', lang)
+    lines = [_t('Записанные поля этой попытки', 'Recorded fields of this attempt', lang)]
+    if wire.get('connect'):
+        lines.append(sent + ' · CONNECT')
+        if 'status' in wire:
+            lines.append(received + ' · ' + wire.get('version', 'HTTP') + ' ' + str(wire['status']))
+    for key, direction, names in (('hello', sent, 'VER NMETHODS METHODS'), ('selection', received, 'VER METHOD'),
+                                  ('command', sent, 'VER CMD'), ('reply', received, 'VER REP')):
+        if key in wire:
+            octets = ' '.join(f'0x{value:02X}' for value in wire[key])
+            lines.append(f'{direction} · {names} = {octets}')
+    if method:
+        lines.append(_t('Отправлены заголовки запроса к сервису', 'Service request headers sent', lang) + ' · ' + method)
+    return lines
+
+
+def _judge_observation(anon, lang):
+    obs = anon.get('observation')
+    if not obs:
+        return ''
+    parts = [_t('Прямой ответ для сравнения получен.', 'Direct baseline available.', lang)
+             if obs['baseline'] else _t('Нет прямого ответа для сравнения.', 'No direct baseline.', lang)]
+    if 'status' in obs:
+        parts.append(_t('Ответ судьи', 'Judge reply', lang) + f" · HTTP {obs['status']}")
+    if 'bytes' in obs:
+        parts.append(_t('Счётчик прочитанных байтов', 'Bytes read', lang) + f" · {obs['bytes']}")
+    return ' · '.join(parts)
+
+
 def render(explanation, lang=None):
     lang = lang or explanation.get('lang')
     e = explanation
@@ -1177,6 +1295,8 @@ def render(explanation, lang=None):
     for item in e['attempts']:
         head = _attempt_heading(item, e['decisive_attempt'], lang)
         lines.append(head)
+        if 'evidence_report' in e:
+            lines.extend('  ' + line for line in _wire_lines(item, lang))
         if 'integrity' in item:
             message = _t(*_INTEGRITY_NAMES[item['integrity']], lang)
             if item['integrity'] in ('longer', 'shorter', 'hash_mismatch'):
@@ -1190,6 +1310,8 @@ def render(explanation, lang=None):
         from . import check_evidence
         lines.append('')
         lines.append(check_evidence.render(e['evidence_report'], lang))
+        if observation := _judge_observation(e['evidence_report']['anonymity'], lang):
+            lines.append(observation)
     return '\n'.join(lines)
 
 
@@ -1269,7 +1391,9 @@ def _exchange(report, explanation, item, observed):
             method = sample['method']
         conflict = _has_conflicting_markers(sample, item, explanation['proxy_scheme'])
     response = next(stage for stage in observed['stages'] if stage['stage'] == 'response')
-    if (conflict or response['status'] == 'unknown'
+    if not conflict and item.get('sent_method'):
+        sent = 'sentHeaders'
+    elif (conflict or response['status'] == 'unknown'
             or item['status'] is not None and observed['response_origin'] == 'proxy'):
         sent = 'sendUnknown'
     elif item['status'] is not None and response['status'] != 'not_reached':
@@ -1285,6 +1409,7 @@ def _html_exchange(report, explanation, item, observed, lang):
     exchange = _exchange(report, explanation, item, observed)
     method = exchange['method'] or _t('метод не записан', 'method not recorded', lang)
     sent = {
+        'sentHeaders': ('Клиент отправил заголовки запроса.', 'The client sent the request headers.'),
         'sendUnknown': ('Отправка не подтверждена.', 'Transmission is unconfirmed.'),
         'sendInferred': ('Об отправке можно судить по статусу HTTP.', 'The HTTP status implies a request was sent.'),
         'sendStopped': ('Проверка остановилась до запроса к сервису.', 'The check stopped before the service request.'),
@@ -1306,6 +1431,9 @@ def _html_judge(anon, lang):
                   'Level anonymous. Proxy header markers were detected without a recorded device address leak.', lang)
     title = _t('Анонимность · отдельный замер для всей проверки',
                'Anonymity · separate measurement for the whole check', lang)
+    details = _judge_observation(anon, lang)
+    if details:
+        text = details + ' · ' + text
     return f'<section><h2>{title}</h2><p>{escape(text)}</p></section>'
 
 
@@ -1345,6 +1473,7 @@ def render_html(report, *, lang=None, attempt=None, include_evidence=False):
         heading = _attempt_heading(item, None, lang)
         lines.append(f'<section><h2>{escape(heading)}</h2>')
         if include_evidence:
+            lines.extend('<p>' + escape(line) + '</p>' for line in _wire_lines(item, lang, include_method=False))
             lines.append(_html_exchange(report, e, item, observed, lang))
         origin = _t(*evidence._RESPONSE_ORIGIN_TEXT[observed['response_origin']], lang)
         lines.append(f'<p>{escape(origin)}</p>')
