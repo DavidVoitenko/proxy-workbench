@@ -56,6 +56,7 @@ from .paths import PACKAGE
 # A marker file next to the executable is the only portable-mode signal: an
 # environment variable is a per-launch override, not a durable decision.
 PORTABLE_MARKER_NAME = 'proxy-workbench-portable.json'
+PORTABLE_PROFILE_ID = '.proxy-workbench-profile-v1'
 DATA_ENV = 'PROXY_WORKBENCH_DATA'
 CACHE_ENV = 'PROXY_WORKBENCH_CACHE'
 LOGS_ENV = 'PROXY_WORKBENCH_LOGS'
@@ -88,11 +89,15 @@ AUTOSTART_VALUE = 'ProxyWorkbench'
 AUTOSTART_DESKTOP_NAME = 'proxy-workbench.desktop'
 #: Flags this host consumes; everything else is passed on to the interface.
 HOST_FLAGS = ('--background', '--no-tray')
+# Only a packaged launcher's in-process choice can pin the active profile.
+# A worker starts at the same launcher and recomputes it from its own location.
+_portable_session = None
 
 __all__ = [
     'DesktopError', 'LayoutError', 'UpdateError',
     'Layout', 'resolve_layout', 'ensure_layout', 'is_writable_dir',
-    'PORTABLE_MARKER_NAME', 'portable_marker', 'is_portable', 'write_portable_marker',
+    'PORTABLE_MARKER_NAME', 'PORTABLE_PROFILE_ID', 'portable_marker', 'is_portable',
+    'write_portable_marker', 'activate_portable',
     'frozen', 'app_root', 'portable_root', 'macos_bundle', 'resource_root', 'resource_path',
     'worker_command', 'child_environment', 'child_cwd', 'describe_environment',
     'MigrationPlan', 'MigrationResult', 'legacy_data_roots', 'plan_migration', 'apply_migration',
@@ -251,7 +256,8 @@ def resolve_layout(environ=None, *, frozen_=None, executable=None, platform=None
                    home=None, package=None):
     """Resolve data, cache and logs for this launch.
 
-    The order is fixed and is the whole contract of this function:
+    A packaged portable launcher pins its profile before dispatch. For other
+    launches and explicit layout calculations the order is:
 
     1. ``PROXY_WORKBENCH_DATA`` - an explicit path, per launch;
     2. ``PROXY_WORKBENCH_PORTABLE=1`` - portable for this launch only;
@@ -265,6 +271,14 @@ def resolve_layout(environ=None, *, frozen_=None, executable=None, platform=None
     its executable, because that place is read-only on macOS and in Program
     Files.
     """
+    if executable is None and (environ is None or environ is os.environ):
+        if _portable_session is None and sys.platform == 'win32' and frozen():
+            from .portable_profile import prepare_windows
+            result = prepare_windows(sys.argv[1:])
+            if result is not None:
+                raise SystemExit(result)
+        if _portable_session is not None:
+            return _portable_session
     environ = os.environ if environ is None else environ
     platform = sys.platform if platform is None else platform
     is_frozen = frozen() if frozen_ is None else bool(frozen_)
@@ -310,6 +324,15 @@ def _portable_requested(environ, root):
 def _portable_layout(root, reason):
     root = Path(root)
     return Layout(root / 'data', root / 'cache', root / 'logs', 'portable', root, reason)
+
+
+def activate_portable(layout):
+    """Keep the CLI, host, GUI and subprocess defaults on one prepared profile."""
+    global _portable_session
+    if not layout.portable:
+        raise LayoutError('A portable profile is required.')
+    _portable_session = layout
+    os.environ.update({DATA_ENV: str(layout.data), CACHE_ENV: str(layout.cache), LOGS_ENV: str(layout.logs)})
 
 
 def ensure_layout(layout):
@@ -379,7 +402,7 @@ def describe_environment(layout=None):
     """Everything a diagnostic bundle needs to explain where files went."""
     layout = layout or resolve_layout()
     return dict(layout=layout.as_dict(), frozen=frozen(), executable=str(Path(sys.executable).resolve()),
-                resource_root=str(resource_root()), portable_root=str(portable_root()),
+                resource_root=str(resource_root()), portable_root=str(layout.root if layout.portable else portable_root()),
                 writable=is_writable_dir(layout.data), python=sys.version.split()[0])
 
 
@@ -433,6 +456,24 @@ class MigrationResult:
                     errors=list(self.errors), preview=self.preview, ok=self.ok)
 
 
+def _separate_profile(layout, executable):
+    if layout.portable:
+        return True
+    root = portable_root(executable)
+    if (root / 'data' / PORTABLE_PROFILE_ID).is_file():
+        return True
+    # The per-user Windows installer includes a different portable-README.
+    # Removing a kit marker must never trigger import into that installation.
+    note = root / 'portable-README.txt'
+    if not note.is_file() or note.is_symlink():
+        return False
+    try:
+        with note.open('rb') as stream:
+            return stream.readline(64).rstrip() == b'Proxy Workbench - portable kit'
+    except OSError:
+        return True
+
+
 def legacy_data_roots(layout, *, environ=None, executable=None, package=None):
     """Folders an earlier build may have written into, newest rule first.
 
@@ -440,6 +481,8 @@ def legacy_data_roots(layout, *, environ=None, executable=None, package=None):
     still what an unupgraded copy on disk holds.  The checkout folder is listed
     too because a user who installed the app next to their sources has both.
     """
+    if _separate_profile(layout, executable):
+        return []
     environ = os.environ if environ is None else environ
     package = Path(package) if package is not None else PACKAGE
     found = []
@@ -1759,6 +1802,9 @@ def autostart_status(layout=None, *, platform=None, environ=None, executable=Non
     exists is the thing a user can actually see.
     """
     platform = sys.platform if platform is None else platform
+    if layout is not None and layout.portable and platform in ('linux', 'win32'):
+        return AutostartStatus(platform, False, False, reason=tr(
+            'Для переносимой копии автозапуск отключён.', 'Start at login is disabled for portable copies.'))
     command = autostart_command(platform=platform, executable=executable, layout=layout)
     if platform == 'win32':
         try:
@@ -2811,7 +2857,9 @@ def run_startup_migration(layout, *, environ=None, executable=None, package=None
     # A custom data folder is a separate workspace, not permission to import
     # the current checkout or another installation into it.
     previous = environ.get('PROXY_WORKBENCH_PREVIOUS_DATA')
-    if previous:
+    if _separate_profile(layout, executable):
+        roots = ()
+    elif previous:
         roots = (Path(previous).expanduser(),)
     elif layout.mode == 'per-user':
         roots = legacy_data_roots(layout, environ=environ, executable=executable, package=package)

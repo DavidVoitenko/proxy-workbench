@@ -1,0 +1,212 @@
+"""Prepare a packaged portable profile before importing the CLI or browser UI."""
+from __future__ import annotations
+
+from contextlib import closing
+import json
+import os
+from pathlib import Path
+import sqlite3
+import stat
+import sys
+import tempfile
+
+from . import desktop
+from .i18n import tr
+
+
+PROFILE_CONTENT = b'proxy-workbench portable profile 1\n'
+ADOPT = '--adopt-portable-profile'
+
+
+def _plain(info):
+    return not (stat.S_ISLNK(info.st_mode) or
+                getattr(info, 'st_file_attributes', 0) & stat.FILE_ATTRIBUTE_REPARSE_POINT)
+
+
+def _regular(path, limit):
+    info = path.lstat()
+    if not (_plain(info) and stat.S_ISREG(info.st_mode) and info.st_nlink == 1 and info.st_size <= limit):
+        raise ValueError(tr('Недопустимый файл профиля.', 'Invalid portable profile file.'))
+    with path.open('rb') as stream:
+        if not os.path.samestat(info, os.fstat(stream.fileno())):
+            raise ValueError(tr('Файл профиля изменился.', 'Profile file changed during startup.'))
+        return stream.read(limit + 1)
+
+
+def _inspect(folder):
+    """Reject redirects before following any profile paths, including Windows junctions."""
+    pending = [folder]
+    while pending:
+        current = pending.pop()
+        try:
+            info = current.lstat()
+        except FileNotFoundError:
+            continue
+        if _plain(info):
+            if stat.S_ISDIR(info.st_mode):
+                pending.extend(current.iterdir())
+                continue
+            if stat.S_ISREG(info.st_mode) and info.st_nlink == 1 and current != folder:
+                continue
+            if stat.S_ISSOCK(info.st_mode) and current == folder / desktop.CONTROL_SOCKET_NAME:
+                continue
+        raise ValueError(tr('В профиле обнаружена ссылка или специальный файл.',
+                            'A portable folder contains a link, junction or special file.'))
+
+
+def _folder(path):
+    path.mkdir(mode=0o700, exist_ok=True)
+    info = path.lstat()
+    if not (_plain(info) and stat.S_ISDIR(info.st_mode)):
+        raise ValueError(tr('Нужна обычная папка.', 'Expected a plain directory.'))
+    if os.name == 'posix' and (info.st_uid != os.geteuid() or stat.S_IMODE(info.st_mode) != 0o700):
+        raise ValueError(tr('Папка должна принадлежать вам и иметь права 0700.',
+                            'The profile must be owned by you and support mode 0700.'))
+    with tempfile.NamedTemporaryFile(dir=path, prefix='.pw-write-') as probe:
+        probe.write(b'1')
+        probe.flush()
+        os.fsync(probe.fileno())
+
+
+def _storage_probe(data):
+    # Test the actual medium, including exclusive locking, WAL and atomic
+    # replacement, without opening a real database or modifying any settings.
+    with tempfile.TemporaryDirectory(dir=data, prefix='.pw-store-') as temp:
+        path = Path(temp) / 'probe'
+        with closing(sqlite3.connect(path, timeout=0)) as conn:
+            if conn.execute('PRAGMA journal_mode=WAL').fetchone() != ('wal',):
+                raise OSError('SQLite WAL')
+            conn.execute('BEGIN IMMEDIATE')
+            conn.execute('CREATE TABLE probe (value INTEGER)')
+            conn.commit()
+        destination = path.with_suffix('.old')
+        destination.touch()
+        os.replace(path, destination)
+
+
+def _validate_args(argv, data):
+    supplied = False
+    tokens = iter(argv)
+    for arg in tokens:
+        option, equals, value = arg.partition('=')
+        if option in ('--d', '--da', '--dat', '--autostart'):
+            raise ValueError(tr('Этот параметр недоступен для переносимой копии.',
+                                'This option is unavailable in portable mode.'))
+        if option == '--data':
+            if not equals:
+                value = next(tokens, '')
+            if supplied or not value or Path(os.path.abspath(value)) != data or '..' in Path(value).parts:
+                raise ValueError(tr('Используйте только папку данных этой копии.',
+                                    'Use only this portable copy’s data directory.'))
+            supplied = True
+
+
+def prepare(base, argv, *, linux=False):
+    """Pin paths by location. Names in a marker never become path input."""
+    data = base / 'data'
+    parent = data if linux else base
+    cache, logs = parent / 'cache', parent / 'logs'
+    if argv == [ADOPT]:
+        adopt = True
+    else:
+        adopt = False
+        _validate_args(argv, data)
+    if linux:
+        _folder(base)
+    for path in ([data] if linux else [data, cache, logs]):
+        _inspect(path)
+    identity = data / desktop.PORTABLE_PROFILE_ID
+    try:
+        known = _regular(identity, len(PROFILE_CONTENT)) == PROFILE_CONTENT
+    except FileNotFoundError:
+        known = False
+        if not adopt and any(p.exists() and any(p.iterdir()) for p in (data, cache, logs)):
+            raise ValueError(tr(
+                f'Найдены прежние данные. Если это ваш профиль, запустите программу с {ADOPT}.',
+                f'Existing data found. Only for your own trusted profile, launch once with {ADOPT}.'))
+    else:
+        if not known:
+            raise ValueError(tr('Метка профиля повреждена.', 'Invalid portable profile marker.'))
+
+    _folder(data)
+    _storage_probe(data)
+    if not known:
+        with identity.open('xb') as stream:
+            stream.write(PROFILE_CONTENT)
+    for folder in (cache, logs):
+        _folder(folder)
+    # Discard another copy's settings, credentials and migration source before
+    # the CLI parser, GUI child environment or keyring can cache them.
+    for key in tuple(os.environ):
+        if key.startswith('PROXY_WORKBENCH_') and key != 'PROXY_WORKBENCH_LANG':
+            del os.environ[key]
+    os.environ['PYTHON_KEYRING_BACKEND'] = 'keyring.backends.null.Keyring'
+    if linux:
+        home, tmp = data / 'home', data / 'tmp'
+        _folder(home)
+        _folder(tmp)
+        os.environ.update(HOME=str(home), TMPDIR=str(tmp), XDG_CONFIG_HOME=str(home / '.config'),
+                          XDG_CACHE_HOME=str(cache), XDG_DATA_HOME=str(home / '.local/share'),
+                          XDG_STATE_HOME=str(home / '.local/state'))
+        tempfile.tempdir = str(tmp)
+    desktop.activate_portable(desktop.Layout(data, cache, logs, 'portable', base, tr(
+        'Переносимая копия', 'Portable distribution')))
+    return adopt
+
+
+def failure(exc, base, *, linux=False):
+    # OS exceptions may include private database filenames. Show only the
+    # selected profile root and a fixed action, never arguments or file data.
+    detail = str(exc) if type(exc) is ValueError else tr(
+        'Не удалось подготовить профиль.', 'Could not prepare the profile.')
+    action = (tr('Перенесите AppImage и папку .profile в свою папку на доступном для записи '
+                 'разделе ext4 с правами 0700. Не используйте sudo.',
+                 'Move the AppImage and its .profile folder to a private writable location on '
+                 'ext4 with mode 0700. Do not use sudo.') if linux else
+              tr('Перенесите всю папку в личный каталог NTFS с правом записи. '
+                 'Не запускайте от имени администратора.',
+                 'Move the whole program folder to a private writable NTFS location. '
+                 'Do not run as administrator.'))
+    text = f'{detail}\n{base}\n{action}'
+    if sys.stderr is not None:
+        print(text, file=sys.stderr, flush=True)
+    if sys.stderr is None and not linux:
+        from .startup_help import show_native, title
+        show_native(title(), text)
+    if linux and not sys.argv[1:] and not (sys.stderr and sys.stderr.isatty()):
+        import subprocess
+        if os.environ.get('DISPLAY') or os.environ.get('WAYLAND_DISPLAY'):
+            try:
+                env = os.environ.copy()
+                env['LD_LIBRARY_PATH'] = env.get('LD_LIBRARY_PATH_ORIG', '')
+                subprocess.run(['/usr/bin/zenity', '--error', '--no-markup', '--title=Proxy Workbench',
+                                '--text=' + text], env=env, check=False)
+            except OSError:
+                pass
+    return 2
+
+
+def prepare_windows(argv):
+    """Return an exit code for adoption or refusal, None for normal routing."""
+    root = desktop.portable_root()
+    marker = desktop.portable_marker(root)
+    try:
+        try:
+            raw = _regular(marker, 65536)
+        except FileNotFoundError:
+            raw = None
+        if raw is not None:
+            try:
+                fields = json.loads(raw)
+            except (ValueError, RecursionError):
+                fields = None
+            if (not isinstance(fields, dict) or fields.get('schema') != 1
+                    or fields.get('product') != 'proxy-workbench'
+                    or any(fields.get(k) != k for k in ('data', 'cache', 'logs'))):
+                raise ValueError(tr('Восстановите метку из исходного ZIP.',
+                                    'Restore the portable marker from the original ZIP.'))
+            if prepare(root, argv):
+                return 0
+    except (OSError, sqlite3.Error, ValueError) as exc:
+        return failure(exc, root)
+    return None

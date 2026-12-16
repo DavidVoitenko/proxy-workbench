@@ -1,5 +1,64 @@
 # Portable mode
 
+## Run from a removable drive
+
+Use the **Windows x64 portable kit ZIP** or the **Linux AppImage** for your
+architecture. Compare the download's SHA-256 with the value from a trusted
+release channel. Use your normal account and a private writable directory.
+Neither package installs a service or includes a VPN core. Features requiring
+a privileged system helper still require their own setup.
+
+| Platform | Start | Carry together |
+| --- | --- | --- |
+| Windows | Extract the whole kit to a fresh folder and open `proxy-workbench-gui.exe` | Both EXEs, the marker, `data`, `cache` and `logs` |
+| Linux | Make the image executable and open it | The image and `<exact image filename>.profile` beside it |
+
+On Linux, using a stable name lets a replacement image find the same profile.
+
+```sh
+chmod u+x "Proxy Workbench.AppImage"
+"./Proxy Workbench.AppImage" --print-paths
+"./Proxy Workbench.AppImage"
+```
+
+On Windows run `proxy-workbench-cli.exe --print-paths`. For both distributions
+`layout.mode` should be `portable`. Run the same command with `--quit` in
+place of `--print-paths` before moving, updating or ejecting the drive. Closing
+the browser tab leaves the desktop host running. Back up the entire working
+copy privately. Share only the untouched original download.
+
+### If startup is refused
+
+* **Read-only, full drive, locking or permissions error.** Copy the program
+  and profile together to a private, writable filesystem with free space.
+  Windows users can use NTFS. Linux users can use an ext4 folder they own
+  with mode 0700. Some FAT and exFAT mounts cannot enforce the Linux
+  permissions. On a `noexec` drive, move the program to an executable volume.
+  Administrator privileges and `sudo` are unnecessary.
+* **AppImage cannot mount.** For a type-2 runtime with extraction support,
+  run `"./Proxy Workbench.AppImage" --appimage-extract-and-run` from a
+  terminal. With manual extraction, `./squashfs-root/AppRun` uses the
+  sibling `squashfs-root.profile` when no outer image is provided. Keep
+  the old profile by moving its folder to that sibling name while stopped.
+  The application never stores the profile under the mounted or extracted
+  image. An executable temporary filesystem is needed by the frozen binary.
+* **Existing data found.** A new packaged copy recognizes its profile by
+  `data/.proxy-workbench-profile-v1`. To reuse a trusted older copy that
+  predates the marker, back it up and run the CLI executable or AppImage
+  with `--adopt-portable-profile` once. It records the choice and exits.
+  Otherwise start from a fresh directory. Broken markers, links, junctions
+  and special files are refused even with this option. Do not edit the
+  profile concurrently or run a copy from an untrusted shared directory.
+
+The portable profile discards inherited Workbench settings except the
+language, including another installation's paths, secrets and migration
+source. A command requiring `--data` can name the displayed data path once.
+The portable host disables login registration and uses the session vault
+instead of the host keyring. Explicit exports, the system browser and
+operating-system temporary files have their own storage. A profile can still
+contain sensitive data. Its marker prevents accidental adoption and provides
+no proof of authorship or encryption.
+
 ## Transfer a reproducible Linux source ZIP
 
 Use a trusted checkout on a POSIX filesystem with hard links. From the
@@ -98,7 +157,9 @@ python3 -B packaging/build_linux_appimage.py --appdir "Proxy Workbench.AppDir"
 "./Proxy Workbench.AppDir/AppRun" --print-paths
 ```
 
-For a type-2 AppImage, supply trusted local `mksquashfs` and `unsquashfs`
+For a type-2 AppImage, build on matching Linux with Python 3.11+, PyInstaller
+and the pinned project dependencies already present in the build interpreter.
+Supply trusted local `mksquashfs` and `unsquashfs`
 executables on PATH and a standalone x86_64 or aarch64 type-2 runtime with
 its independently trusted SHA-256. Select a runtime matching the destination
 machine. The commands below use the same local inputs. A bare `--check`
@@ -111,18 +172,22 @@ python3 -B packaging/build_linux_appimage.py --appimage "Proxy Workbench.AppImag
     --runtime "$RUNTIME" --runtime-sha256 "$RUNTIME_SHA256"
 ```
 
-The builder checks the runtime digest and ELF layout. It creates a SquashFS
+The builder checks the runtime digest and ELF layout, freezes the committed
+launcher and application from the source allowlist, and checks that the
+frozen Linux executable matches the runtime architecture. It creates a SquashFS
 payload and uses `unsquashfs` to read back the assembled image in a private
 temporary directory. It compares paths, modes and contents before publishing
 a new file via a hard link. It never mounts or executes the image. No build
 step downloads tools, runtimes or Python packages. A successful build still
 needs a launch test on the target Linux host.
 
-Both formats rely on Python 3.11+ and the project dependencies in the
-destination environment. When launched by the AppImage runtime, the program
+The source-only `--appdir` developer staging mode relies on Python 3.11+
+and the project dependencies on the destination. The release `--appimage`
+path bundles Python and dependencies. Its receipt includes `python_bundled`
+and the assembled image's `sha256`. When launched by the AppImage runtime, the program
 uses `<image-filename>.profile/data/` beside the image, so keep that parent
 directory writable and private. Move the matching profile folder together
-with the image. Running `AppRun` directly from a writable AppDir keeps the
+with the image. Running `AppRun` from the developer `--appdir` stage keeps the
 profile under `usr/share/proxy-workbench/portable/data/` inside the directory.
 
 ## Linux source launcher
@@ -192,13 +257,18 @@ The archive can contain only these four files. User data (`data/`, `*.sqlite3`, 
 
 | Situation | Data folder |
 | --- | --- |
-| `PROXY_WORKBENCH_DATA` is set | that path |
-| marker present (as shipped) | `data\`, `cache\`, `logs\` next to the executables |
-| marker deleted | `%LOCALAPPDATA%\proxy-workbench` |
+| kit marker present (as shipped) | `data\`, `cache\`, `logs\` next to the executables, regardless of inherited paths |
+| marker removed and no environment override | `%LOCALAPPDATA%\proxy-workbench` |
+| marker removed and `PROXY_WORKBENCH_DATA` is set | the explicit path |
+
+Move the marker outside the program directory to opt out. Restore it to
+return to the portable profile. Switching modes does not migrate settings.
 
 ### Build
 
-Use the output folder of a verified Windows build. That build must have run `packaging/build_windows.py` without `--no-verify`.
+Use the output folder of a verified Windows build from the same revision.
+That build must have run `packaging/build_windows.py` without `--no-verify`.
+The kit accepts stable versions and numbered `a`, `b` and `rc` previews.
 
 ```sh
 python packaging/build_portable.py build --dist dist
@@ -274,5 +344,5 @@ The kit records the executables' signature state from the build manifest. It doe
 | Verified Linux source folder | `packaging/build_linux_portable.py` |
 | Linux portable source launch | `packaging/linux_portable.py` |
 | AppDir and Linux type-2 AppImage builder | `packaging/build_linux_appimage.py` requires local runtime and SquashFS tools for an image. End-to-end AppImage launch remains unverified. |
-| Auto-update that keeps portable mode | not checked against the kit; needs its own task |
+| Portable updates | Windows verified `install --update` preserves the marker decision. Replace Linux images under the same name while stopped. No unattended binary replacement. |
 | Signed builds, antivirus false-positive work | separate tasks. The kit only records signing state |
