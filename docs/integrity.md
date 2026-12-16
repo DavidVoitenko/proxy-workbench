@@ -11,7 +11,8 @@ fingerprint under **Checks and profiles** for future use.
 
 By default the comparison uses the single GET you requested. You can
 [select two saved files for your personal profile](#check-a-saved-pair-with-a-personal-profile)
-to check them together. Workbench never guesses a second path, contacts
+to check them together and [use that pair by default](#default-pair-for-new-personal-checks)
+on your service. Workbench never guesses a second path, contacts
 an external reference service or runs JavaScript. Without a reference
 there is no integrity verdict.
 
@@ -381,6 +382,34 @@ verify both URLs and save again. Changed paths or fingerprints get a new
 profile ID and separate history. Replace any old schedule you no longer
 want. The pair is unavailable for one-request provider trials and for
 manual checks using an approval scoped to a single TLS target.
+
+## Default pair for new personal checks
+
+1. Save a [paired profile](#check-a-saved-pair-with-a-personal-profile)
+   for a service you operate. In **My proxies → Checks and profiles**,
+   choose **Use pair by default** beside that profile. Review the origin,
+   both URLs, SHA-256 values and storage before confirming. This step makes
+   no service requests.
+2. Enter another simple URL on that same scheme, hostname and effective port
+   in **Site to check**. The checked box shows both URLs before you start.
+   The pair uses up to two extra GETs per access within the usual shared
+   limits. Only the pair carries over. Set the keyword and minimum interval
+   separately or load a profile to use its saved rules.
+3. Clear **Check my saved text and JavaScript files** to skip both files
+   for this check. A single exact-path comparison can still use the main
+   GET. Choose **Reset default pair** beside the profile to stop automatic
+   selection. Reset before choosing a different pair.
+
+The choice lasts for the session or stays with its encrypted profile while
+the file is unlocked. Deleting the profile clears its choice. If unlocking
+reveals two choices for one origin, reset one before using the default.
+Loading a profile keeps its own rules. Schedules, command-line checks and
+requests without a selected pair never gain extra reads from this setting.
+
+If a saved size or digest changes or a reference disappears, the pair
+pauses. A stale selection at launch stops before any service request.
+Reopen **My proxies**, reset the old choice, verify both files and save
+a new paired profile to approve changed fingerprints.
 
 ## Check both saved files in one run
 
