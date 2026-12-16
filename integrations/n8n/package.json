@@ -12,6 +12,7 @@
     "nodes",
     "credentials",
     "examples/private-check.json",
+    "examples/private-find.json",
     "README.md"
   ],
   "engines": {

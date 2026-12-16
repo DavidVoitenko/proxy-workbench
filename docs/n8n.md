@@ -29,6 +29,43 @@ steps receive `job_id` from the preceding item. The ID `manual-001` identifies
 the first submission. Leave it unchanged for the same request and replace
 it for a new one. There is no automatic resubmission.
 
+## Find approved endpoints by country
+
+Import [private-find.json](../integrations/n8n/examples/private-find.json)
+and save it. The inactive example contains no credentials. Assign the same
+three credential scopes described above. Review the saved targets and enable
+the start and output switches separately. Change `find-001` for a new search.
+
+1. In **Start Private Check**, leave **Private Find** on. **Countries** accepts
+   comma-separated two-letter endpoint codes such as `DE,NL`. Blank allows
+   all countries. A filter excludes unknown countries. Only manual and imported
+   members qualify. The API can reuse fresh evidence and check more members
+   until the goal or budget is reached. The example requests two matches.
+2. **Run Progress** polls up to twelve times. The example reads addresses only
+   after `succeeded`, `partial` or `timed_out`. A pause or poll limit ends
+   the workflow without cancelling the job. For a later read supply its job ID.
+3. Keep **Private Find** on in **Get List** or **Take One**. Enter the same
+   countries as at submission. Order and case do not matter. A different
+   filter or a different pinned collection, profile or revision fails closed.
+   The node reads the active private collection and then the API's current
+   `matches` snapshot. It never falls back to the raw measurement stream.
+
+Use `missing > 0` to route a shortfall. `requested` is the job goal, `found`
+counts fresh eligible addresses before the output limit, and `missing` is
+their difference. Each item includes `proxy` with its original scheme and
+explicit port, `country` (possibly null), `checked_at`, `valid_until` and
+`reused`. A list may be empty. For example, when both matches are missing
+
+```json
+{"state":"partial","requested":2,"found":0,"missing":2,"as_of":1800000000,"count":0,"items":[]}
+```
+
+**Take One** returns the first item with the search summary. If empty it
+raises `no_fresh_results` and includes the summary with **On Error → Continue**.
+The API rechecks eligibility at read time. Addresses expiring in transit
+are excluded. Reads do not reserve addresses. This new workflow and its
+import have not been tested.
+
 ## Read-only tool for an AI Agent
 
 **Proxy Workbench Run Status** is the sole node declared with
@@ -56,6 +93,7 @@ as an agent tool.
 | Proxy Workbench Run Status | Same read with the job pinned in credentials | Separate scoped key with `jobs.read` |
 | Start Private Check | `GET /v1/jobs?compact=true&limit=1`, `GET /v1/collections/{id}`, then `POST /v1/checks/run` | Jobs API credential with `jobs.read`, `collections.read` and `jobs.submit` |
 | Take One / Get List | Read the collection, the job, its bounded `/results` stream and the job again | Jobs API credential with `collections.read`, `jobs.read`, `read.results` and `read.results.detail` |
+| Take One / Get List with Private Find | Read the collection, then `GET /v1/jobs/{id}?matches=true` | Same four read permissions, including `collections.read` for the node's separate collection check |
 
 The host is fixed to `127.0.0.1`. Ports must be integers from 1 to 65535.
 No URL, path, header or query is configurable. The trigger and event check
@@ -84,7 +122,7 @@ Each request uses its own connection with a 3-second limit. Redirects are not fo
    four times the member limit or 100, whichever is smaller, and the byte
    budget at 4 MiB. It requests two workers, rate 2 and one worker per host.
 
-The node checks job read access and the active private collection before
+With **Private Find** off, the node checks job read access and the active private collection before
 submission. It always sends `no_sources: true` and `reuse_fresh: false`.
 It refuses an unsupported API without retrying or dropping the source
 restriction. Keep n8n's own automatic retries off. The API's idempotency
@@ -165,7 +203,7 @@ Never use an absent delay as permission for an automatic retry.
 These controls have not been executed against n8n or a live Workbench
 service in this revision.
 
-## Read fresh results from a private run
+## Read fresh results with Private Find off
 
 1. Choose **Proxy Workbench Checks → Take One** or **Get List**. Supply
    one input item and the **Run Job ID** from a successful stored-only run.
@@ -225,6 +263,24 @@ or pass its keys to a cloud workflow.
   limit, then branch on `state` and numeric `available`. The snapshot uses
   `healthy`, `stale`, `corrupt` and `unpublished`. A null count means
   unknown. This recipe also works for a cloud-only Make scenario.
+
+For either cloud service, configure **HTTP → Make a request** in Make or
+**Webhooks by Zapier → GET** in Zapier with these fields. Replace the
+reserved example URL only with an already approved aggregate snapshot.
+
+| Field | Value |
+| --- | --- |
+| Method | `GET` |
+| URL | `https://metrics.example.invalid/workbench/health.json` |
+| Header | `Accept: application/json` |
+| Authentication, query, body | None |
+| Response | Parse JSON on HTTP 200 |
+| Filter | `schema == 1`, age from `generated_at` between 0 and 300 seconds, state `healthy` or `stale`, numeric `0 <= available < 5` |
+
+Use a five-minute freshness window only if the snapshot updates at least
+that often. Send stale publications to a separate warning branch if age
+matters. Ignore missing counts and failed requests. Never map a Jobs API
+response, address list or credential into these modules.
 
 Without a trusted local runner or a separately approved snapshot, leave
 the cloud step disabled. The package supplies no cloud relay. These are
@@ -297,6 +353,7 @@ The gateway's `/status` reply can list individual proxies. The node drops that l
 | `invalid_event` | The input lacks the expected event header or numeric body |
 | `start_disabled`, `single_item_required` | Submission requires an explicit opt-in. Checks accepts one input item per execution |
 | `invalid_scope`, `invalid_job` | Check the pinned collection, profile revision and run ID |
+| `invalid_countries` | Enter comma-separated two-letter codes, excluding ZZ, or leave the filter blank |
 | `results_disabled`, `run_not_succeeded` | Private output is disabled or the job has not completed successfully |
 | `incomplete_results`, `no_fresh_results` | The run exceeds the bound, the stream is incomplete or there is no eligible entry to take |
 | `invalid_limits`, `invalid_request_id` | Review the numeric limits and stable ID |

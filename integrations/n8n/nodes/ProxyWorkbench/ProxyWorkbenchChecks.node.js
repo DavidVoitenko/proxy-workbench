@@ -136,21 +136,80 @@ function freshRows(text, jobId, expected) {
 	return rows;
 }
 
+const countryCode = code => matches(code, /^[A-Z]{2}$/) && code !== 'ZZ';
+
+function searchCountries(context) {
+	if (context.getNodeParameter('privateFind', 0, false) !== true) return null;
+	const text = context.getNodeParameter('countries', 0, '');
+	if (typeof text !== 'string' || text.length > 512) throw new CheckError('invalid_countries');
+	if (!text.trim()) return [];
+	const codes = text.split(',').map(code => code.trim().toUpperCase());
+	if (!codes.every(countryCode)) throw new CheckError('invalid_countries');
+	return [...new Set(codes)].sort();
+}
+
+function sameCountries(actual, expected) {
+	return Array.isArray(actual) && actual.length === expected.length &&
+		actual.every((code, index) => code === expected[index]);
+}
+
+function searchResults(job, id, scope, countries, single, limit) {
+	const filters = job.scope?.filters;
+	if (job.id !== id || job.kind !== 'run' || job.no_sources !== true || filters?.no_sources !== true ||
+			![job, job.scope].every(s => s.collection_id === scope.collectionId &&
+				s.profile_id === scope.profileId && s.profile_revision === scope.profileRevision) ||
+			!matches(filters.find_request, /^[a-f0-9]{64}$/) || !sameCountries(filters.countries, countries)) {
+		throw new CheckError('invalid_scope');
+	}
+	if (!['succeeded', 'partial', 'timed_out'].includes(job.state)) throw new CheckError('run_not_succeeded');
+	const { items, as_of, found, missing, reused } = job.matches ?? {};
+	const now = Date.now() / 1000;
+	if (!count(filters.want) || filters.want < 1 || filters.want > 1000 ||
+			!Array.isArray(items) || found !== items.length || !count(missing) || found + missing !== filters.want ||
+			!Number.isFinite(as_of) || as_of <= 0 || as_of > now || !count(reused)) throw new CheckError('invalid_response');
+	const seen = new Set(), fresh = [];
+	let reuseCount = 0;
+	for (const item of items) {
+		const { proxy, country, checked_at, valid_until, reused } = item ?? {};
+		if (!validAddress(proxy) || seen.has(proxy) || typeof reused !== 'boolean' ||
+				(country !== null && !countryCode(country)) || (countries.length && !countries.includes(country)) ||
+				!Number.isFinite(checked_at) || checked_at <= 0 || checked_at > as_of ||
+				!Number.isFinite(valid_until) || valid_until <= as_of || valid_until >= 8.64e12) {
+			throw new CheckError('invalid_response');
+		}
+		seen.add(proxy);
+		if (reused) reuseCount++;
+		if (valid_until > now) fresh.push({ proxy, country, checked_at, valid_until, reused });
+	}
+	if (reuseCount !== reused) throw new CheckError('invalid_response');
+	const summary = { state: job.state, requested: filters.want, found: fresh.length,
+		missing: filters.want - fresh.length, as_of };
+	if (!single) return { ...summary, count: Math.min(fresh.length, limit), items: fresh.slice(0, limit) };
+	if (!fresh.length) throw new CheckError('no_fresh_results', summary);
+	return { ...summary, ...fresh[0] };
+}
+
 async function results(context, single) {
 	if (context.getNodeParameter('allowResults', 0) !== true) throw new CheckError('results_disabled');
 	const limit = single ? 1 : context.getNodeParameter('resultLimit', 0);
 	if (!count(limit) || limit < 1 || limit > 100) throw new CheckError('invalid_limits');
 	const id = context.getNodeParameter('jobId', 0);
 	if (!matches(id, JOB)) throw new CheckError('invalid_job');
+	const countries = searchCountries(context);
 	const scope = await savedScope(context);
 	await privateCollection(scope);
 	const path = '/v1/jobs/' + id;
+	if (countries !== null) {
+		const job = await ProxyWorkbench.jobRequest(scope, path + '?matches=true');
+		return searchResults(job, id, scope, countries, single, limit);
+	}
 	async function snapshot() {
 		const job = await ProxyWorkbench.jobRequest(scope, path + '?progress=true&eta=true');
 		const summary = progress(job, id, scope);
 		if (job.no_sources !== true || job.scope?.filters?.no_sources !== true ||
 				job.scope.collection_id !== scope.collectionId || job.scope.profile_id !== scope.profileId ||
 				job.scope.profile_revision !== scope.profileRevision) throw new CheckError('invalid_scope');
+		if (Object.hasOwn(job.scope.filters, 'find_request')) throw new CheckError('invalid_scope');
 		if (job.state !== 'succeeded') throw new CheckError('run_not_succeeded');
 		if (!matches(job.input_digest, /^[a-f0-9]{64}$/) || !count(job.checked) ||
 				job.checked > summary.total || summary.total > 100) throw new CheckError('incomplete_results');
@@ -246,6 +305,7 @@ async function submit(context) {
 	const requestId = get('requestId');
 	if (!matches(requestId, ID)) throw new CheckError('invalid_request_id');
 	const scope = await savedScope(context);
+	const countries = searchCountries(context);
 	const { collectionId, profileId, profileRevision } = scope;
 	const jobs = await ProxyWorkbench.jobRequest(scope, '/v1/jobs?compact=true&limit=1');
 	if (!count(jobs.total) || !Array.isArray(jobs.items) || jobs.items.length !== Math.min(jobs.total, 1)) {
@@ -256,11 +316,19 @@ async function submit(context) {
 	const requestKey = operationKey(context, requestId, 'n8n-workbench-v1');
 	const body = {
 		collection_id: collectionId, profile_id: profileId, profile_revision: profileRevision,
-		no_sources: true, reuse_fresh: false, max_seconds: seconds, workers: 2, rate: 2, max_per_host: 1,
-		want, cancel_on_goal: true, budget: { max_items: items, max_requests: Math.min(100, 4 * items), max_bytes: 4194304 },
+		no_sources: true, max_seconds: seconds, workers: 2, rate: 2,
+		want, budget: { max_items: items, max_requests: Math.min(100, 4 * items), max_bytes: 4194304 },
 	};
+	if (countries === null) Object.assign(body, { reuse_fresh: false, max_per_host: 1, cancel_on_goal: true });
+	else {
+		body.private_find = true;
+		if (countries.length) body.countries = countries.join(',');
+	}
 	const job = await ProxyWorkbench.jobRequest(scope, '/v1/checks/run', body, requestKey);
 	if (job.no_sources !== true) throw new CheckError('incompatible_api');
+	if (countries !== null && (job.private_find !== true || job.want !== want ||
+			job.profile_id !== profileId || job.profile_revision !== profileRevision ||
+			!sameCountries(job.countries, countries))) throw new CheckError('incompatible_api');
 	if (job.kind !== 'run' || job.collection_id !== collectionId || !matches(job.job_id, JOB) || !STATES.has(job.state)) {
 		throw new CheckError('invalid_response');
 	}
@@ -301,6 +369,12 @@ class ProxyWorkbenchChecks {
 						{ name: 'Take One', value: 'takeOne', action: 'Read one fresh passing private result' },
 						{ name: 'Get List', value: 'getList', action: 'Read fresh passing private results' },
 					] },
+				{ displayName: 'Private Find', name: 'privateFind', type: 'boolean', default: false,
+					description: 'Search approved manual and imported members, including still valid saved results',
+					noDataExpression: true, displayOptions: { show: { operation: ['start', 'takeOne', 'getList'] } } },
+				{ displayName: 'Countries', name: 'countries', type: 'string', default: '', placeholder: 'DE,NL',
+					description: 'Comma-separated endpoint country codes. Use the same filter as the search. Blank means all.',
+					noDataExpression: true, displayOptions: { show: { operation: ['start', 'takeOne', 'getList'], privateFind: [true] } } },
 				{ displayName: 'Run Job ID', name: 'jobId', type: 'string', default: '', required: true,
 					displayOptions: { show: { operation: ['progress', 'takeOne', 'getList'] } } },
 				{ displayName: 'Pinned Run Job ID', name: 'controlJobId', type: 'string', default: '', required: true,

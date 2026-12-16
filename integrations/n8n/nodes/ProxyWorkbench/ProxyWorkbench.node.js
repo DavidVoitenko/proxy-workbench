@@ -68,7 +68,7 @@ function readLocal(port, path, password, apiKey, body, requestKey) {
 		if (typeof apiKey !== 'string' || !/^[!-~]{1,4096}$/.test(apiKey) || password ||
 			!(submit || control || stream || path === '/v1/jobs?compact=true&limit=1' ||
 				/^\/v1\/collections\/[a-zA-Z0-9][a-zA-Z0-9._-]{0,127}$/.test(path) ||
-				/^\/v1\/jobs\/job-[a-f0-9]{16}\?progress=true&eta=true$/.test(path))) {
+				/^\/v1\/jobs\/job-[a-f0-9]{16}\?(?:progress=true&eta=true|matches=true)$/.test(path))) {
 			throw new MonitorError('access_denied');
 		}
 	} else if (path !== '/v1/health' && path !== '/status') throw new MonitorError('invalid_response');
