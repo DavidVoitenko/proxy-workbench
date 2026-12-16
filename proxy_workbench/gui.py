@@ -2326,7 +2326,7 @@ class App:
             return dict(groups=groups.active_groups(include_binding=True) if groups else [])
         action = payload.get('action')
         target = payload.get('gateway')
-        if action not in ('list', 'close', 'preview') or target not in ('pool', 'private', 'group'):
+        if action not in ('list', 'applications', 'close', 'preview') or target not in ('pool', 'private', 'group'):
             raise ValueError
         fields = {'gateway', 'action'}
         if target == 'group':
@@ -2364,7 +2364,8 @@ class App:
                     listener = getattr(self, 'gateway', None)
         if action == 'close':
             return dict(closed=bool(listener and listener.close_connection(*args, identity)))
-        result = dict(connections=listener.live_connections(*args) if listener else [])
+        options = dict(applications=True) if action == 'applications' else {}
+        result = dict(connections=listener.live_connections(*args, **options) if listener else [])
         if target == 'group':
             result['binding'] = listener.route_binding(group_id) if listener else None
         return result

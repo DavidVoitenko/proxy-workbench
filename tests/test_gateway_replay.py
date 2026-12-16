@@ -4,13 +4,11 @@ import json
 from pathlib import Path
 import socket
 import struct
-import sys
 import tempfile
 import time
 import unittest
 from unittest.mock import patch
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from proxy_workbench import gateway
 from proxy_workbench.http_asset_cache import HttpAssetCache
 from tests.offline_guard import offline_network

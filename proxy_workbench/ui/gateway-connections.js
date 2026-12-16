@@ -51,6 +51,8 @@
       new Option(uiLabel('traffic.privateGateway'), 'private'));
     const auto = node('input');
     auto.type = 'checkbox';
+    const apps = node('input');
+    apps.type = 'checkbox';
     const refresh = button(uiLabel('traffic.refresh'), () => load(true));
     const form = node('form', 'button-row');
     const target = node('input');
@@ -73,6 +75,7 @@
     root.replaceChildren(node('div', 'card-title', node('h2', '', text('title')),
       button(uiLabel('personal.close'), reset)),
       node('div', 'button-row', node('label', '', text('gateway'), select), refresh,
+        node('label', 'check-label', apps, text('showApps')),
         node('label', 'check-label', auto, text('auto'))), hint, form, result, status, body);
     let loading = false;
     const chosen = () => ['pool','private'].includes(select.value) ?
@@ -159,6 +162,7 @@
       const row = (tag, cells) => node('tr', '', ...cells.map(value => node(tag, '', value)));
       const header = [uiLabel('traffic.type'), text('destination'), text('rule'), text('exit'),
         text('duration'), uiLabel('traffic.sent'), uiLabel('traffic.received'), uiLabel('group.actions')];
+      if (apps.checked) header.unshift(text('application'));
       const lines = rows.map(item => {
         const host = item.host && item.host.includes(':') ? '[' + item.host + ']' : item.host;
         const destination = host ? host + ':' + item.port : '—';
@@ -169,7 +173,7 @@
           clearTimeout(timer);
           close.disabled = true;
           loading = true;
-          select.disabled = refresh.disabled = true;
+          select.disabled = refresh.disabled = apps.disabled = true;
           let message = '';
           try {
             const result = await api(path, {...scope, action:'close', id:item.id, confirm:true});
@@ -178,7 +182,7 @@
           finally {
             loading = false;
             if (active()) {
-              select.disabled = refresh.disabled = false;
+              select.disabled = refresh.disabled = apps.disabled = false;
               await load(false, message);
               if (active()) refresh.focus();
             }
@@ -190,8 +194,10 @@
           field.title = fmt(value) + ' ' + uiLabel('traffic.bytes');
           return field;
         };
-        return row('td', [item.transport.toUpperCase(), destination, rule, item.exit || '—',
-          fmt(Math.floor(item.duration_ms / 1000)), bytes(item.bytes_up), bytes(item.bytes_down), close]);
+        const cells = [item.transport.toUpperCase(), destination, rule, item.exit || '—',
+          fmt(Math.floor(item.duration_ms / 1000)), bytes(item.bytes_up), bytes(item.bytes_down), close];
+        if (apps.checked) cells.unshift(item.application || '—');
+        return row('td', cells);
       });
       body.replaceChildren(...(lines.length ? [node('table', 'imp-table',
         node('thead', '', row('th', header)), node('tbody', '', ...lines))] : []));
@@ -202,7 +208,7 @@
       clearTimeout(timer);
       if (updateGroups) routePanel('');
       loading = true;
-      select.disabled = refresh.disabled = true;
+      select.disabled = refresh.disabled = apps.disabled = true;
       const previous = select.value;
       if (updateGroups || !auto.checked) body.replaceChildren();
       status.textContent = uiLabel('provider.loading');
@@ -222,7 +228,7 @@
           }
         }
         const scope = chosen();
-        const {connections, binding:latest} = await api(path, {action:'list', ...scope});
+        const {connections, binding:latest} = await api(path, {action:apps.checked ? 'applications' : 'list', ...scope});
         if (!active()) return;
         if (scope.gateway === 'group' && (!latest || latest !== select.selectedOptions[0]?.dataset.binding)) {
           return lostPort();
@@ -241,12 +247,13 @@
       } finally {
         loading = false;
         if (active()) {
-          select.disabled = refresh.disabled = false;
+          select.disabled = refresh.disabled = apps.disabled = false;
           schedule();
         }
       }
     }
     select.addEventListener('change', () => { routePanel(''); body.replaceChildren(); load(false); });
+    apps.addEventListener('change', () => { body.replaceChildren(); load(false); });
     auto.addEventListener('change', schedule);
     await load(true);
   }

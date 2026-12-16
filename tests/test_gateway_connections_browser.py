@@ -4,6 +4,7 @@ import socketserver
 import threading
 from types import SimpleNamespace
 import unittest
+from unittest.mock import patch
 from urllib.parse import urlsplit
 
 from tests import test_gateway_live_connections as live
@@ -125,19 +126,32 @@ class GatewayConnectionsBrowser(unittest.TestCase):
         self.assertEqual(second_reader.read(8), b'survived')
         self.assertEqual(calls[3:], [('POST', 'close', 'group'), ('POST', 'list', 'group')])
 
+        apps = panel.get_by_role('checkbox', name='Show local client apps')
+        expect(apps).not_to_be_checked()
+        expected = other.getsockname(), other.getpeername()
+        with patch('proxy_workbench.local_client_app.resolve_clients', return_value={expected: 'LocalTest'}) as read:
+            apps.check()
+            expect(two).to_contain_text('LocalTest')
+            read.assert_called_once_with([expected])
+            self.assertEqual(calls[-1], ('POST', 'applications', 'group'))
+            apps.uncheck()
+            expect(rows).to_have_count(1)
+            expect(two).not_to_contain_text('LocalTest')
+            read.assert_called_once()
+            self.assertEqual(calls[-1], ('POST', 'list', 'group'))
         panel.get_by_role('checkbox', name='Refresh every 5 seconds').check()
         page.locator('button.nav[data-tab=sources]').click()
         expect(rows).to_have_count(0)
         self.assertNotIn('two.test.invalid', panel.inner_html())
         gateway.click()
         expect(show).to_be_visible()
-        self.assertEqual(len(calls), 5)
+        self.assertEqual(len(calls), 7)
 
         expect(groups.locator('tbody')).not_to_contain_text('0 · No matches')
         write_export(self.home, [], generation='.generation-bbbbbbbb')
         warning = groups.get_by_role('status').filter(has_text='Running groups with no available proxies')
         expect(warning).to_contain_text(f'Lab ({port})', timeout=10000)
         expect(groups.locator('tbody')).to_contain_text('0 · No matches')
-        self.assertEqual(len(calls), 5)
+        self.assertEqual(len(calls), 7)
         self.button(groups, f'Stop port · Lab · {port}').click()
         expect(warning).to_have_count(0)

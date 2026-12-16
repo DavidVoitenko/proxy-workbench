@@ -72,6 +72,52 @@ class LiveConnections(unittest.TestCase):
         self.assertEqual(reader.read(5), b'hello')
         return sock, reader
 
+    def test_client_lookup_is_explicit_local_and_never_part_of_status(self):
+        listener = self.start(max_per_proxy=2)
+        first, _ = self.tunnel(listener)
+        other, _ = self.tunnel(listener, 'second.invalid:443')
+        a, b = listener.live_connections()
+        pair = first.getsockname(), first.getpeername()
+        second = other.getsockname(), other.getpeername()
+        with patch('proxy_workbench.local_client_app.resolve_clients', return_value={pair: 'ExampleApp'}) as read:
+            self.assertTrue(all(set(row) == FIELDS for row in listener.live_connections()))
+            read.assert_not_called()
+            left, right = listener.live_connections(applications=True)
+            read.assert_called_once_with([pair, second])
+            self.assertEqual((left['id'], left['application']), (a['id'], 'ExampleApp'))
+            self.assertEqual((right['id'], set(right)), (b['id'], FIELDS))
+            self.assertNotIn('ExampleApp', json.dumps(listener.gateway.state()))
+            self.assertNotIn('ExampleApp', json.dumps(listener.live_connections()))
+            self.assertTrue(listener.close_connection(left['id']))
+            self.assertFalse(listener.close_connection(left['id']))
+        with patch('proxy_workbench.local_client_app.resolve_clients', side_effect=OSError):
+            row, = listener.live_connections(applications=True)
+            self.assertEqual((row['id'], set(row)), (b['id'], FIELDS))
+
+    def test_app_lookup_does_not_block_relay_or_relabel_a_replacement(self):
+        listener = self.start(max_per_proxy=2)
+        self.tunnel(listener)
+        active, release = threading.Event(), threading.Event()
+
+        def slow(pairs):
+            active.set()
+            self.assertTrue(release.wait(3))
+            return {pairs[0]: 'OldApp'}
+
+        with patch('proxy_workbench.local_client_app.resolve_clients', side_effect=slow), ThreadPoolExecutor(1) as pool:
+            original, = listener.live_connections()
+            result = pool.submit(listener.live_connections, applications=True)
+            try:
+                self.assertTrue(active.wait(2))
+                self.assertTrue(listener.close_connection(original['id']))
+                self.tunnel(listener, 'new.invalid:443')
+            finally:
+                release.set()
+            replacement, = result.result(3)
+            self.assertEqual(replacement['host'], 'new.invalid')
+            self.assertNotIn('application', replacement)
+            self.assertNotEqual(original['id'], replacement['id'])
+
     def test_selective_close_race_preserves_other_client_slots_stats_and_budget(self):
         budget = TrafficBudget(1000)
         listener = self.start(max_per_proxy=2, traffic_budget=budget)

@@ -134,6 +134,22 @@ class AssetCacheBrowser(unittest.TestCase):
         counter('Cache size', f'{size} B')
         for marker in ('hidden-secret', 'private-password', 'static.invalid', '/logo.png', 'public-asset'):
             self.assertNotIn(marker, area.inner_html() + approved.value.text())
+        replay = self.button(area, 'Replay offline')
+        expect(replay).to_be_enabled()
+        accept = False
+        replay.click()
+        self.assertFalse(self.listener.gateway.asset_cache.replay_only)
+        accept = True
+        with page.expect_response('**/api/personal/asset-replay') as frozen:
+            replay.click()
+        self.assertTrue(frozen.value.json()['entered'])
+        expect(area).to_contain_text('Offline replay is on.')
+        expect(replay).to_be_hidden()
+        self.assertEqual(self.read(self.send()), b'public-asset')
+        self.read(self.send('/missing.png'), 504)
+        counter('Offline misses', 1)
+        resolve.assert_awaited_once()
+        self.assertFalse(select.select([self.upstream], [], [], 0)[0])
         stop.click()
         expect(enable).to_be_visible()
         expect(enable).not_to_be_checked()

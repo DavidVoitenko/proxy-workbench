@@ -310,6 +310,7 @@ class PersonalListener(gateway.Background):
     def __init__(self, data, endpoint, access, vault, expires, *, traffic_budget=None, provider_budget=None,
                  provider_key='', provider_limit=None, media_filter=None, domain_blocklist=None, asset_cache=None,
                  device_limit=None):
+        self.replay_binding = secrets.token_hex(16) if asset_cache is not None else None
         self.access_id = access.id
         self.provider_budget = provider_budget
         if provider_budget is not None:
@@ -340,6 +341,9 @@ class PersonalListener(gateway.Background):
         server.gateway = server_gateway
         return server
 
+    def enter_replay(self):
+        return self._live_control(replay=True)
+
     def info(self):
         result = dict(id=self.access_id, url=f'http://127.0.0.1:{self.port}',
                       provider_queue=self.slots.snapshot())
@@ -347,6 +351,8 @@ class PersonalListener(gateway.Background):
         if cache is not None:
             counts = cache.snapshot()
             result['asset_cache'] = {key: counts[key] for key in ('hits', 'entries', 'bytes', 'misses')}
+            result['asset_replay'] = dict(binding=self.replay_binding, active=counts['replay_only'],
+                                          misses=counts['offline_misses'])
         media = self.gateway._media_filter
         if media is not None:
             result.update(save_traffic=True, media_domain_count=len(media.domains), media_blocked=media.blocked)

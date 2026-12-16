@@ -1145,6 +1145,26 @@ class PersonalDesk:
     def handle(self, action, body, *, launch_limits=None, public_conn=None, asn_lookup=None):
         if type(body) is not dict:
             raise PersonalError('invalid_request')
+        if action == 'asset-replay':
+            # Bind confirmation to this instance, even after the same
+            # account restarts on a recycled port. Do not wait on a listener
+            # while holding the desk lock.
+            if (set(body) != {'binding', 'confirm'} or body.get('confirm') is not True
+                    or type(body.get('binding')) is not str
+                    or not re.fullmatch('[a-f0-9]{32}', body['binding'])):
+                raise PersonalError('invalid_request')
+            with self.lock:
+                listener = self.listener
+                if self.closed or listener is None or listener.replay_binding != body['binding']:
+                    raise PersonalError('unavailable')
+            try:
+                entered = listener.enter_replay()
+            except (TimeoutError, RuntimeError, OSError):
+                raise PersonalError('unavailable') from None
+            with self.lock:
+                if self.closed or self.listener is not listener:
+                    raise PersonalError('unavailable')
+                return dict(entered=entered, listener=listener.info())
         if action == 'blocklist-review':
             with self.lock:
                 if self.closed:

@@ -1569,6 +1569,8 @@ class Gateway:
         strict sticky session keeps the sequential order, because it may only
         fall through when its own proxy failed.
         """
+        if self._asset_cache is not None and self._asset_cache.replay_only:
+            raise UpstreamError('NO_PROXIES')
         tried = set()
         pending = {}
         staggered = set()
@@ -1966,6 +1968,19 @@ class Gateway:
                     self.connections.pop(task, None)
                     self.tasks.discard(task)
 
+    def enter_asset_replay(self):
+        """Freeze only an idle listener, atomically on its event loop.
+
+        A handshake is already a client even before it owns a relay or
+        starts a capture. Never acknowledge offline mode while one can
+        still send data upstream.
+        """
+        cache = self._asset_cache
+        if (self.shutting_down or self.tasks or self.streams or self._live
+                or cache is None or not self.bind.local or self.bind.lan):
+            return False
+        return cache.enter_replay()
+
     async def _asset_cache_admit(self):
         """Listeners with private credentials can revalidate them off the event loop."""
         return True
@@ -2230,6 +2245,11 @@ class Gateway:
                 elif lookup.action == 'leader':
                     cache_capture = lookup.capture
                     cache_stamp_getter = lambda: self._asset_cache_context(request, session, binding, writer)
+        # A miss, an ineligible request (including CONNECT), and a lost
+        # admission context all stop here. Never fall through to a tunnel.
+        if cache is not None and cache.replay_only:
+            return await self._refuse(writer, b'HTTP/1.1 504 Gateway Timeout\r\n',
+                                      tr('Нет локальной копии.', 'No local copy.').encode())
         try:
             sticky = 'strict' if (session and binding.option('sticky') == 'strict') else None
             try:
@@ -2289,7 +2309,8 @@ class Gateway:
     async def handle_socks5(self, reader, writer):
         methods = await reader.readexactly((await reader.readexactly(1))[0])
         peer = (writer.get_extra_info('peername') or (None,))[0]
-        if self.auth_backoff.retry_after(peer):
+        if ((self._asset_cache is not None and self._asset_cache.replay_only)
+                or self.auth_backoff.retry_after(peer)):
             writer.write(b'\x05\xff')
             return await writer.drain()
         # User/password is required for a remote token client and preferred
@@ -2365,6 +2386,32 @@ class Gateway:
         return [dict(id=key, duration_ms=int((now - started) * 1000), **fields, **exchange.bytes)
                 for key, (task, started, fields, exchange) in self._live.items()
                 if not task.done() and not task.cancelling()]
+
+    async def connections_with_apps(self):
+        """Resolve only local clients still attached to the same live relay."""
+        from .local_client_app import resolve_clients
+        pairs = {}
+        for key, (task, _, _, _) in self._live.items():
+            writer = self.connections.get(task)
+            if writer is None or writer.is_closing():
+                continue
+            peer, local = writer.get_extra_info('peername'), writer.get_extra_info('sockname')
+            if peer and local and is_loopback(peer[0]) and is_loopback(local[0]):
+                pairs[key] = (peer[:2], local[:2])
+        if not pairs:
+            return self.live_connections()
+        # A process lookup may take time. Keep it off the relay loop and
+        # rebuild the snapshot afterwards so closed clients cannot return.
+        try:
+            apps = await asyncio.to_thread(resolve_clients, list(pairs.values()))
+        except (OSError, ValueError, RuntimeError):
+            apps = {}
+        rows = self.live_connections()
+        for row in rows:
+            name = apps.get(pairs.get(row['id']))
+            if name:
+                row['application'] = name
+        return rows
 
     async def close_connection(self, connection_id):
         """Cancel the exact relay and let its normal cleanup settle slots and accounting."""
@@ -2637,8 +2684,8 @@ class Background:
         """The same visible state the GUI and the API show; no secret values."""
         return dict(self.server.gateway.state(), port=self.port, interfaces=lan_interfaces())
 
-    def _live_control(self, *, close=False, connection_id=None):
-        default = False if close else []
+    def _live_control(self, *, close=False, connection_id=None, applications=False, replay=False):
+        default = False if close or replay else []
         if self._closed or self.loop.is_closed():
             return default
         if threading.current_thread() is self.thread:
@@ -2653,6 +2700,10 @@ class Background:
                 return default
             if close:
                 return await self.gateway.close_connection(connection_id)
+            if replay:
+                return self.gateway.enter_asset_replay()
+            if applications:
+                return await self.gateway.connections_with_apps()
             return self.gateway.live_connections()
 
         operation = run()
@@ -2667,9 +2718,9 @@ class Background:
             pending.cancel()
             raise
 
-    def live_connections(self):
+    def live_connections(self, *, applications=False):
         """Return a detached snapshot only for a local operator's explicit request."""
-        return self._live_control()
+        return self._live_control(applications=applications)
 
     def close_connection(self, connection_id):
         return self._live_control(close=True, connection_id=connection_id)

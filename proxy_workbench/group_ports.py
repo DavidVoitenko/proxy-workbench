@@ -689,14 +689,15 @@ class GroupPorts:
                     kind = 'exact'
             return dict(action=decision['action'], reason=decision['reason'], rule=number, kind=kind)
 
-    def live_connections(self, group_id):
+    def live_connections(self, group_id, *, applications=False):
         """Private GUI view only. A stopped or replaced port has no current rows."""
         with self._lock:
             listener = self._connection_listener(group_id)
         if listener is None:
             return []
         try:
-            rows = listener.live_connections()
+            rows = (listener.live_connections(applications=True) if applications
+                    else listener.live_connections())
         except TimeoutError:
             raise TimeoutError from None
         except (RuntimeError, OSError):
@@ -708,6 +709,7 @@ class GroupPorts:
             previous, handles = self._connection_ids.get(group_id, (None, {}))
             known = {raw: token for token, raw in handles.items()} if previous is listener else {}
             current, result = {}, []
+            optional = ('rule', 'exit', 'application') if applications else ('rule', 'exit')
             for row in rows:
                 raw = row['id']
                 if type(raw) is not str or not _CONNECTION_ID.fullmatch(raw):
@@ -715,7 +717,7 @@ class GroupPorts:
                 token = known.get(raw) or secrets.token_hex(16)
                 current[token] = raw
                 result.append(dict(id=token, **{key: row[key] for key in _LIVE_FIELDS},
-                                   **{key: row[key] for key in ('rule', 'exit') if key in row}))
+                                   **{key: row[key] for key in optional if key in row}))
             self._connection_ids[group_id] = listener, current
             return result
 

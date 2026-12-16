@@ -627,6 +627,31 @@
           const usage = node('div', 'imp-counters');
           const notice = hint('');
           notice.setAttribute('role', 'status');
+          const replayBinding = data.listener.asset_replay?.binding;
+          const replay = button(uiLabel('assetCache.replay'), async () => {
+            if (!visible() || replay.disabled || !confirm(uiLabel('assetCache.replayConfirm'))) return;
+            clearTimeout(usageTimer);
+            const id = ++sequence;
+            replay.disabled = update.disabled = true;
+            try {
+              const result = await api('/api/personal/asset-replay',
+                {binding:replayBinding, confirm:true}, {timeoutMs:5000});
+              if (!visible() || sequence !== id) return;
+              if (result.listener?.asset_replay?.binding !== replayBinding) return refresh();
+              showUsage(result.listener);
+              if (!result.listener.asset_replay.active) notice.textContent = uiLabel('assetCache.notReady');
+            } catch {
+              if (visible() && id === sequence) {
+                notice.textContent = uiLabel('allowance.failed');
+                readUsage(true);
+              }
+            } finally {
+              if (visible()) {
+                update.disabled = Boolean(running);
+                if (id === sequence && !running) usageTimer = setTimeout(() => readUsage(false), 2500);
+              }
+            }
+          });
           function showUsage(listener) {
             const value = listener.provider_queue, cap = listener.provider_budget;
             usage.replaceChildren();
@@ -646,6 +671,11 @@
                 counter(uiLabel('assetCache.misses'), cache.misses),
                 counter(uiLabel('assetCache.files'), cache.entries),
                 counter(uiLabel('assetCache.bytes'), humanBytes(cache.bytes)));
+              const mode = listener.asset_replay;
+              replay.hidden = !mode || mode.active;
+              replay.disabled = Boolean(running || !cache.entries || replay.hidden);
+              if (mode?.active) usage.append(hint(uiLabel('assetCache.offline')),
+                counter(uiLabel('assetCache.offlineMisses'), mode.misses));
             }
             if (listener.save_traffic) {
               usage.append(hint(uiLabel('media.active')), counter(uiLabel('media.hosts'), listener.media_domain_count),
@@ -669,7 +699,8 @@
               if (!visible() || (!manual && (document.hidden || area.inert))) return;
               const latest = await api('/api/personal/listener-status', {}, {timeoutMs:5000});
               if (!visible() || sequence !== id || area.inert) return;
-              if (latest.listener?.id !== activeId || latest.listener.url !== url) {
+              if (latest.listener?.id !== activeId || latest.listener.url !== url ||
+                  latest.listener.asset_replay?.binding !== replayBinding) {
                 refresh();
                 return;
               }
@@ -684,6 +715,7 @@
           const update = button(uiLabel('traffic.refresh'), () => readUsage(true));
           update.disabled = Boolean(running);
           area.append(usage, notice, update);
+          if (replayBinding) area.append(replay);
           if (!running && autoUsage) usageTimer = setTimeout(() => readUsage(false), 2500);
         } else if (data.listener.budget?.exhausted) area.append(hint(uiLabel('personal.budgetExceeded')));
         const copy = (title, text) => button(title, async () => {

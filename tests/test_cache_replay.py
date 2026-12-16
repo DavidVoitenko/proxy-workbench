@@ -1,12 +1,9 @@
 """Pure in-memory unit tests for HttpAssetCache developer replay mode."""
 import asyncio
 import json
-from pathlib import Path
-import sys
 import threading
 import unittest
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from proxy_workbench.http_asset_cache import (
     CacheCapture,
     HttpAssetCache,
