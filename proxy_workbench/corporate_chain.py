@@ -10,6 +10,10 @@ import ipaddress
 import json
 from pathlib import Path
 import re
+import socket
+import ssl
+import sys
+from urllib.parse import urlsplit
 
 from cryptography import x509
 from cryptography.exceptions import InvalidSignature, UnsupportedAlgorithm
@@ -351,6 +355,7 @@ def _verify_candidate(verification, candidate, *, leaf, presented, presented_int
             'anchor_sha256': root.fingerprint(hashes.SHA256()).hex(),
             'ca_certificate_count': candidate.count,
             'verified_chain_length': len(verified_chain),
+            '_verified_path': verified_chain,
             'used_ca_intermediates': used_ca_intermediates,
             'corporate_ca_compatible': True,
             'matched': True,
@@ -368,24 +373,30 @@ def _verify_candidate(verification, candidate, *, leaf, presented, presented_int
     }
 
 
-def diagnose(chain, host, ca_files):
-    """Verify a supplied HTTPS chain PEM strictly offline against supplied CA PEMs or Python TLS roots."""
-    verification = _load_verifier_api()
-    host_kind, host_val = _parse_host(host)
+def _validate_ca_files(ca_files):
     if isinstance(ca_files, (str, bytes)) or not isinstance(ca_files, Sequence) or not ca_files:
         raise CorporateCAError('ca_required')
     if len(ca_files) > MAX_CA_FILES:
         raise CorporateCAError('too_many_ca_files')
 
-    chain_raw = _read_local_pem(chain)
-    presented = _parse_certificates(chain_raw)
+
+def diagnose(chain, host, ca_files):
+    """Verify a supplied HTTPS chain PEM strictly offline against supplied CA PEMs."""
+    verification = _load_verifier_api()
+    host_kind, host_val = _parse_host(host)
+    _validate_ca_files(ca_files)
+    presented = _parse_certificates(_read_local_pem(chain))
+    candidates = [_load_ca(index, path) for index, path in enumerate(ca_files)]
+    return _diagnose_presented(verification, host_kind, host_val, presented, candidates)
+
+
+def _diagnose_presented(verification, host_kind, host_val, presented, candidates, *, tls_path=None):
     leaf = presented[0]
     leaf_sha256 = leaf.fingerprint(hashes.SHA256()).hex()
     # Keep only non-self-signed intermediates from the presented chain so an
     # untrusted self-signed root sent by the server does not trigger path loops.
     presented_inters = [cert for cert in presented[1:] if not _is_self_signed(cert)]
 
-    candidates = [_load_ca(index, path) for index, path in enumerate(ca_files)]
     subject = verification.IPAddress(host_val) if host_kind == 'ip' else verification.DNSName(host_val)
     now = datetime.now(timezone.utc)
 
@@ -413,7 +424,7 @@ def diagnose(chain, host, ca_files):
             'matched_count': len(matches),
             'leaf_sha256': leaf_sha256,
             'presented_chain_length': len(presented),
-            'ca_count': len(ca_files),
+            'ca_count': len(candidates),
             'candidates': [
                 {
                     'ca_index': item['ca_index'],
@@ -428,6 +439,13 @@ def diagnose(chain, host, ca_files):
 
     if len(matches) == 1:
         match = matches[0]
+        if tls_path is not None:
+            from .corporate_roots import _check_path_constraints
+
+            path = match['_verified_path']
+            if [cert.public_bytes(serialization.Encoding.DER) for cert in path] != tls_path:
+                raise CorporateCAError('tls_chain_inconsistent')
+            _check_path_constraints(path)
         return {
             'ok': True,
             'code': 'matched',
@@ -442,7 +460,7 @@ def diagnose(chain, host, ca_files):
             'ca_certificate_count': match['ca_certificate_count'],
             'verified_chain_length': match['verified_chain_length'],
             'presented_chain_length': len(presented),
-            'ca_count': len(ca_files),
+            'ca_count': len(candidates),
             'corporate_ca_compatible': True,
             'used_ca_intermediates': match['used_ca_intermediates'],
         }
@@ -459,7 +477,7 @@ def diagnose(chain, host, ca_files):
         'chain_provenance': 'unverified_against_supplied_ca',
         'leaf_sha256': leaf_sha256,
         'presented_chain_length': len(presented),
-        'ca_count': len(ca_files),
+        'ca_count': len(candidates),
         'reasons': unique_reasons,
         'candidates': [
             {
@@ -473,10 +491,116 @@ def diagnose(chain, host, ca_files):
     }
 
 
+def _live_destination(origin, confirm_owner):
+    if not isinstance(origin, str) or not origin.isascii() or not 1 <= len(origin) <= 300:
+        raise CorporateCAError('invalid_origin')
+    try:
+        parts = urlsplit(origin)
+        port = parts.port
+        kind, parsed = _parse_host(parts.hostname)
+    except ValueError:
+        raise CorporateCAError('invalid_origin') from None
+    host = str(parsed)
+    if kind == 'dns':
+        # The system resolver may accept shorthand IPv4, octal and hex addresses.
+        try:
+            socket.inet_aton(host)
+        except OSError:
+            pass
+        else:
+            raise CorporateCAError('invalid_origin')
+    authority = f'[{host}]' if ':' in host else host
+    if port is not None:
+        authority += f':{port}'
+    if port == 0 or origin.removesuffix('/') != 'https://' + authority:
+        raise CorporateCAError('invalid_origin')
+    if not confirm_owner or confirm_owner != host:
+        raise CorporateCAError('ownership_confirmation_required')
+    return host, port or 443
+
+
+def _live_chains(tls):
+    presented = tls.get_unverified_chain()
+    verified = tls.get_verified_chain()
+    for chain in (presented, verified):
+        if (not isinstance(chain, list) or not chain or len(chain) > MAX_CERTIFICATES
+                or any(not isinstance(der, bytes) or not der for der in chain)
+                or sum(map(len, chain)) > MAX_PEM_BYTES or len(set(chain)) != len(chain)):
+            raise CorporateCAError('tls_chain_unavailable')
+    leaf = tls.getpeercert(binary_form=True)
+    if len(verified) < 2 or presented[0] != leaf or verified[0] != leaf:
+        raise CorporateCAError('tls_chain_inconsistent')
+    return [x509.load_der_x509_certificate(der) for der in presented], verified
+
+
+def diagnose_live(*, origin, confirm_owner, ca_files):
+    """One direct, verified TLS handshake for an explicitly authorized corporate service."""
+    host, port = _live_destination(origin, confirm_owner)
+    host_kind, host_val = _parse_host(host)
+    _validate_ca_files(ca_files)
+    verification = _load_verifier_api()
+    if not all(callable(getattr(ssl.SSLSocket, name, None))
+               for name in ('get_unverified_chain', 'get_verified_chain')):
+        raise CorporateCAError('unsupported_verification')
+
+    # Use one in-memory snapshot for both validators. Never import trust from
+    # the peer, a default store, or a CA file re-opened after the handshake.
+    candidates = [_load_ca(index, path) for index, path in enumerate(ca_files)]
+    local_cas = _dedup_certs([cert for ca in candidates if ca.compatible
+                              for cert in (*ca.roots, *ca.intermediates)])
+    if not local_cas:
+        raise CorporateCAError(_best_reason([ca.policy_code for ca in candidates]))
+    try:
+        context = ssl.SSLContext(ssl.PROTOCOL_TLS_CLIENT)
+        context.hostname_checks_common_name = False
+        context.verify_flags &= ~ssl.VERIFY_X509_PARTIAL_CHAIN
+        context.verify_flags |= ssl.VERIFY_X509_STRICT
+        context.load_verify_locations(cadata=b''.join(
+            cert.public_bytes(serialization.Encoding.PEM) for cert in local_cas).decode('ascii'))
+    except (OSError, ValueError):
+        raise CorporateCAError('ca_load_failed') from None
+    try:
+        with socket.create_connection((host, port), timeout=5) as conn:
+            with context.wrap_socket(conn, server_hostname=host) as tls:
+                presented, verified = _live_chains(tls)
+        result = _diagnose_presented(verification, host_kind, host_val, presented, candidates,
+                                     tls_path=verified)
+    except CorporateCAError:
+        raise
+    except ssl.SSLCertVerificationError as exc:
+        # OpenSSL verification codes for DNS and IP mismatches.
+        code = 'hostname_mismatch' if getattr(exc, 'verify_code', None) in (62, 64) else 'tls_certificate_rejected'
+        raise CorporateCAError(code) from None
+    except ssl.SSLError:
+        raise CorporateCAError('tls_handshake_failed') from None
+    except OSError:
+        raise CorporateCAError('connection_failed') from None
+    except UnsupportedAlgorithm:
+        raise CorporateCAError('unsupported_verification') from None
+    except (ValueError, TypeError, x509.DuplicateExtension, x509.UnsupportedGeneralNameType):
+        raise CorporateCAError('invalid_certificate') from None
+    return dict(result, mode='live_tls', corporate_ca_proven=False)
+
+
+def _live_parser():
+    parser = argparse.ArgumentParser(
+        prog='proxy-workbench corporate-chain live', allow_abbrev=False,
+        description='Check one owned corporate HTTPS service directly via TLS. No HTTP, proxy or trust changes.',
+    )
+    parser.add_argument('--origin', required=True, action='append',
+                        help='exact HTTPS origin, optionally including port')
+    parser.add_argument('--confirm-owner', required=True, action='append',
+                        help='exact hostname or IP you own and authorize')
+    parser.add_argument('--ca', dest='ca_files', required=True, action='append',
+                        help='absolute local path to an approved corporate CA PEM (repeatable)')
+    return parser
+
+
 def _parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog='proxy-workbench corporate-chain',
         description=__doc__,
+        epilog='For one explicitly authorized direct TLS check, see corporate-chain live --help.',
         allow_abbrev=False,
     )
     parser.add_argument(
@@ -512,12 +636,18 @@ def _parser() -> argparse.ArgumentParser:
 
 
 def main(argv=None):
-    parser = _parser()
-    args, unknown = parser.parse_known_args(argv)
+    argv = list(sys.argv[1:] if argv is None else argv)
+    live = argv[:1] == ['live']
+    parser = _live_parser() if live else _parser()
+    args, unknown = parser.parse_known_args(argv[1:] if live else argv)
     if unknown:
         parser.error('unrecognized arguments')
     try:
-        if args.system_roots:
+        if live:
+            if len(args.origin) != 1 or len(args.confirm_owner) != 1:
+                parser.error('specify exactly one origin and one owner confirmation')
+            result = diagnose_live(origin=args.origin[0], confirm_owner=args.confirm_owner[0], ca_files=args.ca_files)
+        elif args.system_roots:
             from . import corporate_roots
             result = corporate_roots.diagnose_system_roots(
                 args.chain,
@@ -531,6 +661,8 @@ def main(argv=None):
             result = diagnose(args.chain, args.host, args.ca)
     except CorporateCAError as exc:
         result = {'ok': False, 'code': exc.code}
+        if live:
+            result.update(mode='live_tls', interception_proven=False, corporate_ca_proven=False)
     print(json.dumps(result, indent=2))
     return 0 if result['ok'] else 1
 
