@@ -3,6 +3,7 @@
   const root = document.getElementById('profile-gallery');
   if (!root) return;
   const label = key => uiLabel('gallery.' + key);
+  const signed = key => uiLabel('gallerySigned.' + key);
   const post = body => api('/api/profile-gallery', body);
   let revision = 0;
   function node(tag, name, ...children) {
@@ -107,14 +108,132 @@
     }
     return panel;
   }
-  async function browse() {
+  function signedBundle(owner) {
+    const publisher = node('input'), release = node('input'), key = node('input');
+    publisher.maxLength = 48;
+    publisher.spellcheck = false;
+    key.type = release.type = 'file';
+    const summary = node('p','hint'), entries = node('div');
+    summary.setAttribute('role','status');
+    const preview = button(signed('preview'), () => send(false));
+    const install = button(signed('install'), () => send(true));
+    const panel = node('details','advanced-accordion',node('summary','',signed('title')),
+      node('div','accordion-content',node('p','hint',signed('trust')),
+        node('label','',signed('publisher'),publisher),node('label','',signed('key'),key),
+        node('label','',signed('release'),release),preview,summary,entries,install));
+    let plan = null, serial = 0;
+    const inputs = [publisher,key,release];
+    function invalidate() {
+      serial++;
+      plan = null;
+      entries.replaceChildren();
+      summary.textContent = '';
+      install.disabled = true;
+      preview.disabled = !(publisher.value && key.files.length && release.files.length);
+    }
+    for (const input of inputs) {
+      input.autocomplete = 'off';
+      input.addEventListener(input === publisher ? 'input' : 'change', invalidate);
+    }
+    invalidate();
+    async function read(file, limit) {
+      if (!file?.size || file.size > limit) throw new Error();
+      const bytes = new Uint8Array(await file.arrayBuffer());
+      if (bytes.length !== file.size) throw new Error();
+      let raw = '';
+      for (let i=0; i<bytes.length; i+=8192) raw += String.fromCharCode(...bytes.subarray(i,i+8192));
+      return raw;
+    }
+    async function send(apply) {
+      if (owner !== revision || (apply ? install : preview).disabled) return;
+      const reviewed = plan;
+      if (apply && (!reviewed || !confirm(signed('confirm') + '\n' + reviewed.info))) return;
+      invalidate();
+      const ticket = serial;
+      const current = () => ticket === serial && owner === revision && panel.isConnected;
+      preview.disabled = true;
+      for (const input of inputs) input.disabled = apply;
+      summary.textContent = uiLabel('personal.working');
+      try {
+        const body = {action:apply ? 'install' : 'plan', publisher:publisher.value};
+        const file = release.files[0];
+        const rawKey = await read(key.files[0],66);
+        if (!current()) return;
+        if (!/^[a-fA-F0-9]{64}(?:\r?\n)?$/.test(rawKey)) throw {code:'invalid_public_key'};
+        body.public_key = btoa(rawKey);
+        body.content = btoa(await read(file,1048576 + 4096));
+        if (!current()) return;
+        if (apply) Object.assign(body,{confirm:true,confirm_sha256:reviewed.digest});
+        const result = await api('/api/signed-gallery',body,{timeoutMs:120000});
+        if (!current()) return;
+        if (!result?.ok) throw {code:result?.code};
+        if (apply && result.installed) {
+          await browse(true);
+          return;
+        }
+        const info = result.publisher + ' · r' + result.revision + ' · ' + result.count +
+          ' · ' + new Date(result.issued_at*1000).toLocaleString() + ' – ' +
+          new Date(result.expires_at*1000).toLocaleString();
+        summary.textContent = info;
+        entries.append(node('p','hint',signed('key') + ' SHA-256 · ',node('code','',result.key_sha256)),
+          node('p','hint',signed('release') + ' SHA-256 · ',node('code','',result.sha256)));
+        for (const entry of result.entries) {
+          entries.append(node('details','',node('summary','',entry.profile.name + ' · ' + entry.title),
+            node('p','hint',entry.summary), node('pre','',JSON.stringify(entry,null,2))));
+        }
+        if (/^[a-f0-9]{64}$/.test(result.confirm_sha256)) {
+          plan = {info,digest:result.confirm_sha256};
+          install.disabled = false;
+        }
+      } catch (error) {
+        if (current()) {
+          entries.replaceChildren();
+          const known = ['invalid_public_key','publisher_mismatch','outside_validity_window',
+            'revision_not_newer','confirmation_changed','invalid_signature','unavailable'];
+          summary.textContent = signed(known.includes(error?.code) ? error.code : 'invalid');
+        }
+      } finally {
+        if (current()) {
+          for (const input of inputs) input.disabled = false;
+          preview.disabled = false;
+        }
+      }
+    }
+    return panel;
+  }
+  function useProfile(result) {
+    const panel = document.getElementById('collection-find');
+    const select = document.getElementById('find-desk-profile');
+    const refresh = document.getElementById('find-desk-refresh');
+    if (!panel || !select || !refresh) return;
+    const ref = JSON.stringify([result.profile_id,result.revision]);
+    showTab('scan');
+    panel.open = true;
+    panel.scrollIntoView({block:'start'});
+    // Wait for the normal options refresh. Never select by name or submit the form.
+    const observer = new MutationObserver(() => {
+      if (refresh.disabled) return;
+      observer.disconnect();
+      if (!panel.open || currentTab !== 'scan' || select.disabled) return;
+      const match = Array.from(select.options).find(option => option.dataset.ref === ref);
+      select.value = match?.value || '';
+      select.dispatchEvent(new Event('input',{bubbles:true}));
+      select.focus();
+      if (!match) alert(signed('missing'));
+    });
+    observer.observe(refresh,{attributes:true,attributeFilter:['disabled']});
+    refresh.click();
+    setTimeout(() => observer.disconnect(),125000);
+  }
+  async function browse(afterInstall = false) {
     const request = ++revision;
     const message = node('p', 'hint', uiLabel('provider.loading'));
     message.setAttribute('role','status');
     const area = node('div');
     root.replaceChildren(node('div', 'card-title', node('h2', '', label('title')),
       node('div','button-row',button(uiLabel('traffic.refresh'), browse),
-        button(uiLabel('personal.close'), reset))), node('p','hint',label('hint')), area, message, localBundle(request));
+        button(uiLabel('personal.close'), reset))), node('p','hint',label('hint')), area, message,
+      signedBundle(request), localBundle(request));
     let items;
     try {
       items = (await post({action:'list'})).items;
@@ -126,6 +245,8 @@
     }
     const select = node('select');
     for (const item of items) select.append(new Option(item.title, item.id));
+    const firstSigned = items.findIndex(item => item.signed);
+    if (afterInstall === true && firstSigned >= 0) select.selectedIndex = firstSigned;
     const details = node('div');
     const show = () => {
       const current = items[select.selectedIndex];
@@ -142,7 +263,8 @@
           const result = await post({action:'install', id:current.id, sha256:current.sha256, confirm:true});
           if (revision !== request) return;
           message.replaceChildren(label(result.action === 'create' ? 'created' : 'reused') + ' · ' +
-            label('id') + ' ', node('code','',result.profile_id));
+            label('id') + ' ', node('code','',result.profile_id), ' ',
+            button(signed('use'), () => useProfile(result)));
         } catch (error) {
           if (revision === request) message.textContent =
             label(['changed','conflict'].includes(error?.code) ? error.code : 'unavailable');
@@ -155,6 +277,10 @@
     select.addEventListener('change', show);
     area.append(node('label','',node('span','',label('select')),select), details);
     show();
+    if (afterInstall === true) {
+      message.textContent = signed(firstSigned >= 0 ? 'installed' : 'unavailable');
+      select.focus();
+    }
   }
   document.addEventListener('pwb:language', reset);
   document.addEventListener('pwb:tab', () => { if (currentTab !== 'sources') reset(); });
