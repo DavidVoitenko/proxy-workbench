@@ -23,10 +23,13 @@ TARGETS = {
     'docker': '.proxy-workbench-docker/config.json',
 }
 MAC_PIP = 'Library/Application Support/pip/pip.conf'
-ACTIVATE = {
-    'apt': 'export APT_CONFIG="$HOME/.proxy-workbench-apt.conf"',
-    'docker': 'export DOCKER_CONFIG="$HOME/.proxy-workbench-docker"',
+SHELL_PROFILES = {'profile': '.profile', 'bashrc': '.bashrc', 'zshrc': '.zshrc'}
+_SHELL_MARK = 'proxy-workbench dev-clients setup'
+_VARIABLES = {
+    'apt': ('APT_CONFIG', TARGETS['apt']),
+    'docker': ('DOCKER_CONFIG', '.proxy-workbench-docker'),
 }
+ACTIVATE = {tool: f'export {name}="$HOME/{path}"' for tool, (name, path) in _VARIABLES.items()}
 _LIMIT = 1024 * 1024
 
 
@@ -132,6 +135,17 @@ def _settings(tool, port, docker):
     return dev_profile._build_files(url, port)[dev_profile.SETUP_FILES[tool]]
 
 
+def _shell_settings(tools):
+    lines = [f'# >>> {_SHELL_MARK} >>>']
+    for tool, (name, _) in _VARIABLES.items():
+        if tool in tools:
+            lines.extend([f'if [ -n "${{HOME:-}}" ] && [ -z "${{{name}+x}}" ]; then',
+                          '    ' + ACTIVATE[tool], 'fi'])
+    if len(lines) == 1:
+        raise Conflict
+    return '\n'.join([*lines, f'# <<< {_SHELL_MARK} <<<', ''])
+
+
 def _insert(tool, raw, settings):
     """Exactly one insertion per file. Refuse ambiguous INI and continuation syntax."""
     if b'\x00' in raw or len(raw) > _LIMIT - 2048:
@@ -167,6 +181,10 @@ def _insert(tool, raw, settings):
             raise Conflict from None
     elif raw.rstrip(b'\r\n').endswith(b'\\'):
         raise Conflict
+    elif tool == 'shell':
+        if _SHELL_MARK.encode() in raw or any(
+                name in settings and name.encode() in raw for name, _ in _VARIABLES.values()):
+            raise Conflict
     return end, prefix + block
 
 
@@ -192,37 +210,54 @@ def _client_file(home, tool, path):
         return _read(parent, Path(path).name)
 
 
-def _plan(home, tools, port, docker, project):
+def _plan_file(home, tool, path, settings):
+    previous = _client_file(home, tool, path)
+    if tool in ACTIVATE and previous is not None:
+        raise Conflict
+    raw = previous.data if previous else b''
+    at, delta = _insert(tool, raw, settings)
+    updated = _File(raw[:at] + delta + raw[at:], previous.mode if previous else 0o600)
+    return dict(path=path, before=previous.digest if previous else None,
+                after=updated.digest, mode=updated.mode, offset=at, length=len(delta))
+
+
+def _plan(home, tools, port, docker, project, shell_profile):
     rows = {}
     for tool in tools:
-        path = _target(tool)
-        previous = _client_file(home, tool, path)
-        if tool in ACTIVATE and previous is not None:
+        rows[tool] = _plan_file(home, tool, _target(tool), _settings(tool, port, docker))
+    record = dict(schema=1, home=dev_profile._identity(home), tools=rows, port=port,
+                  docker=docker, project=str(Path(project).absolute()) if docker else None)
+    if shell_profile is not None:
+        if any(name in os.environ for tool, (name, _) in _VARIABLES.items() if tool in tools):
             raise Conflict
-        settings = _settings(tool, port, docker)
-        raw = previous.data if previous else b''
-        at, delta = _insert(tool, raw, settings)
-        updated = _File(raw[:at] + delta + raw[at:], previous.mode if previous else 0o600)
-        rows[tool] = dict(path=path, before=previous.digest if previous else None,
-                          after=updated.digest, mode=updated.mode, offset=at, length=len(delta))
-    return dict(schema=1, home=dev_profile._identity(home), tools=rows, port=port,
-                docker=docker, project=str(Path(project).absolute()) if docker else None)
+        # Older versions must refuse to restore only the tool files.
+        record.update(schema=2, shell=_plan_file(home, 'shell', SHELL_PROFILES[shell_profile],
+                                                 _shell_settings(tools)))
+    return record
 
 
 def _materialize(home, record):
     """Reconstruct originals in memory and prove the same insertion recreates each file."""
     changes, preview = [], []
     port, rows, docker = record['port'], record['tools'], record['docker']
-    if (record['schema'] != 1 or record['home'] != dev_profile._identity(home)
+    if (record['schema'] != (2 if 'shell' in record else 1) or record['home'] != dev_profile._identity(home)
             or not isinstance(rows, dict) or not rows or rows.keys() - TARGETS.keys()
             or ('docker' in rows) != (docker is not None) or type(port) is not int or not 1 <= port <= 65535):
         raise Conflict
+    if 'shell' in record:
+        # Always apply activation last and remove it first, regardless of key order on disk.
+        rows = dict(rows, shell=record['shell'])
     for tool, row in rows.items():
         path = row['path']
-        if path != TARGETS[tool] and not (tool == 'pip' and path == MAC_PIP):
-            raise Conflict
+        if tool == 'shell':
+            if path not in SHELL_PROFILES.values():
+                raise Conflict
+            settings = _shell_settings(rows)
+        else:
+            if path != TARGETS[tool] and not (tool == 'pip' and path == MAC_PIP):
+                raise Conflict
+            settings = _settings(tool, port, docker)
         at, size = row['offset'], row['length']
-        settings = _settings(tool, port, docker)
         current = _client_file(home, tool, path)
         if current and current.mode != row['mode']:
             raise Conflict
@@ -241,12 +276,12 @@ def _materialize(home, record):
             raise Conflict
         changes.append((path, original, updated, current))
         preview.append(dict(tool=tool, file='~/' + path, existing=bool(original), settings=settings,
-                            activation=ACTIVATE.get(tool)))
+                            activation=None if 'shell' in record else ACTIVATE.get(tool)))
     return changes, preview
 
 
 def manage(action, *, tools=None, port=None, docker=None, project=None, confirm=False,
-           revision=None, desktop=False, recover=False):
+           revision=None, desktop=False, recover=False, shell_profile=None):
     """Serialize plan/apply and preflight the complete selection before any restore."""
     if os.name != 'posix' or os.getuid() == 0 or os.getuid() != os.geteuid():
         raise ValueError
@@ -269,7 +304,9 @@ def manage(action, *, tools=None, port=None, docker=None, project=None, confirm=
         if creating:
             if marker or not tools or not set(tools) <= TARGETS.keys():
                 raise Conflict
-            record = _plan(home, tools, port, docker, project)
+            if shell_profile is not None and (desktop or shell_profile not in SHELL_PROFILES):
+                raise Conflict
+            record = _plan(home, tools, port, docker, project, shell_profile)
             marker = _File(json.dumps(record, sort_keys=True).encode(), 0o600)
         elif marker is None:
             if action == 'status':
@@ -280,6 +317,8 @@ def manage(action, *, tools=None, port=None, docker=None, project=None, confirm=
                 raise Conflict
             record = json.loads(marker.data)
         if (action == 'apply' or revision is not None) and revision != marker.digest:
+            raise Conflict
+        if desktop and 'shell' in record:
             raise Conflict
         changes, preview = _materialize(home, record)
         if record['docker']:
@@ -323,5 +362,17 @@ def manage(action, *, tools=None, port=None, docker=None, project=None, confirm=
             _change(home, MARKER, marker, None)
         state = {'plan': 'planned', 'apply': 'applied', 'restore': 'restored',
                  'status': 'verified', 'check': 'verified'}[action]
-        return dict(action=action, state=state, port=record['port'], tools=list(record['tools']),
-                    preview=preview, revision=marker.digest, executed=False, connectivity_verified=False)
+        result = dict(action=action, state=state, port=record['port'], tools=list(record['tools']),
+                      preview=preview, revision=marker.digest, executed=False, connectivity_verified=False)
+        if 'shell' in record:
+            shell = preview.pop()
+            result['shell_profile'] = dict(file=shell['file'], existing=shell['existing'], settings=shell['settings'])
+            if action in ('status', 'check'):
+                for item in preview:
+                    if item['tool'] in _VARIABLES:
+                        name, path = _VARIABLES[item['tool']]
+                        value = os.getenv(name)
+                        item['variable'] = name
+                        item['session'] = ('unset' if value is None else
+                                           'active' if value == str(root / path) else 'conflict')
+        return result

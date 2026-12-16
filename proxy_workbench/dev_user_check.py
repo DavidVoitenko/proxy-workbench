@@ -75,11 +75,15 @@ def run(profile, tool=None):
     for item in profile['preview']:
         if tool is not None and item['tool'] != tool:
             continue
+        if item.get('session', 'active') != 'active':
+            checks.append(dict(tool=item['tool'], result=item['session'], ok=False))
+            continue
         try:
             with tempfile.TemporaryDirectory(prefix='pwb-setting-') as work:
                 result = _check(item, profile['port'], work)
         except (OSError, subprocess.TimeoutExpired):
             result = 'failed'
         checks.append(dict(tool=item['tool'], result=result, ok=result in ('config', 'version')))
-    return dict(profile, checks=checks, executed=any(row['result'] != 'missing' for row in checks),
+    return dict(profile, checks=checks,
+                executed=any(row['result'] not in ('missing', 'unset', 'conflict') for row in checks),
                 state='checked' if all(row['ok'] for row in checks) else 'failed')
