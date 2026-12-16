@@ -38,13 +38,26 @@ def checks_transfer(config):
     """Older stored HTTP profiles have no explicit mode."""
     if config.get('kind') in _TRANSPORT_ONLY:
         return False
-    mode = probes.resolve_mode(config.get('mode') or probes.SERVICES, base=config.get('base_mode'))
+    mode = probes.resolve_mode(config.get('mode') or probes.SERVICES,
+                               base=config.get('base_mode') or config.get('base'))
     return mode.checks_transfer
 
 
+def _is_non_transfer_mode(name, base=None):
+    if type(name) is not str or not name.strip():
+        return False
+    try:
+        return not probes.resolve_mode(name, base=base).checks_transfer
+    except (ValueError, TypeError):
+        return False
+
+
 def _transport_only(item):
-    return (item.get('kind') in _TRANSPORT_ONLY or item.get('mode') in _TRANSPORT_ONLY
-            or item.get('evidence') in ('tcp_open', 'handshake_ok', 'collected'))
+    if (item.get('kind') in _TRANSPORT_ONLY or item.get('mode') in _TRANSPORT_ONLY
+            or item.get('evidence') in ('tcp_open', 'handshake_ok', 'collected')):
+        return True
+    base = item.get('base_mode') or item.get('base')
+    return _is_non_transfer_mode(item.get('mode'), base=base) or _is_non_transfer_mode(item.get('kind'))
 
 
 def _http_reason(status):
@@ -58,50 +71,156 @@ def _http_reason(status):
 def _http_code(error):
     if (type(error) is str and len(error) == 8 and error.startswith('HTTP_')
             and error[5:].isascii() and error[5:].isdigit()):
-        return int(error[5:])
+        code = int(error[5:])
+        return code if 100 <= code <= 599 else None
     return None
+
+
+_PROBE_ALIASES = {
+    'CONNECT_TIMEOUT': ('tcp', 'TCP_TIMEOUT'),
+    'HANDSHAKE_TIMEOUT': ('handshake', 'HANDSHAKE_TIMEOUT'),
+    'HANDSHAKE_PROTOCOL': ('handshake', 'HANDSHAKE_ERROR'),
+    'READ_TIMEOUT': ('target', 'TIMEOUT'),
+    'WHOLE_PROBE_TIMEOUT': ('target', 'TIMEOUT'),
+    'E_PROBE_CONNECT': ('tcp', 'UNREACHABLE'),
+    'ReadError': ('tcp', 'TCP_RESET'),
+    'WriteError': ('tcp', 'TCP_RESET'),
+    'CloseError': ('tcp', 'TCP_RESET'),
+}
+_TIMEOUT_CODES = frozenset({'TIMEOUT', 'TCP_TIMEOUT', 'DNS_TIMEOUT', 'HANDSHAKE_TIMEOUT'})
+_PRE_HTTP_TIMEOUTS = frozenset({'TCP_TIMEOUT', 'DNS_TIMEOUT', 'HANDSHAKE_TIMEOUT'})
+_PRE_HTTP_STAGES = frozenset({'dns', 'tcp', 'handshake', 'tls'})
+_ASSERTION_CODES = frozenset({'CONTENT_MISMATCH', 'HASH_MISMATCH', 'BODY_TOO_SMALL',
+                              'CONTENT_TYPE', 'JSON_ASSERT'})
+_HTTP_FAMILY_MARKERS = frozenset({'HTTP_3XX', 'HTTP_4XX', 'HTTP_5XX'})
+
+
+def _classify_marker(marker):
+    if type(marker) is not str or not marker:
+        return '', ''
+    if marker in _PROBE_ALIASES:
+        return _PROBE_ALIASES[marker]
+    return diagnostics.classification(marker)
+
+
+def _proxy_status_reason(proxy_status, status, explicit_codes, families, has_auth_failed,
+                         recorded_stage, outcome, markers):
+    if (type(proxy_status) is not int or not 400 <= proxy_status <= 599
+            or status is not None
+            or any(v != proxy_status for v in explicit_codes)
+            or any(f != f'HTTP_{proxy_status // 100}XX' for f in families)
+            or (has_auth_failed and proxy_status != 407)):
+        return 'other'
+    allowed_stages = {None, '', 'handshake', 'tcp'}
+    if proxy_status == 407:
+        allowed_stages.add('auth')
+    if proxy_status == 429:
+        allowed_stages.add('rate_limit')
+    allowed_outcomes = {None, '', 'proxy_rejected', 'transport_error', 'other'}
+    if proxy_status == 407:
+        allowed_outcomes.add('proxy_auth')
+    if recorded_stage not in allowed_stages or outcome not in allowed_outcomes:
+        return 'other'
+    for marker in markers:
+        m_stage, m_code = _classify_marker(marker)
+        if m_stage in ('dns', 'tls', 'assertion') or m_code in _TIMEOUT_CODES or m_code == 'BODY_TOO_LARGE':
+            return 'other'
+    return 'proxy_auth' if proxy_status == 407 else 'connect'
+
+
+def _http_status_reason(http_codes, families, recorded_stage, outcome, stage, code):
+    if code == 'TIMEOUT':
+        return 'timeout'
+    if code in _PRE_HTTP_TIMEOUTS or stage in _PRE_HTTP_STAGES or code == 'CONTENT_TRUNCATED':
+        return 'other'
+    single_status = next(iter(http_codes)) if http_codes else None
+    allowed_stages = {None, '', 'target'}
+    if single_status == 429 or (not http_codes and families == {'HTTP_4XX'}):
+        allowed_stages.add('rate_limit')
+    if single_status in (401, 407) or (not http_codes and families == {'HTTP_4XX'}):
+        allowed_stages.add('auth')
+    if recorded_stage not in allowed_stages:
+        return 'other'
+    bad_outcomes = ('proxy_rejected', 'transport_error', 'passed', 'assertion',
+                    'hash_mismatch', 'verification_required', 'response_limit')
+    if outcome in bad_outcomes:
+        return 'other'
+    if outcome == 'proxy_auth' and single_status != 407 and (http_codes or families != {'HTTP_4XX'}):
+        return 'other'
+    if outcome == 'rate_limit' and single_status != 429 and (http_codes or families != {'HTTP_4XX'}):
+        return 'other'
+    if outcome == 'forbidden' and single_status != 403 and (http_codes or families != {'HTTP_4XX'}):
+        return 'other'
+    if outcome == 'http_5xx' and not ((single_status is not None and single_status // 100 == 5)
+                                      or families == {'HTTP_5XX'}):
+        return 'other'
+    if single_status is not None:
+        return _http_reason(single_status) or 'other'
+    return next(iter(families)).lower()
 
 
 def _reason(sample):
     status = sample.get('status')
     proxy_status = sample.get('proxy_status')
-    recorded = _http_code(sample.get('error'))
-    coded = _http_code(sample.get('error_code'))
+    raw_error = sample.get('error')
+    raw_error_code = sample.get('error_code')
+    raw_code = sample.get('code')
+    markers = (raw_error, raw_error_code, raw_code)
+    # A legacy row can contain arbitrary JSON. A malformed field must not
+    # crash a summary, disappear as a falsey value or confirm an outage.
+    if any(v is not None and type(v) is not str for v in
+           (*markers, sample.get('stage'), sample.get('error_stage'), sample.get('outcome'))):
+        return 'other'
+    explicit_codes = {v for v in (_http_code(m) for m in markers) if v is not None}
+    if 'RATE_LIMITED' in markers:
+        explicit_codes.add(429)
+    families = {m for m in markers if m in _HTTP_FAMILY_MARKERS}
+    has_auth_failed = 'AUTH_FAILED' in markers
+    stages = {sample.get(k) for k in ('error_stage', 'stage') if sample.get(k)}
+    if len(stages) > 1:
+        return 'other'
+    recorded_stage = next(iter(stages), None)
+    outcome = sample.get('outcome')
+
     if proxy_status is not None:
         # CONNECT rejection is a response from the proxy, not the service.
-        if (type(proxy_status) is not int or not 400 <= proxy_status <= 599
-                or any(v is not None and (type(v) is not int or v != proxy_status)
-                       for v in (status, recorded, coded))):
-            return 'other'
-        return 'proxy_auth' if proxy_status == 407 else 'connect'
+        return _proxy_status_reason(proxy_status, status, explicit_codes, families,
+                                    has_auth_failed, recorded_stage, outcome, markers)
+
+    if status is not None and (type(status) is not int or not 100 <= status <= 599):
+        return 'other'
+    http_codes = set(explicit_codes)
+    if status is not None:
+        http_codes.add(status)
+    if len(http_codes) > 1 or len(families) > 1:
+        return 'other'
+    if families and http_codes and f'HTTP_{next(iter(http_codes)) // 100}XX' not in families:
+        return 'other'
+    if has_auth_failed and ((http_codes and not http_codes <= {401, 407})
+                            or (families and families != {'HTTP_4XX'})):
+        return 'other'
+
     # A configured target can accept a non-2xx response. A subsequent body
     # check can still fail, independently of that accepted status.
-    error = sample.get('error_code') or sample.get('error')
-    if error in ('CONTENT_MISMATCH', 'HASH_MISMATCH'):
+    error = raw_error_code or raw_error or raw_code
+    stage, code = _classify_marker(error)
+    if code in _ASSERTION_CODES:
         return 'assertion'
-    if error == 'BODY_TOO_LARGE':
+    if code == 'BODY_TOO_LARGE':
         return 'response_limit'
-    if len({v for v in (status, recorded, coded) if type(v) is int}) > 1:
-        return 'other'
-    # The historical AUTH_FAILED classifier grouped HTTP 401 and 407.
-    if status is None and recorded == 401 and error == 'AUTH_FAILED':
-        return 'http_4xx'
-    # A timeout while consuming an accepted response supersedes its status.
-    stage, code = diagnostics.classification(error) if isinstance(error, str) else ('', '')
-    if code in ('TIMEOUT', 'TCP_TIMEOUT', 'DNS_TIMEOUT'):
+
+    if http_codes or families:
+        # A timeout while consuming an accepted response supersedes its status.
+        return _http_status_reason(http_codes, families, recorded_stage, outcome, stage, code)
+
+    if code in _TIMEOUT_CODES:
         return 'timeout'
-    if type(status) is int:
-        reason = _http_reason(status)
-        if reason:
-            return reason
-    # HTTP_401 is a target response, not evidence of proxy authentication.
-    explicit = coded if sample.get('error_code') else recorded
-    if explicit is not None:
-        return _http_reason(explicit) or 'other'
     if code == 'AUTH_FAILED':
         return 'proxy_auth'
-    if code in ('HTTP_3XX', 'HTTP_4XX', 'HTTP_5XX'):
-        return code.lower()
+    if stage == 'tcp' and recorded_stage == 'dns':
+        stage = 'dns'
+    elif code in ('', 'UNKNOWN_FAILURE') and recorded_stage in ('dns', 'tls', 'tcp', 'handshake', 'assertion'):
+        stage = recorded_stage
     return {'rate_limit': 'rate_limit', 'dns': 'dns', 'tls': 'tls', 'tcp': 'connect',
             'handshake': 'connect', 'assertion': 'assertion'}.get(stage, 'other')
 
@@ -213,9 +332,12 @@ def _control_result(control, url, row, control_at, now):
             and _consistent_refusal(probe, status, direct=True)):
         # ControlVerdict.code describes the first failed URL, which can differ
         # from the one under review in a multi-service control.
-        if next(p for p in probes if not p['ok']) is probe and control.get('code') not in (
-                None, probe.get('code') or 'TARGET_OUTAGE', f'HTTP_{status}',
-                'RATE_LIMITED' if status == 429 else 'TARGET_OUTAGE'):
+        expected_code = 'RATE_LIMITED' if status == 429 else 'TARGET_OUTAGE'
+        first_bad = next(p for p in probes if not p['ok'])
+        if first_bad is probe and control.get('code') not in (
+                None, f'HTTP_{status}', expected_code):
+            return 'inconclusive'
+        if first_bad is not probe and control.get('code') in ('DEVICE_NETWORK_DOWN', 'DEVICE_DNS_FAILURE'):
             return 'inconclusive'
         return _REFUSALS[status]
     return 'inconclusive'
@@ -230,7 +352,8 @@ def _series_reason(sample, accepted):
         return reason
     status = sample.get('status')
     if status is None:
-        status = _http_code(sample.get('error')) or _http_code(sample.get('error_code'))
+        status = (_http_code(sample.get('error')) or _http_code(sample.get('error_code'))
+                  or _http_code(sample.get('code')))
     if type(status) is not int or status not in _REFUSALS:
         return 'other' if reason == 'rate_limit' else reason
     if status in accepted or not _consistent_refusal(sample, status):
@@ -247,8 +370,16 @@ def _summary_agrees(row, target, url, observed, finding):
         return False
     item = recorded[target]
     status = next(key for key, value in _REFUSALS.items() if value == finding)
-    return (item.get('url') == url and item.get('ok', False) is False and not item.get('skipped')
-            and item.get('successes', 0) == 0 and item.get('attempts', observed) == observed
+    successes = item.get('successes', 0)
+    attempts = item.get('attempts', observed)
+    reliability = item.get('reliability')
+    outcomes = item.get('outcomes')
+    return (item.get('url') == url and item.get('ok', False) is False
+            and item.get('skipped', False) is False
+            and type(successes) is int and successes == 0
+            and type(attempts) is int and attempts == observed
+            and (reliability is None or (type(reliability) in (int, float) and reliability == 0))
+            and (outcomes is None or (type(outcomes) is dict and outcomes == {_http_reason(status): observed}))
             and item.get('status') in (None, status) and _consistent_refusal(item, status))
 
 
