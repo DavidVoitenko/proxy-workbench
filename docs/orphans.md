@@ -1,4 +1,8 @@
-# Review unlisted addresses on an offline copy
+# Review and reversibly archive unlisted addresses
+
+The [weekly archive policy](#weekly-archive-policy) is an optional operation
+for an active workspace. It is off by default. All manual archive, restore,
+compaction, partition and weekly review instructions below use an offline copy.
 
 Use a complete, independent copy of a stopped Workbench data directory.
 Stop Workbench, workers, schedulers and containers sharing that copy. Keep
@@ -89,6 +93,75 @@ no eligible addresses.
   `partition_blockers` lists any reason partitioning cannot run, and
   `partition_preview` carries the confirmation token when `partition_blockers`
   is empty.
+
+## Weekly archive policy
+
+Choose the Workbench data directory whose public collection you manage.
+The existing calendar worker can move eligible public memberships once
+every seven days. Enabling this policy authorizes future batches under
+the same rules, including entries that become eligible later. No new
+service or operating system task is installed.
+
+### Preview and enable
+
+```sh
+proxy-workbench orphans --data ./data --weekly-archive preview --limit 100
+proxy-workbench orphans --data ./data --weekly-archive enable --limit 100 --confirm "$ENABLE_PREVIEW"
+proxy-workbench orphans --data ./data --weekly-archive status
+```
+
+Read the preview's `blockers`, `eligible` and `latest_verified_scan_at`.
+Use the returned `enable_preview` as `ENABLE_PREVIEW`. The limit must be
+between 1 and 10,000. The preview and enable commands require matching
+settings, eligibility, scan evidence and limit. A policy may be enabled
+before evidence is sufficient, but a blocked pass moves nothing.
+Repeat preview and enable to change the limit.
+
+The first pass is due immediately after initial enablement. The calendar
+gives scheduled jobs priority and waits for unfinished jobs, including
+paused checks, to finish. In eco mode it also waits while the power reader
+reports battery use. The policy runs only for the workspace's standard
+database. If the application was stopped for several weeks, only one pass
+is due. To request a due pass manually, use
+
+```sh
+proxy-workbench orphans --data ./data --weekly-archive run
+```
+
+This command respects the saved limit and next due time. It does not force
+an early pass. Use `status` for `enabled`, `next_run_at` (Unix seconds),
+`history` (the latest 12 journal events), and the last batch available for
+undo. A completed, empty or evidence-blocked pass schedules the next review
+seven days later. Disabling and enabling again preserves that interval.
+
+Every pass applies the eligibility and protection rules above. After a
+successful move, another move requires a **newer verified public scan**.
+The shared archive's 10,000-entry safety check still applies to the whole
+selection before the per-pass limit. A changed source selection, catalog
+or database identity suspends the policy. Review it again before enabling.
+Changes to annotations and other protected files during a move roll back
+the transaction. Leave the workspace idle while configuring the policy.
+
+### Disable or undo
+
+```sh
+proxy-workbench orphans --data ./data --weekly-archive disable
+proxy-workbench orphans --data ./data --weekly-archive status
+proxy-workbench orphans --data ./data --weekly-archive undo --confirm "$UNDO_PREVIEW"
+```
+
+Use the latest `undo_preview` from status after any policy changes. Undo
+restores only the last successful weekly batch and disables future passes.
+If any member was already re-added, protected or changed, undo refuses the
+entire batch. It never overwrites newer public memberships. Manual archive
+batches are outside this operation.
+
+The local SQLite table `orphan_weekly_journal` is created at first enablement.
+It stores the policy and each completed decision. Member IDs and original
+addition times stay in the local journal for undo. Changes to membership
+and their journal entry commit together. Output contains aggregate counts
+and tokens only. Endpoints, observations, source history, existing exports
+and the original membership timestamps are preserved. No data is deleted.
 
 ## Weekly review on a stopped copy
 

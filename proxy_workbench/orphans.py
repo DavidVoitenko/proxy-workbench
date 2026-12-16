@@ -1,4 +1,4 @@
-"""Inspect stale public entries and reversibly move membership in a stopped offline copy."""
+"""Review public memberships, move them reversibly or configure a weekly archive policy."""
 from __future__ import annotations
 
 import argparse
@@ -332,6 +332,22 @@ def _weekly_review(directory, folder):
         raise ReportError('Cannot lock or update the weekly review folder.') from None
 
 
+def _move_membership(conn, action, rows, now):
+    """Apply the exact reviewed membership pairs inside the caller's transaction."""
+    source, target = db.PUBLIC_COLLECTION_ID, orphan_evidence.ARCHIVE
+    if action == 'restore':
+        source, target = target, source
+    elif not conn.execute('SELECT 1 FROM collections WHERE id=?', (target,)).fetchone():
+        db.create_collection(conn, orphan_evidence.NAME, collection_id=target, now=now)
+        db.archive_collection(conn, target, now=now)
+    moved = conn.executemany("""UPDATE membership SET collection_id=? WHERE collection_id=?
+        AND endpoint_id=? AND origin='public' AND added_at=?""",
+        ((target, source, key, added) for key, added in rows)).rowcount
+    if moved != len(rows):
+        raise ReportError('The reviewed membership changed.')
+    return moved
+
+
 def _move(directory, action, confirmation):
     """Revalidate in a write transaction. Membership is the only data moved."""
     data = Path(directory).absolute()
@@ -361,16 +377,8 @@ def _move(directory, action, confirmation):
         rows = candidates if action == 'archive' else restore
         if _token(data, before, action, rows) != confirmation:
             raise ReportError(changed)
-        source, target = db.PUBLIC_COLLECTION_ID, orphan_evidence.ARCHIVE
-        if action == 'restore':
-            source, target = target, source
-        elif not conn.execute('SELECT 1 FROM collections WHERE id=?', (target,)).fetchone():
-            db.create_collection(conn, orphan_evidence.NAME, collection_id=target, now=now)
-            db.archive_collection(conn, target, now=now)
-        moved = conn.executemany("""UPDATE membership SET collection_id=? WHERE collection_id=?
-            AND endpoint_id=? AND origin='public' AND added_at=?""",
-            ((target,source,key,added) for key,added in rows)).rowcount
-        if moved != len(rows) or _snapshot(data, writing=True) != before:
+        moved = _move_membership(conn, action, rows, now)
+        if _snapshot(data, writing=True) != before:
             raise ReportError(changed)
         conn.commit()
         return {'mode': action, 'moved': moved, 'deleted': 0}
@@ -447,11 +455,14 @@ def _restore_partition(directory, destination):
 
 def _parser():
     parser = argparse.ArgumentParser(prog='proxy-workbench orphans', description=__doc__, allow_abbrev=False)
-    parser.add_argument('--data', required=True, help='explicit path to a stopped Workbench data directory')
+    parser.add_argument('--data', required=True, help='explicit Workbench data directory')
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument('--dry-run', action='store_true', help='print aggregate counts (default)')
     mode.add_argument('--weekly-review', metavar='STATE_DIR',
                       help='review weekly on a stopped copy, storing only separate review metadata')
+    mode.add_argument('--weekly-archive', choices=('preview', 'enable', 'disable', 'status', 'run', 'undo'),
+                      help='manage a separate, opt-in weekly reversible archive on this workspace')
+    parser.add_argument('--limit', type=int, help='weekly archive maximum per pass, required for preview and enable')
     mode.add_argument('--archive', action='store_true', help='move reviewed public membership to the archive')
     mode.add_argument('--restore', action='store_true', help='restore archived membership still absent from the base')
     mode.add_argument(
@@ -489,6 +500,18 @@ def main(argv=None):
     args = parser.parse_args(argv)
     if not args.data.strip():
         parser.error('--data cannot be empty')
+    if args.weekly_archive:
+        if args.offline_copy or args.include_completed_jobs or args.include_superseded_checks or args.compress_cold:
+            parser.error('Weekly archive policy cannot be combined with offline operations.')
+        if args.weekly_archive in ('preview', 'enable'):
+            if args.limit is None or not 1 <= args.limit <= orphan_evidence.MAX_MOVES:
+                parser.error('Choose a weekly --limit from 1 to 10000.')
+        elif args.limit is not None:
+            parser.error('--limit is only for weekly archive preview or enable.')
+        if (args.weekly_archive in ('enable', 'undo')) != (args.confirm is not None):
+            parser.error('Only enable and undo require --confirm with their matching token.')
+    elif args.limit is not None:
+        parser.error('--limit requires --weekly-archive.')
     if args.compact_into is not None and not args.compact_into.strip():
         parser.error('--compact-into cannot be empty')
     if args.partition_into is not None and not args.partition_into.strip():
@@ -514,7 +537,9 @@ def main(argv=None):
         parser.error('--include-superseded-checks requires --include-completed-jobs.')
     if args.include_completed_jobs and action not in (None, 'partition'):
         parser.error('--include-completed-jobs is for previews and --partition-into only.')
-    if args.weekly_review is not None:
+    if args.weekly_archive:
+        pass  # The policy has separate confirmation tokens.
+    elif args.weekly_review is not None:
         if not args.offline_copy or args.confirm is not None or args.include_completed_jobs:
             parser.error('--weekly-review requires --offline-copy without --confirm or --include-completed-jobs.')
     elif action == 'restore-partition':
@@ -525,7 +550,10 @@ def main(argv=None):
     elif not action and (args.offline_copy or args.confirm is not None):
         parser.error('Choose an explicit operation for the confirmation.')
     try:
-        if args.weekly_review is not None:
+        if args.weekly_archive:
+            from . import orphan_weekly
+            result = orphan_weekly.command(args.data, args.weekly_archive, args.limit, args.confirm)
+        elif args.weekly_review is not None:
             result = _weekly_review(args.data, args.weekly_review)
         elif action == 'compact':
             result = _compact(args.data, args.compact_into, args.confirm)
