@@ -16,6 +16,7 @@ SOURCE = 'webshare'
 LABELS = {'webshare': 'Webshare', 'proxycheap': 'Proxy-Cheap', 'proxyseller': 'Proxy-Seller'}
 INTERVAL = 3600
 STORES = ('session', 'system', 'file')
+_RETRY_CODES = frozenset({'provider_unavailable', 'provider_rate', 'provider_format', 'provider_limit', 'provider_empty'})
 _FETCH_CODES = frozenset({
     'provider_format', 'provider_key', 'provider_limit', 'provider_empty', 'provider_rate',
     'provider_unavailable', 'provider_conflict', 'invalid_credentials', 'vault_unavailable',
@@ -280,6 +281,8 @@ class _Batch:
     review: int = 0
     failed: int = 0
     skipped: int = 0
+    retry: bool = False
+    failures: dict = field(default_factory=dict, repr=False)
     cancel: threading.Event = field(default_factory=threading.Event, repr=False)
 
     def public(self):
@@ -443,13 +446,41 @@ class Sync:
         items.sort(key=lambda r: (r['next_sync'] or r['manual_at'] or float('inf'), r['source'], r['storage']))
         selection_id = None if busy else self._selection_id(
             (r['account_id'], r['next_sync']) for r in items if r['overdue'])
-        return dict(as_of=now, busy=busy, items=items, next_manual_at=earliest('manual_at'),
+        retry = None if busy else self._retry_offer(self._retry_queue(connections, now))
+        return dict(as_of=now, busy=busy, items=items, next_manual_at=earliest('manual_at'), retry=retry,
                     selection_id=selection_id,
                     batch=self._batch.public() if self._batch else None,
                     next_sync=earliest('next_sync'), available_now=sum(r['available_now'] for r in items),
                     overdue=sum(r['overdue'] for r in items),
                     paused=sum(r['rate_limited_until'] is not None for r in items),
                     file_locked=self.desk._file is None and self.desk._file_status()['exists'])
+
+    def _retryable(self, account, storage, now):
+        # A manual retry can precede the next hourly tick, never a provider
+        # hold or an open review of the same store.
+        return (account is not None and account['automatic'] == 1
+                and account['failure'] in _RETRY_CODES and _timestamp(account['next_sync']) is not None
+                and _rate_deadline(account, now) is None
+                and not (self.preview and self.preview.storage == storage
+                         and self.preview.deadline > time.monotonic()))
+
+    def _retry_queue(self, connections, now):
+        queue = []
+        if self._batch and self._batch.state == 'completed':
+            for (storage, source), previous in self._batch.failures.items():
+                account = _account(connections.get(storage), source)
+                if self._retryable(account, storage, now) and previous == (
+                        _account_id(storage, source, account['ref']), account['last_sync'],
+                        account['next_sync'], account['failure']):
+                    queue.append((storage, source, account))
+        return queue
+
+    def _retry_offer(self, queue):
+        if not queue:
+            return None
+        ids = [self._batch.failures[storage, source][0] for storage, source, _ in queue]
+        return dict(run=self._batch.run, account_ids=ids,
+                    retry_id=self._selection_id((key, 'retry') for key in ids))
 
     def _overdue(self, account, storage, now):
         return (account is not None and account['automatic'] == 1
@@ -468,8 +499,13 @@ class Sync:
                     batch.state = 'cancelling'
                     batch.cancel.set()
                 return batch.public()
+            retry = action == 'provider-retry-failed'
             selected = None
-            if action == 'provider-refresh-selected':
+            if retry:
+                if (set(body) - {'confirm', 'run', 'retry_id'} or type(body.get('run')) is not int
+                        or type(body.get('retry_id')) is not str or not re.fullmatch('[0-9a-f]{64}', body['retry_id'])):
+                    raise personal.PersonalError('invalid_selection')
+            elif action == 'provider-refresh-selected':
                 requested = body.get('account_ids')
                 snapshot = body.get('selection_id')
                 if (set(body) - {'confirm', 'account_ids', 'selection_id'}
@@ -487,6 +523,13 @@ class Sync:
                 raise personal.PersonalError('confirmation_required')
             if self.busy or self.desk.running:
                 raise personal.PersonalError('busy')
+            if retry:
+                queue = self._retry_queue(self.desk._db, time.time())
+                offer = self._retry_offer(queue)
+                if (not offer or body['run'] != offer['run']
+                        or not hmac.compare_digest(body['retry_id'], offer['retry_id'])):
+                    raise personal.PersonalError('invalid_selection')
+                return self._start_batch(queue, retry=True)
             if 'system' not in self.desk._db and self.desk.path.exists():
                 if selected is not None:
                     # Reject stale requests on a cold desk without arming timers.
@@ -510,22 +553,26 @@ class Sync:
                 if not current or not hmac.compare_digest(snapshot, current) or not set(selected) <= eligible.keys():
                     raise personal.PersonalError('invalid_selection')
                 queue = [eligible[key] for key in selected]
-            queue.sort(key=lambda item: (item[2]['next_sync'], item[0], item[1]))
-            self._selection_nonce = secrets.token_bytes(32)
-            batch = self._batch = _Batch(1 if not self._batch else self._batch.run + 1, len(queue))
-            if not queue:
-                batch.state = 'completed'
-                return batch.public()
-            self.busy = True
-            self._schedule()  # Disarm the timer for the entire batch.
-            try:
-                threading.Thread(target=self._refresh_overdue, args=(batch, queue), daemon=True).start()
-            except RuntimeError:
-                self.busy = False
-                self._batch = None
-                self._schedule()
-                raise personal.PersonalError('unavailable') from None
+            return self._start_batch(queue)
+
+    def _start_batch(self, queue, *, retry=False):
+        """Start under the desk lock, consuming either kind of confirmation."""
+        queue.sort(key=lambda item: (item[2]['next_sync'], item[0], item[1]))
+        self._selection_nonce = secrets.token_bytes(32)
+        batch = self._batch = _Batch(1 if not self._batch else self._batch.run + 1, len(queue), retry=retry)
+        if not queue:
+            batch.state = 'completed'
             return batch.public()
+        self.busy = True
+        self._schedule()  # Disarm the timer for the entire batch.
+        try:
+            threading.Thread(target=self._refresh_overdue, args=(batch, queue), daemon=True).start()
+        except RuntimeError:
+            self.busy = False
+            self._batch = None
+            self._schedule()
+            raise personal.PersonalError('unavailable') from None
+        return batch.public()
 
     def _refresh_overdue(self, batch, queue):
         try:
@@ -563,8 +610,9 @@ class Sync:
             # next_sync here would make its own database snapshot stale.
             now = time.time()
             if batch is not None:
+                eligible = self._retryable if batch.retry else self._overdue
                 if (batch is not self._batch or batch.cancel.is_set() or self.desk.running
-                        or account != expected or not self._overdue(account, storage, now)):
+                        or account != expected or not eligible(account, storage, now)):
                     return
             elif scheduled and (self.busy or not account or not account['automatic']
                                 or self._due(account, storage, now) > now):
@@ -582,6 +630,10 @@ class Sync:
             until = _rate_deadline(account, now)
             if until is not None:
                 raise _rate_error(until)
+            if batch is None and account and self._batch:
+                # A subsequent manual or scheduled attempt supersedes the
+                # old failure even if its own result has the same timestamp.
+                self._batch.failures.pop((storage, source), None)
             self.busy = True
         pause_key = pause_until = None
         contacted = False
@@ -611,7 +663,7 @@ class Sync:
                         self._pauses[pause_key] = (pause_until, storage)
                     raise personal.PersonalError('provider_rate')
                 if batch and (batch.cancel.is_set() or _account(conn, source) != expected
-                              or not self._overdue(account, storage, time.time())):
+                              or not eligible(account, storage, time.time())):
                     return
                 stamp = _stamp(conn)
             # Do not keep the GUI lock while waiting for an external service.
@@ -686,6 +738,11 @@ class Sync:
                             WHERE ref=? AND (next_sync=? OR
                                 (?='provider_rate' AND (failure!='provider_rate' OR next_sync<?)))""",
                             (code, next_sync, account['ref'], account['next_sync'], code, next_sync))
+                        if (batch and contacted and saved.rowcount and code in _RETRY_CODES
+                                and account['failure'] != 'provider_reduced'):
+                            key_id = _account_id(storage, source, account['ref'])
+                            if key_id:
+                                batch.failures[storage, source] = (key_id, account['last_sync'], next_sync, code)
                         if not saved.rowcount and pause_key is not None:
                             current = _account(conn, source)
                             until = _rate_deadline(current, time.time())
@@ -705,7 +762,8 @@ class Sync:
                     self._schedule()
 
     def handle(self, action, body):
-        if action in ('provider-refresh-overdue', 'provider-refresh-selected', 'provider-cancel-overdue'):
+        if action in ('provider-refresh-overdue', 'provider-refresh-selected', 'provider-cancel-overdue',
+                      'provider-retry-failed'):
             return self._batch_action(action, body)
         source = body.get('source', SOURCE)
         if not isinstance(source, str) or source not in LABELS:
