@@ -91,12 +91,26 @@ Omit both control arguments when unavailable. The caller must pair the original 
 
 | Field | Interpretation |
 | --- | --- |
-| `planned`, `observed`, `counts` | Expected attempts, valid numbered attempts within that plan, and outcomes for those attempts. Exact 503 rejections are separate from other 5xx responses. |
+| `planned`, `observed`, `counts` | Expected attempts, valid numbered attempts within that plan, and outcomes for those attempts. The offline report counts 502, 503 and 504 rejections separately as `http_502`, `http_503` and `http_504`. |
 | `complete` | Every planned slot for this target has one valid transfer attempt. Duplicate, malformed, excess or unnumbered attempts for this target prevent a complete series. A preserved older result cannot supply a new measurement. |
 | `finding` | `incomplete` for gaps, `mixed` for conflicting outcomes, `connection` for connection-stage failures, otherwise the shared outcome such as `passed`, `rate_limit` or `http_503`. |
 | `control` | The matching probe's result, or a reason such as `missing`, `stale`, `invalid`, `incomplete` or `inconclusive`. A device control failure is reported separately as `device_network`. |
 | `attribution` | `target` for a corroborated service response, `connection` for a complete series of path failures, otherwise `unknown`. A path failure alone does not identify a faulty proxy. |
 
-A corroborated response requires at least two attempts in a complete series, all rejected with the same 429 or 503, and exactly one matching direct HTTP probe of the same URL with the same refusal. Both device probes must have passed. The measurement and control must each fall within the existing 60-second outage window at review time. Future observations and measurements at or beyond their recorded expiry cannot corroborate a response.
+A corroborated response requires at least two attempts in a complete series, all rejected with the same 429, 502, 503 or 504, and exactly one matching direct HTTP probe of the same URL with the same refusal. Both device probes must have passed. The measurement and control must each fall within the existing 60-second outage window at review time. Future observations and measurements at or beyond their recorded expiry cannot corroborate a response.
 
-A 429 indicates a rate limit and a 503 indicates temporary unavailability in the observed requests. Neither establishes a global outage. A successful direct probe alongside repeated failures leaves the cause open.
+### Gateway examples
+
+These examples assume two planned attempts and a fresh independent control with both device checks successful. Each row describes the two saved attempts for one URL.
+
+| Saved attempts | Direct HTTP control | Finding | Attribution |
+| --- | --- | --- | --- |
+| Both rejected with `status: 502` | 502 | `http_502` | `target` |
+| Both rejected with `status: 504` | 502 or 200 | `http_504` | `unknown` |
+| One 502 and one 504 | 504 | `mixed` | `unknown` |
+| Both CONNECT attempts refused with `proxy_status: 502` | 502 | `connection` | `connection` |
+| Both accepted 504 under `"statuses": [200, 504]` and then failed the content check | 504 | `assertion` | `unknown` |
+
+With no control the two rejected 502 responses still count, and attribution stays `unknown`. If an explicit status policy allows a response, that status alone cannot explain a failed check. Conflicts between the saved attempts and the matching target summary also prevent confirmation.
+
+`target` means the same rejection was observed on the direct path to that URL. A gateway in front of the service can produce a 502 or 504 on both paths. These observations cannot identify the faulty component or establish a global outage. A 429 indicates a rate limit and a 503 indicates temporary unavailability in the observed requests.
