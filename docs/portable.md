@@ -407,10 +407,19 @@ confirmed that the launcher refused a read-only database or data directory
 without changing the files. A separate Xvfb check ran the arm64 image
 without application arguments as UID 1000, followed the browser handoff
 to the local HTTP interface, saved a gallery profile and confirmed the
-same profile ID after moving the image. A recording program received the
-URL. Rendering in a desktop browser, FUSE mounting, physical media and other
-Linux architectures need separate checks. The simulated Windows fixture
-does not verify native Windows startup.
+same profile ID after moving the image.
+
+The arm64 image also passed a normal FUSE launch on Ubuntu Base 24.04.5
+with Xvfb, only loopback networking and no system Python. Before and after
+moving the image and its sibling profile, the check confirmed that the
+executable ran from a read-only FUSE mount owned by UID 1000. Both launches
+returned HTTP 200 for the local interface and released the mount after
+`--quit`. The saved gallery profile retained its ID and contents.
+
+Both desktop checks used a program that recorded the browser URL. Rendering
+in a desktop browser, physical media and other Linux architectures need
+separate checks. The simulated Windows fixture does not verify native
+Windows startup.
 
 | Part | State |
 | --- | --- |
@@ -422,6 +431,6 @@ does not verify native Windows startup.
 | Reproducible Linux source ZIP | `--zip` and `--verify-zip` |
 | Verified Linux source folder | `packaging/build_linux_portable.py` |
 | Linux portable source launch | `packaging/linux_portable.py` |
-| AppDir and Linux type-2 AppImage builder | `packaging/build_linux_appimage.py` builds offline. Native arm64 CLI and desktop host verified with extraction. |
+| AppDir and Linux type-2 AppImage builder | `packaging/build_linux_appimage.py` builds offline. Native arm64 CLI and desktop host verified with FUSE and extraction. |
 | Portable updates | Windows verified `install --update` preserves the marker decision. Replace Linux images under the same name while stopped. No unattended binary replacement. |
 | Signed builds, antivirus false-positive work | separate tasks. The kit only records signing state |
