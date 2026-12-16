@@ -1,73 +1,123 @@
-# System proxy preview and recovery model
+# System proxy through a local gateway
 
-**The command only previews a proposed configuration.** It does not read
-system proxy settings, check a gateway, run a configuration tool or write
-anything to the operating system. There is no live switch, tray indicator,
-startup task, GUI action or API endpoint in this build.
+The **Gateway** tab offers an experimental system proxy on **unmanaged
+macOS and Windows computers**. It is off by default. To enable the control,
+set `PROXY_WORKBENCH_SYSTEM_PROXY=1` for the desktop process and start the app.
+Opening the tab and reviewing the proposed port do not read or change native
+proxy settings. Switching requires explicit confirmation.
+
+Applications that honor the system HTTP and HTTPS preferences can use the
+local gateway. Applications with their own settings can still connect
+directly. This feature creates no TUN interface, provides no system-wide
+DNS protection and installs no certificate, driver or privileged service.
+If your organization manages the computer or its proxy settings, leave
+the switch off.
+
+## Start and stop
+
+1. Start a personal gateway on `127.0.0.1` without a listener password.
+   Choose a recently checked personal proxy with available traffic. Keep
+   the vault unlocked. A password on the upstream personal proxy is separate
+   from authentication on the local listener.
+2. On **Gateway**, review the proposed gateway type and port. The personal
+   listener is the default. To use the public pool, explicitly check its
+   separate consent box. A public proxy operator may see unencrypted
+   traffic. The same loopback and listener password requirements apply.
+   There is no automatic fallback between pools.
+3. Confirm within **30 seconds**. If the review expires, prepare a new one.
+   Workbench checks the original listener instance and its availability,
+   saves the recovery record, applies the change, then verifies the gateway
+   and reads back the settings before reporting activation. A replacement
+   listener on the same port cannot take over the session.
+4. Stop from **Gateway** or choose **Turn off system proxy** in the
+   [tray](platform-tray.md). The tray can only stop this feature. Use the
+   main interface to enable it or approve recovery. Stopping the system
+   proxy leaves ordinary proxy checks running.
+
+A local listener without a password can be used by other software on the
+computer. Only enable it on a trusted device. A network change, sleep,
+application exit or loss of gateway readiness ends the session and triggers
+a guarded restore. This includes an empty pool or a listener that stops
+responding. If the tray shows **Proxy!**, open the app to review the state.
+
+## If the session was interrupted
+
+On startup the app offers recovery when it finds a pending journal, even
+if the feature flag is now off. **Recovery requires explicit confirmation.**
+It works without a running gateway. Keep the original account and network
+service available. The private directory is
+`~/.proxy-workbench/system-proxy`. Do not delete the journal or post its
+contents. It can contain the previous manual proxy host and port.
+
+- Workbench holds a session lock through restoration. Before switching it
+  writes, flushes and checks `system-proxy-recovery.json`. The journal
+  contains the original manual fields, platform, local port, scope digest
+  and checksum. The checksum detects corruption but cannot authenticate
+  edits by someone with write access.
+- If the original settings are already present, Workbench verifies them
+  and retires the journal. If the session route remains in the same scope,
+  it attempts to restore the previous fields, including absent keys.
+  A lost acknowledgement triggers a read-back instead of a blind retry.
+- A different service, a conflicting user edit, unsupported settings or an
+  unverified restore blocks automatic replacement. The journal remains
+  available for review and prevents a new session. Check the current
+  connection and resolve the conflict before retrying recovery. Never
+  force an old snapshot onto a different connection.
+
+## Platform limits
+
+| Platform | Scope and verification |
+| --- | --- |
+| [macOS](system-proxy-macos.md) | SystemConfiguration preferences for one unambiguous primary service. Only the six HTTP and HTTPS enable, host and port keys are edited. |
+| [Windows](system-proxy-windows.md) | The current user's default LAN connection. A registry transaction covers `ProxyEnable` and `ProxyServer`. WinINet notifications and read-back follow commit. There is no nontransactional fallback. |
+| [Linux GNOME](system-proxy-gnome.md) | Desktop switching is disabled. Read-only diagnostics and a separate isolated test profile are documented independently. |
+
+Exclusions and unrelated settings stay outside the write set. Automatic
+discovery, PAC, policy restrictions, credential markers, ambiguous state
+and unsupported values can prevent switching. The adapters cannot detect
+every configuration manager. Native permissions, notification propagation
+and exact recovery after forcibly closing the app still need verification
+on isolated macOS and Windows systems.
+
+## Local owner interface
+
+The authenticated desktop owner sends a JSON object to
+`POST /api/system-proxy`. Use only the fields listed for each action.
+This interface does not accept a replacement settings dictionary.
+
+| Action | JSON body |
+| --- | --- |
+| Read session state | `{"action":"status"}` |
+| Review the personal listener | `{"action":"prepare","allow_public":false}` |
+| Confirm the reviewed route | `{"action":"start","allow_public":false,"review":"<review>","confirm":true}` |
+| Stop the session | `{"action":"stop"}` |
+| Approve pending recovery | `{"action":"recover","confirm":true}` |
+
+Use the returned `port` for review and pass the returned `review` value
+back unchanged before expiry. For a separately approved public pool,
+use `allow_public: true` in both prepare and start. Keep the review value
+private. Only the app can select the listener and determine its port.
+
+Start, stop and recovery run asynchronously. Read `status` until the
+transition finishes. Only `active` confirms activation. After stopping,
+check for `off`, `recovery` or `error`. A new review replaces an older
+one. After an expired or rejected review, prepare again.
+
+## CLI preview and local tests
+
+The CLI still only previews the proposed fields. It performs no native
+settings access or gateway check.
 
 ```sh
 python -m proxy_workbench.system_proxy --dry-run --platform macos --port 8899
 python -m proxy_workbench.system_proxy --dry-run --platform windows --port 8899
 ```
 
-The preview shows HTTP and HTTPS routes to `127.0.0.1` on the selected
-port. It describes only the fields the model would own. A system proxy
-preference cannot force every application to use that route. No TLS
-certificates, interception rules, VPN routes or LAN listeners are involved.
+The following tests use temporary directories, fake native operations
+and local gateway fixtures. They cover interrupted writes, concurrent
+edits, listener replacement and recovery after a simulated crash.
 
-## Contract for a future desktop integration
-
-- The macOS model covers the web and secure web proxy keys on one specific
-  network service. Other services have distinct identities. See Apple's
-  [proxy settings guide](https://support.apple.com/guide/mac-help/change-proxy-settings-on-mac-mchlp2591/mac).
-- The Windows model represents one user's manual proxy settings for one
-  connection. It accepts a single host and port or separate HTTP and HTTPS
-  entries. It does not implement native [WinINet connection options](https://learn.microsoft.com/en-us/windows/win32/api/wininet/ns-wininet-internet_per_conn_optiona).
-- A trusted adapter must provide the exact owned fields, including omitted
-  keys, a stable scope and explicit policy, PAC, auto-discovery and proxy
-  authentication flags. Active automatic modes, managed configurations,
-  authentication, unknown flags and unrecognized values block the operation.
-  Exclusions, other protocols and unrelated settings stay outside the write
-  set. The adapter must reject any configuration it cannot preserve exactly.
-- The adapter must compare the original fields, scope and flags atomically
-  with the write, preserve other changes and make the result visible for
-  verification. A separate read followed by an unconditional write is
-  insufficient. Neither platform has a verified native implementation here.
-- The desktop host must obtain explicit consent for each session. The
-  trusted gateway owner must supply a bounded, fresh observation of the
-  actual loopback listener, its instance identity, pool type, authentication
-  requirement and current availability. Personal proxies are the default.
-  Public pools require separate consent after a warning that their operators
-  may observe unencrypted traffic. A port number alone proves none of this.
-
-## Recovery procedure for the injected model
-
-1. Use one stable private local directory per user for the session lock and
-   `system-proxy-recovery.json`. Check for a pending journal before offering
-   another session. The blocking `Switch.run` method holds the lock from
-   preflight through restoration.
-2. Before any change, the model writes, flushes and rereads the journal.
-   It contains the previous manual fields, platform, port, a scope digest
-   and a checksum. The checksum detects corruption. It cannot authenticate
-   edits by someone with write access. Keep the directory private.
-3. Signal the stop event on shutdown and wait for restoration. The model
-   also checks the gateway after installation and after each one-second
-   wait. An empty pool, failed check or replacement gateway ends the session.
-4. After a crash, offer recovery to the user. On explicit acceptance call
-   `Switch.recover(confirmed=True)` with the original scope and adapter.
-   Recovery works without a running gateway. It restores only a route that
-   still matches the proposed fields. If the original settings are already
-   present, recovery just verifies them and retires the journal.
-5. On a conflict, damaged journal, unsupported mode or unverified restore,
-   preserve the journal for review. Do not retry with a forced write.
-   Review the affected service or connection with the user or administrator.
-   External edits to unrelated fields survive restoration.
-
-## Verification scope
-
-Run `python -m unittest tests.test_system_proxy`. Tests use injected fake
-operations, synthetic gateway observations and temporary files under the
-offline guard. A disposable Python child exits abruptly at a simulated
-commit boundary for each platform. The parent then verifies recovery.
-These checks do not establish native OS compatibility, durable settings
-notification, power-loss behavior or automatic recovery on desktop startup.
+```sh
+python -m unittest tests.test_system_proxy tests.test_system_proxy_recovery136 tests.test_system_proxy_gateway136
+python -m unittest tests.test_system_proxy_macos136 tests.test_system_proxy_windows136 tests.test_system_proxy_tray136
+```

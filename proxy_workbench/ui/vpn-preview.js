@@ -711,7 +711,9 @@
 
     drawDevices(status.devices);
     drawRestore(status.restore);
-    details.append(restores, timeZonePanel(current), evidencePanel(current), evidencePanel(current, true), platformPanel(current), devices, secretLink);
+    details.append(restores, timeZonePanel(current));
+    if (window.pwbRtcReview) details.append(window.pwbRtcReview());
+    details.append(evidencePanel(current), evidencePanel(current, true), platformPanel(current), devices, secretLink);
     if (status.delivery?.sleeping) return;
     if (!status.candidates.length) {
       details.append(hint(title('noEntries')));

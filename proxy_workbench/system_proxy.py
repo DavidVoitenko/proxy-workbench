@@ -1,4 +1,4 @@
-"""Preview a local proxy route. No native settings reader or writer is installed."""
+"""Preview a local proxy route without reading or changing system settings."""
 
 from __future__ import annotations
 

@@ -44,7 +44,9 @@ def _activity(app):
         pool = runner.server.gateway.pool
         with pool.lock:
             gateway = (runner.port, pool.stats.copy(), len(pool.active), pool.generation)
-    return (running, app.job.get('stopping'), files, gateway), running or bool(gateway and gateway[2])
+    controller = getattr(app, 'system_proxy', None)
+    proxy = controller.status() if controller is not None else None
+    return (running, app.job.get('stopping'), files, gateway, proxy), running or bool(gateway and gateway[2])
 
 
 class LiveState:
