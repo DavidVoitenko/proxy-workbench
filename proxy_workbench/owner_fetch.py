@@ -3,11 +3,12 @@ from __future__ import annotations
 
 import asyncio
 import base64
+import hashlib
+import hmac
 import os
 import re
 import threading
 import time
-from urllib.parse import urlsplit
 
 import httpx
 
@@ -32,7 +33,7 @@ def _target(url):
         browser_check.normalize_domain(parts.hostname)
         origin = 'https://' + parts.netloc
         web_bot_auth._target('GET', url, origin)
-        if str(httpx.URL(url)) != url or parts.port == 443:
+        if str(httpx.URL(url)) != url or parts.port is not None:
             raise ValueError
         return origin
     except (ValueError, httpx.InvalidURL):
@@ -130,22 +131,37 @@ class OwnerFetch:
     @classmethod
     def configured(cls):
         values = [os.environ.get('PROXY_WORKBENCH_FETCH_' + field) for field in ('URL','GROUP','AGENT','KEY')]
-        return cls(*values) if all(values) else None
+        return cls(*values, token_hash=os.environ.get('PROXY_WORKBENCH_FETCH_TOKEN_SHA256')) if all(values) else None
 
-    def __init__(self, url, group, agent, key):
+    def __init__(self, url, group, agent, key, *, token_hash=None):
         self._url, self._group, self._agent, self._key = url, group, agent, key
+        self._token_hash = token_hash if re.fullmatch('[a-f0-9]{64}', token_hash or '') else None
         self._lock = threading.Lock()
         self._retry_at = 0
 
+    def accepts_token(self, value):
+        """A separate opt-in capability for the exact POST. Never a desktop credential."""
+        if self._token_hash is None or not re.fullmatch('pwb_fetch_[a-f0-9]{64}', value):
+            return False
+        digest = hashlib.sha256(value.encode('ascii')).hexdigest()
+        return hmac.compare_digest(self._token_hash, digest)
+
     def _pause(self, headers):
-        now = time.time()
-        self._retry_at = now + 60
-        try:
-            until = sourcedesk.retry_after_from_response(headers, now=now)
-            if until is not None and now < until <= 253402300799:
-                self._retry_at = max(self._retry_at, until)
-        except (ValueError, OSError, OverflowError):
-            pass
+        # Every field is independent. A comma can be part of a valid HTTP date.
+        now, hold = time.time(), 60
+        for name, value in headers.multi_items():
+            if name.lower() not in sourcedesk.RETRY_AFTER_HEADERS or len(value) > 128:
+                continue
+            value = value.strip(' \t')
+            if re.fullmatch(r'[A-Za-z]{3} [A-Za-z]{3} [ 0-9][0-9] [0-9]{2}:[0-9]{2}:[0-9]{2} [0-9]{4}', value):
+                value += ' GMT'
+            try:
+                until = sourcedesk.retry_after_from_response({'retry-after': value}, now=now)
+                if until is not None and now < until <= 253402300799:
+                    hold = max(hold, until - now)
+            except (ValueError, OSError, OverflowError):
+                continue
+        self._retry_at = time.monotonic() + hold
 
     def submit(self, body, groups):
         if (type(body) is not dict or set(body) - {'url', 'group', 'country', 'retries'}
@@ -159,7 +175,7 @@ class OwnerFetch:
         if not self._lock.acquire(blocking=False):
             raise OwnerFetchError('busy')
         try:
-            if time.time() < self._retry_at:
+            if time.monotonic() < self._retry_at:
                 raise OwnerFetchError('service_pause')
             origin = _target(self._url)
             manager = groups()

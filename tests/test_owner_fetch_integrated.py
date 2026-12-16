@@ -1,6 +1,8 @@
 """Authenticated desktop POST through a live group, CONNECT and a synthetic TLS origin."""
 from contextlib import closing
 import base64
+import hashlib
+import httpx
 import os
 import ssl
 import unittest
@@ -26,7 +28,10 @@ class LiveGroupFetch(unittest.TestCase):
         self.directory = web_bot_keys.directory(web_bot_keys.generate(key))
         self.target = wire.ORIGIN + '/ready'
         self.body = dict(group=group['id'], url=self.target, country='DE', retries=0)
+        self.capability = 'pwb_fetch_' + '1a' * 32
+        digest = hashlib.sha256(self.capability.encode()).hexdigest()
         self.enterContext(patch.dict(os.environ, PROXY_WORKBENCH_FETCH_URL=self.target,
+                                    PROXY_WORKBENCH_FETCH_TOKEN_SHA256=digest,
                                     PROXY_WORKBENCH_FETCH_KEY=str(key), PROXY_WORKBENCH_FETCH_AGENT=wire.AGENT,
                                     PROXY_WORKBENCH_FETCH_GROUP=group['id']))
         self.desktop = self.enterContext(closing(ServerFixture(data)))
@@ -63,3 +68,25 @@ class LiveGroupFetch(unittest.TestCase):
         self.desktop.app.groups().action(dict(action='stop', id=self.body['group']))
         self.assertEqual(self.post().json()['code'], 'group_unavailable')
         self.assertFalse(self.server.tunnels)
+
+    def test_scoped_client_cannot_access_other_routes_or_forward_its_credential(self):
+        client = self.enterContext(httpx.Client(base_url=self.desktop.client.base_url, trust_env=False))
+        header = 'X-Workbench-Fetch-Token'
+        auth = {header: self.capability}
+        for path, headers in (('/api/fetch', {}), ('/api/fetch', {header: self.capability[:-1] + 'f'}),
+                              ('/api/fetch', list(auth.items()) * 2),
+                              ('/api/fetch', {**auth, 'Origin': str(client.base_url).rstrip('/')}),
+                              ('/api/fetch', {**auth, 'X-Workbench-Token': self.desktop.app.token}),
+                              ('/api/fetch?url=x', auth), ('/api/group-ports', auth), ('/api/personal/list', auth)):
+            response = client.post(path, headers=headers, json=self.body)
+            self.assertEqual(response.status_code, 403, path)
+            self.assertNotIn(self.capability, response.text)
+        self.assertEqual(client.get('/api/state', headers=auth).status_code, 403)
+        self.assertFalse(self.server.tunnels)
+        response = client.post('/api/fetch', headers=auth, json=self.body)
+        self.assertEqual(response.status_code, 200, response.text)
+        self.assertEqual(response.json()['status'], 200)
+        for record in (self.server.tunnels, self.server.requests):
+            self.assertEqual(len(record), 1)
+            self.assertNotIn(self.capability, repr(record))
+            self.assertNotIn(header.lower(), repr(record).lower())

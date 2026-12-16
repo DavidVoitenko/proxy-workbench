@@ -8507,6 +8507,14 @@ class Handler(BaseHTTPRequestHandler):
             return True
         direct = self.headers.get_all('X-Workbench-Token', [])
         passes = self.headers.get_all('X-Workbench-Session', [])
+        scoped = self.headers.get_all('X-Workbench-Fetch-Token', [])
+        if scoped:
+            if (self.command == 'POST' and self.path == '/api/fetch' and not direct and not passes
+                    and 'Origin' not in self.headers and len(scoped) == 1 and self.app.owner_fetch is not None
+                    and self.app.owner_fetch.accepts_token(scoped[0])):
+                return True
+            self.respond(403, dict(code='session_required'))
+            return False
         if len(direct) == 1 and not passes and direct[0].isascii() and secrets.compare_digest(direct[0], self.app.token):
             return True
         if (not direct and len(passes) == 1 and self._browser_request()
@@ -8868,6 +8876,8 @@ class Handler(BaseHTTPRequestHandler):
 
         if path == '/api/fetch' and (self.path != path or 'Transfer-Encoding' in self.headers
                 or len(self.headers.get_all('Content-Length', [])) != 1
+                or len(self.headers.get_all('Content-Type', [])) != 1
+                or not re.fullmatch('[0-9]{1,10}', self.headers.get('Content-Length', ''))
                 or self.headers.get_content_type() != 'application/json'):
             self.close_connection = True
             return self.respond(400, dict(code='invalid_request'))
