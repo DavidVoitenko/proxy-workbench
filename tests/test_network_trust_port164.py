@@ -152,11 +152,16 @@ class DesktopPort(PortFixture):
         with socket.create_connection(('127.0.0.1', listener.port), timeout=3) as client:
             client.sendall(b'GET http://service.invalid/marker HTTP/1.1\r\nHost: service.invalid\r\n\r\n')
             with self.upstream.accept()[0] as upstream:
-                self.assertTrue(self.observe(captive='yes')['paused'])
-                self.assert_closed(client)
                 upstream.settimeout(2)
                 with upstream.makefile('rb') as request:
-                    self.assertIn(b'/marker ', request.read())
+                    # accept() alone does not mean the gateway has relayed a byte.
+                    # Trigger the pause only once this request is in flight.
+                    self.assertIn(b'/marker ', request.readline())
+                    while (header := request.readline()) != b'\r\n':
+                        self.assertTrue(header, 'incomplete request before the pause')
+                    self.assertTrue(self.observe(captive='yes')['paused'])
+                    self.assert_closed(client)
+                    self.assertEqual(request.read(), b'')
         with socket.create_connection(('127.0.0.1', listener.port), timeout=3) as client:
             self.assert_closed(client)
         self.assertTrue(self.observe(anchors=[MAC, '02:00:5e:10:01:04'])['paused'])
