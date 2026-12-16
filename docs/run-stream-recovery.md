@@ -106,6 +106,12 @@ SOCKS5 и SOCKS5H с повторами. Третий ответ обрывае�
 сохранённое состояние. Опрос не перебирает адреса, результаты и списки
 источников. В ответе нет содержимого списков, адресов и реквизитов доступа.
 
+Если нужны и счётчики очереди, и прогноз, отправьте один запрос
+`GET /v1/jobs/{id}?progress=true&eta=true`. Оба раздела используют
+один снимок базы. Пауза или новый замер, сохранённые во время чтения,
+появятся при следующем опросе. Служба проверяет доступ к коллекции до
+чтения очереди и не переиспользует ответ предыдущего запроса.
+
 Для обычной команды `run` укажите идентификатор первой партии, даже если
 после неё уже начались другие проверки.
 
@@ -169,7 +175,7 @@ proxy-workbench run-eta --data ./data --job "$JOB_ID"
 python -m unittest tests.test_run_stream_recovery tests.test_resume_recovery_127 tests.test_pipeline_find_pause tests.test_run_resume_129
 python -m unittest tests.test_run_feed_recovery130 tests.test_run_queue_cost131 tests.test_run_resume_cost131
 python -m unittest tests.test_run_unstable_resume131 tests.test_run_protocol_resume132 tests.test_run_batch_limit133 tests.test_run_start134 tests.test_run_eta135 tests.test_cli_run_eta136
-python -m unittest tests.test_stored_queue137 tests.test_no_sources136
+python -m unittest tests.test_stored_queue137 tests.test_no_sources136 tests.test_job_progress138
 ```
 
 Тесты работают без сети, под `tests.offline_guard.offline_network()`. Они

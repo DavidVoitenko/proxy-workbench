@@ -93,10 +93,9 @@ UNFINISHED_ITEM_STATES = tuple(state for state in ITEM_STATES if state not in TE
 # count that contiguous range. This avoids grouping every queue row and
 # still discovers states written by another version of the workbench.
 # The final NULL also counts legacy rows with no state through SQL IS.
-# If the two index seeks find no other job, SQLite can count the whole
-# B-tree by page. Derive a common state from that exact total. A bounded
-# probe avoids spending the shortcut on a nearly empty pending range when
-# a running job is finishing. The threshold affects cost only.
+# SQLite counts the whole B-tree by page. When both adjacent ranges
+# are small, subtract their exact sizes to recover this job's total.
+# Derive one common state from it. The thresholds affect cost only.
 _INDEXED_PROGRESS = """
     WITH RECURSIVE states(value) AS (
         SELECT (SELECT state FROM job_item
@@ -106,8 +105,8 @@ _INDEXED_PROGRESS = """
                 WHERE job_id=?1 AND state>states.value ORDER BY state LIMIT 1)
         FROM states WHERE value IS NOT NULL
     ), queue(skipped) AS (
-        SELECT CASE WHEN NOT EXISTS (SELECT 1 FROM job_item WHERE job_id<?1)
-                     AND NOT EXISTS (SELECT 1 FROM job_item WHERE job_id>?1)
+        SELECT CASE WHEN NOT EXISTS (SELECT 1 FROM job_item WHERE job_id<?1 LIMIT 1 OFFSET 32)
+                     AND NOT EXISTS (SELECT 1 FROM job_item WHERE job_id>?1 LIMIT 1 OFFSET 32)
                     THEN (SELECT value FROM states
                           WHERE EXISTS (SELECT 1 FROM job_item
                                         WHERE job_id=?1 AND state=states.value LIMIT 1 OFFSET 31)
@@ -115,7 +114,9 @@ _INDEXED_PROGRESS = """
     )
     SELECT value, CASE WHEN value=skipped THEN NULL
                        ELSE (SELECT count(*) FROM job_item WHERE job_id=?1 AND state IS states.value) END,
-           CASE WHEN value=skipped THEN (SELECT count(*) FROM job_item) END,
+           CASE WHEN value=skipped THEN (SELECT count(*) FROM job_item)
+                                        - (SELECT count(*) FROM job_item WHERE job_id<?1)
+                                        - (SELECT count(*) FROM job_item WHERE job_id>?1) END,
            (SELECT max(seq) FROM job_event WHERE job_id=?1)
     FROM states CROSS JOIN queue"""
 
@@ -2027,29 +2028,39 @@ class JobStore:
 
     def run_eta(self, job_id: str) -> dict:
         """Safe run forecast from one read snapshot without scanning the item journal."""
-        from .run_eta import estimate
-
         conn = self._conn
         own = not conn.in_transaction
         if own:
             conn.execute('BEGIN')
         try:
-            job = self._job(conn, job_id)
-            if job.kind != 'run' or job.state not in JOB_STATES:
-                raise Validation('run_eta requires a run job with a known state')
-
-            def read(name):
-                return (self._get_checkpoint(conn, job_id, name) or {}).get('state') or {}
-
-            if job.cli_owned:
-                return estimate(job, read('cli_progress'), {}, read('run_counts'), current=True)
-            execution = read('execution')
-            seq = execution.get('queue_seq')
-            current = job.state != 'running' or (type(seq) is int and seq == self.last_seq(job_id))
-            return estimate(job, execution, read('collection'), read('run_counts'), current=current)
+            return self._run_eta_snapshot(self._job(conn, job_id))
         finally:
             if own:
                 conn.rollback()
+
+    def _run_eta_snapshot(self, job, *, execution=None, collection=None, progress=None):
+        """Use any counters already read from the same authorized snapshot."""
+        from .run_eta import estimate
+
+        if job.kind != 'run' or job.state not in JOB_STATES:
+            raise Validation('run_eta requires a run job with a known state')
+
+        def read(name):
+            return (self._get_checkpoint(self._conn, job.id, name) or {}).get('state') or {}
+
+        counts = {} if job.scope.filters.get('reuse_fresh') is False else read('run_counts')
+        if job.cli_owned:
+            return estimate(job, read('cli_progress'), {}, counts, current=True)
+        if execution is None:
+            execution = read('execution')
+        if collection is None:
+            collection = read('collection')
+        current = True
+        if job.state == 'running':
+            seq = execution.get('queue_seq')
+            last = progress['last_seq'] if progress is not None else self.last_seq(job.id)
+            current = type(seq) is int and seq == last
+        return estimate(job, execution, collection, counts, current=current)
 
     def queue_progress(self, job: Job) -> dict:
         """Only queue counts and event position for an already loaded job."""

@@ -2758,10 +2758,8 @@ class WorkbenchService(apiv1.Service):
         with self._job_reader() as store:
             job = self._read_job(store, call, call.params.get('id'))
             answer = _job_dict(job)
-            if call.query.get('eta'):
-                if job.kind != 'run':
-                    raise apiv1.field_error('eta', 'run only')
-                answer['eta'] = store.run_eta(job.id)
+            if call.query.get('eta') and job.kind != 'run':
+                raise apiv1.field_error('eta', 'run only')
             progress = store.queue_progress(job) if call.query.get('progress') else None
             if progress is not None:
                 answer['progress'] = progress
@@ -2773,6 +2771,7 @@ class WorkbenchService(apiv1.Service):
                 answer.update(deferred)
             check = job.kind in ('check', 'recheck', 'quick_test', 'run') or bool(deferred)
             collecting = job.kind in ('collect', 'source')
+            checkpoint = None
             if job.kind == 'run':
                 from . import jobrunner
                 saved = (store.checkpoint(job.id, 'collection') or {}).get('state') or {}
@@ -2783,12 +2782,18 @@ class WorkbenchService(apiv1.Service):
                 self._reused_sources(answer, saved)
                 if job.scope.filters.get('check_as_collected'):
                     answer['check_as_collected'] = True
+                if call.query.get('eta'):
+                    if not job.cli_owned:
+                        checkpoint = store.checkpoint(job.id, 'execution') or {}
+                    answer['eta'] = store._run_eta_snapshot(
+                        job, collection=saved, execution=(checkpoint or {}).get('state') or {}, progress=progress)
             tracked = check or collecting
             target = job.scope.filters.get('want') if tracked else None
             searching = type(target) is int and target > 0
             live = tracked and job.state == 'running' and progress is not None
             if live or job.state == 'partial' or (tracked and job.state in ('succeeded', 'paused', 'cancelled')):
-                checkpoint = store.checkpoint(job.id, 'execution') or {}
+                if checkpoint is None:
+                    checkpoint = store.checkpoint(job.id, 'execution') or {}
                 execution = checkpoint.get('state') or {}
                 if live:
                     # The execution counters and the queue must come
