@@ -2,7 +2,6 @@
 from __future__ import annotations
 
 import argparse
-from collections import Counter
 from contextlib import closing, redirect_stderr, redirect_stdout
 import hashlib
 import io
@@ -13,6 +12,7 @@ import sqlite3
 import sys
 import tempfile
 import time
+import uuid
 from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
@@ -25,6 +25,7 @@ from proxy_workbench import (
     orphan_evidence,
     orphans,
     proxytool,
+    secrets,
     source_catalog,
 )
 from tests.offline_guard import offline_network
@@ -211,7 +212,8 @@ class _SyntheticWorkload:
     """Deterministic weekly feeder, scanner, and protected-class fixture."""
 
     def __init__(self, root: Path, *, seed_epoch: int, churn_per_week: int, active_pool: int,
-                 unreferenced_obs_per_endpoint: int, payload_pad_bytes: int, include_unreferenced: bool):
+                 unreferenced_obs_per_endpoint: int, payload_pad_bytes: int, include_unreferenced: bool,
+                 split_cohorts: bool = False):
         self.root = root
         self.seed_epoch = seed_epoch
         self.churn_per_week = churn_per_week
@@ -219,6 +221,8 @@ class _SyntheticWorkload:
         self.unreferenced_obs_per_endpoint = unreferenced_obs_per_endpoint
         self.payload_pad_bytes = payload_pad_bytes
         self.include_unreferenced = include_unreferenced
+        self.split_cohorts = split_cohorts
+        self.total_seeded_jobs = 0
 
         self.catalog = source_catalog.load_bundled()
         self.plan = proxytool.source_plan_of(self.catalog['sources'][0])
@@ -264,6 +268,13 @@ class _SyntheticWorkload:
 
     def _ensure_anon_access(self, conn: sqlite3.Connection, ep_id: str, stamp: int) -> str:
         """Return the endpoint's real credential-free access_id (creating one if absent)."""
+        if self.split_cohorts:
+            # Use identical synthetic identities in both arms of the comparison.
+            store = secrets.AccessStore(
+                conn, None, now=lambda: stamp, commit=False,
+                id_factory=lambda: 'acc_' + hashlib.sha256(ep_id.encode()).hexdigest()[:24],
+            )
+            return proxytool.anonymous_access(conn, ep_id, 'http', store=store).id
         with patch.object(proxytool.time, 'time', return_value=stamp):
             return proxytool.anonymous_access(conn, ep_id, 'http').id
 
@@ -323,7 +334,7 @@ class _SyntheticWorkload:
                 )
                 conn.execute('INSERT INTO pool_member(pool_id, endpoint_id) VALUES (?, ?)', ('pool-1', ep_id))
             elif cls_name == 'scope_exclusion':
-                db.add_scope_exclusion(conn, p)
+                db.add_scope_exclusion(conn, p, now=t0 if self.split_cohorts else None)
             elif cls_name == 'import_history':
                 conn.execute(
                     'INSERT INTO import_batch(id, collection_id, created_at, state, report_json, revision) '
@@ -464,6 +475,7 @@ class _SyntheticWorkload:
                 raise RuntimeError('finish_job_item failed')
         clock_now = stamp + len(targets) + 2
         store.finish(job.id)
+        self.total_seeded_jobs += 1
 
     def advance_week(
         self,
@@ -478,6 +490,7 @@ class _SyntheticWorkload:
         db_path = data_dir / db.DB_FILENAME
         cohort_proxies: list[str] = []
         scan_targets: list[tuple[str, bool]] = []
+        scan_ts = base_ts + 200
 
         with closing(db.connect(db_path)) as conn:
             conn.execute('BEGIN IMMEDIATE')
@@ -541,19 +554,37 @@ class _SyntheticWorkload:
                             'import_history',
                         ):
                             scan_targets.append((self.protected[cls_name]['proxy'], False))
-                    # Any retiring cohort >= 3 weeks old and not yet archived receives failure checks.
+                    groups = [scan_targets]
                     for cohort in self.retiring_cohorts:
                         if not cohort['archived'] and week - cohort['week_in'] >= 3:
-                            for p in cohort['proxies']:
-                                scan_targets.append((p, False))
-                    self._run_tracked_scan(conn, base_ts + 200, scan_targets)
+                            targets = [(p, False) for p in cohort['proxies']]
+                            if self.split_cohorts:
+                                groups.append(targets)
+                            else:
+                                scan_targets.extend(targets)
+                    if self.split_cohorts:
+                        # Keep JobStore and record_observation on their normal write paths.
+                        # Only their random IDs differ from ordinary scans.
+                        def new_id():
+                            return 'job-' + hashlib.sha256(str(self.total_seeded_jobs).encode()).hexdigest()[:16]
+
+                        def observation_uuid():
+                            return uuid.uuid5(uuid.NAMESPACE_OID, str(self.scan_tick))
+
+                        with patch.object(jobs, 'new_job_id', new_id), patch.object(uuid, 'uuid4', observation_uuid):
+                            for group in groups:
+                                self._run_tracked_scan(conn, scan_ts, group)
+                                scan_ts += len(group) + 3
+                    else:
+                        self._run_tracked_scan(conn, scan_ts, scan_targets)
+                        scan_ts += len(scan_targets)
 
                 conn.execute('COMMIT')
             except BaseException:
                 if conn.in_transaction:
                     conn.execute('ROLLBACK')
                 raise
-        return base_ts + 200 + len(scan_targets) + 5
+        return scan_ts + 5
 
 
 def _rank_bottlenecks(q2_metrics: dict, final_metrics: dict) -> list[dict]:
@@ -591,6 +622,28 @@ def _rank_bottlenecks(q2_metrics: dict, final_metrics: dict) -> list[dict]:
     return ranked
 
 
+def _account_rows(main: Path, partitions: list[Path]) -> dict:
+    """Compare logical rows across runs, without joining snapshots on reusable SQLite rowids."""
+    digests = {table: [] for table in ALL_MEASURED_TABLES}
+    files = [main, *(part / history_partition.COLD_DB_FILENAME for part in partitions)]
+    for path in files:
+        with closing(sqlite3.connect(path.as_uri() + '?mode=ro&immutable=1', uri=True)) as conn:
+            tables = db.tables(conn)
+            for table, rows in digests.items():
+                source = table if path == main else 'cold_' + table
+                if source not in tables:
+                    continue
+                for row in conn.execute(f'SELECT * FROM {source}'):
+                    digest = hashlib.sha256()
+                    # Cold tables prepend source_rowid to the original columns.
+                    history_partition._hash_row(digest, row if path == main else row[1:])
+                    rows.append(digest.digest())
+    return {
+        table: {'rows': len(rows), 'sha256': hashlib.sha256(b''.join(sorted(rows))).hexdigest()}
+        for table, rows in digests.items()
+    }
+
+
 def _run_scenario(
     name: str,
     *,
@@ -604,6 +657,8 @@ def _run_scenario(
     missed_scan_weeks: int,
     partition_every_weeks: int,
     seed_epoch: int,
+    split_cohorts: bool = False,
+    include_completed_jobs: bool = False,
 ) -> dict:
     """Execute one 52+ week controlled-clock experiment using only the real orphans CLI."""
     with tempfile.TemporaryDirectory() as tmp:
@@ -620,6 +675,7 @@ def _run_scenario(
             unreferenced_obs_per_endpoint=unreferenced_obs_per_endpoint,
             payload_pad_bytes=payload_pad_bytes,
             include_unreferenced=include_unreferenced,
+            split_cohorts=split_cohorts,
         )
         workload.init_dir(work_dir)
         leak_markers = (
@@ -630,9 +686,10 @@ def _run_scenario(
             *(p['proxy'] for p in workload.protected.values()),
         )
 
+        partition_flags = ('--include-completed-jobs',) if include_completed_jobs else ()
         # Baseline week 0 report
         w0_now = workload.week_ts(0) + 200
-        w0_rep = _run_orphans_cli(work_dir, w0_now, '--dry-run', leak_markers=leak_markers)
+        w0_rep = _run_orphans_cli(work_dir, w0_now, '--dry-run', *partition_flags, leak_markers=leak_markers)
         w0_db = _read_db_metrics(work_dir / db.DB_FILENAME)
         weekly = [{
             'week': 0,
@@ -656,6 +713,7 @@ def _run_scenario(
         total_archived_moved = 0
         partition_runs = 0
         partition_moved_total = 0
+        partition_jobs_moved_total = 0
         reclaimed_main_bytes_total = 0
         partition_restores_verified = 0
         cumulative_cold_bytes = 0
@@ -681,7 +739,7 @@ def _run_scenario(
             )
             rep = None
             if inspect_week:
-                rep = _run_orphans_cli(work_dir, now_w, '--dry-run', leak_markers=leak_markers)
+                rep = _run_orphans_cli(work_dir, now_w, '--dry-run', *partition_flags, leak_markers=leak_markers)
                 if missed and 'no_verified_scan_in_last_30_days' in rep['blockers']:
                     missed_scan_blocker_observed = True
                     # Verify CLI refuses archive during missed-scan outage without mutating DB.
@@ -718,7 +776,7 @@ def _run_scenario(
                         if not cohort['archived'] and all(db.endpoint_id(p) in archived_set for p in cohort['proxies']):
                             cohort['archived'] = True
                     if include_unreferenced and (week % partition_every_weeks == 0 or week == weeks):
-                        rep = _run_orphans_cli(work_dir, now_w, '--dry-run', leak_markers=leak_markers)
+                        rep = _run_orphans_cli(work_dir, now_w, '--dry-run', *partition_flags, leak_markers=leak_markers)
 
                 should_partition = (
                     include_unreferenced
@@ -734,6 +792,7 @@ def _run_scenario(
                         work_dir,
                         now_w,
                         '--offline-copy',
+                        *partition_flags,
                         '--partition-into',
                         str(part_dir),
                         '--confirm',
@@ -742,6 +801,12 @@ def _run_scenario(
                     )
                     if not part_res['verified'] or part_res['deleted'] != 0:
                         raise RuntimeError(f'Partition verification failed at week {week}: {part_res}')
+                    if part_res['moved'] != rep['partition']['eligible_observations']:
+                        raise RuntimeError(f'Observation preview mismatch at week {week}')
+                    if include_completed_jobs:
+                        if part_res['moved_jobs'] != rep['partition']['eligible_jobs']:
+                            raise RuntimeError(f'Job preview mismatch at week {week}')
+                        partition_jobs_moved_total += part_res['moved_jobs']
                     if part_res['source_snapshot_sha256'] != pre_digest:
                         raise RuntimeError(f'Partition snapshot digest mismatch at week {week}')
 
@@ -763,6 +828,8 @@ def _run_scenario(
                     ):
                         if not db._matching_snapshot(pre_conn, res_conn):
                             raise RuntimeError(f'Restored DB snapshot differs from pre-partition DB at week {week}')
+                        if split_cohorts and history_partition._full_snapshot_digest(res_conn) != pre_digest:
+                            raise RuntimeError(f'Restored rowids or content differ at week {week}')
                     restored_file.unlink()
 
                     partition_runs += 1
@@ -784,7 +851,7 @@ def _run_scenario(
                     shutil.copytree(work_dir, next_work_dir, ignore=shutil.ignore_patterns(db.DB_FILENAME))
                     shutil.copy2(part_dir / db.DB_FILENAME, next_work_dir / db.DB_FILENAME)
                     work_dir = next_work_dir
-                    rep = _run_orphans_cli(work_dir, now_w, '--dry-run', leak_markers=leak_markers)
+                    rep = _run_orphans_cli(work_dir, now_w, '--dry-run', *partition_flags, leak_markers=leak_markers)
 
             db_m = _read_db_metrics(work_dir / db.DB_FILENAME)
             if not db_m['integrity_ok']:
@@ -880,7 +947,23 @@ def _run_scenario(
             fin_m['public_members'] <= active_pool + len(PROTECTED_CLASSES) + 7 * churn_per_week
         )
 
+        comparison_metrics = {}
+        if split_cohorts:
+            accounted = _account_rows(work_dir / db.DB_FILENAME, partition_dirs)
+            if (accounted['job']['rows'] != workload.total_seeded_jobs
+                    or fin_m['table_rows']['job'] + partition_jobs_moved_total != workload.total_seeded_jobs
+                    or accounted['observations']['rows'] != workload.total_seeded_observations):
+                raise RuntimeError('Working and cold rows differ from seeded job or observation totals')
+            comparison_metrics = {
+                'include_completed_jobs': include_completed_jobs,
+                'partition_jobs_moved_total': partition_jobs_moved_total,
+                'total_seeded_jobs': workload.total_seeded_jobs,
+                'total_accounted_jobs': accounted['job']['rows'],
+                'accounted_tables': accounted,
+            }
+
         return {
+            **comparison_metrics,
             'name': name,
             'include_unreferenced': include_unreferenced,
             'archive_runs': archive_runs,
@@ -921,6 +1004,34 @@ def _run_scenario(
         }
 
 
+def _compare_cohorts(v1: dict, v2: dict) -> dict:
+    """Positive savings mean that v2 uses less space than v1."""
+    different_tables = [
+        table for table in ALL_MEASURED_TABLES
+        if v1['accounted_tables'][table] != v2['accounted_tables'][table]
+    ]
+    baseline = v1['weekly'][-1]
+    candidate = v2['weekly'][-1]
+    savings = {
+        key: baseline[key] - candidate[key] for key in (
+            'database_bytes', 'occupied_pages', 'live_bytes', 'cumulative_cold_bytes',
+            'cumulative_manifest_bytes', 'cumulative_partition_dirs_bytes',
+            'total_footprint_bytes', 'total_restorable_footprint_bytes',
+        )
+    }
+    return {
+        'different_tables': different_tables,
+        'same_accounted_rows': not different_tables,
+        'same_membership_counts_by_week': [
+            (w['week'], w['public_members'], w['archived_members']) for w in v1['weekly']
+        ] == [
+            (w['week'], w['public_members'], w['archived_members']) for w in v2['weekly']
+        ],
+        'final_savings_v1_minus_v2': savings,
+        'smaller_working_database': savings['database_bytes'] > 0 and savings['occupied_pages'] > 0,
+    }
+
+
 def benchmark(
     *,
     weeks: int = 56,
@@ -932,13 +1043,23 @@ def benchmark(
     missed_scan_weeks: int = 5,
     partition_every_weeks: int = 4,
     seed_epoch: int = 1_700_000_000,
+    compare_completed_jobs: bool = False,
 ) -> dict:
     """Run the repeatable 52+ week retention benchmark and return measured conclusions."""
-    params = (
-        weeks, churn_per_week, active_pool, unreferenced_obs_per_endpoint,
-        payload_pad_bytes, missed_scan_start, missed_scan_weeks, partition_every_weeks, seed_epoch,
+    config = dict(
+        weeks=weeks,
+        churn_per_week=churn_per_week,
+        active_pool=active_pool,
+        unreferenced_obs_per_endpoint=unreferenced_obs_per_endpoint,
+        payload_pad_bytes=payload_pad_bytes,
+        missed_scan_start=missed_scan_start,
+        missed_scan_weeks=missed_scan_weeks,
+        partition_every_weeks=partition_every_weeks,
+        seed_epoch=seed_epoch,
     )
-    if any(type(v) is not int for v in params):
+    if type(compare_completed_jobs) is not bool:
+        raise ValueError('compare_completed_jobs must be a boolean')
+    if any(type(v) is not int for v in config.values()):
         raise ValueError('All benchmark parameters must be integers.')
     if not 52 <= weeks <= 104:
         raise ValueError('weeks must be in 52..104')
@@ -961,32 +1082,14 @@ def benchmark(
 
     t0 = time.perf_counter()
     with offline_network() as attempts:
-        tracked_only = _run_scenario(
-            'tracked_only',
-            include_unreferenced=False,
-            weeks=weeks,
-            churn_per_week=churn_per_week,
-            active_pool=active_pool,
-            unreferenced_obs_per_endpoint=unreferenced_obs_per_endpoint,
-            payload_pad_bytes=payload_pad_bytes,
-            missed_scan_start=missed_scan_start,
-            missed_scan_weeks=missed_scan_weeks,
-            partition_every_weeks=partition_every_weeks,
-            seed_epoch=seed_epoch,
-        )
-        with_unreferenced = _run_scenario(
-            'with_unreferenced_history',
-            include_unreferenced=True,
-            weeks=weeks,
-            churn_per_week=churn_per_week,
-            active_pool=active_pool,
-            unreferenced_obs_per_endpoint=unreferenced_obs_per_endpoint,
-            payload_pad_bytes=payload_pad_bytes,
-            missed_scan_start=missed_scan_start,
-            missed_scan_weeks=missed_scan_weeks,
-            partition_every_weeks=partition_every_weeks,
-            seed_epoch=seed_epoch,
-        )
+        if compare_completed_jobs:
+            baseline = _run_scenario('cohorts_v1', include_unreferenced=True, split_cohorts=True, **config)
+            candidate = _run_scenario(
+                'cohorts_v2', include_unreferenced=True, split_cohorts=True, include_completed_jobs=True, **config
+            )
+        else:
+            baseline = _run_scenario('tracked_only', include_unreferenced=False, **config)
+            candidate = _run_scenario('with_unreferenced_history', include_unreferenced=True, **config)
         attempts.collect_children()
 
     elapsed_s = round(time.perf_counter() - t0, 3)
@@ -994,55 +1097,49 @@ def benchmark(
     # either scenario alone does not establish a general storage bound.
     growth_detected = any(
         not scenario[key]
-        for scenario in (tracked_only, with_unreferenced)
+        for scenario in (baseline, candidate)
         for key in ('working_db_bounded_over_year', 'total_disk_footprint_bounded_over_year')
     )
     verdict = 'refuted' if growth_detected else 'inconclusive'
-    ok = (
-        not attempts
-        and tracked_only['archive_runs'] > 0
-        and tracked_only['missed_scan_blocker_observed']
-        and tracked_only['archive_restore_verified']
-        and with_unreferenced['archive_runs'] > 0
-        and with_unreferenced['partition_runs'] > 0
-        and with_unreferenced['partition_restores_verified'] == with_unreferenced['partition_runs']
-        and with_unreferenced['missed_scan_blocker_observed']
-        and with_unreferenced['archive_restore_verified']
+    ok = not attempts and candidate['partition_runs'] > 0 and all(
+        scenario['archive_runs'] > 0
+        and scenario['missed_scan_blocker_observed']
+        and scenario['archive_restore_verified']
+        and scenario['partition_restores_verified'] == scenario['partition_runs']
+        for scenario in (baseline, candidate)
     )
+    extra = {}
+    if compare_completed_jobs:
+        comparison = _compare_cohorts(baseline, candidate)
+        extra['comparison'] = comparison
+        config['compare_completed_jobs'] = True
+        ok = (
+            ok and baseline['partition_runs'] > 0
+            and baseline['partition_jobs_moved_total'] == 0
+            and candidate['partition_jobs_moved_total'] > 0
+            and comparison['same_accounted_rows']
+            and comparison['same_membership_counts_by_week']
+        )
 
     return {
+        **extra,
         'ok': ok,
         'verdict': verdict,
         'working_db_bounded_over_year': (
-            tracked_only['working_db_bounded_over_year'] and with_unreferenced['working_db_bounded_over_year']
+            baseline['working_db_bounded_over_year'] and candidate['working_db_bounded_over_year']
         ),
         'total_disk_footprint_bounded_over_year': (
-            tracked_only['total_disk_footprint_bounded_over_year']
-            and with_unreferenced['total_disk_footprint_bounded_over_year']
+            baseline['total_disk_footprint_bounded_over_year'] and candidate['total_disk_footprint_bounded_over_year']
         ),
         'active_public_collection_bounded': (
-            tracked_only['active_public_collection_bounded']
-            and with_unreferenced['active_public_collection_bounded']
+            baseline['active_public_collection_bounded'] and candidate['active_public_collection_bounded']
         ),
         'archive_max_moves_cap': orphan_evidence.MAX_MOVES,
         'partition_retention_days': history_partition.RETENTION_DAYS,
         'external_attempts': len(attempts),
         'elapsed_s': elapsed_s,
-        'config': {
-            'weeks': weeks,
-            'churn_per_week': churn_per_week,
-            'active_pool': active_pool,
-            'unreferenced_obs_per_endpoint': unreferenced_obs_per_endpoint,
-            'payload_pad_bytes': payload_pad_bytes,
-            'missed_scan_start': missed_scan_start,
-            'missed_scan_weeks': missed_scan_weeks,
-            'partition_every_weeks': partition_every_weeks,
-            'seed_epoch': seed_epoch,
-        },
-        'scenarios': {
-            'tracked_only': tracked_only,
-            'with_unreferenced_history': with_unreferenced,
-        },
+        'config': config,
+        'scenarios': {baseline['name']: baseline, candidate['name']: candidate},
     }
 
 
@@ -1057,6 +1154,10 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument('--missed-scan-weeks', type=int, default=5)
     parser.add_argument('--partition-every-weeks', type=int, default=4)
     parser.add_argument('--seed-epoch', type=int, default=1_700_000_000)
+    parser.add_argument(
+        '--compare-completed-jobs', action='store_true',
+        help='Compare v1 and v2 on identical scans with one check job per retiring cohort.',
+    )
     args = parser.parse_args(argv)
     try:
         result = benchmark(**vars(args))

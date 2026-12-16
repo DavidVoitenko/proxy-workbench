@@ -23,6 +23,8 @@ MIN_RETENTION_DAYS = 90
 RETENTION_DAYS = 90
 FORMAT = 'pwb-history-partition-v1'
 COLD_SCHEMA_VERSION = 1
+JOB_FORMAT = 'pwb-history-partition-v2'
+JOB_COLD_VERSION = 2
 COLD_APPLICATION_ID = 0x50574248  # "PWBH"
 COLD_DB_FILENAME = 'history-cold.sqlite3'
 MANIFEST_FILENAME = 'partition-manifest.json'
@@ -176,7 +178,7 @@ def _observations_digest(conn, *, cold=False):
     }
 
 
-def _tables_equal_except_observations(left, right):
+def _tables_equal_except_observations(left, right, *, job_tables=()):
     if db.read_header(left) != db.read_header(right):
         return False
     left_master = [tuple(r) for r in left.execute('SELECT type, name, tbl_name, sql FROM sqlite_master ORDER BY type, name')]
@@ -196,7 +198,7 @@ def _tables_equal_except_observations(left, right):
     if left_tables != db.tables(right):
         return False
     for table in left_tables:
-        if table == 'observations':
+        if table == 'observations' or table in job_tables:
             continue
         quoted, projection = _table_projection(left, table)
         sql = f'SELECT {projection} FROM {quoted} NOT INDEXED'
@@ -381,7 +383,7 @@ def _validate_observation_verdict(raw_blob, *, canonical, endpoint_id, profile_i
     return True
 
 
-def evaluate(data, conn, db_path, now, *, marked, retention_days=RETENTION_DAYS):
+def evaluate(data, conn, db_path, now, *, marked, retention_days=RETENTION_DAYS, job_rows=None):
     """Compute a fail-closed, quantitative partition plan for aged public archive history."""
     retention_days = _validate_retention_days(retention_days)
     cutoff = now - retention_days * DAY
@@ -431,6 +433,7 @@ def evaluate(data, conn, db_path, now, *, marked, retention_days=RETENTION_DAYS)
         if not structure_ok:
             blockers.append('unsupported_database_structure')
         return {
+            **({'eligible_jobs': 0} if job_rows is not None else {}),
             'retention_days': retention_days, 'cutoff_at': cutoff,
             'total_observations': count, 'eligible_observations': 0, 'eligible_endpoints': 0,
             'retained_observations': count, 'eligible_payload_bytes': 0,
@@ -630,6 +633,30 @@ def evaluate(data, conn, db_path, now, *, marked, retention_days=RETENTION_DAYS)
         else:
             safe_archived_endpoints[ep_id] = canonical
 
+    # A v2 selection has to be closed under all job and observation
+    # references. Do not waive an individual reference on its own.
+    linked = set()
+    held = set()
+    jobs = {}
+    if job_rows is not None:
+        from . import history_job_rows, history_job_selection
+        jobs['eligible_jobs'] = 0
+        if not blockers:
+            try:
+                history_job_rows.validate_source(conn)
+                selected = history_job_selection.select(
+                    conn, safe_archived_endpoints, cutoff, now, protected=held
+                )
+                linked = set(selected['observations'])
+                job_rows.update((name, selected[name]) for name in history_job_rows.TABLES)
+                jobs.update(
+                    eligible_jobs=len(job_rows['job']),
+                    job_counts={name: len(rows) for name, rows in job_rows.items()},
+                    job_digest=history_job_rows.digest(conn, job_rows),
+                )
+            except (ValueError, sqlite3.Error, OverflowError, RecursionError):
+                blockers.append('job_history_unverified')
+
     row_bytes_expr = orphan_compact._row_bytes_sql(OBSERVATION_COLUMNS)
     # Sort metadata only. An invalid timestamp sorts first, so a group
     # can be rejected without accumulating its entire verdict history.
@@ -680,7 +707,10 @@ def evaluate(data, conn, db_path, now, *, marked, retention_days=RETENTION_DAYS)
             if started_at >= cutoff or finished_at >= cutoff:
                 retained_reasons['within_retention_window'] += 1
                 continue
-            if obs_id in obs_refs:
+            if job_rows is not None and rid not in linked and (job_id is not None or obs_id in held):
+                retained_reasons['protected_job_history'] += 1
+                continue
+            if obs_id in obs_refs and rid not in linked:
                 retained_reasons[obs_refs[obs_id]] += 1
                 continue
             if job_id is not None:
@@ -721,6 +751,10 @@ def evaluate(data, conn, db_path, now, *, marked, retention_days=RETENTION_DAYS)
     outside = total_observations - len(eligible_pairs) - sum(retained_reasons.values())
     if outside:
         retained_reasons['not_archived_public'] += outside
+    # All selected observations must also pass the ordinary v1 checks
+    # (age, identity, anonymous access and payload). No partial job moves.
+    if linked and sum(rid in linked for rid, _ in eligible_pairs) != len(linked):
+        blockers.append('incomplete_job_selection')
     eligible_pairs.sort(key=lambda item: item[0])
     if not eligible_pairs:
         blockers.append('no_eligible_history')
@@ -731,6 +765,7 @@ def evaluate(data, conn, db_path, now, *, marked, retention_days=RETENTION_DAYS)
         effective_pairs = eligible_pairs
 
     plan = {
+        **jobs,
         'retention_days': retention_days,
         'cutoff_at': cutoff,
         'total_observations': total_observations,
@@ -755,6 +790,7 @@ def plan_fingerprint(plan, eligible_pairs):
         _hash_row(digest, pair)
     sel_hash = digest.hexdigest()
     return [
+        *([JOB_FORMAT, plan['job_counts'], plan['job_digest']] if 'job_digest' in plan else []),
         plan['retention_days'],
         plan['eligible_observations'],
         plan['eligible_payload_bytes'],
@@ -895,13 +931,16 @@ def _vacuum_into(conn, target):
         conn.execute('PRAGMA query_only = ON')
 
 
-def _build_compact_db(src_ro, work_path, staged_compact, eligible_rowids):
+def _build_compact_db(src_ro, work_path, staged_compact, eligible_rowids, *, jobs=None):
     _vacuum_into(src_ro, work_path)
     with closing(sqlite3.connect(work_path, isolation_level=None)) as work:
         work.execute('PRAGMA trusted_schema = OFF')
         work.execute('PRAGMA foreign_keys = ON')
         work.execute('PRAGMA journal_mode = DELETE')
         work.execute('BEGIN IMMEDIATE')
+        if jobs is not None:
+            from . import history_job_rows
+            history_job_rows.prune(work, jobs)
         deleted = 0
         for start in range(0, len(eligible_rowids), _DELETE_BATCH):
             chunk = eligible_rowids[start:start + _DELETE_BATCH]
@@ -916,12 +955,14 @@ def _build_compact_db(src_ro, work_path, staged_compact, eligible_rowids):
     work_path.unlink(missing_ok=True)
 
 
-def _build_cold_db(src_ro, scratch_cold, staged_cold, eligible_rowids, *, retention_days, source_snapshot_sha256):
+def _build_cold_db(src_ro, scratch_cold, staged_cold, eligible_rowids, *, retention_days,
+                   source_snapshot_sha256, jobs=None):
+    cold_version = JOB_COLD_VERSION if jobs is not None else COLD_SCHEMA_VERSION
     with closing(sqlite3.connect(scratch_cold, isolation_level=None)) as cold:
         cold.execute('PRAGMA trusted_schema = OFF')
         cold.execute('PRAGMA journal_mode = DELETE')
         cold.execute(f'PRAGMA application_id = {COLD_APPLICATION_ID}')
-        cold.execute(f'PRAGMA user_version = {COLD_SCHEMA_VERSION}')
+        cold.execute(f'PRAGMA user_version = {cold_version}')
         cold.execute('BEGIN IMMEDIATE')
         cold.execute(_COLD_TABLE_DDL)
         cold.execute(_COLD_INDEX_DDL)
@@ -942,8 +983,8 @@ def _build_cold_db(src_ro, scratch_cold, staged_cold, eligible_rowids, *, retent
                 raise ValueError('Cold archive row selection mismatch')
         digest = _observations_digest(cold, cold=True)
         meta = {
-            'format': FORMAT,
-            'cold_schema_version': COLD_SCHEMA_VERSION,
+            'format': JOB_FORMAT if jobs is not None else FORMAT,
+            'cold_schema_version': cold_version,
             'cold_application_id': COLD_APPLICATION_ID,
             'main_schema_version': db.SCHEMA_VERSION,
             'main_application_id': db.APPLICATION_ID,
@@ -954,6 +995,13 @@ def _build_cold_db(src_ro, scratch_cold, staged_cold, eligible_rowids, *, retent
             'moved_digest_sha256': digest['sha256'],
             'source_snapshot_sha256': source_snapshot_sha256,
         }
+        if jobs is not None:
+            from . import history_job_rows
+            history_job_rows.write(src_ro, cold, jobs)
+            meta['jobs'] = {
+                'counts': {name: len(rows) for name, rows in jobs.items()},
+                'sha256': history_job_rows.digest(src_ro, jobs),
+            }
         cold.executemany(
             'INSERT INTO cold_meta(key, value) VALUES (?, ?)',
             [(k, json.dumps(v, sort_keys=True, separators=(',', ':'))) for k, v in sorted(meta.items())],
@@ -990,6 +1038,7 @@ def partition_database(
     verify_plan,
     now=None,
     retention_days=RETENTION_DAYS,
+    include_completed_jobs=False,
 ):
     """Partition aged safe public observations into a new directory with compact DB + cold archive + manifest."""
     try:
@@ -1029,9 +1078,15 @@ def partition_database(
         if orphan_compact.has_plaintext_credentials(src_conn):
             raise error_cls('Plaintext credentials detected; migrate secrets before partitioning.')
 
+        selected_jobs = {} if include_completed_jobs else None
         plan, blockers, eligible_pairs = evaluate(
-            data, src_conn, source_path, when, marked=marked, retention_days=retention_days
+            data, src_conn, source_path, when, marked=marked, retention_days=retention_days,
+            job_rows=selected_jobs,
         )
+        cold_version = JOB_COLD_VERSION if include_completed_jobs else COLD_SCHEMA_VERSION
+        archive_format = JOB_FORMAT if include_completed_jobs else FORMAT
+        job_options = {'jobs': selected_jobs} if include_completed_jobs else {}
+        job_tables = tuple(selected_jobs or ())
         if blockers or not eligible_pairs:
             raise error_cls('History partitioning is blocked or has no eligible records.')
         if not verify_plan(plan_fingerprint(plan, eligible_pairs)):
@@ -1042,7 +1097,7 @@ def partition_database(
         page_count = int(src_conn.execute('PRAGMA page_count').fetchone()[0])
         freelist_pages = int(src_conn.execute('PRAGMA freelist_count').fetchone()[0])
         live_pages = max(1, page_count - freelist_pages)
-        required = (2 * live_pages + 8) * page_size
+        required = ((4 if include_completed_jobs else 2) * live_pages + 8) * page_size
         try:
             available = shutil.disk_usage(target_dir.parent).free
         except OSError:
@@ -1062,7 +1117,7 @@ def partition_database(
             staged_manifest = stage / MANIFEST_FILENAME
 
             try:
-                _build_compact_db(src_conn, work_compact, staged_compact, eligible_rowids)
+                _build_compact_db(src_conn, work_compact, staged_compact, eligible_rowids, **job_options)
                 _build_cold_db(
                     src_conn,
                     scratch_cold,
@@ -1070,6 +1125,7 @@ def partition_database(
                     eligible_rowids,
                     retention_days=retention_days,
                     source_snapshot_sha256=source_snapshot_sha256,
+                    **job_options,
                 )
             except (OSError, sqlite3.Error, ValueError) as exc:
                 if _is_space_error(exc):
@@ -1095,7 +1151,7 @@ def partition_database(
                     if int(cmp_conn.execute('PRAGMA freelist_count').fetchone()[0]) != 0:
                         raise error_cls('Partitioned main database failed free-page verification.')
 
-                    if db.read_header(cld_conn) != (COLD_SCHEMA_VERSION, COLD_APPLICATION_ID):
+                    if db.read_header(cld_conn) != (cold_version, COLD_APPLICATION_ID):
                         raise error_cls('Cold history archive header failed verification.')
                     if orphan_compact.has_unsupported_structure(cld_conn):
                         raise error_cls('Cold history archive failed structure verification.')
@@ -1104,16 +1160,27 @@ def partition_database(
                     if int(cld_conn.execute('PRAGMA freelist_count').fetchone()[0]) != 0:
                         raise error_cls('Cold history archive failed free-page verification.')
 
-                    if not _tables_equal_except_observations(src_conn, cmp_conn):
+                    if not _tables_equal_except_observations(src_conn, cmp_conn, job_tables=job_tables):
                         raise error_cls('Partitioned main database modified non-observation data.')
                     merge = _verify_disjoint_merge(src_conn, cmp_conn, cld_conn, eligible_pairs)
                     if not merge or merge['moved_rows'] != len(eligible_pairs):
                         raise error_cls('Partitioned databases failed lossless merge verification.')
 
                     cold_meta = _read_cold_meta(cld_conn)
+                    if include_completed_jobs:
+                        from . import history_job_rows
+                        history_job_rows.verify(src_conn, cmp_conn, cld_conn, selected_jobs)
+                        jobs = {'counts': plan['job_counts'], 'sha256': plan['job_digest']}
+                        _check_job_archive(cmp_conn, cld_conn, cold_meta, jobs, error_cls)
+                        if backup_guard.database_contains_credentials(cld_conn):
+                            raise error_cls('Plaintext credentials detected in cold history archive.')
+                        _populate_restore(
+                            cmp_conn, cld_conn, stage / 'trial.sqlite3', has_jobs=True,
+                            error_cls=error_cls, expected=source_snapshot_sha256,
+                        )
                     if (
                         not cold_meta
-                        or cold_meta.get('format') != FORMAT
+                        or cold_meta.get('format') != archive_format
                         or cold_meta.get('moved_rows') != merge['moved_rows']
                         or cold_meta.get('moved_digest_sha256') != merge['moved_digest_sha256']
                         or cold_meta.get('source_snapshot_sha256') != source_snapshot_sha256
@@ -1121,7 +1188,7 @@ def partition_database(
                         raise error_cls('Cold history metadata failed verification.')
             except error_cls:
                 raise
-            except sqlite3.Error:
+            except (OSError, sqlite3.Error, ValueError):
                 raise error_cls('Partitioned databases failed verification.') from None
 
             compact_bytes = staged_compact.stat().st_size
@@ -1130,7 +1197,8 @@ def partition_database(
             cold_sha256 = db.sha256_file(staged_cold)
 
             manifest = {
-                'format': FORMAT,
+                'format': archive_format,
+                **({'jobs': jobs} if include_completed_jobs else {}),
                 'created_at': int(when) if type(when) is int else float(when),
                 'retention_days': retention_days,
                 'source_schema_version': db.SCHEMA_VERSION,
@@ -1148,7 +1216,7 @@ def partition_database(
                     'filename': COLD_DB_FILENAME,
                     'bytes': cold_bytes,
                     'sha256': cold_sha256,
-                    'schema_version': COLD_SCHEMA_VERSION,
+                    'schema_version': cold_version,
                     'application_id': COLD_APPLICATION_ID,
                 },
                 'observations': {
@@ -1197,6 +1265,7 @@ def partition_database(
 
     return {
         'mode': 'partition',
+        **({'moved_jobs': plan['eligible_jobs']} if include_completed_jobs else {}),
         'verified': True,
         'deleted': 0,
         'moved': merge['moved_rows'],
@@ -1239,6 +1308,73 @@ def _is_sha256_hex(val):
     return type(val) is str and len(val) == 64 and all(c in '0123456789abcdef' for c in val)
 
 
+def _populate_restore(compact, cold, scratch, *, has_jobs, error_cls, target=None, expected=None):
+    """Exercise the same typed insertions for a trial and a requested restore."""
+    _vacuum_into(compact, scratch)
+    with closing(sqlite3.connect(scratch, isolation_level=None)) as dst:
+        dst.execute('PRAGMA trusted_schema = OFF')
+        dst.execute('PRAGMA foreign_keys = ON')
+        dst.execute('PRAGMA journal_mode = DELETE')
+        dst.execute('BEGIN IMMEDIATE')
+        placeholders = ', '.join('?' * (1 + len(OBSERVATION_COLUMNS)))
+        insert_sql = f'INSERT OR ABORT INTO observations(_rowid_, {_OBS_COLS_SQL}) VALUES ({placeholders})'
+        rows = cold.execute(f'SELECT source_rowid, {_OBS_COLS_SQL} FROM cold_observations ORDER BY source_rowid')
+        dst.executemany(insert_sql, rows)
+        if has_jobs:
+            from . import history_job_rows
+            history_job_rows.restore(dst, cold)
+        if dst.execute('PRAGMA foreign_key_check').fetchone() is not None:
+            raise error_cls('Restored database failed foreign key verification.')
+        if expected is not None and _full_snapshot_digest(dst) != expected:
+            raise error_cls('Trial restoration does not match the source database.')
+        if target is not None:
+            dst.execute('COMMIT')
+            dst.execute('VACUUM INTO ?', (str(target),))
+        else:
+            dst.execute('ROLLBACK')
+    scratch.unlink(missing_ok=True)
+
+
+def _check_job_archive(compact, cold, metadata, jobs, error_cls):
+    from . import history_job_rows
+
+    # Extra columns and tables would be lost silently on restore. The
+    # per-job DDL is also checked in history_job_rows.digest(cold=True).
+    expected = {
+        ('table', 'cold_observations'): _COLD_TABLE_DDL,
+        ('table', 'cold_meta'): _COLD_META_DDL,
+        ('index', 'cold_observations_endpoint_started'): _COLD_INDEX_DDL,
+        ('index', 'sqlite_autoindex_cold_observations_1'): None,
+    }
+    structure = {(kind, name): sql for kind, name, sql in cold.execute(
+        'SELECT type, name, sql FROM main.sqlite_master'
+    )}
+    for name in history_job_rows.TABLES:
+        if not structure.pop(('table', 'cold_' + name), None):
+            raise error_cls('An archived job table is missing.')
+    if structure != expected:
+        raise error_cls('Unexpected archived history structure.')
+    if (not isinstance(jobs, dict) or set(jobs) != {'counts', 'sha256'}
+            or not isinstance(jobs['counts'], dict)
+            or set(jobs['counts']) != set(history_job_rows.TABLES)
+            or not _is_sha256_hex(jobs['sha256'])
+            or not metadata or metadata.get('jobs') != jobs
+            or metadata.get('cold_schema_version') != JOB_COLD_VERSION):
+        raise error_cls('Invalid archived job metadata.')
+    try:
+        history_job_rows.validate_source(compact)
+        for table in history_job_rows.TABLES:
+            count = jobs['counts'][table]
+            if type(count) is not int or count < 0 or count != cold.execute(
+                f'SELECT count(*) FROM cold_{table}'
+            ).fetchone()[0]:
+                raise error_cls('Archived job counts differ from the approved selection.')
+        if history_job_rows.digest(cold, cold=True) != jobs['sha256']:
+            raise error_cls('Archived job records differ from the approved selection.')
+    except (ValueError, sqlite3.Error):
+        raise error_cls('Archived job verification failed.') from None
+
+
 def _validate_manifest(manifest_path, *, error_cls):
     if manifest_path.stat().st_size > MANIFEST_MAX_BYTES:
         raise error_cls('Partition manifest is too large.')
@@ -1252,7 +1388,8 @@ def _validate_manifest(manifest_path, *, error_cls):
 
     if not isinstance(manifest, dict):
         raise error_cls('Invalid partition manifest.')
-    if manifest.get('format') != FORMAT:
+    has_jobs = manifest.get('format') == JOB_FORMAT
+    if manifest.get('format') not in (FORMAT, JOB_FORMAT) or ('jobs' in manifest) != has_jobs:
         raise error_cls('Unsupported partition manifest format.')
     if type(manifest.get('retention_days')) is not int or manifest['retention_days'] < MIN_RETENTION_DAYS:
         raise error_cls('Invalid partition retention window.')
@@ -1281,7 +1418,8 @@ def _validate_manifest(manifest_path, *, error_cls):
 
     if (
         cold.get('filename') != COLD_DB_FILENAME
-        or cold.get('schema_version') != COLD_SCHEMA_VERSION
+        or type(cold.get('schema_version')) is not int
+        or cold.get('schema_version') != (JOB_COLD_VERSION if has_jobs else COLD_SCHEMA_VERSION)
         or cold.get('application_id') != COLD_APPLICATION_ID
         or type(cold.get('bytes')) is not int
         or cold['bytes'] <= 0
@@ -1337,6 +1475,10 @@ def restore_partition(
         compact_header = _read_file_header(compact_path)
         cold_header = _read_file_header(cold_path)
         manifest = _validate_manifest(manifest_path, error_cls=error_cls)
+        archive_format = manifest['format']
+        cold_version = manifest['cold']['schema_version']
+        has_jobs = archive_format == JOB_FORMAT
+        job_tables = ()
 
         if compact_path.stat().st_size != manifest['compact']['bytes'] or db.sha256_file(compact_path) != manifest['compact']['sha256']:
             raise error_cls('Partition main database checksum mismatch.')
@@ -1361,7 +1503,7 @@ def restore_partition(
         if int(cmp_conn.execute('PRAGMA freelist_count').fetchone()[0]) != 0:
             raise error_cls('Partition main database failed free-page verification.')
 
-        if db.read_header(cld_conn) != (COLD_SCHEMA_VERSION, COLD_APPLICATION_ID):
+        if db.read_header(cld_conn) != (cold_version, COLD_APPLICATION_ID):
             raise error_cls('Cold history archive has an unsupported version or application id.')
         if orphan_compact.has_unsupported_structure(cld_conn):
             raise error_cls('Cold history archive has unsupported structure.')
@@ -1375,7 +1517,7 @@ def restore_partition(
         cold_meta = _read_cold_meta(cld_conn)
         if (
             not cold_meta
-            or cold_meta.get('format') != FORMAT
+            or cold_meta.get('format') != archive_format
             or cold_meta.get('retention_days') != manifest['retention_days']
             or cold_meta.get('moved_rows') != manifest['observations']['moved_rows']
             or cold_meta.get('moved_digest_sha256') != manifest['observations']['moved_digest_sha256']
@@ -1383,6 +1525,10 @@ def restore_partition(
         ):
             raise error_cls('Cold history metadata does not match partition manifest.')
 
+        if has_jobs:
+            from . import history_job_rows
+            _check_job_archive(cmp_conn, cld_conn, cold_meta, manifest['jobs'], error_cls)
+            job_tables = history_job_rows.TABLES
         cmp_obs = _observations_digest(cmp_conn, cold=False)
         cld_obs = _observations_digest(cld_conn, cold=True)
         if (
@@ -1416,24 +1562,13 @@ def restore_partition(
             scratch = stage / 'scratch-restored.sqlite3'
             staged_restored = stage / 'restored.sqlite3'
             try:
-                _vacuum_into(cmp_conn, scratch)
-                with closing(sqlite3.connect(scratch, isolation_level=None)) as dst:
-                    dst.execute('PRAGMA trusted_schema = OFF')
-                    dst.execute('PRAGMA foreign_keys = ON')
-                    dst.execute('PRAGMA journal_mode = DELETE')
-                    dst.execute('BEGIN IMMEDIATE')
-                    placeholders = ', '.join('?' * (1 + len(OBSERVATION_COLUMNS)))
-                    insert_sql = f'INSERT OR ABORT INTO observations(_rowid_, {_OBS_COLS_SQL}) VALUES ({placeholders})'
-                    cur = cld_conn.execute(f'SELECT source_rowid, {_OBS_COLS_SQL} FROM cold_observations ORDER BY source_rowid')
-                    dst.executemany(insert_sql, cur)
-                    if dst.execute('PRAGMA foreign_key_check').fetchone() is not None:
-                        raise error_cls('Restored database failed foreign key verification.')
-                    dst.execute('COMMIT')
-                    dst.execute('VACUUM INTO ?', (str(staged_restored),))
-                scratch.unlink(missing_ok=True)
+                _populate_restore(
+                    cmp_conn, cld_conn, scratch, has_jobs=has_jobs, error_cls=error_cls,
+                    target=staged_restored,
+                )
             except error_cls:
                 raise
-            except (OSError, sqlite3.Error) as exc:
+            except (OSError, sqlite3.Error, ValueError) as exc:
                 if _is_space_error(exc):
                     raise error_cls('Not enough free disk space to finish partition restore.') from None
                 raise error_cls('Partition restore failed.') from None
@@ -1456,7 +1591,7 @@ def restore_partition(
                         raise error_cls('Restored database failed structure verification.')
                     if int(res_conn.execute('PRAGMA freelist_count').fetchone()[0]) != 0:
                         raise error_cls('Restored database failed free-page verification.')
-                    if not _tables_equal_except_observations(cmp_conn, res_conn):
+                    if not _tables_equal_except_observations(cmp_conn, res_conn, job_tables=job_tables):
                         raise error_cls('Restored database failed non-observation table verification.')
                     res_obs = _observations_digest(res_conn, cold=False)
                     if (
@@ -1497,6 +1632,7 @@ def restore_partition(
 
     return {
         'mode': 'restore-partition',
+        **({'restored_jobs': manifest['jobs']['counts']['job']} if has_jobs else {}),
         'verified': True,
         'deleted': 0,
         'restored_observations': manifest['observations']['moved_rows'],

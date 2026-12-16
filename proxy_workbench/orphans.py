@@ -138,7 +138,7 @@ def _token(data, stamps, action, rows):
     return hashlib.sha256(content.encode('utf-8')).hexdigest()
 
 
-def report(directory, *, now=None):
+def report(directory, *, now=None, include_completed_jobs=False):
     """Aggregate only. A missing measurement is never evidence of failure."""
     data = Path(directory).absolute()
     if data.is_symlink() or not data.is_dir():
@@ -171,7 +171,7 @@ def report(directory, *, now=None):
         storage = orphan_compact.storage_estimate(conn, db_path)
         compact_blockers = orphan_compact.compact_blockers(conn, db_path, storage)
         partition, partition_blockers, partition_rows = history_partition.evaluate(
-            data, conn, db_path, when, marked=marked
+            data, conn, db_path, when, marked=marked, job_rows={} if include_completed_jobs else None
         )
         if _snapshot(data) != before:
             raise ReportError(BUSY)
@@ -268,7 +268,7 @@ def _compact(directory, destination, confirmation):
     )
 
 
-def _partition(directory, destination, confirmation):
+def _partition(directory, destination, confirmation, *, include_completed_jobs=False):
     """Partition aged safe public archive observations into a new directory with compact DB and cold archive."""
     data = Path(directory).absolute()
     if data.is_symlink() or not data.is_dir():
@@ -287,6 +287,7 @@ def _partition(directory, destination, confirmation):
         snapshot_fn=_snapshot,
         guard_locks_fn=_guard_existing_locks,
         marked_fn=lambda: _marked(data / ANNOTATIONS),
+        include_completed_jobs=include_completed_jobs,
         verify_plan=lambda plan: hmac.compare_digest(_token(data, before, 'partition', plan), confirmation),
         busy_message=BUSY,
         error_cls=ReportError,
@@ -328,6 +329,10 @@ def _parser():
         metavar='NEW.sqlite3',
         help='restore a partitioned directory into a new verified standalone database file',
     )
+    parser.add_argument(
+        '--include-completed-jobs', action='store_true',
+        help='also partition complete unreferenced public check jobs with their old measurements (v2)',
+    )
     parser.add_argument('--offline-copy', action='store_true', help='confirm this is a stopped, independent copy')
     parser.add_argument('--confirm', help='matching preview token from the same copy')
     return parser
@@ -357,6 +362,8 @@ def main(argv=None):
         if args.restore_partition_into is not None
         else None
     )
+    if args.include_completed_jobs and action not in (None, 'partition'):
+        parser.error('--include-completed-jobs is for previews and --partition-into only.')
     if action == 'restore-partition':
         if not args.offline_copy or args.confirm is not None:
             parser.error('A stopped offline copy without --confirm is required to restore a partition.')
@@ -368,13 +375,14 @@ def main(argv=None):
         if action == 'compact':
             result = _compact(args.data, args.compact_into, args.confirm)
         elif action == 'partition':
-            result = _partition(args.data, args.partition_into, args.confirm)
+            result = _partition(args.data, args.partition_into, args.confirm,
+                                include_completed_jobs=args.include_completed_jobs)
         elif action == 'restore-partition':
             result = _restore_partition(args.data, args.restore_partition_into)
         elif action:
             result = _move(args.data, action, args.confirm)
         else:
-            result = report(args.data)
+            result = report(args.data, include_completed_jobs=args.include_completed_jobs)
     except ReportError as exc:
         print(exc, file=sys.stderr)
         return 2

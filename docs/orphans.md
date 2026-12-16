@@ -208,6 +208,39 @@ proxy-workbench orphans --data /path/to/offline-copy --offline-copy --partition-
   credential-free public JSON verdict matching the endpoint's canonical address
   and anonymous `accesses` row.
 
+### Include complete public checks
+
+By default, the command keeps observations referenced by jobs. To move
+a complete old check and its dependent records together, add
+`--include-completed-jobs` to **both** the preview and the operation.
+
+~~~sh
+proxy-workbench orphans --data /path/to/offline-copy --dry-run --include-completed-jobs
+proxy-workbench orphans --data /path/to/offline-copy --offline-copy \
+  --include-completed-jobs --partition-into /path/to/NEW_DIR --confirm PARTITION_PREVIEW
+~~~
+
+Use the new `partition_preview` value for this mode. Check
+`partition.eligible_jobs` and `partition.eligible_observations`.
+The two modes have different confirmation tokens even when the jobs
+count is zero. The result reports `moved_jobs` and the total number of
+moved observations in `moved`.
+
+This mode accepts only successful, self-contained public checks older
+than 90 days on previously archived public addresses. If one item is
+still protected or in use, the whole job stays. A mixed job containing
+a current address will therefore stay in the working database. Jobs
+linked to retries, schedules, idempotency keys, active results or the
+latest event cursor are retained. The newest start and end times for
+each observation identity are protected, including ties.
+
+The additional records in a v2 cold file are the job, its queue items,
+events and checkpoints. Moved jobs disappear from the working API's
+job history. Restore into a new database to inspect the full original
+history. The usual restore command detects both formats. Keep each
+original three-file set together. Do not combine cold files from
+different runs, even if the same working directory was used.
+
 ### Output structure and pre-publication checks
 
 `NEW_DIR` must not exist beforehand (an existing file, empty directory,
@@ -215,10 +248,10 @@ non-empty directory, or symbolic link is refused). Before publishing `NEW_DIR`,
 the command verifies the following files.
 
 1. `proxies.sqlite3` — a compacted schema v20 working database with zero free
-   pages, intact foreign keys, identical non-observation tables (including
+   pages, intact foreign keys, identical tables outside the selected history (including
    rowids and sequence counters), and preserved kept observation rowids.
 2. `history-cold.sqlite3` — an autonomous SQLite archive (`application_id`
-   `0x50574248`, `user_version` `1`) storing `cold_observations` with exact
+   `0x50574248`, `user_version` `1` or `2`) storing `cold_observations` with exact
    `source_rowid` values and `cold_meta` integrity digests.
 3. `partition-manifest.json` — sizes, SHA-256 checksums, observation counts,
    row-level digests, and the original `source_snapshot_sha256` (with zero
@@ -227,7 +260,9 @@ the command verifies the following files.
 A streaming disjoint-merge check confirms that `proxies.sqlite3` and
 `history-cold.sqlite3` reconstruct the exact original `observations` table
 (including every `rowid` and SQLite value type) and that exactly the confirmed
-IDs move. Use a private, idle parent directory. Publication requires an atomic
+IDs move. For v2 the command also compares every selected job row and
+performs a trial restoration in private temporary storage. The full
+logical snapshot must match before publication. Use a private, idle parent directory. Publication requires an atomic
 directory rename that refuses existing destinations. Unsupported systems
 fail without publishing a partial set. Keep both databases private. They
 contain addresses and measurement records. The checksums detect damage but
