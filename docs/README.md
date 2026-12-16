@@ -16,7 +16,7 @@ The guides cover the current checkout. The downloadable 3.1.0 builds predate pri
 | Reduce repeated traffic | [Opt-in private HTTP caching](http-asset-cache.md) |
 | Create a local status page | [Dashboard widgets](dashboard-widgets.md) |
 | Reproduce a setup on a new device | [Workspace plan](workspace-plan.md) · [Encrypted workspace transfer](workspace-transfer.md) |
-| Check an owned page after JavaScript runs | [Browser check](browser-check.md) |
+| Check an owned page after JavaScript runs | [Browser check](browser-check.md) · [Regional comparison](region-report.md) |
 | Recover a local subscription after sleep | [Review interrupted subscriptions](vpn-wake.md) |
 | Track gateway use | [Active connections](gateway-stats.md) · [Provider usage and bills](provider-usage.md) |
 | Connect an application | [Python clients](clients.md) · [Gateway traffic and metrics](gateway-stats.md) |

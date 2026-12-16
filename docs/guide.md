@@ -4,6 +4,10 @@
 
 ## New in the development checkout
 
+For a purchased batch, open **Sources → Review a purchase** and choose **Assess the batch using saved checks**.
+See [how to read your assessment](purchase-history.md), [compare regions for your own site](region-report.md)
+or [check a supplied certificate chain](corporate-chain.md).
+
 In **Sources → Test my providers → Plan a comparison**, choose a saved HTTPS profile and 2–5 providers in one store. **Preview checks** shows the sample size and traffic estimate. [Start comparison](provider-trial-ui.md) sends real requests after confirmation and may incur charges. To review saved checks offline, open **Sources → Compare my providers → [Network overlap](network-overlap.md)**. The seven-day success rate counts only confirmed outcomes.
 
 In **Results → [Regional redirect review (HAR)](redirect-report.md)**, compare saved recordings of your own site without replaying requests.

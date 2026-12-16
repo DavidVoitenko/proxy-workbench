@@ -4,6 +4,13 @@ The format follows Keep a Changelog and semantic versioning.
 
 ## [Unreleased]
 
+### Saved checks and data retention
+
+- Assess a purchase from recent evidence and review a numbered recheck list before refund deadlines. Missing country readings and service failures are reported separately.
+- Compare linked browser and geography results for 2–20 countries. Invalid slot order and inconsistent success records cannot produce a positive verdict.
+- Verify a supplied certificate chain against explicitly chosen corporate CA files offline.
+- Reject ambiguous saved imports and measurements when selecting archive candidates. A gap longer than 30 days breaks a failure sequence.
+
 ### Workspace setup and recovery
 
 - Start the combined run deadline before the first source. Keep completed checks and request costs when a resumed job has no time left.
