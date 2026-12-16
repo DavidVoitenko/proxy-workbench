@@ -1,4 +1,4 @@
-"""Create or verify an offline research report from a stopped Workbench database."""
+"""Report saved measurements or reproduce a fixed offline HTTP reference run."""
 from __future__ import annotations
 
 import argparse
@@ -682,10 +682,36 @@ class _Parser(argparse.ArgumentParser):
         super().error('Invalid arguments. See --help.')
 
 
+def reproduce(output, *, verify=False):
+    """Run the built-in fixtures. Never load a supplied plan as executable input."""
+    from . import research_reproduce
+    target = _local(output)
+    if not verify and (os.path.lexists(target) or not target.parent.is_dir()):
+        raise ReportError('Choose a new directory inside an existing local directory.')
+    names = {'protocol.json', 'methodology.md', MEASUREMENTS, DATASET}
+    if verify:
+        original = _inventory(target, names)
+    try:
+        files = research_reproduce.build()
+        if files.keys() != names:
+            raise ValueError
+    except Exception:
+        raise ReportError('The offline reference runs failed or disagreed. Nothing was written.') from None
+    if verify:
+        for name, content in files.items():
+            _compare_file(target / name, original[1][name], io.BytesIO(content))
+        if _inventory(target, names) != original:
+            raise ReportError(UNSAFE)
+    else:
+        _write(target, files)
+
+
 def main(argv=None):
     parser = _Parser(prog='python -m proxy_workbench.research_report', description=__doc__, allow_abbrev=False)
-    parser.add_argument('--db', required=True, help='closed local database file or standalone backup')
-    parser.add_argument('--before', required=True, help='exclusive UTC cutoff, first of the month YYYY-MM-DD')
+    source = parser.add_mutually_exclusive_group(required=True)
+    source.add_argument('--db', help='closed local database file or standalone backup')
+    source.add_argument('--reproduce', action='store_true', help='run the built-in offline HTTP reference set twice')
+    parser.add_argument('--before', help='exclusive UTC cutoff, first of the month YYYY-MM-DD (required with --db)')
     parser.add_argument('--output', required=True, help='new local report directory, existing with --verify')
     parser.add_argument('--verify', action='store_true',
                         help='recompute and compare the exact file set and bytes without changing the report')
@@ -694,11 +720,20 @@ def main(argv=None):
     parser.add_argument('--measurements', action='store_true',
                         help=f'also write private {MEASUREMENTS} with every eligible check, including rare groups')
     args = parser.parse_args(argv)
+    if (args.reproduce and (args.before is not None or args.sqlite or args.measurements)
+            or not args.reproduce and args.before is None):
+        parser.error('Invalid combination.')
     try:
+        if args.reproduce:
+            reproduce(args.output, verify=args.verify)
+            print('Verified. Both offline runs and all files match.' if args.verify
+                  else 'Both offline runs match. Reference dataset written.')
+            return 0
         count = export(args.db, args.output, args.before, args.sqlite,
                        measurements=args.measurements, verify=args.verify)
     except ReportMismatch as exc:
-        print(exc, file=sys.stderr)
+        message = 'The reference dataset differs. Check the files and software versions.'
+        print(message if args.reproduce else exc, file=sys.stderr)
         return 1
     except ReportError as exc:
         print(exc, file=sys.stderr)

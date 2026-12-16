@@ -1,6 +1,51 @@
 # Export a standalone check report
 
-Create an offline HTML report and an aggregate CSV from saved observations. Optional outputs include a SQLite dataset of released groups and a private CSV of individual measurements. This command runs no checks, opens no vault, resolves no hosts and publishes nothing.
+Create an offline HTML report and an aggregate CSV from saved observations. Optional outputs include a SQLite dataset of released groups and a private CSV of individual measurements. The history export runs no checks. A separate reference mode runs the HTTP checker on built-in synthetic responses. Neither mode opens a vault, resolves hosts or publishes anything.
+
+## Reproduce the offline reference measurements
+
+Run the built-in set in a new local directory, then verify the saved files.
+
+```sh
+python -m proxy_workbench research-report --reproduce --output ./reference-run
+python -m proxy_workbench research-report --reproduce --verify --output ./reference-run
+```
+
+The equivalent module command starts with `python -m proxy_workbench.research_report`.
+The fixed set requires only `--output`. The command rejects `--db`, `--before`,
+`--measurements` and `--sqlite` in this mode. It never uses a personal proxy,
+a saved check profile or a user-supplied target.
+
+The Workbench HTTP checker processes eight fixtures twice, in order, through
+HTTPX MockTransport. There is one attempt per input and no network traffic.
+The first and last inputs are the unchanged reference. The other cases cover
+a same-size replacement, a shorter and a longer body, HTTP 403, HTTP 502
+and a simulated connection timeout. The checker applies the HTTP status,
+body size and SHA-256 rules to each response. These measurements describe
+the behavior of this software on controlled inputs. They cannot reconstruct
+addresses from an export or establish how a real proxy performed.
+
+The two passes must agree on every exported value before any files are written.
+Timing, timestamps and identifiers are omitted. The `research-fixtures/1`
+format is separate from the history export.
+
+| File | Contents |
+| --- | --- |
+| `protocol.json` | Workbench, Python, SQLite and HTTPX versions, parameters, reference digest and ordered synthetic inputs. Each body is a single byte value repeated the stated number of times. |
+| `methodology.md` | Procedure, interpretation and commands to repeat the run. |
+| `measurements.csv` | One row per fixture with sequence number, observed HTTP status, counted bytes, outcome, reference verdict, length change and pass flag. |
+| `dataset.sqlite` | The same rows in the `measurements` table. Read them with `ORDER BY sequence`. |
+
+The checker caps counted bytes at the reference length. A longer response can
+therefore have the same counted size as the original. The length evidence
+distinguishes it. A missing status or length change is empty in CSV and NULL
+in SQLite. Sequence numbers are positions within this fixed set.
+
+Verification runs the built-in procedure again and compares the exact file
+set and bytes, including software versions. It never executes a supplied
+protocol or opens supplied SQLite bytes as a database. A match exits with 0,
+a changed report with 1. Invalid inputs, unsafe files and failed or inconsistent
+measurements exit with 2. Verification leaves the supplied files unchanged.
 
 ## Run the export
 
