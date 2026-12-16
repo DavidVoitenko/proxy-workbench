@@ -6,9 +6,9 @@ may turn the VPN off. It answers only. It never applies a setting, changes a
 route, starts a core, approves a profile or opens a socket. Each answer has
 `"applied": false`.
 
-The module does not read SSIDs, BSSIDs, MAC addresses or routes from the
-operating system. The caller supplies every network snapshot explicitly, as
-a file, a JSON line or a synthetic event.
+On Linux, the owner can explicitly request an observation from NetworkManager.
+Other inputs remain available as a file, a JSON line or a synthetic event.
+The tracker itself makes no network requests.
 
 ## Desktop settings
 
@@ -19,6 +19,56 @@ network type, VPN recommendation and whether it is pinned to a profile.
 The matching row is marked. Positions may change when you remove a rule.
 Network names, addresses, hashes, local labels and profile IDs stay out of the
 browser. The panel cannot start a tunnel, change routes or resume deliveries.
+
+### Linux with NetworkManager
+
+1. As an ordinary desktop user, select **Read the current Linux network**
+   and confirm. No snapshot file is needed. The app requests only the
+   primary connection from the existing NetworkManager service using the
+   system bus and `busctl`. A changed network or classification can interrupt
+   local subscription delivery. **Refresh** only reloads the displayed state.
+2. Verify your location independently. When the current connection is
+   eligible, choose a recommendation and select **Trust this network**.
+   Confirmation reads the connection again before saving anything. If the
+   network, recommendation policy or delivery revision has changed, obtain
+   a new review. A matching Wi-Fi name alone cannot authorize an access point.
+3. Optionally select **Watch NetworkManager** and confirm. The panel reads
+   the connection immediately and then every ten seconds. Closing the panel
+   does not stop observation. **Stop observing** stops further automatic
+   readings in this desktop session. The last observation expires normally.
+   Use **Refresh** to see a later classification.
+
+To opt into observation at startup, set
+`PROXY_WORKBENCH_NETWORK_WATCH=networkmanager` before starting Desktop
+with the VPN preview enabled. Unset the variable to remove this startup
+choice. The first accepted source, file or NetworkManager, stays selected
+until Desktop restarts. This keeps independent observation sequences apart.
+Neither button nor startup setting makes an unfamiliar network trusted.
+
+The reader takes two matching observations from one system bus and daemon
+owner. It requires a single active device on the primary connection and an
+IPv4 or IPv6 default on that connection. Wi-Fi must be in infrastructure
+mode. Only the already associated access point supplies the SSID and BSSID.
+No list of nearby networks, profile settings or passwords is requested.
+The reader never initiates a wireless scan or a connectivity probe.
+
+For Ethernet the reader also needs the system `ip` utility. It requests
+the current gateway's existing neighbour entry on that interface, without
+probing the gateway. A missing, stale or ambiguous entry cannot establish
+trust. Both default families must agree on the gateway MAC when present.
+The computer's own adapter MAC is never used as a network identity.
+
+Cached connectivity must be consistent. A reported captive portal pauses
+delivery recovery; limited or unknown connectivity leaves a hold. Disabled
+NetworkManager connectivity checking cannot establish full connectivity.
+An unsupported primary connection, failed observation or changed daemon
+cannot keep an old trusted decision active during observation. The watcher
+skips reads during sleep. A new observation after wake is required.
+Network identifiers are transient during a reading. The Linux reader writes
+no snapshot file. The policy still holds only the salted digests described
+below. A trusted classification does not establish that a network is safe.
+
+### Operator-provided file
 
 1. Have your own trusted local observer write a complete operator snapshot
    in the format below to `network-snapshot.json` in the Workbench data
@@ -151,7 +201,21 @@ if not tracker.may_disable():
 tracker only checks membership. Every failure is a `VpnError` with a fixed
 code, and the tracker is thread-safe.
 
-## Offline CLI
+## Local CLI
+
+For the current Linux connection the following commands use the same
+read-only NetworkManager adapter. A policy created with `init` is required.
+Choose an unrelated nickname for the rule. Never put an SSID, MAC address
+or password in a label.
+
+~~~sh
+python -m proxy_workbench.trusted_networks check --policy trusted.json --network-manager
+python -m proxy_workbench.trusted_networks trust --policy trusted.json --network-manager \
+    --label office --vpn blocked_only --confirm-change
+~~~
+
+The `--network-manager` and `--snapshot` inputs are mutually exclusive.
+The following commands use local files or the interactive protocol.
 
 ```sh
 python -m proxy_workbench.trusted_networks init  --policy trusted.json

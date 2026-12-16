@@ -1,9 +1,8 @@
 """Trusted networks and sleep: a local, advisory policy. Nothing is applied here.
 
-The module never reads SSIDs, BSSIDs, MAC addresses or routes from the system,
-opens no socket, starts no core and changes no setting. It classifies network
-snapshots that the caller explicitly supplies and answers two questions for
-the supervisor. The supervisor remains responsible for any action.
+The tracker classifies supplied snapshots and answers two questions for
+the supervisor. Only an explicit NetworkManager request invokes the local
+Linux reader. Neither component activates a connection or changes settings.
 
 Integration contract (all failures are VpnError with a fixed code):
 
@@ -140,6 +139,12 @@ def stamped(value, *, seq, observed_at):
     document.setdefault('seq', seq)
     document.setdefault('observed_at', observed_at)
     return document
+
+
+def current_network(*, seq):
+    """Explicit local operation. The caller must not store or expose the raw event."""
+    from .trusted_networks_linux import snapshot
+    return snapshot(seq)
 
 
 def parse_event(value):
@@ -654,14 +659,17 @@ def _parser():
     for name in ('init', 'show', 'trust', 'forget', 'check', 'interactive'):
         sub = commands.add_parser(name, allow_abbrev=False)
         sub.add_argument('--policy', required=True, type=Path)
-    commands.choices['trust'].add_argument('--snapshot', required=True)
+    for name in ('trust', 'check'):
+        source = commands.choices[name].add_mutually_exclusive_group(required=True)
+        source.add_argument('--snapshot')
+        source.add_argument('--network-manager', action='store_true',
+                            help='read the current Linux NetworkManager connection locally without a scan')
     commands.choices['trust'].add_argument('--label', required=True)
     commands.choices['trust'].add_argument('--vpn', choices=VPN_RULES, default='optional')
     commands.choices['trust'].add_argument('--profile')
     commands.choices['forget'].add_argument('--label', required=True)
     for name in ('trust', 'forget'):
         commands.choices[name].add_argument('--confirm-change', action='store_true')
-    commands.choices['check'].add_argument('--snapshot', required=True)
     for name in ('check', 'interactive'):
         commands.choices[name].add_argument('--profile', dest='check_profile')
         commands.choices[name].add_argument('--approved', action='append', default=[])
@@ -686,7 +694,13 @@ def main(argv=None, *, stdin=None, stdout=None):
             if not args.confirm_change:
                 raise VpnError('confirmation_required')
             if args.command == 'trust':
-                snapshot = parse_event(stamped(_read(args.snapshot), seq=0, observed_at=0.0))
+                event = (current_network(seq=1) if args.network_manager
+                         else stamped(_read(args.snapshot), seq=0, observed_at=0.0))
+                snapshot = parse_event(event)
+                if args.network_manager:
+                    compact = re.sub('[^0-9a-f]', '', args.label.lower())
+                    if any(mac.replace(':', '') in compact for mac in snapshot.anchors):
+                        raise VpnError('label_reveals_network')
                 policy = policy.with_network(snapshot, label=args.label, vpn=args.vpn, profile=args.profile)
             else:
                 policy = policy.without(args.label)
@@ -696,7 +710,8 @@ def main(argv=None, *, stdin=None, stdout=None):
         approved = frozenset(args.approved)
         if args.command == 'check':
             # Omitted seq/observed_at are stamped with the current time.
-            event = stamped(_read(args.snapshot), seq=1, observed_at=time.time())
+            event = (current_network(seq=1) if args.network_manager
+                     else stamped(_read(args.snapshot), seq=1, observed_at=time.time()))
             mode = 'sample' if event.get('type') == 'sample' else 'operator'
             tracker = NetworkTracker(policy, mode=mode)
             report = dict(command='check', mode=mode, observe=tracker.observe(event).public(),
