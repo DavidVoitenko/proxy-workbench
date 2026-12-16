@@ -7,6 +7,7 @@ route, starts a core, approves a profile or opens a socket. Each answer has
 `"applied": false`.
 
 On Linux, the owner can explicitly request an observation from NetworkManager.
+On macOS, Desktop can read the current Wi-Fi association with consent.
 Other inputs remain available as a file, a JSON line or a synthetic event.
 The tracker itself makes no network requests.
 
@@ -19,6 +20,46 @@ network type, VPN recommendation and whether it is pinned to a profile.
 The matching row is marked. Positions may change when you remove a rule.
 Network names, addresses, hashes, local labels and profile IDs stay out of the
 browser. The panel cannot start a tunnel, change routes or resume deliveries.
+
+### Current Wi-Fi on macOS
+
+1. Select **Read the current Wi-Fi on Mac** and confirm. Workbench uses
+   SystemConfiguration to identify one active primary interface and
+   CoreWLAN to read only its current Wi-Fi association. Two readings must
+   agree. Workbench never scans nearby access points, opens a login page,
+   requests a location permission or changes a system setting.
+2. If macOS withholds the network name or access point identity, the network
+   remains unknown. The same applies to a non-Wi-Fi primary interface,
+   conflicting IPv4 and IPv6 primary services, or a changing connection.
+   The panel offers no manual override for missing Wi-Fi identifiers.
+3. An active interface alone cannot establish internet access. If a
+   sign-in page is pending, choose **This network requires sign-in**.
+   Subscription recovery pauses. After verifying access independently,
+   choose **I am online without a sign-in page** and confirm. Workbench
+   rereads the current association. A host offline indication takes
+   precedence. No external probe is sent.
+4. Only then can an existing trust rule match. To add a new rule choose
+   the recommendation and confirm **Trust this network**. This performs
+   another local read. A changed access point or expired review requires
+   a new observation. Check your location independently before confirming.
+
+The connectivity statement is held in memory for up to five minutes.
+Repeated readings cannot extend it. Sleep, wake, a delivery revision
+change, a changed primary connection or a lost observation invalidates
+the previous review. A new measurement after wake is required. Automatic
+observation also requires a fresh statement after a gap of over 30 seconds.
+The browser receives no SSID, BSSID, MAC address or raw network settings.
+The reader creates no snapshot file. Confirmed rules use the same salted
+digests as the other adapters.
+
+**Watch Wi-Fi on Mac** requests a reading now and every ten seconds.
+**Stop observing** ends automatic readings for the session. Closing the
+panel leaves an explicitly enabled watcher running. Use **Refresh** to
+see its latest state. For an explicit startup choice use
+`PROXY_WORKBENCH_NETWORK_WATCH=macos` with the VPN preview enabled.
+Unset the variable to remove that startup choice. The first accepted
+source remains selected until restart. A changed network or classification
+can interrupt local subscriptions. No observation starts a tunnel.
 
 ### Linux with NetworkManager
 
