@@ -262,12 +262,16 @@ The two modes have different confirmation tokens even when the jobs
 count is zero. The result reports `moved_jobs` and the total number of
 moved observations in `moved`.
 
-This mode accepts only successful, self-contained public checks older
-than 90 days on previously archived public addresses. If one item is
-still protected or in use, the whole job stays. A mixed job containing
-a current address will therefore stay in the working database. Jobs
-linked to retries, schedules, idempotency keys, active results or the
-latest event cursor are retained. The newest start and end times for
+This mode accepts successful, self-contained `check` and `recheck`
+jobs older than 90 days on previously archived public addresses.
+`partition.eligible_rechecks` counts the rechecks included in
+`partition.eligible_jobs`. The output gives their count in
+`moved_rechecks`. The original job kind must agree with the first event
+and the recomputed digest of the submitted queue and scope.
+
+If one item is still protected or in use, the whole job stays.
+Interactive rechecks and jobs linked to retries, schedules, idempotency
+keys, active results or the latest event cursor are retained. The newest start and end times for
 each observation identity are protected, including ties.
 
 The additional records in a v2 cold file are the job, its queue items,

@@ -232,6 +232,56 @@ feed or share all their jobs with protected entries.
 Run `python -m unittest -v tests.test_retention_active_year` for the
 shorter grouping, accounting and recovery checks.
 
+### Repeated completed checks over 52 weeks
+
+The ordinary whole-job partition now handles independent `recheck` jobs
+as well as `check` jobs. The former selection required `check` both for
+the job under review and for a current result replacing an older public
+measurement. Repeating a check could therefore prevent the older job
+from moving even after its 90-day window ended.
+
+~~~sh
+python packaging/benchmark_retention.py --compare-rechecks --weeks 52 \
+  --churn-per-week 1 --active-pool 4 --unreferenced-obs-per-endpoint 3 \
+  --payload-pad-bytes 512 --partition-every-weeks 13
+~~~
+
+Both arms use extended v2 on the same synthetic job stream. A group
+starts with `check` and uses `recheck` once every target has been measured.
+The worker's completion path records an execution checkpoint for each
+job. In the control arm only, the benchmark restricts eligibility to the
+former `check` kind. This workload differs from the earlier all-`check`
+tests. Compare the two columns below with each other.
+
+| Week 52 metric | Checks only | Checks and rechecks |
+| --- | ---: | ---: |
+| Completed jobs moved | 36 | 425 |
+| Rechecks moved, out of 641 | 0 | 388 |
+| Observations moved | 150 | 607 |
+| Working database, bytes | 3,878,912 | 2,330,624 |
+| Occupied pages | 947 | 569 |
+| Cold history files, bytes | 368,640 | 1,712,128 |
+| Working database, cold history and manifests, bytes | 4,251,791 | 4,047,005 |
+| All files including rollback snapshots and originals, bytes | 21,604,487 | 18,258,069 |
+
+The final working file was 39.92% smaller. Its growth from weeks 26
+to 52 fell from 2,273,280 to 995,328 bytes. Both files continued to grow.
+The extra cold history explains why the saving for the working file,
+cold files and manifests together was only 204,786 bytes. Smaller
+rollback snapshots and originals increased the overall saving to
+3,346,418 bytes when all copies were retained.
+
+Both arms accounted for 693 jobs and 1,325 observations across working
+and cold files. Content matched for all 27 measured tables. At each
+of weeks 26, 39 and 52 both arms restored the full pre-transfer snapshot
+and verified that the final event and its SQLite rowid were unchanged in
+the compact database. All 47 mixed jobs and 474 control observations
+remained in each working copy. A protected member still keeps the entire
+job. The benchmark does not establish a bound for those histories.
+
+Run `python -m unittest -v tests.test_history_rechecks133` for the
+shorter two-transfer test and rejection of inconsistent job documents.
+
 ### Comparing gzip and plain cold history over 52 weeks
 
 Use the same extended v2 workload with one extra flag.
