@@ -9,6 +9,7 @@ from pathlib import Path
 import random
 import re
 import secrets
+import signal
 import socket
 import struct
 import threading
@@ -606,7 +607,8 @@ async def _self_check(settings, out=print):
                             ('tcp_recovery_pauses', 2 * pauses),
                         ):
                             actual = final_counts[key] - initial[key]
-                            timing += f', {key}={actual}'
+                            if key != 'tcp_recovery_pauses' or settings.loss_percent:
+                                timing += f', {key}={actual}'
                             if actual != planned:
                                 out(f'Self-check FAILED: {key}={actual}, expected {planned}')
                                 return 1
@@ -832,7 +834,17 @@ def main(argv=None):
             settings = Settings(args.listen_port % 65535 + 1, args.listen_port, **values)
             return asyncio.run(_self_check(settings))
         settings = Settings(args.gateway_port, args.listen_port, **values)
-        asyncio.run(_run(settings))
+        # A background shell can pass SIG_IGN through exec. asyncio.run
+        # only installs its cancellation handler for the default SIGINT.
+        ignored = (threading.current_thread() is threading.main_thread()
+                   and signal.getsignal(signal.SIGINT) == signal.SIG_IGN)
+        if ignored:
+            signal.signal(signal.SIGINT, signal.default_int_handler)
+        try:
+            asyncio.run(_run(settings))
+        finally:
+            if ignored:
+                signal.signal(signal.SIGINT, signal.SIG_IGN)
     except KeyboardInterrupt:
         return 130 if args.self_check else 0
     except (ValueError, OSError) as exc:

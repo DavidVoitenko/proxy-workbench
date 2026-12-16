@@ -921,6 +921,10 @@ def _extract_overrides(args):
 
 def _format_summary_line(summary):
     counters = summary['counters']
+    recovery = ''
+    if summary.get('settings', {}).get('loss_percent'):
+        recovery = (f"tcp_recovery_pauses={counters['tcp_recovery_pauses']} "
+                    f"tcp_recovery_ms={counters['tcp_recovery_ms']} ")
     return (
         f"Group network lab stopped ({summary.get('stop_reason', 'stopped')}): "
         f"group={summary['group_id']} port={HOST}:{summary['listen_port']}->{HOST}:{summary['group_port']} "
@@ -931,9 +935,7 @@ def _format_summary_line(summary):
         f"bytes_up={counters['bytes_up']} bytes_down={counters['bytes_down']} "
         f"stream_stalls={counters['stream_stalls']} stream_stall_ms={counters['stream_stall_ms']} "
         f"stream_jitter_ms={counters['stream_jitter_ms']} "
-        f"tcp_recovery_pauses={counters['tcp_recovery_pauses']} "
-        f"tcp_recovery_ms={counters['tcp_recovery_ms']} "
-        f"duration={counters['duration_s']}s"
+        f"{recovery}duration={counters['duration_s']}s"
     )
 
 

@@ -154,6 +154,8 @@ the cutoff disabled.
 - `--loss-percent N` (0–100) applies the TCP recovery pauses described
   above. It works alone or with delay, rate limits, cutoffs and resets.
   The self-check compares delivered bytes, timing and pause counts.
+  The self-check and group CLI print TCP recovery counters in text only
+  when loss is enabled. Group JSON counters remain available at zero loss.
 
 ## Fault scenarios
 
