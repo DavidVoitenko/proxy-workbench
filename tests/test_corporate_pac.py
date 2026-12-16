@@ -645,6 +645,116 @@ class CorporatePACTests(unittest.TestCase):
                 self.assertNotIn('secret-marker', err.getvalue())
                 self.assertNotIn(str(path), err.getvalue())
 
+    def test_batch_compares_routes_offline_even_when_blocked(self):
+        old, old_sha = self._write_pac('old.pac', (
+            'function FindProxyForURL(url,host){\n'
+            ' if (host === "move.invalid") return "DIRECT";\n'
+            ' return "PROXY old.invalid:8080";\n}'
+        ))
+        path, sha = self._write_pac('new.pac', (
+            'function FindProxyForURL(url,host){\n'
+            ' if (shExpMatch(url, "*secret-token")) return "DIRECT";\n'
+            ' if (host === "move.invalid") return "HTTPS [2001:db8::1]:443";\n'
+            ' if (host === "192.0.2.1") return "PROXY new.invalid:8080";\n'
+            ' if (host === "same.invalid") return "PROXY OLD.invalid:8080";\n}'
+        ))
+        urls, _ = self._write_pac('secret-path.txt', (
+            '\ufeff\r\nhttps://private-target.invalid/secret-path?q=secret-token\r\n'
+            'https://move.invalid/\n\nhttp://192.0.2.1\nhttps://same.invalid\n'
+            'https://corp-secret-user:password@private-target.invalid/\nhttps://lost.invalid/\n'
+        ))
+        with (
+            patch.object(socket, 'socket', side_effect=AssertionError('unexpected socket')),
+            patch.object(socket, 'getaddrinfo', side_effect=AssertionError('unexpected DNS')),
+            patch.object(pac, '_tokenize', wraps=pac._tokenize) as tokenize,
+        ):
+            status, report = self._run_cli(
+                '--pac', str(path), '--previous-pac', str(old), '--urls-file', str(urls),
+                '--disallow-direct', '--approved-proxy', 'http://old.invalid:8080',
+                '--approved-proxy', 'https://[2001:db8::1]:443', '--confirm-sha256', sha,
+                forbidden_markers=('.invalid', 'password', '192.0.2.1', '2001:db8', 'q=', '://', 'upstream_sha256'),
+            )
+            self.assertEqual(tokenize.call_count, 2)
+        self.assertEqual((status, report['ok'], report['applied']), (1, False, False))
+        self.assertEqual((report['pac_sha256'], report['previous_pac_sha256']), (sha, old_sha))
+        self.assertEqual(report['summary'], dict(
+            total=6, direct=1, proxy=3, blocked=2, unresolved=2, previous_unresolved=1, changed=4, new_direct=1,
+        ))
+        rows = report['rows']
+        self.assertEqual([r['input_line'] for r in rows], [2, 3, 5, 6, 7, 8])
+        self.assertEqual([r['change'] for r in rows], [
+            'new_direct', 'to_proxy', 'proxy_changed', 'unchanged', 'unknown', 'route_lost',
+        ])
+        self.assertEqual([r['status'] for r in rows], ['blocked', 'ok', 'blocked', 'ok', 'unresolved', 'unresolved'])
+        self.assertEqual(rows[0]['current'], dict(route='direct', rule_line=2, code='direct_not_allowed'))
+        self.assertEqual(rows[0]['previous'], dict(route='proxy', rule_line=3))
+        self.assertEqual(rows[2]['current']['code'], 'proxy_not_approved')
+        self.assertEqual(rows[4]['current']['code'], 'url_credentials_forbidden')
+        self.assertEqual(rows[5]['current']['code'], 'no_matching_rule')
+
+    def test_batch_preview_and_comparison_limits(self):
+        path, sha = self._write_pac('test.pac', 'function FindProxyForURL(){return "PROXY proxy.invalid:80";}')
+        urls, _ = self._write_pac('urls', 'https://private-target.invalid/\n' * pac.MAX_BATCH_URLS)
+        args = ['--pac', str(path), '--urls-file', str(urls)]
+        status, report = self._run_cli(*args, forbidden_markers=('proxy.invalid',))
+        self.assertEqual((status, report['summary']['proxy']), (0, pac.MAX_BATCH_URLS))
+        self.assertNotIn('change', report['rows'][0])
+        self.assertNotIn('previous_pac_sha256', report)
+        self.assertFalse(report['applied'])
+        urls.write_text('https://private-target.invalid/', encoding='utf-8')
+        status, report = self._run_cli(*args, '--confirm-sha256', sha)
+        self.assertEqual((status, report['rows'][0]['current']['code']), (1, 'proxy_approval_required'))
+        status, report = self._run_cli(*args, '--confirm-sha256', '0' * 64)
+        self.assertEqual((status, report['code']), (1, 'pac_pin_mismatch'))
+        self.assertNotIn('rows', report)
+        for raw, code in (
+            (b'\xff', 'urls_invalid_encoding'), (b'\r\n \n', 'urls_empty'),
+            (b'x' * (pac.MAX_PAC_BYTES + 1), 'urls_too_large'),
+            (b'https://private-target.invalid/\n' * (pac.MAX_BATCH_URLS + 1), 'too_many_urls'),
+        ):
+            urls.write_bytes(raw)
+            status, report = self._run_cli(*args)
+            self.assertEqual((status, report['code']), (1, code))
+            self.assertNotIn('rows', report)
+        link = self.home / 'link.txt'
+        link.symlink_to(urls)
+        for bad in [str(link), 'relative', 'https://private-target.invalid/']:
+            status, report = self._run_cli(*args[:-1], bad)
+            self.assertEqual((status, report['code']), (1, 'local_urls_required'))
+
+    def test_batch_rejects_bad_pac_versions_and_unsafe_options(self):
+        path, _ = self._write_pac('test.pac', 'function FindProxyForURL(){return "DIRECT";}')
+        old, _ = self._write_pac('old.pac', 'function FindProxyForURL(){if(false) return "DIRECT";}')
+        bad, _ = self._write_pac('bad.pac', (
+            'function FindProxyForURL(u,h){return "DIRECT"; if(dnsResolve(h)) return "DIRECT";}'
+        ))
+        urls, _ = self._write_pac('urls', 'https://private-target.invalid/')
+        args = ['--pac', str(path), '--urls-file', str(urls)]
+        status, report = self._run_cli(*args, '--previous-pac', str(old))
+        self.assertEqual((status, report['summary']['previous_unresolved'], report['rows'][0]['change']),
+                         (1, 1, 'new_direct'))
+        for new, previous, code in (
+            (path, bad, 'unsupported_function'), (bad, path, 'unsupported_function'),
+            (path, 'https://private-target.invalid/', 'local_pac_required'),
+        ):
+            status, report = self._run_cli('--pac', str(new), '--urls-file', str(urls), '--previous-pac', str(previous))
+            self.assertEqual((status, report['code']), (1, code))
+            self.assertNotIn('rows', report)
+            if new == path:
+                self.assertEqual(report['source'], 'previous_pac')
+        for flags in (
+            [*args, '--check-status', '--confirm-owned-url', 'secret-marker'],
+            [*args, '--confirm-owned-url', 'secret-marker'], [*args, '--reveal-proxy'],
+            [*args, '--url', 'secret-marker'], [*args, '--urls-file', 'secret-marker'],
+            [*args, '--previous-pac', str(old), '--previous-pac', 'secret-marker'],
+            ['--pac', str(path), '--url', 'secret-marker', '--previous-pac', str(old)],
+        ):
+            with self.subTest(flags=flags), redirect_stderr(io.StringIO()) as err, self.assertRaises(SystemExit) as exc:
+                pac.main(flags)
+            self.assertEqual(exc.exception.code, 2)
+            self.assertNotIn('secret-marker', err.getvalue())
+            self.assertNotIn(str(self.home), err.getvalue())
+
     def test_cli_parser_and_exit_codes(self):
         parser = pac._parser()
         self.assertEqual(parser.prog, 'proxy-workbench pac-review')

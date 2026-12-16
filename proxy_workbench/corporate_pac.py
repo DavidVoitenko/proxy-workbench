@@ -28,6 +28,7 @@ MAX_STRING_LEN = 512
 MAX_PATTERN_LEN = 256
 MAX_PATTERN_WILDCARDS = 16
 MAX_URL_LEN = 2048
+MAX_BATCH_URLS = 256
 MAX_APPROVED_PROXIES = 64
 MAX_EVAL_STEPS = 1024
 
@@ -247,9 +248,9 @@ def _parse_proxy_uri(value: object) -> tuple[str, str, str, int]:
     return f'{scheme}://{canonical_netloc}', scheme, host, port
 
 
-def _normalize_approved_proxies(approved_proxies: object) -> frozenset[str]:
+def _normalize_approved_proxies(approved_proxies: object) -> frozenset[str] | None:
     if approved_proxies is None:
-        return frozenset()
+        return None
     if isinstance(approved_proxies, (str, bytes)) or not isinstance(approved_proxies, Sequence):
         raise CorporatePACError('invalid_approved_proxy')
     if len(approved_proxies) > MAX_APPROVED_PROXIES:
@@ -257,42 +258,47 @@ def _normalize_approved_proxies(approved_proxies: object) -> frozenset[str]:
     return frozenset(_parse_proxy_uri(item)[0] for item in approved_proxies)
 
 
-def _read_local_pac(path: object) -> tuple[str, str]:
+def _read_local_bytes(path: object, kind: str) -> bytes:
     if not isinstance(path, (str, Path)):
-        raise CorporatePACError('local_pac_required')
+        raise CorporatePACError(f'local_{kind}_required')
     text = str(path)
     if not text or text.startswith(('//', '\\\\')) or not Path(path).is_absolute():
-        raise CorporatePACError('local_pac_required')
+        raise CorporatePACError(f'local_{kind}_required')
     try:
         resolved = corporate_bundle.local_path(path)
     except (TypeError, ValueError):
-        raise CorporatePACError('local_pac_required') from None
+        raise CorporatePACError(f'local_{kind}_required') from None
     except OSError:
-        raise CorporatePACError('pac_unavailable') from None
+        raise CorporatePACError(f'{kind}_unavailable') from None
 
     try:
         before = resolved.lstat()
         if not stat.S_ISREG(before.st_mode):
-            raise CorporatePACError('local_pac_required')
+            raise CorporatePACError(f'local_{kind}_required')
         if before.st_size == 0:
-            raise CorporatePACError('pac_empty')
+            raise CorporatePACError(f'{kind}_empty')
         if before.st_size > MAX_PAC_BYTES:
-            raise CorporatePACError('pac_too_large')
+            raise CorporatePACError(f'{kind}_too_large')
         flags = os.O_RDONLY | getattr(os, 'O_BINARY', 0) | getattr(os, 'O_NOFOLLOW', 0) | getattr(os, 'O_NONBLOCK', 0)
         with os.fdopen(os.open(resolved, flags), 'rb') as stream:
             if not os.path.samestat(before, os.fstat(stream.fileno())):
-                raise CorporatePACError('pac_changed')
+                raise CorporatePACError(f'{kind}_changed')
             raw = stream.read(MAX_PAC_BYTES + 1)
             after = os.fstat(stream.fileno())
             if (len(raw) != before.st_size or after.st_size != before.st_size
                     or before.st_mtime_ns != after.st_mtime_ns or before.st_ctime_ns != after.st_ctime_ns
                     or not os.path.samestat(before, resolved.lstat())):
-                raise CorporatePACError('pac_changed')
+                raise CorporatePACError(f'{kind}_changed')
     except CorporatePACError:
         raise
     except (OSError, ValueError):
-        raise CorporatePACError('pac_unavailable') from None
+        raise CorporatePACError(f'{kind}_unavailable') from None
 
+    return raw
+
+
+def _read_local_pac(path: object) -> tuple[str, str]:
+    raw = _read_local_bytes(path, 'pac')
     pac_sha256 = hashlib.sha256(raw).hexdigest()
     try:
         decoded = raw.decode('utf-8', 'strict')
@@ -1037,6 +1043,44 @@ def _verify_sha256_pin(confirm_sha256: object, actual_sha256: str) -> None:
         raise CorporatePACError('pac_pin_mismatch', pac_sha256=actual_sha256)
 
 
+def _load_program(path: object, confirm_sha256: object = None, *, require_pin: bool = False) -> tuple[_Program, str]:
+    source, pac_sha256 = _read_local_pac(path)
+
+    if require_pin or confirm_sha256 is not None:
+        _verify_sha256_pin(confirm_sha256, pac_sha256)
+
+    tokens = _tokenize(source, pac_sha256)
+    program = _Parser(tokens, pac_sha256).parse()
+    _validate_program(program, pac_sha256)
+    return program, pac_sha256
+
+
+@dataclass(frozen=True)
+class _Match:
+    decision: str
+    scheme: str | None
+    upstream: str | None = field(repr=False)
+    rule_line: int = field(compare=False)
+    condition_lines: tuple[int, ...] = field(compare=False)
+
+
+def _match(program: _Program, pac_sha256: str, normalized_url: str, target_host: str) -> _Match:
+    directive, rule_line, condition_lines = _evaluate(program, normalized_url, target_host, pac_sha256)
+    decision, scheme, upstream = _parse_pac_directive(directive, rule_line=rule_line, pac_sha256=pac_sha256)
+
+    return _Match(decision, scheme, upstream, rule_line, condition_lines)
+
+
+def _refusal(match: _Match, approved: frozenset[str] | None, confirmed: bool, allow_direct: bool) -> str | None:
+    if match.decision == 'direct':
+        return None if allow_direct else 'direct_not_allowed'
+    if confirmed and not approved:
+        return 'proxy_approval_required'
+    if approved is not None and match.upstream not in approved:
+        return 'proxy_not_approved'
+    return None
+
+
 def _evaluate_policy(
     pac_path: object,
     url: object,
@@ -1050,68 +1094,30 @@ def _evaluate_policy(
         raise CorporatePACError('invalid_policy')
     approved_set = _normalize_approved_proxies(approved_proxies)
     normalized_url, target_host = _parse_target_url(url)
-    source, pac_sha256 = _read_local_pac(pac_path)
-
-    if require_pin or confirm_sha256 is not None:
-        _verify_sha256_pin(confirm_sha256, pac_sha256)
-
-    tokens = _tokenize(source, pac_sha256)
-    program = _Parser(tokens, pac_sha256).parse()
-    _validate_program(program, pac_sha256)
-    directive, rule_line, condition_lines = _evaluate(program, normalized_url, target_host, pac_sha256)
-    decision, scheme, upstream = _parse_pac_directive(directive, rule_line=rule_line, pac_sha256=pac_sha256)
-
+    program, pac_sha256 = _load_program(pac_path, confirm_sha256, require_pin=require_pin)
+    match = _match(program, pac_sha256, normalized_url, target_host)
     confirmed = confirm_sha256 is not None or require_pin
-    if decision == 'direct':
-        if not allow_direct:
-            raise CorporatePACError('direct_not_allowed', rule_line=rule_line, pac_sha256=pac_sha256)
-        return RouteSelection(
-            ok=True,
-            decision='direct',
-            code='approved_direct' if confirmed else 'preview_direct',
-            applied=confirmed,
-            pac_sha256=pac_sha256,
-            rule_line=rule_line,
-            condition_lines=condition_lines,
-        )
+    refusal = _refusal(match, approved_set, confirmed, allow_direct)
+    if refusal:
+        raise CorporatePACError(refusal, rule_line=match.rule_line, pac_sha256=pac_sha256)
 
-    assert upstream is not None
-    upstream_sha256 = hashlib.sha256(upstream.encode('ascii')).hexdigest()
-    in_approved = upstream in approved_set
-
-    if confirmed:
-        if not approved_set:
-            raise CorporatePACError('proxy_approval_required', rule_line=rule_line, pac_sha256=pac_sha256)
-        if not in_approved:
-            raise CorporatePACError('proxy_not_approved', rule_line=rule_line, pac_sha256=pac_sha256)
-        return RouteSelection(
-            ok=True,
-            decision='proxy',
-            code='approved_proxy',
-            applied=True,
-            pac_sha256=pac_sha256,
-            rule_line=rule_line,
-            condition_lines=condition_lines,
-            upstream_scheme=scheme,
-            upstream_sha256=upstream_sha256,
-            proxy_approved=True,
-            _upstream=upstream,
-        )
-
-    if approved_proxies is not None and not in_approved:
-        raise CorporatePACError('proxy_not_approved', rule_line=rule_line, pac_sha256=pac_sha256)
-
+    upstream = match.upstream
+    code = ('approved_' if confirmed else 'preview_') + match.decision
+    proxy_approved = upstream in (approved_set or ()) if upstream else None
+    if not confirmed and proxy_approved:
+        code = 'preview_approved_proxy'
     return RouteSelection(
         ok=True,
-        decision='proxy',
-        code='preview_approved_proxy' if in_approved else 'preview_proxy',
-        applied=False,
+        decision=match.decision,
+        code=code,
+        applied=confirmed,
         pac_sha256=pac_sha256,
-        rule_line=rule_line,
-        condition_lines=condition_lines,
-        upstream_scheme=scheme,
-        upstream_sha256=upstream_sha256,
-        proxy_approved=in_approved,
+        rule_line=match.rule_line,
+        condition_lines=match.condition_lines,
+        upstream_scheme=match.scheme,
+        upstream_sha256=hashlib.sha256(upstream.encode('ascii')).hexdigest() if upstream else None,
+        proxy_approved=proxy_approved,
+        _upstream=upstream if confirmed else None,
     )
 
 
@@ -1174,6 +1180,98 @@ def _error_report(exc: CorporatePACError) -> dict:
     return report
 
 
+def _read_targets(path: object) -> list[tuple[int, str]]:
+    raw = _read_local_bytes(path, 'urls')
+    try:
+        text = raw.decode('utf-8-sig')
+    except UnicodeDecodeError:
+        raise CorporatePACError('urls_invalid_encoding') from None
+    targets = []
+    for line, url in enumerate(text.replace('\r\n', '\n').replace('\r', '\n').split('\n'), 1):
+        if not url.strip(' \t'):
+            continue
+        if len(targets) >= MAX_BATCH_URLS:
+            raise CorporatePACError('too_many_urls')
+        targets.append((line, url))
+    if not targets:
+        raise CorporatePACError('urls_empty')
+    return targets
+
+
+def _preview_match(snapshot: tuple[_Program, str], url: str) -> tuple[_Match | None, dict]:
+    try:
+        match = _match(*snapshot, *_parse_target_url(url))
+    except CorporatePACError as exc:
+        return None, {'route': 'unresolved', 'code': exc.code, 'rule_line': exc.rule_line}
+    return match, {'route': match.decision, 'rule_line': match.rule_line}
+
+
+def _change(before: _Match | None, after: _Match | None) -> str:
+    if before == after:
+        return 'unchanged'
+    if after is None:
+        return 'route_lost'
+    if after.decision == 'direct':
+        return 'new_direct'
+    if before and before.decision == 'proxy':
+        return 'proxy_changed'
+    return 'to_proxy'
+
+
+def _batch_preview(args) -> dict:
+    targets = _read_targets(args.urls_file)
+    approved = _normalize_approved_proxies(args.approved_proxy)
+    current = _load_program(args.pac, args.confirm_sha256)
+    previous = None
+    if args.previous_pac is not None:
+        try:
+            previous = _load_program(args.previous_pac)
+        except CorporatePACError as exc:
+            return {**_error_report(exc), 'source': 'previous_pac'}
+
+    summary = dict(total=len(targets), direct=0, proxy=0, blocked=0, unresolved=0)
+    if previous:
+        summary.update(changed=0, new_direct=0, previous_unresolved=0)
+    rows = []
+    for line, url in targets:
+        match, detail = _preview_match(current, url)
+        summary[detail['route']] += 1
+        row = {'input_line': line, 'current': detail, 'status': 'unresolved'}
+        if match:
+            refusal = _refusal(match, approved, args.confirm_sha256 is not None, not args.disallow_direct)
+            row['status'] = 'blocked' if refusal else 'ok'
+            if refusal:
+                detail['code'] = refusal
+                summary['blocked'] += 1
+
+        if previous:
+            before, old_detail = _preview_match(previous, url)
+            row['previous'] = old_detail
+            if before is None:
+                summary['previous_unresolved'] += 1
+            # A missing return is a known absence of a route. Invalid inputs
+            # and evaluation failures cannot establish a change either way.
+            if ((match is None and detail['code'] != 'no_matching_rule')
+                    or (before is None and old_detail['code'] != 'no_matching_rule')):
+                row['change'] = 'unknown'
+            else:
+                change = _change(before, match)
+                row['change'] = change
+                summary['changed'] += change != 'unchanged'
+                summary['new_direct'] += change == 'new_direct'
+        rows.append(row)
+
+    ok = not (summary['blocked'] or summary['unresolved'] or summary.get('previous_unresolved'))
+    result = {
+        'ok': ok, 'code': 'batch_preview' if ok else 'batch_refused',
+        'applied': False, 'target_redacted': True, 'proxy_redacted': True, 'fallback_disabled': True,
+        'pac_sha256': current[1],
+    }
+    if previous:
+        result['previous_pac_sha256'] = previous[1]
+    return {**result, 'summary': summary, 'rows': rows}
+
+
 class _PACParser(argparse.ArgumentParser):
     def error(self, message):
         # argparse can echo raw values, including credentials, even for flags.
@@ -1198,10 +1296,18 @@ def _parser() -> argparse.ArgumentParser:
         required=True,
         help='absolute local path to corporate PAC file',
     )
-    parser.add_argument(
+    targets = parser.add_mutually_exclusive_group(required=True)
+    targets.add_argument(
         '--url', action=_SingleValue,
-        required=True,
         help='target http:// or https:// URL without credentials',
+    )
+    targets.add_argument(
+        '--urls-file', action=_SingleValue,
+        help=f'absolute local UTF-8 file with up to {MAX_BATCH_URLS} owned service URLs, one per line (offline only)',
+    )
+    parser.add_argument(
+        '--previous-pac', action=_SingleValue,
+        help='compare --urls-file decisions against this previous local PAC file',
     )
     parser.add_argument(
         '--confirm-sha256', action=_SingleValue,
@@ -1272,8 +1378,14 @@ def main(argv=None) -> int:
         parser.error('unrecognized arguments')
     if args.confirm_owned_url is not None and not args.check_status:
         parser.error('confirmation without status check')
+    if args.previous_pac is not None and args.urls_file is None:
+        parser.error('comparison requires a URL file')
+    if args.urls_file is not None and (args.check_status or args.reveal_proxy):
+        parser.error('batch previews are offline and redacted')
     try:
-        if args.check_status:
+        if args.urls_file is not None:
+            result = _batch_preview(args)
+        elif args.check_status:
             result = _check_status(args)
         else:
             result = review(
