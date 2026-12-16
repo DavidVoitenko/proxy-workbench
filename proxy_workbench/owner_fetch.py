@@ -147,20 +147,9 @@ class OwnerFetch:
         return hmac.compare_digest(self._token_hash, digest)
 
     def _pause(self, headers):
-        # Every field is independent. A comma can be part of a valid HTTP date.
-        now, hold = time.time(), 60
-        for name, value in headers.multi_items():
-            if name.lower() not in sourcedesk.RETRY_AFTER_HEADERS or len(value) > 128:
-                continue
-            value = value.strip(' \t')
-            if re.fullmatch(r'[A-Za-z]{3} [A-Za-z]{3} [ 0-9][0-9] [0-9]{2}:[0-9]{2}:[0-9]{2} [0-9]{4}', value):
-                value += ' GMT'
-            try:
-                until = sourcedesk.retry_after_from_response({'retry-after': value}, now=now)
-                if until is not None and now < until <= 253402300799:
-                    hold = max(hold, until - now)
-            except (ValueError, OSError, OverflowError):
-                continue
+        now = time.time()
+        until = sourcedesk.retry_after_from_response(headers, now=now)
+        hold = max(60, until - now) if until is not None else 60
         self._retry_at = time.monotonic() + hold
 
     def submit(self, body, groups):
