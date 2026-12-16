@@ -13,7 +13,7 @@ import time
 from contextlib import ExitStack, closing
 from pathlib import Path
 
-from . import db, orphan_evidence
+from . import db, orphan_compact, orphan_evidence
 
 DAY = 86400
 LOCKS = ('workbench.lock', 'gui-instance.lock', 'desktop-instance.lock', 'schedule-runtime.lock')
@@ -155,8 +155,7 @@ def report(directory, *, now=None):
         conn = stack.enter_context(closing(sqlite3.connect(uri, uri=True, timeout=0)))
         conn.execute('PRAGMA query_only = ON')
         conn.execute('PRAGMA trusted_schema = OFF')
-        if db.read_header(conn) != (20, db.APPLICATION_ID):
-            raise ReportError('This report requires a Workbench schema v20 database.')
+        orphan_compact.validate_source(conn, error_cls=ReportError)
         conn.create_function('marked', 1, marked.__contains__)
         groups = dict(conn.execute(_GROUPS, {'now': when, 'cutoff': cutoff}))
         latest = conn.execute("""
@@ -166,6 +165,9 @@ def report(directory, *, now=None):
                 SELECT max(finished_at) FROM observations WHERE finished_at BETWEEN 1 AND ?
             )""", (when, when)).fetchone()[0]
         evidence, eligible, restore = orphan_evidence.evaluate(data, conn, when)
+        db_path = data / db.DB_FILENAME
+        storage = orphan_compact.storage_estimate(conn, db_path)
+        compact_blockers = orphan_compact.compact_blockers(conn, db_path, storage)
         if _snapshot(data) != before:
             raise ReportError(BUSY)
 
@@ -173,11 +175,16 @@ def report(directory, *, now=None):
     if latest is None or latest < cutoff:
         blockers.append('no_recorded_check_in_last_30_days')
     total = sum(groups.values())
+    compact_preview = None if compact_blockers else _token(
+        data, before, 'compact', orphan_compact.plan_fingerprint(storage)
+    )
     return dict(evidence, mode='report_only', total=total, outside_collections=total - groups.get('collection', 0),
                 groups=groups, latest_measurement_at=latest, last_seen_cutoff=cutoff,
                 eligible=len(eligible), restorable=len(restore), deleted=0,
+                storage=storage, compact_blockers=compact_blockers,
                 archive_preview=_token(data, before, 'archive', eligible),
-                restore_preview=_token(data, before, 'restore', restore))
+                restore_preview=_token(data, before, 'restore', restore),
+                compact_preview=compact_preview)
 
 
 def _move(directory, action, confirmation):
@@ -224,6 +231,33 @@ def _move(directory, action, confirmation):
         return {'mode': action, 'moved': moved, 'deleted': 0}
 
 
+def _compact(directory, destination, confirmation):
+    """Compact already-free pages of a stopped offline copy into a new standalone file."""
+    data = Path(directory).absolute()
+    if data.is_symlink() or not data.is_dir():
+        raise ReportError('Select an existing data directory without a symbolic link.')
+    target = orphan_compact.validate_target(data, destination, error_cls=ReportError)
+    parent_info = target.parent.stat()
+    before = _snapshot(data)
+    preview = report(data)
+    expected = preview['compact_preview']
+    changed = 'No matching preview. Inspect the offline copy again.'
+    if not expected or not confirmation.isascii() or not hmac.compare_digest(expected, confirmation):
+        raise ReportError(changed)
+    return orphan_compact.compact_database(
+        data,
+        data / db.DB_FILENAME,
+        target,
+        before=before,
+        snapshot_fn=_snapshot,
+        guard_locks_fn=_guard_existing_locks,
+        busy_message=BUSY,
+        error_cls=ReportError,
+        parent_info=parent_info,
+        expected_plan=orphan_compact.plan_fingerprint(preview['storage']),
+    )
+
+
 def _parser():
     parser = argparse.ArgumentParser(prog='proxy-workbench orphans', description=__doc__, allow_abbrev=False)
     parser.add_argument('--data', required=True, help='explicit path to a stopped Workbench data directory')
@@ -231,6 +265,11 @@ def _parser():
     mode.add_argument('--dry-run', action='store_true', help='print aggregate counts (default)')
     mode.add_argument('--archive', action='store_true', help='move reviewed public membership to the archive')
     mode.add_argument('--restore', action='store_true', help='restore archived membership still absent from the base')
+    mode.add_argument(
+        '--compact-into',
+        metavar='NEW.sqlite3',
+        help='write a compacted copy of the stopped database into a new standalone file',
+    )
     parser.add_argument('--offline-copy', action='store_true', help='confirm this is a stopped, independent copy')
     parser.add_argument('--confirm', help='matching preview token from the same copy')
     return parser
@@ -241,13 +280,28 @@ def main(argv=None):
     args = parser.parse_args(argv)
     if not args.data.strip():
         parser.error('--data cannot be empty')
-    action = 'archive' if args.archive else 'restore' if args.restore else None
+    if args.compact_into is not None and not args.compact_into.strip():
+        parser.error('--compact-into cannot be empty')
+    action = (
+        'archive'
+        if args.archive
+        else 'restore'
+        if args.restore
+        else 'compact'
+        if args.compact_into is not None
+        else None
+    )
     if action and not (args.offline_copy and args.confirm):
         parser.error('A stopped offline copy and a matching preview token are required.')
     if not action and (args.offline_copy or args.confirm is not None):
         parser.error('Choose an explicit operation for the confirmation.')
     try:
-        result = _move(args.data, action, args.confirm) if action else report(args.data)
+        if action == 'compact':
+            result = _compact(args.data, args.compact_into, args.confirm)
+        elif action:
+            result = _move(args.data, action, args.confirm)
+        else:
+            result = report(args.data)
     except ReportError as exc:
         print(exc, file=sys.stderr)
         return 2

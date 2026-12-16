@@ -64,6 +64,14 @@ no eligible addresses.
 * `total`, `outside_collections` and `groups` retain the broader inventory.
   A public-base address counts under `collection` there. An unlinked address
   with an old `last_seen_at` is never sufficient evidence for an archive.
+* `storage` reports measured file and page counters (`database_bytes`,
+  `page_size`, `page_count`, `allocated_bytes`, `freelist_pages`,
+  `freelist_bytes`, `live_bytes`, `unused_page_bytes`), per-table and grouped
+  history sizes under `history` (when SQLite `dbstat` is available), and
+  retained archive membership/payload estimates under `archive`.
+  `reclaims_occupied_history` is always `false`. `compact_blockers` lists
+  any reason free-page compaction cannot run, and `compact_preview` carries
+  the confirmation token when `compact_blockers` is empty.
 
 ## Archive or undo
 
@@ -95,3 +103,50 @@ source evidence or historical exports. Existing published files can still
 mention archived addresses. A later collection can add the same addresses
 again. **This operation does not reclaim database space or bound the size
 of the history.** The `deleted` counter is always zero.
+
+## Compact free pages into a new file
+
+Compaction writes a verified copy into a **new standalone SQLite file** outside
+`--data` using `VACUUM INTO` on a stopped, read-only immutable snapshot. It
+reclaims only already-free SQLite pages (`freelist_pages > 0`) and never frees
+occupied history, deletes rows, alters the source copy, runs `VACUUM` in place,
+or overwrites an existing file.
+
+```sh
+proxy-workbench orphans --data /path/to/offline-copy --dry-run
+proxy-workbench orphans --data /path/to/offline-copy --offline-copy --compact-into /path/to/new-copy/proxies.sqlite3 --confirm COMPACT_PREVIEW
+```
+
+The command requires `--offline-copy`, a matching `compact_preview` token from
+the same unmodified copy, SQLite 3.27+ and enough free space. Choose a new
+filename in an existing, private directory outside `--data`. Keep that
+directory idle during compaction. The parent must support hard links and
+must not be a symbolic link. If the filesystem cannot publish a complete file
+without overwriting an existing one, the operation stops. Names ending in
+`-wal`, `-shm` or `-journal` are reserved, including variants in uppercase.
+
+Before issuing a preview token and again before compaction, the command
+checks the required v20 tables, SQLite integrity and foreign keys. Active
+locks, SQLite sidecars, a hardlinked database, triggers, virtual tables and
+plaintext credentials prevent compaction. The command checks the destination
+directory identity and looks for newly created files and sidecars before
+staging and publication. It verifies the rebuilt database against the source,
+including schema, rows, rowids and sequence counters. It also checks the
+copy's integrity, foreign keys and absence of free pages. A refused operation
+leaves the source and any competing destination files in place.
+
+### Use the compacted copy
+
+Keep the original offline directory untouched. Prepare a **new, complete
+copy of that stopped directory** with only `proxies.sqlite3` replaced by
+the verified compacted file. One way is to copy everything except that
+single database into an empty folder before using the command above to
+create the missing database there. Include hidden files, settings,
+annotations, saved views, exclusions, source data, exports, access controls,
+protected stores and other databases. Preserve their permissions. A database
+file alone cannot restore these settings or protections. OS keychain entries
+remain separate. Never transfer only the main file from a live SQLite database
+or remove journal files to force the operation.
+
+While the new directory is still offline, run `--dry-run` against it and
+check the counts. Keep the untouched copy for recovery.
