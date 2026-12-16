@@ -112,14 +112,35 @@ def _serialize(GLib, NM, payload, profile, identifier, user):
         raise Refusal('nm_invalid_profile') from None
 
 
+def _system_bus(Gio):
+    bus_flags = Gio.DBusConnectionFlags.AUTHENTICATION_CLIENT | Gio.DBusConnectionFlags.MESSAGE_BUS_CONNECTION
+    return Gio.DBusConnection.new_for_address_sync('unix:path=/run/dbus/system_bus_socket',
+                                                   bus_flags, None, None)
+
+
+def registration_settings(manager, profile):
+    """Read only the non-secret settings of a verified in-memory registration."""
+    Gio, GLib, _ = _bindings()
+    bus = _system_bus(Gio)
+    try:
+        settings, = bus.call_sync(manager.owner, profile.path, _SETTINGS + '.Connection',
+                                  'GetSettings', None, GLib.VariantType.new('(a{sa{sv}})'),
+                                  Gio.DBusCallFlags.NO_AUTO_START, 10000, None).unpack()
+        if settings['connection']['uuid'] != profile.uuid:
+            raise Refusal('nm_profile_mismatch')
+        # Last-used time is metadata set by NetworkManager upon activation.
+        timestamp = settings['connection'].pop('timestamp', None)
+        return settings, timestamp
+    finally:
+        bus.close_sync(None)
+
+
 def _add(Gio, GLib, settings, profile, identifier, user, issued):
     from .host_vpn import _runtime
     from .host_vpn_linux import Identity, Profile
     from .wireguard_service import record_registration
     info = dict(uuid=str(identifier), activation_requested=False)
-    bus_flags = Gio.DBusConnectionFlags.AUTHENTICATION_CLIENT | Gio.DBusConnectionFlags.MESSAGE_BUS_CONNECTION
-    bus = Gio.DBusConnection.new_for_address_sync('unix:path=/run/dbus/system_bus_socket',
-                                                   bus_flags, None, None)
+    bus = _system_bus(Gio)
 
     def call(service, path, interface, method, params, signature):
         return bus.call_sync(service, path, interface, method, params, GLib.VariantType.new(signature),
