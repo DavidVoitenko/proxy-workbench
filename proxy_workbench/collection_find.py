@@ -257,11 +257,16 @@ def _results(app, conn, job, *, now=None):
     flags = job.scope.filters
     countries = flags['countries']
     geo = geoip.CountryDB.load_optional(geoip.default_path(app.data)) if countries else None
-    _, _, selected = quick_find._selection(conn, job.collection_id, flags['protocol'], countries, geo,
-                                        owned_only=True, finished_job=job)
-    now = time.time() if now is None else now
-    items = heapq.nsmallest(flags['want'], quick_find._accepted(wb, job, selected, config, minimum, now),
-                            key=lambda item: (not item['reused'], item['proxy']))
+    # The API pins both the read transaction and the verdict time before paging.
+    if flags.get('find_request') and now is not None and conn.in_transaction:
+        from . import private_matches
+        accepted = private_matches.accepted(wb, job, config, minimum, now, geo)
+    else:
+        _, _, selected = quick_find._selection(conn, job.collection_id, flags['protocol'], countries, geo,
+                                               owned_only=True, finished_job=job)
+        now = time.time() if now is None else now
+        accepted = quick_find._accepted(wb, job, selected, config, minimum, now)
+    items = heapq.nsmallest(flags['want'], accepted, key=lambda item: (not item['reused'], item['proxy']))
     return dict(items=items, as_of=now, found=len(items), missing=max(0, flags['want'] - len(items)),
                 reused=sum(item['reused'] for item in items))
 
