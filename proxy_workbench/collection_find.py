@@ -257,7 +257,7 @@ def _results(app, conn, job, *, now=None):
     flags = job.scope.filters
     countries = flags['countries']
     geo = geoip.CountryDB.load_optional(geoip.default_path(app.data)) if countries else None
-    _, selected = quick_find._selection(conn, job.collection_id, flags['protocol'], countries, geo,
+    _, _, selected = quick_find._selection(conn, job.collection_id, flags['protocol'], countries, geo,
                                         owned_only=True, finished_job=job)
     now = time.time() if now is None else now
     items = heapq.nsmallest(flags['want'], quick_find._accepted(wb, job, selected, config, minimum, now),
