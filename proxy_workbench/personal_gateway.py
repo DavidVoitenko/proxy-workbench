@@ -416,7 +416,8 @@ class _PrivateGateway(gateway.Gateway):
         if proxy != self.endpoint.canonical or (self.expires and self.expires < date.today()):
             raise gateway.UpstreamError('NO_PROXIES')
         # Never pass local or metadata destinations to an upstream.
-        ip = engine._source_ip_literal(host)
+        # Apply the same terminal-dot normalization as the destination rules.
+        ip = engine._source_ip_literal(host.removesuffix('.'))
         if (engine._is_blocked_source_hostname(host) or (ip and engine._is_blocked_source_ip(ip))
                 or not 1 <= port <= 65535 or any(ord(char) < 33 or char in '/@?#%' for char in host)):
             raise gateway.UpstreamError('NO_PROXIES')
