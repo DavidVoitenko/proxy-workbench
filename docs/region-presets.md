@@ -61,6 +61,23 @@ language="en")` for use. Refusals raise `PresetError` with a fixed `.code`.
 No country, language or profile fallback is applied. The optional `now`
 argument exists for deterministic tests.
 
+## Run with a reviewed revision
+
+The main CLI accepts the reviewed country, public key and revision for
+`test`, `scan` and `run`. For example, to check your own existing collection
+with revision 7, run the following command after reviewing the selected profile.
+
+```sh
+proxy-workbench scan --data ./data --url "$MY_SERVICE_URL" \
+  --region-preset DE --region-key "$PUBLIC_KEY" --region-revision 7 --confirm-region
+```
+
+The check contacts the requested service. The command refuses to proceed
+if the installed revision changed. Supplying `--timeout`, `--rate`, `--workers`,
+`--max-bytes` or `--request-profile` alongside a preset is an error. The country
+selects a set of check parameters. It does not filter the collection by exit
+country or configure system networking.
+
 ## Operator format
 
 The following example shows the unsigned payload. It uses synthetic Unix
@@ -90,7 +107,17 @@ timestamps. Set real issue and expiry times before signing a release.
 }
 ```
 
-Use a separate offline signing tool. Sign `region_presets.signing_bytes(payload)`
+To sign the file on the operator's offline computer, supply a 32-byte Ed25519
+seed encoded as 64 hex characters on standard input. Use a dedicated signing
+key outside the workspace. The public key must match. The output path must
+be new. This command rejects unknown settings before signing.
+
+```sh
+proxy-workbench region-presets sign settings.json --output release.json \
+  --public-key "$PUBLIC_KEY" --key-stdin < "$PRIVATE_SIGNING_KEY_FILE"
+```
+
+If using a separate signing tool, sign `region_presets.signing_bytes(payload)`
 with Ed25519. The bytes are the ASCII prefix `proxy-workbench-region-presets-v1`,
 one zero byte and UTF-8 encoded JSON produced by Python's
 `json.dumps(payload, sort_keys=True, separators=(',', ':'), ensure_ascii=False,

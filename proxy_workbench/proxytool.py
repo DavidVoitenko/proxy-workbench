@@ -8774,6 +8774,15 @@ def parser(*, defaults=True):
     target.add_argument('--check-bundle', metavar='FILE', default=argparse.SUPPRESS,
                         help=tr('локальный пакет проверок версии 1', 'local version 1 check bundle'))
     target.add_argument('--config', type=Path, help=tr('JSON с targets, HTTP-кодами и проверкой содержимого', 'JSON with targets, status codes and content checks'))
+    # Leave absent options out of the durable resume identity.
+    p.add_argument('--region-preset', metavar='CC', default=argparse.SUPPRESS,
+                   help=tr('страна установленного подписанного набора', 'country in the installed signed presets'))
+    p.add_argument('--region-key', metavar='HEX', default=argparse.SUPPRESS,
+                   help=tr('доверенный открытый ключ Ed25519', 'trusted Ed25519 public key'))
+    p.add_argument('--region-revision', type=int, default=argparse.SUPPRESS,
+                   help=tr('проверенная ревизия набора', 'reviewed preset revision'))
+    p.add_argument('--confirm-region', action='store_true', default=argparse.SUPPRESS,
+                   help=tr('применить выбранные настройки проверки', 'apply the reviewed check settings'))
     p.add_argument('--request-profile', choices=sorted(REQUEST_PROFILES), default=None,
                    help=tr('нейтральный HTTP request-профиль', 'neutral HTTP request profile'))
     p.add_argument('--attempts', type=int, default=3, help=tr('попыток на каждый сервис', 'attempts per service'))
@@ -11139,6 +11148,39 @@ def read_selection_file(path):
     return list(dict.fromkeys(normalized))
 
 
+def _check_arguments(p, argv):
+    # Pre-populate these options so even an explicit value equal to a default
+    # is distinguishable from the absence of an override.
+    fields = ('timeout', 'workers', 'max_bytes', 'rate', 'request_profile')
+    args = p.parse_intermixed_args(argv, argparse.Namespace(**dict.fromkeys(fields)))
+    flags = ('region_preset', 'region_key', 'region_revision', 'confirm_region')
+    if not any(hasattr(args, name) for name in flags):
+        for name in fields:
+            if getattr(args, name) is None:
+                setattr(args, name, p.get_default(name))
+        return args
+    if args.command not in ('scan', 'test', 'run') or not all(hasattr(args, name) for name in flags):
+        p.error(tr('Для test, scan или run укажите все параметры', 'For test, scan or run supply all of')
+                + ' --region-preset CC --region-key HEX --region-revision N --confirm-region')
+    if any(getattr(args, name) is not None for name in fields):
+        p.error(tr('Нельзя совмещать набор с явными параметрами проверки.',
+                   'A region preset cannot be combined with explicit check settings.')
+                + ' (--workers, --timeout, --rate, --max-bytes, --request-profile)')
+    from . import i18n, region_presets
+    try:
+        selected = region_presets.select(args.data, args.region_preset, args.region_key,
+                                         confirmed=args.confirm_region, language=i18n.LANG)
+    except region_presets.PresetError as exc:
+        p.error(tr('Проверьте подпись и срок действия набора.', 'Check the preset signature and expiration.')
+                + ' (' + exc.code + ')')
+    if args.region_revision != selected['revision']:
+        p.error(tr('Ревизия изменилась. Сначала просмотрите новый набор.',
+                   'Revision changed. Review the new preset first.'))
+    for name in fields:
+        setattr(args, name, selected['options'][name])
+    return args
+
+
 def main(argv=None):
     utf8_output()
     argv = list(sys.argv[1:] if argv is None else argv)
@@ -11146,7 +11188,7 @@ def main(argv=None):
         from . import doctor
         return doctor.main(argv[1:])
     p = parser()
-    args = p.parse_intermixed_args(argv)
+    args = _check_arguments(p, argv)
     if args.command == 'doctor':
         from . import doctor
         if args.items:

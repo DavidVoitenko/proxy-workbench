@@ -39,7 +39,7 @@ def _names(stream):
 _LIST_INPUT = '--format= --plain= --except-file= --except-name='
 _TOOLS = {
     'wireguard-profile': '--conf= --stdin',
-    'vpn': '--data= --archive= --repair= --download --status --inventory --rollback',
+    'vpn': '--data= --archive= --repair= --download --mirror= --status --inventory --rollback',
     'vpn-leaks': '--before= --after= --policy= --timezone',
     'history-snapshots': '--point= --keep-latest= --pin= --retired= --budget-bytes=',
     'vpn-grants': '--data=',
@@ -143,6 +143,11 @@ def _grammar(names):
     flags(check_bundle._parser(), 'check-bundle')
     flags(source_bundle._parser(), 'source-bundle')
     flags(offline_kit._parser(), 'offline-kit')
+    from . import history_archive, router_profile, region_presets, delivery_signature
+    flags(history_archive._parser(), 'history-archive')
+    flags(router_profile._parser(), 'router-profile')
+    flags(region_presets._parser(), 'region-presets')
+    flags(delivery_signature._parser(), 'delivery-signature')
     flags(browser_check._parser(), 'browser-check')
     flags(region_report._parser(), 'region-report')
     flags(region_run._parser(), 'region-run')
@@ -216,8 +221,14 @@ def _grammar(names):
     # A transfer pack takes a confirmation switch. Plans and archive
     # operations require an explicit confirmation identifier instead.
     values.discard('--confirm')
-    for verb in ('workspace-plan/apply', 'group-plan/apply', 'team-access/issue', 'browser-groups/export', 'orphans'):
+    for verb in ('workspace-plan/apply', 'group-plan/apply', 'team-access/issue', 'browser-groups/export',
+                 'orphans', 'history-archive'):
         table['operand/' + verb] = ('--confirm',)
+    # A local router export confirms ownership with a switch. Live checks
+    # require the operator to give the precise domain as its operand.
+    values.discard('--confirm-owner')
+    for verb in ('browser-check', 'corporate-chain/live', 'exit-sample', 'region-run', 'web-bot-auth/check'):
+        table['operand/' + verb] = ('--confirm-owner',)
     values.discard('--archive')
     table['operand/vpn'] = ('--archive',)
     # vpn-conflicts --local is a switch, settings-transfer expects a path.

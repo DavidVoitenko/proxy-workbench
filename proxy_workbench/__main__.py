@@ -206,6 +206,18 @@ def main(argv=None):
     if argv[:1] == ['run-eta']:
         from . import run_eta
         return run_eta.main(argv[1:])
+    if argv[:1] == ['history-archive']:
+        from . import history_archive
+        return history_archive.main(argv[1:])
+    if argv[:1] == ['router-profile']:
+        from . import router_profile
+        return router_profile.main(argv[1:])
+    if argv[:1] == ['region-presets']:
+        from . import region_presets
+        return region_presets.main(argv[1:])
+    if argv[:1] == ['delivery-signature']:
+        from . import delivery_signature
+        return delivery_signature.main(argv[1:])
     if argv[:1] == ['history-snapshots']:
         from . import history_snapshots
         return history_snapshots.main(argv[1:])

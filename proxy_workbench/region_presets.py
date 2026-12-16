@@ -261,6 +261,39 @@ def select(data, country, public_key, *, confirmed=False, language='en', now=Non
     return show(data, country, public_key, language=language, now=now)
 
 
+def sign(path, output, public_key):
+    """Sign a bounded, validated local file, publishing only a complete verified result."""
+    from .corporate_bundle import publish_private_file
+    from .delivery_signature import sign_from_stdin
+    from .vpn_exits import VpnError
+    if type(public_key) is not str or not re.fullmatch('[a-fA-F0-9]{64}', public_key):
+        raise PresetError('invalid_public_key')
+    try:
+        doc = json.loads(_read(path).decode('utf-8'), object_pairs_hook=unique_fields)
+        message = signing_bytes(doc)
+        _validate(doc)
+        _current(doc, _clock(None))
+        signature = sign_from_stdin(message, bytes.fromhex(public_key))
+        raw = (json.dumps(dict(doc, signature=base64.b64encode(signature).decode('ascii')),
+                          sort_keys=True, ensure_ascii=False, separators=(',', ':')) + '\n').encode()
+        if len(raw) > _MAX_FILE:
+            raise PresetError('invalid_file')
+        verified = _current(_verified(raw, public_key), _clock(None))
+    except PresetError:
+        raise
+    except VpnError as exc:
+        raise PresetError(exc.code) from None
+    except (TypeError, ValueError, RecursionError, OSError, UnsupportedAlgorithm):
+        raise PresetError('invalid_package') from None
+    try:
+        publish_private_file(output, raw)
+    except FileExistsError:
+        raise PresetError('output_exists') from None
+    except (ValueError, OSError, NotImplementedError):
+        raise PresetError('output_unavailable') from None
+    return _summary(verified)
+
+
 class _Parser(argparse.ArgumentParser):
     def error(self, message):
         raise PresetError('invalid_arguments')
@@ -269,6 +302,11 @@ class _Parser(argparse.ArgumentParser):
 def _parser() -> argparse.ArgumentParser:
     parser = _Parser(prog='python -m proxy_workbench.region_presets', description=__doc__, allow_abbrev=False)
     commands = parser.add_subparsers(dest='command', required=True)
+    signer = commands.add_parser('sign', allow_abbrev=False)
+    signer.add_argument('file')
+    signer.add_argument('--output', required=True)
+    signer.add_argument('--public-key', required=True)
+    signer.add_argument('--key-stdin', required=True, action='store_true')
     for name in ('verify', 'install', 'show', 'select'):
         command = commands.add_parser(name, allow_abbrev=False)
         command.add_argument('--public-key', required=True, help='Independent Ed25519 public key in hex')
@@ -287,7 +325,9 @@ def _parser() -> argparse.ArgumentParser:
 def main(argv=None):
     try:
         args = _parser().parse_args(argv)
-        if args.command == 'verify':
+        if args.command == 'sign':
+            result = sign(args.file, args.output, args.public_key)
+        elif args.command == 'verify':
             result = verify(args.file, args.public_key)
         elif args.command == 'install':
             result = install(args.data, args.file, args.public_key, confirmed=args.confirm)
