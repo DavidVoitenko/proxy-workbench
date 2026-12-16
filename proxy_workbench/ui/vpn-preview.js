@@ -43,7 +43,7 @@
     targets.forEach((text, i) => route.append(new Option(text, String(i))));
     const fields = targets.map(() => {
       const field = node('textarea');
-      Object.assign(field, {rows:3, maxLength:8256, spellcheck:false, autocomplete:'off'});
+      Object.assign(field, {rows:3, spellcheck:false, autocomplete:'off'});
       field.addEventListener('input', () => {
         showPreset();
         changed();
@@ -54,6 +54,8 @@
     const active = () => fields.some(field => field.value !== '');
     const readNames = field => field.value.split(/\r?\n/).filter(Boolean);
     function plan() {
+      // A textarea maxlength can silently drop a pasted 65th name or cut one in half.
+      if (fields.some(field => field.value.length > 64 * (128 + 1))) return null;
       const [apps, direct_apps, blocked_apps] = fields.map(readNames);
       const names = [...apps, ...direct_apps, ...blocked_apps];
       if (names.length > 64 || new Set(names.map(x => x.toLowerCase())).size !== names.length ||
@@ -1149,7 +1151,7 @@
     }
     trust.input.addEventListener('change', () => {
       forgetHomeReview();
-      if (!trust.input.checked) routerSecrets.input.checked = false;
+      if (!trust.input.checked) include.input.checked = routerSecrets.input.checked = false;
       update();
     });
     include.input.addEventListener('change', () => report.replaceChildren());
@@ -1321,6 +1323,10 @@
       }
     }
 
+    function resetConsents() {
+      trust.input.checked = include.input.checked = routerSecrets.input.checked = false;
+      update();
+    }
     async function submit(action) {
       if (current !== generation || controls.inert || !trust.input.checked || !selected.size || selected.size > 30) return;
       if (application.active() && action !== 'app-export') return;
@@ -1342,12 +1348,15 @@
         if (exportApps.disabled || !plan?.apps.length || selected.size !== 1 || output.value !== 'clash' ||
             restrict.input.checked || byCountry.input.checked || budget.value !== '') return;
         const notice = dropsScheme() ? title('socks5hLost') + '\n\n' : '';
-        if (!confirm(notice + uiLabel('appRules.scope') + '\n\n' + uiLabel('appRules.defaultBlock'))) return;
         const direct = plan.direct_apps.length > 0;
-        if (direct && !confirm(uiLabel('appRules.exposure') + '\n\n' + plan.direct_apps.join('\n') +
-            '\n\n' + uiLabel('appRules.confirm'))) return;
         const credentials = include.input.checked;
-        if (credentials && !confirm(title('passwordWarning'))) return;
+        if (!confirm(notice + uiLabel('appRules.scope') + '\n\n' + uiLabel('appRules.defaultBlock')) ||
+            (direct && !confirm(uiLabel('appRules.exposure') + '\n\n' + plan.direct_apps.join('\n') +
+              '\n\n' + uiLabel('appRules.confirm'))) ||
+            (credentials && !confirm(title('passwordWarning')))) {
+          resetConsents();
+          return;
+        }
         Object.assign(body, plan, {format:'clash', confirm_direct:direct,
           include_credentials:credentials, confirm_credentials:credentials});
       }
@@ -1496,9 +1505,7 @@
             'routerLimits' : router ? 'routerFailed' : 'failed');
       } finally {
         controls.inert = restores.inert = false;
-        trust.input.checked = include.input.checked = false;
-        routerSecrets.input.checked = false;
-        update();
+        resetConsents();
       }
     }
     const ranking = node('div', 'vpn-rank', hint(title('rankNote')),
