@@ -421,3 +421,55 @@ invalid evidence. This verifies domain forwarding with the tested TUN DNS
 mapping. The provider file alone cannot recover a domain from an arbitrary
 numeric connection. The test does not measure remote DNS resolution by an
 external provider, physical network leaks or host VPN protection.
+
+## Separate guest TUN link outage experiment
+
+Use the verified boot inputs, core archive, local Alpine library directory
+and cross-build tools from the [crash recovery experiment](#separate-guest-tun-recovery-experiment).
+Select only `--link-check`. This trial keeps the core alive while the guest
+harness administratively lowers and raises `pwbtest0`. Run only via the
+diskless launcher. Never run or source any ramdisk scripts on the host.
+
+```sh
+set -eu
+umask 077
+guest=$(python3 packaging/vm_lab/prepare.py --boot "$lab/boot" --archive "$archive" \
+    --parent "$lab" --link-check "$alpine_root")
+"$lab/IsolatedLinux" --kernel "$guest/Image" --initramfs "$guest/tests.cpio.gz" \
+    --timeout 180 > "$guest/serial" 2> "$guest/launcher.log"
+python3 packaging/vm_lab/verify_console.py --link-check --nonce "$(cat "$guest/nonce")" "$guest/serial"
+```
+
+1. The Linux ARM64 guest starts with loopback only. Direct TCP/80 and
+   UDP/443 markers must reach both local IPv4 and IPv6 receivers before the
+   guard is installed. With the guard armed, an authenticated HTTP CONNECT
+   responder delivers marker A over TUN.
+2. The harness clears `IFF_UP` and verifies that the same core still owns
+   the same controller socket. It stages working direct paths to two
+   documentation destinations on guest loopback. Each of two rounds sends
+   one TCP and one UDP probe per address family. Each attempt must increase
+   only its corresponding drop counter. TCP may retransmit. Each UDP send
+   must fail with `EPERM` and account for exactly one drop.
+3. The receivers must remain available and empty. The harness checks the
+   link flag, interface index, controller ownership and guard rules at
+   checkpoints. Both TUN byte counters must remain unchanged across the
+   probe window. A timeout or missing route alone cannot pass.
+4. The harness removes the fallback paths and raises the same interface.
+   `route_recovery: present` means the first route lookup already pointed to
+   TUN. With `route_recovery: fixture` the harness explicitly installed and
+   checked a guest-only route for `192.0.2.1/32`. The core must deliver a
+   fresh marker R over TUN with unchanged guard rules. The guest removes
+   both guard tables, stops the core, verifies TUN removal, repeats the four
+   direct controls and checks for leftover aliases and TCP listeners.
+
+Require a normal launcher exit and `link_check_verified: true`. The verifier
+returns 2 for missing or inconsistent evidence, including PID or interface
+index changes, counter resets and unknown route recovery modes. Compare
+`blocked_probes` with the eight attempts. `drop_packets` counts packets,
+including possible retransmissions.
+
+The observed run required the explicit guest route repair (`fixture`).
+It demonstrates protected interruption and harness-assisted recovery for
+the tested destinations. It cannot establish automatic recovery after sleep,
+physical network switching, uninterrupted protection between observations
+or host VPN behavior.

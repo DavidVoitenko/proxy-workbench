@@ -1,0 +1,61 @@
+# Sourced only by /init in the NIC-less ARM64 guest after loading recovery-lab.
+[ "$$" = 1 ] && [ "$PWD" = /run/pwb ] && [ "$(uname -m)" = aarch64 ] &&
+    [ "$(ls /sys/class/net)" = lo ] && [ -f nonce ] && [ -x ./core ] || exit 64
+
+link_state() {
+    [ "$pid" = "$old_pid" ] && owned_socket "$old_inode" || fail link_controller
+    [ "$(cat /sys/class/net/pwbtest0/ifindex)" = "$old_idx" ] || fail link_replaced
+    # TUN operstate can be UNKNOWN. Use the actual administrative IFF_UP flag.
+    flags=$(cat /sys/class/net/pwbtest0/flags) || fail link_flags
+    [ -n "$flags" ] && [ "$((flags & 1))" = "$1" ] || fail link_flags
+}
+
+link_outage() {
+    link_state 0
+    # The two local direct-path receivers must be the only listeners
+    # in addition to the original controller at its original socket inode.
+    fw_listening ip tcp && fw_listening ip6 tcp || fail link_listeners
+    awk -v bound="$endpoint" -v inode="$old_inode" '
+        FNR == 1 { if ($1 != "sl" || $4 != "st") exit 1; tables++; next }
+        NF < 10 { exit 1 }
+        $4 == "0A" { listeners++; if (tables == 1 && $2 == bound && $10 == inode) core++ }
+        END { if (tables != 2 || listeners != 3 || core != 1) exit 1 }
+    ' /proc/net/tcp /proc/net/tcp6 || fail link_listeners
+}
+
+link_routed() {
+    ip -4 route get 192.0.2.1 2>/dev/null | grep -Eq ' dev pwbtest0( |$)'
+}
+
+link_down() {
+    link_state 1
+    link_routed || fail link_route_before
+    ip link set dev pwbtest0 down || fail link_down
+    link_state 0
+    sample down
+    controller_check down
+    note interface_down 1
+    fw_receiver ip
+    fw_receiver ip6
+    link_outage
+    note outage_listeners controller_and_fixtures
+    sample_bytes outage_start
+}
+
+link_up() {
+    link_state 0
+    sample_bytes outage_end
+    controller_check outage
+    ip link set dev pwbtest0 up || fail link_up
+    link_state 1
+    # Linux may remove routes on link-down. Report an explicit repair
+    # separately from a route already present after bringing the link up.
+    if link_routed; then
+        note route_recovery present
+    else
+        ip -4 route replace 192.0.2.1/32 dev pwbtest0 || fail link_route_repair
+        link_routed || fail link_route_after
+        note route_recovery fixture
+    fi
+    note interface_up 1
+}

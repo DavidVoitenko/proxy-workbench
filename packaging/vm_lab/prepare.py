@@ -504,7 +504,7 @@ def socks_check_files(token, password):
 
 def prepare(boot, archive, parent, *, firewall=None, recovery=None, udp_check=False,
             transfer_check=False, lifecycle_check=False, auth_check=False, dns_check=False, pool_check=False,
-            https_check=None, socks_check=False):
+            https_check=None, socks_check=False, link_check=None):
     if type(udp_check) is not bool:
         raise ValueError('udp_check must be a bool')
     if type(transfer_check) is not bool:
@@ -519,10 +519,10 @@ def prepare(boot, archive, parent, *, firewall=None, recovery=None, udp_check=Fa
         raise ValueError('pool_check must be a bool')
     if type(socks_check) is not bool:
         raise ValueError('socks_check must be a bool')
-    if sum((firewall is not None, recovery is not None, udp_check, transfer_check,
+    if sum((firewall is not None, recovery is not None, link_check is not None, udp_check, transfer_check,
             lifecycle_check, auth_check, dns_check, pool_check, https_check is not None, socks_check)) > 1:
         raise ValueError(
-            'firewall, recovery, udp-check, transfer-check, lifecycle-check, auth-check, '
+            'firewall, recovery, link-check, udp-check, transfer-check, lifecycle-check, auth-check, '
             'dns-check, pool-check, https-check and socks-check experiments are mutually exclusive'
         )
     kernel, base, modules = [local(boot / n, PINS[n]) for n in ('vmlinuz-virt', 'initramfs-virt', 'modloop-virt')]
@@ -573,11 +573,14 @@ def prepare(boot, archive, parent, *, firewall=None, recovery=None, udp_check=Fa
             payload.update(socks_frames(password))
             payload['basic'] = base64.b64encode(('fixture:' + password).encode())
             guard_root = recovery if recovery is not None else firewall
+            if link_check is not None:
+                guard_root = link_check
+                payload['link-check-lab'] = (HERE / 'link-check-lab').read_bytes()
             if guard_root is not None:
                 payload.update(firewall_files(guard_root))
                 payload['udp-marker'] = udp_marker(payload['libc.musl-aarch64.so.1'])
                 programs.extend(('run/pwb/ld-musl-aarch64.so.1', 'run/pwb/nft', 'run/pwb/udp-marker'))
-                if recovery is not None:
+                if recovery is not None or link_check is not None:
                     payload['recovery-lab'] = (HERE / 'recovery-lab').read_bytes()
     payload.update(nonce=nonce.encode(), token=token.encode(), core=core, modloop=modules)
     files = {'run/pwb/' + name: raw for name, raw in payload.items()}
@@ -597,6 +600,8 @@ def _parser():
     experiments = parser.add_mutually_exclusive_group()
     experiments.add_argument('--firewall', type=Path, metavar='ALPINE_ROOT',
                              help='prepare the separate guest crash test with pinned local nftables tools')
+    experiments.add_argument('--link-check', type=Path, metavar='ALPINE_ROOT',
+                             help='exercise a guest TUN link outage with the core still running')
     experiments.add_argument('--recovery', type=Path, metavar='ALPINE_ROOT',
                              help='prepare the separate guest TUN crash-recovery test with pinned local nftables tools')
     experiments.add_argument('--udp-check', action='store_true',
@@ -624,7 +629,7 @@ def main(argv=None):
                   udp_check=args.udp_check, transfer_check=args.transfer_check,
                   lifecycle_check=args.lifecycle_check, auth_check=args.auth_check,
                   dns_check=args.dns_check, pool_check=args.pool_check, https_check=args.https_check,
-                  socks_check=args.socks_check))
+                  socks_check=args.socks_check, link_check=args.link_check))
     return 0
 
 
