@@ -1,4 +1,4 @@
-# A small OpenClash profile from a personal export
+# OpenClash profiles and HomeProxy nodes for OpenWrt
 
 Use this offline export for an OpenClash installation that accepts the
 Mihomo rule-mode profile produced by Workbench. **Compatibility is checked
@@ -6,6 +6,80 @@ at the file-structure level only.** The tests use synthetic Workbench data.
 They do not run OpenClash, validate router firmware or test a live connection.
 Workbench creates a static local file. It cannot install it, update a
 subscription, change a router setting or contact a proxy.
+
+OpenClash remains the default. For HomeProxy, the CLI creates a local
+text file for **Import share links**. This mode transfers nodes only.
+It cannot carry routing, DNS, IPv6 or LAN policy. The desktop's existing
+OpenClash action still downloads its original format.
+
+## Import personal nodes into HomeProxy
+
+1. In **My proxies**, use your own checked accesses. In **VPN setup**
+   review the exact selection and save the personal **links** export.
+   The command also accepts the standard unrestricted Workbench Clash
+   selector, as described below. Keep all source files private.
+2. Decide whether a node-only transfer is appropriate. HomeProxy share
+   links do not encode the Workbench UDP rejection, LAN restrictions,
+   IPv6 policy or DNS handling. Use this mode only when you manage those
+   restrictions separately on the router. If a site, country, application
+   or DNS rule is required, keep the full profile in a compatible client.
+   Do not convert a restricted profile to a plain list to evade the refusal.
+3. Use a new local filename. Both confirmations are required. The first
+   attests that you own and reviewed these exits. The second acknowledges
+   that the output contains nodes only.
+
+```sh
+proxy-workbench router-profile --target homeproxy --input-format links \
+  --input personal-device.txt --output homeproxy-links.txt \
+  --max-exits 8 --max-bytes 65536 --confirm-owner --confirm-nodes-only
+```
+
+4. Review the counts in the JSON receipt. In the installed HomeProxy LuCI
+   interface open the **Nodes** page, choose **Import share links** and
+   paste the lines from the private file. Review each imported scheme,
+   port, TLS setting and label. Add any deliberately omitted credentials
+   privately. Keep the nodes inactive until the router's own access,
+   DNS and UDP policies are in place.
+
+This targets HomeProxy's own
+[share-link parser](https://github.com/immortalwrt/homeproxy/blob/master/htdocs/luci-static/resources/view/homeproxy/node.js#L46-L122)
+and [manual import handler](https://github.com/immortalwrt/homeproxy/blob/master/htdocs/luci-static/resources/view/homeproxy/node.js#L1155-L1215).
+Each line has an explicit scheme, host, port and neutral label such as
+`#PWB%2001`. IPv6 literals retain brackets. The accepted personal schemes
+are HTTP, HTTPS and SOCKS5. The HTTPS scheme requests TLS. The exporter
+never substitutes plain HTTP for HTTPS. The project's personal approval
+path does not accept SOCKS4. A SOCKS5h entry is refused with
+`homeproxy_remote_dns_unsupported` because changing it to SOCKS5 would
+lose the remote DNS requirement.
+
+The file is **not a subscription or a full router configuration**.
+No HomeProxy installation or firmware was exercised for this mode.
+The CLI cannot establish provenance or freshness from a text file.
+Use only a recent Workbench personal export, with one canonical URI per
+line and no labels, comments, remote subscriptions or other additions.
+
+For a personal Clash file, use `--target homeproxy --input-format clash`
+with the same confirmations. Only the standard manual `Personal` group
+with its two original default rules is eligible. Additional or pinned
+rules, including a deny-all policy, produce
+`homeproxy_policy_not_representable`. Clash stores SOCKS5 and SOCKS5h
+using the same type. If the original exit ID cannot establish the plain
+SOCKS5 identity, the command returns `homeproxy_socks_dns_unproven`.
+This can happen when the login was omitted. A fresh personal links export
+retains the original scheme without requiring the login.
+
+The CLI keeps the longest leading selection that fits both limits,
+including label and newline bytes. It never writes a partial line.
+`source_exits`, `exits`, `omitted`, `bytes` and `credentials` describe the
+result. `nodes_only: true` and `rules_exported: false` distinguish it from
+OpenClash. Two retained accounts that would collapse to the same node
+after credential removal cause `homeproxy_duplicate_node`.
+
+Credentials are omitted by default. To include credentials already
+present in your private input, pass both `--include-credentials` and
+`--confirm-credentials`. Percent encoding protects the URI syntax.
+It does **not** encrypt credentials. Protect the file and clipboard.
+The CLI never prints the generated links.
 
 ## Save directly from VPN setup
 
@@ -54,7 +128,7 @@ but cannot establish ownership, detect an unreported credential rotation
 or measure availability. Use a fresh, reviewed export that you control.
 Never use a third-party subscription or paste credentials into the command.
 
-## Save a new file from the command line
+## Save an OpenClash file from the command line
 
 ```sh
 python -m proxy_workbench.router_profile \
@@ -78,7 +152,7 @@ and accept a plaintext copy, supply both `--include-credentials` and
 and deny group and other access. New files are created with mode `0600`
 on POSIX. Protect files with an owner-only ACL on Windows.
 
-## How the command-line limits apply
+## How OpenClash command-line limits apply
 
 - A manual `Personal` group keeps a prefix of the original selector,
   including its default exit. The command removes trailing exits until
@@ -97,4 +171,4 @@ and unsupported fields are rejected. The output preserves the UDP refusal,
 TLS verification, original rule order, exact destination assignments and
 final action. A restricted profile keeps its final rejection, including
 when its allow list is empty. The tool does not generate formats for
-Passwall2, HomeProxy or Podkop.
+Passwall2 or Podkop.
