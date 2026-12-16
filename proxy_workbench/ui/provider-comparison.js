@@ -354,7 +354,10 @@ ${node('h1', '', title).outerHTML}${hint(label('scope')).outerHTML}${content.out
     });
   }
 
-  function sampleReport(data, exporting = false) {
+  const publicWarnings = new Set(['no_checks', 'few_checks', 'many_unknown', 'single_access',
+    'dominant_access', 'short_span', 'pooled_profiles']);
+
+  function sampleReport(data, exporting = false, anonymous = false) {
     const updated = new Date(data.generated_at * 1000).toLocaleString(lang);
     const matched = data.profiles[0].matching;
     let summary = label('complete');
@@ -366,7 +369,8 @@ ${node('h1', '', title).outerHTML}${hint(label('scope')).outerHTML}${content.out
     } else if (!data.comparable) {
       summary = label('incomplete') + ' · ' + count(data.insufficient_cells) + ' / ' + count(data.rows.length);
     }
-    const content = node('section', '', hint(uiLabel('traffic.updated') + ' ' + updated + ' · N = ' + count(data.sample)),
+    const when = anonymous ? '' : uiLabel('traffic.updated') + ' ' + updated + ' · ';
+    const content = node('section', '', hint(when + 'N = ' + count(data.sample)),
       node('p', '', node('strong', '', summary)), hint(label('sampleHelp')));
     if (matched && exporting) content.append(hint(label('matchedHelp')));
     if (data.rows.some(row => row.truncated)) content.append(hint('* ' + label('partial')));
@@ -378,6 +382,11 @@ ${node('h1', '', title).outerHTML}${hint(label('scope')).outerHTML}${content.out
     const reliability = data.reliability;
     if (reliability) content.append(hint(label('precision')));
     function table(title, rows, target, assessments, matching) {
+      if (anonymous) {
+        if (rows.length !== data.providers.length || rows.some((row, i) => row.provider !== data.providers[i]))
+          throw new Error();
+        rows = rows.map((row, i) => ({...row, provider:'provider-' + (i + 1)}));
+      }
       const {table:grid, metric, outcomes} = comparisonTable(rows);
       content.append(node('h3', '', title));
       if (matching) {
@@ -389,7 +398,7 @@ ${node('h1', '', title).outerHTML}${hint(label('scope')).outerHTML}${content.out
           const missing = state === 'unavailable' && data.profiles.length > 1;
           content.append(hint((missing ? label('matchedUnavailable') + ' ' : '') + label(matchReasons[reason])));
         }
-        if (since !== null) content.append(hint(label('matchedPeriod') + ' · ' + utc(since) + ' – ' + utc(until)));
+        if (!anonymous && since !== null) content.append(hint(label('matchedPeriod') + ' · ' + utc(since) + ' – ' + utc(until)));
         metric('matchedConclusive', (_, i) => count(matching.conclusive[i]));
         metric('matchedExcluded', (_, i) => count(matching.excluded_unknown[i]));
         metric('matchedAvailable', (_, i) => count(matching.available[i]));
@@ -403,7 +412,8 @@ ${node('h1', '', title).outerHTML}${hint(label('scope')).outerHTML}${content.out
           const interval = assessments[i].interval;
           return interval ? percent.format(interval.low) + ' – ' + percent.format(interval.high) : '—';
         });
-        metric('cautions', (_, i) => assessments[i].warnings.map(label).join(' · ') || '—');
+        metric('cautions', (_, i) => assessments[i].warnings.filter(key => publicWarnings.has(key))
+          .map(label).join(' · ') || '—');
       }
       metric('median', row => number(row.latency_ms.median));
       metric('p95', row => number(row.latency_ms.p95));
@@ -423,7 +433,8 @@ ${node('h1', '', title).outerHTML}${hint(label('scope')).outerHTML}${content.out
       reliability?.totals);
     for (const [index, {profile_id, site, matching}] of data.profiles.entries()) {
       // Only the report carries masked hosts. Never substitute /compare origins.
-      table((site || '—') + ' · ' + profile_id, data.rows.filter(row => row.profile_id === profile_id), data.sample,
+      const title = anonymous ? 'profile-' + (index + 1) : (site || '—') + ' · ' + profile_id;
+      table(title, data.rows.filter(row => row.profile_id === profile_id), data.sample,
         reliability?.rows.slice(index * data.totals.length, (index + 1) * data.totals.length), matching);
     }
     return content;
@@ -551,7 +562,16 @@ ${node('h1', '', title).outerHTML}${hint(label('scope')).outerHTML}${content.out
             if (active()) status.textContent = label('saveFailed');
           }
         });
-        result.append(node('div', 'button-row', save, saveData), sampleReport(data));
+        const anonymous = button(uiLabel('trial.exportHtml'), async () => {
+          if (!active()) return;
+          try {
+            await downloadReport(label('matrix'), sampleReport(data, true, true), 'provider-report-anonymous.html');
+          } catch {
+            if (active()) status.textContent = label('saveFailed');
+          }
+        });
+        result.append(node('div', 'button-row', save, saveData),
+          node('div', 'button-row', anonymous, hint(uiLabel('trial.exportNote'))), sampleReport(data));
         status.textContent = '';
       } catch (error) {
         if (active()) status.textContent =
