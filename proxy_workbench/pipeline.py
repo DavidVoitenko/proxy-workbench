@@ -1713,8 +1713,13 @@ class Pipeline:
     def __init__(self, config: PipelineConfig, *, clock: PipelineClock | None = None,
                  control: PipelineControl | None = None,
                  hosts: HostLimiter | None = None,
-                 concurrency: AdaptiveConcurrency | None = None):
+                 concurrency: AdaptiveConcurrency | None = None,
+                 deadline_at: float | None = None):
         self.config = config
+        if deadline_at is not None and (type(deadline_at) not in (int, float)
+                                        or not -math.inf < deadline_at < math.inf):
+            raise ValidationError(E_VALIDATION_FIELD, 'deadline_at must be a finite monotonic time')
+        self._deadline_at = deadline_at
         self.clock = clock or SystemClock()
         self.control = control or PipelineControl()
         self.ledger = Ledger()
@@ -1964,12 +1969,18 @@ class Pipeline:
         self._available_for_plans = maximum
         self._active_plans = 0
         self._deadline = None if config.budgets.deadline_s is None else self._started + config.budgets.deadline_s
+        # A combined run starts its clock before collection. Time spent
+        # preparing a batch must not extend the next transport's allowance.
+        if self._deadline_at is not None and (self._deadline is None or self._deadline_at < self._deadline):
+            self._deadline = self._deadline_at
         self._gate = ResourceGate(config.budgets, self.clock, limit_provider=lambda: self.concurrency.limit,
                                   deadline=self._deadline)
         workers = config.budgets.worker_ceiling()
         try:
             hard = self.clock.remaining_s(self._deadline) if self._deadline is not None else None
-            if hard is None:
+            if hard is not None and hard <= 0:
+                self._stop('deadline_exceeded', DEADLINE_EXCEEDED)
+            elif hard is None:
                 await self._supervise(workers, emit)
             else:
                 async with asyncio.timeout(max(0.001, hard)):

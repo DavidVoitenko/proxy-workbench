@@ -2585,9 +2585,18 @@ async def collect(db, urls, inputs, timeout=60, on_progress=None, denylist=None,
                     for protocol in DETECT_PROTOCOLS]
         return next((o for o in ('accepted', 'blocked') if o in outcomes), 'invalid')
 
+    def collection_deadline_expired():
+        if (_batches is not None and _batches.deadline is not None
+                and time.monotonic() >= _batches.deadline):
+            _batches.stop_readers('DEADLINE_EXCEEDED')
+            return True
+        return False
+
     if not refill or inputs:
         publish()
     for input_index, path in enumerate(inputs, 1):
+        if collection_deadline_expired():
+            break
         if input_index > 1:
             await asyncio.sleep(0)
         count = invalid = blocked = 0
@@ -2608,6 +2617,9 @@ async def collect(db, urls, inputs, timeout=60, on_progress=None, denylist=None,
                         # Let stop-file and job cancellation run between chunks,
                         # even when every input is a duplicate or a comment.
                         await asyncio.sleep(0)
+                        if collection_deadline_expired():
+                            input_error = 'SOURCE_DEADLINE'
+                            break
                     if window and position % LOCAL_ITEM_WINDOW == 0:
                         flush_local(buffer=True)
                     raw = None if line.isascii() else line.encode('utf-8', errors='surrogateescape')
@@ -2973,6 +2985,10 @@ async def collect(db, urls, inputs, timeout=60, on_progress=None, denylist=None,
                 nonlocal attempts
                 current_url = request_url
                 for redirect_count in range(max_source_redirects + 1):
+                    # Preparing source identity, a redirect or waiting for the
+                    # transport semaphore may have used the remaining time.
+                    if collection_deadline_expired():
+                        raise asyncio.CancelledError
                     for limit_name, used_name, code in (
                             ('max_items', 'items', 'SOURCE_ITEM_BUDGET'),
                             ('max_bytes', 'bytes', 'SOURCE_BYTE_BUDGET'),
@@ -3459,7 +3475,8 @@ async def collect(db, urls, inputs, timeout=60, on_progress=None, denylist=None,
                 for index, (kind, url, plan) in enumerate(specs, 1):
                     # The CLI can stop checking while a later local file is
                     # still being read, before there were any tasks to cancel.
-                    if goal_reached or (_batches is not None and not _batches.single_job and _batches.stopped):
+                    if (goal_reached or collection_deadline_expired()
+                            or (_batches is not None and not _batches.single_job and _batches.stopped)):
                         break
                     if _completed_feeds is not None and digests[index - 1] in _completed_feeds:
                         reports.append(dict(source=index, rows=0, attempts=0, bytes=0, complete=True, resumed=True))
@@ -6610,7 +6627,14 @@ async def scan(db, config, *, workers=128, rate=100, recheck=False, probe=_HTTP_
             _batches.hosts = chain.HostLimiter(max_per_host=limits.max_per_host,
                                               min_interval_s=limits.min_host_interval_s)
         _batches.flush_items = flush_items
-    engine = chain.Pipeline(config_chain, clock=chain.SystemClock(), control=limiter.control,
+    clock = chain.SystemClock()
+    deadline_at = None
+    if _batches is not None and _batches.deadline is not None and not _finished_only:
+        # The coordinator uses monotonic(); the pipeline clock uses
+        # perf_counter(). Map the remaining duration, not their epochs.
+        deadline_at = clock.monotonic() + (_batches.deadline - time.monotonic())
+    engine = chain.Pipeline(config_chain, clock=clock, control=limiter.control,
+                            deadline_at=deadline_at,
                             hosts=_batches.hosts if _batches is not None else None,
                             concurrency=EndpointConcurrency(
                                 minimum=1, maximum=budgets.worker_ceiling(),
@@ -11169,7 +11193,10 @@ def main(argv=None):
 
             if args.command == 'run' and scan_workbench is not None:
                 from .cli_resume import CollectionRun
+                from .overlap import CheckBatches
                 collection_run = CollectionRun(scan_workbench, args, profile, job_filters, job_budgets)
+                batches = CheckBatches(**job_budgets)
+                collection_run.restore_checks(batches)
         if args.command in ('collect', 'run'):
             # F13: without an explicit `--sources` the collection follows the
             # user's *selection* in the source catalog, not the bundled flat
@@ -11226,7 +11253,26 @@ def main(argv=None):
                           flush=True)
 
             if not args.check_as_collected or scan_workbench is None:
-                collected = asyncio.run(stoppable(collect_inputs(), args.stop_file))
+                async def collect_first():
+                    if collection_run is None or batches.deadline is None:
+                        return await collect_inputs()
+                    # The normal sequential path has no concurrent checker
+                    # to wake and cancel the outstanding source readers.
+                    remaining = batches.deadline - time.monotonic()
+                    if remaining <= 0:
+                        batches.stop_readers('DEADLINE_EXCEEDED')
+                    timer = asyncio.get_running_loop().call_later(
+                        max(0, remaining), batches.stop_readers, 'DEADLINE_EXCEEDED')
+                    try:
+                        report = await collect_inputs(batches)
+                        if batches.stopped:
+                            report.update(stop_reason=batches.stopped, stopped_early=True)
+                        return report
+                    finally:
+                        timer.cancel()
+                        batches.collect_cost = None
+
+                collected = asyncio.run(stoppable(collect_first(), args.stop_file))
                 save_collection(collected)
         if args.command in ('scan', 'run', 'export') and (not args.check_as_collected or scan_workbench is None):
             # Include country metadata just received during this very run.
@@ -11257,7 +11303,22 @@ def main(argv=None):
             if config.get('anonymity') or config.get('speedtest'):
                 if config.get('anonymity'):
                     try:
-                        own_ips = asyncio.run(detect_own_ips(config))
+                        if collection_run is not None and batches.deadline is not None:
+                            async def detect_before_deadline():
+                                remaining = batches.deadline - time.monotonic()
+                                if remaining <= 0:
+                                    return ()
+                                timeout = asyncio.timeout(remaining)
+                                try:
+                                    async with timeout:
+                                        return await detect_own_ips(config)
+                                except TimeoutError:
+                                    if not timeout.expired():
+                                        raise
+                                    return ()
+                            own_ips = asyncio.run(stoppable(detect_before_deadline(), args.stop_file))
+                        else:
+                            own_ips = asyncio.run(detect_own_ips(config))
                     except (httpx.HTTPError, TimeoutError, OSError, ValueError) as exc:
                         reason = str(exc) if isinstance(exc, ValueError) else type(exc).__name__
                         print(tr(f'Не удалось определить внешний IP через judge URL: {reason}', f'Could not detect the external IP through the judge URL: {reason}'), file=sys.stderr)
@@ -11383,9 +11444,6 @@ def main(argv=None):
             async def check_as_collected():
                 nonlocal country_of
                 from . import jobs
-                from .overlap import CheckBatches
-                batches = CheckBatches(**job_budgets)
-                collection_run.restore_checks(batches)
 
                 async def check_batch(queue, limits, *, exhausted=None):
                     nonlocal country_of
@@ -11401,7 +11459,7 @@ def main(argv=None):
                                            on_checkpoint=collection_run.save_checks if any(job_budgets.values()) else None,
                                            _finished_only=finished or bool(exhausted))
                     if exhausted and not finished:
-                        count = collection_run.store.unfinished(queue.id)
+                        count = collection_run.store.unfinished(current_job_id[0])
                         state.update(state='partial', stop_reason=exhausted, pending=count,
                                      scope_candidates=state['scope_candidates'] + count)
                     if finished:

@@ -24,6 +24,7 @@ class CheckBatches:
         self.summary = {}
         self.batches = 0
         self.stopped = None
+        self.draining = False
         self.last_row = None
         self.held = {}
         self.resolved = set()
@@ -156,6 +157,13 @@ class CheckBatches:
             finally:
                 self.ready.set()
 
+        # Counting only from the first check lets an empty or stalled
+        # first source consume its entire timeout before the run clock starts.
+        if self.deadline is None and self.deadline_s is not None:
+            self.deadline = self.started_at + self.deadline_s
+        if self.deadline is not None and time.monotonic() >= self.deadline:
+            self.stop_readers('DEADLINE_EXCEEDED')
+
         waiting = 0
         async with asyncio.TaskGroup() as group:
             producer = group.create_task(receive())
@@ -171,7 +179,7 @@ class CheckBatches:
                     exhausted = None
                     if any(value <= 0 for value in limits.values()):
                         exhausted = 'DEADLINE_EXCEEDED' if limits.get('deadline_s', 1) <= 0 else 'E_LIMIT_BUDGET'
-                        if isinstance(queue, list):
+                        if isinstance(queue, list) and self.batches:
                             waiting = len(queue)
                             self.summary.update(state='partial', stop_reason=exhausted)
                             self.stop_readers(exhausted)
@@ -183,6 +191,12 @@ class CheckBatches:
                     self.summary = self.combined(state)
                     self.batches += 1
                     self.settle()
+                    if exhausted and not self.single_job and not isinstance(queue, list):
+                        # Every recorded batch still contributes its finished
+                        # observations after a restart. No fresh work is allowed.
+                        self.stop_readers(exhausted)
+                        self.summary.update(state='partial', stop_reason=exhausted)
+                        continue
                     if want and self.summary.get('found', 0) >= want:
                         self.stop_readers('want_reached')
                         break
@@ -194,17 +208,24 @@ class CheckBatches:
                 if producer.done():
                     break
                 try:
-                    async with asyncio.timeout_at(self.deadline):
+                    wait = None if self.deadline is None else self.deadline - time.monotonic()
+                    async with asyncio.timeout(wait):
                         await self.ready.wait()
                 except TimeoutError:
-                    self.summary.update(state='partial', stop_reason='DEADLINE_EXCEEDED')
                     self.stop_readers('DEADLINE_EXCEEDED')
+                    if not self.batches:
+                        # Flush any partial list first. Even an empty queue must
+                        # finish its job and produce ordinary zero counters.
+                        await producer
+                        continue
+                    self.summary.update(state='partial', stop_reason='DEADLINE_EXCEEDED')
                     break
         report = producer.result()
         self.settle(final=True)
         # A committed list can arrive after the final queue was frozen.
         # Its addresses remain available for the next scan.
         if self.stopped:
+            self.draining = True
             waiting += len(take_queue(self))
             if waiting:
                 self.summary['scope_candidates'] += waiting

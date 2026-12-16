@@ -111,6 +111,10 @@ class CollectionRun:
                 raise sqlite3.DatabaseError('E_DATA_WRITE')
             self.ensure_root()
             self.store.save_checkpoint(self.root, 'collection', counters, emit=False)
+            if self.batches is not None and self.batches.deadline is not None:
+                # A crash while waiting for the first list must not refund
+                # elapsed time already recorded by the collector.
+                self.save_batches()
         except BaseException:
             self.failed_cost = {key: counters[key] for key in ('requests', 'bytes')}
             # ABORT only undoes the failed statement. Do not let a sibling
@@ -140,6 +144,7 @@ class CollectionRun:
         batches.expensive_requests = self.cost.get('expensive', 0)
         if batches.deadline_s:
             batches.deadline_s -= self.cost.get('seconds', 0)
+            batches.deadline = batches.started_at + batches.deadline_s
 
     def save_checks(self, counters):
         batches = self.batches
@@ -149,7 +154,7 @@ class CollectionRun:
         self.save_batches()
 
     def take_queue(self, batches):
-        if self.pending and not batches.stopped:
+        if self.pending and not batches.draining:
             return self.store.job(self.pending.popleft())
         first = batches.last_row is None
         queue = batches.take_queue(self.db, self.scope.collection_id, self.scope.filters['protocol'])
