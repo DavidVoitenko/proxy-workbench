@@ -266,14 +266,15 @@ def _verdict(conclusive):
 
 def _country_evidence(events, facts):
     counts = dict.fromkeys(exit_country.STATES, 0)
-    latest = last_conflict = None
+    latest = latest_at = last_conflict = None
     for event in events:
         evidence = history.country_evidence(event, facts)
         if evidence:
             counts[evidence.status] += 1
             if evidence.status == 'conflict':
                 last_conflict = event.at
-            latest = evidence
+            if event.at != latest_at or evidence.tie_key() > latest.tie_key():
+                latest, latest_at = evidence, event.at
     if latest:
         return dict(latest._asdict(), counts=counts, last_conflict_at=last_conflict)
     return None
