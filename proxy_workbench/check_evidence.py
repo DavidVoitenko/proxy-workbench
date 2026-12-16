@@ -129,6 +129,7 @@ WARNING_CODES = (
     'evidence_level_below_transfer',
     'dns_stage_unobservable',
     'attempts_truncated',
+    'missing_attempt_details',
 )
 
 _TRANSPORT_ERROR_CODES = frozenset({
@@ -214,6 +215,7 @@ _WARNING_SEVERITIES = {
     'evidence_level_below_transfer': 'warning',
     'dns_stage_unobservable': 'info',
     'attempts_truncated': 'info',
+    'missing_attempt_details': 'warning',
 }
 
 _WARNING_MESSAGES = {
@@ -312,6 +314,10 @@ _WARNING_MESSAGES = {
     'dns_stage_unobservable': (
         'Разрешение имён не имеет отдельной отметки и осталось ненаблюдаемым за общей ошибкой соединения.',
         'Name resolution has no separate mark and remained unobservable behind a generic connect failure.',
+    ),
+    'missing_attempt_details': (
+        'Для части попыток нет отдельных записей. Сводные статусы и время не перенесены в эти попытки.',
+        'Some attempts lack individual records. Aggregate status and timing were not assigned to those attempts.',
     ),
     'attempts_truncated': (
         'В вывод трассировки включена только выбранная или ограниченная часть попыток отчёта.',
@@ -763,7 +769,7 @@ def _attempt_domain(entry):
 def _raw_entries(report, source):
     ce = _ce()
     if source in ('plan_outcome', 'direct_test'):
-        yield from ce._plan_inputs(report)
+        yield from ce._plan_inputs(report, direct=source == 'direct_test')
     else:
         for sample, details, single in ce._row_inputs(report):
             yield sample, details, single, ce._target_timings(details, ce._ms(sample.get('ms')), single)
@@ -1328,6 +1334,8 @@ def analyze(report, explanation, *, lang=None, attempt=None, _all=False):
             source == 'plan_outcome' and explanation['verdict'] == 'positive' and ev != 'transfer_ok'):
         _add_warning(warnings, 'evidence_level_below_transfer')
 
+    if source == 'direct_test' and any(t['recorded'] < t['attempts'] for t in explanation['target_results']):
+        _add_warning(warnings, 'missing_attempt_details')
     if explanation['attempts_total'] == 0:
         _add_warning(warnings, 'no_attempts_recorded')
 

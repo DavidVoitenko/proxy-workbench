@@ -220,9 +220,34 @@ def _direct_plan(data):
                 or _count(target.get('index')) != index or _count(target.get('attempts')) is None):
             raise ReportFormatError('invalid_target')
         # Direct test provides no target URL, scheme or per-stage timings.
-        targets.append({k: target[k] for k in ('ok', 'attempts', 'status', 'code', 'stage',
+        targets.append({k: target[k] for k in ('ok', 'attempts', 'successes', 'status', 'code', 'stage',
                                                'bytes', 'total_ms', 'proxy_status', 'socks5_rep') if k in target})
-    return dict(endpoint=item['proxy'], ok=item['ok'], targets=targets)
+    plan = dict(endpoint=item['proxy'], ok=item['ok'], targets=targets)
+    if 'attempt_details' in item:
+        details = item['attempt_details']
+        if not isinstance(details, list):
+            raise ReportFormatError('invalid_samples')
+        seen = set()
+        totals = [0] * len(targets)
+        passed = [0] * len(targets)
+        for sample in details:
+            if not isinstance(sample, dict) or type(sample.get('ok')) is not bool:
+                raise ReportFormatError('invalid_sample')
+            index, number = _count(sample.get('target')), _count(sample.get('attempt'))
+            if (index is None or index >= len(targets) or not number or number > targets[index]['attempts']
+                    or (index, number) in seen):
+                raise ReportFormatError('invalid_sample')
+            seen.add((index, number))
+            totals[index] += 1
+            passed[index] += int(sample['ok'])
+        for index, target in enumerate(targets):
+            omitted = target['attempts'] - totals[index]
+            successes = _count(target.get('successes'))
+            if (('successes' in target and (successes is None or not passed[index] <= successes <= passed[index] + omitted))
+                    or (target['ok'] and (successes == 0 or not (passed[index] or omitted)))):
+                raise ReportFormatError('invalid_target')
+        plan['direct_samples'] = details
+    return plan
 
 
 def _detect(data):
@@ -673,7 +698,13 @@ def attempt_summary(row, number):
     return result
 
 
-def _plan_inputs(plan):
+def _plan_inputs(plan, *, direct=False):
+    if direct and 'direct_samples' in plan:
+        # A retry has only its own total. Aggregate status and timing can refer
+        # to a different attempt even when the target ultimately passed.
+        for sample in plan['direct_samples']:
+            yield sample, plan['targets'][sample['target']], True, {'total_ms': _ms(sample.get('ms'))}
+        return
     for index, target in enumerate(plan.get('targets') or ()):
         count = target.get('attempts', 1)
         single = type(count) is int and count == 1
@@ -691,14 +722,17 @@ def _plan_inputs(plan):
         yield sample, target, single, timings
 
 
-def _plan_attempts(plan, known):
+def _plan_attempts(plan, known, *, direct=False):
     attempts = []
     proxy_scheme = _scheme(plan.get('endpoint'), _PROXY_SCHEMES)
-    for number, (sample, target, single, timings) in enumerate(_plan_inputs(plan), 1):
+    for number, (sample, target, single, timings) in enumerate(_plan_inputs(plan, direct=direct), 1):
         entry = _attempt(sample, number, _scheme(target.get('url'), _TARGET_SCHEMES), known, timings, proxy_scheme)
         if not single:
             entry['stages'] = _stages('other', None, None, None, {})
-        entry['attempt'] = None
+        if direct and entry['kind'] == 'timeout' and entry['status'] is None:
+            # A read deadline can expire while waiting for CONNECT itself.
+            entry['stages'] = _stages('other', None, None, None, {})
+            entry.update(owner='unknown', help_code=None)
         entry['attempts_recorded'] = _count(target.get('attempts'))
         attempts.append(entry)
     return attempts
@@ -832,11 +866,45 @@ def _text(kind, owner, verdict, lang, *, passed=0, failed=0, total=0, help_code=
 
 def _all_attempts(report, source, known):
     if source in ('plan_outcome', 'direct_test'):
-        return _plan_attempts(report, known)
+        return _plan_attempts(report, known, direct=source == 'direct_test')
     return _row_attempts(report, known)
 
 
-def _deciding_failures(report, attempts, failed):
+def _direct_results(report, attempts):
+    recorded = {}
+    for entry in attempts:
+        if 'direct_samples' in report or entry['attempts_recorded'] == 1:
+            index = entry['target']
+            recorded[index] = recorded.get(index, 0) + 1
+    results = []
+    for index, target in enumerate(report['targets']):
+        count = target['attempts']
+        successes = _count(target.get('successes'))
+        results.append(dict(target=index, ok=target['ok'] if count else None, attempts=count,
+                            successes=successes if successes is not None and successes <= count else None,
+                            recorded=recorded.get(index, 0)))
+    return results
+
+
+def _target_lines(explanation, lang):
+    for target in explanation.get('target_results', ()):
+        number, count, recorded = target['target'] + 1, target['attempts'], target['recorded']
+        if not count:
+            yield _t(f'Цель {number} · попыток нет', f'Target {number} · no attempts', lang)
+            continue
+        status = (_t('пройдена', 'passed', lang) if target['ok'] else _t('не пройдена', 'failed', lang))
+        if target['successes'] is not None:
+            status += _t(f" · успешных {target['successes']}", f" · successes {target['successes']}", lang)
+        yield _t(f'Цель {number} · {status} · записей о попытках {recorded} из {count}',
+                 f'Target {number} · {status} · individual records {recorded} of {count}', lang)
+
+
+def _deciding_failures(report, attempts, failed, source):
+    if source == 'direct_test' and 'direct_samples' in report:
+        # Validated target counts may include unrecorded successful retries.
+        return [item for item in failed if not report['targets'][item['target']]['ok']]
+    if source != 'result_row':
+        return failed
     # A target that met its threshold can still contain negative retries.
     # Require the saved target verdict and a matching set of observations.
     targets = report.get('probe_targets') or []
@@ -854,6 +922,9 @@ def _deciding_failures(report, attempts, failed):
 
 
 def _special_reason(item, lang):
+    if item['kind'] == 'timeout' and item.get('owner') == 'unknown':
+        return _t('Истекло время ожидания. Ответ не записан, точный этап неизвестен.',
+                  'The deadline expired. No response was recorded and the exact stage is unknown.', lang)
     if item['kind'] == 'protocol' and item['code'] in _TUNNEL_CODES:
         code = item['code']
         if code in _SOCKS_REPLIES:
@@ -916,7 +987,7 @@ def explain(report, *, lang=None, attempt=None, include_evidence=False):
         kind, owner, verdict, help_code = 'latency', 'proxy_or_site', 'negative', None
     elif not attempts:
         kind, owner, verdict, help_code = _no_attempts(report, known)
-    elif failed and (eligible := _deciding_failures(report, attempts, failed) if source == 'result_row' else failed):
+    elif failed and (eligible := _deciding_failures(report, attempts, failed, source)):
         matching = [item for item in eligible if row_code and item['code'] == row_code]
         negative = [item for item in eligible if item['verdict'] == 'negative']
         decisive = (matching or negative or eligible)[-1]
@@ -986,6 +1057,8 @@ def explain(report, *, lang=None, attempt=None, include_evidence=False):
         'attempts_total': len(attempts), 'attempts_passed': passed, 'attempts_shown': len(shown),
         'attempts': shown, 'stages_without_attempts': stage_only,
     }
+    if source == 'direct_test':
+        result['target_results'] = _direct_results(report, attempts)
     if include_evidence:
         from . import check_evidence
         result['evidence_report'] = check_evidence.analyze(report, result, lang=lang, attempt=attempt)
@@ -1038,6 +1111,8 @@ def _attempt_heading(item, decisive, lang):
     head = _t(f'Попытка {item["index"]}', f'Attempt {item["index"]}', lang)
     if item['target'] is not None:
         head += _t(f' · цель {item["target"] + 1}', f' · target {item["target"] + 1}', lang)
+    if item.get('attempt') is not None and item.get('attempts_recorded'):
+        head += _t(f' · раунд {item["attempt"]}', f' · round {item["attempt"]}', lang)
     if item['target_scheme']:
         head += f' ({item["target_scheme"]})'
     if item['status'] is not None:
@@ -1093,6 +1168,7 @@ def render(explanation, lang=None):
         lines.append(_t('Что сделать: ', 'What to do: ', lang) + e['action'])
     lines.append(_t(f'Попытки: {e["attempts_total"]}, успешных {e["attempts_passed"]}',
                     f'Attempts: {e["attempts_total"]}, passed {e["attempts_passed"]}', lang))
+    lines.extend(_target_lines(e, lang))
     if e['stages_without_attempts']:
         lines += _stage_lines(e['stages_without_attempts'], lang, '  ')
     for item in e['attempts']:
@@ -1196,6 +1272,7 @@ def render_html(report, *, lang=None, attempt=None, include_evidence=False):
         f'<section><h2>{scope} · {escape(e["verdict_text"])}</h2><p>{escape(e["reason"])}</p>',
         f'<p>{counts}</p>',
     ]
+    lines.extend('<p>' + escape(line) + '</p>' for line in _target_lines(e, lang))
     if facts := _check_facts(e, lang):
         lines.append(f'<p>{escape(facts)}</p>')
     if e['decisive_attempt'] is not None:

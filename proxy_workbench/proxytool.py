@@ -9276,7 +9276,11 @@ def _direct_result(proxy, row, args, *, addresses_only=False):
         if target.get('attempts') == 1:
             fields.update(tunnels.get(index, {}))
         targets.append(dict(index=index, **fields, **_direct_counters(target)))
-    return dict(proxy=proxy, state='passed' if ok else 'failed', ok=ok,
+    extra = {}
+    if ((getattr(args, 'json', False) or getattr(args, 'format', None) == 'json')
+            and any((t['attempts'] or 0) > 1 for t in targets)):
+        extra['attempt_details'] = http_outcomes.direct_attempt_details(row.get('samples', ()))
+    return dict(proxy=proxy, state='passed' if ok else 'failed', ok=ok, **extra,
                 successes=row.get('successes', 0), requests=measurement_requests(row),
                 bytes=measurement_bytes(row), latency_ms=row.get('latency_ms'),
                 jitter_ms=row.get('jitter_ms'), min_target_reliability=row.get('min_target_reliability'),

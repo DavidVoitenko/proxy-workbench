@@ -25,6 +25,15 @@ def record_socks5_refusal(result, message):
         result['socks5_rep'] = rep
 
 
+def _refusal_fields(sample):
+    status, rep = sample.get('proxy_status'), sample.get('socks5_rep')
+    if type(status) is int and 400 <= status <= 599 and rep is None:
+        return {'proxy_status': status}
+    if type(rep) is int and 1 <= rep <= 8 and status is None:
+        return {'socks5_rep': rep}
+    return {}
+
+
 def tunnel_fields(samples):
     """Project only a single rejected tunnel per target onto the direct CLI report."""
     seen, result = set(), {}
@@ -38,11 +47,38 @@ def tunnel_fields(samples):
         seen.add(index)
         if sample.get('ok') is not False or sample.get('status') is not None:
             continue
-        status, rep = sample.get('proxy_status'), sample.get('socks5_rep')
-        if type(status) is int and 400 <= status <= 599 and rep is None:
-            result[index] = {'proxy_status': status}
-        elif type(rep) is int and 1 <= rep <= 8 and status is None:
-            result[index] = {'socks5_rep': rep}
+        if fields := _refusal_fields(sample):
+            result[index] = fields
+    return result
+
+
+def direct_attempt_details(samples):
+    """Project retries in measurement order without copying any free-form values."""
+    from . import check_explanation as ce
+
+    known = ce._known_codes()
+    result = []
+    for sample in samples:
+        target = ce._count(sample.get('target'))
+        attempt = ce._count(sample.get('attempt'))
+        if target is None or not attempt or type(sample.get('ok')) is not bool:
+            continue
+        detail = dict(target=target, attempt=attempt, ok=sample['ok'], ms=ce._ms(sample.get('ms')))
+        for key in ('error', 'error_code'):
+            if code := ce._safe_code(sample.get(key), known):
+                detail[key] = code
+        if sample.get('error_stage') in ('dns', 'tcp', 'handshake', 'auth', 'target', 'tls',
+                                          'assertion', 'assert', 'rate_limit', 'device_network', 'budget'):
+            detail['error_stage'] = sample['error_stage']
+        if sample.get('outcome') in ('passed', 'transport_error', 'proxy_auth', 'proxy_rejected', 'assertion',
+                                     'hash_mismatch', 'response_limit', 'forbidden', 'rate_limit',
+                                     'verification_required', 'http_5xx', 'http_error', 'other'):
+            detail['outcome'] = sample['outcome']
+        if status := ce._status(sample.get('status')):
+            detail['status'] = status
+        if not detail['ok'] and sample.get('status') is None:
+            detail.update(_refusal_fields(sample))
+        result.append(detail)
     return result
 
 
