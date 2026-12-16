@@ -39,7 +39,7 @@ Connect in whole-profile mode. Check the URL shown in the popup and click **Пр
 ## Export and connect
 
 1. In Workbench, open **Group ports → Export for extension**, select the [local group ports](browser-groups.md) and save JSON. The exit address is omitted by default. When you opt in, the file may include the last confirmed address and time for a running group. This measurement may be out of date. For the CLI, run `python -m proxy_workbench browser-groups preview --data DATA_DIR --id GROUP_ID`. Repeat `--id` for additional groups. Inspect the document and copy its confirmation digest. Run `python -m proxy_workbench browser-groups export --data DATA_DIR --id GROUP_ID --confirm DIGEST --out groups.json` with the same IDs in the same order and a new filename.
-2. Open the extension and choose **Импорт JSON**. Check **Страна**, **Группа** and the displayed `127.0.0.1` port. Import alone leaves a disconnected profile disconnected.
+2. Open the extension and choose **Импорт JSON**. Check **Страна**, **Группа** and the displayed `127.0.0.1` port. Import alone leaves a disconnected profile disconnected. If the file cannot be read or contains invalid UTF-8 bytes, the extension keeps the existing groups. Export a fresh copy and retry.
 3. Choose **Срок подключения** and click **Включить**. **Подключено** means the browser reports this extension's selected proxy setting. Connecting sends no automatic probe. Workbench on localhost stays reachable.
 4. Click **Выключить** before changing group or country. Reimporting a changed or removed active endpoint releases the old setting first. A failed release keeps the previous group available for retry. **Очистить** releases the setting and forgets the imported list.
 
@@ -185,11 +185,43 @@ The default `exit_ip: null` is displayed as **Неизвестно**. When an im
 
 ## Verification coverage
 
-Run `python -m unittest tests.test_browser_extension` with Node.js available. Offline tests load both unpacked builds with mock browser APIs. They cover control changes, timed release, site assignments, settings transfer and undo. The optional IP check uses a synthetic response. Earlier Chromium checks used loopback endpoints for HTTP routing. Live browser alarms, site routing, IP measurement, Firefox routing and SOCKS5 connections remain unverified.
+Run `python -m unittest tests.test_browser_extension` with Node.js available. Offline tests load both unpacked builds with mock browser APIs. They cover control changes, timed release, site assignments, settings transfer and undo. The optional IP check uses a synthetic response.
+
+For an opt-in browser check, point the variables below at installed executables.
+Use Chromium or Chrome for Testing with unpacked extension support and Python
+Playwright for the first check. The second uses Firefox's built-in Marionette
+driver. Omit either variable to skip that browser. Check the test names for
+skips. Each test builds and verifies a fresh package, compares its unpacked
+files to the ZIP and uses a disposable profile.
+
+```sh
+PWB_EXTENSION_CHROMIUM="/path/to/chrome-for-testing" \
+PWB_EXTENSION_FIREFOX="/path/to/firefox" \
+python -m unittest -v tests.test_browser_extension_live
+```
+
+- **Chromium 156** loaded the MV3 extension. The test opens its actual popup
+  document in a tab. It imports a Workbench export of two synthetic groups,
+  rejects invalid UTF-8 and switches ports. It checks HTTP requests before,
+  during and after connection.
+  Loopback servers return the receiving port and request target without forwarding.
+  Test names under `.test` resolve to loopback. The test also checks localhost
+  bypass, assigned and unassigned names, a five-minute alarm, settings export,
+  confirmed restore, undo and clearing. By default it ends the session early.
+  Set `PWB_EXTENSION_WAIT_EXPIRY=1` to close the panel and check the route
+  after 310 seconds, before reopening it.
+- **Firefox 162** accepted and removed the temporary MV2 extension.
+  The test does not grant private-window access. Standard automation rejected
+  navigation to the extension panel. Firefox panel interaction and routing are
+  still covered only with mock APIs.
+
+Neither test exercises the toolbar file chooser, a live IP service, SOCKS5
+traffic, a browser restart or the desktop gateway. A passing test does not
+confirm the exit IP or availability of a real group.
 
 ## Кратко по-русски
 
-Запустите группу в Workbench и экспортируйте выбранные локальные порты. В отдельном профиле откройте расширение, выберите **Импорт JSON**, страну и группу. Сверьте номер порта и нажмите **Включить**. Статус показывает настройку браузера. **IP из файла** может устареть.
+Запустите группу в Workbench и экспортируйте выбранные локальные порты. В отдельном профиле откройте расширение, выберите **Импорт JSON**, страну и группу. Сверьте номер порта и нажмите **Включить**. Если файл не читается или в нём повреждена кодировка UTF-8, прежний список сохраняется. Экспортируйте файл заново. Статус показывает настройку браузера. **IP из файла** может устареть.
 
 Для ручной проверки добавьте к командам сборки и проверки архива `--echo-host ip.example.org`, заменив пример доменом своего HTTPS-сервера. Требования к ответу описаны выше. Подключите весь профиль, сверьте адрес сервера и нажмите **Проверить IP сейчас**. Сервер увидит адрес запроса. Результат с отметкой времени остаётся только в открытой панели. Без своего сервера проверка отключена.
 
@@ -200,7 +232,7 @@ Run `python -m unittest tests.test_browser_extension` with Node.js available. Of
 свою настройку после пробуждения. Другие настройки браузера и расширений
 оно не заменяет. При ошибке проверьте, кто сейчас управляет прокси.
 
-В Firefox список групп можно импортировать до выдачи разрешения, если подключение выключено. Для включения и переноса настроек требуется разрешение работы в приватных окнах. Изменения прокси действуют и там. В Firefox проверены только имитации браузерного API.
+В Firefox список групп можно импортировать до выдачи разрешения, если подключение выключено. Для включения и переноса настроек требуется разрешение работы в приватных окнах. Изменения прокси действуют и там. В Firefox 162 проверены временная установка и удаление. Панель и маршрутизация в Firefox проверены только на имитации API.
 
 Если сохранённая группа пропала или порт изменился, кнопка **Выключить** по-прежнему снимает собственную настройку расширения. Таймер и импорт групп оставляют несовпадающую настройку без изменений. Если у сеанса с таймером пропала запись о времени окончания, расширение считает срок истёкшим.
 

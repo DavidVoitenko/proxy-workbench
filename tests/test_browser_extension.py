@@ -30,6 +30,7 @@ const fs = require("fs");
 const path = require("path");
 const vm = require("vm");
 const {webcrypto} = require("crypto");
+const {Blob} = require("buffer");
 
 // Guard against any accidental network API usage inside extension code.
 globalThis.fetch = function () {
@@ -787,7 +788,17 @@ async function runTests() {
     assert.strictEqual(doc.getElementById("toggle-btn").disabled, true);
     assert.strictEqual(doc.getElementById("exit-ip-value").textContent, "Неизвестно");
 
-    await ui.handleImportText(sampleImport());
+    const input = doc.getElementById("import-input");
+    const broken = Buffer.from(sampleImport().replace("8901", "8999"));
+    broken[broken.indexOf("Berlin Port")] = 0xff;
+    for (const file of [new Blob([broken]), {size:42, async arrayBuffer() { throw new Error("unreadable"); }}]) {
+      input.files = [file];
+      await input.trigger("change");
+      assert.match(doc.getElementById("feedback").textContent, /UTF-8/);
+      assert.strictEqual(ui.getState().groups.length, 0);
+    }
+    input.files = [new Blob([sampleImport()])];
+    await input.trigger("change");
     assert.strictEqual(doc.getElementById("toggle-btn").disabled, false);
     assert.strictEqual(doc.getElementById("exit-ip-value").textContent, "198.51.100.42");
 
