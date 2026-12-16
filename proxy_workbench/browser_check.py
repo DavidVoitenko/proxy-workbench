@@ -735,11 +735,27 @@ def _browser_context(browser, port, slot, config, start, deadline, blocked, Play
     )
     try:
         def on_websocket(ws):
+            # Playwright 1.58 runs this callback on its dispatcher. A sync
+            # close there waits for the very loop it blocks. Give close its
+            # own greenlet, as Playwright does for HTTP route callbacks.
+            from asyncio import Event
+            from greenlet import greenlet
+
             blocked['websocket'] += 1
-            try:
-                ws.close()
-            except Exception:
-                pass
+            closed = Event()
+
+            def close():
+                try:
+                    ws.close()
+                except PlaywrightError:
+                    pass  # Context already closed.
+                finally:
+                    closed.set()
+
+            greenlet(close).switch()
+            # Playwright awaits the returned coroutine before simulating an
+            # open connection. The page must only observe the close event.
+            return closed.wait()
 
         if not hasattr(context, 'route_web_socket'):
             raise BrowserCheckError('playwright_missing', instruction=PLAYWRIGHT_INSTRUCTIONS)

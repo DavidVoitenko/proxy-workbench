@@ -67,6 +67,10 @@ stays enabled. Closing the check closes the temporary port and its streams.
 This restriction is local to the check. It does not configure the system
 proxy or isolate other applications on the device.
 
+A page that creates a WebSocket receives a close event without a
+connection to the server or a simulated open event. The DOM check keeps
+running within the same per-port timeout.
+
 ## Optional Playwright Setup (Manual Only)
 
 Playwright is **not** a runtime dependency of Proxy Workbench and is never installed automatically. The installed binding must provide `BrowserContext.route_web_socket`. If missing, the CLI exits with `2` and prints these manual steps:
@@ -141,6 +145,12 @@ Opt-in real Chrome loopback tests (synthetic non-forwarding `127.0.0.1` fixtures
 PROXY_WORKBENCH_TEST_CHROME=1 "$P100/clients-venv/bin/python" -B "$OUT/offline.py" tests.test_browser_check
 ```
 
+The plaintext fixture rejects every CONNECT locally with HTTP 403. Its
+page request log excludes Chrome's own connectivity probe to
+`www.google.com:443`. Unexpected tunnel attempts, including preconnects to
+the test domains, still appear in the log. The HTTPS test checks that
+only the confirmed authority reaches the group.
+
 ## Кратко по-русски
 
 Для переходов между своими доменами используйте
@@ -155,5 +165,6 @@ PROXY_WORKBENCH_TEST_CHROME=1 "$P100/clients-venv/bin/python" -B "$OUT/offline.p
 
 - Требует `https://`, точный единственный домен (`--domain`), явное подтверждение владения (`--confirm-owner`, опционально `--owner-meta`) и признак готовности DOM после выполнения JS (`--ready-selector`, `--ready-text`, `--ready-state`); заголовки страницы (`title`, `head` и т.п.) запрещены.
 - Для каждого порта создаётся свежий изолированный контекст без личных профилей; проверка TLS всегда включена; допускаются только GET и HEAD без тела в пределах одного источника. Блокируются сторонние обращения, `iframe`, загрузки, WebSocket и сторонние редиректы. Отказ сервиса (`401`/`403`/`407`/`451` или `429`) даже на запрос ресурса страницы останавливает проверку. Переходы по разрешённым редиректам расходуют общий лимит запросов порта.
+- При попытке открыть WebSocket страница получает событие `close` без соединения с сервером и без имитации события `open`. Проверка DOM продолжается в пределах исходного тайм-аута порта.
 - Выбирайте элемент внутри `body`, который появляется или обновляется после отрисовки. Совпадение со статическим HTML само по себе не доказывает выполнение JavaScript. Повтор домена означает заявление о владении. Проверка метатега включается отдельно.
 - Отчёт и ошибки выводятся в строго анонимном JSON (только статусы HTTP/DOM, задержки, счётчики блокировок и фиксированные коды причин — без URL, доменов, портов, путей, селекторов, тел ответов и секретов).
