@@ -8,8 +8,10 @@ notification service, email account or webhook is contacted.
 
 ## Choose when to be reminded
 
-1. Set **Days including today** to a value from 1 through 366. The default
-   is 7. A value of 1 shows today's deadlines. The panel also includes
+1. Set **Days including today** to a value from 1 through 366. The Desktop
+   default is 4, so a warning starts three calendar days before expiry.
+   Existing preferences keep their saved value. A value of 1 shows today's
+   deadlines. The panel also includes
    entries that expired up to seven days ago so a missed deadline stays
    visible when you return.
 2. Select **Show a reminder banner** and choose **Save settings**. The
@@ -48,9 +50,9 @@ If the record changed, refresh instead of relying on its old position.
 - **Show again** removes a snooze or handled mark immediately. If a date
   is outside the configured window, widen the window to review it.
 
-For example, with a seven-day window, an access expiring on May 12 appears
-on May 6. A seven-day snooze on May 10 brings the reminder back on May 12.
-Changing the saved date to June 12 makes it eligible again on June 6.
+For example, with the default four-date window, an access expiring on May 12
+appears on May 9. A seven-day snooze on May 10 brings the reminder back on
+May 12. Changing the saved date to June 12 makes it eligible again on June 9.
 
 ## Storage and privacy
 

@@ -264,8 +264,9 @@ def _public(row, storage):
     if db.endpoint_id(row['proxy']) != row['endpoint_id'] or engine.normalize_custom(row['proxy']) != row['proxy']:
         raise PersonalError('invalid_record')
     days = (date.fromisoformat(row['expires']) - date.today()).days if row['expires'] else None
-    result.update(auth=row['mode'] != vaults.MODE_NONE, storage=storage,
-                  expiring=days is not None and 0 <= days <= 3)
+    result.update(auth=row['mode'] != vaults.MODE_NONE, storage=storage, days_left=days,
+                  expiring=days is not None and 0 <= days <= 3 and row['status'] != 'delete_pending'
+                  and row['access_revision'] == row['revision'])
     if result['status'] != 'delete_pending':
         if row['access_revision'] != row['revision']:
             result.update(status='unavailable', checked_at=None, latency_ms=None)
@@ -600,7 +601,7 @@ class PersonalDesk:
         records = {}
         for row in self._items(access_ids=selected):
             key = row['id']
-                if key in records and key in wanted and (body.get('keep_remaining') is True
+                if key in records and key in wanted and ('expected_accesses' in body or body.get('keep_remaining') is True
                                                    or 'asset_cache_origins' in body or 'device_id' in body
                                                    or 'local_change_urls' in body):
                 # A cache or device meter must pin exactly one identity across open stores.
@@ -608,6 +609,15 @@ class PersonalDesk:
             records[key] = row
         if any(i not in records for i in ids):
             raise PersonalError('invalid_selection')
+        # A second local window can replace credentials after selection.
+        # Reject the entire edit before touching any new revision.
+        if 'expected_accesses' in body:
+            expected = body['expected_accesses']
+            if (not isinstance(expected, list) or len(expected) != len(ids)
+                    or any(type(pair) is not list or len(pair) != 2 or type(pair[1]) is not int
+                           or pair != [records[key]['storage'], records[key]['revision']]
+                           for key, pair in zip(ids, expected))):
+                raise PersonalError('check_selection_changed')
         return [records[i] for i in ids]
 
     @staticmethod
@@ -923,6 +933,8 @@ class PersonalDesk:
         self._check_queue = _CheckQueue(items, limits, self.listener.slots if self.listener else None,
                                        launch_limits=launch_limits)
         self._check_queue.remaining = remaining
+        self._check_queue.batch = (personal_recovery.EncryptedBatch(self._file, config)
+                                   if remaining and remaining.saved and remaining.saved.storage == 'file' else None)
         self.worker = threading.Thread(target=self._worker, args=(items, config, rules), daemon=True,
                                        name='personal-check')
         try:
@@ -934,13 +946,89 @@ class PersonalDesk:
             self._remaining = None if remaining.saved else remaining
         return dict(started=True)
 
+    def _require_batch_vault(self, batch):
+        if self._file is None or self._file.unlock_id != batch.unlock_id:
+            self.stop.set()
+            self.progress['error'] = 'vault_locked'
+            raise PersonalError('vault_locked')
+        try:
+            self._file.require_current(batch.unlock_id)
+        except Exception as exc:
+            self.stop.set()
+            self.progress['error'] = 'vault_locked'
+            self._discard_file(exc)
+
+    def _flush_checks(self, queue):
+        """One short private transaction and one complete seal before acknowledging any row."""
+        batch = queue.batch
+        if not batch or not batch.rows:
+            return
+        rows = batch.drain()
+        try:
+            self._require_batch_vault(batch)
+            self._commit_checks(queue, batch.config, rows)
+        except Exception:
+            self.stop.set()
+            self.progress['error'] = 'vault_locked' if self._file is None else 'unavailable'
+            raise
+
+    def _commit_checks(self, queue, config, rows):
+        """Called under the desk lock. Ordinary checks supply a single receipt."""
+        from . import personal_check
+        saved = queue.remaining.saved if queue.remaining else None
+        conn = self._db[rows[0].storage]
+        confirmed = []
+        with conn:
+            conn.execute('BEGIN IMMEDIATE')
+            for row in rows:
+                if row.status is not None:
+                    if not personal_history.record(conn, row.identifier, row.revision, config['targets'][0],
+                                                   row.observation, row.latency, row.stamp, country=row.country,
+                                                   **row.facts):
+                        if queue.batch:
+                            raise PersonalError('check_selection_changed')
+                        continue
+                    changed = conn.execute('UPDATE personal SET checked_at=?,latency_ms=?,status=?,country=? '
+                                           'WHERE id=? AND revision=?',
+                                           (row.stamp, row.latency, row.status, row.country,
+                                            row.identifier, row.revision))
+                    if changed.rowcount != 1:
+                        raise PersonalError('check_selection_changed')
+                if saved:
+                    saved.consume_id(conn, row.identifier)
+                confirmed.append(row)
+            # Approval may have changed between the reply and the group
+            # boundary. Reject the entire unsealed group in that case.
+            if queue.batch and '_manual_ca' in config:
+                personal_check.require_current_ca(config)
+        if queue.batch:
+            # A SQLite commit in this vault is still RAM only. No reader,
+            # pool or progress callback sees it before durable replacement.
+            self._save_file()
+        for row in confirmed:
+            if queue.remaining:
+                queue.remaining.pending.pop(row.identifier, None)
+            if row.status is None:
+                _skip_checks(self.progress, 'expired_skipped')
+                continue
+            if (queue.batch and 'reference' in config['targets'][0]
+                    and row.facts['reference_status'] not in ('matched', 'changed')):
+                self.progress['reference_skipped'] = self.progress.get('reference_skipped', 0) + 1
+            self.progress['checked'] += 1
+            self.outcomes[row.status] += 1
+            for wake, identities in self._pool_wakes.items():
+                if (row.identifier, row.revision, row.storage) in identities:
+                    wake.set()
+            self.trial.on_recorded(row.identifier, row.stamp)
+
     def _worker(self, items, config, rules):
         try:
             asyncio.run(self._check(items, config, rules))
         except Exception:
             # Never carry a raw transport exception out of this thread.
             with self.lock:
-                self.progress['error'] = 'unavailable'
+                if self.progress.get('error') != 'vault_locked':
+                    self.progress['error'] = 'unavailable'
         finally:
             with self.lock:
                 remaining = self._check_queue.remaining
@@ -948,16 +1036,21 @@ class PersonalDesk:
                     remaining.settle(self.progress)
                     if not remaining.pending:
                         self._remaining = None
-                self._check_queue = None
                 try:
-                    self._save_file()
+                    if self._check_queue.batch:
+                        self._flush_checks(self._check_queue)
+                    else:
+                        self._save_file()
                 except PersonalError:
                     self.progress['error'] = 'vault_locked'
+                except Exception:
+                    self.progress['error'] = 'unavailable'
                 finally:
+                    self._check_queue = None
                     self.trial.on_finished()
 
     async def _check(self, items, config, rules):
-        from . import personal_check
+        from . import personal_check, personal_recovery
         queue = self._check_queue
         limiter = _PrivateCheckRun(queue.rate, config, self.stop, items)
         saved = queue.remaining.saved if queue.remaining is not None else None
@@ -967,6 +1060,8 @@ class PersonalDesk:
                 # response races the completion of a different worker.
                 with self.lock:
                     if saved.storage in self._db:
+                        if queue.batch:
+                            self._require_batch_vault(queue.batch)
                         self.progress['retry_at'] = when
                         saved.delay(self, config, when)
             limiter.on_delay = remember_delay
@@ -989,6 +1084,8 @@ class PersonalDesk:
                 with self.lock:
                     if self.closed or self.stop.is_set() or limiter.backoff:
                         return
+                    if queue.batch and queue.batch.due():
+                        self._flush_checks(queue)
                     selected = queue.take(self.progress)
                     if selected is None and not queue.ready:
                         return
@@ -1001,14 +1098,18 @@ class PersonalDesk:
                     with self.lock:
                         if self.closed or self.stop.is_set():
                             return
+                        if queue.batch:
+                            self._require_batch_vault(queue.batch)
                         if item['expires'] and date.fromisoformat(item['expires']) < date.today():
+                            if queue.batch:
+                                queue.batch.add(personal_recovery.Receipt(
+                                    item['id'], item['revision'], item['storage'], time.time()))
+                                continue
                             if saved:
                                 conn = self._db[saved.storage]
                                 with conn:
                                     conn.execute('BEGIN IMMEDIATE')
                                     saved.consume(conn, item)
-                                if saved.storage == 'file':
-                                    self._save_file()
                             if queue.remaining is not None:
                                 queue.remaining.finished(item)
                             _skip_checks(self.progress, 'expired_skipped')
@@ -1035,7 +1136,8 @@ class PersonalDesk:
                     if '_manual_ca' in config:
                         personal_check.require_current_ca(config)
                     comparison = getattr(measurement, 'reference_status', None)
-                    if 'reference' in config['targets'][0] and comparison not in ('matched', 'changed'):
+                    if (not queue.batch and 'reference' in config['targets'][0]
+                            and comparison not in ('matched', 'changed')):
                         self.progress['reference_skipped'] = self.progress.get('reference_skipped', 0) + 1
                     if status in ('target_unavailable', 'network_down'):
                         self.progress['error'] = status
@@ -1051,34 +1153,16 @@ class PersonalDesk:
                         labels = quality.observation(tag)
                     if saved and saved.storage not in self._db:
                         return
-                    dbconn = self._db[item['storage']]
-                    stamp = time.time()
-                    with dbconn:
-                        dbconn.execute('BEGIN IMMEDIATE')
-                        if not personal_history.record(dbconn, item['id'], item['revision'], config['targets'][0],
-                                                       observation, latency, stamp, country=country,
-                                                       traffic_bytes=transferred, family=family,
-                                                       country_evidence=getattr(measurement, 'country_evidence', None),
-                                                       exit_quality=labels, reference_status=comparison,
-                                                       https_connect=getattr(measurement, 'https_connect', None)):
-                            continue
-                        dbconn.execute('UPDATE personal SET checked_at=?,latency_ms=?,status=?,country=? '
-                                       'WHERE id=? AND revision=?',
-                                       (stamp, latency, status, country, item['id'], item['revision']))
-                        if saved:
-                            saved.consume(dbconn, item)
-                    if saved and saved.storage == 'file':
-                        self._save_file()
-                    if queue.remaining is not None:
-                        # Only committed attempts leave the unfinished set. The earlier
-                        # service-backoff return deliberately leaves that item pending.
-                        queue.remaining.finished(item)
-                    for wake, identities in self._pool_wakes.items():
-                        if (item['id'], item['revision'], item['storage']) in identities:
-                            wake.set()
-                    self.trial.on_recorded(item['id'], stamp)
-                    self.progress['checked'] += 1
-                    self.outcomes[status] += 1
+                    receipt = personal_recovery.Receipt(
+                        item['id'], item['revision'], item['storage'], time.time(), status, observation, latency,
+                        country, dict(traffic_bytes=transferred, family=family, exit_quality=labels,
+                                      country_evidence=getattr(measurement, 'country_evidence', None),
+                                      reference_status=comparison,
+                                      https_connect=getattr(measurement, 'https_connect', None)))
+                    if queue.batch:
+                        queue.batch.add(receipt)
+                    else:
+                        self._commit_checks(queue, config, (receipt,))
 
         async with asyncio.TaskGroup() as group:
             workers = [group.create_task(consume()) for _ in range(min(queue.workers, len(items)))]
@@ -1088,6 +1172,12 @@ class PersonalDesk:
                         task.cancel()
                     break
                 _, workers = await asyncio.wait(workers, timeout=.1)
+                # Even a single fast result before a stalled reply is sealed
+                # on time. No timer thread, extra writer or background key.
+                if queue.batch:
+                    with self.lock:
+                        if queue.batch.due():
+                            self._flush_checks(queue)
 
     def _open_listener(self, items, body):
         from . import personal_blocklist, personal_usage, provider_budget
@@ -1237,6 +1327,9 @@ class PersonalDesk:
     def _lock_file(self):
         if self._file is None:
             return
+        if self._check_queue and self._check_queue.batch:
+            self.stop.set()
+            self._check_queue.batch.drain()
         if self._remaining and any(value[0] == 'file' for value in self._remaining.pending.values()):
             self._remaining = None
         self._file.close()
@@ -1254,17 +1347,20 @@ class PersonalDesk:
         try:
             self._file.save(self._db['file'])
         except Exception as exc:
-            # A failed save must not look like a committed update. Relocking
-            # discards the in-memory copy, so reopening reads the last good one.
-            try:
-                if self.listener and self.listener.gateway.vault is self._file:
-                    with suppress(PersonalError, OSError, RuntimeError, sqlite3.Error):
-                        self._close_listener()
-            finally:
-                self._lock_file()
-            code = str(exc) if isinstance(exc, file_vault.VaultError) else 'vault_write'
-            raise PersonalError(code) from None
+            self._discard_file(exc)
         self._refresh_listener_limit()
+
+    def _discard_file(self, exc):
+        # A failed save must not look like a committed update. Relocking
+        # discards the in-memory copy, so reopening reads the last good one.
+        try:
+            if self.listener and self.listener.gateway.vault is self._file:
+                with suppress(PersonalError, OSError, RuntimeError, sqlite3.Error):
+                    self._close_listener()
+        finally:
+            self._lock_file()
+        code = str(exc) if isinstance(exc, file_vault.VaultError) else 'vault_write'
+        raise PersonalError(code) from None
 
     def _file_action(self, action, body):
         if action == 'vault-lock':
@@ -1464,6 +1560,8 @@ class PersonalDesk:
         if action == 'stop':
             self.stop.set()
             self.trial.on_stop()
+            if self._check_queue:
+                self._flush_checks(self._check_queue)
             return {}
         if action == 'disconnect':
             try:
@@ -1535,6 +1633,11 @@ class PersonalDesk:
             self.trial.close()
             self.stop.set()
             worker = self.worker
+            # A pending DNS operation may outlive join(timeout). Seal the
+            # already received group while this unlock is still available.
+            if self._check_queue:
+                with suppress(PersonalError, OSError, RuntimeError, sqlite3.Error, ValueError):
+                    self._flush_checks(self._check_queue)
             with suppress(PersonalError, OSError, RuntimeError, sqlite3.Error):
                 self._close_listener()
         if worker and worker.is_alive():

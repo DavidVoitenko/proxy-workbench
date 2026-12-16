@@ -17,6 +17,9 @@ from . import file_vault, personal, renewal_alerts as alerts, route_policy
 
 _FILE = 'renewal-panel.json'
 _PAGE = 50
+# The reminder window includes today. A payment due on Friday first
+# appears on Tuesday, three full calendar days before the paid-through date.
+_DEFAULT_WINDOW = 4
 _MAX_MARKS = 8192
 _MAX_BYTES = 1024 * 1024
 _KEY = re.compile('[a-f0-9]{64}')
@@ -35,7 +38,7 @@ def _read(path, today):
     try:
         info = path.lstat()
     except FileNotFoundError:
-        return dict(version=1, enabled=True, days=alerts.DEFAULT_DAYS, marks={})
+        return dict(version=1, enabled=True, days=_DEFAULT_WINDOW, marks={})
     if (not stat.S_ISREG(info.st_mode) or info.st_nlink != 1 or info.st_size > _MAX_BYTES
             or os.name == 'posix' and (info.st_uid != os.geteuid() or info.st_mode & 0o077)):
         raise ValueError

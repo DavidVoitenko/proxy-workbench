@@ -5,10 +5,53 @@ import math
 import hashlib
 import hmac
 import json
+from dataclasses import dataclass
 import secrets
 import time
 
 from .personal import PersonalError
+
+
+@dataclass(frozen=True, repr=False)
+class Receipt:
+    """Only fields needed for history and notification. No transport or response body."""
+    identifier: str
+    revision: int
+    storage: str
+    stamp: float
+    status: str | None = None  # None means it expired before admission.
+    observation: str | None = None
+    latency: float | None = None
+    country: str | None = None
+    facts: dict | None = None
+
+
+class EncryptedBatch:
+    """Bounded staging only. The desk holds its lock for staging and draining."""
+
+    MAX_ROWS = 16
+    MAX_WAIT_S = 1.0
+
+    def __init__(self, vault, config):
+        self.unlock_id = vault.unlock_id
+        self.config = config
+        self.rows = []
+        self.due_at = None
+
+    def add(self, receipt):
+        if not self.rows:
+            self.due_at = time.monotonic() + self.MAX_WAIT_S
+        self.rows.append(receipt)
+
+    def due(self):
+        return bool(self.rows) and (len(self.rows) >= self.MAX_ROWS or time.monotonic() >= self.due_at)
+
+    def drain(self):
+        # Do not retry a failed transaction from cleanup. Only the durable
+        # plan in the last successfully sealed file may be resumed.
+        rows, self.rows = self.rows, []
+        self.due_at = None
+        return rows
 
 
 class Remaining:
@@ -238,10 +281,13 @@ class Saved:
         return rows
 
     def consume(self, conn, item):
+        self.consume_id(conn, item['id'])
+
+    def consume_id(self, conn, identifier):
         # Called in the same transaction as the personal history insert.
         if conn.execute('DELETE FROM private_check_tail WHERE identity=? AND EXISTS '
                         '(SELECT 1 FROM private_check_plan WHERE slot=1 AND salt=?)',
-                        (self.keys[item['id']], self.salt)).rowcount != 1:
+                        (self.keys[identifier], self.salt)).rowcount != 1:
             raise PersonalError('check_selection_changed')
         conn.execute('DELETE FROM private_check_plan WHERE slot=1 AND NOT EXISTS '
                      '(SELECT 1 FROM private_check_tail)')
