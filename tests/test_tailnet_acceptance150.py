@@ -247,6 +247,22 @@ class TailnetAcceptance(unittest.TestCase):
         self.apply(review, error='review_required')
         self.assertEqual(self.daemon.writes, [])
 
+    def test_tailscale_pause_and_resume_without_an_intermediate_read(self):
+        self.daemon.prefs['InternalExitNodePrior'] = ''
+        self.apply(self.preview())
+        # A Tailscale pause followed by resume can restore the ID between
+        # Workbench reads. The daemon still reports the prior selection.
+        self.daemon.prefs['InternalExitNodePrior'] = HOME
+        result = self.desktop(action='list')
+        self.assertEqual(result['state'], 'conflict')
+        self.assertFalse(result['managed_by_workbench'])
+        self.assertFalse(self.record.exists())
+        self.cli('clear', '--node', HOME, '--confirm', error='selection_conflict')
+        self.daemon.prefs['ExitNodeID'] = ''
+        self.assertEqual(self.cli('status')['state'], 'conflict')
+        self.cli('preview', '--node', HOME, error='selection_conflict')
+        self.assertEqual(self.daemon.writes, [SELECT])
+
     def test_manual_reselection_does_not_restore_ownership(self):
         self.apply(self.preview())
         self.daemon.prefs['ExitNodeID'] = 'node-other'

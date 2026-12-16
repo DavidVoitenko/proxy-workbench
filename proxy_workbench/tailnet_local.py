@@ -106,7 +106,10 @@ class LocalClient:
         if ('ExitNodeID' not in prefs or 'ExitNodeIP' not in prefs
                 or type(prefs['ExitNodeID']) is not str):
             raise VpnError('invalid_state')
+        # Tailscale retains InternalExitNodePrior even after an external resume.
+        # Neither the suspended choice nor that resumed selection is ours to edit.
         conflict = bool(prefs['ExitNodeIP'] not in ('', None) or prefs.get('ExitNodePrior')
+                        or prefs.get('InternalExitNodePrior')
                         or prefs.get('AutoExitNode') or prefs.get('ExitNodeAllowLANAccess') is not False)
         value = prefs['ExitNodeID']
         return (node_id(value) if value else ''), conflict
