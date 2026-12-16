@@ -64,12 +64,6 @@ def _observe(args, database):
     if status != 200:
         raise region_qa.EchoFailure(f'http_{status}')
     address = ipaddress.ip_address(region_qa.parse_echo(body))
-    if address.version == 6:
-        if address.scope_id is not None:
-            raise region_qa.EchoFailure('echo_body_invalid')
-        address = address.ipv4_mapped or address
-    if not address.is_global or address.is_multicast:
-        raise region_qa.EchoFailure('echo_ip_not_public')
     return address, database.lookup(str(address)) if database is not None else None
 
 

@@ -133,7 +133,12 @@ class ProfileTests(Base):
     def test_parse_echo(self):
         self.assertEqual(region_qa.parse_echo(b'5.9.1.2\n'), '5.9.1.2')
         self.assertEqual(region_qa.parse_echo(b'{"ip": "2a01:4f8::1"}'), '2a01:4f8::1')
-        for body, reason in ((b'127.0.0.1', 'echo_ip_not_public'), (b'192.168.1.5', 'echo_ip_not_public'),
+        self.assertEqual(region_qa.parse_echo(b'::ffff:5.9.1.2'), '5.9.1.2')
+        for body, reason in ((b'{"ip":"5.9.1.2","origin":"5.9.1.3"}', 'echo_body_invalid'),
+                             (b'{"ip":"5.9.1.2","ip":"5.9.1.2"}', 'echo_body_invalid'),
+                             (b'224.0.0.10', 'echo_ip_not_public'), (b'2a01:4f8::1%en0', 'echo_body_invalid'),
+                             (b'{"a":' + b'[' * 1600, 'echo_body_invalid'),
+                             (b'127.0.0.1', 'echo_ip_not_public'), (b'192.168.1.5', 'echo_ip_not_public'),
                              (b'<html>', 'echo_body_invalid'), (b'{"addr": "5.9.1.2"}', 'echo_body_invalid'),
                              (b'\xff', 'echo_body_invalid'), (b'1' * 5000, 'echo_body_invalid')):
             with self.subTest(body=body[:20]), self.assertRaises(region_qa.EchoFailure) as caught:

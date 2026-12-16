@@ -33,6 +33,7 @@ import time
 from urllib.parse import urlsplit
 
 from . import geoip, tls
+from .route_policy import unique_fields
 
 HOST = '127.0.0.1'
 SCHEMA = 1
@@ -241,17 +242,21 @@ def parse_echo(body):
         raise EchoFailure('echo_body_invalid') from None
     if text.startswith('{'):
         try:
-            doc = json.loads(text)
-        except ValueError:
+            doc = json.loads(text, object_pairs_hook=unique_fields)
+        except (ValueError, RecursionError):
             raise EchoFailure('echo_body_invalid') from None
-        text = doc.get('ip') if isinstance(doc, dict) else None
+        text = doc.get('ip') if isinstance(doc, dict) and 'origin' not in doc else None
         if not isinstance(text, str):
             raise EchoFailure('echo_body_invalid')
+    if '%' in text:
+        raise EchoFailure('echo_body_invalid')
     try:
         address = ipaddress.ip_address(text.strip())
     except ValueError:
         raise EchoFailure('echo_body_invalid') from None
-    if not address.is_global:
+    if address.version == 6 and address.ipv4_mapped is not None:
+        address = address.ipv4_mapped
+    if not address.is_global or address.is_multicast or address.is_reserved:
         raise EchoFailure('echo_ip_not_public')
     return str(address)
 
