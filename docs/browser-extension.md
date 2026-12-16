@@ -210,10 +210,17 @@ python -m unittest -v tests.test_browser_extension_live
   confirmed restore, undo and clearing. By default it ends the session early.
   Set `PWB_EXTENSION_WAIT_EXPIRY=1` to close the panel and check the route
   after 310 seconds, before reopening it.
-- **Firefox 162** accepted and removed the temporary MV2 extension.
-  The test does not grant private-window access. Standard automation rejected
-  navigation to the extension panel. Firefox panel interaction and routing are
-  still covered only with mock APIs.
+- **Firefox 162** installs and removes the verified MV2 build, then uses a
+  separate temporary copy with one extra background test script. Marionette
+  grants that copy private-window access in the disposable profile. The
+  script opens the original popup document in a frame, imports a two-group
+  Workbench export and operates the country selector and connection button.
+  The packaged scripts and content security policy stay unchanged. Local HTTP
+  servers check the receiving port, host and request target for direct and
+  proxied requests. The test verifies both group ports, localhost bypass,
+  return to the direct route after each disconnect, clearing the list and
+  a final direct request after removal. Firefox site rules, timed sessions
+  and settings transfer still have mock coverage only.
 
 Neither test exercises the toolbar file chooser, a live IP service, SOCKS5
 traffic, a browser restart or the desktop gateway. A passing test does not
@@ -232,7 +239,15 @@ confirm the exit IP or availability of a real group.
 свою настройку после пробуждения. Другие настройки браузера и расширений
 оно не заменяет. При ошибке проверьте, кто сейчас управляет прокси.
 
-В Firefox список групп можно импортировать до выдачи разрешения, если подключение выключено. Для включения и переноса настроек требуется разрешение работы в приватных окнах. Изменения прокси действуют и там. В Firefox 162 проверены временная установка и удаление. Панель и маршрутизация в Firefox проверены только на имитации API.
+В Firefox список групп можно импортировать до выдачи разрешения, если подключение выключено. Для включения и переноса настроек требуется разрешение работы в приватных окнах. Изменения прокси действуют и там.
+
+В Firefox 162 проверены временная установка и удаление. В одноразовом профиле
+тест выдаёт разрешение на работу в приватных окнах отдельной копии расширения.
+Дополнительный тестовый скрипт открывает штатную панель во фрейме и импортирует
+две группы. Локальные HTTP-серверы подтверждают переключение портов, прямой
+доступ к 127.0.0.1 и возврат к прямому маршруту после каждого отключения,
+очистки списка и удаления расширения. Правила сайтов, таймер и перенос настроек
+в Firefox проверены только на имитации API.
 
 Если сохранённая группа пропала или порт изменился, кнопка **Выключить** по-прежнему снимает собственную настройку расширения. Таймер и импорт групп оставляют несовпадающую настройку без изменений. Если у сеанса с таймером пропала запись о времени окончания, расширение считает срок истёкшим.
 
