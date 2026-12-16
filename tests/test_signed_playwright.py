@@ -1,5 +1,8 @@
 """Real Playwright APIRequestContext, ephemeral TLS and a non-forwarding loopback listener."""
+import asyncio
 import os
+import subprocess
+import sys
 from pathlib import Path
 import ssl
 import tempfile
@@ -11,7 +14,7 @@ from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 
 from proxy_workbench import web_bot_auth, web_bot_keys
 from proxy_workbench.local_network import LocalHTTPServer
-from proxy_workbench.signed_playwright import signed_playwright_request
+from proxy_workbench.clients import signed_playwright_request
 from tests import test_exit_sample_tls as tls_fixture
 from tests.offline_guard import offline_network
 from tests.test_corporate_ca import issue, pem, private_key
@@ -42,6 +45,29 @@ class SignedPlaywrightTests(unittest.TestCase):
         self.addCleanup(guard.collect_children)
         self.private = Ed25519PrivateKey.generate()
         self.signer = web_bot_auth.Signer(self.private, agent=AGENT, origin=ORIGIN)
+
+    def test_public_imports_without_optional_clients(self):
+        # Exercise a fresh module graph even if another test already loaded a client.
+        program = """
+import sys
+sys.modules.update(dict(scrapy=None, playwright=None, requests=None))
+from proxy_workbench.clients import signed_playwright_request, signed_scrapy_fetch
+assert callable(signed_playwright_request) and callable(signed_scrapy_fetch)
+"""
+        subprocess.run([sys.executable, '-B', '-c', program], check=True, timeout=15)
+
+    def test_missing_optional_clients_do_not_contact_gateway(self):
+        from proxy_workbench import clients
+
+        modules = {name: None for name in ('scrapy', 'scrapy.exceptions', 'playwright', 'playwright.sync_api')}
+        with patch.dict(sys.modules, modules), patch.object(clients, '_gateway') as gateway:
+            with self.assertRaises(clients.GatewayError) as failure:
+                signed_playwright_request(None, ORIGIN + '/', signer=self.signer)
+            self.assertEqual(failure.exception.code, 'missing_playwright')
+            with self.assertRaises(clients.GatewayError) as failure:
+                asyncio.run(clients.signed_scrapy_fetch(None, ORIGIN + '/', signer=self.signer))
+            self.assertEqual(failure.exception.code, 'missing_scrapy')
+            gateway.assert_not_called()
 
     def test_refuses_before_status_or_driver_access(self):
         with patch('proxy_workbench.clients._gateway') as gateway:

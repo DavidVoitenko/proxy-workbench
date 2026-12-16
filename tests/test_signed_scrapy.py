@@ -6,7 +6,7 @@ import threading
 import unittest
 from unittest.mock import patch
 
-from proxy_workbench import clients, signed_scrapy, web_bot_auth, web_bot_keys
+from proxy_workbench import clients, web_bot_auth, web_bot_keys
 from tests import test_web_bot_https as fixture
 
 
@@ -59,7 +59,7 @@ class SignedScrapyTests(unittest.TestCase):
         self.options = dict(signer=self.signer, port=self.server.server_port)
 
     def fetch(self, url=None, **options):
-        return asyncio.run(signed_scrapy.fetch(self.crawler, url or self.url, **{**self.options, **options}))
+        return asyncio.run(clients.signed_scrapy_fetch(self.crawler, url or self.url, **{**self.options, **options}))
 
     def assert_exchange(self, method):
         robots, signed = self.server.requests
@@ -93,7 +93,7 @@ class SignedScrapyTests(unittest.TestCase):
             allowed_domains = ['example.test']
 
             async def start(self):
-                page = await signed_scrapy.fetch(self.crawler, url, **options)
+                page = await clients.signed_scrapy_fetch(self.crawler, url, **options)
                 seen.append((page.status, page.css('title::text').get(), page.request, page.headers.get('Set-Cookie')))
                 yield {'status': page.status}
 

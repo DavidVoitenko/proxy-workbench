@@ -1,4 +1,4 @@
-"""Small synchronous adapters for an existing loopback Proxy Workbench gateway.
+"""Small adapters for an existing loopback Proxy Workbench gateway.
 
 Only the gateway receives the local password. No control API key is needed.
 Each factory checks the listener once, without fetching a site or retrying.
@@ -209,6 +209,32 @@ def httpx_client(*, port=None, signer=None):
             return response
 
     return SignedClient(transport=SignedTransport(proxy=proxy, trust_env=False), trust_env=False)
+
+
+def signed_playwright_request(playwright, url: str, *, signer, method: str = 'GET', port=None) -> int:
+    """Issue one signed GET or HEAD with sync_playwright(), returning only the status."""
+    from .signed_playwright import signed_playwright_request as request
+
+    try:
+        return request(playwright, url, signer=signer, method=method, port=port)
+    except ModuleNotFoundError as exc:
+        if exc.name not in ('playwright', 'playwright.sync_api'):
+            raise
+        raise GatewayError('missing_playwright', tr('Установите Playwright в окружение приложения.',
+                                                    'Install Playwright in your application environment.')) from None
+
+
+async def signed_scrapy_fetch(crawler, url: str, *, signer, port=None, method: str = 'GET'):
+    """Check robots.txt and return one signed Scrapy response from an async spider."""
+    from .signed_scrapy import fetch
+
+    try:
+        return await fetch(crawler, url, signer=signer, method=method, port=port)
+    except ModuleNotFoundError as exc:
+        if exc.name not in ('scrapy', 'scrapy.exceptions'):
+            raise
+        raise GatewayError('missing_scrapy', tr('Установите Scrapy в окружение приложения.',
+                                                'Install Scrapy in your application environment.')) from None
 
 
 def launch_chromium(playwright, *, port=None, headless=True, channel=None):
