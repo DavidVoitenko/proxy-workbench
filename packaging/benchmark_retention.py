@@ -213,7 +213,7 @@ class _SyntheticWorkload:
 
     def __init__(self, root: Path, *, seed_epoch: int, churn_per_week: int, active_pool: int,
                  unreferenced_obs_per_endpoint: int, payload_pad_bytes: int, include_unreferenced: bool,
-                 split_cohorts: bool = False):
+                 split_cohorts: bool = False, separate_active: bool = False):
         self.root = root
         self.seed_epoch = seed_epoch
         self.churn_per_week = churn_per_week
@@ -222,6 +222,10 @@ class _SyntheticWorkload:
         self.payload_pad_bytes = payload_pad_bytes
         self.include_unreferenced = include_unreferenced
         self.split_cohorts = split_cohorts
+        self.separate_active = separate_active
+        self.mixed_jobs = set()
+        self.active_jobs = set()
+        self.protected_observations = set()
         self.total_seeded_jobs = 0
 
         self.catalog = source_catalog.load_bundled()
@@ -347,7 +351,7 @@ class _SyntheticWorkload:
             # proving partition never touches protected endpoints.
             if self.include_unreferenced:
                 for i in range(2):
-                    self._insert_unreferenced_obs(conn, p, ep_id, t0 + 10 + i * 60)
+                    self.protected_observations.add(self._insert_unreferenced_obs(conn, p, ep_id, t0 + 10 + i * 60))
 
         self._write_feed_snapshot(conn, t0, [*self.active_proxies, self.protected['recent_public']['proxy']])
 
@@ -426,6 +430,15 @@ class _SyntheticWorkload:
         ]
         job = store.submit('check', scope, items)
         store.start(job.id)
+        protected = False
+        if self.separate_active:
+            if targets[0][0] == self.active_proxies[0]:
+                self.mixed_jobs.add(job.id)
+                protected = True
+            elif targets[0][0] in self.active_proxies:
+                self.active_jobs.add(job.id)
+            elif targets[0][0] in {v['proxy'] for v in self.protected.values()}:
+                protected = True
         for offset, (proxy, passed) in enumerate(targets, start=1):
             self.scan_tick += 1
             clock_now = stamp + offset
@@ -452,6 +465,8 @@ class _SyntheticWorkload:
                     _result_json=verdict_json,
                 )
             self.total_seeded_observations += 1
+            if protected:
+                self.protected_observations.add(obs_id)
             conn.execute(
                 proxytool.UPSERT_RESULT,
                 (
@@ -529,7 +544,10 @@ class _SyntheticWorkload:
 
                 # 2. Refresh public source feeds: active pool + current week's cohort + recent_public.
                 #    Previous cohorts and other protected entries dropped from feed on week 1 / w_in+1.
-                feed_values = [*self.active_proxies, *cohort_proxies, self.protected['recent_public']['proxy']]
+                # The active comparison keeps checking successful public addresses
+                # after they leave the feed. A still-listed address is a control.
+                listed = [] if self.separate_active else self.active_proxies
+                feed_values = [*listed, *cohort_proxies, self.protected['recent_public']['proxy']]
                 self._write_feed_snapshot(conn, base_ts + 100, feed_values)
                 conn.execute(
                     'UPDATE membership_source SET last_seen_at = ? WHERE collection_id = ? AND endpoint_id = ?',
@@ -555,6 +573,13 @@ class _SyntheticWorkload:
                         ):
                             scan_targets.append((self.protected[cls_name]['proxy'], False))
                     groups = [scan_targets]
+                    if self.separate_active:
+                        # Pair one passing address with a protected feed member.
+                        # Separate the other protected records and retiring cohorts.
+                        n = len(self.active_proxies)
+                        groups = [[scan_targets[0], scan_targets[n]], scan_targets[1:n]]
+                        if scan_targets[n+1:]:
+                            groups.append(scan_targets[n+1:])
                     for cohort in self.retiring_cohorts:
                         if not cohort['archived'] and week - cohort['week_in'] >= 3:
                             targets = [(p, False) for p in cohort['proxies']]
@@ -659,6 +684,8 @@ def _run_scenario(
     seed_epoch: int,
     split_cohorts: bool = False,
     include_completed_jobs: bool = False,
+    separate_active: bool = False,
+    include_superseded_checks: bool = False,
 ) -> dict:
     """Execute one 52+ week controlled-clock experiment using only the real orphans CLI."""
     with tempfile.TemporaryDirectory() as tmp:
@@ -675,7 +702,7 @@ def _run_scenario(
             unreferenced_obs_per_endpoint=unreferenced_obs_per_endpoint,
             payload_pad_bytes=payload_pad_bytes,
             include_unreferenced=include_unreferenced,
-            split_cohorts=split_cohorts,
+            split_cohorts=split_cohorts, separate_active=separate_active,
         )
         workload.init_dir(work_dir)
         leak_markers = (
@@ -687,6 +714,12 @@ def _run_scenario(
         )
 
         partition_flags = ('--include-completed-jobs',) if include_completed_jobs else ()
+        if include_superseded_checks:
+            partition_flags += ('--include-superseded-checks',)
+        original_bytes = 0
+        superseded_total = 0
+        sidecars = {p.name: p.read_bytes() for p in work_dir.iterdir() if p.name != db.DB_FILENAME}
+        sidecar_bytes = sum(map(len, sidecars.values()))
         # Baseline week 0 report
         w0_now = workload.week_ts(0) + 200
         w0_rep = _run_orphans_cli(work_dir, w0_now, '--dry-run', *partition_flags, leak_markers=leak_markers)
@@ -707,6 +740,8 @@ def _run_scenario(
             'cumulative_partition_dirs_bytes': 0,
             'total_footprint_bytes': w0_db['database_bytes'],
             'total_restorable_footprint_bytes': w0_db['database_bytes'],
+            'cumulative_original_bytes': 0,
+            'total_with_originals_bytes': w0_db['database_bytes'] + sidecar_bytes,
         }]
 
         archive_runs = 0
@@ -832,6 +867,8 @@ def _run_scenario(
                             raise RuntimeError(f'Restored rowids or content differ at week {week}')
                     restored_file.unlink()
 
+                    original_bytes += sum(p.stat().st_size for p in work_dir.iterdir() if p.is_file())
+                    superseded_total += rep['partition'].get('superseded_public_observations', 0)
                     partition_runs += 1
                     partition_moved_total += part_res['moved']
                     reclaimed_main_bytes_total += part_res['reclaimed_main_bytes']
@@ -872,6 +909,9 @@ def _run_scenario(
                 'cumulative_partition_dirs_bytes': cumulative_partition_dirs_bytes,
                 'total_footprint_bytes': db_m['database_bytes'] + cumulative_cold_bytes + cumulative_manifest_bytes,
                 'total_restorable_footprint_bytes': db_m['database_bytes'] + cumulative_partition_dirs_bytes,
+                'cumulative_original_bytes': original_bytes,
+                'total_with_originals_bytes': db_m['database_bytes'] + sidecar_bytes
+                                              + cumulative_partition_dirs_bytes + original_bytes,
             })
 
         # End-of-year verification:
@@ -898,6 +938,15 @@ def _run_scenario(
                     ).fetchone()
                     if in_pub is None:
                         raise RuntimeError(f'Protected class {cls_name} missing from public-base')
+            if separate_active:
+                kept = {row[0] for row in fin_conn.execute("SELECT id FROM job WHERE state='succeeded'")}
+                observed = {row[0] for row in fin_conn.execute('SELECT id FROM observations')}
+                if (not workload.mixed_jobs <= kept or not workload.protected_observations <= observed
+                        or any((work_dir / name).read_bytes() != content for name, content in sidecars.items())):
+                    raise RuntimeError('Mixed jobs, protected history or user settings changed')
+                active_moved = len(workload.active_jobs - kept)
+                if not include_superseded_checks and active_moved:
+                    raise RuntimeError('Ordinary v2 unexpectedly moved an active job')
             for reason, obs_id in workload.ref_protected_obs.items():
                 present = fin_conn.execute('SELECT 1 FROM observations WHERE id=?', (obs_id,)).fetchone()
                 if present is None:
@@ -962,6 +1011,15 @@ def _run_scenario(
                 'accounted_tables': accounted,
             }
 
+        if separate_active:
+            comparison_metrics.update(
+                include_superseded_checks=include_superseded_checks,
+                superseded_public_observations=superseded_total,
+                active_jobs_moved=active_moved,
+                active_jobs_seeded=len(workload.active_jobs),
+                mixed_jobs_kept=len(workload.mixed_jobs),
+                protected_observations_kept=len(workload.protected_observations),
+            )
         return {
             **comparison_metrics,
             'name': name,
@@ -1017,6 +1075,7 @@ def _compare_cohorts(v1: dict, v2: dict) -> dict:
             'database_bytes', 'occupied_pages', 'live_bytes', 'cumulative_cold_bytes',
             'cumulative_manifest_bytes', 'cumulative_partition_dirs_bytes',
             'total_footprint_bytes', 'total_restorable_footprint_bytes',
+            'cumulative_original_bytes', 'total_with_originals_bytes',
         )
     }
     return {
@@ -1044,6 +1103,7 @@ def benchmark(
     partition_every_weeks: int = 4,
     seed_epoch: int = 1_700_000_000,
     compare_completed_jobs: bool = False,
+    include_superseded_checks: bool = False,
 ) -> dict:
     """Run the repeatable 52+ week retention benchmark and return measured conclusions."""
     config = dict(
@@ -1059,6 +1119,8 @@ def benchmark(
     )
     if type(compare_completed_jobs) is not bool:
         raise ValueError('compare_completed_jobs must be a boolean')
+    if type(include_superseded_checks) is not bool or (include_superseded_checks and not compare_completed_jobs):
+        raise ValueError('--include-superseded-checks requires --compare-completed-jobs')
     if any(type(v) is not int for v in config.values()):
         raise ValueError('All benchmark parameters must be integers.')
     if not 52 <= weeks <= 104:
@@ -1082,7 +1144,12 @@ def benchmark(
 
     t0 = time.perf_counter()
     with offline_network() as attempts:
-        if compare_completed_jobs:
+        if include_superseded_checks:
+            common = dict(include_unreferenced=True, split_cohorts=True, separate_active=True,
+                          include_completed_jobs=True, **config)
+            baseline = _run_scenario('active_v2', **common)
+            candidate = _run_scenario('active_extended', include_superseded_checks=True, **common)
+        elif compare_completed_jobs:
             baseline = _run_scenario('cohorts_v1', include_unreferenced=True, split_cohorts=True, **config)
             candidate = _run_scenario(
                 'cohorts_v2', include_unreferenced=True, split_cohorts=True, include_completed_jobs=True, **config
@@ -1113,9 +1180,14 @@ def benchmark(
         comparison = _compare_cohorts(baseline, candidate)
         extra['comparison'] = comparison
         config['compare_completed_jobs'] = True
+        if include_superseded_checks:
+            config['include_superseded_checks'] = True
+            comparison['final_savings_v2_minus_extended'] = comparison.pop('final_savings_v1_minus_v2')
+            ok = (ok and baseline['active_jobs_moved'] == 0 < candidate['active_jobs_moved']
+                  and candidate['mixed_jobs_kept'] == baseline['mixed_jobs_kept'] > 0)
         ok = (
             ok and baseline['partition_runs'] > 0
-            and baseline['partition_jobs_moved_total'] == 0
+            and (include_superseded_checks or baseline['partition_jobs_moved_total'] == 0)
             and candidate['partition_jobs_moved_total'] > 0
             and comparison['same_accounted_rows']
             and comparison['same_membership_counts_by_week']
@@ -1158,6 +1230,8 @@ def main(argv: list[str] | None = None) -> int:
         '--compare-completed-jobs', action='store_true',
         help='Compare v1 and v2 on identical scans with one check job per retiring cohort.',
     )
+    parser.add_argument('--include-superseded-checks', action='store_true',
+                        help='With --compare-completed-jobs, compare v2 with and without superseded public checks.')
     args = parser.parse_args(argv)
     try:
         result = benchmark(**vars(args))

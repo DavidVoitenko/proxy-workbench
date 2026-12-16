@@ -144,6 +144,67 @@ This comparison excludes the cold files and rollback copies. It does
 not measure annual savings. The 52-week workload above groups protected
 addresses with active ones, so those jobs still stay together.
 
+### Annual comparison for addresses still being checked
+
+Run the following command for a paired comparison with the same synthetic
+data and a 90-day retention window. Both arms use whole-job partitioning.
+Only `active_extended` enables the extra scope.
+
+~~~sh
+python packaging/benchmark_retention.py --compare-completed-jobs \
+  --include-superseded-checks --weeks 52 --churn-per-week 1 \
+  --active-pool 4 --unreferenced-obs-per-endpoint 3 \
+  --payload-pad-bytes 512 --partition-every-weeks 13
+~~~
+
+Four public addresses appear in the initial feed and leave it in week 1.
+Their checks continue to pass, so all four remain public. Three share a
+job. The fourth shares a control job with an address still in the latest
+feed. That feed reference protects the whole control job. Other protected
+entries and retiring cohorts have separate jobs. Weeks 20–24 have no
+checks. Each arm produced three partitions, in weeks 26, 39 and 52.
+
+In one local run, the extended mode moved 34 of the 47 jobs for the
+three passing addresses. This accounts for 102 additional measurements
+in cold storage at week 52. The preview counter
+`superseded_public_observations` summed to 108 across the three transfers.
+It also counts six measurements that moved before their addresses retired.
+Those six eventually qualified for ordinary v2 as well.
+
+| Metric at week 52 | Standard v2 | Extended v2 |
+| --- | ---: | ---: |
+| Completed jobs moved | 391 | 425 |
+| Observations moved | 505 | 607 |
+| Working database, bytes | 2,580,480 | 2,248,704 |
+| Occupied pages | 630 | 549 |
+| Working database plus cold files and manifests, bytes | 3,952,793 | 3,850,394 |
+| Working database plus complete partition directories, bytes | 10,530,969 | 9,752,730 |
+| All retained files including originals, bytes | 18,557,073 | 17,434,770 |
+
+`total_with_originals_bytes` includes the current database and settings,
+every partition directory, and every pre-partition working folder kept
+as an original. It excludes temporary restore checks. The values in
+`comparison.final_savings_v2_minus_extended` subtract the extended
+measurement from the standard v2 measurement. SQLite sizes can vary.
+
+The working database saved 331,776 bytes, or 81 pages. The cold files
+grew by 229,376 bytes relative to standard v2. Keeping every original
+and partition saved 1,122,303 bytes overall in this comparison.
+**Storage continued to grow.** From week 26 to week 52 the extended
+working file grew from 1,294,336 to 2,248,704 bytes. The total including
+originals grew from 4,475,266 to 17,434,770 bytes.
+
+All six full restores matched their pre-partition snapshots. The 27
+measured tables matched across both arms, including all 693 jobs and
+1,325 observations. Both working copies retained 47 mixed jobs, all
+474 control observations and the original settings and annotations.
+Each arm also verified undo of all 46 archived memberships. The test
+does not demonstrate savings for addresses that stay in the current
+feed or share all their jobs with protected entries.
+
+Run `python -m unittest -v tests.test_retention_active_year` for the
+shorter grouping, accounting and recovery checks.
+
 ## Local measurements for the default experiment
 
 Both runs moved 92 public memberships and ended with 25 in the public
