@@ -2,6 +2,8 @@
 
 ## Verify a download
 
+For a release with a common `SHA256SUMS`, first [verify the build origin](#verify-the-build-origin) using an independently trusted installation. Do this before extracting archives or running an installer.
+
 Download the files and checksums for the same version and architecture. Run the checksum commands in that directory. The source archive, wheel, Windows executables, portable ZIP and Windows manifest each have a sibling `.sha256` file. macOS has one checksum list per architecture. These instructions describe the release workflow in this checkout. Older releases may have fewer checksum files.
 
 On macOS, download the ZIP, DMG, manifest and checksum list. For Intel, replace `arm64` with `x86_64`.
@@ -30,9 +32,28 @@ For the source and wheel on Linux, run `sha256sum -c *.tar.gz.sha256 *.whl.sha25
 
 ## Verify the build origin
 
-The workflow after 3.1.0 uses [GitHub artifact attestations](https://docs.github.com/en/actions/how-tos/secure-your-work/use-artifact-attestations/use-artifact-attestations) for each attached file, including checksum files. It also attests the digest of the tested multi-platform container index. The earlier 3.1.0 release and local development builds predate this step.
+This checkout's release workflow uses [GitHub artifact attestations](https://docs.github.com/en/actions/how-tos/secure-your-work/use-artifact-attestations/use-artifact-attestations) for each attached file, including checksum files. It separately attests the digest of the tested multi-platform container index. No proof is implied for previous releases, including 3.1.0, or for local builds.
 
-Use an authenticated [GitHub CLI](https://cli.github.com/manual/gh_attestation_verify). Set `COMMIT` to the full commit hash you independently reviewed and `FILE` to the downloaded file path. On macOS or Linux run
+Use an authenticated [GitHub CLI](https://cli.github.com/manual/gh_attestation_verify) on PATH and a trusted copy of Proxy Workbench. Keep the download unopened. Copy the release tag in place of `vVERSION`. Supply the original filename or its path in place of `FILE`, with the release's `SHA256SUMS` alongside. For `--all`, `DIR` must contain exactly the attached release assets, including every platform, manifest and checksum file. Exclude GitHub's automatically generated source links. Include the project's own `proxy-workbench-vVERSION.tar.gz`.
+
+```sh
+proxy-workbench verify-release vVERSION FILE
+proxy-workbench verify-release vVERSION --all DIR
+```
+
+From a trusted checkout replace `proxy-workbench` with `python -m proxy_workbench`. Add `--commit COMMIT` to require an independently reviewed 40-character commit. Otherwise the command trusts the current tag mapping on GitHub. It resolves the exact tag, including annotated tags, to a commit so that it also works for releases started manually on a branch.
+
+The command checks the official repository, tag, complete asset inventory, GitHub-reported SHA-256 digests and uploader. It reconstructs the common list from those digests, checks the local list and selected files, then requires a valid attestation for each checked file from `DavidVoitenko/proxy-workbench/.github/workflows/release.yml` at that commit. It sends metadata queries, including digests, via `gh`. It never uploads or runs downloads. A personal account re-upload fails the uploader check even for identical bytes. An identical upload under the same bot identity cannot be distinguished by this check.
+
+Exit 0 confirms the selected files and list, 1 means verification failed or could not finish, and 2 means invalid syntax. Use `--json` for `ok`, `code`, `verified_files` and the resolved `commit` when available. Stop on failure. If offline, [compare SHA-256 locally](download-warnings.md#offline-sha-256-check) without making an origin claim.
+
+### How the common list is produced
+
+After all file jobs finish, `packaging/release_checksums.py` downloads the expected attachments, verifies their digests and attestations against the workflow commit and writes `SHA256SUMS` in sorted filename order with UTF-8 bytes and LF endings. The list excludes itself. Its own attestation and GitHub digest cover it. The final job downloads the published list again and checks it against the release. A missing list can mean an unfinished or failed run. When changing the uploaded inventory, update `asset_names` in `proxy_workbench/release_provenance.py` in the same change.
+
+### Direct attestation check
+
+For a direct check of one attestation without the release inventory or uploader check, set `COMMIT` to the full commit hash you independently reviewed and `FILE` to the downloaded file path. On macOS or Linux run
 
 ```sh
 gh attestation verify "${FILE:?select a downloaded file}" \

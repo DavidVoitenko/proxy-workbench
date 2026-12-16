@@ -13,6 +13,10 @@ on:
         description: 'Release tag to create, for example v1.3.0'
         required: true
 
+concurrency:
+  group: release-${{ github.event.inputs.tag || github.ref_name }}
+  cancel-in-progress: false
+
 permissions:
   contents: write
   id-token: write
@@ -76,6 +80,7 @@ jobs:
           name: Proxy Workbench ${{ env.TAG }}
           body_path: dist/notes.md
           generate_release_notes: true
+          fail_on_unmatched_files: true
           files: |
             dist/proxy-workbench-*.tar.gz
             dist/proxy-workbench-*.tar.gz.sha256
@@ -112,6 +117,7 @@ jobs:
         uses: softprops/action-gh-release@v3
         with:
           tag_name: ${{ env.TAG }}
+          fail_on_unmatched_files: true
           files: |
             dist/*.whl
             dist/*.whl.sha256
@@ -198,6 +204,7 @@ jobs:
         uses: softprops/action-gh-release@v3
         with:
           tag_name: ${{ env.TAG }}
+          fail_on_unmatched_files: true
           files: |
             dist/proxy-workbench-gui.exe
             dist/proxy-workbench-cli.exe
@@ -281,11 +288,49 @@ jobs:
         uses: softprops/action-gh-release@v3
         with:
           tag_name: ${{ env.TAG }}
+          fail_on_unmatched_files: true
           files: |
             dist/proxy-workbench-*-macos-${{ matrix.arch }}.zip
             dist/proxy-workbench-*-macos-${{ matrix.arch }}.dmg
             dist/proxy-workbench-*.manifest.json
             dist/SHA256SUMS-macos-${{ matrix.arch }}
+
+  release-checksums:
+    needs: [source-archive, python-package, windows-desktop, macos-desktop]
+    runs-on: ubuntu-latest
+    env:
+      TAG: ${{ github.event.inputs.tag || github.ref_name }}
+    steps:
+      - name: Check out the trusted release tools
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Set up Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: '3.12'
+      - name: Verify every uploaded file and build the common SHA-256 list
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python packaging/release_checksums.py "$TAG" release-assets \
+            --repo "$GITHUB_REPOSITORY" --commit "$GITHUB_SHA"
+      - name: Attest the complete checksum list
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6  # v4.2.2
+        with:
+          subject-path: release-assets/SHA256SUMS
+      - name: Attach the verified list to the release
+        uses: softprops/action-gh-release@v3
+        with:
+          tag_name: ${{ env.TAG }}
+          fail_on_unmatched_files: true
+          files: release-assets/SHA256SUMS
+      - name: Verify the published index against GitHub and the same tag commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download "$TAG" --repo "$GITHUB_REPOSITORY" --pattern SHA256SUMS --dir published
+          python -m proxy_workbench.release_provenance "$TAG" published/SHA256SUMS --commit "$GITHUB_SHA"
 
   container-image:
     needs: source-archive
