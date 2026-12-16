@@ -1,0 +1,89 @@
+name: Package manager manifests
+
+on:
+  release:
+    types: [published]
+  # Source release uses GITHUB_TOKEN and publishes before attaching SHA256SUMS.
+  workflow_run:
+    workflows: [Source release]
+    types: [completed]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Existing stable release tag (vX.Y.Z)
+        required: true
+        type: string
+
+permissions:
+  contents: read
+  attestations: read
+
+jobs:
+  macos:
+    if: >-
+      (github.event_name == 'release' && !github.event.release.prerelease && !github.event.release.draft) ||
+      (github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success' &&
+       github.event.workflow_run.head_repository.full_name == github.repository &&
+       github.event.workflow_run.path == '.github/workflows/release.yml' &&
+       (github.event.workflow_run.event == 'push' || github.event.workflow_run.event == 'workflow_dispatch')) ||
+      (github.event_name == 'workflow_dispatch' && github.ref == format('refs/heads/{0}', github.event.repository.default_branch))
+    runs-on: macos-15
+    timeout-minutes: 30
+    outputs:
+      tag: ${{ steps.verify.outputs.tag }}
+      report: ${{ steps.verify.outputs.report }}
+      tools: ${{ steps.tools.outputs.commit }}
+    steps:
+      - uses: actions/checkout@v7
+        id: tools
+        with:
+          ref: refs/heads/${{ github.event.repository.default_branch }}
+          persist-credentials: false
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.12'
+      - name: Verify the published index, disk images and archived applications
+        id: verify
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ inputs.tag || github.event.release.tag_name }}
+          RELEASE_SHA: ${{ github.event.workflow_run.head_sha || (github.event_name == 'release' && github.sha) || '' }}
+        run: python packaging/package_managers_release.py
+
+  prepare:
+    needs: macos
+    if: needs.macos.outputs.tag != ''
+    runs-on: windows-2022
+    timeout-minutes: 30
+    steps:
+      - name: Require the same trusted tools revision
+        shell: pwsh
+        env:
+          TOOLS_SHA: ${{ needs.macos.outputs.tools }}
+        run: |
+          if ($env:TOOLS_SHA -notmatch '^[0-9a-f]{40}$') { throw "Missing generator commit" }
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ needs.macos.outputs.tools }}
+          persist-credentials: false
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.12'
+      - name: Locate the SDK signature verifier
+        shell: pwsh
+        run: |
+          $tool = Get-ChildItem "${env:ProgramFiles(x86)}\Windows Kits\10\bin\*\x64\signtool.exe" |
+            Sort-Object FullName -Descending | Select-Object -First 1
+          if (-not $tool) { throw "Windows SDK signtool required" }
+          $tool.DirectoryName >> $env:GITHUB_PATH
+      - name: Verify Windows binaries and prepare the review bundle
+        env:
+          GH_TOKEN: ${{ github.token }}
+          MACOS_REPORT: ${{ needs.macos.outputs.report }}
+        run: python packaging/package_managers_release.py --out review
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        with:
+          name: package-managers-${{ needs.macos.outputs.tag }}-attempt-${{ github.run_attempt }}
+          path: review/
+          if-no-files-found: error
+          retention-days: 30

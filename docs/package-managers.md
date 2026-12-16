@@ -1,5 +1,67 @@
 # Package manager manifests
 
+## Get a review bundle for a published release
+
+Open **Actions → Package manager manifests** and select the successful run for
+the desired stable tag. Download `package-managers-vX.Y.Z-attempt-N` from
+**Artifacts** within 30 days. It contains the files listed below,
+`package-managers.json` and a **bundle** checksum list named `SHA256SUMS`.
+The workflow has read access to repository contents and attestations. It
+creates only a run artifact. It never edits the release, pushes branches,
+opens pull requests or publishes to a package catalog.
+
+The workflow listens for a published release and for successful completion of
+**Source release**. The second trigger handles releases created with the
+workflow token and waits for the final attachments. Automatic runs skip
+non-stable version strings such as `3.2.0b6`. If publication occurred before
+the final index was available, use the completed source run or select
+**Run workflow** on the default branch and enter the existing tag, for example
+`v3.2.0`. Manual retries require an already published stable release with the
+complete attested asset set. They never create a tag or rebuild installers.
+
+Both jobs use the same generator revision from the default branch. The version,
+description, license and installer definitions come from the release commit.
+The first job resolves the tag and checks the triggering commit on automatic
+runs. Both jobs check the published asset inventory and the common release
+index with [the release verification tools](signing.md). For each input,
+including the index, they check the GitHub digest, uploader and the build
+attestation for `release.yml` at that commit. They stop if the index changes
+between jobs. The macOS runner verifies both architectures, including the apps
+in the ZIPs. If a build is explicitly unnotarized, the report records
+`skipped.homebrew`. An unsupported signature or ticket claim fails the run.
+Windows checks the portable binaries and setup with the Windows SDK available.
+An unsigned build stays marked unsigned.
+
+## Review and hand off
+
+1. Extract the artifact in a fresh directory. From that directory run
+   `shasum -a 256 -c SHA256SUMS` on macOS or `sha256sum -c SHA256SUMS` on Linux.
+   On Windows, run the following in PowerShell.
+
+   ```powershell
+   $entries = Get-Content -LiteralPath SHA256SUMS -ErrorAction Stop
+   if (-not $entries) { throw "Missing bundle checksums" }
+   foreach ($line in $entries) {
+     $digest, $file = $line -split '  ', 2
+     $actual = Get-FileHash -LiteralPath $file -Algorithm SHA256 -ErrorAction Stop
+     if ($actual.Hash -ne $digest) { throw "Checksum mismatch for $file" }
+   }
+   ```
+
+2. Check `release.tag`, `release.commit`, `release.index_sha256`, the target
+   hashes and the Windows signing flags in `package-managers.json`. The bundle
+   list checks transfer integrity. To verify the source independently, download
+   the **release** `SHA256SUMS` into a separate directory and run
+   `python -m proxy_workbench.release_provenance vX.Y.Z path/to/SHA256SUMS --commit COMMIT`
+   with the expected commit and authenticated GitHub CLI. Compare that index
+   with the recorded hash and the URLs and digests in the manifests.
+3. Review the identifier and run the target validators listed below. Hand off
+   all three YAML files together for winget, the JSON for the Scoop bucket and
+   the Ruby draft only if present for Homebrew. Keep the report and checksum
+   list with the review record. Any edits require fresh validation and hashes.
+
+## Generate locally
+
 `packaging/package_managers.py` turns a release that was already built and
 verified on this machine into manifests for three package managers. It writes
 text for a person to review. It downloads nothing, uploads nothing and opens no
@@ -20,7 +82,7 @@ Next to the files, `package-managers.json` records the version, the artifact
 and SHA-256 behind each target, whether the Windows binaries carried a
 verified signature, the SHA-256 of every generated file and `submitted: false`.
 
-## What it accepts
+## Local generator inputs
 
 Only a local folder that holds the build manifests written by
 `build_windows.py` (`proxy-workbench-<v>-windows-x64.manifest.json`) and
@@ -62,13 +124,19 @@ such a release, ask for `--target winget --target scoop` only.
 
 - The format details are written from memory of the public schemas and are not checked against the winget, Scoop or Homebrew validators here (that would need network access and those tools): winget manifest version 1.6.0, `InstallerType: inno`, `Scope: user`, and Homebrew `on_arm`/`on_intel` blocks with `depends_on arch:` for a single architecture. Run `winget validate`, `scoop` checks and `brew audit --new --cask` before submitting.
 - `ProxyWorkbench.ProxyWorkbench` is a placeholder winget identifier, not a registered one. Choose the real one with `--package-id`.
-- The URLs assume that the files will be attached to a GitHub release tagged `v<version>` under the same names. The generator does not check that such a release exists.
+- The URLs assume that the files will be attached to a GitHub release tagged `v<version>` under the same names. Only the Actions workflow verifies publication and provenance.
 - A signed Windows release can only be verified where `signtool` runs (Windows). On another system its signature claim cannot be confirmed, so the run is refused instead of being trusted.
 - Not generated: Scoop `checkver`/`autoupdate`, winget `Commands`/`InstallModes`/`ReleaseNotesUrl`, and a Homebrew `zap` stanza. They need decisions or paths that this repository does not state.
 - A minimum macOS version is not declared, because no build file states one.
 - Linux packages (deb, rpm, AUR, Flatpak) are not covered.
 
 ## Tests
+
+`python -m unittest tests.test_package_manager_release147 tests.test_package_managers`
+runs both the two-stage workflow fixture and the local generator tests.
+The fixture simulates GitHub and native signature tools, exercises tag and
+commit checks, verifies the output checksums and covers a changed release
+between runners. It does not publish or use real signing credentials.
 
 `tests/test_package_managers.py` builds synthetic releases in temporary
 folders, uses minimal PE headers and the real `release_manifest.build_manifest`,

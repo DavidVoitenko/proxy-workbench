@@ -270,32 +270,42 @@ def windows_release(directory, version, *, runner=None, finder=None):
     return dict(names=names, entries=entries, setup=setup)
 
 
-def macos_release(directory, version, *, runner=None, finder=None):
-    """Verified, signed and notarized disk images per architecture, or a refusal."""
+def macos_release(directory, version, *, runner=None, finder=None, skip_unnotarized=False):
+    """Only verified, signed and notarized images can enter a cask.
+
+    The release workflow can omit the whole cask for an explicitly unnotarized
+    build. It still verifies every artifact, signature and ticket claim.
+    """
     directory = Path(directory)
     found = {}
     authorities = set()
+    skipped = False
     for arch in MAC_ARCHES:
         manifest_name = f'{PRODUCT}-{version}-macos-{arch}.manifest.json'
         if not (directory / manifest_name).exists() and not (directory / manifest_name).is_symlink():
             continue
         manifest, entries = load_verified(directory, manifest_name, version=version, platform='darwin',
-                                          runner=runner, finder=finder, require_notarized=True)
+                                          runner=runner, finder=finder, require_notarized=not skip_unnotarized)
         if manifest.get('arch') != arch:
             raise PackageManagerError(f'{manifest_name} records arch {manifest.get("arch")!r}, not {arch}')
         dmg_name = f'{PRODUCT}-{version}-macos-{arch}.dmg'
         allowed = {dmg_name, f'{PRODUCT}-{version}-macos-{arch}.zip'}
-        if set(entries) - allowed or dmg_name not in entries:
-            raise PackageManagerError(f'{manifest_name} must list {dmg_name} and may only add the matching zip')
+        if set(entries) != allowed:
+            raise PackageManagerError(f'{manifest_name} must list {dmg_name} and the matching zip')
         dmg = entries[dmg_name]
         signature = dmg.get('signature') or {}
         bundle = manifest.get('bundle') or {}
+        if skip_unnotarized and bundle.get('notarized') is False:
+            skipped = True
+            continue
         if (not signature.get('signed') or signature.get('kind') != 'codesign' or dmg.get('notarized') is not True
                 or bundle.get('name') != APP_BUNDLE or bundle.get('notarized') is not True
                 or (bundle.get('signature') or {}).get('authority') != signature.get('authority')):
             raise PackageManagerError(f'{dmg_name} is not a signed and notarized disk image of {APP_BUNDLE}')
         authorities.add(_strict(signature.get('authority'), AUTHORITY_RE, 'signing authority'))
         found[arch] = dict(name=dmg_name, sha256=dmg['sha256'])
+    if skipped:
+        return None
     if not found:
         raise PackageManagerError(f'no {PRODUCT}-{version}-macos-<arch>.manifest.json in {directory}')
     if len(authorities) != 1:
@@ -405,13 +415,13 @@ def confirm_unchanged(directory, digests):
 
 
 def generate(directory, version=None, *, targets=TARGETS, package_id=DEFAULT_PACKAGE_ID,
-             iss_path=ISS_PATH, runner=None, finder=None):
+             iss_path=ISS_PATH, project_dir=ROOT, runner=None, finder=None):
     """Render every requested target or raise; returns {relative path: text} and a report."""
     version = _strict(version or branding.PRODUCT_VERSION, VERSION_RE, 'version')
     targets = tuple(dict.fromkeys(targets))
     if not targets or set(targets) - set(TARGETS):
         raise PackageManagerError(f'targets must be chosen from {", ".join(TARGETS)}')
-    project = project_facts()
+    project = project_facts(Path(project_dir) / 'pyproject.toml', Path(project_dir) / 'LICENSE')
     files, digests, report = {}, {}, dict(version=version, targets={})
     if {'winget', 'scoop'} & set(targets):
         installer = installer_facts(iss_path)
