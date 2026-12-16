@@ -127,40 +127,6 @@ class RunStream:
         self.save_collection(self.sources)
         return self.sources
 
-    def _resume_members(self, batches, protocol):
-        # Exclude journaled IDs before sorting and building QueueItems.
-        # The scanner still reads the existing queue, including pending work.
-        from .db import PUBLIC_ACCESS_ID
-        from .jobs import QueueItem
-        from .proxytool import PROTOCOLS, PROTOCOL_ALIASES, _prefer_protocol_index
-
-        if protocol not in PROTOCOLS:
-            raise ValueError('unsupported protocol')
-        patterns = []
-        if protocol != 'all':
-            patterns = [protocol + '://*']
-            patterns.extend(alias + '://*' for alias, group in PROTOCOL_ALIASES.items() if group == protocol)
-
-        batches.last_row = self.conn.execute('SELECT coalesce(max(rowid),0) FROM membership').fetchone()[0]
-        # Follow collection_queue's choice of driving index. A sparse
-        # protocol can be much smaller than the selected collection.
-        scope = (self.job.collection_id, self.job.id)
-        unqueued = ('m.collection_id=? AND NOT EXISTS (SELECT 1 FROM job_item j '
-                    'WHERE j.job_id=? AND j.item_id=m.endpoint_id)')
-        if _prefer_protocol_index(self.conn, self.job.collection_id, patterns):
-            part = ('SELECT e.id,e.canonical FROM endpoints e CROSS JOIN membership m ON m.endpoint_id=e.id '
-                    'WHERE e.canonical GLOB ? AND ' + unqueued)
-            query = ' UNION ALL '.join([part] * len(patterns))
-            params = [value for pattern in patterns for value in (pattern, *scope)]
-        else:
-            query = ('SELECT m.endpoint_id FROM membership m CROSS JOIN endpoints e ON e.id=m.endpoint_id '
-                     'WHERE ' + unqueued)
-            if patterns:
-                query += ' AND (' + ' OR '.join(['e.canonical GLOB ?'] * len(patterns)) + ')'
-            params = [*scope, *patterns]
-        rows = self.conn.execute(query + ' ORDER BY e.canonical', params)
-        return [QueueItem(row[0], row[0], PUBLIC_ACCESS_ID, 1) for row in rows]
-
     def take_queue(self, batches):
         if self.failed:
             raise self.failed
@@ -172,8 +138,16 @@ class RunStream:
         if not self.sealed:
             protocol = self.options['protocol']
             recovering = existing and batches.last_row is None
-            members = (self._resume_members(batches, protocol) if recovering else
-                       batches.take_queue(self.conn, self.job.collection_id, protocol))
+            if batches.last_row is None:
+                from .proxytool import collection_queue
+                batches.last_row = self.conn.execute('SELECT coalesce(max(rowid),0) FROM membership').fetchone()[0]
+                # The job cap bounds even a restart's new items. The writer
+                # still enforces the exact remaining allowance atomically.
+                members = collection_queue(self.conn, self.job.collection_id, protocol=protocol,
+                                           limit=self.job.scope.budgets.get('max_items'),
+                                           exclude_job_id=self.job.id if existing else None)
+            else:
+                members = batches.take_queue(self.conn, self.job.collection_id, protocol)
             if members or recovering:
                 try:
                     added = self.store.append_run_batch(self.job.id, members)

@@ -785,7 +785,7 @@ def _prefer_protocol_index(conn, collection_id, patterns):
     return not broad_range(size)
 
 
-def collection_queue(conn, collection_id, *, limit=None, protocol='all'):
+def collection_queue(conn, collection_id, *, limit=None, protocol='all', exclude_job_id=None):
     """Freeze matching IDs in canonical order, applying the limit after selection."""
     from .jobs import QueueItem
     maximum = -1 if limit is None else min(limit, 2**63 - 1)
@@ -797,9 +797,9 @@ def collection_queue(conn, collection_id, *, limit=None, protocol='all'):
     if protocol != 'all':
         patterns = [protocol + '://*']
         patterns.extend(alias + '://*' for alias, group in PROTOCOL_ALIASES.items() if group == protocol)
-    if 0 < maximum <= CANDIDATE_PAGE:
+    if exclude_job_id is None and 0 < maximum <= CANDIDATE_PAGE:
         # A dense prefix can fill a short queue without sorting the whole
-        # collection. Never return an incomplete prefix as the final queue.
+        # collection. A resume usually already owns this prefix.
         prefix = 'SELECT id, canonical FROM endpoints'
         if patterns:
             prefix = ' UNION ALL '.join([prefix + ' WHERE canonical GLOB ?'] * len(patterns))
@@ -810,21 +810,28 @@ def collection_queue(conn, collection_id, *, limit=None, protocol='all'):
         if len(rows) == maximum:
             return [QueueItem(row[0], row[0], PUBLIC_ACCESS_ID, 1) for row in rows]
 
+    # A resumed stream already owns both finished and pending items.
+    # Exclude them before sorting or applying the queue limit.
+    scope = 'm.collection_id=?'
+    args = (collection_id,)
+    if exclude_job_id is not None:
+        scope += ' AND NOT EXISTS (SELECT 1 FROM job_item j WHERE j.job_id=? AND j.item_id=m.endpoint_id)'
+        args += (exclude_job_id,)
     if _prefer_protocol_index(conn, collection_id, patterns):
         # A large collection can seek directly to each scheme in the
         # canonical index. Merge the ordered ranges before applying LIMIT.
         part = ('SELECT e.id, e.canonical FROM endpoints e WHERE e.canonical GLOB ? '
-                'AND EXISTS (SELECT 1 FROM membership m WHERE m.collection_id=? AND m.endpoint_id=e.id)')
+                f'AND EXISTS (SELECT 1 FROM membership m WHERE m.endpoint_id=e.id AND {scope})')
         query = ' UNION ALL '.join([part] * len(patterns)) + ' ORDER BY canonical LIMIT ?'
-        params = [value for pattern in patterns for value in (pattern, collection_id)]
+        params = [value for pattern in patterns for value in (pattern, *args)]
     else:
         # A small list can be sparse in the global address index.
         query = ('SELECT m.endpoint_id FROM membership m CROSS JOIN endpoints e ON e.id=m.endpoint_id '
-                 'WHERE m.collection_id=?')
+                 f'WHERE {scope}')
         if patterns:
             query += ' AND (' + ' OR '.join(['e.canonical GLOB ?'] * len(patterns)) + ')'
         query += ' ORDER BY e.canonical LIMIT ?'
-        params = [collection_id, *patterns]
+        params = [*args, *patterns]
     return [QueueItem(row[0], row[0], PUBLIC_ACCESS_ID, 1)
             for row in conn.execute(query, (*params, maximum))]
 
