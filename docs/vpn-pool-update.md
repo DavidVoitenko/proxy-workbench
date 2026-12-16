@@ -1,9 +1,50 @@
 # Refreshing a supervised personal pool
 
-Call `vpn_pool_update.refresh(pool, controller)` when the saved admission
+## Watching a running session
+
+Use one `vpn_pool_update.PoolSupervisor` for one manually approved
+[PersonalPool](vpn-personal.md) and its already running
+[Controller](vpn-controller.md). The caller owns the core and its private
+provider file. Its `stop_session()` callback must stop that core and discard
+the file, including on startup failure.
+
+```python
+watch = PoolSupervisor(pool, controller, stop_session=stop_session, interval=1.0)
+try:
+    watch.start()
+    # Notify the worker after committing a change to the saved checks.
+    watch.changed()
+    # Keep the watch alive for the lifetime of this session.
+    run_session()
+finally:
+    watch.close()
+```
+
+- `start()` runs once, after `pool.approve(..., confirm=True)`. It compares
+  the approved IDs with the controller's loaded provider and revalidates
+  the grants. Mismatch or missing approval raises `PoolStopRequired`.
+- `changed()` wakes one worker. A timer also checks freshness, local rules
+  and eligibility every `interval` seconds. It starts no network checks.
+  When the approved membership is unchanged, it makes no provider write.
+  A verified reduction uses the same checks as a single refresh below.
+  A new approval, even with the same rows, ends this watch.
+- `status()` returns only `state` (`idle`, `starting`, `running`, `stopped`),
+  `reason` (empty, `closed` or `pool_stop_required`), `members` and `updates`.
+  Updates count verified reductions. Stopped watches report zero members.
+- `close()` requests shutdown exactly once. The callback can run on the
+  calling thread or the worker. It must be thread-safe. A pending vault
+  prompt or controller call does not delay this signal. The watch revokes
+  approval when the desk lock is available and ignores any late success.
+  An exception from the callback leaves the reason `pool_stop_required`.
+  The caller must independently verify that the process stopped.
+
+## Single refresh
+
+For a caller that owns its own scheduling, call
+`vpn_pool_update.refresh(pool, controller)` when the saved admission
 state changes, including when a check reaches the freshness limit. Use one
 [PersonalPool](vpn-personal.md) and one [Controller](vpn-controller.md) per
-session. The supervisor serializes refreshes and handles shutdown. If calls
+session. Do not mix direct refresh calls with a running watch. If calls
 overlap on the same pool, the second call revokes consent and requires a
 stop without sending another composition. A late successful reply to the
 first call then also requires a stop. This prevents an older update from
@@ -48,7 +89,7 @@ without waiting for a refresh response. The adapter does not observe these
 events itself. After wake or reconnection use a new session and fresh owner
 confirmation. A late reply cannot confirm a replacement approval.
 
-The offline tests in `tests/test_vpn_pool_update.py` and
-`tests/test_vpn_pool_update_128.py` use a session-only desk,
+The offline tests in `tests/test_vpn_pool_update.py`,
+`tests/test_vpn_pool_update_128.py` and `tests/test_vpn_pool_supervisor134.py` use a session-only desk,
 synthetic check results and a recording controller. They exercise the consent
 and stop decisions without starting the core or routing traffic.
