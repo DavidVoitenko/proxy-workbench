@@ -42,6 +42,13 @@ notifications. No system tunnel, route, DNS, firewall or
 [trusted-network policy](trusted-networks.md) is changed. A trusted network
 never grants automatic approval.
 
+When an attached tracker receives observations through `Preview.observe_network`,
+the first snapshot establishes the baseline. A subsequent change of network
+identity or tracker state interrupts local delivery and invalidates pending
+confirmations, even when both networks are online. A repeated snapshot of
+the same network and state or an ignored old event does not rotate the
+revision. The recovery report omits the tracker's private reference and label.
+
 ## Preview API
 
 The authenticated `status` action at `/api/personal/vpn-preview` includes
@@ -74,6 +81,10 @@ Use the recovery actions on `/api/personal/vpn-preview`:
    quarantine, denylist, rotation), grant-store limits/clock state, and
    format compatibility. Each resumable entry receives a fresh single-use
    `restore_revision` token and lists any `missing` entries or `blockers`.
+   Only entries in this review's `resumable_selection` can be confirmed.
+   If a missing entry has since become available, request a new review
+   before adding it. Expanding the selection consumes the confirmation
+   and returns `selection_changed` for a previously unavailable entry.
 2. **`restore-issue`**: requires `entry_id`, `delivery_revision`, the
    single-use `restore_revision`, an explicitly confirmed `selection` subset,
    `format`, `minutes`, `confirm: true`, and `confirm_credentials: true`
