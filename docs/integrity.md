@@ -330,6 +330,63 @@ fresh preview. `undo_unavailable` means there is no pending rollback.
 Malformed manifests, duplicate JSON keys and a pack with no valid URL
 are refused before a plan can be built.
 
+## Check both saved files in one run
+
+Use this command for **your own site and private addresses**. First save
+the two defaults using either method above. If you have the two-entry
+`pages.json` from `reference-pack`, run the following command.
+
+~~~sh
+python -m proxy_workbench.integrity_pair --data ./data --input ./my-proxies.txt \
+  --manifest ./trusted/pages.json --confirm-owner owned.example
+~~~
+
+The manifest supplies one `.txt` URL and one `.js` URL in either order. The
+command uses the currently saved fingerprints. It does not import files,
+read the local page copies or apply the manifest's update preconditions.
+The store only keeps hashes of paths. Without the manifest, specify the
+two exact paths from `reference-store` or Desktop.
+
+~~~sh
+python -m proxy_workbench.integrity_pair --data ./data --input ./my-proxies.txt \
+  --origin https://owned.example --text /status.txt --js /assets/current.js \
+  --confirm-owner owned.example
+~~~
+
+Repeat the hostname you control in `--confirm-owner`. Both saved paths
+must share the same scheme, host and effective port. A missing reference
+or a different origin stops the run before dispatch. HTTP is supported
+but cannot authenticate the service.
+
+Use a local UTF-8 input file with one private proxy URL per line, up to
+1,000 lines and 2 MiB. Keep credentials private. Blank lines, duplicate
+accesses and invalid rows stop the run. The command uses an in-memory
+session and the local denylist. It leaves Desktop history unchanged.
+
+One snapshot supplies both comparisons for the whole run. Each address
+gets up to two GETs, one per file, with shared pacing and service pauses.
+Redirects are never followed. The command makes no exit lookup and never
+runs JavaScript. JSON identifies addresses by **one-based input line**.
+
+~~~json
+{"revision":1,"rows":[{"line":1,"text":"matched","js":"matched","state":"matched"},
+{"line":2,"text":"matched","js":"changed","state":"changed"}],"matched_lines":[1],"stop_reason":null}
+~~~
+
+- `matched_lines` selects only addresses with two successful checks and
+  two complete matches in this run. Use the same input file in the same
+  order. Add `--matched-only` to print just that JSON array.
+- A confirmed difference in either file gives `changed`, even when the
+  other could not be measured. Review server and CDN changes before
+  attributing the difference to a proxy.
+- Otherwise a missing comparison gives `unverified`. A service pause
+  sets `stop_reason` and leaves outstanding comparisons unverified.
+  An unavailable page does not count as a proxy failure.
+
+Exit 0 means every pair matched. Exit 1 means at least one difference,
+2 indicates refusal, and 3 means at least one incomplete comparison
+without any confirmed difference.
+
 ## Use saved defaults with test, scan and run
 
 The same `reference-store` rules apply to plain GET targets in `test`,
