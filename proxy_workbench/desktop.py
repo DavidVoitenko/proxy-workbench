@@ -24,6 +24,18 @@ and nobody else's, and a machine that fell asleep has to be told about it.
 """
 from __future__ import annotations
 
+from pathlib import Path
+import sys
+
+if __name__ == '__main__' and not __package__ and not getattr(sys, 'frozen', False):
+    # A source login runs this file from an arbitrary cwd. Remove the script
+    # directory before any import can mistake our secrets.py for the stdlib.
+    package_dir = Path(__file__).resolve().parent
+    if sys.path and Path(sys.path[0]).resolve() == package_dir:
+        sys.path.pop(0)
+    sys.path.insert(0, str(package_dir.parent))
+    __package__ = 'proxy_workbench'
+
 import argparse
 import contextlib
 from contextlib import closing
@@ -31,7 +43,6 @@ from dataclasses import dataclass, field
 import hashlib
 import json
 import os
-from pathlib import Path
 import plistlib
 import re
 import secrets
@@ -40,15 +51,9 @@ import signal
 import socket
 import sqlite3
 import subprocess
-import sys
 import tempfile
 import threading
 import time
-
-if __name__ == '__main__' and not __package__ and not getattr(sys, 'frozen', False):
-    # A source checkout's login item runs this file from an arbitrary cwd.
-    sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
-    __package__ = 'proxy_workbench'
 
 from .i18n import tr
 from .paths import PACKAGE

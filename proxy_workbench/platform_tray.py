@@ -254,6 +254,22 @@ class PystrayBackend:
         self._dispatch = None
         self._lock = threading.Lock()
 
+    def _import_pystray(self):
+        try:
+            import pystray
+        except ValueError as exc:
+            # pystray 0.19.5 only falls back on ImportError. PyGObject raises
+            # ValueError on a GTK desktop without the AppIndicator typelib.
+            if (self.platform != 'linux' or 'PYSTRAY_BACKEND' in os.environ
+                    or str(exc) != 'Namespace AyatanaAppIndicator3 not available'):
+                raise
+            os.environ['PYSTRAY_BACKEND'] = 'gtk'
+            try:
+                import pystray
+            finally:
+                os.environ.pop('PYSTRAY_BACKEND', None)
+        return pystray
+
     def probe(self):
         if self.platform not in SUPPORTED_PLATFORMS:
             return tr('системный трей этого модуля работает только в Windows и Linux',
@@ -264,7 +280,7 @@ class PystrayBackend:
             return tr('нет графического сеанса (DISPLAY/WAYLAND_DISPLAY не заданы)',
                       'there is no graphical session (DISPLAY/WAYLAND_DISPLAY are not set)')
         try:
-            import pystray
+            pystray = self._import_pystray()
         except Exception as exc:  # ImportError, or a backend failing to load
             return tr(f'необязательный пакет pystray недоступен: {type(exc).__name__}: {exc}',
                       f'the optional pystray package is unavailable: {type(exc).__name__}: {exc}')
