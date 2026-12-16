@@ -1,0 +1,104 @@
+# One signed HTTPS request through a running group
+
+Use this desktop feature for a fixed read-only page on a service you operate
+or have permission to test. The page must accept your [Web Bot Auth
+agent](web-bot-auth.md). The service must verify the signature against the
+public directory it trusts. The desktop signs one GET after opening the
+tunnel and verifies the site's TLS certificate. It never gives the private
+key to the calling script.
+
+## Configure the desktop
+
+1. Save a [group](group-ports.md) and note its 16-character lowercase
+   hexadecimal ID from the matching entry in the data folder's
+   `group-ports.json`. Quit the desktop before starting it with new settings.
+2. [Create a signing key](web-bot-auth.md#create-and-rotate-a-key) on POSIX.
+   Keep the private file outside the data folder. Publish only the public
+   directory to the authorized service.
+3. Set the following variables in the shell that will launch the GUI.
+   Replace the example addresses, group and key file. The URL must be a
+   canonical HTTPS URL with a DNS name and explicit path. Omit the port,
+   credentials, query and fragment. Keep secrets out of the path. Only this
+   exact page and this group will work.
+
+~~~sh
+export PROXY_WORKBENCH_FETCH_URL='https://owner.example.test/status'
+export PROXY_WORKBENCH_FETCH_GROUP='0123456789abcdef'
+export PROXY_WORKBENCH_FETCH_AGENT='https://agent.example.test/.well-known/http-message-signatures-directory'
+export PROXY_WORKBENCH_FETCH_KEY="$HOME/wba-private/agent.pem"
+~~~
+
+The route is off when any of these settings is absent. An authenticated
+desktop session can use it without a separate token. For a local script,
+optionally create a distinct capability in a private folder. This example
+writes a new HTTP header file without displaying the token. Only the hash
+goes into the GUI environment. Anyone holding the file can trigger the
+configured GET and read its response.
+
+~~~sh
+export HEADER_FILE="$HOME/wba-private/fetch.header"
+digest=$(python3 - <<'PY'
+import hashlib, os, secrets
+secret = 'pwb_fetch_' + secrets.token_hex(32)
+fd = os.open(os.environ['HEADER_FILE'], os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+with os.fdopen(fd, 'w', encoding='ascii') as f:
+    f.write('X-Workbench-Fetch-Token: ' + secret + '\n')
+print(hashlib.sha256(secret.encode('ascii')).hexdigest())
+PY
+) && export PROXY_WORKBENCH_FETCH_TOKEN_SHA256="$digest"
+~~~
+
+If creation failed, stop here. Use a fresh file for rotation. Start the
+desktop with the same data folder as the saved group. The example uses
+port 8765 for the GUI. Substitute your actual GUI port in the request.
+
+~~~sh
+python3 -m proxy_workbench gui --data ./data --port 8765
+~~~
+
+Open **Rotating Gateway → Group ports** and start that group. A restart
+leaves ports off. The request will never start a group on your behalf.
+To revoke the script's access, quit the GUI and start it without
+`PROXY_WORKBENCH_FETCH_TOKEN_SHA256` or with a replacement digest.
+
+## Call from another local shell
+
+Use the loopback **GUI** listener. The group port, subscription token and
+versioned results API are separate. A script token is accepted only for
+this POST, without a browser Origin, desktop token or session header.
+
+~~~sh
+curl -q --noproxy '*' --header "@$HOME/wba-private/fetch.header" \
+  --header 'Content-Type: application/json' \
+  --data '{"url":"https://owner.example.test/status","group":"0123456789abcdef","country":"DE","retries":0}' \
+  http://127.0.0.1:8765/api/fetch
+~~~
+
+`country` is optional. When supplied it must exactly match the two-letter
+endpoint filter of the running group. It provides no evidence of the exit
+IP or country seen by the site. Omit it for an unfiltered group. Only zero
+retries are accepted. There is one in-flight request per desktop.
+
+An HTTP 200 envelope reports the **site** status separately.
+
+~~~json
+{"status":200,"headers":{"content-type":"text/plain"},"bytes":2,"body_base64":"T0s="}
+~~~
+
+Successful bodies are limited to 262144 bytes. Decode as untrusted bytes.
+Only a single printable Content-Type and Content-Language can be returned.
+Partial, compressed, oversized and truncated responses fail. The request
+does not follow redirects, forward caller credentials, execute page code or
+automatically switch addresses after a refusal. Non-2xx replies return
+only the site status with empty headers and body. A 429 or 503 pauses the
+route for at least 60 seconds and honors the longest valid Retry-After.
+The pause lives in the running process. The signed transfer has an
+eight-second deadline after a separate local readiness check.
+
+| Desktop response | Meaning |
+| --- | --- |
+| 400 / 413 | Invalid JSON, unsupported fields, retries or excessive request size |
+| 403 / 404 | Authentication or scope refused, or feature disabled |
+| 409 | Busy, stopped, changed or mismatched group |
+| 429 | Local service pause, no request sent |
+| 502 / 503 / 504 | Transfer failed, signing key unavailable or timeout |

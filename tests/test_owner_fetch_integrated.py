@@ -90,3 +90,23 @@ class LiveGroupFetch(unittest.TestCase):
             self.assertEqual(len(record), 1)
             self.assertNotIn(self.capability, repr(record))
             self.assertNotIn(header.lower(), repr(record).lower())
+
+    def test_curl_header_file_with_ready_group(self):
+        import json
+        import shutil
+        import subprocess
+        curl = shutil.which('curl')
+        if not curl:
+            self.skipTest('curl unavailable')
+        header = self.home / 'fetch.header'
+        with header.open('x', encoding='ascii') as stream:
+            header.chmod(0o600)
+            stream.write('X-Workbench-Fetch-Token: ' + self.capability + '\n')
+        target = str(self.desktop.client.base_url.join('/api/fetch'))
+        self.assertTrue(target.startswith('http://127.0.0.1:'))
+        reply = subprocess.run([curl, '-q', '--noproxy', '*', '--silent', '--fail', '--max-time', '10',
+                                '--header', '@' + str(header), '--header', 'Content-Type: application/json',
+                                '--data', json.dumps(self.body), target], timeout=15, capture_output=True)
+        self.assertEqual(reply.returncode, 0)
+        self.assertEqual(base64.b64decode(json.loads(reply.stdout)['body_base64']), b'{"ok":true}')
+        self.assertNotIn(self.capability, repr(self.server.requests))
