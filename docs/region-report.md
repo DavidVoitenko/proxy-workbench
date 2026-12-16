@@ -113,6 +113,78 @@ A [redirect trace](browser-check.md) contains selected relative paths. Do
 not publish the report before reviewing them. The viewer shows the chain
 and HTTP status for each region. It does not navigate to the paths.
 
+## Monitor redirects continuously
+
+Use `region-run --watch NEW_DIR` to capture a trace on every run and compare
+it automatically with the preceding run. This mode runs in the foreground
+and can be supervised as a single process. Leave automatic restart disabled
+so that a refusal or a changed configuration ends the schedule.
+
+1. Copy [region-watch.json](../examples/region-watch.json) to `plan.json`.
+   Set your own exact HTTPS site, link, readiness selector, echo URL and
+   country ports. Use the lowercase ASCII hostname in the echo URL. Your
+   echo should return the client IP. Keep secrets out of both URLs.
+2. In [Group ports](group-ports.md), use a manual selection of your own
+   exits for each country and start the selected ports. The data folder
+   must contain the matching `group-ports.json`. A country filter alone
+   is insufficient. The command checks saved member IDs and destination
+   policy before each cycle and browser batch. Ownership is your declaration.
+   The country check samples the exit via echo. A rotating endpoint can
+   still change IP between the echo and the browser visit.
+3. Choose `--viewport desktop` or `--viewport phone` (390 × 844 CSS pixels).
+   The phone setting changes the layout size only. The browser keeps its
+   user agent. It follows HTTP redirects only within the confirmed HTTPS
+   origin and does not click links, submit forms or follow third-party offers.
+
+Preview the per-cycle request budget offline. Use a new directory name in
+an existing private folder. Preview leaves the directory absent.
+
+~~~sh
+proxy-workbench region-run --watch offer-phone --interval-minutes 30 \
+  --plan plan.json --data DATA --country-db DATA/geoip/dbip-country-lite.csv.gz \
+  --viewport phone
+~~~
+
+For live monitoring, repeat both real hostnames and explicitly confirm
+control of the selected exits. Keep the command running.
+
+~~~sh
+proxy-workbench region-run --watch offer-phone --interval-minutes 30 \
+  --plan plan.json --data DATA --country-db DATA/geoip/dbip-country-lite.csv.gz \
+  --viewport phone --confirm-owner app.your-site.example \
+  --confirm-echo-owner echo.your-site.example --confirm-own-exits
+~~~
+
+The first cycle starts immediately. The next starts 15–1440 minutes after
+the previous one finishes. Missed intervals never queue up. By default
+there is no end date or total request cap. Add `--runs 3` for exactly three
+cycles at most (1–24). Each cycle reloads the country database, verifies
+the countries and checks the plan against the original. The same stop
+conditions apply as for bounded repeats. The process leaves existing files
+intact and never prunes history. Monitor free space.
+
+- Open `offer-phone/run-000001.json` in the desktop viewer. Every run gets
+  its own numbered report. The last allowed redirect destination identifies
+  the expected landing path. Check the HTTP result to see if it responded.
+- `offer-phone/changes-000002.json` compares cycles 1 and 2, then
+  `changes-000003.json` compares 2 and 3. Each pair uses local run numbers
+  1 and 2 and its own path aliases. Compare the `change` field across
+  progress events instead of matching aliases from different pairs.
+- Standard output emits one JSON line (`region-watch/1`) per completed
+  cycle. It includes the cycle number, viewport, country observations,
+  redirection steps, final resource alias, status, failure step, changes
+  and `review_required`. An unverified or conflicting observation carries
+  an issue instead of a guessed chain. The first cycle has no comparison.
+
+For a graceful stop, create an empty file named `STOP` in the output
+directory, for example `touch offer-phone/STOP` in another terminal. An
+active cycle finishes first. While waiting, the process checks every five
+seconds. Exit 0 means no review was needed, 1 means at least one cycle or
+comparison needs review, and 2 means invalid input or a processing error.
+Ctrl+C interrupts immediately (130). To change the interval, layout or plan,
+stop the process and start a fresh watch in a new directory. Each watch
+uses an independent page binding.
+
 ## Compare redirects across saved runs
 
 Supply 2–24 trusted `region-report/1` files in chronological order. This
@@ -287,6 +359,21 @@ HTTP-статусы и результат проверки страницы по
 могут содержать личные данные. При `--runs 2 --interval-minutes 30` второй
 запуск начнётся через полчаса после завершения первого. Для запуска с сетью
 нужны подтверждение домена, база стран и новый файл результата.
+
+Для непрерывной проверки используйте [пример плана](../examples/region-watch.json)
+и команды из раздела [Monitor redirects continuously](#monitor-redirects-continuously).
+В каждой группе вручную выберите свои выходы и запустите порт. Укажите
+`--data`, точные имена своего сайта и эхо-сервиса и `--confirm-own-exits`.
+Сочетание `--watch offer-phone --interval-minutes 30` включает сбор цепочек
+и автоматическое сравнение соседних запусков. Вариант `phone` меняет
+размер окна, сохраняя User-Agent браузера.
+
+Пока команда работает, она сохраняет в новой папке файлы `run-000001.json`,
+`run-000002.json` и сравнение `changes-000002.json`, затем продолжает нумерацию.
+Параметр `--runs 3` ограничит серию тремя циклами. Без него расписание
+действует до остановки или ошибки, старые файлы остаются на диске.
+Чтобы завершить текущую проверку и остановиться, создайте пустой файл
+`offer-phone/STOP`. Для немедленного прерывания нажмите Ctrl+C.
 
 Сравните сохранённые повторы без сетевых запросов командой
 `proxy-workbench region-report --compare site.json site-02.json --format text`.
