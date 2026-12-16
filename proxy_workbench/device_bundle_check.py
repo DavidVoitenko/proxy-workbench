@@ -18,6 +18,8 @@ from .vpn_exits import VpnError
 
 # Workbench support floors. Mihomo's baseline is the release in vpn-cores.json.
 _MINIMUM = {'sing-box': exportsvc.SINGBOX_RULE_ACTIONS_FROM, 'clash': (1, 19, 35)}
+PROGRAMS = {'sing-box': 'sing-box', 'clash': 'mihomo'}
+_FIELDS = {'sing-box': ['route.rules[].action'], 'clash': ['proxy-groups', 'rules']}
 _BANNERS = {
     'sing-box': re.compile(rb'sing-box version v?([0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,3})(?=\s|$)'),
     'clash': re.compile(rb'Mihomo(?: Meta)? v([0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,3})(?=\s|$)', re.I),
@@ -35,6 +37,20 @@ class Pin:
                 or '..' in Path(self.path).parts or not self.path.isprintable()
                 or not re.fullmatch('[a-f0-9]{64}', self.sha256)):
             raise VpnError('invalid_client_pin')
+
+
+def release(text):
+    """Only accept explicit X.Y.Z releases, never aliases or version ranges."""
+    if not re.fullmatch(r'(?:0|[1-9][0-9]{0,2})(?:\.(?:0|[1-9][0-9]{0,2})){2}', text):
+        raise VpnError('invalid_client_minimum')
+    return tuple(map(int, text.split('.')))
+
+
+def approved_minimum(kind, text):
+    version = release(text)
+    if version < _MINIMUM[kind] or (kind == 'sing-box' and version > exportsvc.SINGBOX_MAX_VERIFIED):
+        raise VpnError('invalid_client_minimum')
+    return version
 
 
 def _isolation():
@@ -86,7 +102,7 @@ def _verify(binary, pin):
         vpn_distribution._verify(stream, info.st_size, pin.sha256, 'wrong_hash')
 
 
-def _check(kind, requested, pin, data, report):
+def _check(kind, requested, pin, data, report, minimum):
     prefix = _isolation()
     with tempfile.TemporaryDirectory(prefix='pwb-client-') as name:
         work = Path(name)
@@ -104,7 +120,7 @@ def _check(kind, requested, pin, data, report):
             raise VpnError('invalid_version')
         version = tuple(map(int, match[1].split(b'.')))
         report['installed_version'] = '.'.join(map(str, version))
-        if version < _MINIMUM[kind]:
+        if version < minimum:
             raise VpnError('version_too_old')
         if sing and report['installed_version'] != requested:
             raise VpnError('version_mismatch')
@@ -116,14 +132,21 @@ def _check(kind, requested, pin, data, report):
         _invoke([*command, *args], work, version=False)
 
 
-def check(kind, requested, pin, data):
-    report = dict(program='sing-box' if kind == 'sing-box' else 'mihomo',
-                  minimum_version='.'.join(map(str, _MINIMUM[kind])), installed_version=None,
-                  status='not_run')
+def check(kind, requested, pin, data, *, approved=None, server=None):
+    minimum = max(_MINIMUM[kind], approved or (), server or ())
+    report = dict(program=PROGRAMS[kind], minimum_version='.'.join(map(str, minimum)),
+                  profile_minimum_version='.'.join(map(str, _MINIMUM[kind])),
+                  versioned_fields=list(_FIELDS[kind]), installed_version=None, status='not_run')
+    if approved is not None:
+        report['approved_minimum_version'] = '.'.join(map(str, approved))
+    if server is not None:
+        report['server_minimum_version'] = '.'.join(map(str, server))
+    if kind == 'sing-box':
+        report['maximum_verified_version'] = '.'.join(map(str, exportsvc.SINGBOX_MAX_VERIFIED))
     if data is None:
         return report
     try:
-        _check(kind, requested, pin, data, report)
+        _check(kind, requested, pin, data, report, minimum)
         report['status'] = 'passed'
     except VpnError as exc:
         report['status'] = exc.code
