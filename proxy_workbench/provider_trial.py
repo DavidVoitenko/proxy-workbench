@@ -1,10 +1,12 @@
 """Controlled comparative sampling across saved personal proxy accounts."""
 from __future__ import annotations
 
+from copy import deepcopy
 from datetime import date
 import hashlib
 import hmac
 import json
+import math
 import re
 import secrets
 import sqlite3
@@ -25,6 +27,9 @@ from . import (
 
 SCHEMA = 'provider-trial/1'
 RESULT_SCHEMA = 'provider-trial-result/1'
+EXPORT_SCHEMA = 'provider-trial-export/1'
+EXPORT_FILENAME = 'provider-trial-anonymized.json'
+COST_BASIS = 'response_bodies_only'
 STORAGES = ('session', 'file')
 MIN_PROVIDERS = 2
 MAX_PROVIDERS = 5
@@ -35,6 +40,14 @@ MAX_TOTAL_BYTES = MAX_TOTAL_REQUESTS * MAX_CHECK_BYTES
 PREVIEW_SECONDS = personal.PREVIEW_SECONDS
 UNUSABLE = frozenset({'expired', 'delete_pending', 'unavailable'})
 AUTH_LOST = frozenset({'auth_failed', 'auth_required'})
+_FINISHED_STATES = frozenset({'completed', 'partial', 'stopped', 'failed'})
+_ERROR_KEYS = ('proxy', 'site', 'network', 'other')
+_RELIABILITY_WARNINGS = frozenset({
+    'no_checks', 'few_checks', 'many_unknown', 'single_access',
+    'dominant_access', 'short_span', 'pooled_profiles',
+})
+_PAIR_STATUSES = frozenset({'no_data', 'not_comparable', 'overlap', 'tentative', 'separated'})
+_PAIR_REASONS = frozenset({'no_checks', 'periods_disjoint', 'unknown_share_differs'})
 _PROFILE_RE = re.compile('[a-f0-9]{24}')
 _SKIP_KEYS = ('unusable', 'quarantined', 'busy', 'cooldown', 'budget', 'denied')
 
@@ -69,6 +82,159 @@ def _file_ref(desk):
         return weakref.ref(vault)
     except TypeError:
         return None
+
+
+def _parse_rates(raw, providers):
+    if raw is None:
+        return {}
+    if type(raw) is not dict or len(raw) > MAX_PROVIDERS:
+        raise personal.PersonalError('invalid_rates')
+    allowed = set(providers)
+    rates = {}
+    for name, value in raw.items():
+        if type(name) is not str:
+            raise personal.PersonalError('invalid_rates')
+        label = name.strip()
+        if label not in allowed or label in rates:
+            raise personal.PersonalError('invalid_rates')
+        try:
+            rates[label] = provider_report._rate(value)
+        except provider_report.ReportError:
+            raise personal.PersonalError('invalid_rates') from None
+    return rates
+
+
+def _finite_nonneg(value):
+    if type(value) in (int, float) and math.isfinite(value) and value >= 0:
+        return float(value)
+    return None
+
+
+def _is_incomplete(state, results, progress):
+    return (
+        state != 'completed'
+        or not results.get('comparable')
+        or progress['checked'] < progress['total']
+        or progress['skipped'] > 0
+        or any(row.get('insufficient') or row.get('truncated') for row in results['rows'])
+    )
+
+
+def _cost_row(row, rate):
+    copied = dict(row)
+    copied['errors'] = dict(row['errors'])
+    copied['latency_ms'] = dict(row['latency_ms'])
+    copied['rate_usd_per_gb'] = float(rate) if rate is not None else None
+    copied['cost_usd'] = provider_report._cost(row['traffic_bytes'], rate, 1)
+    copied['cost_per_success_usd'] = provider_report._cost(row['traffic_bytes'], rate, row['passed'])
+    return copied
+
+
+def _anonymized_reliability(rel, aliases):
+    if not isinstance(rel, dict):
+        return None
+    rows = []
+    for idx, item in enumerate(rel.get('rows') or ()):
+        if idx >= len(aliases) or not isinstance(item, dict):
+            continue
+        iv = item.get('interval')
+        interval = (
+            dict(low=_finite_nonneg(iv.get('low')), high=_finite_nonneg(iv.get('high')))
+            if isinstance(iv, dict) else None
+        )
+        rows.append(dict(
+            alias=aliases[idx],
+            order=idx + 1,
+            checks=int(item.get('checks', 0)),
+            passed=int(item.get('passed', 0)),
+            interval=interval,
+            warnings=[w for w in (item.get('warnings') or ()) if w in _RELIABILITY_WARNINGS],
+        ))
+    comparisons = []
+    for pair in rel.get('comparisons') or ():
+        if not isinstance(pair, dict):
+            continue
+        a = pair.get('a')
+        b = pair.get('b')
+        if type(a) is not int or type(b) is not int or not (0 <= a < len(aliases) and 0 <= b < len(aliases)):
+            continue
+        higher = pair.get('higher')
+        higher_alias = aliases[higher] if type(higher) is int and 0 <= higher < len(aliases) else None
+        status = pair.get('status') if pair.get('status') in _PAIR_STATUSES else 'no_data'
+        reasons = [r for r in (pair.get('reasons') or ()) if r in _PAIR_REASONS]
+        cautions = [c for c in (pair.get('cautions') or ()) if c in _RELIABILITY_WARNINGS]
+        comparisons.append(dict(
+            a=aliases[a],
+            b=aliases[b],
+            status=status,
+            higher=higher_alias,
+            reasons=reasons,
+            cautions=cautions,
+        ))
+    return dict(
+        schema=provider_report.RELIABILITY_SCHEMA,
+        method='wilson',
+        confidence=0.95,
+        metric='success_rate',
+        denominator='checks',
+        independence='assumed_not_verified',
+        rows=rows,
+        comparisons=comparisons,
+    )
+
+
+def _anonymized_export(state, results, progress, rates):
+    aliases = [f'provider-{i + 1}' for i in range(len(results['rows']))]
+    incomplete = _is_incomplete(state, results, progress)
+    exported_rows = []
+    for idx, row in enumerate(results['rows']):
+        rate = rates.get(row['provider'])
+        errors = {k: int((row.get('errors') or {}).get(k, 0)) for k in _ERROR_KEYS}
+        lat = row.get('latency_ms') or {}
+        latency_ms = dict(
+            samples=int(lat.get('samples', 0)),
+            median=_finite_nonneg(lat.get('median')),
+            p95=_finite_nonneg(lat.get('p95')),
+        )
+        traffic_bytes = int(row['traffic_bytes'])
+        passed = int(row['passed'])
+        exported_rows.append(dict(
+            alias=aliases[idx],
+            order=idx + 1,
+            accesses=int(row['accesses']),
+            observations=int(row['observations']),
+            shortfall=int(row['shortfall']),
+            insufficient=bool(row['insufficient']),
+            truncated=bool(row['truncated']),
+            checks=int(row['checks']),
+            passed=passed,
+            unknown=int(row['unknown']),
+            success_rate=_finite_nonneg(row.get('success_rate')),
+            errors=errors,
+            latency_ms=latency_ms,
+            traffic_bytes=traffic_bytes,
+            rate_usd_per_gb=float(rate) if rate is not None else None,
+            cost_usd=provider_report._cost(traffic_bytes, rate, 1),
+            cost_per_success_usd=provider_report._cost(traffic_bytes, rate, passed),
+        ))
+    return dict(
+        schema=EXPORT_SCHEMA,
+        state=state,
+        sample=int(results['sample']),
+        provider_count=len(aliases),
+        comparable=bool(results['comparable']),
+        incomplete=bool(incomplete),
+        insufficient_cells=int(results['insufficient_cells']),
+        cost_basis=COST_BASIS,
+        has_rates=bool(rates),
+        progress=dict(
+            checked=int(progress['checked']),
+            total=int(progress['total']),
+            skipped=int(progress['skipped']),
+        ),
+        providers=exported_rows,
+        reliability=_anonymized_reliability(results.get('reliability'), aliases),
+    )
 
 
 def _load_denylist(data_dir):
@@ -218,7 +384,27 @@ class Trial:
         if storage != 'file':
             return True
         current = getattr(self.desk, '_file', None)
-        return current is not None and vault_ref is not None and vault_ref() is current
+        return current is not None and not current.locked and vault_ref is not None and vault_ref() is current
+
+    def _run_storage_valid(self, run):
+        """A frozen report still belongs to the exact open store that produced it."""
+        conn = self.desk._db.get(run['storage'])
+        if conn is None or conn is not run['connection']:
+            return False
+        try:
+            # SQLite rejects this property on closed handles, without issuing SQL.
+            _ = conn.in_transaction
+        except sqlite3.Error:
+            return False
+        if run['storage'] == 'file':
+            return self._vault_valid('file', run['vault_ref'])
+        vault = self.desk._session
+        if vault is None or vault.locked or vault.expired or run['session_ref']() is not vault:
+            return False
+        try:
+            return vault.claim(vault.session_id) is vault
+        except personal.vaults.SecretVaultLocked:
+            return False
 
     def _expire_pending(self):
         pending = self._pending
@@ -234,6 +420,7 @@ class Trial:
             self._pending['vault_invalidated'] = True
         if self._run and self._run['storage'] == 'file':
             self._run['results'] = None
+            self._run['connection'] = None
             if self._is_running():
                 self._run['stopped'] = True
                 self.desk.stop.set()
@@ -261,7 +448,7 @@ class Trial:
         if progress.get('retry_at'):
             key = (run['storage'], run['profile_id'])
             self._retry_after[key] = max(self._retry_after.get(key, 0), progress['retry_at'])
-        if self._vault_valid(run['storage'], run['vault_ref']):
+        if self._run_storage_valid(run):
             try:
                 run['results'] = self._collect_results(run)
             except (sqlite3.Error, ValueError, TypeError, OverflowError, KeyError):
@@ -296,6 +483,10 @@ class Trial:
                 return self._status(body)
             if action == 'stop':
                 return self._stop(body)
+            if action == 'cost':
+                return self._cost(body)
+            if action == 'export':
+                return self._export(body)
             raise personal.PersonalError('invalid_request')
 
     def _options(self, body):
@@ -638,6 +829,8 @@ class Trial:
             finished_at=None,
             stopped=False,
             vault_ref=pending['vault_ref'],
+            session_ref=weakref.ref(self.desk._session) if storage == 'session' else None,
+            connection=self.desk._db[storage],
             worker=getattr(self.desk, 'worker', None),
             progress=self.desk.progress,
             outcomes=self.desk.outcomes,
@@ -645,6 +838,86 @@ class Trial:
             results=None,
         )
         return self._render_run()
+
+    def _run_state(self, run):
+        running = self._is_running()
+        progress = _safe_progress(run['progress'])
+        outcomes = _safe_outcomes(run['outcomes'])
+        if running:
+            state = 'stopping' if run['stopped'] else 'running'
+        else:
+            error = progress.get('error')
+            checked = progress['checked']
+            if run['stopped']:
+                state = 'stopped'
+            elif error and checked == 0:
+                state = 'failed'
+            elif error or checked < len(run['selected_ids']):
+                state = 'partial'
+            else:
+                state = 'completed'
+        return running, state, progress, outcomes
+
+    def _require_finished_run(self, body):
+        allowed = {'action', 'trial_id', 'rates', 'storage'}
+        required = {'action', 'trial_id'}
+        if not required <= set(body) or set(body) - allowed:
+            raise personal.PersonalError('invalid_request')
+        trial_id = body.get('trial_id')
+        if type(trial_id) is not str or not trial_id:
+            raise personal.PersonalError('invalid_request')
+        if 'storage' in body and body['storage'] not in STORAGES:
+            raise personal.PersonalError('select_storage')
+        run = self._run
+        if run is None or not trial_id.isascii() or not hmac.compare_digest(trial_id, run['id']):
+            raise personal.PersonalError('stale_trial')
+        if not self._run_storage_valid(run):
+            raise personal.PersonalError('vault_locked' if run['storage'] == 'file' else 'stale_trial')
+        if 'storage' in body:
+            if body['storage'] == 'file' and self.desk._file is None:
+                raise personal.PersonalError('vault_locked')
+            if body['storage'] != run['storage']:
+                raise personal.PersonalError('stale_trial')
+        if self._is_running() or run['finished_at'] is None or self.desk.running or self.desk.sync.busy:
+            raise personal.PersonalError('busy')
+        if run['results'] is None:
+            raise personal.PersonalError('unavailable')
+        _, state, progress, _ = self._run_state(run)
+        if state not in _FINISHED_STATES:
+            raise personal.PersonalError('busy')
+        rates = _parse_rates(body.get('rates'), run['providers'])
+        return run, state, progress, rates
+
+    def _cost(self, body):
+        run, state, progress, rates = self._require_finished_run(body)
+        results = run['results']
+        rows = [_cost_row(row, rates.get(row['provider'])) for row in results['rows']]
+        return dict(
+            schema=SCHEMA,
+            action='cost',
+            trial_id=run['id'],
+            state=state,
+            storage=run['storage'],
+            profile_id=run['profile_id'],
+            providers=list(run['providers']),
+            sample=run['sample'],
+            comparable=bool(results['comparable']),
+            incomplete=_is_incomplete(state, results, progress),
+            insufficient_cells=int(results['insufficient_cells']),
+            cost_basis=COST_BASIS,
+            rows=rows,
+        )
+
+    def _export(self, body):
+        run, state, progress, rates = self._require_finished_run(body)
+        payload = _anonymized_export(state, run['results'], progress, rates)
+        return dict(
+            schema=SCHEMA,
+            action='export',
+            trial_id=run['id'],
+            filename=EXPORT_FILENAME,
+            export=payload,
+        )
 
     def _stop(self, body):
         if set(body) != {'action', 'trial_id'} or type(body['trial_id']) is not str:
@@ -668,12 +941,13 @@ class Trial:
         recorded = run['recorded']
         read_now = max(recorded.values(), default=time.time())
         by_provider = {label: [] for label in run['providers']}
-        for key, _, _, _, _, _, trimmed_at, events in personal_history._rows(
+        for key, _, _, _, _, _, _, events in personal_history._rows(
                 conn, read_now, access_ids=recorded):
             event = next((e for e in events if e.task == run['profile_id'] and e.at == recorded[key]), None)
             if event is None:
                 continue
-            by_provider[run['provider_of'][key]].append((event, (0, key), trimmed_at is not None))
+            # Retention of earlier history cannot truncate this exact committed event.
+            by_provider[run['provider_of'][key]].append((event, (0, key), False))
 
         rows = []
         row_shares = []
@@ -728,7 +1002,7 @@ class Trial:
                 preview_expires_at=preview_expires_at,
             )
 
-        if not self._vault_valid(run['storage'], run['vault_ref']):
+        if not self._run_storage_valid(run):
             return dict(
                 schema=SCHEMA,
                 state='vault_locked',
@@ -741,22 +1015,7 @@ class Trial:
                 results=None,
             )
 
-        running = self._is_running()
-        progress = _safe_progress(run['progress'])
-        outcomes = _safe_outcomes(run['outcomes'])
-        if running:
-            state = 'stopping' if run['stopped'] else 'running'
-        else:
-            error = progress.get('error')
-            checked = progress['checked']
-            if run['stopped']:
-                state = 'stopped'
-            elif error and checked == 0:
-                state = 'failed'
-            elif error or checked < len(run['selected_ids']):
-                state = 'partial'
-            else:
-                state = 'completed'
+        running, state, progress, outcomes = self._run_state(run)
 
         return dict(
             schema=SCHEMA,
@@ -773,7 +1032,7 @@ class Trial:
             estimates=dict(run['estimates']),
             progress=progress,
             outcomes=outcomes,
-            results=run['results'],
+            results=deepcopy(run['results']),
             has_preview=has_preview,
             preview_expires_at=preview_expires_at,
         )

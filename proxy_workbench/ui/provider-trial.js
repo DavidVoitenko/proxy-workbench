@@ -221,7 +221,10 @@
       case 'preview_expired':
       case 'invalid_selection':
       case 'profile_changed':
-      case 'revision_changed': return label('expired');
+      case 'revision_changed':
+      case 'selection_changed': return label('expired');
+      case 'invalid_rates': return comparison('badRate');
+      case 'stale_trial': return label('stale');
       case 'busy': return uiLabel('personal.waitForTheCurrentCheckTo');
       case 'budget_exhausted': return uiLabel('personal.budgetExceeded');
       case 'interval_active': return uiLabel('personal.waitForCheck');
@@ -245,15 +248,165 @@
       reasons.filter(key => row.skipped[key]).map(key => label(key) + ' × ' + count(row.skipped[key])).join(' · ') || '—'
     ]));
   }
-  function outcomeTable(rows) {
+  function outcomeTable(rows, withCost = false) {
     const percent = new Intl.NumberFormat(lang, {style:'percent', maximumFractionDigits:2});
     const headings = ['passed', 'rate', 'inconclusive', 'median', 'p95', 'traffic'].map(comparison);
+    if (withCost) headings.push(comparison('tariff'), comparison('totalCost'), comparison('cost'));
     const latency = n => Number.isFinite(n) && n >= 0 ? n.toLocaleString(lang) : '—';
-    return table([uiLabel('personal.provider'), ...headings], rows.map(row => [
-      row.provider, count(row.passed) + ' / ' + count(row.checks),
-      row.checks ? percent.format(row.passed / row.checks) : '—', count(row.unknown),
-      latency(row.latency_ms.median), latency(row.latency_ms.p95), count(row.traffic_bytes)
-    ]));
+    const money = n => Number.isFinite(n) && n >= 0 ? n.toLocaleString(lang, {maximumFractionDigits:10}) : '—';
+    return table([uiLabel('personal.provider'), ...headings], rows.map(row => {
+      const cells = [
+        row.provider, count(row.passed) + ' / ' + count(row.checks),
+        row.checks ? percent.format(row.passed / row.checks) : '—', count(row.unknown),
+        latency(row.latency_ms.median), latency(row.latency_ms.p95), count(row.traffic_bytes)
+      ];
+      if (withCost) cells.push(money(row.rate_usd_per_gb), money(row.cost_usd), money(row.cost_per_success_usd));
+      return cells;
+    }));
+  }
+
+  const isOptNonNeg = value => value === null || (typeof value === 'number' && Number.isFinite(value) && value >= 0);
+  const exportKeys = new Set([
+    'schema', 'state', 'sample', 'provider_count', 'comparable', 'incomplete',
+    'insufficient_cells', 'cost_basis', 'has_rates', 'progress', 'providers', 'reliability'
+  ]);
+  const providerExportKeys = new Set([
+    'alias', 'order', 'accesses', 'observations', 'shortfall', 'insufficient', 'truncated',
+    'checks', 'passed', 'unknown', 'success_rate', 'errors', 'latency_ms', 'traffic_bytes',
+    'rate_usd_per_gb', 'cost_usd', 'cost_per_success_usd'
+  ]);
+
+  function validCostResponse(res, data, report) {
+    if (!res || res.action !== 'cost' || res.trial_id !== data.trial_id || !sameSelection(res, data) ||
+        res.cost_basis !== 'response_bodies_only' || typeof res.incomplete !== 'boolean' ||
+        !Array.isArray(res.rows) || res.rows.length !== report.rows.length) return false;
+    return res.rows.every((row, i) => {
+      const base = report.rows[i];
+      if (!row || typeof row !== 'object' || row.provider !== base.provider || row.profile_id !== base.profile_id ||
+          row.checks !== base.checks || row.passed !== base.passed || row.traffic_bytes !== base.traffic_bytes)
+        return false;
+      if (!isOptNonNeg(row.rate_usd_per_gb) || !isOptNonNeg(row.cost_usd) || !isOptNonNeg(row.cost_per_success_usd))
+        return false;
+      if (row.rate_usd_per_gb === null && (row.cost_usd !== null || row.cost_per_success_usd !== null)) return false;
+      if (row.passed === 0 && row.cost_per_success_usd !== null) return false;
+      return true;
+    });
+  }
+
+  function validExportResponse(res, data, report) {
+    if (!res || res.action !== 'export' || res.trial_id !== data.trial_id ||
+        res.filename !== 'provider-trial-anonymized.json') return false;
+    const exp = res.export;
+    if (!exp || typeof exp !== 'object' || Array.isArray(exp) ||
+        Object.keys(exp).some(key => !exportKeys.has(key)) ||
+        exp.schema !== 'provider-trial-export/1' || exp.sample !== data.sample ||
+        exp.provider_count !== data.providers.length || typeof exp.comparable !== 'boolean' ||
+        typeof exp.incomplete !== 'boolean' || typeof exp.has_rates !== 'boolean' ||
+        exp.cost_basis !== 'response_bodies_only' || !Array.isArray(exp.providers) ||
+        exp.providers.length !== report.rows.length) return false;
+    return exp.providers.every((entry, i) => {
+      const base = report.rows[i];
+      if (!entry || typeof entry !== 'object' || Array.isArray(entry) ||
+          Object.keys(entry).some(key => !providerExportKeys.has(key)) ||
+          entry.alias !== 'provider-' + (i + 1) || entry.order !== i + 1 ||
+          entry.checks !== base.checks || entry.passed !== base.passed || entry.traffic_bytes !== base.traffic_bytes)
+        return false;
+      if (!isOptNonNeg(entry.rate_usd_per_gb) || !isOptNonNeg(entry.cost_usd) ||
+          !isOptNonNeg(entry.cost_per_success_usd)) return false;
+      if (entry.passed === 0 && entry.cost_per_success_usd !== null) return false;
+      return true;
+    });
+  }
+
+  function costPanel(data, report, tableSlot, active, showError) {
+    const grid = node('div', 'field-grid two');
+    const costStatus = hint('');
+    costStatus.setAttribute('role', 'status');
+    let costSeq = 0;
+    const inputs = data.providers.map(provider => {
+      const input = node('input');
+      input.type = 'number';
+      input.min = '0';
+      input.max = '100000';
+      input.step = 'any';
+      input.autocomplete = 'off';
+      input.addEventListener('input', onRateChange);
+      input.addEventListener('change', onRateChange);
+      grid.append(node('label', '', node('span', '', provider + ' · ' + comparison('tariff')), input));
+      return {provider, input};
+    });
+    const calcBtn = button(label('costAction'), calculate);
+    const exportBtn = button(label('exportJson'), downloadExport);
+    function onRateChange() {
+      costSeq++;
+      tableSlot.replaceChildren(outcomeTable(report.rows));
+      costStatus.textContent = '';
+      calcBtn.disabled = false;
+      exportBtn.disabled = false;
+    }
+    function collectRates() {
+      const rates = Object.create(null);
+      for (const {provider, input} of inputs) {
+        const raw = input.value.trim();
+        if (!input.reportValidity()) {
+          costStatus.textContent = comparison('badRate');
+          return null;
+        }
+        if (!raw) continue;
+        const val = input.valueAsNumber;
+        if (!Number.isFinite(val) || (val !== 0 && (val < 0.0000005 || val > 100000))) {
+          costStatus.textContent = comparison('badRate');
+          return null;
+        }
+        rates[provider] = /^[0-9]{1,6}(?:\.[0-9]{1,12})?$/.test(raw) ? raw : val;
+      }
+      return rates;
+    }
+    async function calculate() {
+      if (!active() || calcBtn.disabled) return;
+      const rates = collectRates();
+      if (!rates) return;
+      const seq = ++costSeq;
+      calcBtn.disabled = exportBtn.disabled = true;
+      costStatus.textContent = uiLabel('provider.loading');
+      try {
+        const res = await trial({action:'cost', trial_id:data.trial_id, storage:data.storage, rates});
+        if (!active() || seq !== costSeq) return;
+        if (!validCostResponse(res, data, report)) throw new Error();
+        tableSlot.replaceChildren(outcomeTable(res.rows, true));
+        costStatus.textContent = '';
+      } catch (error) {
+        if (!active() || seq !== costSeq) return;
+        if (error?.code === 'vault_locked' || error?.code === 'stale_trial') return showError(error);
+        costStatus.textContent = message(error);
+      } finally {
+        if (active() && seq === costSeq) calcBtn.disabled = exportBtn.disabled = false;
+      }
+    }
+    async function downloadExport() {
+      if (!active() || exportBtn.disabled) return;
+      const rates = collectRates();
+      if (!rates) return;
+      const seq = ++costSeq;
+      calcBtn.disabled = exportBtn.disabled = true;
+      costStatus.textContent = uiLabel('provider.loading');
+      try {
+        const res = await trial({action:'export', trial_id:data.trial_id, storage:data.storage, rates});
+        if (!active() || seq !== costSeq) return;
+        if (!validExportResponse(res, data, report)) throw new Error();
+        await saveAsFallback(new Blob([JSON.stringify(res.export, null, 2) + '\n'],
+          {type:'application/json'}), res.filename);
+        if (active() && seq === costSeq) costStatus.textContent = '';
+      } catch (error) {
+        if (!active() || seq !== costSeq) return;
+        if (error?.code === 'vault_locked' || error?.code === 'stale_trial') return showError(error);
+        costStatus.textContent = message(error);
+      } finally {
+        if (active() && seq === costSeq) calcBtn.disabled = exportBtn.disabled = false;
+      }
+    }
+    return node('div', '', hint(label('costBasis')), hint(comparison('formula')), grid,
+      node('div', 'button-row', calcBtn, exportBtn), costStatus, hint(label('exportNote')));
   }
 
   function panel() {
@@ -323,8 +476,10 @@
         if (report.schema !== 'provider-trial-result/1' || !sameSelection(report, run) ||
             report.rows.length !== run.providers.length || !report.rows.every((row, i) =>
               row.provider === run.providers[i] && row.profile_id === run.profile_id)) throw new Error();
-        area.append(node('h3', '', label('result')), outcomeTable(report.rows));
+        const tableSlot = node('div', '', outcomeTable(report.rows));
+        area.append(node('h3', '', label('result')), tableSlot);
         if (!report.comparable) area.append(hint(label('partial')));
+        area.append(costPanel(data, report, tableSlot, active, showError));
       }
       area.append(history(run, active));
     }
