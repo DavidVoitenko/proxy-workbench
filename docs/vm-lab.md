@@ -616,3 +616,46 @@ no direct deliveries. A changed PID or interface index at a checkpoint
 fails the continuity check. This measures **new connections after reload**
 in a single Linux guest. It does not test existing flows during the switch,
 simultaneous policies on separate devices or a physical Android client.
+
+## Two exact destinations on independent exits
+
+The `--country-check` guest tests the device profile from
+`vpn_country_routes.render('clash', ...)` with two approved synthetic SOCKS5h
+accounts and confirmed credential inclusion. All exported fields are kept.
+The guest adds its private controller, TUN, DNS mapping and logging settings.
+**DE and FR are fixture labels.** Both responders run on guest loopback at
+different ports, use separate credentials and terminate requests locally.
+The experiment cannot establish the geographic location of an exit.
+
+Use the same pinned inputs, AArch64 cross-build tools and diskless launcher
+as the [SOCKS5h experiment](#separate-socks5h-domain-forwarding-experiment).
+Run from the checkout root. Keep the image private. Never execute ramdisk
+scripts or binaries on the host.
+
+```sh
+set -eu
+umask 077
+guest=$(PYTHONPATH="$PWD" python3 packaging/vm_lab/prepare.py --boot "$lab/boot" \
+    --archive "$archive" --parent "$lab" --country-check)
+"$lab/IsolatedLinux" --kernel "$guest/Image" --initramfs "$guest/tests.cpio.gz" \
+    --timeout 180 > "$guest/serial" 2> "$guest/launcher.log"
+python3 packaging/vm_lab/verify_console.py --country-check --nonce "$(cat "$guest/nonce")" "$guest/serial"
+```
+
+| Request | Required result |
+| --- | --- |
+| `child.before.dns.pwb.invalid` | Fresh default rejection with no response bytes. Both one-shot responders must still be available. |
+| `before.dns.pwb.invalid` | The DE responder verifies the authentication frame and exact domain CONNECT, sends the first seven bytes of a 14-byte body and holds the response open. |
+| `down.dns.pwb.invalid` | The FR responder checks its own credentials and destination, delivers its distinct 14-byte body and closes. |
+| New request for `down.dns.pwb.invalid` | A fresh connection-refused error must name the FR exit. There must be no payload, successful route or attempt to substitute DE. |
+| Continuation of the original DE response | After a three-second pause, the established server socket must retain its inode and the client must still have only the first chunk. Only then may the responder send the final seven bytes. |
+
+Require normal shutdown and `country_check_verified: true`. The two
+successful bodies total 28 bytes, split equally by design. The guest TUN
+counters include headers, acknowledgments, synthetic DNS and rejected
+requests from overlapping flows. They are aggregate measurements and
+cannot establish equal network usage, load balancing or billing.
+The verifier requires a stable sampled PID and interface index, zero
+direct deliveries and upstream DNS queries, and clean teardown with guest
+routes and DNS restored. The test covers a short held-open stream and one
+failed reconnect. It makes no claim about external providers or endurance.

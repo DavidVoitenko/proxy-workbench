@@ -1,0 +1,152 @@
+# Sourced only by /init in the disposable ARM64 guest. DE and FR are test labels.
+[ "$$" = 1 ] && [ "$PWD" = /run/pwb ] && [ "$(uname -m)" = aarch64 ] &&
+    [ "$(ls /sys/class/net)" = lo ] && [ -f nonce ] && [ -x ./core ] || exit 64
+
+country_fr_listening() {
+    grep -Eq ' 0100007F:4DB1 +00000000:0000 +0A ' /proc/net/tcp
+}
+
+country_reply() {
+    socks_domain_request "$1" || return $?
+    printf 'HTTP/1.1 200 OK\r\nContent-Length: 14\r\nConnection: close\r\n\r\n' || return 21
+    if [ "$1" = B ]; then
+        printf 'FR-0001FR-0002'
+        return $?
+    fi
+    printf 'DE-0001' || return 22
+    # Hold the same response open until the other exit has failed.
+    for turn in $(seq 1 400); do
+        if [ -f release-de ]; then
+            printf 'DE-0002'
+            return $?
+        fi
+        sleep 0.05
+    done
+    return 23
+}
+
+country_serve() {
+    if [ "$1" = B ]; then
+        socks_target=down.dns.pwb.invalid
+        connect_file=socks-connect-fr
+        socks_auth_file=auth-fr
+    fi
+    fifo="auth-fifo-$1"
+    mkfifo "$fifo" || return 24
+    nc -n -l -w 35 -s 127.0.0.1 -p "$2" <"$fifo" 2>/dev/null | country_reply "$1" >"$fifo"
+}
+
+country_stream() {
+    # Unique server-side TCP socket for the first responder. Compare the
+    # inode before and after the second exit disappears, never print it.
+    awk '$2 == "0100007F:4DAF" && $4 == "01" && $3 ~ /^0100007F:/ {
+        if ($10 !~ /^[1-9][0-9]*$/) exit 1
+        id=$10; n++
+    } END { if (n != 1) exit 1; print id }' /proc/net/tcp
+}
+
+country_request() {
+    printf 'GET /%s HTTP/1.1\r\nHost: %s\r\nConnection: close\r\n\r\n' "$1" "$2"
+}
+
+country_routed() {
+    ip -4 route get "$1" 2>/dev/null | grep -Eq ' dev pwbtest0( |$)' || fail country_route
+    auth_no_direct_target && ! grep -Fq "$1/" auth_addrs || fail country_direct
+    socks_watch_ready || fail upstream_query
+}
+
+country_run() {
+    sample_bytes start
+    policy_addresses
+    sample_bytes aliases
+    note country_aliases 3
+    country_serve A 19887 &
+    auth_fixture_pid=$!
+    country_serve B 19889 &
+    fr_pid=$!
+    for turn in $(seq 1 80); do
+        auth_stub_listening && country_fr_listening && break
+        sleep 0.05
+    done
+    auth_stub_listening && country_fr_listening || fail country_responders
+    note distinct_responders ready
+    policy_refuse child.before.dns.pwb.invalid "$child_ip" default Match
+    country_fr_listening && kill -0 "$fr_pid" || fail country_unlisted_contact
+
+    country_routed "$alias_ip"
+    printf 'HTTP/1.1 200 OK\r\nContent-Length: 14\r\nConnection: close\r\n\r\n' >country-head
+    { cat country-head; printf 'DE-0001'; } >de-partial
+    { cat country-head; printf 'FR-0001FR-0002'; } >fr-complete
+    mkfifo country-input || fail country_pipe
+    sample_bytes de_start
+    nc -n -w 35 "$alias_ip" 80 <country-input >de-response 2>/dev/null &
+    de_client=$!
+    exec 8>country-input
+    country_request A before.dns.pwb.invalid >&8 || fail country_first_request
+    for turn in $(seq 1 100); do
+        auth_files_equal de-response de-partial && break
+        sleep 0.05
+    done
+    auth_files_equal de-response de-partial || fail country_first_marker
+    stream_inode=$(country_stream) || fail country_stream
+    sample_bytes de_partial
+    note de_first_bytes 7
+
+    country_routed "$denied_ip"
+    sample_bytes fr_start
+    country_request B down.dns.pwb.invalid |
+        timeout 6 nc -n -w 4 "$denied_ip" 80 >fr-response 2>/dev/null
+    wait "$fr_pid" || fail country_second_server
+    auth_files_equal fr-response fr-complete || fail country_second_marker
+    ! country_fr_listening || fail country_second_active
+    sample_bytes fr_end
+    note fr_body_bytes 14
+    note fr_listener closed
+
+    # A new request to the same name must fail at that exact exit.
+    country_routed "$denied_ip"
+    line_start=$(awk 'END {print NR+1}' private.log) || fail country_log
+    sample_bytes lost_start
+    country_request B down.dns.pwb.invalid |
+        timeout 6 nc -n -w 4 "$denied_ip" 80 >lost-response 2>/dev/null
+    sample_bytes lost_end
+    [ ! -s lost-response ] && ! country_fr_listening || fail country_fallback
+    for turn in $(seq 1 50); do
+        tail -n "+$line_start" private.log | grep -F '[TCP]' | grep -F -- '--> down.dns.pwb.invalid:80 ' >failed-route
+        grep -F "dial $(cat socks-name-fr) " failed-route | grep -qi 'connection refused' && break
+        sleep 0.05
+    done
+    grep -F "dial $(cat socks-name-fr) " failed-route | grep -qi 'connection refused' || fail country_refusal
+    ! grep -Eq 'using |dial DIRECT' failed-route && ! grep -Fq "$(cat socks-name)" failed-route || fail country_substitution
+    note fr_retry refused
+    note fr_retry_bytes 0
+
+    sleep 3
+    country_routed "$alias_ip"
+    kill -0 "$de_client" && kill -0 "$auth_fixture_pid" &&
+        [ "$(country_stream)" = "$stream_inode" ] && auth_files_equal de-response de-partial || fail country_stream_lost
+    note de_connection same
+    sample_bytes de_resume
+    { cat de-partial; printf 'DE-0002'; } >de-complete
+    : >release-de
+    for turn in $(seq 1 100); do
+        auth_files_equal de-response de-complete && break
+        sleep 0.05
+    done
+    # Close the client's FIFO after both chunks, before reaping either end.
+    exec 8>&-
+    auth_files_equal de-response de-complete || fail country_incomplete
+    wait "$auth_fixture_pid" || fail country_first_server
+    auth_fixture_pid=''
+    wait "$de_client" || fail country_first_client
+    auth_files_equal de-response de-complete || fail country_final_marker
+    sample_bytes de_end
+    note de_final_bytes 7
+    sample final
+    controller_check final
+    : >watch-stop
+    wait "$watch_pid" || fail upstream_query
+    note upstream_queries 0
+    note direct_deliveries 0
+    auth_cleanup
+}

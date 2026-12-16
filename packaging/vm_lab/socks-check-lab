@@ -9,7 +9,9 @@ socks_watch_ready() {
 socks_prepare() {
     socks_target=before.dns.pwb.invalid
     connect_file=socks-connect
-    if [ "$policy_check_lab" = 1 ] && [ -f reverse.json ]; then
+    if [ "$country_check_lab" = 1 ]; then
+        note experiment tun_country_routes
+    elif [ "$policy_check_lab" = 1 ] && [ -f reverse.json ]; then
         policy_reload=1
         note experiment tun_device_policy_reload
     elif [ "$policy_check_lab" = 1 ]; then
@@ -33,7 +35,7 @@ socks_prepare() {
 }
 
 # One non-forwarding server. A numeric IPv4 or IPv6 CONNECT always fails.
-socks_domain_exchange() {
+socks_domain_request() {
     case "$(read_hex 3)" in
         050102) ;;
         050200) [ "$(read_hex 1)" = 02 ] || return 11 ;;
@@ -41,7 +43,7 @@ socks_domain_exchange() {
         *) return 11 ;;
     esac
     printf '\005\002' || return 12
-    [ "$(read_hex 42)" = "$(cat auth-good)" ] || return 13
+    [ "$(read_hex 42)" = "$(cat "${socks_auth_file:-auth-good}")" ] || return 13
     printf '\001\000' || return 12
     prefix=$(read_hex 4)
     [ "$prefix" = 05010003 ] || return 14
@@ -52,12 +54,20 @@ socks_domain_exchange() {
         printf '\005\004\000\001\000\000\000\000\000\000' || return 12
         return 42
     fi
-    printf '\005\000\000\001\177\000\000\001\115\257' || return 12
+    if [ "$socks_auth_file" = auth-fr ]; then
+        printf '\005\000\000\001\177\000\000\001\115\261' || return 12
+    else
+        printf '\005\000\000\001\177\000\000\001\115\257' || return 12
+    fi
     cr=$(printf '\r')
     IFS= read -r line && [ "$line" = "GET /$1 HTTP/1.1$cr" ] || return 16
     IFS= read -r line && [ "$line" = "Host: $socks_target$cr" ] || return 16
     IFS= read -r line && [ "$line" = "Connection: close$cr" ] || return 16
     IFS= read -r line && [ "$line" = "$cr" ] || return 16
+}
+
+socks_domain_exchange() {
+    socks_domain_request "$1" || return $?
     printf 'HTTP/1.1 200 OK\r\nContent-Length: 1\r\nConnection: close\r\n\r\n%s' "$1"
 }
 
