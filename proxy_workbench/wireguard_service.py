@@ -1,7 +1,7 @@
 """Manage only a verified in-memory WireGuard registration from this login."""
 from __future__ import annotations
 
-from contextlib import contextmanager, suppress
+from contextlib import contextmanager, nullcontext, suppress
 import hashlib
 import hmac
 import json
@@ -156,8 +156,8 @@ def _connect(manager, directory, profile, version, record):
     return dict(ok=True, code='connected', state=state, managed_by_workbench=True)
 
 
-def _manage(operation, uuid, confirm):
-    if operation not in ('connect', 'disconnect'):
+def _manage(operation, uuid, confirm, change_guard):
+    if operation not in ('connect', 'disconnect') and not (operation == 'status' and confirm is None):
         raise VpnError('invalid_request')
     requested = False
 
@@ -165,10 +165,13 @@ def _manage(operation, uuid, confirm):
     def guard():
         # Consume at the final adapter boundary, never gate a compensating stop.
         nonlocal requested
-        if not requested:
+        if requested:
+            yield
+            return
+        with change_guard():
             _claim(directory, confirm)
             requested = True
-        yield
+            yield
 
     manager = NetworkManager(change_guard=guard)
     with host_vpn._runtime(create=confirm is not None) as directory:
@@ -178,6 +181,16 @@ def _manage(operation, uuid, confirm):
         if manager.profiles().get(uuid) != profile:
             raise VpnError('state_changed')
         saved = host_vpn._load(directory)
+        if operation == 'status':
+            manager.check_registration(profile, version)
+            active, other = manager.active()
+            matches = [session for session in active if session.profile.uuid == uuid]
+            if len(matches) > 1 or (matches and matches[0].profile != profile):
+                raise VpnError('state_changed')
+            session = matches[0] if matches else None
+            return dict(ok=True, code='status', state=active[session] if session else 'inactive',
+                        managed_by_workbench=session is not None and session == saved,
+                        conflict=bool((not session and active) or other))
         if operation == 'connect':
             if confirm is None:
                 manager.prepare_activation(profile, registered_version=version)
@@ -198,14 +211,14 @@ def _manage(operation, uuid, confirm):
         return dict(result, ok=True, code='disconnected')
 
 
-def manage(operation, uuid, confirm=None):
+def manage(operation, uuid, confirm=None, *, change_guard=nullcontext):
     """Report only fixed codes and sanitized fields, never adapter diagnostics."""
     try:
         uuid = profile_uuid(uuid)
-        return dict(_manage(operation, uuid, confirm), operation=operation, uuid=uuid)
+        return dict(_manage(operation, uuid, confirm, change_guard), operation=operation, uuid=uuid)
     except VpnError as exc:
         known = ('confirmation_used', 'preview_expired', 'preview_changed', 'rollback_unconfirmed',
-                 'activation_rolled_back')
+                 'activation_rolled_back', 'disabled', 'lan_enabled', 'stale_review')
         code = exc.code if exc.code in known or exc.code in host_vpn._MESSAGES else 'operation_failed'
     except KeyboardInterrupt:
         code = 'interrupted'

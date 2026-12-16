@@ -8524,7 +8524,7 @@ UI_ASSETS = {
                     'group-ports', 'allowlist-from-usage', 'attempt-report', 'network-trust',
                     'collection-find', 'desktop-batch', 'scrapoxy-import', 'archive-panel',
                     'workspace-panel', 'outage-retry', 'renewal-panel',
-                    'phone-control', 'grants-panel', 'host-vpn', 'purchase-claim',
+                    'phone-control', 'grants-panel', 'host-vpn', 'wireguard-panel', 'purchase-claim',
                     'personal-ca-panel', 'observe-panel', 'device-replacement',
                     'tray-settings', 'blocklist-panel', 'error-help', 'connection-review', 'tailnet-panel',
                     'profile-gallery', 'provider-comparison', 'eco', 'vpn-preview', 'device-invite', 'rtc-review', 'reachability', 'system-proxy', 'vpn-lab', 'encrypted-views',
@@ -8539,6 +8539,7 @@ UI_ASSETS = {
 
 _OWNER_PANELS = {
     '/api/tailnet-panel': 4096, '/api/connection-review': 256 * 1024,
+    '/api/wireguard-panel': 8192,
     '/api/host-vpn': 1024, '/api/provider-invoice': 2 * 1024 * 1024,
     '/api/purchase-claim': 8192,
     '/api/personal-ca-panel': 65536, '/api/device-replacement': 16384,
@@ -8750,6 +8751,7 @@ class Handler(BaseHTTPRequestHandler):
                 if self._host_vpn_enabled():
                     content = content.replace('</head>', f'<script src="/host-vpn.js" data-host-vpn-platform="{sys.platform}" defer></script></head>')
                     if sys.platform == 'linux':
+                        content = content.replace('</head>', '<script src="/wireguard-panel.js" defer></script></head>')
                         content = content.replace('</head>', '<script src="/tailnet-panel.js" defer></script></head>')
                 if getattr(self.app, 'vpn_lab', None) is not None:
                     content = content.replace('</head>', '<script src="/vpn-lab.js" defer></script></head>')
@@ -9107,6 +9109,10 @@ class Handler(BaseHTTPRequestHandler):
             from .collection_find import handler
         elif path == '/api/desktop-batch':
             from .desktop_batch import handler
+        elif path == '/api/wireguard-panel':
+            if sys.platform != 'linux' or not self._host_vpn_enabled():
+                return self.respond(404, dict(code='disabled'))
+            from .wireguard_panel import handler
         elif path == '/api/tailnet-panel':
             if sys.platform != 'linux' or not self._host_vpn_enabled():
                 return self.respond(404, dict(code='disabled'))
