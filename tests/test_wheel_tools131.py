@@ -51,6 +51,7 @@ class WheelResources(unittest.TestCase):
 
     def test_rejects_missing_gui_and_deferred_modules(self):
         for module in ('gui', 'owner_fetch', 'profile_gallery', 'gallery_bundle', 'check_explanation',
+                       'dev_profile', 'history_snapshots', 'portable_verify', 'offline_kit',
                        'dns_lab', 'export_events', 'web_bot_auth', 'signed_playwright', 'signed_scrapy'):
             with self.subTest(module=module), self.assertRaisesRegex(ValueError, module + r'\.py is absent'):
                 verify(sample_wheel(omit=f'proxy_workbench/{module}.py'))
