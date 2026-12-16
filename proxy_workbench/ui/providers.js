@@ -64,16 +64,27 @@
   function calendar() {
     const current = ++turn;
     discard();
-    let sequence = 0, timer, batch;
+    let sequence = 0, timer, batch, snapshot;
+    const chosen = new Map();
     const bar = el('div'), status = hint(uiLabel('provider.loading')), progress = hint(''), area = el('div');
     const refresh = button(uiLabel('traffic.refresh'), () => load());
     const start = button(uiLabel('provider.refreshOverdue'), () => {
       if (confirm(uiLabel('provider.confirmOverdue'))) load('refresh-overdue', {confirm:true});
     });
+    const subset = button(uiLabel('provider.refreshSelected'), () => {
+      if (!chosen.size || !snapshot) return;
+      const message = [uiLabel('provider.confirmSelected'), ...chosen.values()].join('\n');
+      if (confirm(message)) load('refresh-selected', {
+        confirm:true, account_ids:[...chosen.keys()], selection_id:snapshot
+      });
+    });
     const cancel = button(uiLabel('provider.cancelOverdue'), () => load('cancel-overdue', {run:batch.run}));
-    start.disabled = cancel.hidden = true;
+    start.disabled = subset.disabled = cancel.hidden = true;
     bar.className = 'card-title';
-    bar.append(el('h2', uiLabel('provider.calendar')), refresh, start, cancel, button(uiLabel('personal.close'), reset));
+    const buttons = el('div');
+    buttons.className = 'button-row';
+    buttons.append(refresh, subset, start, cancel, button(uiLabel('personal.close'), reset));
+    bar.append(el('h2', uiLabel('provider.calendar')), buttons);
     status.setAttribute('role', 'status');
     progress.setAttribute('aria-live', 'polite');
     root.replaceChildren(bar, status, progress, area);
@@ -82,9 +93,13 @@
       new Date(at * 1000).toLocaleString(lang) : t('view.unknown');
     function render(data) {
       area.replaceChildren();
+      area.inert = false;
+      chosen.clear();
+      snapshot = data.selection_id;
       batch = data.batch;
       const active = batch && ['running','cancelling'].includes(batch.state);
-      start.hidden = !!active;
+      start.hidden = subset.hidden = !!active;
+      subset.disabled = true;
       start.disabled = data.busy || !data.overdue;
       cancel.hidden = !active;
       cancel.disabled = batch?.state !== 'running';
@@ -107,12 +122,29 @@
       wrap.className = 'table-wrap';
       table.setAttribute('aria-label', uiLabel('provider.calendar'));
       const head = table.createTHead().insertRow();
+      const selection = el('th', uiLabel('personal.selected'));
+      head.append(selection);
       for (const text of [uiLabel('personal.provider'), uiLabel('provider.storage'), uiLabel('provider.manual'),
         uiLabel('provider.scheduled'), uiLabel('personal.lastOk'), t('cat.error')]) head.append(el('th', text));
       const body = table.createTBody();
       for (const item of data.items) {
         if (!Object.hasOwn(names, item.source) || !Object.hasOwn(stores, item.storage)) continue;
         const row = body.insertRow();
+        const cell = row.insertCell();
+        if (snapshot && !data.busy && item.connected && item.automatic && item.overdue && item.account_id) {
+          const box = el('input');
+          const name = names[item.source] + ' · ' + uiLabel(stores[item.storage]);
+          box.type = 'checkbox';
+          box.setAttribute('aria-label', name);
+          box.onchange = () => {
+            if (box.checked) chosen.set(item.account_id, name);
+            else chosen.delete(item.account_id);
+            selection.textContent = t('results.selectedCount', {count:chosen.size});
+            subset.disabled = !chosen.size;
+            start.disabled = !!chosen.size;
+          };
+          cell.append(box);
+        }
         row.insertCell().textContent = names[item.source] +
           (item.connected ? '' : ' · ' + uiLabel('provider.unsavedPreview'));
         row.insertCell().textContent = uiLabel(stores[item.storage]);
@@ -131,7 +163,7 @@
       if (current !== turn) return;
       clearTimeout(timer);
       const id = ++sequence;
-      if (action) start.disabled = cancel.disabled = refresh.disabled = true;
+      if (action) area.inert = subset.disabled = start.disabled = cancel.disabled = refresh.disabled = true;
       try {
         const previous = action ? await post(action, body) : batch;
         const data = await post('calendar', {});
@@ -143,7 +175,8 @@
         }
       } catch (e) {
         if (current === turn && id === sequence) {
-          status.textContent = e?.code === 'busy' ? uiLabel('provider.waitForTheCurrentOperationTo') :
+          status.textContent = e?.code === 'invalid_selection' ? uiLabel('provider.selectionChanged') :
+            e?.code === 'busy' ? uiLabel('provider.waitForTheCurrentOperationTo') :
             uiLabel('personal.actionFailedCheckTheInputAnd');
         }
       } finally {

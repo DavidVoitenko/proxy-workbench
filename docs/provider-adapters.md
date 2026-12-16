@@ -28,7 +28,26 @@ Open **Sources → Provider refresh calendar** to compare the next manual and sc
 
 **Available** means no known pause or running operation prevents a manual attempt. It does not confirm that the credentials still work. An overdue time is a scheduled refresh whose deadline has passed. An open review can postpone a scheduled refresh in the same store. Disabled schedules and unknown times are shown separately. A failed preview that received HTTP 429 appears as an unsaved preview until its deadline or the end of the session. A manual JSON import has no connected account or refresh schedule.
 
-The authenticated local action `POST /api/personal/provider-calendar` accepts only `{}`. Its `items` include the built-in provider code, storage mode, connection and schedule flags, last success, manual and automatic timing, active pause and fixed error code. Times are Unix seconds (UTC). Unknown or disabled times are null. The response omits user labels, addresses, vault references, keys, fingerprints and tickets.
+The authenticated local action `POST /api/personal/provider-calendar` accepts only `{}`. Its `items` include the built-in provider code, storage mode, connection and schedule flags, last success, manual and automatic timing, active pause and fixed error code. Times are Unix seconds (UTC). Unknown or disabled times are null. The response omits user labels, addresses, vault references, API keys, credential fingerprints and preview tickets.
+
+### Refresh selected accounts
+
+Tick the overdue accounts you want to refresh. Choose **Refresh selected
+accounts** and check the provider and storage names in the confirmation.
+The all-accounts button is disabled while any boxes are ticked. Cancelling
+the confirmation sends no request. The batch leaves other accounts and
+their normal automatic schedules alone. Refreshing the calendar clears
+the selection.
+
+Each connected account has a local `account_id` that remains stable across
+refreshes and restarts of a saved account. Disconnecting and reconnecting
+creates a new ID. The calendar also returns a `selection_id` when an overdue
+selection is available. Send `POST /api/personal/provider-refresh-selected`
+with `confirm` set to `true`, the current `selection_id` and a nonempty
+`account_ids` array of distinct overdue account IDs. If any ID is unknown
+or ineligible, the entire selection is rejected before the batch starts.
+Changes to the overdue schedule, restarting Workbench or starting a batch
+invalidate the old selection. Reload the calendar before trying again.
 
 ### Refresh all overdue accounts
 
