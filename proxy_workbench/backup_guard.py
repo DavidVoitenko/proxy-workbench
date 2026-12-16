@@ -166,6 +166,13 @@ def contains_credential(value, *, field='', webhook=False, extra_check=None):
     return False
 
 
+# The two common forms written by db.endpoint_id and the address normalizer.
+# Match whole values only. Any userinfo, escapes, suffix or nested payload
+# must go through the full inspection, even in a column named "id".
+_ENDPOINT_ID = re.compile(r'[0-9a-f]{16}')
+_IPV4_ADDRESS = re.compile(r'(?:https?|socks[45]h?)://(?:[0-9]{1,3}\.){3}[0-9]{1,3}:[0-9]+')
+
+
 def database_contains_credentials(conn):
     """Stream rows, including WITHOUT ROWID tables and pre-versioning schemas."""
     for (table,) in conn.execute(
@@ -187,6 +194,10 @@ def database_contains_credentials(conn):
                 if type(value) is int or type(value) is float:
                     if field in numeric_secrets:
                         return True
+                elif type(value) is str and field in ('id', 'endpointid') and _ENDPOINT_ID.fullmatch(value):
+                    continue
+                elif type(value) is str and field in ('canonical', 'proxy') and _IPV4_ADDRESS.fullmatch(value):
+                    continue
                 elif contains_credential(value, field=field):
                     return True
     return False
