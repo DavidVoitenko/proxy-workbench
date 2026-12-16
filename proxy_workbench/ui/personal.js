@@ -146,7 +146,7 @@
         }
         status.textContent = '';
         done(data);
-        if (data?.added !== undefined || data?.changed || data?.failed || data?.started) {
+        if (data?.added !== undefined || data?.started) {
           document.dispatchEvent?.(new Event('pwb:personal-change'));
         }
       } catch (error) {
@@ -708,7 +708,8 @@
       }
       return box;
     }
-    function render(data) {
+    // Filter changes reuse the listing. Consume mutation results just once.
+    function render({failed, changed, ...data}) {
       clearTimeout(usageTimer);
       ++pollVersion;
       const {summary, running, progress} = data;
@@ -786,6 +787,13 @@
       const visibleIds = new Set(ids);
       const activeId = data.listener?.id;
       const checkable = items.filter(item => item.id !== activeId && !['expired', 'delete_pending'].includes(item.status)).map(item => item.id);
+      if (failed?.length) {
+        selected.clear();
+        for (const id of failed) selected.add(id);
+        status.textContent = (uiLabel('personal.couldNotApplyChangesTo') + ' ') + failed.length;
+      } else if (changed) {
+        status.textContent = (uiLabel('personal.passwordsChanged') + ' ') + changed.length;
+      }
       for (const id of selected) if (!visibleIds.has(id)) selected.delete(id);
       area.replaceChildren(node('div', 'imp-counters',
         counter(uiLabel('personal.total'), summary.total), counter(uiLabel('personal.working2'), summary.passed),
@@ -1068,13 +1076,6 @@
             button(uiLabel('personal.stopPrivateGateway'),
               () => run(() => post('disconnect', {}), render), 'danger')));
       }
-      if (data.failed?.length) {
-        selected.clear();
-        for (const id of data.failed) selected.add(id);
-        status.textContent = (uiLabel('personal.couldNotApplyChangesTo') + ' ') + data.failed.length;
-      } else if (data.changed) {
-        status.textContent = (uiLabel('personal.passwordsChanged') + ' ') + data.changed.length;
-      }
       const savedQueues = node('div');
       function savedControls(onContinue) {
         if (running) return;
@@ -1099,6 +1100,7 @@
           actions.append(button(uiLabel('keepCheck.forget'), () => {
             if (!window.confirm(summary + '\n' + uiLabel('keepCheck.confirmForget'))) return;
             run(() => post('check-forget', {token:plan.token, confirm:true}), () => {
+              data.saved_checks = data.saved_checks.filter(entry => entry.token !== plan.token);
               box.remove();
               status.textContent = uiLabel('keepCheck.forgotten');
             });
@@ -1263,7 +1265,10 @@
         const remaining = data.remaining;
         const resume = button(uiLabel('resumeOwn.resume'), () => check(null, false, remaining), 'primary');
         const forget = button(uiLabel('resumeOwn.clear'), () =>
-          run(() => post('check-forget', {token:remaining.token}), () => resumeBox.remove()));
+          run(() => post('check-forget', {token:remaining.token}), () => {
+            data.remaining = null;
+            resumeBox.remove();
+          }));
         resumeBox = node('div', 'maint-block', node('strong', '', uiLabel('resumeOwn.pending', remaining)),
           hint(uiLabel('resumeOwn.help')));
         if (remaining.retry_at) {
@@ -1301,7 +1306,7 @@
         return post(action, body);
       }, result => {
         render(result);
-        if (action === 'update' || action === 'delete') document.dispatchEvent(new Event('pwb:personal-change'));
+        if (['rotate','delete','update'].includes(action)) document.dispatchEvent(new Event('pwb:personal-change'));
       });
       const saver = input('checkbox'), domains = node('textarea');
       domains.rows = 3;
