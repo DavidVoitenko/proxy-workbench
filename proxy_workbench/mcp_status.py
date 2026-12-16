@@ -338,6 +338,7 @@ class Monitor:
 
     def __init__(self, *, api_port=8765, gateway_port=8899, group_metrics_port=None, queue_status=False,
                  job_summary=False, job_events=False, country_status=False,
+                 allow_matches=False, match_job=None, match_collection=None, match_countries=None,
                  collection_health=False, health_collection=None, health_profile=None, health_revision=None,
                  health_minimum=None, health_max_age=None, health_job=None,
                  allow_run=False, run_collection=None, run_profile=None, run_revision=None, run_id=None,
@@ -359,6 +360,21 @@ class Monitor:
         if type(country_status) is not bool:
             raise ValueError('invalid country monitor setting')
         self.country_status = country_status
+        if type(allow_matches) is not bool or not allow_matches and any(
+                x is not None for x in (match_job, match_collection, match_countries)):
+            raise ValueError('match settings require --allow-matches')
+        self.allow_matches = allow_matches
+        if allow_matches:
+            from .geoip import parse_countries
+            if (type(match_job) is not str or not _RUN_JOB.fullmatch(match_job)
+                    or type(match_collection) is not str or not _RUN_NAME.fullmatch(match_collection)
+                    or match_collection == 'public-base' or type(match_countries) is not str
+                    or not re.fullmatch('[A-Za-z]{2}(,[A-Za-z]{2})*', match_countries)):
+                raise ValueError('specify a private search job, private collection and allowed countries')
+            self._match_countries = parse_countries(match_countries)
+            if 'ZZ' in self._match_countries:
+                raise ValueError('unknown country is not allowed')
+            self._match_job, self._match_collection = match_job, match_collection
         health_options = (health_collection, health_profile, health_revision, health_minimum, health_max_age, health_job)
         if type(collection_health) is not bool or not collection_health and any(x is not None for x in health_options):
             raise ValueError('health settings require --collection-health')
@@ -573,6 +589,59 @@ class Monitor:
                     or first.get('country') != code):
                 return dict(_INVALID)
         return dict(available=total, enough=total >= minimum, shortfall=max(0, minimum - total))
+
+    def private_matches(self, country, limit=1):
+        """Read a single current verdict page for the operator's private search."""
+        if not self.allow_matches:
+            return {'error': 'disabled'}
+        if (type(country) is not str or not re.fullmatch('[A-Za-z]{2}', country)
+                or country.upper() not in self._match_countries):
+            return {'error': 'invalid_country'}
+        if not _count(limit) or not 1 <= limit <= _RUN_ITEMS:
+            return {'error': 'invalid_limit'}
+        code = country.upper()
+        job = self._read(f'/v1/jobs/{self._match_job}?matches=true', key=True, strict=True)
+        if 'error' in job:
+            return self._project(job, ())
+        scope, matches = job.get('scope'), job.get('matches')
+        if (job.get('id') != self._match_job or job.get('kind') != 'run'
+                or job.get('collection_id') != self._match_collection or type(scope) is not dict
+                or scope.get('collection_id') != self._match_collection or type(matches) is not dict
+                or job.get('no_sources') is not True or job.get('state') not in JOB_STATES):
+            return dict(_INVALID)
+        if job['state'] != 'succeeded' or job.get('stop_reason') in _PARTIAL_STOPS:
+            return {'error': 'job_not_succeeded'}
+        flags = scope.get('filters')
+        if (type(flags) is not dict or flags.get('no_sources') is not True
+                or type(flags.get('find_request')) is not str
+                or not re.fullmatch('[0-9a-f]{64}', flags['find_request'])):
+            return dict(_INVALID)
+        countries, want = flags.get('countries'), flags.get('want')
+        if (type(countries) is not list or code not in countries
+                or not all(type(c) is str and re.fullmatch('[A-Z]{2}', c) for c in countries)):
+            return {'error': 'invalid_country'}
+        rows, stamp = matches.get('items'), matches.get('as_of')
+        now = time.time()
+        if (not _timestamp(stamp) or not 0 <= now - stamp <= _DASHBOARD_TIMEOUT
+                or not _count(want) or not 1 <= want <= 5000 or type(rows) is not list
+                or not _count(matches.get('found')) or matches['found'] != len(rows) or len(rows) > want):
+            return dict(_INVALID)
+        from .proxytool import normalize_custom
+        items, seen = [], set()
+        for row in rows:
+            if type(row) is not dict or row.get('country') not in countries:
+                return dict(_INVALID)
+            if row['country'] != code:
+                continue
+            address, checked, until = row.get('proxy'), row.get('checked_at'), row.get('valid_until')
+            if (type(address) is not str or not 1 <= len(address) <= 512 or '@' in address
+                    or address in seen or normalize_custom(address) != address
+                    or not _timestamp(checked) or not _timestamp(until) or not checked <= stamp < until):
+                return dict(_INVALID)
+            seen.add(address)
+            if until > now and len(items) < limit:
+                items.append(dict(proxy=address, country=code, checked_at=checked, valid_until=until))
+        return dict(items=items, found=len(items), shortfall=limit - len(items))
 
     def health(self):
         """One fixed private collection and profile. Never start, resume or schedule a check."""
@@ -920,12 +989,18 @@ def build_server(monitor):
     # a write so a mistaken request never submits the configured run.
     class RunServer(MCPServer):
         async def call_tool(self, name, arguments, context=None):
+            if name == 'private_matches' and (not isinstance(arguments, dict)
+                    or arguments.keys() - {'country', 'limit'} or type(arguments.get('country')) is not str
+                    or type(arguments.get('limit', 1)) is not int):
+                from mcp.server.mcpserver.exceptions import ToolError
+                raise ToolError('private_matches requires country and an optional integer limit')
             if name in ('start_run', 'export_run', 'collection_health') and arguments:
                 from mcp.server.mcpserver.exceptions import ToolError
                 raise ToolError(name + ' accepts no arguments')
             return await super().call_tool(name, arguments, context)
 
     server_type = RunServer if (getattr(monitor, 'allow_run', False)
+                                or getattr(monitor, 'allow_matches', False)
                                 or getattr(monitor, 'collection_health', False)) else MCPServer
     server = server_type('Proxy Workbench status', version=PRODUCT_VERSION)
     policy = ToolAnnotations(readOnlyHint=True, destructiveHint=False, openWorldHint=False)
@@ -982,6 +1057,12 @@ def build_server(monitor):
             """Read up to 50 committed check events grouped by job state. Resume with next_cursor."""
             return monitor.events(job_id, cursor, limit)
 
+    if getattr(monitor, 'allow_matches', False):
+        @server.tool(annotations=policy)
+        def private_matches(country: str, limit: int = 1) -> dict:
+            """Read fresh owned proxies by endpoint country (e.g. DE) from one approved search. Limit 1–20."""
+            return monitor.private_matches(country, limit)
+
     if getattr(monitor, 'country_status', False):
         @server.tool(annotations=policy)
         def country_status(country: str, minimum: int = 1) -> dict:
@@ -1026,6 +1107,10 @@ def main(argv=None):
                         help='enable queue_status for a local API key with read.status')
     parser.add_argument('--country-status', action='store_true',
                         help='enable country_status for a scoped local API key with read.results')
+    parser.add_argument('--allow-matches', action='store_true', help='enable read-only private_matches')
+    parser.add_argument('--match-job', help='approved private_find job ID')
+    parser.add_argument('--match-collection', help='approved private collection ID')
+    parser.add_argument('--match-countries', help='allowed endpoint countries, e.g. DE,NL')
     parser.add_argument('--collection-health', action='store_true', help='enable fixed read-only collection_health')
     parser.add_argument('--health-collection', help='approved private collection ID')
     parser.add_argument('--health-profile', help='approved saved profile ID')
