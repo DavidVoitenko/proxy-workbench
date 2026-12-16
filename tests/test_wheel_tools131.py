@@ -15,8 +15,8 @@ verify = runpy.run_path(str(ROOT / 'packaging/verify_wheel.py'))['verify']
 def sample_wheel(*, extra=None, omit=None):
     stream = BytesIO()
     with ZipFile(stream, 'w') as archive:
-        for module in ('__init__', '__main__', 'proxytool', 'clients', 'dev_clients', 'i18n', 'vpn_preview'):
-            name = f'proxy_workbench/{module}.py'
+        for module in (ROOT / 'proxy_workbench').glob('*.py'):
+            name = f'proxy_workbench/{module.name}'
             if name != omit:
                 archive.writestr(name, '# fixture')
         for package, files in SETUP['package-data'].items():
@@ -48,3 +48,9 @@ class WheelResources(unittest.TestCase):
         for name in ('__main__.py', 'dev_clients.py', 'ui/client-examples.js', 'ui/i18n/uk.js'):
             with self.subTest(name=name), self.assertRaisesRegex(ValueError, 'is absent'):
                 verify(sample_wheel(omit=f'proxy_workbench/{name}'))
+
+    def test_rejects_missing_gui_and_deferred_modules(self):
+        for module in ('gui', 'owner_fetch', 'profile_gallery', 'gallery_bundle', 'check_explanation',
+                       'dns_lab', 'export_events', 'web_bot_auth', 'signed_playwright', 'signed_scrapy'):
+            with self.subTest(module=module), self.assertRaisesRegex(ValueError, module + r'\.py is absent'):
+                verify(sample_wheel(omit=f'proxy_workbench/{module}.py'))
