@@ -24,6 +24,9 @@
     non_loopback_host: "Разрешён только локальный адрес 127.0.0.1.",
     invalid_port: "Некорректный номер порта (1..65535).",
     invalid_scheme: "Неподдерживаемый протокол группы (только http или socks5).",
+    invalid_duration: "Выберите срок подключения из списка.",
+    alarm_unavailable: "Не удалось установить таймер. Подключение не включено.",
+    session_expired: "Срок подключения истёк.",
     invalid_country: "Некорректный код страны (ISO-3166-1 alpha-2).",
     invalid_exit_ip: "Некорректная запись локального IP выхода.",
     policy_blocked: "Управление прокси заблокировано политикой браузера.",
@@ -36,7 +39,7 @@
     proxy_control_lost: "Контроль прокси передан внешним настройкам.",
     private_access_required: "В Firefox откройте «Дополнения и темы» → Proxy Workbench → «Работа в приватных окнах» → «Разрешить», затем заново откройте панель. Настройка действует и в приватных окнах.",
     proxy_clear_failed: "Не удалось отключить прокси. Повторите выключение или отключите расширение в браузере.",
-    proxy_state_mismatch: "Настройка прокси не совпадает с сохранённой группой. Выключите подключение.",
+    proxy_state_mismatch: "Настройки прокси изменились. Расширение оставило их без изменений. Проверьте настройки браузера.",
     internal_error: "Не удалось прочитать состояние расширения. Откройте панель заново.",
     storage_error: "Не удалось сохранить состояние расширения.",
   };
@@ -125,6 +128,9 @@
       exitIpNote: doc.getElementById("exit-ip-note"),
       countrySelect: doc.getElementById("country-select"),
       groupSelect: doc.getElementById("group-select"),
+      durationSelect: doc.getElementById("duration-select"),
+      sessionRow: doc.getElementById("session-row"),
+      remaining: doc.getElementById("session-remaining"),
       toggleBtn: doc.getElementById("toggle-btn"),
       lockHint: doc.getElementById("lock-hint"),
       importInput: doc.getElementById("import-input"),
@@ -133,6 +139,41 @@
     };
 
     let currentState = null;
+    let countdown = null;
+    let expiredAt = null;
+
+    function showDuration(state) {
+      if (!els.durationSelect || !els.sessionRow || !els.remaining) return;
+      if (countdown !== null) root.clearInterval(countdown);
+      countdown = null;
+      els.durationSelect.disabled = state.enabled || Boolean(state.session);
+      els.sessionRow.hidden = !state.session;
+      if (!state.session) {
+        expiredAt = null;
+        if (state.enabled) els.durationSelect.value = "0";
+        return;
+      }
+      const { startedAt, expiresAt } = state.session;
+      els.durationSelect.value = String((expiresAt - startedAt) / 60000);
+      function tick() {
+        const now = Date.now();
+        const seconds = Math.ceil((expiresAt - now) / 1000);
+        if (seconds <= 0 || now < startedAt) {
+          els.remaining.textContent = "Срок истёк";
+          if (countdown !== null) root.clearInterval(countdown);
+          countdown = null;
+          if (expiredAt !== expiresAt) {
+            expiredAt = expiresAt;
+            refresh().catch(() => undefined);
+          }
+          return;
+        }
+        els.remaining.textContent = [Math.floor(seconds / 3600), Math.floor(seconds / 60) % 60, seconds % 60]
+          .map(value => String(value).padStart(2, "0")).join(":");
+      }
+      countdown = root.setInterval(tick, 1000);
+      tick();
+    }
 
     function setFeedback(message, isError) {
       if (!message) {
@@ -174,6 +215,7 @@
 
     function render(state, notice, isErrorNotice) {
       currentState = state;
+      showDuration(state);
       const badge = statusInfo(state);
       els.statusBadge.textContent = badge.text;
       els.statusBadge.className = badge.cls;
@@ -261,9 +303,13 @@
 
     els.toggleBtn.addEventListener("click", async function () {
       if (!currentState) return;
-      const res = await sendMessage(currentState.enabled
+      const action = currentState.enabled
         ? { type: "disable" }
-        : { type: "enable", groupId: currentState.selectedGroupId });
+        : { type: "enable", groupId: currentState.selectedGroupId };
+      if (!currentState.enabled && els.durationSelect && els.durationSelect.value !== "0") {
+        action.durationMinutes = Number(els.durationSelect.value);
+      }
+      const res = await sendMessage(action);
       if (res && res.state) {
         render(
           res.state,

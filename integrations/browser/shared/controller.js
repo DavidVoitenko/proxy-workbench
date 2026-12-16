@@ -10,6 +10,9 @@
   "use strict";
 
   const STORAGE_KEY = "pwb_local_port_state_v1";
+  const SESSION_ALARM = "pwb_session_end_v1";
+  const MINUTE = 60000;
+  const DURATIONS = [5, 15, 30, 60, 120, 240, 480];
 
   function createEmptyStoredState() {
     return {
@@ -107,6 +110,15 @@
           base.enabled = true;
           base.activeGroupId = active.id;
           base.selectedGroupId = active.id;
+          if (raw.session !== undefined) {
+            const start = raw.session?.startedAt;
+            const end = raw.session?.expiresAt;
+            // A damaged timed record must not become an unlimited session.
+            base.session = Number.isSafeInteger(start) && start > 0 && Number.isSafeInteger(end) &&
+              DURATIONS.includes((end - start) / MINUTE)
+              ? { startedAt: start, expiresAt: end }
+              : { startedAt: 0, expiresAt: 0 };
+          }
         }
       }
 
@@ -149,6 +161,7 @@
         countries: contract.listCountries(stored.groups),
         groups: stored.groups,
         exportedAt: stored.exportedAt,
+        session: stored.session || null,
         lastError,
       };
       try {
@@ -169,6 +182,7 @@
       } catch (_err) {
         return failure("storage_error");
       }
+      if (!stored.session) await cancelEnd();
       return { ok: true, state: await readView(stored) };
     }
 
@@ -176,18 +190,29 @@
       stored.enabled = false;
       stored.activeGroupId = null;
       stored.lastError = null;
+      delete stored.session;
     }
 
-    // Only release our setting. Keep the saved group and the OFF button on failure.
-    async function release() {
-      const result = await adapter.disableProxy();
+    async function cancelEnd() {
+      try {
+        await adapter.cancelEnd(SESSION_ALARM);
+      } catch (_err) {
+        // A late alarm can only reconcile the current stored session.
+      }
+    }
+
+    // Clearing the extension's own override lets the browser restore the
+    // underlying settings. Never replay a copy of another controller's value.
+    async function release(group) {
+      if (!group || !await adapter.matchesProxy(group).catch(() => false)) return "proxy_state_mismatch";
+      const result = await adapter.disableProxy(group);
       if (!result.ok) return result.error || "proxy_clear_failed";
       return await adapter.getControlState() === "controlled_by_self" ? "proxy_clear_failed" : null;
     }
 
     async function disableLocked(stored, control) {
       if (control === "controlled_by_self") {
-        const error = await release();
+        const error = await release(findGroup(stored.groups, stored.activeGroupId));
         if (error) return failure(error);
       } else if (control !== "controllable") {
         return failure(control);
@@ -196,39 +221,121 @@
       return persist(stored);
     }
 
-    async function enableLocked(stored, control, groupId) {
+    async function reconcile(stored, restoreAlarm = false) {
+      if (!stored.session) {
+        if (restoreAlarm) await cancelEnd();
+        return readView(stored);
+      }
+      const control = await adapter.getControlState();
+      if (control === "controllable") {
+        // The browser dropped this override. Never reapply it on wake.
+        resetConnection(stored);
+        return (await persist(stored)).state;
+      }
+      const { startedAt, expiresAt } = stored.session;
+      const now = Date.now();
+      let due = now >= expiresAt || now < startedAt;
+      if (restoreAlarm) {
+        try {
+          // A recurring alarm retries a refused release without extending
+          // the saved deadline. Browser restart can discard scheduled alarms.
+          await adapter.scheduleEnd(SESSION_ALARM, due ? now + MINUTE : expiresAt);
+        } catch (_err) {
+          due = true;
+        }
+      }
+      if (!due && Date.now() < expiresAt) return readView(stored);
+      if (due && now < expiresAt) {
+        stored.session = { startedAt: 0, expiresAt: 0 };
+        await writeState(stored).catch(() => undefined);
+      }
+      // Another extension or a policy may temporarily have precedence.
+      // Keep the expired record until our exact override can be released.
+      if (control !== "controlled_by_self") return readView(stored);
+      const error = await release(findGroup(stored.groups, stored.activeGroupId));
+      if (error) return readView(stored, error);
+      resetConnection(stored);
+      return (await persist(stored)).state;
+    }
+
+    async function enableLocked(stored, control, groupId, minutes = 0) {
       if (control === "controlled_by_self") return failure("disconnect_first");
       if (control !== "controllable") return failure(control);
+      if (minutes !== 0 && !DURATIONS.includes(minutes)) return failure("invalid_duration");
       const group = findGroup(stored.groups, groupId || stored.selectedGroupId);
       if (!group) return failure("no_group_selected");
+      resetConnection(stored);
+      stored.enabled = true;
+      stored.activeGroupId = group.id;
+      stored.selectedGroupId = group.id;
+      if (minutes) {
+        const startedAt = Date.now();
+        stored.session = { startedAt, expiresAt: startedAt + minutes * MINUTE };
+        // Both the wake-up and its binding must survive termination of an
+        // MV3 worker between settings.set and its completion callback.
+        try {
+          await adapter.scheduleEnd(SESSION_ALARM, stored.session.expiresAt);
+        } catch (_err) {
+          return failure("alarm_unavailable");
+        }
+        try {
+          await writeState(stored);
+        } catch (_err) {
+          await cancelEnd();
+          return failure("storage_error");
+        }
+        if (Date.now() >= stored.session.expiresAt) {
+          resetConnection(stored);
+          await persist(stored);
+          return failure("session_expired");
+        }
+      }
       const result = await adapter.enableProxy(group);
-      if (!result.ok) return failure(result.error);
+      if (!result.ok) {
+        if (minutes && await adapter.getControlState() === "controllable") {
+          resetConnection(stored);
+          await persist(stored);
+        }
+        return failure(result.error);
+      }
       const after = await adapter.getControlState();
       if (after !== "controlled_by_self") {
         return failure(after === "controllable" ? "proxy_control_lost" : after);
       }
       if (!await adapter.matchesProxy(group).catch(() => false)) {
-        return failure(await release() || "proxy_state_mismatch");
+        return failure("proxy_state_mismatch");
       }
 
-      stored.enabled = true;
-      stored.activeGroupId = group.id;
-      stored.selectedGroupId = group.id;
-      stored.lastError = null;
+      if (minutes) {
+        const state = await reconcile(stored);
+        return state.activeGroupId === group.id && !state.lastError
+          ? { ok: true, state }
+          : { ok: false, error: state.lastError || "session_expired", state };
+      }
       try {
         await writeState(stored);
       } catch (_err) {
-        return failure(await release() || "storage_error");
+        return failure(await release(group) || "storage_error");
       }
+      await cancelEnd();
       return { ok: true, state: await readView(stored) };
     }
 
     function getState() {
-      return enqueue(async () => readView(await readState()));
+      return enqueue(async () => reconcile(await readState()));
     }
 
     return {
-      init: getState,
+      init() {
+        return enqueue(async () => reconcile(await readState(), true));
+      },
+      alarm() {
+        return enqueue(async () => {
+          const stored = await readState();
+          if (!stored.session) await cancelEnd();
+          return reconcile(stored);
+        });
+      },
       getState,
 
       importGroups(rawText) {
@@ -238,11 +345,14 @@
 
           const stored = await readState();
           const control = await adapter.getControlState();
+          const previous = findGroup(stored.groups, stored.activeGroupId);
           const next = findGroup(parsed.groups, stored.activeGroupId);
           const owned = control === "controlled_by_self";
-          const keep = owned && stored.enabled && next && await adapter.matchesProxy(next).catch(() => false);
+          if (stored.session && !owned && control !== "controllable") return failure(control);
+          const keep = owned && stored.enabled && previous && next && previous.port === next.port &&
+            previous.scheme === next.scheme && await adapter.matchesProxy(previous).catch(() => false);
           if (owned && !keep) {
-            const error = await release();
+            const error = await release(previous);
             if (error) return failure(error);
           }
           if (keep) {
@@ -259,10 +369,12 @@
 
       clearGroups() {
         return enqueue(async function () {
-          if (await adapter.getControlState() === "controlled_by_self") {
-            const error = await release();
+          const stored = await readState();
+          const control = await adapter.getControlState();
+          if (control === "controlled_by_self") {
+            const error = await release(findGroup(stored.groups, stored.activeGroupId));
             if (error) return failure(error);
-          }
+          } else if (stored.session && control !== "controllable") return failure(control);
           return persist(createEmptyStoredState());
         });
       },
@@ -270,7 +382,9 @@
       selectCountry(country) {
         return enqueue(async function () {
           const stored = await readState();
-          if (await adapter.getControlState() === "controlled_by_self") return failure("disconnect_first");
+          const control = await adapter.getControlState();
+          if (control === "controlled_by_self") return failure("disconnect_first");
+          if (stored.session && control !== "controllable") return failure(control);
           if (country !== "ALL" && !contract.listCountries(stored.groups).includes(country)) {
             return failure("invalid_country");
           }
@@ -284,7 +398,9 @@
       selectGroup(groupId) {
         return enqueue(async function () {
           const stored = await readState();
-          if (await adapter.getControlState() === "controlled_by_self") return failure("disconnect_first");
+          const control = await adapter.getControlState();
+          if (control === "controlled_by_self") return failure("disconnect_first");
+          if (stored.session && control !== "controllable") return failure(control);
           const group = findGroup(stored.groups, groupId);
           if (!group) return failure("unknown_group");
           resetConnection(stored);
@@ -294,21 +410,21 @@
         });
       },
 
-      enable(groupId) {
-        return enqueue(async () => enableLocked(await readState(), await adapter.getControlState(), groupId));
+      enable(groupId, minutes) {
+        return enqueue(async () => enableLocked(await readState(), await adapter.getControlState(), groupId, minutes));
       },
 
       disable() {
         return enqueue(async () => disableLocked(await readState(), await adapter.getControlState()));
       },
 
-      toggle() {
+      toggle(minutes) {
         return enqueue(async function () {
           const stored = await readState();
           const control = await adapter.getControlState();
           return control === "controlled_by_self"
             ? disableLocked(stored, control)
-            : enableLocked(stored, control);
+            : enableLocked(stored, control, undefined, minutes);
         });
       },
 
@@ -329,6 +445,7 @@
 
   return Object.freeze({
     STORAGE_KEY: STORAGE_KEY,
+    SESSION_ALARM,
     createEmptyStoredState: createEmptyStoredState,
     createController: createController,
   });

@@ -144,6 +144,20 @@ def _validate_csp(csp: str) -> None:
             raise ExtensionBuildError('invalid_csp', f'CSP missing directive: {required}')
 
 
+def _browser_version(target: str) -> str:
+    """Chrome has four numeric fields. Keep the final release above all previews."""
+    version = branding.PRODUCT_VERSION
+    if target == 'firefox':
+        return version
+    match = re.fullmatch(r'(\d+)\.(\d+)\.(\d+)(?:(a|b|rc)(\d{1,4}))?', version)
+    if not match or any(int(part) > 65535 or str(int(part)) != part for part in match.groups()[:3]):
+        raise ExtensionBuildError('version_mismatch', 'Unsupported browser release number')
+    suffix = 65535
+    if match[4]:
+        suffix = {'a': 10000, 'b': 20000, 'rc': 30000}[match[4]] + int(match[5])
+    return '.'.join((*match.groups()[:3], str(suffix)))
+
+
 def _validate_manifest_bytes(target: str, raw: bytes) -> dict:
     try:
         manifest = json.loads(raw.decode('utf-8'))
@@ -156,15 +170,16 @@ def _validate_manifest_bytes(target: str, raw: bytes) -> dict:
     if forbidden:
         raise ExtensionBuildError('forbidden_manifest_key', f'Forbidden manifest keys: {", ".join(forbidden)}')
 
-    if manifest.get('version') != branding.PRODUCT_VERSION:
+    if (manifest.get('version') != _browser_version(target)
+            or (target == 'chrome' and manifest.get('version_name') != branding.PRODUCT_VERSION)):
         raise ExtensionBuildError(
             'version_mismatch',
-            f'Manifest version {manifest.get("version")!r} != {branding.PRODUCT_VERSION!r}',
+            f'Manifest version does not match product release {branding.PRODUCT_VERSION!r}',
         )
 
     permissions = manifest.get('permissions')
-    if permissions != ['proxy', 'storage']:
-        raise ExtensionBuildError('invalid_permissions', f'Expected exact permissions [proxy, storage], got {permissions!r}')
+    if permissions != ['proxy', 'storage', 'alarms']:
+        raise ExtensionBuildError('invalid_permissions', 'Expected exact permissions [proxy, storage, alarms]')
 
     if target == 'chrome':
         if manifest.get('manifest_version') != 3:
@@ -330,6 +345,7 @@ def build_extension(
         entry = {
             'target': t,
             'version': version,
+            'browser_version': _browser_version(t),
             'zip': str(zip_path),
             'sha256': digest,
             'bytes': len(zip_bytes),
@@ -487,7 +503,8 @@ def verify_archive(
             return {
                 'ok': True,
                 'target': detected_target,
-                'version': manifest['version'],
+                'version': branding.PRODUCT_VERSION,
+                'browser_version': manifest['version'],
                 'sha256': actual_sha256,
                 'bytes': len(raw_archive),
                 'members': sorted(names),
