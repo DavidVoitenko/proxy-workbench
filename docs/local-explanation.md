@@ -163,6 +163,27 @@ Russian without fallback. A skipped test provides no evidence of inference.
 This check covers the Linux CLI. It does not exercise the desktop UI, Windows
 or Apple FoundationModels.
 
+## Checking live Ollama inference from Results
+
+For this opt-in test, use Chrome, Python Playwright and a trusted local
+Ollama already serving the resident `smollm2:135m-instruct-q4_0` model at
+`127.0.0.1:11434`. The test makes two real generation requests. It does
+not install, start or load the model.
+
+```sh
+PROXY_WORKBENCH_TEST_CHROME=1 PWB_OLLAMA_UI=1 \
+python -m unittest -v tests.test_ollama_explanation_ui
+```
+
+The test saves a synthetic HTTP 503 in a temporary workspace. In English and
+Russian it opens the same attempt in Results, selects Ollama and enters the
+tag. It checks that no explanation request precedes the click. Each click
+must return `ollama_ok` without fallback and display both approved fields
+with the Ollama attribution. The saved result and observation must stay
+unchanged and the check must run only once. To verify inference independently,
+look for two successful `POST /api/generate` entries in the private Ollama
+log after loading the model. A skipped test provides no evidence of inference.
+
 ## Checking a packaged macOS build
 
 With an existing trusted local build, Chrome and Python Playwright, run this
