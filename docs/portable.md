@@ -27,10 +27,20 @@ place of `--print-paths` before moving, updating or ejecting the drive. Closing
 the browser tab leaves the desktop host running. Back up the entire working
 copy privately. Share only the untouched original download.
 
+After moving, run `--print-paths` again from the new copy. Check that the
+data, cache and log paths point to the new location. Run `profile list`
+with the same executable to check your saved profiles before retiring the
+old copy. If the list is unexpectedly empty, stop and check the Windows
+marker or the exact spelling of the AppImage's sibling profile folder.
+
 ### If startup is refused
 
 * **Read-only, full drive, locking or permissions error.** Copy the program
   and profile together to a private, writable filesystem with free space.
+  Check that the existing `data/proxies.sqlite3` file itself is writable
+  by your account. Copying can preserve a read-only attribute even if the
+  folder allows new files. The launcher checks write access to this file
+  without changing it and tests SQLite in a temporary directory.
   Windows users can use NTFS. Linux users can use an ext4 folder they own
   with mode 0700. Some FAT and exFAT mounts cannot enforce the Linux
   permissions. On a `noexec` drive, move the program to an executable volume.
@@ -45,7 +55,9 @@ copy privately. Share only the untouched original download.
 * **Existing data found.** A new packaged copy recognizes its profile by
   `data/.proxy-workbench-profile-v1`. To reuse a trusted older copy that
   predates the marker, back it up and run the CLI executable or AppImage
-  with `--adopt-portable-profile` once. It records the choice and exits.
+  with `--adopt-portable-profile` once. It records the choice after the
+  storage checks succeed and exits. If a check fails, correct the storage
+  issue before retrying adoption.
   Otherwise start from a fresh directory. Broken markers, links, junctions
   and special files are refused even with this option. Do not edit the
   profile concurrently or run a copy from an untrusted shared directory.
@@ -332,6 +344,14 @@ Exit codes: `0` installed, updated or planned, with the JSON plan on stdout; `2`
 The kit records the executables' signature state from the build manifest. It does not sign anything, and the ZIP itself is unsigned. The kit is not listed in the Windows build manifest. The Scoop contract in `packaging/package_managers.py` expects the existing `-portable.zip` to keep exactly two executables and the opt-in note, where portable mode is off by default. Publish the kit next to its `.sha256` file.
 
 ## N32 status
+
+Run `python -B -m unittest tests.test_portable_acceptance150` as a regular
+POSIX user with the project dependencies installed. This offline test uses
+synthetic Windows executables and a simulated AppImage mount. It runs the
+packaged Python launchers and CLI, copies a saved profile between private
+folders and checks the no-argument launch up to desktop host creation.
+Native executable startup, mounting and opening a browser need separate
+checks on Windows and Linux.
 
 | Part | State |
 | --- | --- |
