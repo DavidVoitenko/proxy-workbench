@@ -108,3 +108,58 @@ class ExitCountryBrowser(unittest.TestCase):
         original = json.loads(downloaded.value.path().read_text(encoding='utf-8'))
         self.assertGreater(original['refund']['remaining_seconds'], 0)
         self.assertFalse(desk.running)
+
+    def test_purchase_separates_saved_exit_time_and_local_labels_from_entry(self):
+        from unittest.mock import patch
+        from playwright.sync_api import expect
+        from proxy_workbench import network_facts
+
+        desk = self.server.app.personal
+        path = self.home / 'private-entry-types.csv'
+        path.write_text('network,asn,as_name,network_type\n192.0.2.0/24,64496,Private-Company,hosting\n')
+        self.enterContext(patch.dict(os.environ, {network_facts.ENV_NAME: str(path)}))
+        self.addCleanup(network_facts._cached.cache_clear)
+        data = '\n'.join(f'http://192.0.2.{n}:8080' for n in range(1, 5))
+        ticket = desk.handle('preview', dict(text=data))['ticket']
+        entries = desk.handle('import', dict(ticket=ticket, storage='session', provider='Local'))['items']
+        checked = int(time.time()) - 60 + .125
+        conn = desk._db['session']
+        values = [('mobile', 'listed'), ('unknown', 'unknown'), ('isp', 'not_listed'), None]
+        with desk.lock, conn:
+            for index, (entry, labels) in enumerate(zip(entries, values, strict=True)):
+                conn.execute('UPDATE accesses SET created_at=? WHERE id=?', (checked - 60 + index, entry['id']))
+                self.assertTrue(personal_history.record(
+                    conn, entry['id'], 1, 'https://owner.invalid/check', 'passed', 7, checked,
+                    family=4, country_evidence=('single', 'DE', None), exit_quality=labels))
+
+        area = self.page.locator('#provider-comparison')
+        self.button(area, 'Review a purchase').click()
+        self.button(area, 'Build report').click()
+        table = area.get_by_role('region', name='Purchase report for the selected check period', exact=True)
+        expect(table.get_by_role('columnheader', name='Observed exit IPs', exact=True)).to_be_visible()
+        expect(area).to_contain_text('A missing match does not establish safety.')
+        rows = table.locator('tbody tr')
+        expect(rows).to_have_count(4)
+        expect(rows.nth(0)).to_contain_text('Network type · Mobile')
+        expect(rows.nth(0)).to_contain_text('Local denylist matches')
+        stamp = datetime.fromtimestamp(checked, timezone.utc).isoformat(timespec='milliseconds').replace('+00:00', 'Z')
+        expect(rows.nth(0).locator('time')).to_have_attribute('datetime', stamp)
+        expect(rows.nth(0)).to_contain_text('Last check · ' + stamp.replace('T', ' ').replace('Z', ' UTC'))
+        expect(rows.nth(1)).to_contain_text('Network type · Unknown')
+        expect(rows.nth(1)).to_contain_text('Local IP and CIDR matches · Unknown')
+        expect(rows.nth(2)).to_contain_text('No match in this list')
+        expect(rows.nth(3).locator('td').nth(1)).to_have_text('—')
+        area.locator('select[name=network_type]').select_option('hosting')
+        self.button(area, 'Build report').click()
+        expect(table.get_by_role('columnheader', name='Proxy address network', exact=True)).to_be_visible()
+        expect(rows.nth(0).locator('td').nth(1)).to_contain_text('Network type · Mobile')
+        expect(rows.nth(0).locator('td').nth(2)).to_have_text('Hosting')
+        with self.page.expect_download() as downloaded:
+            self.button(area, 'Save report as JSON').click()
+        raw = downloaded.value.path().read_text(encoding='utf-8')
+        report = json.loads(raw)
+        self.assertEqual(report['items'][0]['exit_quality'], dict(network='mobile', denylist='listed', at=checked))
+        self.assertNotIn('exit_quality', report['items'][3])
+        for marker in ('192.0.2.', 'owner.invalid', path.name, 'Private-Company'):
+            self.assertNotIn(marker, raw + table.inner_text())
+        self.assertFalse(desk.running)
