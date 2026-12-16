@@ -87,7 +87,7 @@ const context = {
 
 
 @unittest.skipUnless(NODE and NPM, 'Node.js and npm required')
-class InstalledWorkflow(unittest.TestCase):
+class InstalledFixture(unittest.TestCase):
     start = results.PrivateResults.start
     stub = results.PrivateResults.stub
     reply = staticmethod(results.PrivateResults.reply)
@@ -127,6 +127,44 @@ class InstalledWorkflow(unittest.TestCase):
         self.keys.principals['observe'] = replace(self.identity, key_id='observe',
                                                   permissions=frozenset({'jobs.read'}))
 
+    def finish_check(self, job):
+        store = self.work.jobs()
+        self.assertTrue(store.job(job).scope.filters['no_sources'])
+        store.start(job)
+        rows = self.rows[2::2]
+        store.freeze_run_queue(job, {}, lambda: [jobs.QueueItem(r['endpoint_id']) for r in rows])
+        batch = []
+        for row in rows:
+            ep = row['endpoint_id']
+            oid = proxytool.record_observation(self.conn, dict(row, job_id=job), job_id=job, endpoint_id=ep,
+                                               access=proxytool.PUBLIC_ACCESS, profile='fixture', profile_revision=1)
+            batch.append((ep, 'done', oid, None))
+        store.finish_scan_batch(job, batch)
+        store.record_execution(job, dict(state='complete', checked=2, passed=2, found=2, pending=0))
+        self.conn.commit()
+        return rows
+
+    def prepare_find(self):
+        store_profile(self.conn, 'search', dict(targets=[dict(url='http://127.0.0.1:1/')]))
+        row = dict(self.rows[2], min_target_reliability=1.0)
+        self.conn.execute("INSERT INTO candidate_meta(proxy, country) VALUES (?, 'DE')", (row['proxy'],))
+        self.conn.commit()
+        return row
+
+    def finish_find(self, job, row):
+        store = self.work.jobs()
+        store.start(job)
+        endpoint = row['endpoint_id']
+        oid = proxytool.record_observation(self.conn, dict(row, job_id=job), job_id=job, endpoint_id=endpoint,
+                                           access=proxytool.PUBLIC_ACCESS, profile='search', profile_revision=1)
+        store_result(self.conn, ('search', row['proxy'], dict(row, job_id=job)), job_id=job, collection_id=self.group)
+        self.conn.execute('UPDATE results SET observation_id=? WHERE job_id=?', (oid, job))
+        store.finish_scan_batch(job, [(endpoint, 'done', oid, None)])
+        store.record_execution(job, dict(state='complete', checked=1, passed=1, found=1, pending=0))
+        self.conn.commit()
+
+
+class InstalledWorkflow(InstalledFixture):
     def action(self, step=None, *, workflow=CHECK, tool=False, key='observe', job=None, profile='fixture', **changes):
         config = dict(workflow=workflow, step=step, tool=tool, job=job, changes=changes, credential=dict(
             apiPort=self.server.server_port, apiKey=key, collectionId=self.group,
@@ -194,29 +232,13 @@ class InstalledWorkflow(unittest.TestCase):
         job = launch['result']['job_id']
         self.assertEqual(launch, self.action('Check saved members', key='launch', allowRun=True))
         self.assertEqual(self.action('Read progress', job=job)['result']['state'], 'queued')
-        store = self.work.jobs()
-        self.assertTrue(store.job(job).scope.filters['no_sources'])
-        store.start(job)
-        rows = self.rows[2::2]
-        store.freeze_run_queue(job, {}, lambda: [jobs.QueueItem(r['endpoint_id']) for r in rows])
-        batch = []
-        for row in rows:
-            ep = row['endpoint_id']
-            oid = proxytool.record_observation(self.conn, dict(row, job_id=job), job_id=job, endpoint_id=ep,
-                                               access=proxytool.PUBLIC_ACCESS, profile='fixture', profile_revision=1)
-            batch.append((ep, 'done', oid, None))
-        store.finish_scan_batch(job, batch)
-        store.record_execution(job, dict(state='complete', checked=2, passed=2, found=2, pending=0))
-        self.conn.commit()
+        rows = self.finish_check(job)
         self.assertEqual(self.action('Read progress', job=job)['result']['state'], 'succeeded')
         result = self.action('Read fresh results', job=job, key='key-marker', allowResults=True)['result']
         self.assertEqual([r['proxy'] for r in result['items']], [r['proxy'] for r in rows])
 
     def test_installed_private_find(self):
-        store_profile(self.conn, 'search', dict(targets=[dict(url='http://127.0.0.1:1/')]))
-        row = dict(self.rows[2], min_target_reliability=1.0)
-        self.conn.execute("INSERT INTO candidate_meta(proxy, country) VALUES (?, 'DE')", (row['proxy'],))
-        self.conn.commit()
+        row = self.prepare_find()
 
         def launch(**changes):
             return self.action('Check saved members', workflow=FIND, profile='search', key='launch', **changes)
@@ -235,16 +257,7 @@ class InstalledWorkflow(unittest.TestCase):
         self.assertEqual(read(job=job, allowResults=True, countries='DE')['error'], 'invalid_scope')
         self.assertEqual(read(job=job, allowResults=True, privateFind=False)['error'], 'invalid_scope')
 
-        store = self.work.jobs()
-        store.start(job)
-        endpoint = row['endpoint_id']
-        oid = proxytool.record_observation(self.conn, dict(row, job_id=job), job_id=job, endpoint_id=endpoint,
-                                           access=proxytool.PUBLIC_ACCESS, profile='search', profile_revision=1)
-        store_result(self.conn, ('search', row['proxy'], dict(row, job_id=job)), job_id=job, collection_id=self.group)
-        self.conn.execute('UPDATE results SET observation_id=? WHERE job_id=?', (oid, job))
-        store.finish_scan_batch(job, [(endpoint, 'done', oid, None)])
-        store.record_execution(job, dict(state='complete', checked=1, passed=1, found=1, pending=0))
-        self.conn.commit()
+        self.finish_find(job, row)
         reply = read(job=job, allowResults=True)
         self.assertIn('result', reply)
         item = dict(proxy=row['proxy'], country='DE', checked_at=row['checked_at'],

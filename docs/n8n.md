@@ -63,9 +63,9 @@ explicit port, `country` (possibly null), `checked_at`, `valid_until` and
 **Take One** returns the first item with the search summary. If empty it
 raises `no_fresh_results` and includes the summary with **On Error → Continue**.
 The API rechecks eligibility at read time. Addresses expiring in transit
-are excluded. Reads do not reserve addresses. Offline tests exercise the installed
-search and result actions against a temporary local API. Import in the n8n
-editor remains unverified.
+are excluded. Reads do not reserve addresses. The [native engine test](#run-the-examples-in-the-native-engine) runs the installed
+search workflow against a temporary local API. Import in the n8n editor
+remains unverified.
 
 ## Read-only tool for an AI Agent
 
@@ -370,10 +370,59 @@ The gateway's `/status` reply can list individual proxies. The node drops that l
 
 By default an error stops the workflow. With the node setting *On Error: Continue*, the item instead becomes `{"error": "<code>"}`, which an IF node can branch on.
 
+## Run the examples in the native engine
+
+The optional [runtime tests](../tests/test_n8n_runtime152.py) install the
+Workbench archive offline and load its manifest with n8n's
+`PackageDirectoryLoader`. Each packaged JSON file is imported into
+`Workflow` with a temporary ID, three test credentials and both switches
+enabled. `WorkflowExecute` runs the graph in manual mode, including the
+built-in Manual Trigger, Wait and If nodes and the original expressions.
+
+Both runs read `queued`, follow the polling loop and read `succeeded`.
+The first example returns two fresh synthetic results. Private Find returns
+one German match and `missing: 1`. The test host provides an in-memory
+credential store and a temporary loopback Workbench API. It records
+synthetic observations after the first poll. No worker contacts a proxy
+or collects sources. The tests do not cover the editor, CLI import, active
+workflow persistence or AI Agent discovery.
+
+Use a disposable directory for this test runtime. The preparation step
+below downloads the selected npm packages and checks the built-in nodes
+archive before extracting the modules needed by these workflows. It runs
+no install scripts. Run it from the checkout root with Node.js, npm, tar
+and OpenSSL available. The final Python command can be repeated offline
+with the same directory. Without `WORKBENCH_N8N_MODULES` these tests skip.
+
+```sh
+runtime="$(mktemp -d)"
+env -i HOME="$runtime" PATH="$PATH" npm_config_ignore_scripts=true \
+  npm_config_audit=false npm_config_fund=false npm_config_update_notifier=false \
+  sh -eu <<'SETUP'
+cd "$HOME"
+echo '{"name":"isolated-workflow","private":true}' > package.json
+npm install --legacy-peer-deps --omit=optional --save-exact \
+  n8n-core@1.93.0 n8n-workflow@1.92.0 reflect-metadata@0.2.2 \
+  zod-to-json-schema@3.24.1 basic-auth@2.0.1 isbot@3.6.13 \
+  jsonwebtoken@9.0.2 lodash@4.17.21 luxon@3.4.4 moment-timezone@0.5.37 \
+  sanitize-html@2.12.1 tmp-promise@3.0.3 uuid@10.0.0
+npm pack --silent n8n-nodes-base@1.93.1
+archive=n8n-nodes-base-1.93.1.tgz
+test "$(openssl dgst -sha512 -binary "$archive" | openssl base64 -A)" = \
+  '6ZLk4sGI/+e8ywsDSUJng9cEyCSiPBXmwOAyC/qXToZesFeGU7Z5TBnHTq1cnk6m7PHe1293Qcx/CdD2v0ssjg=='
+mkdir node_modules/n8n-nodes-base
+tar -xzf "$archive" -C node_modules/n8n-nodes-base --strip-components=1 \
+  package/package.json package/dist/utils package/dist/nodes/If \
+  package/dist/nodes/ManualTrigger package/dist/nodes/Wait \
+  package/dist/nodes/Form package/dist/nodes/Webhook
+SETUP
+WORKBENCH_N8N_MODULES="$runtime/node_modules" python -m unittest -v tests.test_n8n_runtime152
+```
+
 ## Limitations
 
-- The nodes were tested outside n8n. `tests/test_n8n_node.py` calls `execute` and `poll` in Node.js with stand-in contexts and serves replies on `127.0.0.1`, including the real API and gateway handlers in a temporary directory. Without a `node` binary those tests are skipped.
-- `tests/test_n8n_package139.py` compares two offline npm archives, installs one in a temporary directory and checks its manifest, both example graphs, tool declaration and installed node calls against a local API. Built-in n8n nodes, import in the editor and AI Agent discovery require a real n8n installation and remain unverified.
+- `tests/test_n8n_node.py` calls `execute` and `poll` in Node.js with stand-in contexts and serves replies on `127.0.0.1`, including the real API and gateway handlers in a temporary directory. Without a `node` binary those tests are skipped.
+- `tests/test_n8n_package139.py` compares two offline npm archives, installs one in a temporary directory and checks its manifest, both example graphs, tool declaration and installed node calls against a local API. The separate native engine tests above exercise both installed examples.
 - The credential has no test request, so saving it does not check the password.
 - Checks supports combined `run` jobs only. Other job kinds do not provide this ETA.
 - Counters above 2^53 − 1 are dropped because JavaScript numbers cannot represent them exactly.
