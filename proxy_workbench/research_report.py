@@ -2,11 +2,12 @@
 from __future__ import annotations
 
 import argparse
-from contextlib import closing, nullcontext
+from contextlib import closing, contextmanager, nullcontext
 import csv
 from dataclasses import dataclass, field
 from datetime import date, datetime, timezone
 from fractions import Fraction
+import hashlib
 import io
 import json
 import os
@@ -27,6 +28,7 @@ PROTOCOLS = {'http': 'http', 'https': 'https', 'socks4': 'socks4', 'socks5': 'so
 HEADER = ('month_utc', 'protocol', 'checks', 'passed', 'failed')
 MEASUREMENTS = 'measurements.csv'
 MEASUREMENT_HEADER = ('sequence', 'month_utc', 'protocol', 'result', 'latency_ms', 'requests')
+HISTORY = 'history.csv'
 BUSY = 'Use a closed database or a standalone Workbench backup without journals.'
 DATASET = 'dataset.sqlite'
 DATASET_SCHEMA = 'research-dataset/1'
@@ -138,7 +140,7 @@ def _bounds(bucket):
     return lower, LATENCY_EDGES[bucket] if bucket < len(LATENCY_EDGES) else None
 
 
-def _measure(record, *, writer=None, sequence=None):
+def _validated_record(record):
     endpoint, canonical, profile, revision, at, error, raw = record
     try:
         row = json.loads(raw.decode('utf-8'), object_pairs_hook=_unique, parse_constant=_invalid_constant)
@@ -159,16 +161,28 @@ def _measure(record, *, writer=None, sequence=None):
     if (not protocol or ip is None or not ip.is_global or ip.is_multicast or ip.is_reserved
             or ip.is_loopback or ip.is_link_local or (ip.version == 6 and ip.is_site_local)):
         return None
+    return row, protocol, ip, at, error
+
+
+def _measurement_values(row, sequence, month, protocol, passed):
+    # Never pass free text, identifiers or numeric strings to either CSV.
+    delay, requests = row.get('latency_ms'), row.get('requests')
+    return (sequence, month, protocol, 'passed' if passed else 'failed',
+            round(delay) if quality._measured(delay) and delay <= 86_400_000 else None,
+            requests if type(requests) is int and 0 <= requests <= 1_000_000 else None)
+
+
+def _measure(record, *, writer=None, sequence=None):
+    verified = _validated_record(record)
+    if verified is None:
+        return None
+    row, protocol, ip, at, error = verified
     passed = _outcome(row, at, error)
     if passed is None:
         return None
     month = datetime.fromtimestamp(int(at), timezone.utc).strftime('%Y-%m')
     if writer is not None:
-        # Never pass free text, identifiers or numeric strings to this CSV.
-        delay, requests = row.get('latency_ms'), row.get('requests')
-        writer.writerow((sequence, month, protocol, 'passed' if passed else 'failed',
-                         round(delay) if quality._measured(delay) and delay <= 86_400_000 else None,
-                         requests if type(requests) is int and 0 <= requests <= 1_000_000 else None))
+        writer.writerow(_measurement_values(row, sequence, month, protocol, passed))
     return (month, protocol), ip, passed, _latency(row, passed)
 
 
@@ -209,6 +223,24 @@ _QUERY = """
 """
 
 
+@contextmanager
+def _snapshot(path, *, all_rows=False):
+    uri = path.as_uri() + '?mode=ro&immutable=1'
+    with closing(sqlite3.connect(uri, uri=True, timeout=0)) as conn:
+        # History must retain even a row larger than the public reader's
+        # limit. Its SELECT projects bounded fields and withholds the payload.
+        if not all_rows:
+            conn.setlimit(sqlite3.SQLITE_LIMIT_LENGTH, 4 * quality.VERDICT_LIMIT)
+        conn.execute('PRAGMA query_only=ON')
+        conn.execute('PRAGMA trusted_schema=OFF')
+        if db.read_header(conn) != (db.SCHEMA_VERSION, db.APPLICATION_ID):
+            raise ReportError('Expected a database from the current Workbench schema.')
+        if conn.execute("SELECT count(*) FROM sqlite_master WHERE type='table' AND "
+                        "name IN ('observations','accesses','endpoints')").fetchone()[0] != 3:
+            raise ReportError('The database lacks the saved check tables.')
+        yield conn
+
+
 def _read(path, cutoff):
     return _scan(path, cutoff)[0]
 
@@ -227,17 +259,7 @@ def _scan(path, cutoff, measurements=None):
         # Storage order is reproducible for this snapshot. No source row
         # number or gap left by a rejected record appears in the CSV.
         query += ' ORDER BY o.rowid'
-    uri = path.as_uri() + '?mode=ro&immutable=1'
-    with closing(sqlite3.connect(uri, uri=True, timeout=0)) as conn:
-        # Also bound SQLite's own conversions before the SELECT length checks.
-        conn.setlimit(sqlite3.SQLITE_LIMIT_LENGTH, 4 * quality.VERDICT_LIMIT)
-        conn.execute('PRAGMA query_only=ON')
-        conn.execute('PRAGMA trusted_schema=OFF')
-        if db.read_header(conn) != (db.SCHEMA_VERSION, db.APPLICATION_ID):
-            raise ReportError('Expected a database from the current Workbench schema.')
-        if conn.execute("SELECT count(*) FROM sqlite_master WHERE type='table' AND "
-                        "name IN ('observations','accesses','endpoints')").fetchone()[0] != 3:
-            raise ReportError('The database lacks the saved check tables.')
+    with _snapshot(path) as conn:
         for record in conn.execute(query, (cutoff, quality.VERDICT_LIMIT)):
             sample = _measure(record, writer=writer, sequence=sequence + 1)
             if sample is None:
@@ -564,19 +586,25 @@ def _dataset(rows, histograms, before):
     return blob
 
 
-def _write(target, files, measurements=None):
+def _write(target, files, measurements=None, *, csv_name=MEASUREMENTS):
     """Create every file or none. Only files this call created are removed."""
     target.mkdir(mode=0o700)
     created = []
+
+    def track(path, stream):
+        created.append(path)
+        if csv_name == HISTORY and hasattr(os, 'fchmod'):
+            os.fchmod(stream.fileno(), 0o600)
+
     try:
         for name, content in files.items():
             with (target / name).open('xb') as stream:
-                created.append(target / name)
+                track(target / name, stream)
                 stream.write(content)
         if measurements is not None:
-            path = target / MEASUREMENTS
+            path = target / csv_name
             with path.open('x', encoding='ascii', newline='') as stream:
-                created.append(path)
+                track(path, stream)
                 shutil.copyfileobj(measurements, stream, length=64 * 1024)
     except BaseException:
         for path in created:
@@ -676,6 +704,132 @@ def export(database, output, before, sqlite=False, *, measurements=False, verify
     return len(rows)
 
 
+# Retain a row even for an orphaned observation. Project bounded fields only.
+# In particular a private access or oversized verdict never reaches json.loads.
+_HISTORY_QUERY = """
+    SELECT CASE WHEN typeof(o.started_at) IN ('integer','real') THEN o.started_at END,
+           CASE WHEN typeof(o.finished_at) IN ('integer','real') THEN o.finished_at END,
+           CASE WHEN typeof(o.endpoint_id)='text' AND length(CAST(o.endpoint_id AS BLOB))=16
+                THEN o.endpoint_id END,
+           CASE WHEN typeof(e.canonical)='text' AND length(CAST(e.canonical AS BLOB)) BETWEEN 1 AND 512
+                THEN e.canonical END,
+           CASE WHEN typeof(o.profile_id)='text' AND length(CAST(o.profile_id AS BLOB)) BETWEEN 1 AND 256
+                THEN o.profile_id END,
+           CASE WHEN typeof(o.profile_revision)='integer' AND o.profile_revision>0 THEN o.profile_revision END,
+           CASE WHEN typeof(o.error_code)='text' AND length(CAST(o.error_code AS BLOB))<=128
+                THEN o.error_code END,
+           CASE WHEN a.mode='none' AND a.secret_ref IS NULL
+                  AND typeof(o.access_revision)='integer' AND o.access_revision>0
+                  AND (o.error_code IS NULL OR (typeof(o.error_code)='text' AND length(CAST(o.error_code AS BLOB))<=128))
+                  AND typeof(o.verdict)='text' AND length(CAST(o.verdict AS BLOB)) BETWEEN 1 AND ?
+                THEN o.verdict END
+      FROM observations o
+      LEFT JOIN endpoints e ON e.id=o.endpoint_id
+      LEFT JOIN accesses a ON a.id=o.access_id AND a.endpoint_id=o.endpoint_id
+                            AND a.access_revision=o.access_revision
+     ORDER BY o.rowid
+"""
+
+
+def _history_values(sequence, record):
+    at, finished, endpoint, canonical, profile, revision, error, raw = record
+    unknown = (sequence, None, None, 'unknown', None, None)
+    if not (endpoint and canonical and profile and revision and raw):
+        return (*unknown, 'withheld')
+    if at is None or finished is None or not 0 < at <= finished < 253402300800:
+        return (*unknown, 'incomplete')
+    try:
+        verified = _validated_record((endpoint.decode(), canonical.decode(), profile.decode(), revision,
+                                      at, error.decode() if error is not None else None, raw))
+    except UnicodeError:
+        verified = None
+    if verified is None:
+        return (*unknown, 'withheld')
+    row, protocol, _, at, error = verified
+    if row.get('access_ref') or row.get('credentials_state') == 'reference':
+        return (*unknown, 'withheld')
+    passed = _outcome(row, at, error)
+    if (passed is None or row.get('cancelled') or row.get('incomplete')
+            or row.get('state') in ('pending', 'cancelled', 'paused', 'stopped')
+            or (row.get('reputation') and row.get('requests') == 0 and not row.get('samples'))
+            or any(value in ('LOCAL_DENIED', 'E_SCOPE_DENYLIST', 'INCOMPLETE')
+                   for value in (error, row.get('error_code'), row.get('error')))):
+        return (*unknown, 'inconclusive')
+    month = datetime.fromtimestamp(int(at), timezone.utc).strftime('%Y-%m')
+    return (*_measurement_values(row, sequence, month, protocol, passed), None)
+
+
+def _history_files(source, stream):
+    writer = csv.writer(stream, lineterminator='\n')
+    writer.writerow((*MEASUREMENT_HEADER, 'reason'))
+    with _snapshot(source, all_rows=True) as conn:
+        conn.text_factory = bytes  # A damaged TEXT value only withholds its own row.
+        count, = conn.execute('SELECT count(*) FROM observations').fetchone()
+        for sequence, record in enumerate(conn.execute(_HISTORY_QUERY, (quality.VERDICT_LIMIT,)), 1):
+            writer.writerow(_history_values(sequence, record))
+    stream.seek(0)
+    digest = hashlib.sha256()
+    lines = 0
+    while block := stream.read(VERIFY_BLOCK):
+        lines += block.count('\n')
+        digest.update(block.encode('ascii'))
+    if lines != count + 1:
+        raise ReportError('The history count is inconsistent. Nothing was written.')
+    stream.seek(0)
+    method = f"""# Private local history
+
+Keep this directory private. Rare observations, ordering and counts can identify activity.
+Format research-history/1. Workbench {PRODUCT_VERSION}. Database schema {db.SCHEMA_VERSION}.
+One row per stored observation, including the current month. Rows excluding header = {count}.
+Sequence starts at 1 in SQLite rowid order in this snapshot. No cutoff or cohort threshold.
+Use the identical closed snapshot and release to reproduce the files.
+
+    python -m proxy_workbench research-report --all-history --db DATABASE --output NEW
+    python -m proxy_workbench research-report --all-history --db DATABASE --output NEW --verify
+
+Only completed, matched public anonymous checks of global literal addresses qualify.
+The month is the UTC start month. Protocol socks5 includes socks5h.
+Passed and failed follow the saved Boolean verdict or legacy last-success marker.
+Latency is rounded to whole milliseconds (0 to 86400000). Requests are saved integers
+from 0 to 1000000. Blank numbers are unavailable. No new checks are executed.
+
+An unknown result contributes neither a pass nor a failure. Only the sequence and a
+fixed reason remain. Withheld covers restricted, unreadable or unmatched evidence.
+Incomplete means invalid or missing timing. Inconclusive means no reliable verdict,
+including interrupted checks and target failures. Missing observations are never inferred.
+SHA256SUMS covers the CSV and this file. Verification regenerates both and the checksums.
+""".encode('utf-8')
+    sums = f'{digest.hexdigest()}  {HISTORY}\n{hashlib.sha256(method).hexdigest()}  methodology.md\n'
+    return count, {'methodology.md': method, 'SHA256SUMS': sums.encode('ascii')}
+
+
+def all_history(database, output, *, verify=False):
+    """Keep row coverage separate from the public aggregation and cutoff."""
+    source, target = _local(database), _local(output)
+    if type(verify) is not bool:
+        raise ReportError('An explicit Boolean choice is required for verification.')
+    if not verify and (os.path.lexists(target) or not target.parent.is_dir()):
+        raise ReportError('Choose a new directory inside an existing local directory.')
+    snapshot = _stamp(source)
+    names = {HISTORY, 'methodology.md', 'SHA256SUMS'}
+    if verify:
+        original = _inventory(target, names)
+    with tempfile.TemporaryFile(mode='w+', encoding='ascii', newline='') as stream:
+        count, files = _history_files(source, stream)
+        if _stamp(source) != snapshot:
+            raise ReportError(BUSY)
+        if verify:
+            _, stamps = original
+            for name, content in files.items():
+                _compare_file(target / name, stamps[name], io.BytesIO(content))
+            _compare_file(target / HISTORY, stamps[HISTORY], stream)
+            if _inventory(target, names) != original or _stamp(source) != snapshot:
+                raise ReportError(UNSAFE)
+        else:
+            _write(target, files, stream, csv_name=HISTORY)
+    return count
+
+
 class _Parser(argparse.ArgumentParser):
     def error(self, message):
         # argparse normally repeats unrecognized arguments and invalid values.
@@ -711,7 +865,10 @@ def main(argv=None):
     source = parser.add_mutually_exclusive_group(required=True)
     source.add_argument('--db', help='closed local database file or standalone backup')
     source.add_argument('--reproduce', action='store_true', help='run the built-in offline HTTP reference set twice')
-    parser.add_argument('--before', help='exclusive UTC cutoff, first of the month YYYY-MM-DD (required with --db)')
+    parser.add_argument('--before', help='exclusive UTC cutoff, first of the month YYYY-MM-DD '
+                        '(required with --db unless --all-history)')
+    parser.add_argument('--all-history', action='store_true',
+                        help='private local CSV of all stored observations, including unknown outcomes')
     parser.add_argument('--output', required=True, help='new local report directory, existing with --verify')
     parser.add_argument('--verify', action='store_true',
                         help='recompute and compare the exact file set and bytes without changing the report')
@@ -720,10 +877,17 @@ def main(argv=None):
     parser.add_argument('--measurements', action='store_true',
                         help=f'also write private {MEASUREMENTS} with every eligible check, including rare groups')
     args = parser.parse_args(argv)
-    if (args.reproduce and (args.before is not None or args.sqlite or args.measurements)
-            or not args.reproduce and args.before is None):
+    if args.reproduce or args.all_history:
+        if (args.reproduce and args.all_history) or args.before is not None or args.sqlite or args.measurements:
+            parser.error('Invalid combination.')
+    elif args.before is None:
         parser.error('Invalid combination.')
     try:
+        if args.all_history:
+            count = all_history(args.db, args.output, verify=args.verify)
+            print('Verified. All private history files match.' if args.verify
+                  else f'Private history written. Keep these files local. Observations: {count}')
+            return 0
         if args.reproduce:
             reproduce(args.output, verify=args.verify)
             print('Verified. Both offline runs and all files match.' if args.verify
