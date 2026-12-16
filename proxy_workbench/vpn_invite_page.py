@@ -1,13 +1,33 @@
 """Static assets for the HTTPS recipient page. No template accepts a ticket or URL."""
 from __future__ import annotations
 
+from functools import lru_cache
+from importlib.resources import files
+
 
 def page() -> bytes:
     return _PAGE.encode('utf-8')
 
 
+@lru_cache(maxsize=1)
 def script() -> bytes:
-    return _SCRIPT.encode('utf-8')
+    # As in telegram_profile, serve only the self-contained encoder from
+    # the packaged UI. Never load the dashboard on the recipient origin.
+    ui = files('proxy_workbench').joinpath('ui')
+    encoder = guide = ''
+    try:
+        app = ui.joinpath('app.js').read_text(encoding='utf-8')
+        start = app.index('function makeQR(')
+        encoder = app[start:app.index('\n}', start) + 2]
+    except (OSError, ValueError):
+        pass  # The original link still works without the QR.
+    try:
+        desktop = ui.joinpath('device-invite.js').read_text(encoding='utf-8')
+        start = desktop.index('function familyGuide(')
+        guide = desktop[start:desktop.index('\n  }', start) + 4]
+    except (OSError, ValueError):
+        pass  # Keep the built-in platform hints.
+    return ('\n'.join((encoder, guide, _SCRIPT))).encode('utf-8')
 
 
 def stylesheet() -> bytes:
@@ -50,18 +70,25 @@ _PAGE = """<!doctype html>
     </label>
   </div>
   <p id="guide"></p>
+  <details id="transfer" hidden>
+    <summary data-text="transfer"></summary>
+    <p data-text="scan"></p>
+    <div id="code"></div>
+    <button id="print" type="button" data-text="print"></button>
+  </details>
   <button id="claim" type="button" class="primary" data-text="activate" disabled></button>
 </section>
 <p id="status" role="status" aria-live="polite"></p>
 <section id="actions" hidden>
   <p id="format"></p>
   <p id="steps"></p>
+  <button id="check" type="button" data-text="check"></button>
+  <p class="note" data-text="scope"></p>
   <div class="actions">
     <button id="open" class="primary" type="button" data-text="open" hidden></button>
     <button id="copy" type="button" data-text="copy"></button>
-    <button id="check" type="button" data-text="check"></button>
   </div>
-  <p class="note" data-text="scope"></p>
+  <p id="finish" data-text="finish"></p>
   <p class="note" data-text="lifetime"></p>
   <button id="clear" type="button" data-text="clear"></button>
 </section>
@@ -92,6 +119,10 @@ _SCRIPT = r"""(() => {
       title: 'Set up a subscription',
       intro: 'Activate this one-time invitation only if you trust the sender. Keep the subscription URL private.',
       phone: 'Phone', client: 'Client', auto: 'Match the profile', manual: 'Other client',
+      transfer: 'Show or print the one-time QR code',
+      scan: 'Keep this sheet private. On the agreed network, scan with your phone camera. Stop on certificate warnings. Activate on the phone only, then tap Check subscription. Confirm the import in the matching app. Printing does not extend the deadline. Destroy the sheet after use.',
+      print: 'Print or save PDF',
+      finish: 'Select the imported profile, review its rules and tap Connect. Check the connection status in the app. This page cannot confirm a VPN connection.',
       android: 'On Android, use a compatible client from its official publisher.',
       ios: 'On iPhone or iPad, use a compatible client from the App Store.',
       activate: 'Activate invitation', activating: 'Activating…',
@@ -110,7 +141,7 @@ _SCRIPT = r"""(() => {
       openFailed: 'Could not open the app. Copy the URL to import it manually.',
       checking: 'Checking…', available: 'The subscription profile is available.',
       unavailable: 'Subscription unavailable. Check your connection or contact the owner.',
-      scope: 'This check requests the subscription once. It does not test the VPN connection.',
+      scope: 'One request checks the response type and declared size. It cannot confirm import or a working VPN.',
       lifetime: 'This page forgets the URL after one minute. Copies in the clipboard or app remain.',
       clear: 'Forget URL now', cleared: 'The URL was cleared from this page. Contact the owner if you need another link.'
     },
@@ -118,6 +149,10 @@ _SCRIPT = r"""(() => {
       title: 'Настройка подписки',
       intro: 'Активируйте одноразовое приглашение, только если доверяете отправителю. Никому не передавайте ссылку на подписку.',
       phone: 'Телефон', client: 'Приложение', auto: 'По формату профиля', manual: 'Другое приложение',
+      transfer: 'Показать или распечатать одноразовый QR-код',
+      scan: 'Храните лист в тайне. В согласованной сети отсканируйте код камерой телефона. При предупреждении о сертификате остановитесь. Активируйте приглашение только на телефоне, затем нажмите «Проверить подписку». Подтвердите импорт в подходящем приложении. Печать не продлевает срок. После использования уничтожьте лист.',
+      print: 'Распечатать или сохранить PDF',
+      finish: 'Выберите импортированный профиль, проверьте его правила и нажмите «Подключить». Посмотрите статус в приложении. Страница не может подтвердить подключение VPN.',
       android: 'На Android установите совместимое приложение из официального источника разработчика.',
       ios: 'На iPhone или iPad установите совместимое приложение из App Store.',
       activate: 'Активировать приглашение', activating: 'Активация…',
@@ -136,7 +171,7 @@ _SCRIPT = r"""(() => {
       openFailed: 'Не удалось открыть приложение. Скопируйте ссылку для ручного импорта.',
       checking: 'Проверка…', available: 'Профиль подписки доступен.',
       unavailable: 'Подписка недоступна. Проверьте соединение или обратитесь к владельцу.',
-      scope: 'Проверка один раз запрашивает подписку. Она не проверяет подключение к VPN.',
+      scope: 'Один запрос проверяет тип ответа и заявленный размер. Подтвердить импорт или работу VPN по ним нельзя.',
       lifetime: 'Через минуту страница забудет ссылку. Копии в буфере обмена и приложении останутся.',
       clear: 'Забыть ссылку сейчас', cleared: 'Ссылка удалена со страницы. Если нужна новая, обратитесь к владельцу.'
     }
@@ -170,7 +205,10 @@ _SCRIPT = r"""(() => {
     document.documentElement.lang = lang;
     document.title = text.title + ' · Proxy Workbench';
     for (const element of document.querySelectorAll('[data-text]')) element.textContent = text[element.dataset.text];
-    id('guide').textContent = text[id('platform').value];
+    const platform = id('platform').value;
+    id('guide').textContent = typeof familyGuide === 'function'
+      ? familyGuide(lang, platform, kind || (imports.has(id('client').value) ? id('client').value : ''))
+      : text[platform];
     if (url) {
       const format = kind === 'sing-box' ? 'sing-box' : kind === 'clash' ? 'Clash' : text[kind];
       id('format').textContent = text.format + ' · ' + format;
@@ -184,7 +222,28 @@ _SCRIPT = r"""(() => {
     }
     show(status);
   }
+  function removeQR() {
+    const transfer = id('transfer');
+    if (!transfer) return;
+    transfer.hidden = true;
+    id('code').replaceChildren();
+  }
+  function prepareQR() {
+    const transfer = id('transfer');
+    if (!ticket || !transfer || typeof makeQR !== 'function') return;
+    // Encode only the original invitation. Never encode a claimed subscription.
+    try {
+      const svg = makeQR(location.origin + '/invite#' + ticket);
+      const code = new DOMParser().parseFromString(svg, 'image/svg+xml').documentElement;
+      if (code.localName !== 'svg') return;
+      id('code').replaceChildren(code);
+      id('print').addEventListener('click', () => { if (ticket) window.print(); });
+      transfer.hidden = false;
+      transfer.open = !/android|iPhone|iPad|iPod/i.test(navigator.userAgent) && !(navigator.maxTouchPoints > 1);
+    } catch { removeQR(); }
+  }
   function clear() {
+    removeQR();
     ticket = url = kind = '';
     checked = false;
     id('open').disabled = true;
@@ -214,6 +273,7 @@ _SCRIPT = r"""(() => {
     id('claim').disabled = true;
     const body = JSON.stringify({ticket});
     ticket = '';
+    removeQR();
     show('activating');
     try {
       const reply = await fetch('/claim', {...options, method:'POST', headers:{'Content-Type':'application/json'},
@@ -239,6 +299,7 @@ _SCRIPT = r"""(() => {
     id('platform').value = /iPhone|iPad|iPod/.test(navigator.userAgent) ||
       (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1) ? 'ios' : 'android';
     for (const name of ['language', 'platform', 'client']) id(name).addEventListener('change', update);
+    prepareQR();
     update();
     id('claim').disabled = !ticket;
     id('claim').addEventListener('click', activate, {once:true});
@@ -317,4 +378,11 @@ button:disabled { opacity: .58; cursor: default }
 .note { color: #475569; font-size: .94rem }
 #status { font-weight: 600 }
 #status:empty { display: none }
+#transfer { margin-bottom: 1rem }
+#transfer summary { cursor: pointer; font-weight: 600 }
+#code svg { display: block; width: min(100%, 352px); height: auto; margin: auto }
+@media print {
+  #transfer button, #claim, #actions, header select { display: none !important }
+  #transfer { break-inside: avoid }
+}
 """

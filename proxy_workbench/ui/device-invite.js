@@ -3,6 +3,32 @@
   const label = key => uiLabel('vpn.' + key);
   let current;
 
+  // Shared with /invite.js. Sources match mobile.ios1 / mobile.android1
+  // and the import handlers documented in docs/vpn-share-tls.md.
+  function familyGuide(lang, platform, kind) {
+    const ru = lang === 'ru';
+    const android = platform === 'android';
+    const source = android ? 'Google Play' : 'App Store';
+    const sing = 'sing-box · ' + source + ' · sing-box.sagernet.org';
+    const clash = 'Clash Meta for Android · github.com/MetaCubeX/ClashMetaForAndroid';
+    const fallback = android
+      ? (ru ? 'Если магазина нет, попросите владельца помочь с проверенным комплектом Android (mobile-kit).'
+            : 'If the store is unavailable, ask the owner for help with a verified Android mobile-kit.')
+      : (ru ? 'Если приложения нет в магазине, сверьтесь с сайтом проекта и владельцем. Не устанавливайте неизвестные профили.'
+            : 'If the app is missing from the store, consult the project site and the owner. Avoid unknown profiles.');
+    if (!kind) {
+      return (ru ? 'До активации уточните формат у владельца и установите приложение. ' :
+                   'Ask the owner for the format and install the app before activation. ') +
+        sing + (android ? '. Clash YAML · ' + clash : '') + '. ' + fallback;
+    }
+    if (kind === 'sing-box' || (kind === 'clash' && android)) {
+      return (kind === 'sing-box' ? sing : clash) + '. ' + fallback;
+    }
+    return ru
+      ? 'Для этого формата нет подтверждённого приложения в справочнике. Уточните совместимость у владельца или попросите приглашение для sing-box.'
+      : 'The guide has no confirmed app for this format. Check compatibility with the owner or ask for a sing-box invitation.';
+  }
+
   // The recipient may speak a different language from the owner.
   const guides = {
     en: {
@@ -20,7 +46,7 @@
       clash: 'Tap Open in Clash. Verify the app name and confirm the import in the app.',
       singBox: 'Tap Open in sing-box. Verify the app name and confirm the import in the app.',
       manual: 'Within one minute of activation, tap Copy subscription URL. Paste it into a compatible client as a remote profile and confirm the import.',
-      finish: 'Select the new profile in the client. Review its settings before connecting. If you need help, contact the owner without forwarding this code.',
+      finish: 'Select the new profile, review its settings and tap Connect. Check the connection status in the app. If you need help, contact the owner without forwarding this code.',
       private: 'Keep this sheet and PDF private. Delete or shred them after activation.',
       credentials: 'The profile contains login details. Never share the profile or its URL.',
       revoke: 'If a copy is lost, ask the owner to revoke access immediately. Revocation stops future downloads but cannot erase saved copies.',
@@ -41,7 +67,7 @@
       clash: 'Нажмите «Открыть в Clash». Сверьте название приложения и подтвердите импорт в нём.',
       singBox: 'Нажмите «Открыть в sing-box». Сверьте название приложения и подтвердите импорт в нём.',
       manual: 'В течение минуты после активации нажмите «Скопировать ссылку». Вставьте её в подходящее приложение как адрес удалённого профиля и подтвердите импорт.',
-      finish: 'Выберите новый профиль в приложении. Перед подключением проверьте настройки. Если нужна помощь, свяжитесь с владельцем, не пересылая код.',
+      finish: 'Выберите новый профиль, проверьте настройки и нажмите «Подключить». Посмотрите статус в приложении. Если нужна помощь, свяжитесь с владельцем, не пересылая код.',
       private: 'Храните лист и PDF в тайне. После активации удалите файл и уничтожьте распечатку.',
       credentials: 'В профиле есть данные для входа. Никому не передавайте профиль и ссылку на него.',
       revoke: 'Если копия потерялась, сразу попросите владельца отозвать доступ. Отзыв остановит новые загрузки, но не удалит сохранённые копии.',
@@ -123,7 +149,8 @@
     const method = format === 'sing-box' ? text.singBox :
       format === 'clash' && android ? text.clash : text.manual;
     const steps = doc.createElement('ol');
-    for (const step of [text.connect, android ? text.android : text.ios, text.activate, method, text.finish]) {
+    for (const step of [text.connect, familyGuide(lang, platform, format), android ? text.android : text.ios,
+                        text.activate, method, text.finish]) {
       steps.append(node('li', step));
     }
     const details = [text.title, device];
@@ -248,7 +275,15 @@
       }
     });
     button('inviteClose', cleanup);
-    panel.append(language.wrapper, platform.wrapper, printHint, buttons, message);
+    const source = document.createElement('p');
+    function refreshGuide() {
+      source.lang = language.select.value;
+      source.textContent = familyGuide(source.lang, platform.select.value, format);
+    }
+    language.select.addEventListener('change', refreshGuide, options);
+    platform.select.addEventListener('change', refreshGuide, options);
+    refreshGuide();
+    panel.append(language.wrapper, platform.wrapper, source, printHint, buttons, message);
     timer = setTimeout(cleanup, Math.max(0, deadline - Date.now()));
     return cleanup;
   };
