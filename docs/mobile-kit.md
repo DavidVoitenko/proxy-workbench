@@ -2,8 +2,10 @@
 
 Use `proxy-workbench mobile-kit` or `python -m proxy_workbench.mobile_kit` on
 a trusted computer. Carry the folder separately from the [core kit](offline-kit.md).
-The tool works with one local APK. It never downloads, installs, launches or
-repackages the Android client.
+The tool works with one local APK supplied by the operator. Creation,
+signing and verification leave Android devices alone. Only an explicitly
+confirmed `install` requests installation. Workbench supplies no Android
+client of its own. It never downloads, launches or repackages the APK.
 
 ## Prepare a folder
 
@@ -82,6 +84,89 @@ The raw 64-byte signature covers the ASCII prefix
 `proxy-workbench/mobile-kit/v1`, one zero byte and the exact canonical
 manifest. `signature_verified` refers only to the transfer signature.
 
+## Install on your own USB device
+
+This optional command requires a computer with a trusted Android SDK
+(Platform Tools and a specific Build Tools release), a compatible JDK
+and an **already authorized**, physically connected Android device.
+Use absolute, non-linked SDK and JDK directories outside the transfer
+folder. The tools used are `platform-tools/adb`, `build-tools/VERSION/aapt2`
+and `build-tools/VERSION/lib/apksigner.jar` with that JDK's Java executable.
+Use local installations you trust. The command does not download tools.
+
+The existing local ADB server must answer at `127.0.0.1:5037` with the
+same protocol version as the selected ADB client. The command does not
+enable debugging, authorize devices, request pairing, connect over Wi-Fi
+or change the device's active user. The active Android user must be 0.
+Use a private machine with a trusted ADB server. Do not reconnect devices
+or restart the server between preview and confirmation.
+
+Obtain the exact USB serial from the authorized device list. Obtain the
+expected application ID and the SHA-256 fingerprint of the **Android signing
+certificate** independently from the publisher. Use 64 hexadecimal digits
+without colons for `CERT_HASH`. It differs from both the APK hash and the
+sender's Ed25519 key. The examples below use a POSIX shell and a local SDK
+version selected through `BUILD_TOOLS`, such as `35.0.1`.
+
+### Preview
+
+```sh
+proxy-workbench mobile-kit install --kit ./android-kit \
+  --apk-sha256 "$APK_HASH" --manifest-sha256 "$KIT_HASH" \
+  --sdk "$SDK" --build-tools "$BUILD_TOOLS" --java-home "$JDK" \
+  --package-id "$PACKAGE_ID" --cert-sha256 "$CERT_HASH" --serial "$SERIAL"
+```
+
+The ordinary kit checks run first. As in `verify`, you can replace
+`--manifest-sha256` with the trusted public key file and detached signature.
+The preview copies the verified APK into a private temporary directory,
+checks the APK signature and single signing certificate with `apksigner`,
+and reads the application ID and numeric version code with `aapt2`.
+It requires one exact serial match in the authorized device list and
+selects that device's USB transport ID. Unsupported or ambiguous device
+or package output stops the operation.
+
+Review `action`, `package_id`, `signer_sha256`, `device_fingerprint`,
+`installed_version_code` and `target_version_code`. The device fingerprint
+binds the serial, USB path, transport ID and Android build fingerprint.
+The `install_preview` digest also binds the kit, operation and local tool
+file identities. A successful preview has `preview: true` and
+`attempted: false`. It installs nothing.
+
+### Confirm the exact preview
+
+Use the reviewed `install_preview` value for `PLAN_HASH`. Re-enter the exact
+device serial as `CONFIRMED_SERIAL`. Repeat the original arguments unchanged.
+
+```sh
+proxy-workbench mobile-kit install --kit ./android-kit \
+  --apk-sha256 "$APK_HASH" --manifest-sha256 "$KIT_HASH" \
+  --sdk "$SDK" --build-tools "$BUILD_TOOLS" --java-home "$JDK" \
+  --package-id "$PACKAGE_ID" --cert-sha256 "$CERT_HASH" --serial "$SERIAL" \
+  --confirm "$PLAN_HASH" --confirm-serial "$CONFIRMED_SERIAL"
+```
+
+The default action allows only a new installation. For an existing
+installation, add `--allow-update` to **both** commands and review a new
+preview. The update must have a higher numeric version code. Android's
+package manager enforces signing compatibility. An update can affect
+other users of the same installed package. The tool refuses equal versions,
+downgrades and ambiguous retained-data states. It never uninstalls the
+package, clears app data, forces a downgrade or grants runtime permissions.
+An app's own data migrations remain the publisher's responsibility.
+
+Confirmation repeats the trust and device checks, then streams only the
+verified APK to Android's package manager on the selected transport.
+No transfer keys, profiles or kit metadata accompany it. The CLI issues
+no application-launch command. Follow any confirmation shown on the device.
+
+Require `installed: true` and `code: installed` or `code: updated` for success.
+The result requires a package-manager success response and a subsequent
+matching version on the selected device. If the device disconnects or
+times out, `installation_unconfirmed` means the outcome is unknown. Inspect
+the device before retrying. Do not remove the existing app to resolve a
+signing mismatch. Recheck the device, publisher and intended release.
+
 ## Limits
 
 The tool checks a bounded ZIP container and the binary XML envelope of
@@ -89,6 +174,9 @@ The tool checks a bounded ZIP container and the binary XML envelope of
 stored or deflated members, an Android manifest up to 4 MiB and a license
 up to 512 KiB. It refuses links and extra files. The operator supplies
 the client name, version and license. These labels are not extracted from
-the APK. The result always includes `apk_certificate_verified: false`.
-Verify the Android signing certificate with the publisher separately.
-No check here establishes installability, code safety or device compatibility.
+the APK by the transfer commands. Those commands return
+`apk_certificate_verified: false`. Only the optional installation preview
+and confirmed installation compare the actual signing certificate. They
+require an ordinary single APK, one signer, and supported Android tools
+and device shell commands. These checks do not establish code safety or
+device compatibility.
