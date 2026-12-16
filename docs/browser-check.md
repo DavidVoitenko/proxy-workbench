@@ -16,6 +16,17 @@ The operator explicitly declares ownership of one domain. Repeating the domain c
 
 ## Inspect a redirect chain
 
+The standalone command always stays on the confirmed origin. For a chain
+between sites you operate, use the [owned page list in region-run](region-report.md#follow-redirects-between-your-own-sites).
+That mode requires a public IPv4 pin per hostname, including echo, and
+confirmation of the selected personal exits. Chromium never follows a
+cross-origin redirect itself. The check blocks the redirect response,
+closes the old context and tunnel, and opens an exact approved page in a
+new context. This keeps cookies, storage and request headers separate.
+Only the final page is checked for DOM readiness and optional ownership
+metadata. The page request budget covers all hops. These extra options are
+available only through `region-run`.
+
 Add `--trace-redirects` when testing a page you control. Each result gets
 a `redirects` list of main-document responses. An entry records the HTTP
 status, the current path and the next path. A null destination means the
@@ -131,6 +142,14 @@ PROXY_WORKBENCH_TEST_CHROME=1 "$P100/clients-venv/bin/python" -B "$OUT/offline.p
 ```
 
 ## Кратко по-русски
+
+Для переходов между своими доменами используйте
+[список разрешённых страниц в region-run](region-report.md#follow-redirects-between-your-own-sites).
+У отдельной команды `browser-check` сохраняется ограничение одним сайтом.
+В режиме списка каждый шаг открывается в новом контексте с проверкой TLS
+по имени и подключением через группу к заданному публичному IPv4. Cookies
+и заголовки предыдущей страницы не переносятся. Готовность DOM и метатег
+проверяются на конечной странице.
 
 `proxy_workbench.browser_check` — самостоятельная опциональная CLI-проверка одной JS-страницы **собственного** HTTPS-сайта через 1–50 явно выбранных локальных портов групп на `127.0.0.1` (через Playwright/Chrome без автоустановки и без новых runtime-зависимостей).
 

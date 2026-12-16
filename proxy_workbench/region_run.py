@@ -21,7 +21,7 @@ import stat
 import sys
 import time
 
-from . import browser_check, geoip, region_qa, region_report, route_policy
+from . import browser_check, geoip, owned_chain, region_qa, region_report, route_policy
 from .backup_guard import contains_credential
 from .redirect_compare import write_new_file
 
@@ -48,7 +48,7 @@ EXIT_PROBLEMS = region_report.EXIT_PROBLEMS
 EXIT_INPUT = region_report.EXIT_INPUT
 
 _REQUIRED_PLAN_KEYS = frozenset({'schema', 'url', 'domain', 'echo_url', 'ready_selector', 'profile'})
-_OPTIONAL_PLAN_KEYS = frozenset({'ready_text', 'ready_state', 'owner_meta', 'limits'})
+_OPTIONAL_PLAN_KEYS = frozenset({'ready_text', 'ready_state', 'owner_meta', 'limits', 'owned_chain'})
 _ALL_PLAN_KEYS = _REQUIRED_PLAN_KEYS | _OPTIONAL_PLAN_KEYS
 _LIMIT_KEYS = frozenset({
     'samples', 'echo_timeout_s', 'timeout_s', 'total_timeout_s', 'max_requests',
@@ -132,6 +132,7 @@ class RunPlan:
     slow_ms: int
     max_age_seconds: int
     max_gap_seconds: int
+    chain: owned_chain.OwnedChain | None = None
 
 
 def _has_control(text):
@@ -328,6 +329,15 @@ def parse_plan(doc):
     except region_qa.RegionQAError as exc:
         raise RegionRunError(exc.code) from None
 
+    chain = None
+    if 'owned_chain' in doc:
+        try:
+            chain = owned_chain.parse_chain(doc['owned_chain'], doc['url'], echo_url)
+            if checked.domain != doc['domain']:
+                raise ValueError
+        except ValueError:
+            raise RegionRunError('invalid_owned_chain') from None
+
     return RunPlan(
         url=checked.target_url,
         domain=checked.domain,
@@ -349,6 +359,7 @@ def parse_plan(doc):
         slow_ms=slow_ms,
         max_age_seconds=max_age_seconds,
         max_gap_seconds=max_gap_seconds,
+        chain=chain,
     )
 
 
@@ -493,6 +504,12 @@ def preview(plan: RunPlan, *, country_db=None, data=None, cafile=None):
     max_echo_requests = port_count * plan.samples
     max_browser_requests = port_count * plan.max_requests
     missing = ['confirm_owner']
+    if plan.chain:
+        missing.extend(('confirm_chain', 'confirm_echo_owner', 'confirm_own_exits'))
+        if data is None:
+            missing.append('data')
+        else:
+            _watch_exits(data, plan.entries)
     if not country_db_loaded:
         missing.append('country_db')
 
@@ -519,6 +536,8 @@ def preview(plan: RunPlan, *, country_db=None, data=None, cafile=None):
             'auto_substitution': False,
         },
         'readiness': {
+            **({'owned_pages': len(plan.chain.pages), 'pinned_hosts': len(plan.chain.pins),
+                'trace_redirects': True} if plan.chain else {}),
             'ready_selector_set': True,
             'ready_state': plan.ready_state,
             'ready_text_required': plan.ready_text is not None,
@@ -581,6 +600,28 @@ def _now_ts(now):
     return value
 
 
+def _confirmed_chain(plan, confirm_chain, confirm_echo_owner, confirm_own_exits):
+    if (not owned_chain.confirmed(plan.chain, plan.url, plan.echo_url, confirm_chain)
+            or confirm_own_exits is not True or confirm_echo_owner != urlsplit(plan.echo_url).hostname
+            or plan.domain != urlsplit(plan.url).hostname):
+        raise RegionRunError('chain_confirmation')
+
+
+def _pinned_echo(plan, cafile):
+    from .browser_origin import confirmed_origin
+
+    host = urlsplit(plan.echo_url).hostname
+    pin = dict(plan.chain.pins)[host]
+
+    def fetch(port, url, timeout):
+        if url != plan.echo_url:
+            raise RegionRunError('watch_changed')
+        with confirmed_origin(port, host, 443, time.monotonic() + timeout, pin=pin) as local:
+            return region_qa.https_echo(local, url, timeout, cafile=cafile)
+
+    return fetch
+
+
 def execute(
     plan: RunPlan,
     *,
@@ -596,6 +637,9 @@ def execute(
     viewport='desktop',
     page_key=None,
     expected_exits=None,
+    confirm_chain=(),
+    confirm_echo_owner=None,
+    confirm_own_exits=False,
     sleep=time.sleep,
     monotonic=time.monotonic,
 ):
@@ -607,6 +651,11 @@ def execute(
     except browser_check.BrowserCheckError as exc:
         raise RegionRunError(exc.code, reason=exc.reason) from None
 
+    if plan.chain:
+        _confirmed_chain(plan, confirm_chain, confirm_echo_owner, confirm_own_exits)
+        if expected_exits is None:
+            expected_exits = _watch_exits(data, plan.entries)
+        trace_redirects = True
     if country_db is None:
         raise RegionRunError('country_db_required')
     if isinstance(country_db, geoip.CountryDB):
@@ -618,6 +667,8 @@ def execute(
 
     groups = _load_and_check_groups(data, plan.entries) if data is not None else None
     cafile_path = _validate_cafile(cafile) if cafile is not None else None
+    if plan.chain and fetch is None:
+        fetch = _pinned_echo(plan, str(cafile_path) if cafile_path is not None else None)
     if expected_exits is not None and _watch_exits(data, plan.entries) != expected_exits:
         raise RegionRunError('watch_changed')
 
@@ -644,6 +695,7 @@ def execute(
         ready_text=plan.ready_text,
         ready_state=plan.ready_state,
         viewport=viewport,
+        chain=plan.chain,
         owner_meta=plan.owner_meta,
     )
 
@@ -684,6 +736,8 @@ def execute(
                 channel=plan.channel,
                 viewport=viewport,
             )
+            if plan.chain:
+                batch_opts.update(_chain=plan.chain, _confirm_chain=confirm_chain)
             try:
                 if expected_exits is not None and _watch_exits(data, plan.entries) != expected_exits:
                     raise RegionRunError('watch_changed')
@@ -736,9 +790,11 @@ def _parser():
     parser.add_argument('--watch', metavar='NEW_DIR',
                         help='Save traced checks and adjacent comparisons until Ctrl+C or NEW_DIR/STOP')
     parser.add_argument('--confirm-echo-owner', metavar='HOST',
-                        help='Confirm the exact HTTPS echo hostname for a live watch')
+                        help='Confirm the exact HTTPS echo hostname for a live watch or owned chain')
+    parser.add_argument('--confirm-chain', action='append', metavar='HOST=IP', default=[],
+                        help='Confirm each owned host and its public IPv4 pin including start and echo')
     parser.add_argument('--confirm-own-exits', action='store_true',
-                        help='Confirm you control all manually selected group exits for a live watch')
+                        help='Confirm you control all manually selected group exits for a live watch or owned chain')
     parser.add_argument('--interval-minutes', type=int, help='Wait 15 to 1440 minutes after each completed check')
     parser.add_argument('--viewport', choices=browser_check.VIEWPORTS, default='desktop',
                         help='Choose desktop, narrow phone layout, or touch-enabled mobile emulation')
@@ -788,7 +844,7 @@ def _scheduled_files(args):
             raise RegionRunError('invalid_watch')
         args.trace_redirects = True
         return []
-    if args.confirm_echo_owner is not None or args.confirm_own_exits:
+    if not args.confirm_chain and (args.confirm_echo_owner is not None or args.confirm_own_exits):
         raise RegionRunError('invalid_arguments')
     if args.runs is None:
         args.runs = 1
@@ -813,7 +869,7 @@ def _stop_schedule(report):
     return (report['sources']['stopped_early'] or not report['freshness']['fresh']
             or any(slot['verdict'] in ('country_unverified', 'indeterminate')
                    or slot['browser'] is None or slot['browser']['status'] in ('refused', 'skipped')
-                   or slot['browser']['code'] in ('tls_failed', 'third_party_redirect', 'request_limit',
+                   or slot['browser']['code'] in ('tls_failed', 'third_party_redirect', 'unapproved_redirect', 'request_limit',
                                                   'navigation_blocked', 'redirect_limit', 'download_blocked',
                                                   'ownership_unverified', 'unexpected_redirect',
                                                   'proxy_auth_required', 'invalid_selector')
@@ -949,15 +1005,26 @@ def main(
             raise RegionRunError('invalid_arguments')
         output_path = _validate_output_path(args.output) if args.output is not None else None
         plan = load_plan(args.plan)
+        if plan.chain:
+            if args.format != 'json':
+                raise RegionRunError('invalid_arguments')
+            args.trace_redirects = True
+            if args.confirm_owner is not None:
+                _confirmed_chain(plan, args.confirm_chain, args.confirm_echo_owner, args.confirm_own_exits)
+            elif args.confirm_chain or args.confirm_echo_owner is not None or args.confirm_own_exits:
+                raise RegionRunError('chain_confirmation')
+        elif args.confirm_chain:
+            raise RegionRunError('invalid_arguments')
         folder = _watch_plan(args, plan) if args.watch is not None else None
         if args.confirm_owner is None:
             doc = preview(plan, country_db=args.country_db, data=args.data, cafile=args.cafile)
             if folder is not None:
-                if args.data is None:
-                    doc['missing'].append('data')
-                else:
-                    _watch_exits(args.data, plan.entries)
-                doc['missing'].extend(['confirm_echo_owner', 'confirm_own_exits'])
+                if not plan.chain:
+                    if args.data is None:
+                        doc['missing'].append('data')
+                    else:
+                        _watch_exits(args.data, plan.entries)
+                    doc['missing'].extend(['confirm_echo_owner', 'confirm_own_exits'])
                 cost = doc['estimated_cost']['max_total_requests']
                 doc['schedule'] = dict(mode='watch', runs=args.runs, interval_minutes=args.interval_minutes,
                                        max_total_requests=None if args.runs is None else args.runs * cost,
@@ -979,8 +1046,13 @@ def main(
             options = dict(confirm_owner=args.confirm_owner, data=args.data, cafile=args.cafile, now=now,
                            fetch=fetch, connect=connect, runner=runner, trace_redirects=args.trace_redirects,
                            viewport=args.viewport, sleep=sleep, monotonic=monotonic)
+            if plan.chain:
+                options.update(confirm_chain=tuple(args.confirm_chain), confirm_echo_owner=args.confirm_echo_owner,
+                               confirm_own_exits=args.confirm_own_exits)
             if folder is not None:
                 return _watch(args, plan, folder, out_stream, options)
+            if plan.chain:
+                options['expected_exits'] = _watch_exits(args.data, plan.entries)
             exit_code = EXIT_OK
             # Bind the reviewed page across this schedule only. The key stays
             # in memory and each measurement still gets its own run ID.
