@@ -90,6 +90,36 @@ end. The browser removes the invitation fragment from the address bar and
 waits for confirmation. Activation consumes the invitation once. The recipient
 can then copy the private subscription URL or hand it to a compatible app.
 
+### Print a setup guide for a family member
+
+1. Choose the profile format and subscription lifetime before issuing the
+   invitation. Next to the QR code, choose **Guide language** (English or
+   Russian) and **Recipient device** (Android or iPhone / iPad). These
+   choices stay in the current form. They leave the application language
+   and the grant unchanged.
+2. Select **Print invitation**. Use a private printer or choose **Save as PDF**
+   in the system print dialog. Disable browser headers and footers if they
+   include identifying details. Send the document privately to the intended
+   recipient. Anyone with a copy and access to the permitted network could
+   claim the invitation first.
+3. Keep Workbench open while the recipient follows the printed steps.
+   The sheet gives an estimated activation deadline and, when available,
+   the original subscription expiry. Both use UTC. The QR lifetime runs
+   from issue. Printing another copy never extends it or grants a second use.
+   The server enforces the actual deadline and any earlier revocation.
+
+The browser builds the guide locally with the existing QR encoder. It places
+the invitation in the QR code only. The print frame is removed after printing.
+Closing the invitation, leaving the panel or reaching the local deadline clears
+the on-screen invitation and any remaining print frame. Printed copies, PDFs,
+clipboard contents and print queues remain outside Workbench's control.
+
+**Closing the form or print dialog does not revoke access.** If the document
+is lost or the wrong person activates it, revoke the grant in **Sources →
+VPN setup**. Ask the recipient to remove the saved profile and delete or
+destroy the document. Change any exposed provider credentials. Revocation
+blocks future downloads but cannot erase a configuration already imported.
+
 ### Open a subscription on the recipient device
 
 1. Choose the correct platform and client, or leave **Match the profile**
