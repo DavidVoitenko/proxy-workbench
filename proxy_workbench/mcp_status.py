@@ -7,6 +7,7 @@ from http.client import HTTPConnection, HTTPException
 import json
 import os
 import re
+import socket
 import sys
 import threading
 import time
@@ -23,25 +24,110 @@ LIST_PAGE = 250
 LIST_PAGES = 4
 LIST_LIMIT = 50
 _INVALID = {'error': 'invalid_response'}
+_DASHBOARD_TIMEOUT = 3.0
+_DASHBOARD_FIELDS = ('state', 'assigned', 'working', 'working_age_seconds', 'period',
+                     'limited', 'reservation_open', 'limit_bytes', 'used_bytes',
+                     'used_bytes_lower_bound', 'remaining_bytes')
+
+
+def _abort(sock):
+    # A per-read timeout alone cannot bound a peer sending one byte at a time.
+    try:
+        sock.shutdown(socket.SHUT_RDWR)
+    except OSError:
+        pass
+
+
+def _count(value):
+    return type(value) is int and 0 <= value < 2**53
+
+
+def _dashboard(value, now):
+    """Validate schema 1 and project only pseudonyms, closed enums and counters."""
+    from . import group_metrics as gm
+    if (value.keys() != set(gm.DASHBOARD_KEYS) or type(value['schema']) is not int
+            or value['schema'] != gm.BADGE_SCHEMA or value['snapshot'] not in (gm.OK, gm.ABSENT)
+            or not _count(value['configured']) or not isinstance(value['groups'], dict)
+            or value['configured'] != len(value['groups']) or value['configured'] > 256
+            or value['snapshot'] == gm.ABSENT and value['configured'] != 0):
+        return dict(_INVALID)
+    generated = value['generated_at']
+    if not _count(generated):
+        return dict(_INVALID)
+    if not 0 <= now - generated <= 6:
+        return {'error': 'stale_response'}
+    source, age, dropped = value['working_source'], value['working_max_age_seconds'], value['working_dropped']
+    if source == 'none':
+        if age is not None or dropped is not None:
+            return dict(_INVALID)
+    elif (source not in ('file', 'publication') or not _count(age) or not 60 <= age <= 10**7
+          or not isinstance(dropped, dict) or dropped.keys() != set(gm.DROP_REASONS)
+          or not all(map(_count, dropped.values()))):
+        return dict(_INVALID)
+    groups = {}
+    for name, row in value['groups'].items():
+        if (not gm._PSEUDONYM.fullmatch(name) or not isinstance(row, dict) or row.keys() != set(gm.BADGE_KEYS)
+                or not gm._valid_entry({k: row[k] for k in gm.GROUP_KEYS})
+                or any(row[k] is not None and not _count(row[k]) for k in (
+                    'assigned', 'working', 'working_checked_at', 'working_age_seconds', *gm._NUMBER_KEYS))
+                or row['state'] != gm._badge_state(row)):
+            return dict(_INVALID)
+        limit, used, left = row['limit_bytes'], row['used_bytes'], row['remaining_bytes']
+        lower, reset = row['used_bytes_lower_bound'], row['reset_at']
+        if (row['limited'] != (limit is not None)
+                or (reset is not None) != (row['limited'] and row['period'] != 'total')
+                or limit is None and (used is not None or lower is not None or left is not None)
+                or limit is not None and used is None and (
+                    not row['reservation_open'] or lower is None or left is not None)
+                or limit is not None and used is not None and (
+                    lower is not None or left not in (0, max(0, limit - used))
+                    or row['reservation_open'] and (reset is None or used != 0))):
+            return dict(_INVALID)
+        if reset is not None and reset <= now:
+            return {'error': 'stale_response'}
+        public = {key: row[key] for key in _DASHBOARD_FIELDS}
+        count, checked = row['working'], row['working_checked_at']
+        if count is None:
+            if checked is not None or row['working_age_seconds'] is not None:
+                return dict(_INVALID)
+        elif (age is None or not checked or row['working_age_seconds'] != max(0, generated - checked)
+              or row['assigned'] is not None and count > row['assigned']):
+            return dict(_INVALID)
+        elif not 0 <= now - checked <= age:
+            public.update(working=None, working_age_seconds=None)
+            public['state'] = gm._badge_state(public)
+        else:
+            public['working_age_seconds'] = now - checked
+        groups[name] = public
+    return dict(snapshot=value['snapshot'], configured=len(groups), working_source=source, groups=groups)
+
 
 class Monitor:
-    """Bounded access to two fixed loopback listeners. No URL or port is a tool argument."""
+    """Bounded access to fixed loopback listeners. No URL or port is a tool argument."""
 
-    def __init__(self, *, api_port=8765, gateway_port=8899, per_minute=30,
+    def __init__(self, *, api_port=8765, gateway_port=8899, group_metrics_port=None, per_minute=30,
                  max_bytes=8_000_000, now=time.monotonic):
         if (not all(type(n) is int and 1 <= n <= 65535 for n in (api_port, gateway_port))
                 or gateway_port == api_port or not 1 <= per_minute <= 600 or not 1 <= max_bytes <= 500_000_000):
             raise ValueError('invalid monitor limits or ports')
         self.api_port = api_port
         self.gateway_port = gateway_port
+        if group_metrics_port is not None and (
+                type(group_metrics_port) is not int or not 1024 <= group_metrics_port <= 65535
+                or group_metrics_port in (api_port, gateway_port)):
+            raise ValueError('invalid group metrics port')
+        self.group_metrics_port = group_metrics_port
         self._now = now
         self._minutes = deque()
         self._rate = per_minute
         self._remaining = max_bytes
         self._lock = threading.Lock()
 
-    def _read(self, path, *, gateway=False, key=False):
-        with self._lock:
+    def _read(self, path, *, gateway=False, key=False, dashboard=False):
+        deadline = time.monotonic() + _DASHBOARD_TIMEOUT if dashboard else None
+        if not self._lock.acquire(timeout=_DASHBOARD_TIMEOUT if dashboard else -1):
+            return {'error': 'unavailable'}
+        try:
             now = self._now()
             while self._minutes and self._minutes[0] <= now - 60:
                 self._minutes.popleft()
@@ -49,15 +135,26 @@ class Monitor:
                 return {'error': 'monitor_limit'}
             self._minutes.append(now)
             port = self.gateway_port if gateway else self.api_port
-            conn = HTTPConnection('127.0.0.1', port, timeout=3)
+            if dashboard:
+                port = self.group_metrics_port
+            timeout = deadline - time.monotonic() if dashboard else 3
+            if timeout <= 0:
+                return {'error': 'unavailable'}
+            conn = HTTPConnection('127.0.0.1', port, timeout=timeout)
+            watchdog = None
             try:
                 headers = {'Accept': 'application/json', 'Accept-Encoding': 'identity'}
-                if key:
+                if dashboard:
+                    conn.connect()
+                    watchdog = threading.Timer(max(0, deadline - time.monotonic()), _abort, args=(conn.sock,))
+                    watchdog.daemon = True
+                    watchdog.start()
+                elif key:
                     token = os.environ.get('PROXY_WORKBENCH_MCP_KEY', '')
                     if not token:
                         return {'error': 'job_key_required'}
                     headers['Authorization'] = 'Bearer ' + token
-                if gateway:
+                if gateway and not dashboard:
                     secret = os.environ.get('PROXY_WORKBENCH_MCP_GATEWAY_TOKEN')
                     if secret:
                         headers['Proxy-Authorization'] = proxy_authorization('workbench', secret)
@@ -69,6 +166,10 @@ class Monitor:
                         return {'error': 'service_limit'}
                     if response.status != 200:
                         return {'error': 'service_unavailable'}
+                    if dashboard and (response.headers.get_content_type() != 'application/json'
+                                      or response.getheader('Transfer-Encoding') is not None
+                                      or response.getheader('Content-Encoding', 'identity').lower() != 'identity'):
+                        return dict(_INVALID)
                     cap = min(self._remaining, 256 * 1024)
                     length = response.getheader('Content-Length')
                     if length is None or not length.isdecimal() or not 0 < int(length) <= cap:
@@ -77,12 +178,27 @@ class Monitor:
                     payload = response.read(int(length))
                     if len(payload) != int(length):
                         return {'error': 'invalid_response'}
-                    value = json.loads(payload)
+                    if dashboard:
+                        from .route_policy import unique_fields
+                        if time.monotonic() >= deadline:
+                            return {'error': 'unavailable'}
+                        try:
+                            value = json.loads(payload.decode('utf-8'), object_pairs_hook=unique_fields)
+                        except (ValueError, RecursionError):
+                            return dict(_INVALID)
+                        if not isinstance(value, dict) or 'error' in value:
+                            return dict(_INVALID)
+                    else:
+                        value = json.loads(payload)
                     return value if isinstance(value, dict) else {'error': 'invalid_response'}
             except (OSError, ValueError, RecursionError, HTTPException, SecretError):
                 return {'error': 'unavailable'}
             finally:
+                if watchdog is not None:
+                    watchdog.cancel()
                 conn.close()
+        finally:
+            self._lock.release()
 
     @staticmethod
     def _project(value, fields):
@@ -102,6 +218,14 @@ class Monitor:
                 return {'error': 'invalid_response'}
             result['state'] = value['state']
         return result
+
+    def group_dashboard(self):
+        if self.group_metrics_port is None:
+            return {'error': 'disabled'}
+        value = self._read('/group-dashboard.json', dashboard=True)
+        if 'error' in value:
+            return self._project(value, ())
+        return _dashboard(value, int(time.time()))
 
     def gateway(self):
         result = self._project(self._read('/status', gateway=True),
@@ -208,6 +332,12 @@ def build_server(monitor):
         """
         return monitor.jobs(state, limit)
 
+    if getattr(monitor, 'group_metrics_port', None) is not None:
+        @server.tool(annotations=policy)
+        def group_dashboard() -> dict:
+            """Read pseudonymous group counts and byte budgets. Null readings are unknown."""
+            return monitor.group_dashboard()
+
     return server
 
 
@@ -215,6 +345,7 @@ def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--api-port', type=int, default=8765)
     parser.add_argument('--gateway-port', type=int, default=8899)
+    parser.add_argument('--group-metrics-port', type=int, help='enable group_dashboard for this local metrics port')
     parser.add_argument('--per-minute', type=int, default=30)
     parser.add_argument('--max-bytes', type=int, default=8_000_000)
     try:

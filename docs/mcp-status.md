@@ -28,7 +28,7 @@ For a client supporting [standard input and output](https://modelcontextprotocol
 }
 ```
 
-The [Python SDK](https://github.com/modelcontextprotocol/python-sdk) handles the stdio transport. The server opens no listening socket. It only makes GET requests to the two distinct ports on `127.0.0.1`. Verify which programs own those ports before providing credentials.
+The [Python SDK](https://github.com/modelcontextprotocol/python-sdk) handles the stdio transport. The server opens no listening socket. It only makes GET requests to distinct ports on `127.0.0.1`. Verify which programs own those ports before providing credentials.
 
 | Tool | Information returned | Authentication |
 | --- | --- | --- |
@@ -43,4 +43,46 @@ The defaults are 30 upstream requests per rolling minute and 8,000,000 bytes of 
 
 `job_list` reads `GET /v1/jobs?compact=true` in at most 4 pages of 250 rows, oldest first. Each page counts against the request and byte limits above. Up to `limit` (1 to 50) of the newest matching rows are returned, newest first, as `items` of `{"id", "state"}`. `state` keeps only one of `created`, `queued`, `running`, `paused`, `succeeded`, `partial`, `failed`, `cancelled` or `timed_out`. `total` is the number of visible jobs reported by the API, `scanned` the number read, and `states` the counts per state among them. When `complete` is `false`, newer jobs were not read, so `items` and `states` describe only the oldest 1000 jobs. Kinds, collections, profiles, filters, times and stream names are dropped. A malformed row, an unknown state, a duplicate ID or an unexpected cursor rejects the whole answer with `invalid_response`. Invalid arguments return `invalid_state` or `invalid_limit` without a request.
 
-There are no operations to return proxy addresses or credentials, start jobs, change a route or modify settings. To stop the service, close the stdio connection. For the SDK integration test use `PWB_TEST_MCP=1 python -m unittest tests.test_mcp_status tests.test_mcp_jobs` in the environment with the optional extra installed.
+## Optional group dashboard
+
+Start the [local group metrics server](group-metrics.md) separately. For
+example, use an available port and request counts from an existing publication.
+
+```sh
+python -m proxy_workbench group-metrics --data ./data --working-from-publication --serve-port 8910
+```
+
+In the MCP client's local process configuration, enable the extra tool
+with the same port.
+
+```sh
+python -m proxy_workbench.mcp_status --group-metrics-port 8910
+```
+
+Without this flag the four existing tools remain the entire tool list.
+Choose a port from 1024 through 65535 distinct from the API and gateway
+ports. If the metrics server chose a port automatically, use its reported
+number. The monitor never starts the metrics server or probes a proxy.
+
+`group_dashboard()` takes no arguments. It reads only
+`GET /group-dashboard.json` on that loopback port without credentials,
+environment proxies or redirects. The tool shares the request and byte
+budgets above. A read has a total three-second deadline and a maximum
+response size of 256 KiB. At most 256 groups are accepted.
+
+The answer includes `snapshot`, `configured`, `working_source` and `groups`.
+Group keys are pseudonyms. Each value contains the state, assigned and
+working counts, working age in seconds, budget period, limit and reservation
+flags, and the limit, usage, lower bound and remaining balance in bytes.
+An open reservation can leave only a lower bound. Unknown counts and
+expired readings are `null`. A measured zero stays zero. Published counts
+describe saved checks and do not establish that a group port is running.
+
+The monitor rejects inconsistent or malformed snapshots as `invalid_response`.
+It returns `stale_response` if the dashboard was generated more than six
+seconds ago, comes from the future or crosses a budget reset in transit.
+Names, network destinations, tokens, rules, identifiers and exact timestamps
+are excluded. Stable pseudonyms still let the client correlate groups
+over time. Keep the local server and MCP client under your control.
+
+There are no operations to return proxy addresses or credentials, start jobs, change a route or modify settings. To stop the service, close the stdio connection. For the SDK integration test use `PWB_TEST_MCP=1 python -m unittest tests.test_mcp_status tests.test_mcp_jobs tests.test_mcp_group_dashboard` in the environment with the optional extra installed.
