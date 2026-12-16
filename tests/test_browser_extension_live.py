@@ -45,8 +45,8 @@ class LoopbackHandler(BaseHTTPRequestHandler):
 ECHO_HOST = 'ip.workbench.test'
 
 
-def echo_certificate(root):
-    """One disposable key. Only the test Chromium process receives its SPKI hash."""
+def echo_certificate(root, *, firefox_profile=None):
+    """One disposable key for one test process or temporary Firefox profile."""
     from cryptography import x509
     from cryptography.hazmat.primitives import hashes, serialization
     from cryptography.hazmat.primitives.asymmetric import ec
@@ -66,6 +66,12 @@ def echo_certificate(root):
         file.write(key.private_bytes(pem, serialization.PrivateFormat.PKCS8, serialization.NoEncryption()))
         file.flush()
         tls.load_cert_chain(file.name)
+    if firefox_profile:
+        # Firefox scopes this exception to a host, port, origin attributes
+        # (empty here) and the SHA-256 fingerprint of this exact certificate.
+        fingerprint = cert.fingerprint(hashes.SHA256()).hex(':').upper()
+        with (firefox_profile / 'cert_override.txt').open('x', encoding='ascii') as overrides:
+            overrides.write(f'{ECHO_HOST}:443:\tOID.2.16.840.1.101.3.4.2.1\t{fingerprint}\tU\t\n')
     spki = key.public_key().public_bytes(serialization.Encoding.DER,
                                          serialization.PublicFormat.SubjectPublicKeyInfo)
     return tls, base64.b64encode(hashlib.sha256(spki).digest()).decode('ascii')
@@ -104,13 +110,13 @@ class EchoReply(LoopbackHandler):
 
 
 @contextmanager
-def listener(requests=None, *, tls=None, reply=None):
+def listener(requests=None, *, tls=None, reply=None, echo_requests=None):
     handler = EchoGroup if tls else LoopbackHandler
     with ThreadingHTTPServer(('127.0.0.1', 0), handler) as server:
         server.tls = tls
         server.reply = reply
-        server.requests = None if tls else requests
-        server.echo_requests = requests if tls else None
+        server.requests = requests
+        server.echo_requests = echo_requests
         thread = threading.Thread(target=server.serve_forever, kwargs={'poll_interval': 0.1})
         thread.start()
         try:
@@ -297,7 +303,7 @@ class BrowserExtensionLive(unittest.TestCase):
         origin = self.enterContext(listener())
         tls, pin = echo_certificate(self.root)
         requests = queue.Queue()
-        first, second = [self.enterContext(listener(requests, tls=tls, reply=reply))
+        first, second = [self.enterContext(listener(tls=tls, reply=reply, echo_requests=requests))
                          for reply in (b'192.0.2.31', b'2001:db8::32')]
         groups = self.export_groups(first, second)
         playwright = self.enterContext(sync_playwright())
@@ -406,9 +412,21 @@ class BrowserExtensionLive(unittest.TestCase):
 
     @unittest.skipUnless(os.getenv('PWB_EXTENSION_FIREFOX'), 'set PWB_EXTENSION_FIREFOX to a test executable')
     def test_firefox_routes(self):
-        folder = self.package('firefox')
+        self.firefox_routes(echo=False)
+
+    @unittest.skipUnless(os.getenv('PWB_EXTENSION_FIREFOX'), 'set PWB_EXTENSION_FIREFOX to a test executable')
+    def test_firefox_echo(self):
+        self.firefox_routes(echo=True)
+
+    def firefox_routes(self, *, echo):
+        folder = self.package('firefox', echo_host=ECHO_HOST if echo else None)
         requests = queue.Queue()
-        origin, first, second = [self.enterContext(listener(requests)) for _ in range(3)]
+        origin = self.enterContext(listener(requests))
+        tls = echo_certificate(self.root, firefox_profile=self.profile)[0] if echo else None
+        addresses = {'DE': '192.0.2.31', 'PL': '2001:db8::32'} if echo else {}
+        first, second = [self.enterContext(listener(requests, tls=tls, echo_requests=requests,
+                                                   reply=addresses.get(code, '').encode()))
+                         for code in ('DE', 'PL')]
         groups = self.export_groups(first, second)
         instrumented = shutil.copytree(folder, self.root / 'instrumented')
         manifest_path = instrumented / 'manifest.json'
@@ -417,6 +435,7 @@ class BrowserExtensionLive(unittest.TestCase):
         manifest_path.write_text(json.dumps(manifest), encoding='utf-8')
         (instrumented / 'test.js').write_text(
             f'const originPort = {origin}, groupsText = {json.dumps(groups.read_text(encoding="utf-8"))};\n'
+            f'const echoAddresses = {json.dumps(addresses)}, echoUrl = "https://{ECHO_HOST}/ip";\n'
             + FIREFOX_TEST, encoding='utf-8')
 
         def verify_request(phase, via=None):
@@ -462,6 +481,7 @@ class BrowserExtensionLive(unittest.TestCase):
 
                     session = command(1, 'WebDriver:NewSession')
                     self.assertTrue(self.profile.samefile(session['capabilities']['moz:profile']))
+                    self.assertFalse(session['capabilities']['acceptInsecureCerts'])
                     print('Firefox', session['capabilities']['browserVersion'])
                     addon = command(2, 'Addon:Install', path=str(folder), temporary=True)
                     self.assertEqual(addon['value'], 'local-port@proxy-workbench.local')
@@ -469,9 +489,16 @@ class BrowserExtensionLive(unittest.TestCase):
                     addon = command(4, 'Addon:Install', path=str(instrumented), temporary=True,
                                     allowPrivateBrowsing=True)
                     verify_request('before')
-                    for country, via in [('PL', second), ('DE', first)]:
+                    routes = [('PL', second), ('DE', first)]
+                    if echo:
+                        routes.append(routes[0])
+                    for country, via in routes:
                         verify_request(country, via)
+                        if echo:
+                            self.assertEqual(requests.get(timeout=10), (via, None, None, None))
                         verify_request(f'local-{country}')
+                        if echo:
+                            print('HTTPS', ECHO_HOST, 'received by', via, 'displayed', addresses[country])
                         verify_request(f'off-{country}')
                     verify_request('cleared')
                     command(5, 'Addon:Uninstall', id=addon['value'])
@@ -479,6 +506,7 @@ class BrowserExtensionLive(unittest.TestCase):
                     verify_request('uninstalled')
                     command(7, 'Marionette:Quit', flags=['eForceQuit'])
                 browser.wait(timeout=15)
+                self.assertTrue(requests.empty())
             finally:
                 if browser.poll() is None:
                     browser.kill()
@@ -527,16 +555,34 @@ FIREFOX_TEST = r"""
     await wait("import", () => !el("toggle-btn").disabled);
     await wait("initial-group", () => el("group-select").options.length === 2);
     await probe("before");
-    for (const {country, port} of JSON.parse(groupsText).groups.reverse()) {
+    const routes = JSON.parse(groupsText).groups.reverse();
+    if (Object.keys(echoAddresses).length) {
+      if (el("echo-panel").hidden || !el("echo-notice").textContent.includes(echoUrl) ||
+          !el("echo-check").disabled) throw new Error("echo-initial");
+      routes.push(routes[0]);
+    }
+    for (const {country, port} of routes) {
       el("country-select").value = country;
       el("country-select").dispatchEvent(new Event("change"));
       await wait("country", () => el("endpoint-value").textContent.includes(":" + port + " "));
       el("toggle-btn").click();
       await wait("connect", () => el("status-badge").textContent === "Подключено" && el("group-select").disabled);
       await probe(country);
+      const address = echoAddresses[country];
+      if (address) {
+        const check = el("echo-check"), result = el("echo-result");
+        if (check.disabled || result.textContent !== "IP не проверен") throw new Error("echo-ready");
+        check.click();
+        await wait("echo-" + country, () => !check.disabled);
+        if (!result.textContent.endsWith(" — " + address)) throw new Error("echo-result-" + country);
+        if (JSON.stringify(await browser.storage.local.get(null)).includes(address)) throw new Error("echo-stored");
+      }
       await probe("local-" + country, "127.0.0.1");
       el("toggle-btn").click();
       await wait("disconnect", () => el("status-badge").textContent === "Отключено" && !el("group-select").disabled);
+      if (address && (!el("echo-check").disabled || el("echo-result").textContent.includes(address))) {
+        throw new Error("echo-disconnect");
+      }
       await probe("off-" + country);
     }
     el("clear-btn").click();
