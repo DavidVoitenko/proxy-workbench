@@ -289,6 +289,104 @@ Compression alone did not bound storage growth.
 Run `python -m unittest -v tests.test_retention_gzip131` for a shorter check
 of the comparison, repeated restores and rejection of damaged archives.
 
+## Keeping recent originals while preserving every recovery point
+
+### Review stopped copies without deleting files
+
+Use one `--point` per recovery date. Supply the original folder first,
+then its complete [partition folder](orphans.md#output-structure-and-pre-publication-checks).
+Include every date you need. The command checks only the folders you name.
+Allow temporary disk space for restoring one snapshot at a time.
+
+~~~sh
+proxy-workbench history-snapshots \
+  --point /backups/january /partitions/january \
+  --point /backups/february /partitions/february \
+  --point /backups/march /partitions/march \
+  --keep-latest 1 --pin 1
+~~~
+
+Numbers follow the order of the pairs, starting at 1. In this example,
+if March has the newest creation time, March stays and January is pinned.
+The February original can show as `redundant` only after all three
+recoveries pass. Repeat `--pin NUMBER` for additional exceptions.
+The default keeps the newest original, plus all ties at the cutoff.
+
+The JSON report lists point numbers, status, file sizes, risks and
+`potential_savings_bytes`. Savings count only reproducible original
+SQLite files. No command option removes them. Keep settings, annotations,
+private stores and every file of each partition. Restoring one snapshot
+verifies its logical database content, including rowids. This does not
+test external stores, authenticate a manifest or protect against later
+damage to the archive.
+
+For a previously retired original, still pass both directories and add
+`--retired NUMBER SOURCE_SHA256` using the independently recorded
+`source_snapshot_sha256` from the partition result. The original folder
+must still exist and its database must be absent. A retired point cannot
+be pinned or among the originals required by `--keep-latest`.
+Exit code 0 means the review completed. Exit code 2 reports
+`review_refused` without identifying files or returning a partial plan.
+Check the folder pairs, original digests, locks and available scratch space.
+
+### Synthetic annual rotation
+
+Run the following comparison only on the built-in synthetic workload.
+The benchmark creates its own temporary directory. It takes no database
+or snapshot paths from the command line.
+
+~~~sh
+python packaging/benchmark_retention.py --compare-completed-jobs \
+  --include-superseded-checks --compress-cold --weeks 52 \
+  --churn-per-week 1 --active-pool 4 --unreferenced-obs-per-endpoint 3 \
+  --payload-pad-bytes 512 --partition-every-weeks 13 --keep-originals 1
+~~~
+
+After each transfer the benchmark keeps the latest pre-transfer SQLite
+original and rechecks every recovery point accumulated so far. The
+read-only selection function `history_snapshots.review` accepts explicit
+`RecoveryPoint(original_dir, partition_dir, pinned=False, retired=False,
+source_digest=None)` entries. Supply the original logical snapshot digest
+when registering each point. It is required once the original has been
+retired. Set `keep_latest` to a positive count. The function returns only
+paths to redundant pre-transfer databases, for the unchanged stopped
+copies. It never removes files. It keeps pinned originals and ties at the
+cutoff, using creation times from the partition manifests.
+
+Every review restores each archived snapshot into a new temporary file.
+The full logical digest must match the corresponding original and any
+recorded digest. A failed restore or a changed dependency aborts the
+review. Only the disposable benchmark removes verified duplicate SQLite
+files. It leaves each original folder's settings and annotations in place.
+Every recovery point keeps its own compact database, cold history and
+manifest. None can be inferred from a later partition. At year end the
+benchmark repeats restoration of every point after the exclusions.
+
+Read `scenarios.active_extended.snapshot_rotation.checkpoints` for the
+actual retained file sizes. The reference totals in `comparison` keep
+every original. Temporary verification files and the competing plain
+format are excluded from both gzip totals. Removing a redundant original
+reduces the number of independent copies. A later loss of its recovery
+set could make that date unrecoverable. The benchmark does not configure
+any production cleanup task.
+
+In the local 52-week comparison, all three recovery sets remained
+usable after two duplicate SQLite files were removed from the disposable
+workspace. At week 52 the test retained 3,323,386 bytes of original
+files, 6,099,949 bytes of complete partition directories, the 2,248,704-byte
+working database and 510 bytes of current settings.
+
+| Week | Keep every original, bytes | Keep newest original, bytes | Saved bytes |
+| --- | ---: | ---: | ---: |
+| 26 | 4,219,753 | 4,219,753 | 0 |
+| 39 | 10,449,341 | 8,851,901 | 1,597,440 |
+| 52 | 16,030,693 | 11,672,549 | 4,358,144 |
+
+The final saving was 27.19%. Retained storage still grew by 7,452,796
+bytes between weeks 26 and 52. Run
+`python -m unittest -v tests.test_history_snapshots132` to check the
+selection, privacy of the report and recovery after exclusions.
+
 ## What grew between weeks 26 and 52
 
 In the gzip comparison the working file added 954,368 bytes. SQLite
