@@ -2,7 +2,7 @@
 
 Use this cache for a small, reviewed set of images on one dedicated runner.
 It imports a local [OCI image layout](https://github.com/opencontainers/image-spec/blob/v1.1.1/image-layout.md)
-and serves a digest-only subset of the
+and serves a digest-pinned subset of the
 [OCI Distribution pull API](https://github.com/opencontainers/distribution-spec/blob/v1.1.1/spec.md#pull).
 Local import, verification and ordinary serving work offline. Registry
 access requires an explicit `pull` or a fixed `serve --upstream` binding.
@@ -124,6 +124,43 @@ responses include `Content-Length` and `Docker-Content-Digest`. Each request
 rechecks its object. A missing route returns 404. Damaged storage returns
 500. No failure redirects to another registry. Writes are refused.
 
+## Pin local tags for CI
+
+If a CI job expects a tag, bind it to a reviewed root at startup. For
+example, to let the job request `ci/build/base:stable`, run
+
+```sh
+proxy-workbench oci-cache serve --cache ./ci-cache --port 0 \
+  --allow "ci/build/base@$DIGEST" --tag "ci/build/base:stable=$DIGEST"
+```
+
+The startup receipt includes `bound_tags` when aliases are configured.
+Using the printed port, check the tag and compare the
+`Docker-Content-Digest` header with `$DIGEST`.
+
+```sh
+curl -q --noproxy '*' -fI "http://127.0.0.1:$PORT/v2/ci/build/base/manifests/stable"
+```
+
+GET and HEAD return the same manifest or index headers as the digest URL.
+GET serves the same verified bytes. Keep using digests for blobs.
+
+- Repeat `--tag NAME:TAG=sha256:HEX` for more aliases. Each target must
+  be an explicit `--allow` root in that repository. A child of an index
+  needs its own approved root to receive a tag. Duplicate bindings for
+  one name and tag are rejected.
+- Tags are case-sensitive, 1–128 ASCII characters long. Start with a
+  letter, digit or underscore. Subsequent characters may also include
+  periods and hyphens. Unknown tags return 404, including `latest`
+  unless explicitly bound.
+- Bindings last only for this process. Restart with an updated allowlist
+  and tag mapping to change a pin. No tag is inferred from layout
+  annotations, saved in the cache or resolved against a registry.
+- The example is offline. If you also configure `--upstream` for this
+  root, a tag request can trigger the same digest-pinned fill as a
+  digest request, with the same shared budget. The upstream receives
+  only digest requests.
+
 ## Fill an approved image on a client cache miss
 
 Use this only on a dedicated, trusted runner. A local client can spend
@@ -149,7 +186,7 @@ The cache does not configure the client's registry or fallback behavior.
   pair for more roots. Different digests of the same repository must use
   one origin. A root without a binding must be fully available locally.
   Bindings are read once at startup. Requests cannot supply an origin,
-  redirect target, gateway, tag, digest mapping or credentials.
+  redirect target, gateway, tag binding, digest mapping or credentials.
 - A cold GET or HEAD for a bound root manifest fills its entire graph,
   including all platforms of a pinned index. The first request waits for
   the graph. Use a single-platform manifest digest for a smaller transfer.
@@ -188,15 +225,15 @@ The cache does not configure the client's registry or fallback behavior.
 - Supported formats are OCI layout 1.0.0, schema 2 OCI indexes, image
   manifests, OCI image configs and tar layers with no compression, gzip
   or zstd. URL and inline descriptors, artifact and subject graphs and
-  foreign layers are refused. No tags, push, deletion, catalog or range
-  serving. Full OCI conformance and Docker pull interoperability have not
-  been established.
+  foreign layers are refused. No tag listing, push, deletion, catalog or
+  range serving. Full OCI conformance and Docker pull interoperability
+  have not been established.
 - Limits per selected graph are 1,024 unique objects, depth 12, 4 MiB per
   JSON document, 2 GiB per layer and 8 GiB total. Up to 64 roots can be
   selected. GET snapshots larger than 1 MiB use temporary storage so a
   change to a cache file cannot alter a response mid-transfer. Allow space
   for concurrent requests. The cache has no automatic eviction.
 
-Run `python -m unittest tests.test_oci_cache140` for synthetic offline
-imports and real loopback requests. The fixtures contain no executable
-image payloads.
+Run `python -m unittest tests.test_oci_cache140 tests.test_oci_tags147`
+for synthetic offline imports and real loopback requests. The fixtures
+contain no executable image payloads.

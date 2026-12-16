@@ -1,4 +1,4 @@
-"""Digest-only OCI cache. Only explicit pulls or fixed owner bindings may go upstream."""
+"""Digest-pinned OCI cache. Only explicit pulls or fixed owner bindings may go upstream."""
 from __future__ import annotations
 
 import argparse
@@ -31,6 +31,7 @@ MAX_LAYER = 2 << 30
 MAX_TOTAL = 8 << 30
 DIGEST = re.compile('sha256:[0-9a-f]{64}')
 NAME = re.compile(r'[a-z0-9]+(?:(?:[._/]|__|-+)[a-z0-9]+)*')
+TAG = re.compile(r'[A-Za-z0-9_][A-Za-z0-9_.-]{0,127}')
 ROUTE = re.compile(r'/v2/([^?#%]{1,220})/(manifests|blobs)/(sha256:[0-9a-f]{64})')
 
 
@@ -426,6 +427,21 @@ def routes(cache, allow):
     return paths
 
 
+def _tag_routes(allow, tags):
+    """Alias exact local manifest paths to approved roots, never to other tags."""
+    aliases = {}
+    for rule in tags:
+        reference, _, digest = rule.partition('=')
+        name, _, tag = reference.partition(':')
+        _validate(name, digest)
+        path = f'/v2/{name}/manifests/{tag}'
+        if (not TAG.fullmatch(tag) or backup_guard.contains_credential(tag)
+                or f'{name}@{digest}' not in allow or path in aliases):
+            raise VpnError('invalid_tag_binding')
+        aliases[path] = (name, 'manifests', digest)
+    return aliases
+
+
 class _PullThrough:
     """A fixed allowlist and one serial writer per listener, shared across all clients."""
 
@@ -583,10 +599,11 @@ class _Reader(BaseHTTPRequestHandler):
         if self.path == '/v2/':
             return self._reply(200)
         match = ROUTE.fullmatch(self.path)
+        route = match.groups() if match else self.server.tag_routes.get(self.path)
         item = None
-        if match:
+        if route:
             if self.server.through is None:
-                item = self.server.routes.get(match.groups())
+                item = self.server.routes.get(route)
             else:
                 # Browser navigation and forward-proxy metadata are never
                 # authority to initiate a pull, even from the local machine.
@@ -594,7 +611,7 @@ class _Reader(BaseHTTPRequestHandler):
                                                    'X-Forwarded-Host', 'X-Original-URL')):
                     return self._reply(403)
                 try:
-                    item = self.server.through.lookup(match.groups())
+                    item = self.server.through.lookup(route)
                 except VpnError as exc:
                     if exc.code in ('registry_paused', 'byte_limit', 'request_limit'):
                         return self._reply(429, 'TOOMANYREQUESTS')
@@ -605,7 +622,7 @@ class _Reader(BaseHTTPRequestHandler):
                     return self._reply(502, 'UNKNOWN')
         if item is None:
             return self._reply(404, 'BLOB_UNKNOWN' if '/blobs/' in self.path else 'MANIFEST_UNKNOWN')
-        _, kind, digest = match.groups()
+        _, kind, digest = route
         path, size, media = item
         # Keep a verified response snapshot. A concurrent change to a cache
         # file must never change the bytes sent after the successful headers.
@@ -622,10 +639,11 @@ class _Reader(BaseHTTPRequestHandler):
     do_HEAD = do_GET
 
 
-def server(cache, allow, port=0, *, upstream=None, gateway_port=None,
+def server(cache, allow, port=0, *, tags=None, upstream=None, gateway_port=None,
            max_requests=None, max_bytes=None, timeout=None):
     if type(port) is not int or port != 0 and not 1024 <= port <= 65535:
         raise VpnError('invalid_port')
+    aliases = _tag_routes(allow, tags or ())
     if upstream is None:
         if any(value is not None for value in (gateway_port, max_requests, max_bytes, timeout)):
             raise VpnError('upstream_binding_required')
@@ -640,6 +658,7 @@ def server(cache, allow, port=0, *, upstream=None, gateway_port=None,
         selected = {}
     service = BoundedLocalHTTPServer((HOST, port), _Reader)
     service.routes = selected
+    service.tag_routes = aliases
     service.through = through
     return service
 
@@ -666,6 +685,8 @@ def _parser() -> argparse.ArgumentParser:
             sub.add_argument('--timeout', type=int, default=120, help='total pull deadline in seconds (1..900)')
         if action == 'serve':
             sub.add_argument('--port', type=int, default=0)
+            sub.add_argument('--tag', action='append', metavar='NAME:TAG=sha256:HEX',
+                             help='local manifest alias for an exact --allow root, repeatable')
             sub.add_argument('--upstream', action='append', metavar='NAME@sha256:HEX=HTTPS_ORIGIN',
                              help='opt in to pull-through for this exact --allow root only, repeatable')
             sub.add_argument('--gateway-port', type=int, help='active private Workbench loopback port')
@@ -688,9 +709,12 @@ def main(argv=None):
             unique = {path: size for path, size, _ in selected.values()}
             result = dict(ok=True, objects=len(unique), bytes=sum(unique.values()))
         else:
-            with server(args.cache, args.allow, args.port, upstream=args.upstream, gateway_port=args.gateway_port,
+            with server(args.cache, args.allow, args.port, tags=args.tag,
+                        upstream=args.upstream, gateway_port=args.gateway_port,
                         max_requests=args.max_requests, max_bytes=args.max_bytes, timeout=args.timeout) as service:
                 ready = dict(ok=True, url=f'http://{HOST}:{service.server_port}/v2/')
+                if service.tag_routes:
+                    ready['bound_tags'] = len(service.tag_routes)
                 if service.through is not None:
                     policy = service.through
                     ready.update(pull_through=True, bound_roots=len(policy.bindings),
