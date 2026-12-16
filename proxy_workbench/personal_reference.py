@@ -7,14 +7,22 @@ import zlib
 import httpx
 
 
-async def _gzip_chunks(response, usage, framing):
-    """Decode once and require a complete, single gzip member including its trailer."""
-    decoder = zlib.decompressobj(16 + zlib.MAX_WBITS)
+# HTTP deflate requires the zlib wrapper and checksum. Never auto-detect
+# raw DEFLATE or accept a gzip member under a deflate header.
+_WBITS = {'gzip': 16 + zlib.MAX_WBITS, 'deflate': zlib.MAX_WBITS}
+
+
+async def _compressed_chunks(response, usage, framing, encoding):
+    """Decode a single gzip or zlib stream, including its trailer."""
+    decoder = zlib.decompressobj(_WBITS[encoding])
     try:
         async for part in response.aiter_raw():
             framing['wire'] += len(part)
             if framing['wire'] > usage['max_bytes']:
                 raise ValueError('BODY_TOO_LARGE')
+            # Keep counting wire bytes without accumulating trailing junk.
+            if decoder.unused_data:
+                continue
             # Bound expansion even if a compressed chunk is unexpectedly large.
             remaining = usage['max_bytes'] - usage['bytes']
             yield decoder.decompress(part, remaining + 1)
@@ -38,10 +46,11 @@ def _complete(response, wire_bytes):
 
 async def measure(response, usage, reference, read_body):
     """Return decoded bytes for the normal check plus an independent verdict."""
-    encoding = response.headers.get('content-encoding', 'identity').strip().lower()
-    if encoding == 'gzip' and isinstance(response, httpx.Response) and not response.is_stream_consumed:
+    encoding = response.headers.get('content-encoding', 'identity').strip(' \t').lower()
+    if encoding in _WBITS and isinstance(response, httpx.Response) and not response.is_stream_consumed:
         framing = {'wire': 0, 'complete': False}
-        body = await read_body(response, usage, chunks=_gzip_chunks(response, usage, framing))
+        chunks = _compressed_chunks(response, usage, framing, encoding)
+        body = await read_body(response, usage, chunks=chunks)
         complete = framing['complete'] and _complete(response, framing['wire'])
     else:
         body = await read_body(response, usage)
