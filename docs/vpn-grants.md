@@ -118,6 +118,38 @@ include the policy document.
   URL, address, access ID or name. Consecutive repeats are combined into one
   entry, and the journal keeps at most 256 entries.
 
+## Manage several devices in Desktop
+
+With VPN preview enabled, open **Sources → Manage device access**.
+The list covers only active links served by this Desktop session.
+Use **Refresh devices** after issuing a link in VPN setup. Match the last
+eight characters of the device ID with the corresponding entry in VPN
+setup. The panel omits private names, profile contents, subscription URLs,
+credentials and destination names.
+
+1. Select individual devices, all listed devices, or links expiring within
+   the next 24 hours. The last option selects devices from the current
+   list. A newly issued link cannot be added silently during confirmation.
+2. Choose **Shorten access** or **Revoke access** and a journal reason.
+   To shorten several links, choose a single UTC deadline at least one
+   minute away and earlier than every selected expiry. To extend access,
+   use the individual renewal control in VPN setup. Renewal still checks
+   access eligibility and ownership.
+3. Choose **Preview changes**. Review each device ID, previous deadline
+   and proposed result. Editing the selection, operation, reason or deadline
+   discards this preview. Nothing is written until you explicitly confirm.
+4. Confirm within two minutes. The server checks the selected grant records,
+   current subscription session, invitation states and delivery revision
+   again. Changes to the reviewed grants, a session interruption or another
+   preview can invalidate confirmation. Request a fresh preview if needed.
+
+The grant changes and their journal entries commit together. The results
+show the effect on each device, followed by an updated list of active links.
+If the reply is lost, review the refreshed list before submitting another
+change. Revocation cancels the device's outstanding invitation and prevents
+future profile downloads. It cannot remove a downloaded profile or recall a
+reply already sent. Neither operation changes saved logins or traffic limits.
+
 ## Device names for the local owner
 
 Give a grant an optional nickname to help identify the right device before

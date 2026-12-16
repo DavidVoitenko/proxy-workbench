@@ -635,6 +635,12 @@ class GrantStore:
 
     def batch(self, action, *, reason, ids=None, expires_within_hours=None, until=None, confirm=None):
         """Preview or atomically apply a restriction to exactly the reviewed active grants."""
+        return self._batch(action, reason=reason, ids=ids, expires_within_hours=expires_within_hours,
+                           until=until, confirm=confirm)
+
+    def _batch(self, action, *, reason, ids=None, expires_within_hours=None, until=None, confirm=None,
+               before_commit=None):
+        """A local owner panel can also require the same live review at commit time."""
         if (type(action) is not str or action not in ('revoke-batch', 'shorten')
                 or type(reason) is not str or reason not in _REASONS):
             raise VpnError('invalid_request')
@@ -720,6 +726,10 @@ class GrantStore:
                 else:
                     conn.execute('UPDATE grants SET expires_at=? WHERE id=?', (until, row['id']))
                     self._log(conn, now, row['id'], 'shortened_' + reason)
+            if before_commit is not None:
+                # The SQLite writer lock or a slow journal write can outlast
+                # the owner's confirmation. Refusal rolls the whole batch back.
+                before_commit()
             return dict(plan, ok=True, applied=True)
 
     def reset_clock(self, *, confirm=False) -> int:
