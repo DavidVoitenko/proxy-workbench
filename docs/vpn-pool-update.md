@@ -1,5 +1,28 @@
 # Refreshing a supervised personal pool
 
+## Prepare a supervised personal pool
+
+In the VPN setup panel, select at least two fresh personal exits with the
+same most recent check profile. Enter the number to keep, then select **Keep
+the best selected exits**. This only narrows the selection. Review it and
+confirm trust again. Ranking is unavailable while using fixed country
+routes. Workbench never substitutes an unselected access.
+
+The same operation is available to an embedding application as
+`pool.rank(selection, limit=n)`. It compares the latest profile’s seven-day
+success rates, then mean response times, number of definite checks and
+recency. Unknown latency ranks after known latency. Exact ties keep the
+owner’s order. Stale or incomparable selections fail as a whole.
+
+After confirmation, call `pool.approve(chosen, confirm=True)` and
+`vpn_core.render_supervised(pool.resolve(), bindings)`. The first return
+value is the private core configuration. The second contains the selected
+accesses for `approved.json`. Store the provider in the private session
+directory with mode 0600. The main configuration references that file only,
+so removed members do not remain in an inline list. The launcher owns the
+core process, port checks, credentials and shutdown. The panel does not
+install or launch a system VPN.
+
 ## Watching a running session
 
 Use one `vpn_pool_update.PoolSupervisor` for one manually approved
@@ -12,8 +35,8 @@ the file, including on startup failure.
 watch = PoolSupervisor(pool, controller, stop_session=stop_session, interval=1.0)
 try:
     watch.start()
-    # Notify the worker after committing a change to the saved checks.
-    watch.changed()
+    # PersonalDesk signals its own committed checks automatically.
+    # Notify only for other changes, for example a local rule update.
     # Keep the watch alive for the lifetime of this session.
     run_session()
 finally:
@@ -29,6 +52,9 @@ finally:
   or reloads the file. A mismatch or missing approval raises `PoolStopRequired`.
   Test controllers must implement the same check and return exactly `True`
   on success. A list of IDs alone cannot confirm the approved credentials.
+- After the personal check worker commits a selected result, it wakes
+  only the watchers for the matching access, revision and store. Closing
+  the desk wakes all watches. A failed transaction sends no notification.
 - `changed()` wakes one worker. A timer also checks freshness, local rules
   and eligibility every `interval` seconds. It starts no network checks.
   When the approved membership is unchanged, it makes no provider write.

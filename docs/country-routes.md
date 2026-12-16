@@ -6,6 +6,28 @@ observation, eligibility and access revision for every exit before export.
 An exit ID alone cannot establish location or ownership. The renderer does
 no country lookup and sends no traffic.
 
+## Choose countries in VPN setup
+
+[Инструкция на русском](country-routes.ru.md)
+
+Select one fresh personal access for each country with a **Verified exit
+country** label. This requires two local country indexes to agree on the
+same IP from the latest successful HTTPS check. A provider’s advertised
+country is insufficient. Choose Clash or sing-box, then **Assign sites by
+exit country**. Put one two-letter country code and exact domain on each
+line. For example, enter `DE shop.invalid` and `NL news.invalid` on separate
+lines. These example domains are fictional.
+
+Confirm the edited list before saving. One country is sufficient for a
+file. A country-routed subscription requires at least two, so it cannot
+be mistaken for a single-access port grant. Every selected country must
+be used. A changed or unverifiable mapping prevents delivery and renewal.
+When restoring, re-enter exactly the original pairs in their original
+order. A country swap between the original access IDs also invalidates
+the old binding. Saved client files remain editable outside Workbench.
+The measurements describe the last check, without guaranteeing future
+location or system routing.
+
 ## Render a private profile
 
 Pass the current [approved exits](vpn-foundation.md) and an ordered list of

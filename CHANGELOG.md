@@ -4,6 +4,13 @@ The format follows Keep a Changelog and semantic versioning.
 
 ## [Unreleased]
 
+### Supervised personal pools and fixed country routes
+
+- Rank manually selected personal exits that share a recent check profile. Notify the supervisor directly after a committed private check and keep a timer for eligibility changes. Verify provider bytes and loaded members before activation. Stop on ambiguous failures.
+- Map exact sites to corroborated exit countries. Check the same assignment on export, subscription refresh, renewal and recovery. Reject missing or changed country evidence and refuse unlisted destinations.
+- Reduce work before the first result and on age-filtered API pages with restricted visibility. Add intermittent TCP delays to the local group lab and compare individual outcomes across direct checks.
+- Prepare project-local Gradle and apt settings. Build and verify a local, hash-locked Python wheel kit for the target interpreter.
+
 ### Per-device destinations and bounded search batches
 
 - Set exact allowed hosts separately for each device. Verify restricted Clash and sing-box files, require the same rules for recovery and enforce them on a bound personal port. Revoke a new link if the recovery journal cannot record it.

@@ -35,6 +35,9 @@ The guides cover the current checkout. The downloadable 3.1.0 builds predate pri
 
 ## New in this checkout
 
+- [Choose comparable personal exits](vpn-pool-update.md), [assign sites to verified exit countries](country-routes.md) or [simulate intermittent TCP delays](network-lab.md).
+- [Prepare a verified offline dependency kit](offline-kit.md) for a compatible Python environment.
+
 - [Limit a device to approved sites](vpn-subscription.md#limit-a-device-to-approved-sites) or [follow the Russian walkthrough](device-rules.md).
 
 - [Poll results with stable ETags](api.md#poll-results-without-downloading-an-unchanged-page) and [resume a filtered job](run-stream-recovery.md).

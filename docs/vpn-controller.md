@@ -80,6 +80,12 @@ response each. The lab does not replay a failed request, add a new exit,
 or treat an HTTP rejection by a website as evidence of a failed TCP dial.
 Closing the supervisor stops the core and revokes approval.
 
+The failure report times start immediately before the private check.
+`check_ms` ends at completion of that check. `update_confirmed_ms` includes
+a successful re-read of the provider. `next_delivery_ms` includes a fresh
+request through the surviving exit. These measurements do not include
+the time until the next scheduled check.
+
 ## Integration
 
 ```python
