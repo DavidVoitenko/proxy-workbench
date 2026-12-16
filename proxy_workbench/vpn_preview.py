@@ -221,7 +221,7 @@ class Preview:
                     raise VpnError('unavailable') from None
             return dict(running=False, tunnel=False, core=vpn_distribution.status(data),
                         candidates=candidates, devices=self._devices(),
-                        restore=self.restore.summary())
+                        udp_policy=vpn_devices.udp_policy(), restore=self.restore.summary())
         if action == 'restore-status':
             if not set(body) <= {'action', 'entry_id'}:
                 raise VpnError('invalid_request')

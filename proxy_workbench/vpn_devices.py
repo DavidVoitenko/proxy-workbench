@@ -19,7 +19,10 @@ def _genuine(item):
     if type(item) is not Exit or item.trust is not Trust.OWN:
         raise VpnError('unapproved_exit')
     try:
-        same = Exit(item.entry, item.source).id == item.id
+        original = Exit(item.entry, item.source)
+        if item.udp is not None:
+            original.confirmed(udp=item.udp)  # Reject impossible or non-boolean evidence.
+        same = original.id == item.id
     except VpnError:
         same = False
     if not same:
@@ -256,18 +259,27 @@ def _transfer(kind, pool, include_credentials, confirm, version):
                 positions={code: rows for code, rows in sorted(outcomes.items())})
 
 
+def udp_policy():
+    """Only these profiles install a reject rule, verified in _records."""
+    return {kind: 'blocked' if kind in ('clash', 'sing-box') else 'unspecified' for kind in RENDERERS}
+
+
 def _transport(pool, formats):
     """Report input intent separately from what a client actually does."""
     remote = [i for i, item in enumerate(pool) if item.entry.endpoint.scheme == 'socks5h']
     markers = {}
+    udp = udp_policy()
     for kind, info in formats.items():
         if info['export'] != 'ready':
             markers[kind] = 'refused'
+            udp[kind] = 'refused'
         elif not remote:
             markers[kind] = 'not_requested'
         else:
             markers[kind] = 'retained' if kind in ('links', 'base64') else 'not_encoded'
-    return dict(socks5h=remote, socks5h_marker=markers,
+    # A working test on one exit does not override the generated profile.
+    checks = ['passed' if item.udp is True else 'failed' if item.udp is False else 'untested' for item in pool]
+    return dict(socks5h=remote, socks5h_marker=markers, udp_policy=udp, udp_checks=checks,
                 proxy_hostnames=[i for i, item in enumerate(pool) if item.entry.endpoint.is_hostname],
                 proxy_dns='unknown', http_connect='unknown', tls_handshake='unknown')
 
@@ -278,7 +290,7 @@ def _recheck(pool, recheck):
         current = recheck()
         same = (type(current) in (list, tuple) and len(current) == len(pool)
                 and all(type(now) is Exit and now.id == then.id and now.source is then.source
-                        and now.entry == then.entry for now, then in zip(current, pool)))
+                        and now.entry == then.entry and now.udp is then.udp for now, then in zip(current, pool)))
     except Exception:
         same = False
     if not same:
