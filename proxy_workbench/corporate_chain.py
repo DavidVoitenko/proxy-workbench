@@ -6,6 +6,7 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 from datetime import datetime, timezone
 import hashlib
+import hmac
 import ipaddress
 import json
 from pathlib import Path
@@ -533,9 +534,24 @@ def _live_chains(tls):
     return [x509.load_der_x509_certificate(der) for der in presented], verified
 
 
-def diagnose_live(*, origin, confirm_owner, ca_files):
+def diagnose_live(*, origin, confirm_owner, ca_files, confirm_sha256=None, bundle_dir=None):
     """One direct, verified TLS handshake for an explicitly authorized corporate service."""
+    from . import corporate_roots
+
     host, port = _live_destination(origin, confirm_owner)
+    if bundle_dir is not None and confirm_sha256 is None:
+        raise CorporateCAError('pem_pin_required')
+    pin = corporate_roots._validate_pin(confirm_sha256) if confirm_sha256 is not None else None
+    if bundle_dir is not None:
+        target = corporate_roots._local_bundle_path(bundle_dir)
+        try:
+            target.lstat()
+        except FileNotFoundError:
+            pass
+        except OSError:
+            raise CorporateCAError('local_bundle_required') from None
+        else:
+            raise CorporateCAError('bundle_exists')
     host_kind, host_val = _parse_host(host)
     _validate_ca_files(ca_files)
     verification = _load_verifier_api()
@@ -550,13 +566,24 @@ def diagnose_live(*, origin, confirm_owner, ca_files):
                               for cert in (*ca.roots, *ca.intermediates)])
     if not local_cas:
         raise CorporateCAError(_best_reason([ca.policy_code for ca in candidates]))
+    # Only local self-signed roots are eligible. With confirmation the actual
+    # handshake must work with exactly the bytes destined for company-ca.pem.
+    # Keep every candidate for independent ambiguity checks after the handshake.
+    roots = {root.fingerprint(hashes.SHA256()).hex(): root.public_bytes(serialization.Encoding.PEM)
+             for ca in candidates for root in ca.roots}
+    if pin is None:
+        trust = b''.join(cert.public_bytes(serialization.Encoding.PEM) for cert in local_cas)
+    else:
+        approved = [pem for pem in roots.values() if hmac.compare_digest(hashlib.sha256(pem).hexdigest(), pin)]
+        if len(approved) != 1:
+            raise CorporateCAError('pem_pin_mismatch')
+        trust = approved[0]
     try:
         context = ssl.SSLContext(ssl.PROTOCOL_TLS_CLIENT)
         context.hostname_checks_common_name = False
         context.verify_flags &= ~ssl.VERIFY_X509_PARTIAL_CHAIN
         context.verify_flags |= ssl.VERIFY_X509_STRICT
-        context.load_verify_locations(cadata=b''.join(
-            cert.public_bytes(serialization.Encoding.PEM) for cert in local_cas).decode('ascii'))
+        context.load_verify_locations(cadata=trust.decode('ascii'))
     except (OSError, ValueError):
         raise CorporateCAError('ca_load_failed') from None
     try:
@@ -579,6 +606,17 @@ def diagnose_live(*, origin, confirm_owner, ca_files):
         raise CorporateCAError('unsupported_verification') from None
     except (ValueError, TypeError, x509.DuplicateExtension, x509.UnsupportedGeneralNameType):
         raise CorporateCAError('invalid_certificate') from None
+    if result['ok']:
+        root_pem = roots.get(result['anchor_sha256'])
+        if root_pem is None or (pin is not None and not hmac.compare_digest(root_pem, trust)):
+            raise CorporateCAError('tls_chain_inconsistent')
+        root_pin = hashlib.sha256(root_pem).hexdigest()
+        result.update(root_pem_sha256=root_pin, confirmed=pin is not None)
+        if bundle_dir is not None:
+            result['files'] = corporate_roots._publish_confirmed_bundle(bundle_dir, root_pem.decode('ascii'))
+            # The bundle's README and corporate-ca use ca_sha256 for company-ca.pem.
+            result.update(code='bundle_created', source_ca_sha256=result['ca_sha256'],
+                          ca_sha256=root_pin, ca_bundle_sha256=root_pin, bundle_certificate_count=1)
     return dict(result, mode='live_tls', corporate_ca_proven=False)
 
 
@@ -593,6 +631,10 @@ def _live_parser():
                         help='exact hostname or IP you own and authorize')
     parser.add_argument('--ca', dest='ca_files', required=True, action='append',
                         help='absolute local path to an approved corporate CA PEM (repeatable)')
+    parser.add_argument('--confirm-sha256', action='append',
+                        help='independently confirmed SHA-256 of one canonical root PEM from --ca')
+    parser.add_argument('--bundle-dir', action='append',
+                        help='new local directory for that root only (requires --confirm-sha256)')
     return parser
 
 
@@ -646,7 +688,15 @@ def main(argv=None):
         if live:
             if len(args.origin) != 1 or len(args.confirm_owner) != 1:
                 parser.error('specify exactly one origin and one owner confirmation')
-            result = diagnose_live(origin=args.origin[0], confirm_owner=args.confirm_owner[0], ca_files=args.ca_files)
+            if args.bundle_dir and not args.confirm_sha256:
+                parser.error('--bundle-dir requires --confirm-sha256')
+            if len(args.confirm_sha256 or []) > 1 or len(args.bundle_dir or []) > 1:
+                parser.error('specify at most one root confirmation and one bundle directory')
+            result = diagnose_live(
+                origin=args.origin[0], confirm_owner=args.confirm_owner[0], ca_files=args.ca_files,
+                confirm_sha256=args.confirm_sha256[0] if args.confirm_sha256 else None,
+                bundle_dir=args.bundle_dir[0] if args.bundle_dir else None,
+            )
         elif args.system_roots:
             from . import corporate_roots
             result = corporate_roots.diagnose_system_roots(
