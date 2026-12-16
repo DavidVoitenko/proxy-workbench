@@ -16,11 +16,13 @@ From the repository root on a supported Unix host, use an ordinary user account.
 cargo run --offline --locked --manifest-path native/vpn-helper/Cargo.toml --example local_session
 ```
 
-The [example](../native/vpn-helper/examples/local_session.rs) keeps a
-dedicated owner socket open across the session and uses a fresh unnamed
-Unix socket pair for each operation. It starts a child copy of the example,
-checks the session state, reapplies a fixed synthetic snapshot and waits
-for the child to exit on stop. The worker must receive the expected bytes twice.
+The [example](../native/vpn-helper/examples/local_session.rs) registers a
+synthetic snapshot in a private temporary directory. It keeps a dedicated
+owner socket open and uses a fresh unnamed Unix socket pair per operation.
+It starts a child copy of the example, checks the session state, reapplies
+the same reviewed snapshot and waits for the child to exit on stop. The
+worker must receive the expected bytes twice. On return the example
+removes its temporary file and directory.
 The last line is `Closed`. No client connection, personal profile, VPN core,
 system privileges or service installation is needed.
 
@@ -81,6 +83,41 @@ outside the child process.
 
 ## Bind one reviewed profile
 
+Use the [local profile store](../native/vpn-helper/src/store.rs) for
+disposable synthetic snapshots. Only the trusted controller can register a
+snapshot or select its stable ID. Neither action is a wire command.
+
+1. Create a fresh private directory with mode `0700` under trusted parents.
+   Pass its absolute path and the expected ordinary UID to
+   `ProfileStore::open(uid, root)`. A new local socket pair verifies that
+   the current process has that UID. The directory must belong to it.
+2. After independent review call `store.register(id, pin, bytes)`. Supply
+   a stable ID of 64 lowercase hexadecimal characters and a separate
+   `Revision` containing the approved SHA-256. Registration checks the
+   digest and size (1 byte through 8 MiB), creates a new `0600` file named
+   by the ID and keeps its descriptor open. Existing files are never
+   imported or overwritten.
+3. Call `store.session(id, pin, role, runtime)` with the same ID and pin.
+   Unknown IDs, mismatched pins and revoked entries return `Denied`.
+   After command confirmation, start and apply read the registered length
+   from the retained descriptor. Before and after each read the store checks
+   owner, mode and filesystem identity of both directory and file. The file
+   must remain regular with one link and the original size. The session
+   verifies the digest of the bytes it passes to the runtime.
+4. Call `store.revoke(id)` to deny new bindings and the next start or apply,
+   even if confirmation has already arrived. To stop a running worker
+   immediately, call `session.finish()` and check its result. There is no
+   background file watcher. Status and stop remain available for cleanup.
+
+Approvals live only in that store instance. For a replacement, finish old
+sessions, discard the store and register the newly reviewed snapshot in a
+fresh directory. The controller owns temporary file cleanup, including after
+a failed write. Keep directory ancestors and filesystem access controls
+trusted throughout the session. Unix mode checks do not audit ACLs or
+isolate other programs running under the same account.
+
+### Other trusted loaders
+
 Call `Session::new(uid, role, approved, load, runtime)` with trusted local inputs.
 The owner supplies `approved` via `Revision::parse` with the lowercase SHA-256
 digest of the complete reviewed snapshot, including its credential revision.
@@ -88,6 +125,8 @@ Obtain the pin independently of the current data loader and the client.
 The loader returns `Result<Vec<u8>, Denied>` for that one local profile.
 The owner is responsible for a bounded, trusted source and for verifying
 that the reviewed content is suitable for the runtime.
+
+### Confirm an operation
 
 Each operation uses `Session::issue_to(command, stream)` after independent
 owner approval. The existing `confirm_pair` protocol is unchanged.
@@ -361,8 +400,12 @@ and the observer test on macOS and Ubuntu before building the wheel.
 Cargo is required in this step. Local confirmation tests passed on macOS
 arm64. Hosted runs, including the Linux kernel check, are pending.
 
-An approval UI, supervisor-managed descriptor inheritance, a reviewed
-profile store and Windows transport remain unimplemented. Before any privileged
+Run `cargo test --offline --locked --manifest-path native/vpn-helper/Cargo.toml --test session`
+to check registration, owner and permission failures, replacement, links,
+growth, changed bytes and revocation after confirmation.
+
+An approval UI, durable approvals, supervisor-managed descriptor inheritance
+and Windows transport remain unimplemented. Before any privileged
 execution, the helper must separately enforce administrator-controlled
 storage, executable pinning, configuration construction and path confinement.
 This suite provides no evidence of VPN operation or traffic leak protection.

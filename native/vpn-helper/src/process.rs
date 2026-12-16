@@ -13,7 +13,7 @@ use std::thread;
 use std::time::{Duration, Instant};
 
 const WORKER: &str = "vpn_helper_worker_v1";
-const MAX_PROFILE: usize = 8 * 1024 * 1024;
+pub(super) const MAX_PROFILE: usize = 8 * 1024 * 1024;
 const POLL: Duration = Duration::from_millis(5);
 const REAP: Duration = Duration::from_secs(1);
 
