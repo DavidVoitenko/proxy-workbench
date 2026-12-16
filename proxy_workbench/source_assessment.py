@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 import argparse
-from contextlib import ExitStack, closing
+from contextlib import ExitStack, closing, contextmanager
 import json
 from pathlib import Path
 import sqlite3
@@ -457,6 +457,25 @@ def _history(reports):
     return result
 
 
+@contextmanager
+def _saved_snapshot(data):
+    """Read one closed current-schema database without creating locks or SQLite sidecars."""
+    before = orphans._snapshot(data)
+    with ExitStack() as stack:
+        orphans._guard_existing_locks(data, stack)
+        uri = (data / db.DB_FILENAME).as_uri() + '?mode=ro&immutable=1'
+        conn = stack.enter_context(closing(sqlite3.connect(uri, uri=True, timeout=0)))
+        conn.execute('PRAGMA query_only=ON')
+        conn.execute('PRAGMA trusted_schema=OFF')
+        conn.execute('PRAGMA temp_store=MEMORY')
+        conn.setlimit(sqlite3.SQLITE_LIMIT_LENGTH, 4 * 1024 * 1024)
+        if db.read_header(conn) != (db.SCHEMA_VERSION, db.APPLICATION_ID):
+            raise Refusal('unsupported_database')
+        yield conn
+        if orphans._snapshot(data) != before:
+            raise Refusal('database_changed')
+
+
 def assess(args):
     compare_inputs = list(getattr(args, 'compare_input', None) or [])
     history = getattr(args, 'history', None) or []
@@ -478,21 +497,9 @@ def assess(args):
     addresses = set().union(*address_sets) if compare_inputs else address_sets[0]
     baseline = None if getattr(args, 'baseline', None) is None else _baseline(_local(args.baseline), data)
     previous = [_baseline(_local(name), data, history=True) for name in history]
-    before = orphans._snapshot(data)
-    with ExitStack() as stack:
-        orphans._guard_existing_locks(data, stack)
-        uri = (data / db.DB_FILENAME).as_uri() + '?mode=ro&immutable=1'
-        conn = stack.enter_context(closing(sqlite3.connect(uri, uri=True, timeout=0)))
-        conn.execute('PRAGMA query_only=ON')
-        conn.execute('PRAGMA trusted_schema=OFF')
-        conn.execute('PRAGMA temp_store=MEMORY')
-        conn.setlimit(sqlite3.SQLITE_LIMIT_LENGTH, 4 * 1024 * 1024)
-        if db.read_header(conn) != (db.SCHEMA_VERSION, db.APPLICATION_ID):
-            raise Refusal('unsupported_database')
+    with _saved_snapshot(data) as conn:
         scope, policy = _scope(conn, args.collection, args.profile, args.profile_revision)
         known, verdicts = _lookup(conn, addresses, scope, policy, time.time())
-        if orphans._snapshot(data) != before:
-            raise Refusal('database_changed')
     if compare_inputs:
         report = _compare_report(sources, address_sets, addresses, known, verdicts,
                                  args.source_format, args.profile_revision, diagnostics)

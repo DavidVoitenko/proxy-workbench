@@ -63,6 +63,24 @@ def resolve_profile(workbench, profile_id=None, revision=None, *, active=False):
     return identifier, 1, config
 
 
+def _sample_profile_digest(config):
+    encoded = json.dumps(config, sort_keys=True, separators=(',', ':'), allow_nan=False)
+    return hashlib.sha256(encoded.encode()).hexdigest()
+
+
+def _check_sample_queue(conn, job):
+    # Revalidate the exact identities on every start or resume. The engine
+    # separately drops members removed since submission.
+    if (job.scope.profile_id in ('', 'unprofiled') or job.scope.collection_id != job.collection_id
+            or not conn.execute("SELECT 1 FROM collections WHERE id=? AND kind='private' AND archived_at IS NULL",
+                                (job.collection_id,)).fetchone()):
+        raise jobs.Validation('sample collection or profile unavailable')
+    rows = conn.execute('SELECT j.endpoint_id, e.canonical FROM job_item j '
+                        'LEFT JOIN endpoints e ON j.endpoint_id=e.id WHERE j.job_id=? LIMIT 51', (job.id,)).fetchall()
+    if not 1 <= len(rows) <= 50 or any(not address or db.endpoint_id(address) != key for key, address in rows):
+        raise jobs.Validation('sample queue changed')
+
+
 def _saved_min_success(config):
     """URL profiles persist the per-target threshold in their fail-fast policy."""
     policy = config.get('fail_fast')
@@ -729,6 +747,7 @@ class JobRunner:
         if store.job(job.id).state != 'queued':
             return {'job_id': job.id, 'state': store.job(job.id).state}
         filters, limits = dict(job.scope.filters), dict(job.scope.budgets)
+        sample = job.kind == 'check' and filters.get('source_sample') is True
         if job.cli_owned:
             # Older clients could queue a CLI batch. The API execution
             # checkpoint excludes costs recorded in the CLI run journal.
@@ -814,8 +833,13 @@ class JobRunner:
             store.start(job.id)
             store.heartbeat(job.id, runner='durable')
             if checking and not deferred and not _budget_spent(limits):
+                if sample:
+                    _check_sample_queue(workbench.conn, job)
                 profile, revision, raw = resolve_profile(workbench, job.scope.profile_id,
-                                                         job.scope.profile_revision, active=job.kind == 'run')
+                                                         job.scope.profile_revision, active=sample or job.kind == 'run')
+                if sample and (profile != job.profile_id or revision != job.profile_revision
+                               or _sample_profile_digest(raw) != job.scope.profile_digest):
+                    raise jobs.Validation('sample profile changed')
                 config, named, groups = _scan_config(workbench, raw)
                 if (schedule_id and 'quarantine_skipped' in filters and job.collection_id == db.PUBLIC_COLLECTION_ID
                         and job.kind in ('check', 'recheck', 'pool_recheck')):
@@ -994,7 +1018,7 @@ class JobRunner:
                 current = store.job(job.id)
                 # An automation checking stored members must not replace the
                 # active gateway export or switch the operator's last profile.
-                if current.state == 'running' and not (job.kind == 'run' and filters.get('no_sources')):
+                if current.state == 'running' and not sample and not (job.kind == 'run' and filters.get('no_sources')):
                     proxytool.export(workbench.conn, profile, self.data / 'exports',
                                      denylist=denylist, min_success=minimum,
                                      protocol=kwargs['protocol'],
