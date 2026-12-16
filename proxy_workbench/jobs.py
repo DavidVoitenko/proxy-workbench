@@ -1855,10 +1855,21 @@ class JobStore:
     def jobs(self, *, kind: str | None = None, state: str | None = None,
              collection_ids: Sequence[str] | None = None,
              limit: int | None = None, offset: int = 0, newest_first: bool = False) -> list[Job]:
+        rows = self._job_rows(_JOB_COLUMNS, collection_ids, limit, offset,
+                              kind=kind, state=state, newest_first=newest_first)
+        return [self._job_from_row(row) for row in rows]
+
+    def job_summaries(self, *, collection_ids: Sequence[str] | None = None,
+                      limit: int | None = 50, offset: int = 0) -> list[dict]:
+        """Page operator-visible fields in the default jobs() order."""
+        rows = self._job_rows(_SUMMARY_COLUMNS, collection_ids, limit, offset)
+        return [dict(zip(_SUMMARY_COLUMNS, row), stream=stream_id(row[0])) for row in rows]
+
+    def _job_rows(self, columns, collection_ids, limit, offset, *, kind=None, state=None, newest_first=False):
         clauses, params = [], []
         if collection_ids is not None:
             if not collection_ids:
-                return []
+                return ()
             clauses.append(f'collection_id IN ({",".join("?" * len(collection_ids))})')
             params.extend(collection_ids)
         if kind is not None:
@@ -1869,38 +1880,29 @@ class JobStore:
                 raise Validation(f'unknown job state {state}')
             clauses.append('state=?')
             params.append(state)
-        sql = f'SELECT {", ".join(_JOB_COLUMNS)} FROM job'
+        source = ' FROM job'
         if collection_ids is None and state is None and kind is not None:
             # A kind-only filter has no matching ordering index. State polls
             # can instead seek directly to the running or queued range.
-            sql += ' NOT INDEXED'
+            source += ' NOT INDEXED'
         if clauses:
-            sql += ' WHERE ' + ' AND '.join(clauses)
-        sql += ' ORDER BY created_at DESC, id DESC' if newest_first else ' ORDER BY created_at, id'
-        if limit is not None:
-            sql += ' LIMIT ?'
-            params.append(int(limit))
+            source += ' WHERE ' + ' AND '.join(clauses)
+        order = ' ORDER BY created_at DESC, id DESC' if newest_first else ' ORDER BY created_at, id'
+        source += order
+        limit = -1 if limit is None else int(limit)
+        offset = max(0, int(offset))
+        if limit >= 0 or offset:
+            source += ' LIMIT ?'
+            params.append(limit)
         if offset:
-            if limit is None:
-                sql += ' LIMIT -1'
-            sql += ' OFFSET ?'
-            params.append(max(0, int(offset)))
-        return [self._job_from_row(row) for row in self._conn.execute(sql, params).fetchall()]
-
-    def job_summaries(self, *, collection_ids: Sequence[str] | None = None,
-                      limit: int | None = 50, offset: int = 0) -> list[dict]:
-        """Page operator-visible fields in the default jobs() order."""
-        sql = f'SELECT {", ".join(_SUMMARY_COLUMNS)} FROM job'
-        params = []
-        if collection_ids is not None:
-            if not collection_ids:
-                return []
-            sql += f' WHERE collection_id IN ({",".join("?" * len(collection_ids))})'
-            params.extend(collection_ids)
-        sql += ' ORDER BY created_at, id LIMIT ? OFFSET ?'
-        params.extend((-1 if limit is None else int(limit), max(0, int(offset))))
-        return [dict(zip(_SUMMARY_COLUMNS, row), stream=stream_id(row[0]))
-                for row in self._conn.execute(sql, params)]
+            source += ' OFFSET ?'
+            params.append(offset)
+        if offset and limit > 0 and collection_ids and len(collection_ids) > 1:
+            # Each collection is ordered separately. Sort just the index
+            # keys across collections, then fetch the requested rows. IN
+            # does not preserve order, so order the small page again.
+            source = ' FROM job WHERE rowid IN (SELECT rowid' + source + ')' + order
+        return self._conn.execute(f'SELECT {", ".join(columns)}' + source, params)
 
     def count_jobs(self, *, collection_ids: Sequence[str] | None = None) -> int:
         if collection_ids is None:

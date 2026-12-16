@@ -308,8 +308,11 @@ Pass `compact=true` on subsequent pages along with the cursor. Omit the option f
 items including `scope` and `input_digest`. Both forms refer to the same jobs.
 
 The optional indexes `job_created` and `job_collection_created` let SQLite
-read a page in order for the full history or a single collection. Offsets,
-counts and multi-collection queries may require more work. The runner
+read a page in order for the full history or a single collection. When a
+key can read several collections, the server selects the row IDs for a
+continued page before loading the job fields. This keeps large filter
+documents out of the sort for skipped jobs. Deep offsets and exact totals
+can still require scanning many index entries. The runner
 uses `job_state_created` to find jobs in a given state without sorting
 the history of completed jobs on every poll.
 The next job creation adds these indexes to an existing database. Listing
