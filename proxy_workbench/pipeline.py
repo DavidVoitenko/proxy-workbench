@@ -1250,6 +1250,10 @@ class FindProgress:
 # --------------------------------------------------------------------------
 
 
+def _line_token(raw: str) -> str:
+    return raw.partition('#')[0].strip()
+
+
 def parse_lines(data: bytes) -> Iterator[str]:
     """Line parser for the built-in text list format.
 
@@ -1262,7 +1266,7 @@ def parse_lines(data: bytes) -> Iterator[str]:
     if not data:
         return
     for raw in bytes(data).decode('utf-8', 'replace').replace('\r\n', '\n').split('\n'):
-        line = raw.split('#', 1)[0].strip()
+        line = _line_token(raw)
         if line:
             yield line
 
@@ -2199,6 +2203,13 @@ class Pipeline:
             return ()
 
     async def _feed_line(self, line: bytes, source: SourceSpec, emit) -> None:
+        if self.config.parse is parse_lines:
+            # _feed_source already split the input at LF. A trailing CR
+            # is whitespace, so the shared token rule handles CRLF too.
+            token = _line_token(line.decode('utf-8', 'replace'))
+            if token:
+                await self._feed_tokens((token,), source, emit)
+            return
         await self._feed_tokens(self._parse(line), source, emit)
 
     async def _feed_tokens(self, tokens: Iterable[str], source: SourceSpec, emit) -> None:
