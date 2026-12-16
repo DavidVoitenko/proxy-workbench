@@ -4,6 +4,8 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
 import os
 from pathlib import Path
+import queue
+import shutil
 import socket
 import subprocess
 import tempfile
@@ -19,19 +21,26 @@ class LoopbackHandler(BaseHTTPRequestHandler):
     """Distinguish a direct GET from a proxy GET. Never forward anything."""
 
     def do_GET(self):
+        if self.server.requests is not None and '/pwb-' not in self.path:
+            self.send_response(204)  # Ignore unrelated Firefox requests such as favicons.
+            self.end_headers()
+            return
         self.send_response(200)
         self.send_header('Content-Type', 'text/plain')
         self.send_header('Cache-Control', 'no-store')
         self.end_headers()
         self.wfile.write(f'{self.server.server_port} {self.path}'.encode())
+        if self.server.requests is not None:
+            self.server.requests.put((self.server.server_port, self.headers['Host'], self.path))
 
     def log_message(self, *args):
         pass
 
 
 @contextmanager
-def listener():
+def listener(requests=None):
     with ThreadingHTTPServer(('127.0.0.1', 0), LoopbackHandler) as server:
+        server.requests = requests
         thread = threading.Thread(target=server.serve_forever, kwargs={'poll_interval': 0.1})
         thread.start()
         try:
@@ -69,13 +78,9 @@ class BrowserExtensionLive(unittest.TestCase):
                              {name: archive.read(name) for name in archive.namelist()})
         return folder
 
-    @unittest.skipUnless(os.getenv('PWB_EXTENSION_CHROMIUM'), 'set PWB_EXTENSION_CHROMIUM to a test executable')
-    def test_chromium_routes(self):
-        from playwright.sync_api import expect, sync_playwright
+    def export_groups(self, first, second):
         from proxy_workbench import browser_groups, group_ports
 
-        folder = self.package('chrome')
-        origin, first, second = [self.enterContext(listener()) for _ in range(3)]
         rows = [dict(id=f'{port:016d}', name=f'Test {country}', country=country, port=port,
                      protocol='http', max_latency=0, tag='', pool_id='', selection=None,
                      limit_bytes=None, used_bytes=0, period='total', period_start=None)
@@ -85,6 +90,15 @@ class BrowserExtensionLive(unittest.TestCase):
         ids = [row['id'] for row in rows]
         plan = browser_groups.preview(self.root, ids)
         browser_groups.export(self.root, ids, confirm=plan['confirm'], out=groups)
+        return groups
+
+    @unittest.skipUnless(os.getenv('PWB_EXTENSION_CHROMIUM'), 'set PWB_EXTENSION_CHROMIUM to a test executable')
+    def test_chromium_routes(self):
+        from playwright.sync_api import expect, sync_playwright
+
+        folder = self.package('chrome')
+        origin, first, second = [self.enterContext(listener()) for _ in range(3)]
+        groups = self.export_groups(first, second)
         playwright = self.enterContext(sync_playwright())
         context = playwright.chromium.launch_persistent_context(
             self.profile, executable_path=os.environ['PWB_EXTENSION_CHROMIUM'],
@@ -190,14 +204,38 @@ class BrowserExtensionLive(unittest.TestCase):
         expect(field('#toggle-btn')).to_be_disabled()
 
     @unittest.skipUnless(os.getenv('PWB_EXTENSION_FIREFOX'), 'set PWB_EXTENSION_FIREFOX to a test executable')
-    def test_firefox_temporary_install(self):
+    def test_firefox_routes(self):
         folder = self.package('firefox')
+        requests = queue.Queue()
+        origin, first, second = [self.enterContext(listener(requests)) for _ in range(3)]
+        groups = self.export_groups(first, second)
+        instrumented = shutil.copytree(folder, self.root / 'instrumented')
+        manifest_path = instrumented / 'manifest.json'
+        manifest = json.loads(manifest_path.read_text(encoding='utf-8'))
+        manifest['background']['scripts'].append('test.js')
+        manifest_path.write_text(json.dumps(manifest), encoding='utf-8')
+        (instrumented / 'test.js').write_text(
+            f'const originPort = {origin}, groupsText = {json.dumps(groups.read_text(encoding="utf-8"))};\n'
+            + FIREFOX_TEST, encoding='utf-8')
+
+        def verify_request(phase, via=None):
+            name = '127.0.0.1' if phase.startswith('local-') else 'route.test'
+            host = f'{name}:{origin}'
+            target = f'/pwb-{phase}'
+            try:
+                received = requests.get(timeout=15)
+            except queue.Empty:
+                self.fail(f'No Firefox request for {phase}')
+            self.assertEqual(received, (via or origin, host, f'http://{host}{target}' if via else target))
+            print(phase, 'received by', received[0], 'proxy' if via else 'direct', received[2])
+
         prefs = {
             'marionette.port': 0, 'network.dns.forceResolve': '127.0.0.1', 'network.trr.mode': 5,
             'network.proxy.type': 0, 'network.captive-portal-service.enabled': False,
             'network.connectivity-service.enabled': False, 'browser.shell.checkDefaultBrowser': False,
             'browser.aboutwelcome.enabled': False, 'browser.newtabpage.enabled': False,
             'network.prefetch-next': False, 'network.dns.disablePrefetch': True,
+            'datareporting.healthreport.uploadEnabled': False, 'network.http.speculative-parallel-limit': 0,
         }
         (self.profile / 'user.js').write_text(''.join(
             f'user_pref("{key}", {json.dumps(value)});\n' for key, value in prefs.items()), encoding='utf-8')
@@ -227,8 +265,84 @@ class BrowserExtensionLive(unittest.TestCase):
                     addon = command(2, 'Addon:Install', path=str(folder), temporary=True)
                     self.assertEqual(addon['value'], 'local-port@proxy-workbench.local')
                     command(3, 'Addon:Uninstall', id=addon['value'])
-                    command(4, 'Marionette:Quit', flags=['eForceQuit'])
+                    addon = command(4, 'Addon:Install', path=str(instrumented), temporary=True,
+                                    allowPrivateBrowsing=True)
+                    verify_request('before')
+                    for country, via in [('PL', second), ('DE', first)]:
+                        verify_request(country, via)
+                        verify_request(f'local-{country}')
+                        verify_request(f'off-{country}')
+                    verify_request('cleared')
+                    command(5, 'Addon:Uninstall', id=addon['value'])
+                    command(6, 'WebDriver:Navigate', url=f'http://route.test:{origin}/pwb-uninstalled')
+                    verify_request('uninstalled')
+                    command(7, 'Marionette:Quit', flags=['eForceQuit'])
                 browser.wait(timeout=15)
             finally:
                 if browser.poll() is None:
                     browser.kill()
+
+
+# This extra background script is only present in the disposable test copy.
+# Run the shipped popup in its own document without navigating WebDriver to it.
+FIREFOX_TEST = r"""
+(async () => {
+  const panel = document.createElement("iframe");
+  panel.src = browser.runtime.getURL("popup.html");
+  document.body.append(panel);
+  const el = id => panel.contentDocument.getElementById(id);
+  const wait = async (label, check) => {
+    const end = Date.now() + 5000;
+    while (!check()) {
+      if (Date.now() > end) throw new Error(label);
+      await new Promise(resolve => setTimeout(resolve, 50));
+    }
+  };
+  const probe = async (phase, host = "route.test") => {
+    const url = "http://" + host + ":" + originPort + "/pwb-" + phase;
+    // tabs.get() can report "complete" for the blank page before navigation starts.
+    const tab = await browser.tabs.create({url: "about:blank", active: false});
+    let loading = false, complete = false;
+    const updated = (id, change) => {
+      if (id !== tab.id) return;
+      if (change.status === "loading") loading = true;
+      if (loading && change.status === "complete") complete = true;
+    };
+    browser.tabs.onUpdated.addListener(updated);
+    try {
+      await browser.tabs.update(tab.id, {url});
+      await wait(phase, () => complete);
+    } finally {
+      browser.tabs.onUpdated.removeListener(updated);
+      await browser.tabs.remove(tab.id);
+    }
+  };
+  try {
+    await wait("initial", () => el("country-select")?.options.length === 1);
+    const files = new DataTransfer();
+    files.items.add(new File([groupsText], "groups.json", {type:"application/json"}));
+    el("import-input").files = files.files;
+    el("import-input").dispatchEvent(new Event("change"));
+    await wait("import", () => !el("toggle-btn").disabled);
+    await wait("initial-group", () => el("group-select").options.length === 2);
+    await probe("before");
+    for (const {country, port} of JSON.parse(groupsText).groups.reverse()) {
+      el("country-select").value = country;
+      el("country-select").dispatchEvent(new Event("change"));
+      await wait("country", () => el("endpoint-value").textContent.includes(":" + port + " "));
+      el("toggle-btn").click();
+      await wait("connect", () => el("status-badge").textContent === "Подключено" && el("group-select").disabled);
+      await probe(country);
+      await probe("local-" + country, "127.0.0.1");
+      el("toggle-btn").click();
+      await wait("disconnect", () => el("status-badge").textContent === "Отключено" && !el("group-select").disabled);
+      await probe("off-" + country);
+    }
+    el("clear-btn").click();
+    await wait("clear", () => el("toggle-btn").disabled && el("endpoint-value").textContent === "Не выбран");
+    await browser.tabs.create({url: "http://route.test:" + originPort + "/pwb-cleared", active: false});
+  } catch (error) {
+    await probe("error-" + encodeURIComponent(error.message), "127.0.0.1");
+  }
+})();
+"""
