@@ -20,6 +20,11 @@ class Evidence(NamedTuple):
     def country(self):
         return self.primary if self.status in ('confirmed', 'single') else None
 
+    def tie_key(self):
+        """Show the least conclusive result when observations have no temporal order."""
+        priority = ('confirmed', 'single', 'missing', 'error', 'conflict')
+        return priority.index(self.status), self.primary or '', self.secondary or ''
+
     @classmethod
     def parse(cls, raw):
         if not isinstance(raw, (tuple, list)) or len(raw) != 3:

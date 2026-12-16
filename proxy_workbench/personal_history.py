@@ -232,10 +232,25 @@ def record(conn, access_id, revision, target, status, latency_ms, checked_at, *,
     if previous:
         # A conflicting retry has no reliable ordering. Keep the original
         # check for the old counters, but revoke its positive evidence.
-        if key in facts and (previous != event or facts[key] != (reference, tunnel, evidence)):
-            facts[key] = ('unverified' if facts[key][0] else None, None, None)
-            _save_facts(conn, access_id, revision, facts, events)
+        prior = facts.get(key, (None, None, None))
+        if previous != event or prior != (reference, tunnel, evidence):
+            # A failed retry cannot erase a measured disagreement. Conversely
+            # a conflicting retry must not leave the original country usable.
+            unresolved = max((e for e in (prior[2], evidence) if e and not e.country),
+                             key=Evidence.tie_key, default=None) if previous.family else None
+            if previous.country and (prior[2] or unresolved):
+                rows = json.loads(raw)
+                rows[events.index(previous)][5] = None
+                conn.execute('UPDATE personal_history SET events=? WHERE id=? AND revision=?',
+                             (json.dumps(rows, separators=(',', ':')), access_id, revision))
+                conn.execute('UPDATE personal SET country=NULL WHERE id=? AND revision=? AND checked_at=?',
+                             (access_id, revision, checked_at))
+            if key in facts or unresolved:
+                facts[key] = ('unverified' if prior[0] else None, None, unresolved)
+                _save_facts(conn, access_id, revision, facts, events)
         return False
+    # A legacy writer may have removed the event but left its sidecar.
+    facts.pop(key, None)
     if reference or tunnel or evidence:
         facts[key] = reference, tunnel, evidence
     events.append(event)
@@ -265,7 +280,7 @@ def record(conn, access_id, revision, target, status, latency_ms, checked_at, *,
             prior_ok=excluded.prior_ok, prior_streak=excluded.prior_streak,
             trimmed_at=excluded.trimmed_at, events=excluded.events""",
                            (first, prior_ok, streak, trimmed, serialized, access_id, revision))
-    if written.rowcount == 1 and (facts or not saved):
+    if written.rowcount == 1 and (facts or extra or not saved):
         _save_facts(conn, access_id, revision, facts, events[-len(packed):])
     return written.rowcount == 1
 
@@ -313,8 +328,12 @@ def _rows(conn, now, *, access_ids=None, providers=None, include_facts=False):
             legacy = _legacy_event(rev, rotated, checked, status, latency, country)
             if legacy:
                 events.append(legacy)
-        if _number(cut) and cut > now:
-            ok, streak = None, 0
+        if _number(cut):
+            # The retained suffix may start in the middle of a tied group.
+            # The discarded profile could have contradicted this country.
+            events = [e._replace(country=None) if e.at == cut and e.country else e for e in events]
+            if cut > now:
+                ok, streak = None, 0
         if (not isinstance(provider, str) or len(provider) > 80 or '://' in provider
                 or re.search(r'[@\x00-\x1f]|:\d+:[^:]+:', provider)):
             provider = ''
