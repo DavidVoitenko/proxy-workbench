@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: MIT
-//! Unix command admission only. No listener, process launcher or operating system changes.
+//! Unix command admission and local profile lifecycle. No built-in launcher or system changes.
 //!
 //! Peer identity comes from the `vpn-helper-peer` seam (`peer/`), which holds
 //! the only platform FFI. This crate stays `forbid(unsafe_code)`.
@@ -16,7 +16,10 @@ use std::os::unix::net::UnixStream;
 use std::time::{Duration, Instant};
 
 mod pair;
+mod session;
+mod sha256;
 pub use pair::{confirm_pair, IssuedPair};
+pub use session::{Attempt, Receipt, Runtime, Session, State};
 
 const FRAME_SIZE: usize = 109;
 const APPROVAL_LIFETIME: Duration = Duration::from_secs(30);
