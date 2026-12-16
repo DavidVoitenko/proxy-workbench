@@ -313,7 +313,7 @@ class Preview:
         document = None
         if 'country_routes' in body:
             from . import vpn_country_plan
-            if (action not in ('country-export', 'issue', 'restore-issue', 'formats')
+            if (action not in ('country-export', 'router-export', 'issue', 'restore-issue', 'formats')
                     or 'destination_policy' in body or body.get('confirm') is not True):
                 raise VpnError('invalid_policy')
             if self.desk.running or self.desk.sync.busy:
@@ -326,9 +326,9 @@ class Preview:
         elif action == 'country-export':
             raise VpnError('invalid_policy')
         if 'destination_policy' in body:
-            if action not in ('issue', 'restore-issue', 'export', 'country-export', 'formats') or body['destination_policy'] is None:
+            if action not in ('issue', 'restore-issue', 'export', 'country-export', 'router-export', 'formats') or body['destination_policy'] is None:
                 raise VpnError('invalid_policy')
-            document = normalized_policy('clash' if action == 'formats' else body.get('format'),
+            document = normalized_policy('clash' if action in ('formats', 'router-export') else body.get('format'),
                                          body['destination_policy'])
             body = dict(body, destination_policy=document)
         if action == 'restore-issue':
@@ -427,11 +427,13 @@ class Preview:
             allowed.add('destination_policy')
         if action == 'formats':
             allowed.update(('include_credentials', 'confirm_credentials'))
+        if action == 'router-export':
+            allowed.update(('max_exits', 'max_bytes', 'include_credentials', 'confirm_credentials'))
         if action in ('export','country-export','issue'):
             allowed.update(('format', 'include_credentials', 'confirm_credentials'))
         if action == 'issue':
             allowed.add('minutes')
-        if action not in ('check','readiness','export','country-export','issue','formats') or set(body) != allowed:
+        if action not in ('check','readiness','export','country-export','router-export','issue','formats') or set(body) != allowed:
             raise VpnError('invalid_request')
         if action in ('export','country-export','issue') and (type(body['format']) is not str
                                             or body['format'] not in vpn_devices.RENDERERS):
@@ -470,7 +472,14 @@ class Preview:
             if action == 'check':
                 # The browser can neither choose the binary nor supply a pin.
                 path, pin, version = vpn_distribution.resolve_pinned(data)
-            pool.approve(body['selection'], confirm=body['confirm'])
+            approved = pool.approve(body['selection'], confirm=body['confirm'])
+            if action == 'router-export':
+                from . import router_profile
+                with self.desk.lock:
+                    return router_profile.export_selection(
+                        pool, approved, max_exits=body['max_exits'], max_bytes=body['max_bytes'],
+                        include_credentials=body['include_credentials'], confirm_credentials=body['confirm_credentials'],
+                        document=document, country_plan=country_plan)
             if action == 'formats':
                 if country_plan is not None:
                     for kind in ('clash', 'sing-box'):

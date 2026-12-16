@@ -73,7 +73,7 @@ def _review(content):
         raise VpnError('invalid_profile') from None
 
 
-def _prepare(content, max_exits, max_bytes, credentials):
+def _prepare(content, max_exits, max_bytes, credentials, *, priority=None):
     doc = _review(content)
     rows = doc['proxies']
     source_count = len(rows)
@@ -82,16 +82,21 @@ def _prepare(content, max_exits, max_bytes, credentials):
             row.pop('username', None)
             row.pop('password', None)
     if 'proxy-groups' in doc:
-        # Keep a prefix, including the original default. Workbench's tags
-        # are identity-sorted and never represent a performance ranking.
-        del rows[max_exits:]
         group = doc['proxy-groups'][0]
-        while rows:
-            group['proxies'] = [row['name'] for row in rows]
+        # A file alone has no quality evidence, so the CLI retains its
+        # original prefix. The desk can supply a rank for this exact set.
+        order = group['proxies'] if priority is None else priority
+        if len(order) != source_count or set(order) != set(group['proxies']):
+            raise VpnError('invalid_profile')
+        for count in range(min(max_exits, source_count), 0, -1):
+            keep = set(order[:count])
+            # The profile verifier requires canonical ID order, even when
+            # the choice of which members to retain is based on quality.
+            doc['proxies'] = [row for row in rows if row['name'] in keep]
+            group['proxies'] = [row['name'] for row in doc['proxies']]
             raw = vpn_core._encode(doc).to_bytes()
             if len(raw) <= max_bytes:
                 break
-            rows.pop()
         else:
             raise VpnError('profile_too_large')
     else:
@@ -101,8 +106,49 @@ def _prepare(content, max_exits, max_bytes, credentials):
             raise VpnError('pinned_routes_exceed_limit')
     if _review(raw) != doc:
         raise VpnError('invalid_profile')
+    rows = doc['proxies']
     return raw, dict(exits=len(rows), source_exits=source_count, bytes=len(raw),
                      credentials=any('username' in row for row in rows))
+
+
+def export_selection(pool, approved, *, max_exits, max_bytes, include_credentials,
+                     confirm_credentials, document=None, country_plan=None):
+    """Render under the desk lock using this request's existing approval."""
+    from .vpn_personal import _selection
+    from .vpn_subscription import render_profile
+
+    if (type(max_exits) is not int or not 1 <= max_exits <= MAX_SELECTION or
+            type(max_bytes) is not int or not 1 <= max_bytes <= MAX_BYTES):
+        raise VpnError('invalid_limit')
+    if (type(include_credentials) is not bool or type(confirm_credentials) is not bool or
+            include_credentials != confirm_credentials):
+        raise VpnError('confirmation_required')
+
+    priority = None
+    tags = []
+    if country_plan is not None:
+        if len(approved) > max_exits:
+            raise VpnError('pinned_routes_exceed_limit')
+        content = country_plan.render(pool, 'clash', document, include_credentials, confirm_credentials)
+    else:
+        exits = tuple(pool.resolve())
+        content = render_profile(exits, 'clash', include_credentials, confirm_credentials, document)
+        if len(exits) > 1 and (len(exits) > max_exits or len(content) > max_bytes):
+            ranked = pool.rank(approved, limit=len(approved))
+            tags = ['exit-' + item.id for item in exits]
+            by_key = dict(zip(_selection(approved), tags, strict=True))
+            priority = [by_key[key] for key in _selection(ranked)]
+    raw, report = _prepare(content, max_exits, max_bytes, include_credentials, priority=priority)
+    if country_plan is not None:
+        country_plan.check(pool)
+    else:
+        if document is not None and not device_policy_review.verify(raw, 'clash', document):
+            raise VpnError('invalid_policy')
+        if tuple(pool.resolve()) != exits:
+            raise VpnError('approval_expired')
+    omitted = set(priority[report['exits']:]) if priority is not None else set()
+    report['omitted_positions'] = [i for i, tag in enumerate(tags) if tag in omitted]
+    return dict(filename='openclash.yaml', content=raw.decode('utf-8'), report=report)
 
 
 def _export(args):
