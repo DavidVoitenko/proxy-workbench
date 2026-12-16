@@ -69,6 +69,8 @@ proxy-workbench run --no-sources --input ./my-proxies.txt --url https://example.
 
 **Рабочая ветка.** Для [одной доверенной команды CI](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/allowlist-from-usage.md#run-one-trusted-ci-command) выберите остановленную группу. Укажите разрешённые имена, лимит байтов и время работы. Команда `allowlist-from-usage run` применяет эти ограничения к трафику через временный порт. Программа, которая подключается напрямую, может выйти за их пределы.
 
+**Рабочая ветка в Linux.** Если выбрали [свой узел Tailscale](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/tailnet-exit.md#linux-desktop), обновите статус после перезапуска службы. Если поставили соединение на паузу или возобновили его вне Workbench, управляйте им в самом Tailscale.
+
 <a id="api"></a>
 
 ## Получить результаты через локальный API

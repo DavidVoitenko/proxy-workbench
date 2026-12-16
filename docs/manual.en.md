@@ -69,6 +69,8 @@ In the [browser extension](https://github.com/DavidVoitenko/proxy-workbench/blob
 
 **Source checkout.** To [run one trusted CI command](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/allowlist-from-usage.md#run-one-trusted-ci-command), choose a stopped group and specify the allowed hostnames, byte limit and timeout. `allowlist-from-usage run` limits traffic through the temporary port. Direct connections by the program fall outside these rules.
 
+**Source checkout on Linux.** When using [your own Tailscale exit](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/tailnet-exit.md#linux-desktop), refresh the status after restarting the service. Manage a selection paused or resumed outside Workbench in Tailscale itself.
+
 <a id="api"></a>
 
 ## Read the local API
