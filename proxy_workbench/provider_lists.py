@@ -18,27 +18,37 @@ _LIMIT = 4 * 1024 * 1024
 _NAMES = frozenset({'ipv4', 'ipv6', 'mobile', 'isp', 'mix', 'mix_isp', 'resident'})
 
 
+def _retry_deadlines(headers, now):
+    for name, raw in headers.multi_items():
+        if name.lower() not in sourcedesk.RETRY_AFTER_HEADERS:
+            continue
+        # Some intermediaries fold repeated fields into one. Keep the comma
+        # preceding the day and month in IMF-fixdate and RFC 850 dates.
+        for value in re.split(r',(?![ \t]*[0-9]{1,2}[- ][A-Za-z]{3}[- ])', raw):
+            value = value.strip(' \t')
+            if not value or len(value) > 128:
+                continue
+            # The obsolete asctime form omits the zone but always means UTC.
+            if re.fullmatch(r'[A-Za-z]{3} [A-Za-z]{3} [ 0-9][0-9] [0-9]{2}:[0-9]{2}:[0-9]{2} [0-9]{4}', value):
+                value += ' GMT'
+            elif not (value.isascii() and value.isdigit() or re.search(r' (?:GMT|[+-][0-9]{4})$', value, re.I)):
+                continue
+            try:
+                until = sourcedesk.retry_after_from_response({'retry-after': value}, now=now)
+            except (OverflowError, OSError, ValueError):
+                continue
+            if until is not None and now < until <= 253402300799:
+                yield until
+
+
 class ProviderRate(personal.PersonalError):
-    """Keep only a numeric deadline from the response, never its raw headers."""
+    """Keep only numeric times from the response, never its raw headers."""
 
     def __init__(self, headers):
         super().__init__('provider_rate')
-        values = headers.get_list('retry-after')
-        if len(values) != 1 or len(values[0]) > 128:
-            return
-        value = values[0].strip(' \t')
-        # HTTP's obsolete asctime form omits the zone but always means UTC.
-        # The mail date parser would otherwise apply the machine's timezone.
-        if re.fullmatch(r'[A-Za-z]{3} [A-Za-z]{3} [ 0-9][0-9] [0-9]{2}:[0-9]{2}:[0-9]{2} [0-9]{4}', value):
-            value += ' GMT'
-        elif not (value.isascii() and value.isdigit() or re.search(r' (?:GMT|[+-][0-9]{4})$', value, re.I)):
-            return
-        now = time.time()
-        try:
-            until = sourcedesk.retry_after_from_response({'retry-after': value}, now=now)
-        except (OverflowError, OSError, ValueError):
-            return
-        if until is not None and now < until <= 253402300799:
+        self.received_at = time.time()
+        until = max(_retry_deadlines(headers, self.received_at), default=None)
+        if until is not None:
             self.retry_at = until
 
 
