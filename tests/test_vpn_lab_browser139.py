@@ -5,7 +5,8 @@ import os
 import unittest
 from unittest.mock import patch
 
-from proxy_workbench import vpn_lab_runtime as lab, version_notice
+from proxy_workbench import version_notice
+from proxy_workbench import vpn_lab_runtime as lab
 from tests import test_personal_browser as browser
 from tests.test_vm_console import console
 
@@ -23,7 +24,7 @@ class DesktopGuest(unittest.TestCase):
         from playwright.sync_api import expect
 
         actual = self.server.app.vpn_lab
-        self.assertIsNotNone(actual)
+        self.assertIsNotNone(actual, 'Prepare the guest and set both VPN_LAB variables per docs/vpn-lab-desktop.md')
         self.addCleanup(actual.close)
         serial = bytearray()
         original = lab._Channel._read
@@ -41,30 +42,56 @@ class DesktopGuest(unittest.TestCase):
         start = page.locator('#vpn-lab-start')
         apply = page.locator('#vpn-lab-apply')
         stop = page.locator('#vpn-lab-stop')
+
+        def confirm(button, *, accept):
+            dialogs = []
+
+            def answer(dialog):
+                dialogs.append(dialog.type)
+                if accept:
+                    dialog.accept()
+                else:
+                    dialog.dismiss()
+
+            page.once('dialog', answer)
+            button.click()
+            self.assertEqual(dialogs, ['confirm'])
+
         expect(start).to_be_enabled()
-        page.once('dialog', lambda dialog: dialog.dismiss())
-        start.click()
+        confirm(start, accept=False)
         self.assertEqual(actual.status()['state'], 'off')
-        page.on('dialog', lambda dialog: dialog.accept())
-        start.click()
+        self.assertIsNone(actual._process)
+        confirm(start, accept=True)
         expect(status).to_have_attribute('data-profile', 'A', timeout=65000)
         self.assertTrue(actual.status()['verified'])
+        process = actual._process
+        self.assertIsNotNone(process)
         page.reload()
         page.locator('.nav[data-tab="gateway"]').click()
+        expect(status).to_have_attribute('data-profile', 'A')
         expect(apply).to_be_enabled()
-        apply.click()
+        confirm(apply, accept=False)
+        self.assertEqual(actual.status()['profile'], 'A')
+        confirm(apply, accept=True)
         expect(status).to_have_attribute('data-profile', 'B', timeout=25000)
         expect(apply).to_be_disabled()
         self.assertTrue(actual.status()['verified'])
+        self.assertIs(actual._process, process)
         stop.click()
         expect(status).to_have_attribute('data-restored', 'true', timeout=25000)
+        expect(status).to_have_attribute('data-state', 'off')
+        expect(status).to_have_attribute('data-profile', '')
+        expect(start).to_be_enabled()
+        expect(stop).to_be_disabled()
         self.assertEqual(actual.status()['state'], 'off')
+        self.assertEqual(process.returncode, 0)
         self.assertIsNone(actual._process)
         nonce = (actual.directory / 'nonce').read_text(encoding='ascii')
         receipt = console.verify_console(bytes(serial), nonce, service_interactive=True)
         self.assertTrue(receipt.get('service_interactive_verified'), receipt.get('code'))
         self.assertEqual(receipt['markers_delivered'], 2)
-        self.assertEqual([cmd for cmd in receipt['commands'] if cmd != 'STATUS'], ['START', 'APPLY', 'STOP'])
+        # Each change must be followed by a fresh guest status. Allow periodic heartbeats.
+        self.assertRegex(' '.join(receipt['commands']), r'^START( STATUS)+ APPLY( STATUS)+ STOP$')
         self.assertTrue(receipt['cleanup_confirmed'])
         self.assertEqual(receipt['direct_deliveries'], 0)
         print('DESKTOP_GUEST_RECEIPT', json.dumps(receipt, sort_keys=True))
