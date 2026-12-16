@@ -1,4 +1,4 @@
-"""Offline fail-closed corporate PAC review and reusable route selection contract."""
+"""Corporate PAC review, route selection and an opt-in single-service status check."""
 from __future__ import annotations
 
 import argparse
@@ -1190,7 +1190,7 @@ class _SingleValue(argparse.Action):
 def _parser() -> argparse.ArgumentParser:
     parser = _PACParser(
         prog='proxy-workbench pac-review',
-        description='Offline fail-closed preview and verification of a corporate PAC decision.',
+        description='Review a corporate PAC offline. Only --check-status contacts an approved service.',
         allow_abbrev=False,
     )
     parser.add_argument(
@@ -1222,7 +1222,47 @@ def _parser() -> argparse.ArgumentParser:
         action='store_true',
         help='refuse even an explicit DIRECT rule from the PAC file',
     )
+    parser.add_argument(
+        '--check-status', action='store_true',
+        help='send one HEAD through the pinned, approved proxy (requires --confirm-owned-url)',
+    )
+    parser.add_argument(
+        '--confirm-owned-url', action=_SingleValue, metavar='URL',
+        help='repeat your own exact HTTPS URL (lowercase domain, explicit path, no port, query or fragment)',
+    )
     return parser
+
+
+def _check_status(args) -> dict:
+    from . import backup_guard, corporate_pac_status, workload_proxy
+
+    if not args.confirm_owned_url or args.confirm_owned_url != args.url:
+        raise CorporatePACError('owned_url_confirmation_required')
+    policy = PACPolicy(args.pac, args.confirm_sha256, tuple(args.approved_proxy or ()), allow_direct=False)
+    selection = select_route(args.url, policy)
+    upstream = selection.verified_upstream
+    if upstream is None:
+        raise CorporatePACError('proxy_not_approved')
+    # select_route already checked URL syntax, dot segments and credentials.
+    # Restrict the live request to one canonical HTTPS authority and plain
+    # path so neither HTTPX nor the PAC can interpret another spelling.
+    parts = urlsplit(args.url)
+    host = parts.hostname or ''
+    if (args.url != f'https://{host}{parts.path}' or '.' not in host
+            or not host.rsplit('.', 1)[-1][:1].isalpha() or host in workload_proxy.FORBIDDEN_HOSTS
+            or host.endswith(('.localhost', '.local', '.internal', '.lan', '.home', '.localdomain',
+                              '.private', '.intranet', '.corp', '.arpa', '.onion', '.svc'))
+            or not re.fullmatch(r'/[A-Za-z0-9._~/-]*', parts.path) or '//' in parts.path
+            or backup_guard.contains_credential(args.url)):
+        raise CorporatePACError('invalid_status_url')
+
+    result = selection.to_report(reveal_proxy=args.reveal_proxy)
+    result.update(method='HEAD', ok=False, code='status_request_failed')
+    status = corporate_pac_status.head(args.url, upstream)
+    if status is not None:
+        success = 200 <= status < 300
+        result.update(http_status=status, ok=success, code='status_ok' if success else 'status_not_2xx')
+    return result
 
 
 def main(argv=None) -> int:
@@ -1230,15 +1270,20 @@ def main(argv=None) -> int:
     args, unknown = parser.parse_known_args(argv)
     if unknown:
         parser.error('unrecognized arguments')
+    if args.confirm_owned_url is not None and not args.check_status:
+        parser.error('confirmation without status check')
     try:
-        result = review(
-            args.pac,
-            args.url,
-            approved_proxies=args.approved_proxy,
-            confirm_sha256=args.confirm_sha256,
-            reveal_proxy=args.reveal_proxy,
-            allow_direct=not args.disallow_direct,
-        )
+        if args.check_status:
+            result = _check_status(args)
+        else:
+            result = review(
+                args.pac,
+                args.url,
+                approved_proxies=args.approved_proxy,
+                confirm_sha256=args.confirm_sha256,
+                reveal_proxy=args.reveal_proxy,
+                allow_direct=not args.disallow_direct,
+            )
     except CorporatePACError as exc:
         result = _error_report(exc)
     print(json.dumps(result, indent=2))
