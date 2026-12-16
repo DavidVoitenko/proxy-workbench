@@ -123,6 +123,68 @@ has 9. If `passed_overlap_matrix[0][1]` is 7, combining the files gives 14
 distinct passing endpoints. The second list contributes 2 that the first
 does not contain. New, unmeasured entries are reported separately.
 
+## Explain a drop across recent snapshots
+
+Use `--diagnostics` to save a first snapshot with a breakdown of
+inconclusive results. Then add one `--history FILE` for each earlier
+snapshot, **oldest first**, up to six. The command appends the current
+assessment. It accepts both single-list and multi-list reports. Keep
+the same input order, collection and profile across runs.
+
+```sh
+proxy-workbench source-assessment --data ./workbench-data \
+  --input ./first.txt --compare-input ./second.txt \
+  --collection public-base --profile my-profile \
+  --diagnostics --output ./day1.json
+
+# After the next measurements have been saved and Workbench is closed
+proxy-workbench source-assessment --data ./workbench-data \
+  --input ./first.txt --compare-input ./second.txt \
+  --collection public-base --profile my-profile \
+  --history ./day1.json --output ./day2.json
+
+# On the following run, compare both previous snapshots with today's data
+proxy-workbench source-assessment --data ./workbench-data \
+  --input ./first.txt --compare-input ./second.txt \
+  --collection public-base --profile my-profile \
+  --history ./day1.json --history ./day2.json
+```
+
+`--history` implies `--diagnostics` and cannot be combined with
+`--baseline`. Previously saved reports are read once as aggregates.
+Their nested comparisons are ignored. Each history file is subject to
+the same 64 KiB and local path rules as a baseline.
+
+Read `history_comparison.inputs` by 1-based position. With multiple
+lists, `history_comparison.union` counts overlapping endpoints once.
+Each series contains the ordered `passed` counts and one entry in
+`changes` per consecutive interval. Positive values mean an increase.
+`latest_passed_change`, `summary` and `signals` focus on the last interval.
+A smaller list can yield fewer passing endpoints even when the
+pass rate among measured endpoints is unchanged.
+
+For example, if passes fell from 12 to 8, check the change in unique
+addresses, failures, expired results, missing results and inconclusive
+measurements. For equal list sizes, three more expired results and one
+more inconclusive result account for a net decline of four when all other
+counts are unchanged. The counts cannot identify which addresses moved.
+A lower known share describes collection membership. It cannot prove
+that a publisher replaced any particular address.
+
+`inconclusive_reasons` counts only explicit, consistent, fresh row-level
+codes. `service_unavailable` covers recorded service unavailability and
+`local_network` covers local network or device DNS failure. Remaining
+inconclusive outcomes go to `other`. An isolated timeout never establishes
+an outage. If either snapshot lacks this breakdown, the interval's
+`inconclusive_changes` is null. A missing pass rate similarly leaves
+`pass_rate_change` null.
+
+Mismatched modes, input counts, formats or profile revisions suppress
+all deltas. Unknown methodology also leaves the series empty. Reports
+omit source, collection and profile identifiers, and chronology is
+supplied by the caller. Even a comparable history has
+`scope_verified: false`.
+
 ## Input and storage limits
 
 Use regular local UTF-8 files. The default `line` format accepts one

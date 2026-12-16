@@ -10,6 +10,7 @@ import sys
 import time
 
 from . import core, db, jobrunner, jobs, orphans, probes, proxytool, quality, source_adapters, source_catalog, sourcedesk
+from .i18n import tr
 from .redirect_compare import write_new_file
 
 
@@ -17,6 +18,8 @@ MAX_BYTES = 2 * 1024 * 1024
 MAX_RECORDS = 10_000
 MAX_CANDIDATES = 30_000
 MAX_COMPARE_INPUTS = 4
+MAX_HISTORY = 6
+INCONCLUSIVE = ('service_unavailable', 'local_network', 'other')
 BATCH = 400
 BASELINE_BYTES = 64 * 1024
 # Report fields of schema version 1. A baseline is another report of this
@@ -140,6 +143,13 @@ def _verdict(row, endpoint, scope, policy, now):
     if code:
         # A target outage, a local refusal or an unrecognized error is
         # insufficient evidence about the public endpoint.
+        # Attribute only explicit, consistent row codes on fresh observations.
+        # Neither an arbitrary timeout nor a lone HTTP status establishes an outage.
+        if all(row.get(field) in (None, '', code) for field in ('error', 'error_code', 'code')):
+            if code in ('TARGET_UNAVAILABLE', 'TARGET_OUTAGE'):
+                return 'service_unavailable'
+            if code in ('LOCAL_NETWORK_UNAVAILABLE', 'DEVICE_NETWORK_DOWN', 'DEVICE_DNS_FAILURE'):
+                return 'local_network'
         if code not in (probes.UNREACHABLE, probes.CONNECT_TIMEOUT, probes.HANDSHAKE_TIMEOUT,
                         probes.HANDSHAKE_PROTOCOL):
             return 'inconclusive'
@@ -186,14 +196,20 @@ def _lookup(conn, addresses, scope, policy, now):
     return known, verdicts
 
 
-def _summarize(addresses, known, verdicts):
+def _summarize(addresses, known, verdicts, diagnostics=False):
+    reasons = dict.fromkeys(INCONCLUSIVE, 0)
     counts = dict(known=0, passed=0, failed=0, expired=0, inconclusive=0)
     for address in addresses:
         if address in known:
             counts['known'] += 1
         outcome = verdicts.get(address)
-        if outcome is not None:
+        if outcome in ('service_unavailable', 'local_network', 'inconclusive'):
+            reasons['other' if outcome == 'inconclusive' else outcome] += 1
+            counts['inconclusive'] += 1
+        elif outcome is not None:
             counts[outcome] += 1
+    if diagnostics:
+        counts['inconclusive_reasons'] = reasons
     measured = counts['passed'] + counts['failed']
     unknown = len(addresses) - measured
     return dict(counts, new=len(addresses) - counts['known'], unknown=unknown,
@@ -201,7 +217,8 @@ def _summarize(addresses, known, verdicts):
                 pass_rate=round(counts['passed'] / measured, 4) if measured else None)
 
 
-def _compare_report(sources, address_sets, union_addresses, known, verdicts, source_format, profile_revision):
+def _compare_report(sources, address_sets, union_addresses, known, verdicts, source_format, profile_revision,
+                    diagnostics=False):
     passed_sets = [{address for address in addresses if verdicts.get(address) == 'passed'}
                    for addresses in address_sets]
     membership_count = {}
@@ -215,7 +232,7 @@ def _compare_report(sources, address_sets, union_addresses, known, verdicts, sou
         inputs.append(dict(
             input=index,
             **source,
-            **_summarize(addresses, known, verdicts),
+            **_summarize(addresses, known, verdicts, diagnostics),
             exclusive_unique=exclusive_unique,
             exclusive_passed=exclusive_passed,
         ))
@@ -225,7 +242,7 @@ def _compare_report(sources, address_sets, union_addresses, known, verdicts, sou
         unique=len(union_addresses),
         duplicates=sum(source['unique'] + source['duplicates'] for source in sources) - len(union_addresses),
     )
-    union_report = dict(**union_source, **_summarize(union_addresses, known, verdicts))
+    union_report = dict(**union_source, **_summarize(union_addresses, known, verdicts, diagnostics))
     overlap_matrix = [[len(left & right) for right in address_sets] for left in address_sets]
     passed_overlap_matrix = [[len(left & right) for right in passed_sets] for left in passed_sets]
     return dict(
@@ -256,7 +273,7 @@ def _count(value):
     return type(value) is int and 0 <= value <= MAX_CANDIDATES
 
 
-def _baseline(path, data):
+def _baseline(path, data, *, history=False):
     """Return a validated earlier report, or a fixed reason why its methodology is unknown.
 
     Nothing from the file is echoed except validated numbers.
@@ -278,16 +295,40 @@ def _baseline(path, data):
         raise Refusal('invalid_baseline')
     if report.get('schema_version') != 1 or type(report.get('schema_version')) is not int:
         return 'baseline_schema_unknown'
+    if report.get('mode') == 'saved_results_compare' and history:
+        inputs, count = report.get('inputs'), report.get('input_count')
+        if (type(count) is not int or not 2 <= count <= MAX_COMPARE_INPUTS + 1
+                or not isinstance(inputs, list) or len(inputs) != count):
+            raise Refusal('invalid_baseline')
+        for index, item in enumerate(inputs, 1):
+            _validate_counts(item, report)
+            if type(item.get('input')) is not int or item['input'] != index:
+                raise Refusal('invalid_baseline')
+        union = report.get('union')
+        _validate_counts(union, report)
+        for key in ('unique', 'known', 'new', 'passed', 'failed', 'unknown', 'expired', 'inconclusive', 'no_result'):
+            values = [item[key] for item in inputs]
+            if not max(values) <= union[key] <= sum(values):
+                raise Refusal('invalid_baseline')
+        return report
     if report.get('mode') != 'saved_results':
         return 'baseline_mode_unknown'
-    # A saved comparison output is still a report; its nested block is ignored.
-    extra = set(report) - set(METHOD_FIELDS) - set(COUNT_FIELDS) - {'pass_rate', 'baseline_comparison'}
+    # Never carry forward nested history or commentary from untrusted input.
+    extra = set(report) - set(METHOD_FIELDS) - set(COUNT_FIELDS) - {
+        'pass_rate', 'baseline_comparison', 'history_comparison', 'inconclusive_reasons'}
     if extra:
         return 'baseline_fields_unrecognized'
+    _validate_counts(report, report)
+    return report
+
+
+def _validate_counts(report, method):
+    if not isinstance(report, dict):
+        raise Refusal('invalid_baseline')
     counts = [report.get(name) for name in COUNT_FIELDS]
     rate = report.get('pass_rate')
-    revision = report.get('profile_revision')
-    if (not all(_count(value) for value in counts) or not isinstance(report.get('source_format'), str)
+    revision = method.get('profile_revision')
+    if (not all(_count(value) for value in counts) or not isinstance(method.get('source_format'), str)
             or type(revision) is not int or not 1 <= revision <= 2**31 - 1 or 'pass_rate' not in report):
         raise Refusal('invalid_baseline')
     r = dict(zip(COUNT_FIELDS, counts))
@@ -299,7 +340,11 @@ def _baseline(path, data):
             or r['unknown'] != r['no_result'] + r['expired'] + r['inconclusive']
             or not (rate is None or type(rate) is float) or rate != expected):
         raise Refusal('invalid_baseline')
-    return report
+    if 'inconclusive_reasons' in report:
+        reasons = report['inconclusive_reasons']
+        if (not isinstance(reasons, dict) or set(reasons) != set(INCONCLUSIVE)
+                or not all(_count(v) for v in reasons.values()) or sum(reasons.values()) != r['inconclusive']):
+            raise Refusal('invalid_baseline')
 
 
 def _coverage(report):
@@ -332,9 +377,93 @@ def _delta(baseline, current):
                 pass_rate=_pair(baseline['pass_rate'], current['pass_rate']))
 
 
+def _history_series(rows):
+    # Signed changes reconcile exactly: passes = unique - failed - expired
+    # - no_result - inconclusive. The records cannot identify individual moves.
+    changes = []
+    for before, after in zip(rows, rows[1:]):
+        causes = None
+        if 'inconclusive_reasons' in before and 'inconclusive_reasons' in after:
+            causes = {key: after['inconclusive_reasons'][key] - before['inconclusive_reasons'][key]
+                      for key in INCONCLUSIVE}
+        changes.append(dict(count_changes={k: after[k] - before[k] for k in CHANGE_FIELDS},
+                            coverage_change=_pair(_coverage(before), _coverage(after))['change'],
+                            pass_rate_change=_pair(before['pass_rate'], after['pass_rate'])['change'],
+                            inconclusive_changes=causes))
+    delta = changes[-1]['count_changes']
+    causes = changes[-1]['inconclusive_changes']
+    signals = []
+    first, last = rows[-2], rows[-1]
+    sentences = [tr(f"Подтверждено адресов {first['passed']} → {last['passed']} ({delta['passed']:+d}).",
+                    f"Passing addresses {first['passed']} → {last['passed']} ({delta['passed']:+d}).")]
+    if delta['passed'] < 0:
+        if delta['unique'] < 0:
+            signals.append('smaller_list')
+            sentences.append(tr(f"Уникальных адресов стало меньше на {-delta['unique']}.",
+                                f"The list has {-delta['unique']} fewer unique addresses."))
+        if first['unique'] and last['unique'] and first['known'] * last['unique'] > last['known'] * first['unique']:
+            signals.append('lower_known_share')
+            sentences.append(tr('Доля адресов из коллекции снизилась.', 'Collection membership covers a smaller share.'))
+        factors = [
+            ('more_failures', delta['failed'], 'Не прошли проверку', 'Failed checks'),
+            ('more_expired', delta['expired'], 'Срок проверки истёк', 'Expired checks'),
+            ('more_unmeasured', delta['no_result'], 'Нет результата', 'No result'),
+        ]
+        if causes is None:
+            factors.append(('inconclusive_without_breakdown', delta['inconclusive'],
+                            'Нет вывода, разбивка причин недоступна', 'Inconclusive without a breakdown'))
+        else:
+            factors.extend([
+                ('more_service_unavailable', causes['service_unavailable'],
+                 'Записана недоступность сервиса', 'Service unavailable recorded'),
+                ('more_local_network', causes['local_network'],
+                 'Записан сбой локальной сети или DNS', 'Local network or DNS failure recorded'),
+                ('more_other', causes['other'], 'Иные неопределённые результаты', 'Other inconclusive results'),
+            ])
+        for label, amount, ru, en in factors:
+            if amount > 0:
+                signals.append(label)
+                sentences.append(f'{tr(ru, en)} (+{amount}).')
+    if first['pass_rate'] is None or last['pass_rate'] is None:
+        signals.append('insufficient_measurements')
+        sentences.append(tr('Недостаточно проверок для сравнения долей успеха.',
+                            'Insufficient measurements to compare pass rates.'))
+    return dict(passed=[row['passed'] for row in rows], changes=changes,
+                latest_passed_change=delta['passed'], signals=signals, summary=' '.join(sentences))
+
+
+def _history(reports):
+    current = reports[-1]
+    result = dict(snapshot_count=len(reports), order='supplied_oldest_first', scope_verified=False,
+                  status='unknown', reasons=[], inputs=[])
+    invalid = [item for item in reports if isinstance(item, str)]
+    if invalid:
+        return dict(result, reasons=sorted(set(invalid)))
+    differences = [key + '_differs' for key in ('mode', 'source_format', 'profile_revision', 'input_count')
+                   if any(item.get(key) != current.get(key) for item in reports[:-1])]
+    if differences:
+        return dict(result, status='not_comparable', reasons=differences)
+    result.update(status='comparable', explanation=tr(
+        'Изменения рассчитаны по порядку файлов. Признаки описывают последний переход. '
+        'По сводкам нельзя установить причину потери конкретных адресов или подтвердить совпадение источников.',
+        'Changes follow file order. Signals describe the latest interval. Aggregates cannot identify '
+        'the cause of individual losses or verify that source identities match.'))
+    if current['mode'] == 'saved_results':
+        result['inputs'] = [dict(input=1, **_history_series(reports))]
+    else:
+        result['inputs'] = [dict(input=i + 1, **_history_series([item['inputs'][i] for item in reports]))
+                            for i in range(current['input_count'])]
+        result['union'] = _history_series([item['union'] for item in reports])
+    return result
+
+
 def assess(args):
     compare_inputs = list(getattr(args, 'compare_input', None) or [])
-    if compare_inputs and getattr(args, 'baseline', None) is not None:
+    history = getattr(args, 'history', None) or []
+    diagnostics = bool(history or getattr(args, 'diagnostics', False))
+    if len(history) > MAX_HISTORY:
+        raise Refusal('too_many_snapshots')
+    if (compare_inputs or history) and getattr(args, 'baseline', None) is not None:
         raise Refusal('baseline_incompatible')
     if len(compare_inputs) > MAX_COMPARE_INPUTS:
         raise Refusal('too_many_inputs')
@@ -348,6 +477,7 @@ def assess(args):
     sources, address_sets = zip(*_read_inputs(paths, args.source_format))
     addresses = set().union(*address_sets) if compare_inputs else address_sets[0]
     baseline = None if getattr(args, 'baseline', None) is None else _baseline(_local(args.baseline), data)
+    previous = [_baseline(_local(name), data, history=True) for name in history]
     before = orphans._snapshot(data)
     with ExitStack() as stack:
         orphans._guard_existing_locks(data, stack)
@@ -364,11 +494,14 @@ def assess(args):
         if orphans._snapshot(data) != before:
             raise Refusal('database_changed')
     if compare_inputs:
-        return _compare_report(sources, address_sets, addresses, known, verdicts,
-                               args.source_format, args.profile_revision)
-    counts = _summarize(addresses, known, verdicts)
-    report = dict(schema_version=1, mode='saved_results', source_format=args.source_format,
-                  profile_revision=args.profile_revision, **sources[0], **counts)
+        report = _compare_report(sources, address_sets, addresses, known, verdicts,
+                                 args.source_format, args.profile_revision, diagnostics)
+    else:
+        counts = _summarize(addresses, known, verdicts, diagnostics)
+        report = dict(schema_version=1, mode='saved_results', source_format=args.source_format,
+                      profile_revision=args.profile_revision, **sources[0], **counts)
+    if previous:
+        report['history_comparison'] = _history([*previous, report])
     if baseline is not None:
         report['baseline_comparison'] = _delta(baseline, report)
     return report
@@ -385,6 +518,10 @@ def main(argv=None):
     parser.add_argument('--profile', required=True, help='profile ID without a revision suffix')
     parser.add_argument('--profile-revision', type=int, default=1)
     parser.add_argument('--baseline', help='earlier report of this command for the same list, optional')
+    parser.add_argument('--diagnostics', action='store_true',
+                        help='break down fresh inconclusive results by recorded service and local network errors')
+    parser.add_argument('--history', action='append', metavar='FILE', default=[],
+                        help='previous aggregate report, oldest first (up to 6, implies --diagnostics)')
     parser.add_argument('--output', help='new report file outside the data directory, default stdout')
     try:
         args = parser.parse_args(argv)
