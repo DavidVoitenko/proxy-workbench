@@ -659,3 +659,53 @@ The verifier requires a stable sampled PID and interface index, zero
 direct deliveries and upstream DNS queries, and clean teardown with guest
 routes and DNS restored. The test covers a short held-open stream and one
 failed reconnect. It makes no claim about external providers or endurance.
+
+## Guest pool update after a live TCP refusal
+
+Use the diskless ARM64 launcher, pinned Alpine boot files and local core
+archive. This separate mode uses the project's Python environment,
+`/usr/bin/clang` and `/opt/homebrew/bin/ld.lld`. It cross-builds
+`pool-probe.c` for the guest only. Never run or source guest files on the
+host. Keep the image private because it holds synthetic credentials.
+
+```sh
+set -eu
+umask 077
+guest=$(PYTHONPATH="$PWD" python3 packaging/vm_lab/prepare.py --boot "$lab/boot" \
+    --archive "$archive" --parent "$lab" --pool-loss)
+"$lab/IsolatedLinux" --kernel "$guest/Image" --initramfs "$guest/tests.cpio.gz" \
+    --timeout 180 > "$guest/serial" 2> "$guest/launcher.log"
+python3 packaging/vm_lab/verify_console.py --pool-loss --nonce "$(cat "$guest/nonce")" "$guest/serial"
+```
+
+Preparation uses the temporary personal desk, synthetic check records and
+explicit selection from the [pool expiry experiment](#separate-guest-tun-pool-expiry-experiment).
+It stages the two approved loopback exits, their exact serialized records
+and integrity digests. The guest receives no future composition, expiry
+decision or switch time.
+
+1. An independent observer starts before the first request. The selected
+   exit A delivers a marker through TUN. A simulated HTTP 403 inside the
+   authenticated CONNECT tunnel must leave both the selected exit and the
+   two-member provider unchanged. A new success on A confirms the control.
+2. The harness leaves A's TCP port closed and stages a single-use responder
+   on B. The next request through TUN must receive zero application bytes.
+   The observer requires a fresh core log entry identifying a connection
+   refusal on an approved loopback port and independently requires Linux
+   `connect(2)` to return `ECONNREFUSED` on that port. Timeouts fail the test.
+3. The observer authenticates to the other responder with a distinct health
+   request. Replaying the failed user request there would consume the
+   listener and fail this check. The observer verifies hashes, controller
+   ownership, current membership and selected exit. It retains only the
+   surviving original record, updates the file atomically, reloads it via
+   the authenticated provider API and checks the result.
+4. Only a **new user request** may receive marker B through the narrowed
+   provider. The guest rechecks membership, controller identity, PID and
+   interface index, then stops the core and verifies cleanup.
+
+Require normal launcher exit and `pool_loss_verified: true`. The report
+identifies `guest_observer` as the decision source. The direct health
+exchange stays on guest loopback and is separate from application traffic
+through TUN. This experiment exercises one controlled refusal with fixed
+synthetic endpoints inside Linux. It does not enable automatic switching
+in the desktop application or test an external provider.

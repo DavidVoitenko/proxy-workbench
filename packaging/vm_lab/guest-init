@@ -99,7 +99,13 @@ elif [ -f ./https-check-lab ]; then
 elif [ -f ./pool-check-lab ]; then
     . ./pool-support && . ./pool-check-lab || fail pool_script
     pool_check_lab=1
-    note experiment tun_pool_check
+    if [ -f ./pool-observer ]; then
+        . ./pool-observer || fail pool_observer_script
+        pool_loss_lab=1
+        note experiment tun_pool_loss
+    else
+        note experiment tun_pool_check
+    fi
     auth_baseline
 elif [ -f ./auth-check-lab ]; then
     . ./auth-check-lab || fail auth_check_script
@@ -325,6 +331,9 @@ respond_exchange() {
     done
     [ "$blank" = yes ] || return 1
     http_head="HTTP/1.1 200 OK${cr}${nl}Content-Length: 1${cr}${nl}Connection: close${cr}${nl}${cr}${nl}"
+    if [ "$pool_loss_lab" = 1 ] && [ "$tag" = F ]; then
+        http_head="HTTP/1.1 403 Forbidden${cr}${nl}Content-Length: 1${cr}${nl}Connection: close${cr}${nl}${cr}${nl}"
+    fi
     http_body=$tag
     http_tx=$((${#http_head} + ${#http_body}))
     printf '%s%s' "$http_head" "$http_body" || return 1
@@ -555,6 +564,10 @@ if [ "$socks_check_lab" = 1 ]; then
 fi
 if [ "$https_check_lab" = 1 ]; then
     https_run
+    stop
+fi
+if [ "$pool_loss_lab" = 1 ]; then
+    pool_loss_run
     stop
 fi
 if [ "$pool_check_lab" = 1 ]; then

@@ -885,6 +885,52 @@ def _verify_https_check(samples, stage_bytes, fds):
                 guest_tun_tx_bytes=stage_bytes[b'tx', b'b'] - stage_bytes[b'tx', b'start'])
 
 
+_POOL_LOSS = (
+    *_BOOT, (b'experiment', b'tun_pool_loss'), *_SESSION_START,
+    (b'provider_before', b'2'), (b'observer', b'armed'),
+    *_pair(b'start'), *_pair(b'a'), (b'marker_first', b'matched'),
+    *_pair(b'site_start'), *_pair(b'site_end'), (b'site_status', b'403'),
+    *_pair(b'same_start'), *_pair(b'same_end'), (b'site_provider', b'unchanged'), (b'marker_same', b'matched'),
+    *_pair(b'failure_start'), *_pair(b'failure_end'), (b'failed_request_bytes', b'0'),
+    (b'endpoint_failure', b'tcp_refused'), (b'survivor_auth', b'verified'), (b'provider_after', b'1'),
+    (b'if_after_provider', None), (b'pid_after_provider', None), (b'controller_provider', b'verified'),
+    *_pair(b'provider'), *_pair(b'b'), (b'marker_new_request', b'matched'), (b'direct_deliveries', b'0'),
+    (b'if_after_final', None), (b'pid_after_final', None), (b'controller_final', b'verified'), *_SESSION_END,
+)
+
+
+def _pool_loss_error(code):
+    return dict(_error(code), pool_loss_verified=False)
+
+
+def _verify_pool_loss(samples, counters, fds):
+    if fds['baseline_fds'] != fds['fds_after']:
+        return _pool_loss_error('fd_count_changed')
+    for start, end, rx_min, tx_min in (
+            (b'start', b'a', 98, 95), (b'site_start', b'site_end', 105, 95),
+            (b'same_start', b'same_end', 98, 95), (b'failure_start', b'failure_end', 40, 40),
+            (b'provider', b'b', 98, 95)):
+        if (counters[b'rx', end] - counters[b'rx', start] < rx_min or
+                counters[b'tx', end] - counters[b'tx', start] < tx_min):
+            return _pool_loss_error('tun_below_exchange')
+    tun = samples[b'if_start'] == samples[b'if_after_provider'] == samples[b'if_after_final']
+    process = samples[b'pid_start'] == samples[b'pid_after_provider'] == samples[b'pid_after_final']
+    if not (tun and process):
+        return dict(_pool_loss_error('changed'), experiment_complete=True,
+                    tun_continuous=tun, process_continuous=process)
+    return dict(code='pool_loss_verified', experiment_complete=True, pool_loss_verified=True,
+                scope='disposable_offline_guest_lab_not_host_vpn', decision_source='guest_observer',
+                tun_continuous=True, process_continuous=True, guest_controller_verified=True,
+                approved_counts=[2, 1], site_status=403, site_exit_unchanged=True, endpoint_error='ECONNREFUSED',
+                failed_request_bytes=0, failed_request_replayed_on_survivor=False,
+                survivor_auth_verified=True,
+                new_request_delivered=True, direct_deliveries=0, tun_removed=True, no_leftover_processes=True,
+                no_leftover_listeners=True, routes_restored=True, dns_restored=True,
+                fd_count_stable=True, direct_after='unreachable', cleanup_confirmed=True,
+                guest_tun_rx_bytes=counters[b'rx', b'b'] - counters[b'rx', b'start'],
+                guest_tun_tx_bytes=counters[b'tx', b'b'] - counters[b'tx', b'start'])
+
+
 _POOL_CHECK = (
     *_BOOT, (b'experiment', b'tun_pool_check'), *_SESSION_START,
     (b'provider_before', b'2'), *_pair(b'start'), *_pair(b'a'),
@@ -1680,7 +1726,7 @@ def verify_console(raw: bytes, nonce: str, *, firewall=False, firewall_ipv4_lega
                    firewall_tcp_legacy=False, tun_legacy=False, recovery=False, udp_check=False,
                    transfer_check=False, lifecycle_check=False, auth_check=False, dns_check=False, pool_check=False,
                    https_check=False, socks_check=False, link_check=False, link_supervisor=False, policy_check=False,
-                   policy_reload=False, country_check=False):
+                   policy_reload=False, country_check=False, pool_loss=False):
     """Return redacted conclusions and, only on success, guest interface deltas."""
     def fail(code, *, phase=None, reason=None):
         if recovery:
@@ -1699,6 +1745,8 @@ def verify_console(raw: bytes, nonce: str, *, firewall=False, firewall_ipv4_lega
             return _supervisor_error(code)
         if link_check:
             return _link_error(code)
+        if pool_loss:
+            return _pool_loss_error(code)
         if country_check:
             return _country_error(code)
         if policy_reload:
@@ -1742,9 +1790,11 @@ def verify_console(raw: bytes, nonce: str, *, firewall=False, firewall_ipv4_lega
             return _policy_reload_error('invalid_nonce')
         if country_check is True:
             return _country_error('invalid_nonce')
+        if pool_loss is True:
+            return _pool_loss_error('invalid_nonce')
         return _error('invalid_nonce')
     modes = (
-        firewall, firewall_ipv4_legacy, firewall_tcp_legacy, tun_legacy, link_check, link_supervisor, policy_check, policy_reload, country_check,
+        firewall, firewall_ipv4_legacy, firewall_tcp_legacy, tun_legacy, link_check, link_supervisor, policy_check, policy_reload, country_check, pool_loss,
         recovery, udp_check, transfer_check, lifecycle_check, auth_check, dns_check, pool_check, https_check, socks_check,
     )
     if (any(type(value) is not bool for value in modes) or sum(modes) > 1
@@ -1777,6 +1827,8 @@ def verify_console(raw: bytes, nonce: str, *, firewall=False, firewall_ipv4_lega
             return _policy_reload_error('invalid_capture')
         if country_check is True:
             return _country_error('invalid_capture')
+        if pool_loss is True:
+            return _pool_loss_error('invalid_capture')
         return _error('invalid_capture')
     expected_nonce = nonce.encode('ascii')
     fields = _FIELDS
@@ -1806,6 +1858,8 @@ def verify_console(raw: bytes, nonce: str, *, firewall=False, firewall_ipv4_lega
         fields = _DNS_CHECK
     elif pool_check:
         fields = _POOL_CHECK
+    elif pool_loss:
+        fields = _POOL_LOSS
     elif https_check:
         fields = _HTTPS_CHECK
     elif socks_check:
@@ -1995,6 +2049,8 @@ def verify_console(raw: bytes, nonce: str, *, firewall=False, firewall_ipv4_lega
                                    reload=policy_reload)
     if https_check:
         return _verify_https_check(samples, stage_bytes, auth_fds)
+    if pool_loss:
+        return _verify_pool_loss(samples, stage_bytes, auth_fds)
     if pool_check:
         return _verify_pool_check(samples, stage_bytes, auth_fds)
     if lifecycle_check:
@@ -2244,7 +2300,7 @@ def _parser():
     for flag in (
         '--firewall', '--firewall-ipv4-legacy', '--firewall-tcp-legacy',
         '--tun-legacy', '--recovery', '--link-check', '--link-supervisor', '--udp-check', '--transfer-check', '--lifecycle-check',
-        '--auth-check', '--dns-check', '--pool-check', '--https-check', '--socks-check', '--policy-check', '--policy-reload', '--country-check',
+        '--auth-check', '--dns-check', '--pool-check', '--https-check', '--socks-check', '--policy-check', '--policy-reload', '--country-check', '--pool-loss',
     ):
         modes.add_argument(flag, action='store_true')
     parser.add_argument('--nonce', required=True)
@@ -2272,9 +2328,10 @@ def main(argv=None):
     policy_check = bool(argv) and argv[0] == '--policy-check'
     policy_reload = bool(argv) and argv[0] == '--policy-reload'
     country_check = bool(argv) and argv[0] == '--country-check'
+    pool_loss = bool(argv) and argv[0] == '--pool-loss'
     if (firewall or legacy or tcp_legacy or tun_legacy or recovery or link_check or link_supervisor or udp_check
             or transfer_check or lifecycle_check or auth_check or dns_check or pool_check or https_check or socks_check
-            or policy_check or policy_reload or country_check):
+            or policy_check or policy_reload or country_check or pool_loss):
         argv = argv[1:]
     err = ((lambda code: _recovery_error(code, phase='capture')) if recovery
            else _udp_check_error if udp_check
@@ -2290,6 +2347,7 @@ def main(argv=None):
            else _policy_check_error if policy_check
            else _policy_reload_error if policy_reload
            else _country_error if country_check
+           else _pool_loss_error if pool_loss
            else _error)
     if len(argv) != 3 or argv[0] != '--nonce':
         report = err('invalid_arguments')
@@ -2308,7 +2366,7 @@ def main(argv=None):
                                     lifecycle_check=lifecycle_check, auth_check=auth_check,
                                     dns_check=dns_check, pool_check=pool_check, https_check=https_check,
                                     socks_check=socks_check, link_check=link_check, link_supervisor=link_supervisor,
-                                    policy_check=policy_check, policy_reload=policy_reload, country_check=country_check)
+                                    policy_check=policy_check, policy_reload=policy_reload, country_check=country_check, pool_loss=pool_loss)
     print(json.dumps(report, sort_keys=True))
     if not report['experiment_complete']:
         return 2
@@ -2316,7 +2374,7 @@ def main(argv=None):
         'stable', 'firewall_verified', 'recovery_verified', 'link_check_verified', 'link_supervisor_verified', 'udp_check_verified',
         'transfer_check_verified', 'lifecycle_check_verified', 'auth_check_verified',
         'dns_check_verified', 'pool_check_verified', 'https_check_verified', 'socks_check_verified', 'policy_check_verified',
-        'policy_reload_verified', 'country_check_verified',
+        'policy_reload_verified', 'country_check_verified', 'pool_loss_verified',
     ) else 1
 
 

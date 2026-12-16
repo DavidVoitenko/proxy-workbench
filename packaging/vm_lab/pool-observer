@@ -1,0 +1,139 @@
+# Sourced only by /init in the disposable ARM64 guest.
+[ "$$" = 1 ] && [ "$PWD" = /run/pwb ] && [ "$(uname -m)" = aarch64 ] &&
+    [ "$(ls /sys/class/net)" = lo ] && [ -f nonce ] && [ -x ./core ] || exit 64
+
+pool_selected() {
+    api GET /proxies/Personal 200 && grep -Fq "\"now\":\"$1\"" response
+}
+
+pool_confirm_survivor() {
+    # Authenticate to the other loopback fixture. The H control is distinct
+    # from both the failed request X and the subsequent user request B.
+    {
+        printf 'CONNECT 192.0.2.1:80 HTTP/1.1\r\nProxy-Authorization: Basic %s\r\n\r\n' "$(cat basic)"
+        printf 'GET /H HTTP/1.1\r\nHost: 192.0.2.1\r\nConnection: close\r\n\r\n'
+    } | timeout 6 nc -n -w 4 127.0.0.1 "$1" >health-reply 2>/dev/null
+    printf 'HTTP/1.1 200 Connection established\r\n\r\nHTTP/1.1 200 OK\r\nContent-Length: 1\r\nConnection: close\r\n\r\nH' >health-expected
+    auth_files_equal health-reply health-expected
+}
+
+# One independent guest process. No commands from the fault injector, expiry
+# schedule or fallback on a site error. A timeout is always a failed trial.
+pool_observe() {
+    fail() { exit 31; }
+    sha256sum -c initial-pins >/dev/null && pool_members before || exit 32
+    first=$(awk 'END {print NR+1}' private.log) || exit 33
+    echo armed >observer-state
+    failed=''
+    for turn in $(seq 1 800); do
+        # The core logs the dial endpoint. Require the exact test destination
+        # and a local TCP connect refusal, never arbitrary HTTP payload text.
+        tail -n "+$first" private.log | grep -F '[TCP] dial ' |
+            grep -F -- '--> 192.0.2.1:80 error:' | grep -i 'connection refused' >dial-refusals
+        for candidate in 19881 19882; do
+            if grep -Fq "127.0.0.1:$candidate:" dial-refusals; then
+                [ -z "$failed" ] || exit 34
+                failed=$candidate
+            fi
+        done
+        [ -z "$failed" ] || break
+        sleep 0.05
+    done
+    [ -n "$failed" ] && owned_socket "${pinned_listener#* }" || exit 35
+    # Confirm the refusal independently with an ordinary TCP connection.
+    printf '%s' "$failed" >probe-endpoint || exit 36
+    timeout 4 ./pool-probe <probe-endpoint
+    [ "$?" = 42 ] || exit 37
+    sha256sum -c initial-pins >/dev/null || exit 38
+    removed=$(awk -v f="$failed" '$1 == f {print $2}' approved-members)
+    IFS=' ' read -r survivor retained record <approved-members
+    if [ "$survivor" = "$failed" ]; then
+        sed -n '2p' approved-members >other-member
+        IFS=' ' read -r survivor retained record <other-member || exit 39
+    fi
+    [ "$removed" != "$retained" ] && [ "$survivor" != "$failed" ] || exit 40
+    pool_confirm_survivor "$survivor" || exit 41
+    pool_members before && pool_selected "$removed" && sha256sum -c initial-pins >/dev/null || exit 42
+    printf '%s\n' "$retained" >pool-after.names || exit 43
+    printf '{"proxies":[%s]}\n' "$record" >next-provider || exit 44
+    mv next-provider approved.json && api PUT "$members" 204 || exit 45
+    pool_members after && pool_selected "$retained" || exit 46
+    printf 'refused %s\nretained %s\n' "$failed" "$survivor" >>observer-state
+}
+
+pool_loss_run() {
+    first_id=$(head -n 1 pool-before.names)
+    second_id=$(tail -n 1 pool-before.names)
+    pool_members before && pool_selected "$first_id" || fail pool_initial
+    note provider_before 2
+    pool_observe </dev/null >observer-private.log 2>&1 &
+    observer=$!
+    for turn in $(seq 1 100); do
+        [ -s observer-state ] && break
+        sleep 0.05
+    done
+    [ "$(cat observer-state)" = armed ] && kill -0 "$observer" || fail observer_start
+    note observer armed
+    pool_route
+    sample_bytes start
+    deliver A 19881
+    sample_bytes a
+    note marker_first matched
+
+    # A site refusal after authenticated CONNECT must not rotate the exit.
+    respond F 19881 &
+    site=$!
+    sleep 0.15
+    sample_bytes site_start
+    printf 'GET /F HTTP/1.1\r\nHost: 192.0.2.1\r\nConnection: close\r\n\r\n' |
+        timeout 6 nc -n -w 4 192.0.2.1 80 >site-receipt 2>/dev/null
+    wait "$site" || fail site_fixture
+    printf 'HTTP/1.1 403 Forbidden\r\nContent-Length: 1\r\nConnection: close\r\n\r\nF' >site-expected
+    auth_files_equal site-receipt site-expected || fail site_response
+    sample_bytes site_end
+    note site_status 403
+    pool_members before && pool_selected "$first_id" || fail site_rotation
+    sample_bytes same_start
+    deliver S 19881
+    sample_bytes same_end
+    kill -0 "$observer" && [ "$(cat observer-state)" = armed ] || fail early_update
+    note site_provider unchanged
+    note marker_same matched
+
+    # A is now closed. Only B is listening, reserved for the observer's H
+    # health exchange. An implicit retry of X on B consumes it and fails.
+    respond H 19882 &
+    health=$!
+    for turn in $(seq 1 40); do
+        listening && break
+        sleep 0.05
+    done
+    listening || fail no_survivor
+    pool_route
+    sample_bytes failure_start
+    printf 'GET /X HTTP/1.1\r\nHost: 192.0.2.1\r\nConnection: close\r\n\r\n' |
+        timeout 6 nc -n -w 4 192.0.2.1 80 >failed-response 2>/dev/null
+    sample_bytes failure_end
+    [ ! -s failed-response ] || fail implicit_retry
+    note failed_request_bytes 0
+    wait "$observer" || fail "observer_exit_$?"
+    wait "$health" || fail survivor_auth
+    [ "$(cat observer-state)" = "$(printf 'armed\nrefused 19881\nretained 19882')" ] || fail observer_choice
+    note endpoint_failure tcp_refused
+    note survivor_auth verified
+    pool_members after && pool_selected "$second_id" || fail loss_members
+    note provider_after 1
+    sample provider
+    controller_check provider
+    pool_route
+    sample_bytes provider
+    deliver B 19882
+    sample_bytes b
+    pool_members after && pool_selected "$second_id" || fail loss_reappeared
+    ! grep -Fq 'using DIRECT' private.log || fail direct_fallback
+    note marker_new_request matched
+    note direct_deliveries 0
+    sample final
+    controller_check final
+    auth_cleanup
+}
