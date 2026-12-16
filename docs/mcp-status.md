@@ -127,6 +127,7 @@ python -m proxy_workbench.mcp_status --api-port 8765 --allow-run \
 3. Call `export_run()` without arguments. The tool rejects caller-supplied
    paths and job IDs. It creates the selected file exclusively, using
    mode 0600 on POSIX. An existing entry, including a symlink, is refused.
+   The destination appears only after the complete report is written and flushed.
 
 The tool verifies the job ID, approved collection, exact profile revision
 and saved input digest before and after reading the job's finite

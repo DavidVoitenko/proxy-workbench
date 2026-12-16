@@ -2,9 +2,7 @@
 from __future__ import annotations
 
 import argparse
-from contextlib import suppress
 import json
-import os
 import sys
 
 from . import corporate_bundle, device_policy_review, personal, route_policy, vpn_core, vpn_distribution, vpn_sensitive
@@ -107,31 +105,6 @@ def _prepare(content, max_exits, max_bytes, credentials):
                      credentials=any('username' in row for row in rows))
 
 
-def _publish(target, content):
-    """Publish a complete owner-only sibling without overwriting an existing file."""
-    parent = target.parent
-    before = parent.lstat()
-    with corporate_bundle._directory(parent) as fd:
-        if fd is not None and not os.path.samestat(before, os.fstat(fd)):
-            raise ValueError
-        name = '.pwb-router-' + os.urandom(16).hex()
-        stage = name if fd is not None else parent / name
-        created = {}
-        try:
-            corporate_bundle._write(fd, stage, content, created)
-            info = os.stat(stage, dir_fd=fd, follow_symlinks=False)
-            if (not os.path.samestat(info, created[stage]) or info.st_nlink != 1 or info.st_size != len(content)
-                    or not os.path.samestat(before, corporate_bundle.local_path(target).parent.lstat())):
-                raise ValueError
-            corporate_bundle._publish(fd, stage, target.name if fd is not None else target)
-        except BaseException:
-            if stage in created:
-                with suppress(OSError):
-                    if os.path.samestat(created[stage], os.stat(stage, dir_fd=fd, follow_symlinks=False)):
-                        os.unlink(stage, dir_fd=fd)
-            raise
-
-
 def _export(args):
     if not args.confirm_owner or args.include_credentials != args.confirm_credentials:
         raise VpnError('confirmation_required')
@@ -149,7 +122,7 @@ def _export(args):
         raise VpnError('input_unavailable') from None
     content, report = _prepare(content, args.max_exits, args.max_bytes, args.include_credentials)
     try:
-        _publish(corporate_bundle.local_path(args.output), content)
+        corporate_bundle.publish_private_file(args.output, content)
     except FileExistsError:
         raise VpnError('output_exists') from None
     except (OSError, ValueError, NotImplementedError):

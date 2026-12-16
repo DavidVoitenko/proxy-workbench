@@ -44,6 +44,15 @@ class RunExport(unittest.TestCase):
             report, = jobrunner.JobRunner(self.home).run_pending()
         self.assertEqual((report['job_id'], report['state']), (job_id, 'succeeded'))
 
+    def test_write_failure_does_not_publish_a_truncated_file(self):
+        monitor = self.monitor()
+        self.finish(monitor.start_run()['job_id'])
+        with patch('proxy_workbench.corporate_bundle.os.fsync', side_effect=OSError):
+            self.assertEqual(monitor.export_run(), {'error': 'export_unavailable'})
+        self.assertFalse(self.target.exists())
+        self.assertFalse(list(self.target.parent.glob('.pwb-write-*')))
+        self.assertEqual(monitor.export_run()['records'], 1)
+
     def test_operator_and_local_job_binding_private_file_no_replace(self):
         for changes in (dict(allow_export=1), dict(export_file=None), dict(allow_export=False),
                         dict(export_file='relative.json'), dict(export_file=self.home / '..' / 'escape.json')):

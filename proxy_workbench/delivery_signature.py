@@ -2,7 +2,6 @@
 from __future__ import annotations
 
 import argparse
-from contextlib import suppress
 import hashlib
 import json
 import os
@@ -36,7 +35,7 @@ def _inventory(folder):
     })
 
 
-def _sign(message, public):
+def sign_from_stdin(message, public):
     # No key strings in argv, terminal echo, diagnostics or sidecar files.
     if sys.stdin is None or sys.stdin.isatty() or not hasattr(sys.stdin, 'buffer'):
         raise VpnError('private_key_stdin_required')
@@ -50,32 +49,6 @@ def _sign(message, public):
     if key.public_key().public_bytes_raw() != public:
         raise VpnError('private_key_mismatch')
     return key.sign(message)
-
-
-def _publish(path, signature):
-    """Use the same exclusive publication primitive as the delivery builder."""
-    parent = kit._folder(path.parent)
-    with corporate_bundle._directory(path.parent) as fd:
-        if fd is not None and not os.path.samestat(parent, os.fstat(fd)):
-            raise VpnError('changed_file')
-        name = '.pwb-signature-' + os.urandom(16).hex()
-        stage = name if fd is not None else path.parent / name
-        created = {}
-        try:
-            corporate_bundle._write(fd, stage, signature, created)
-            info = os.stat(stage, dir_fd=fd, follow_symlinks=False)
-            if (not os.path.samestat(parent, kit._folder(dist._local(path.parent)))
-                    or not os.path.samestat(info, created[stage]) or info.st_nlink != 1
-                    or info.st_size != len(signature)):
-                raise VpnError('changed_file')
-            corporate_bundle._publish(fd, stage, path.name if fd is not None else path)
-        except FileExistsError:
-            raise VpnError('signature_exists') from None
-        finally:
-            if stage in created:
-                with suppress(OSError):
-                    if os.path.samestat(created[stage], os.stat(stage, dir_fd=fd, follow_symlinks=False)):
-                        os.unlink(stage, dir_fd=fd)
 
 
 def _run(args):
@@ -107,7 +80,7 @@ def _run(args):
     message = DOMAIN + raw
     if args.command == 'sign':
         with kit._errors('private_key_stdin_required'):
-            signature = _sign(message, public)
+            signature = sign_from_stdin(message, public)
     else:
         with kit._errors('signature_missing'):
             signature = delivery._read_bounded(sidecar, 64, 'invalid_signature')
@@ -121,7 +94,10 @@ def _run(args):
             raise VpnError('changed_file')
     if args.command == 'sign':
         with kit._errors('signature_destination_unavailable'):
-            _publish(sidecar, signature)
+            try:
+                corporate_bundle.publish_private_file(sidecar, signature, expected_parent=kit._folder(sidecar.parent))
+            except FileExistsError:
+                raise VpnError('signature_exists') from None
     return dict(ok=True, code='ok', action=args.command, algorithm='Ed25519',
                 key_sha256=hashlib.sha256(public).hexdigest(),
                 manifest_sha256=hashlib.sha256(raw).hexdigest(),

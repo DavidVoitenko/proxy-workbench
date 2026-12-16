@@ -255,23 +255,8 @@ def _export_destination(path):
 
 def _write_export(destination, content):
     path, original = destination
-    flags = os.O_WRONLY | os.O_CREAT | os.O_EXCL | getattr(os, 'O_NOFOLLOW', 0) | getattr(os, 'O_BINARY', 0)
-    directory = None
-    try:
-        if os.name == 'nt':
-            current = path.parent.lstat()
-        else:
-            directory = os.open(path.parent, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW)
-            current = os.fstat(directory)
-        if not os.path.samestat(original, current):
-            raise OSError
-        fd = os.open(path.name if directory is not None else path, flags, 0o600, dir_fd=directory)
-        with os.fdopen(fd, 'wb') as output:
-            if output.write(content) != len(content):
-                raise OSError
-    finally:
-        if directory is not None:
-            os.close(directory)
+    from .corporate_bundle import publish_private_file
+    publish_private_file(path, content, expected_parent=original)
 
 
 class Monitor:
@@ -674,7 +659,7 @@ class Monitor:
             _write_export(self._export, content)
         except FileExistsError:
             return {'error': 'export_exists'}
-        except OSError:
+        except (OSError, ValueError, NotImplementedError):
             return {'error': 'export_unavailable'}
         return dict(records=len(rows), bytes=len(content))
 
