@@ -14,6 +14,7 @@ from . import phone_control, phone_control_page, route_policy, vpn_invite_page, 
 from .vpn_reach import Reach
 from .vpn_exits import VpnError
 from .vpn_invites import Invitations
+from .vpn_personal import _selection
 
 
 _ASSETS = {
@@ -148,6 +149,8 @@ class DeviceShare:
         self.phone.forget(key)
         self._ledger.revoke(key)
         self._shared.discard(key)
+        if not any(item.grant_id == key for item in self.owner._served.values()):
+            self.owner._https_only.discard(key)
 
     def _close_listener(self):
         server, self._server = self._server, None
@@ -243,12 +246,21 @@ class DeviceShare:
         with self.owner._lock:
             if self.owner._closed or not self.owner._permits_delivery():
                 raise VpnError('preview_expired')
+            # TLS on this listener cannot protect a plaintext hop from the
+            # phone to a proxy. Check the whole selection before opening it.
+            with self.owner._desk.lock:
+                keys = set(_selection(grant['selection']))
+                available = self.owner._pool._available(keys)
+                if keys != set(available) or any(
+                        not item['proxy'].startswith('https://') for _, item in available.values()):
+                    raise VpnError('https_exit_required')
             self._open()
             try:
                 token = issued['url'].rsplit('/', 1)[-1]
                 ttl = min(minutes, 10)
                 ticket = self._ledger.create(key, token, kind=kind, expires_at=grant['expires_at'], minutes=ttl)
                 self._shared.add(key)
+                self.owner._https_only.add(key)
                 return dict(grant=grant, invitation=self.settings.origin + '/invite#' + ticket, minutes=ttl)
             except Exception:
                 self.revoke(key)
@@ -264,10 +276,21 @@ class DeviceShare:
                 self.owner._fail()
                 raise
             served = self.owner._served.get(vpn_subscription._digest(token))
-            if (not self.accepts(key) or served is None or served.grant_id != key or served.kind != kind or
-                    not any(item['grant']['id'] == key for item in self.owner.status()['served'])):
+            if (not self.accepts(key) or key not in self.owner._https_only
+                    or served is None or served.grant_id != key or served.kind != kind):
                 self._forget(key)
                 raise VpnError('denied')
+            try:
+                self.settings.context()
+                with self.owner._desk.lock:
+                    self.owner._check_shared(served)
+                if not self.owner._permits_delivery():
+                    raise VpnError('denied')
+            except Exception:
+                self._forget(key)
+                with suppress(VpnError):
+                    self.owner.revoke(key)
+                raise VpnError('denied') from None
             if peer is not None:
                 self.phone.claimed(key, peer)
             return dict(url=self.settings.origin + '/sub/' + token, kind=kind)
@@ -335,7 +358,12 @@ def _handler(share):
                 if self.path == '/claim':
                     if set(body) != {'ticket'}:
                         raise VpnError('denied')
-                    result = share._claim(body['ticket'], peer=self.client_address[0])
+                    with owner._lock:
+                        if self.server is not share._server:
+                            raise VpnError('denied')
+                        result = share._claim(body['ticket'], peer=self.client_address[0])
+                        return self._send(200, json.dumps(result).encode('ascii'),
+                                          'application/json; charset=utf-8')
                 else:
                     if any(name in self.headers for name in ('Cookie', 'Authorization', 'Proxy-Authorization')):
                         raise VpnError('denied')

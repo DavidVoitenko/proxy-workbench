@@ -77,7 +77,10 @@ the configured address and client range are eligible. No management API
 is exposed on that port. With no valid certificate or an occupied port the
 request fails instead of falling back to plain HTTP.
 
-Choose the profile format, exits and lifetime. The owner can specify a
+Choose the profile format, personal HTTPS exits and lifetime. Plain HTTP
+and SOCKS exits are refused for phone invitations. The certificate on
+the subscription listener protects the download only. Use separate
+invitations for separate devices and keep each URL private. The owner can specify a
 traffic budget for one access. It only covers a local metered Workbench
 listener bound to this grant. A downloaded client configuration can be
 used outside Workbench, where that budget does not apply. Explicitly
@@ -89,6 +92,36 @@ The invitation expires at the earlier of ten minutes and the subscription's
 end. The browser removes the invitation fragment from the address bar and
 waits for confirmation. Activation consumes the invitation once. The recipient
 can then copy the private subscription URL or hand it to a compatible app.
+The activated URL is accepted only through the HTTPS listener. The
+private address range and possession of a URL cannot identify a physical
+device. Revoke a copied or lost URL in VPN setup.
+
+### Change what a device receives
+
+Open **Sources → Device subscription updates** after activation.
+For sing-box, Clash and Base64, choose a fixed subset of the original
+exits or let Workbench select the best few from comparable local results.
+The device keeps its own URL and deadline. Refresh in the client and
+select **Refresh devices** on the desktop to see the last server response.
+See [update settings and conditional replies](vpn-subscription.md#refresh-an-activated-device).
+
+В разделе **Источники → Настройки VPN** выберите проверенные личные
+HTTPS-прокси. Создайте отдельное приглашение для каждого устройства.
+На телефоне отсканируйте QR, активируйте приглашение и добавьте адрес
+как удалённую подписку. Затем откройте **Источники → Обновления подписок
+устройств** и сверьте последние восемь знаков кода устройства. Нажмите
+**Изменить подписку**. Укажите состав, число выходов и интервал от 1 до
+24 часов. Если число меньше количества отмеченных выходов, сервер при
+каждом запросе выберет лучшие по сопоставимым проверкам. Для маршрутов
+по странам можно изменить только интервал.
+
+Сохраните изменения и обновите подписку в клиенте. Кнопка **Обновить
+устройства** покажет время последнего ответа сервера. Код `304` означает,
+что содержимое осталось прежним. При `503` проверьте настройки отбора
+и повторите запрос через минуту. Клиент сам решает, когда запрашивать
+обновление. Снятая отметка исключает выход из будущих профилей и
+сохраняет исходное разрешение. Для отзыва ссылки используйте настройки
+VPN. Отзыв не удалит уже скачанный профиль.
 
 ### Print a setup guide for a family member
 

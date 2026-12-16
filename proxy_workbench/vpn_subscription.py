@@ -35,13 +35,15 @@ Rules:
   never runs a check, provider sync or any outbound connection.
 - HTTP: GET /sub/<token> only, exact Host 127.0.0.1:<port>, no Origin, no
   query, no CORS, no redirect, Cache-Control: no-store. Every refusal is a
-  bodiless 403/404/405; after FAIL_LIMIT refusals in FAIL_WINDOW seconds every
+  bodiless 403/404/405. A temporary composition conflict returns a bodiless
+  503. After FAIL_LIMIT refusals in FAIL_WINDOW seconds every
   request gets 429. Nothing is logged: no URL, token or client address.
 """
 from __future__ import annotations
 
 from collections import deque
 from contextlib import suppress
+from dataclasses import dataclass
 import hashlib
 import hmac
 import json
@@ -64,6 +66,7 @@ FAIL_LIMIT = 20
 FAIL_WINDOW = 60.0
 REQUEST_TIMEOUT = 5.0
 UPDATE_INTERVAL_HOURS = 1
+REFRESH_KINDS = ('sing-box', 'clash', 'base64')
 
 _PATH = re.compile(r'/sub/(pwg_[A-Za-z0-9_-]{43})')
 _TYPES = {'links': 'text/plain; charset=utf-8', 'sing-box': 'application/json',
@@ -83,6 +86,55 @@ _HEADERS = (
 
 def _digest(token):
     return hashlib.sha256(b'pwb-vpn-subscription-v1\0' + token.encode('ascii')).digest()
+
+
+def _entity_tag(token, kind, body):
+    # A public digest of a small profile could be used to guess its contents.
+    # Different device URLs must not serve as a cross-device equality oracle.
+    key = token.encode('ascii')
+    payload = b'pwb-subscription-etag-v1\0' + kind.encode('ascii') + b'\0' + body
+    return '"' + hmac.digest(key, payload, 'sha256').hex() + '"'
+
+
+_TAG = re.compile(r'(?:W/)?"[\x21\x23-\x7e\x80-\xff]*"')
+
+
+def _matches(headers, tag):
+    values = headers.get_all('If-None-Match') or []
+    if not values or sum(map(len, values)) > 8192:
+        return False
+    field = ','.join(values).strip(' \t')
+    if field == '*':
+        return True
+    # Weak comparison for GET. Commas inside quoted opaque tags are data.
+    found = False
+    while field:
+        match = _TAG.match(field)
+        if not match:
+            return False
+        found |= match[0].removeprefix('W/') == tag
+        field = field[match.end():].lstrip(' \t')
+        if not field:
+            return found
+        if not field.startswith(','):
+            return False
+        field = field[1:].lstrip(' \t')
+    return False
+
+
+@dataclass(frozen=True, slots=True)
+class Refresh:
+    """Positions in the original sorted grant, never new account identifiers."""
+    positions: tuple[int, ...]
+    limit: int
+    hours: int = UPDATE_INTERVAL_HOURS
+    revision: int = 0
+
+    def select(self, pool, rows):
+        subset = [rows[n - 1] for n in self.positions]
+        if self.limit < len(subset):
+            return pool.rank(subset, limit=self.limit)
+        return subset
 
 
 def normalized_policy(kind, document):
@@ -132,7 +184,8 @@ def _profile_binding(token, served, exits, document):
 
 
 class _Served:
-    __slots__ = ('grant_id', 'kind', 'credentials', 'identities', 'policy_digest', 'country_plan', 'sealed')
+    __slots__ = ('grant_id', 'kind', 'credentials', 'identities', 'policy_digest', 'country_plan', 'sealed',
+                 'refresh', 'last_result', 'last_sent_at', 'last_checked_at', 'last_revision', 'last_members')
 
     def __init__(self, grant, kind, credentials, available, policy, country_plan):
         self.sealed = None
@@ -147,7 +200,14 @@ class _Served:
         for row in grant['selection']:
             key = row['id'], row['revision'], row['storage']
             self.identities[key] = available.identities[key]
+        size = len(self.identities)
+        self.refresh = Refresh(tuple(range(1, size + 1)), size)
+        self.last_result = self.last_sent_at = self.last_checked_at = self.last_revision = None
+        self.last_members = ()
 
+    def check_members(self, keys):
+        if tuple(keys) != tuple((*key, proof) for key, proof in self.identities.items()):
+            raise VpnError('denied')
 
     def checked_policy(self, policy):
         document = policy.document() if policy is not None else None
@@ -181,6 +241,7 @@ class Subscriptions:
         # making owner revocation wait for an uncommitted profile.
         self._reads = threading.Lock()
         self._served = {}
+        self._https_only = set()
         self._failures = deque()
         self._server = None
         self._thread = None
@@ -288,6 +349,7 @@ class Subscriptions:
                 if served.grant_id == grant_id:
                     served.sealed = None
                     del self._served[digest]
+            self._https_only.discard(grant_id)
             return self._grants().revoke(grant_id)
 
     def status(self) -> dict:
@@ -319,6 +381,7 @@ class Subscriptions:
         with self._lock:
             self._clear_profiles()
             served, self._served = list(self._served.values()), {}
+            self._https_only.clear()
             self._closed = True
             # Every approval has its own finally. Revoking the pool here
             # would wait for the desk lock held by a pending vault prompt,
@@ -392,7 +455,25 @@ class Subscriptions:
     def _fail(self):
         self._failures.append(self._monotonic())
 
-    def _profile(self, token, served):
+    def _shared_members(self, served):
+        """Under the desk lock, check the original group without resolving credentials."""
+        members = self._pool._available(set(served.identities))
+        for key, proof in served.identities.items():
+            member = members.get(key)
+            if (not member or member[0].identity.hex() != proof or
+                    not member[1]['proxy'].startswith('https://')):
+                raise VpnError('selection_changed')
+
+    def _check_shared(self, served):
+        self._shared_members(served)
+        if served.country_plan is not None:
+            served.country_plan.check(self._pool)
+        row = self._store._active_grant(served.grant_id)
+        served.check_members(vpn_grants._keys(row['selection']))
+        served.checked_policy(vpn_grants._checked_policy(row))
+        return row
+
+    def _profile(self, token, served, refresh):
         # Retain this exact authorization until rendering finishes. A second
         # authorize() would charge two uses for a single device request.
         with self._desk.lock:
@@ -400,17 +481,23 @@ class Subscriptions:
             grant = self._store.authorize(token, available=available)
             if grant.grant_id != served.grant_id:
                 raise VpnError('denied')
+            served.check_members(grant._keys)
             document = served.checked_policy(grant.destination_policy())
-            rows = grant.rows()
+            try:
+                rows = refresh.select(self._pool, grant.rows())
+            except VpnError as error:
+                if error.code == 'incomparable_checks':
+                    return grant, None, None
+                raise
             try:
                 self._pool.approve(rows, confirm=True)
                 if served.country_plan is not None:
                     return grant, served.country_plan.render(self._pool, served.kind, document,
-                                                             served.credentials, served.credentials)
+                                                             served.credentials, served.credentials), rows
                 exits = self._pool.resolve()
             finally:
                 self._pool.revoke()
-        return grant, self._refresh_profile(token, served, exits, document)
+        return grant, self._refresh_profile(token, served, exits, document), rows
 
     def _refresh_profile(self, token, served, exits, document):
         # No callable or closure belongs in the cache. A changed renderer
@@ -475,26 +562,63 @@ class Subscriptions:
             pass
         return None
 
-    def _validate_delivery(self, grant, served):
+    def _validate_delivery(self, grant, served, refresh, rows):
         # Recheck at handoff, after reacquiring the listener lock. Reopening
         # an encrypted file can preserve revisions but changes unlock identity.
         with self._desk.lock:
-            metadata = self._pool.subscription_metadata(served.identities)
+            # Authorize the full original grant even when only some of its
+            # members are in the profile. Report balances for those sent.
+            if served.grant_id in self._https_only:
+                self._shared_members(served)
+            identities = served.identities
+            if rows is not None and len(rows) < len(identities):
+                from .vpn_personal import _selection
+                identities = {key: identities[key] for key in _selection(rows)}
+            metadata = self._pool.subscription_metadata(identities)
             if served.country_plan is not None:
                 served.country_plan.check(self._pool)
+            current = refresh is served.refresh and rows is not None
+            if current and refresh.limit < len(refresh.positions):
+                try:
+                    current = rows == refresh.select(self._pool, grant.rows())
+                except VpnError as error:
+                    if error.code != 'incomparable_checks':
+                        raise
+                    current = False
             if not self._store._still_active(grant):
                 raise VpnError('denied')
-            return metadata
+            return metadata if current else None
 
     def _deny(self, handler, digest, served):
         with self._lock:
             self._fail()
             served.sealed = None
             self._served.pop(digest, None)
+            self._https_only.discard(served.grant_id)
             self._end(served.grant_id)
             if self._desk.closed:
                 self.close()
             return handler._reply(404)
+
+    def _record(self, served, event, rows=None):
+        # A socket write cannot establish that the client imported the file.
+        # The live summary survives journal truncation during this session.
+        stamp = None
+        with suppress(Exception):
+            stamp = int(self._store._now())
+        served.last_result = (event, stamp)
+        if event in ('sent', 'not_modified'):
+            served.last_checked_at = stamp
+            served.last_revision = served.refresh.revision
+            served.last_members = tuple(row['id'][-10:] for row in rows)
+        if event == 'sent':
+            served.last_sent_at = stamp
+        # Never try a second HTTP reply after committing the response.
+        with suppress(VpnError):
+            if event == 'sent':
+                self._store.record_delivery(served.grant_id)
+            else:
+                self._store._record_exchange(served.grant_id, event)
 
     def _request(self, handler, *, share=None):
         """Serialize grant removal with delivery, without locking the desk during I/O."""
@@ -520,12 +644,16 @@ class Subscriptions:
             match = _PATH.fullmatch(handler.path)
             digest = _digest(match.group(1)) if match else None
             served = self._served.get(digest)
-            if served is None or (share is not None and not share.accepts(served.grant_id)):
+            if (served is None or (served.grant_id in self._https_only) != (share is not None)
+                    or (share is not None and not share.accepts(served.grant_id))):
                 self._fail()
                 return handler._reply(404)
+            refresh = served.refresh
 
         try:
-            grant, body = self._profile(match.group(1), served)
+            grant, body, rows = self._profile(match.group(1), served, refresh)
+            tag = None if body is None else _entity_tag(match.group(1), served.kind, body)
+            unchanged = tag is not None and _matches(handler.headers, tag)
             traffic = self._device_traffic(grant.grant_id)
         except Exception:
             return self._deny(handler, digest, served)
@@ -534,22 +662,26 @@ class Subscriptions:
             if self._served.get(digest) is not served:
                 return handler._reply(404)
             try:
-                metadata = self._validate_delivery(grant, served)
                 if share is not None:
                     if share._server is not handler.server or not share.accepts(served.grant_id):
                         return handler._reply(404)
                     share.settings.context()
+                metadata = self._validate_delivery(grant, served, refresh, rows)
             except Exception:
                 return self._deny(handler, digest, served)
             if not self._permits_delivery():
                 self._clear_profiles()
                 return handler._reply(404)
-            sent = handler._reply(200, body, _TYPES[served.kind], metadata=metadata, traffic=traffic)
-            if sent:
-                # The peer may have already read the complete response.
-                # A journal failure must not trigger a second HTTP reply.
-                with suppress(VpnError):
-                    self._store.record_delivery(served.grant_id)
+            if metadata is None:
+                served.sealed = None
+                handler._reply(503)
+                self._record(served, 'refresh_pending')
+                return False
+            sent = handler._reply(304 if unchanged else 200, b'' if unchanged else body, _TYPES[served.kind],
+                                  metadata=metadata, traffic=traffic, tag=tag, hours=refresh.hours,
+                                  exits=len(rows))
+            event = 'not_modified' if unchanged else 'sent'
+            self._record(served, event if sent else 'write_failed', rows)
             return sent
 
 
@@ -569,8 +701,9 @@ def _handler(owner):
             # Malformed requests: no echo of the request line in the body.
             self._reply(code if code in (400, 408, 414, 431) else 400)
 
-        def _reply(self, status, body=b'', content_type=None, *, metadata=None, traffic=None):
-            """True only for a complete profile write to the local socket."""
+        def _reply(self, status, body=b'', content_type=None, *, metadata=None, traffic=None,
+                   tag=None, hours=UPDATE_INTERVAL_HOURS, exits=None):
+            """True only for a complete 200 write or completed conditional response."""
             self._reply_started = True
             try:
                 self.send_response_only(status)
@@ -580,13 +713,18 @@ def _handler(owner):
                     self.send_header(name, value)
                 if status == 405:
                     self.send_header('Allow', 'GET')
-                if status == 429:
+                if status in (429, 503):
                     self.send_header('Retry-After', str(int(FAIL_WINDOW)))
                 if content_type is not None:
-                    self.send_header('Content-Type', content_type)
-                    self.send_header('profile-update-interval', str(UPDATE_INTERVAL_HOURS))
+                    if status == 200:
+                        self.send_header('Content-Type', content_type)
+                    if tag is not None:
+                        self.send_header('ETag', tag)
+                    if exits is not None:
+                        self.send_header('announce', f'Approved exits: {exits}')
+                    self.send_header('profile-update-interval', str(hours))
                     self.send_header('profile-title', 'Proxy Workbench')
-                if status == 200 and metadata is not None:
+                if status in (200, 304) and metadata is not None:
                     fields = []
                     if traffic is not None:
                         up, down, total = traffic
@@ -598,9 +736,12 @@ def _handler(owner):
                     remaining = metadata['gateway_remaining_bytes']
                     if remaining is not None:
                         self.send_header('X-PWB-Gateway-Remaining-Bytes', str(remaining))
-                self.send_header('Content-Length', str(len(body)))
+                if status != 304:
+                    self.send_header('Content-Length', str(len(body)))
                 self.send_header('Connection', 'close')
                 self.end_headers()
+                if status == 304:
+                    return True
                 if body and self.command != 'HEAD':
                     written = self.wfile.write(body)
                     return status == 200 and written == len(body)

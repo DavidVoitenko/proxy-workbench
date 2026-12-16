@@ -103,7 +103,7 @@ _DDL = (
 _REASONS = ('owner', 'lost', 'retired', 'expiry')
 # Journal rows hold only a time, an opaque grant ID and one of these codes.
 EVENTS = frozenset({
-    'replaced',
+    'replaced', 'not_modified', 'write_failed', 'refresh_pending',
     'hours_set', 'hours_cleared',
     'issued', 'renewed', 'revoked', 'revoked_all', 'used', 'sent', 'stale', 'clock_rollback', 'clock_reset',
     'denied_unknown', 'denied_revoked', 'denied_stale', 'denied_expired', 'denied_unavailable',
@@ -566,7 +566,7 @@ class GrantStore:
         verifier = _verifier(token) if type(token) is str and _TOKEN.fullmatch(token) else None
         result = None
         with self._transaction() as conn:
-            now, _ = self._tick(conn)
+            now, rolled = self._tick(conn)
             row = None
             if verifier is not None:
                 matches = conn.execute('SELECT * FROM grants WHERE verifier IN (?, ?)',
@@ -582,6 +582,8 @@ class GrantStore:
                     event = 'denied_' + row['state']
                 elif now >= row['expires_at']:
                     event = 'denied_expired'
+                elif rolled:
+                    event = 'denied_unavailable'
                 else:
                     binding = _binding(keys, current)
                     if binding == 'stale':
@@ -607,11 +609,11 @@ class GrantStore:
     def _still_active(self, grant: Authorization) -> bool:
         """Check the exact authorization again without recording another use."""
         with self._transaction(write=False) as conn:
-            now, _ = self._tick(conn, write=False)
+            now, rolled = self._tick(conn, write=False)
             row = conn.execute("SELECT * FROM grants WHERE id=? AND state='active' AND expires_at>?",
                                (grant.grant_id, now)).fetchone()
             try:
-                if row is None or tuple(_keys(row['selection'])) != grant._keys:
+                if rolled or row is None or tuple(_keys(row['selection'])) != grant._keys:
                     return False
                 text = row['destination_policy'] if _checked_policy(row) is not None else None
                 return text == grant._policy
@@ -839,13 +841,18 @@ class GrantStore:
 
     def record_delivery(self, grant_id):
         """Record a full HTTP write. Authorization alone is not a delivery."""
+        self._record_exchange(grant_id, 'sent')
+
+    def _record_exchange(self, grant_id, event):
+        if event not in ('sent', 'not_modified', 'write_failed', 'refresh_pending'):
+            raise VpnError('invalid_event')
         if not isinstance(grant_id, str) or not _GRANT_ID.fullmatch(grant_id):
             raise VpnError('invalid_grant')
         with self._transaction() as conn:
             if not conn.execute('SELECT 1 FROM grants WHERE id=? AND uses>0', (grant_id,)).fetchone():
                 raise VpnError('invalid_grant')
             now, _ = self._tick(conn)
-            self._log(conn, now, grant_id, 'sent')
+            self._log(conn, now, grant_id, event)
 
     def activity(self, *, quiet_after=QUIET_AFTER, deliveries=False) -> dict:
         """Read-only, JSON-safe summary per grant: last success, refusals by reason,
