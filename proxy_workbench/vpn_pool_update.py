@@ -26,10 +26,9 @@ def _can_remove(item):
     return bool(observations) and observations <= PROXY_FAILURES
 
 
-def _refresh(pool, controller):
+def _refresh(pool, controller, original):
     with pool._desk.lock:
-        original = pool._approved
-        if not original:
+        if not original or pool._approved is not original:
             return False
         selected = {grant.key for grant in original}
         available = pool._available(selected)
@@ -53,17 +52,35 @@ def _refresh(pool, controller):
     if not exits or controller.replace(exits) is not UpdateStatus.APPLIED:
         return False
     with pool._desk.lock:
-        return pool._approved is approval and pool.resolve() == exits
+        if pool._approved is approval and pool.resolve() == exits:
+            return approval
+        return False
 
 
 def refresh(pool: PersonalPool, controller: Controller) -> UpdateStatus:
     """Apply the remaining selection once, or require a supervised stop."""
+    with pool._desk.lock:
+        # A controller serializes writes, but it can receive snapshots in
+        # reverse order. Never queue another snapshot behind a pending one.
+        if getattr(pool, '_refreshing', False):
+            pool.revoke()
+            raise PoolStopRequired('pool_stop_required')
+        pool._refreshing = True
+        original = pool._approved
+
+    confirmed = None
     try:
-        if _refresh(pool, controller):
-            return UpdateStatus.APPLIED
+        confirmed = _refresh(pool, controller, original)
     except Exception:
         # Keep controller responses, credentials and vault errors out of
         # the exception chain exposed to the supervisor.
         pass
-    pool.revoke()
+    finally:
+        with pool._desk.lock:
+            pool._refreshing = False
+            if not confirmed or pool._approved is not confirmed:
+                pool.revoke()
+                confirmed = None
+    if confirmed:
+        return UpdateStatus.APPLIED
     raise PoolStopRequired('pool_stop_required')
