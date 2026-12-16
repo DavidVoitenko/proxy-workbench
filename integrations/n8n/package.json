@@ -1,7 +1,7 @@
 {
   "name": "n8n-nodes-proxy-workbench",
-  "version": "0.4.0",
-  "description": "Local monitoring, opt-in checks and fresh results for a pinned private collection",
+  "version": "0.5.0",
+  "description": "Local monitoring, opt-in check and run controls, and fresh results for a pinned private collection",
   "private": true,
   "license": "MIT",
   "keywords": [

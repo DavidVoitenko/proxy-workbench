@@ -52,6 +52,7 @@ as an agent tool.
 | Proxy Workbench Trigger | One local `GET /v1/health` per poll | None |
 | Gateway Counters | `GET /status` on `127.0.0.1` and the gateway port | None, or a password stored as a **Proxy Workbench Gateway API** credential in n8n |
 | Run Progress | `GET /v1/jobs/{id}?progress=true&eta=true` | Jobs API credential with `jobs.read` |
+| Pause Run / Resume Run / Cancel Run | Read the private collection and job, submit one ID to `POST /v1/jobs/batch`, then read the job again | Dedicated scoped key with `collections.read`, `jobs.read` and `jobs.control` |
 | Proxy Workbench Run Status | Same read with the job pinned in credentials | Separate scoped key with `jobs.read` |
 | Start Private Check | `GET /v1/jobs?compact=true&limit=1`, `GET /v1/collections/{id}`, then `POST /v1/checks/run` | Jobs API credential with `jobs.read`, `collections.read` and `jobs.submit` |
 | Take One / Get List | Read the collection, the job, its bounded `/results` stream and the job again | Jobs API credential with `collections.read`, `jobs.read`, `read.results` and `read.results.detail` |
@@ -101,6 +102,68 @@ The result includes `phase`, `state`, `total`, `finished` and `unfinished`.
 queue completion. A null estimate has a reason such as `collecting` or
 `insufficient_samples`. A zero estimate is distinct from an unknown one.
 Counts reflect the API's committed progress. See [API job semantics](api.md).
+
+## Pause, resume or cancel one private run
+
+These actions are in **Proxy Workbench Checks**. Existing progress, start,
+and results steps keep their settings and permissions. The AI tool can
+only read its pinned job. No control action is enabled by default.
+
+1. Use **Run Progress** to review the intended job. Copy its full `job_id`.
+   Select a dedicated Jobs API credential with `collections.read`, `jobs.read`
+   and `jobs.control` for the same private collection and exact profile
+   revision. No result or submission permission is needed.
+2. Select **Pause Run**, **Resume Run** or **Cancel Run**. Supply one input
+   item. Enter **Pinned Run Job ID** as a literal in the node's settings.
+   The workflow item cannot select another job. The node accepts only a
+   stored-only `run` with `no_sources: true` and refuses CLI-owned work.
+3. Give this command its own **Stable Request ID** and turn on **Allow This
+   Action on the Pinned Run**. Keep n8n automatic retries off. A new pause
+   after a resume needs a new request ID, even on the same job. Reusing the
+   same ID from the same workflow and node for a different action or target
+   causes an idempotency conflict.
+4. For **Cancel Run** also select **Confirm Cancellation Cannot Be Resumed**.
+   Completed observations remain saved. Cancellation ends that run.
+
+Pause moves eligible work to `paused`. Resume returns a paused job to
+`queued` with its existing scope and budget. The worker may start immediately
+and contact the original profile targets. A terminal job cannot be resumed.
+The node never submits a replacement job, retries a refused command, or
+modifies the job's original scope.
+
+The node uses the [batch control API](api.md) with exactly one ID. It checks
+the individual outcome even on HTTP 200. The server persists a receipt,
+including unchanged and refused operations. After success the node reads
+the current job again. The outer `state` describes that fresh read.
+`control.receipt_state` and `control.receipt_changed` describe the original
+request. For example, a resume can report `queued` in the receipt and
+`running` in the current state. A replay can also return an older receipt.
+
+### Delays and refusals
+
+**Run Progress** can show `pause_reason` (`paused_by_user` or
+`heartbeat_timeout`). A saved target failure can carry `stop_reason`
+(`RATE_LIMITED` or `TARGET_UNAVAILABLE`), a numeric `target_status`
+and `next_attempt_at` in Unix seconds. A future target deadline blocks a
+resume request locally with `service_wait`. Passing that deadline does not
+make a terminal job resumable. If no deadline is present the node does not
+guess one.
+
+With **On Error → Continue**, a valid numeric HTTP `Retry-After` can appear
+as `retry_after_s`, a delay in seconds. This describes the local API's
+response. It is independent of the target deadline and the job's ETA.
+Never use an absent delay as permission for an automatic retry.
+
+| Code | Operator action |
+| --- | --- |
+| `control_disabled` | Review the fixed job and enable the action. Cancellation needs both confirmations. |
+| `invalid_scope`, `job_unavailable`, `access_denied` | Check the selected private collection, pinned profile, job visibility and current key permissions. |
+| `invalid_transition`, `control_refused` | Read progress again. The job state or its controlling worker may prevent the change. |
+| `control_unavailable` | Use a Workbench service supporting the batch endpoint. No alternate command is sent. |
+| `control_unknown` | The request may have committed. Inspect Run Progress. Keep the same request ID for any operator-approved replay of the exact command. |
+
+These controls have not been executed against n8n or a live Workbench
+service in this revision.
 
 ## Read fresh results from a private run
 

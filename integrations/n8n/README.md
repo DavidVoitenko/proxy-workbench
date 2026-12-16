@@ -8,7 +8,7 @@ Monitor a Proxy Workbench instance on the same machine from [n8n](https://n8n.io
 | --- | --- |
 | n8n | 1.x, community node API `n8nNodesApiVersion: 1` |
 | Node.js | 18.17 or later, CommonJS |
-| Proxy Workbench | Local API with `no_sources` and run ETA for Checks, `/v1/health` for monitoring, `/status` on the local gateway |
+| Proxy Workbench | Local API with `no_sources` and run ETA for Checks, `/v1/jobs/batch` for run controls, `/v1/health` for monitoring, `/status` on the local gateway |
 
 The package has no build step or runtime dependencies. Its entry points were tested in Node.js with stand-in execution contexts. Live n8n import and AI Agent discovery remain unverified.
 
@@ -25,7 +25,7 @@ Install the file in the local community nodes directory for the account running 
 
 ```sh
 mkdir -p ~/.n8n/nodes && cd ~/.n8n/nodes
-npm install --offline --no-audit --no-fund --ignore-scripts /absolute/path/to/n8n-nodes-proxy-workbench-0.4.0.tgz
+npm install --offline --no-audit --no-fund --ignore-scripts /absolute/path/to/n8n-nodes-proxy-workbench-0.5.0.tgz
 ```
 
 Restart n8n. The package provides **Proxy Workbench**, **Proxy Workbench Trigger**, **Proxy Workbench Checks** and **Proxy Workbench Run Status**.
@@ -46,9 +46,12 @@ Checks defaults to reading a known run. Bind the API port, scoped key, collectio
 | Gateway Counters | `GET http://127.0.0.1:<gateway port>/status` | `available`, and when present `proxies`, `resting`, `active`, `connections`, `failed`, `retries` |
 | Start Private Check | Check job read permission and private collection, then `POST /v1/checks/run` | `job_id`, `state` |
 | Run Progress | `GET /v1/jobs/{id}?progress=true&eta=true` | `job_id`, `state`, `phase`, `total`, `finished`, `unfinished`, `eta` |
+| Pause Run / Resume Run / Cancel Run | Verify private collection and run, submit a single job to `POST /v1/jobs/batch`, refresh progress | Current progress plus `control.action`, `control.receipt_state`, `control.receipt_changed` |
 | Take One / Get List | Read a completed private run and its committed measurements | Fresh passing addresses with measurement and expiry times. Requires a separate output opt-in |
 
 Use a private workflow for results. The **Allow Private Addresses in Workflow Output** switch is off by default. Scope a separate read-only credential to one private collection with `collections.read`, `jobs.read`, `read.results` and `read.results.detail`. Addresses can appear in n8n execution history. Both actions make only local GET requests and omit all usernames and passwords.
+
+For controls use a separate credential with `collections.read`, `jobs.read` and `jobs.control` for one private collection. Enter the fixed job ID, choose a new stable request ID for each distinct command and explicitly enable control. Cancellation has an additional confirmation. Resume can generate traffic within the original run's limits. A timeout can occur after the change. Inspect Run Progress before deciding whether to repeat the identical action with the original ID. The node never retries on its own. These actions have not been run in n8n.
 
 Default ports are 8765 and 8899. If the gateway has a password, choose **Authentication: Gateway Password** and store it as a **Proxy Workbench Gateway API** credential in n8n. It is sent only as `Proxy-Authorization` to the gateway port.
 
