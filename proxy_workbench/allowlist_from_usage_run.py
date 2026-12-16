@@ -76,10 +76,12 @@ def _job(layout, manager, group, policy, args, program, undo):
             context = isolated(program, port, env)
         with context as (sock, start):
             background, options = gateway.Background, {}
-            if args.strict_linux or args.connection_timeout is not None or args.max_connection_bytes is not None:
+            if (args.strict_linux or args.public_dns or args.connection_timeout is not None
+                    or args.max_connection_bytes is not None):
                 from .allowlist_from_usage_limits import JobGateway
                 background = JobGateway
                 options['connection_bytes'] = args.max_connection_bytes or args.max_bytes
+                options['public_dns'] = args.public_dns
             if args.strict_linux:
                 if sock is None:
                     raise PlanError('isolation_unavailable')
@@ -93,7 +95,7 @@ def _job(layout, manager, group, policy, args, program, undo):
                     or not listener.server.is_serving() or listener.gateway.pool is not pool):
                 raise PlanError('listener_changed')
             _audit(layout, 'start', group=key, selected=len(policy['rules']), max_bytes=args.max_bytes,
-                   timeout=args.timeout, connection_timeout=args.connection_timeout,
+                   timeout=args.timeout, public_dns=args.public_dns, connection_timeout=args.connection_timeout,
                    max_connection_bytes=args.max_connection_bytes, **({'strict_linux': True} if args.strict_linux else {}))
             manager._check_config()
             status = start(args.timeout) if args.strict_linux else _client(program, env, args.timeout)

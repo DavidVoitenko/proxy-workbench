@@ -1,5 +1,7 @@
 """Per-connection CI limits on top of the shared group and job budget."""
 import asyncio
+import ipaddress
+import socket
 from contextvars import ContextVar
 
 from . import gateway
@@ -66,12 +68,64 @@ class _ConnectionBudget:
         return _ConnectionTransfer(self.shared.attach(), self.limit, deadline)
 
 
+def _public_address(rows):
+    """Reject the entire answer set on any unsafe address, even after a good one."""
+    from .browser_origin import public_ipv4
+
+    selected = None
+    for family, _, _, _, address in rows:
+        value = address[0]
+        if family == socket.AF_INET:
+            public_ipv4(value)
+        elif family == socket.AF_INET6:
+            ip = ipaddress.IPv6Address(value)
+            if (len(address) != 4 or address[3] or ip.scope_id or not ip.is_global
+                    or ip not in ipaddress.IPv6Network('2000::/3')
+                    or ip in ipaddress.IPv6Network('2001::/23') or ip.sixtofour or ip.is_reserved
+                    or ip in ipaddress.IPv6Network('3fff::/20')):
+                raise ValueError('not public unicast')
+            value = ip.compressed
+        else:
+            raise ValueError('unexpected address family')
+        if selected is None:
+            selected = value
+    if selected is None:
+        raise ValueError('no public address')
+    return selected
+
+
+class _PublicGateway(gateway.Gateway):
+    """Only for opted-in CI jobs. Check once before any lease or upstream attempt."""
+
+    async def connect(self, host, port, forward=False, **options):
+        # Plain HTTP forwarding carries the original authority to an upstream
+        # that could resolve it again. In this mode require a numeric tunnel.
+        if forward or not self.pool.route_policy.allows(host, port):
+            raise gateway.DestinationDenied
+        try:
+            name = host.rstrip('.') + '.'
+            answers = await asyncio.wait_for(
+                asyncio.get_running_loop().getaddrinfo(name, port, type=socket.SOCK_STREAM),
+                self.connect_timeout)
+            pinned = _public_address(answers)
+        except (OSError, ValueError):
+            raise gateway.DestinationDenied from None
+        return await super().connect(pinned, port, **options)
+
+    async def _tunnel(self, proxy, host, port, forward):
+        # SOCKS4a always uses a name field. Never hand a name to an exit here.
+        if proxy.startswith('socks4a://'):
+            raise gateway.UpstreamError('UNSUPPORTED')
+        return await super()._tunnel(proxy, host, port, forward)
+
+
 class JobGateway(gateway.Background):
-    async def _listen(self, data, *, pool_factory, connection_bytes, **options):
+    async def _listen(self, data, *, pool_factory, connection_bytes, public_dns=False, **options):
         # A strict run must only serve the socket bound in the child namespace.
         sock = options.pop('sock', None)
         meter = _ConnectionBudget(options.pop('traffic_budget'), connection_bytes)
-        service = gateway.Gateway(pool_factory(), traffic_budget=meter, **options)
+        implementation = _PublicGateway if public_dns else gateway.Gateway
+        service = implementation(pool_factory(), traffic_budget=meter, **options)
 
         async def handle(reader, writer):
             # One deadline from admission, including handshake, upload and

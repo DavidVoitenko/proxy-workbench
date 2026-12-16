@@ -114,6 +114,10 @@ class UpstreamError(Exception):
     pass
 
 
+class DestinationDenied(UpstreamError):
+    """A destination policy rejected this request before an upstream was selected."""
+
+
 def new_gateway_token():
     """A fresh password for gateway clients.
 
@@ -2314,6 +2318,10 @@ class Gateway:
                 if cache_capture is not None:
                     cache_capture.abort()
                     cache_capture = None
+                if isinstance(exc, DestinationDenied):
+                    return await self._refuse(writer, b'HTTP/1.1 403 Forbidden\r\n',
+                                              tr('Адрес запрещён правилами группы.',
+                                                 'Destination blocked by group policy.').encode())
                 body = tr('Нет рабочих прокси: запустите проверку.', 'No working proxies: run a check first.') \
                     if str(exc) == 'NO_PROXIES' else tr('Все выбранные прокси не ответили.',
                                                         'None of the tried proxies answered.')
@@ -2422,7 +2430,7 @@ class Gateway:
             binding = self.pool.binding_for(pool_name)
             lease, upstream = await self._connect_request(host, port, request=request, session=session,
                                                           binding=binding)
-        except TrafficLimit:
+        except (TrafficLimit, DestinationDenied):
             writer.write(b'\x05\x02\x00\x01' + bytes(6))
             return await writer.drain()
         except (UpstreamError, ValueError, KeyError):

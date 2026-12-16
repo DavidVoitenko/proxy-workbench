@@ -55,7 +55,7 @@ class StrictRun(unittest.TestCase):
         self.assertEqual(json.loads(path.read_bytes())['reserved'], [])
 
 
-def client(upstream, original_ns, nested=False):
+def client(upstream, original_ns, nested=False, *, pinned=False):
     from base64 import b64encode
     from http.client import HTTPConnection
     from urllib.parse import urlsplit
@@ -81,6 +81,17 @@ def client(upstream, original_ns, nested=False):
                 return response.status, response.read()
         finally:
             conn.close()
+
+    if pinned:
+        raw = b64encode(f'{proxy.username}:{proxy.password}'.encode()).decode()
+        for name, status in ((HOST, 200), ('internal.example.test', 403)):
+            with socket.create_connection((LOCAL, proxy.port), timeout=3) as sock:
+                sock.sendall((f'CONNECT {name}:443 HTTP/1.1\r\nHost: {name}:443\r\n'
+                              f'Proxy-Authorization: Basic {raw}\r\n\r\n').encode())
+                with sock.makefile('rb') as answer:
+                    case.assertEqual(int(answer.readline().split()[1]), status)
+        case.assertEqual(request(HOST)[0], 403)
+        return 7
 
     case.assertEqual(request('other.example.test')[0], 403)
     case.assertEqual(request(HOST), (200, b'fixture'))
@@ -142,7 +153,21 @@ class GuestStrictRun(unittest.TestCase):
         self.assertEqual(events[-1]['used_bytes'], used)
         self.assertEqual(os.stat('/proc/self/ns/net').st_ino, original)
         print(f'CI_GUEST direct=refused nested=refused allowed=2 blocked=403 auth=407 bytes={used}', flush=True)
+        if os.getenv('PWB_CI_GUEST_DNS') == '1':
+            # The disposable guest provides /etc/hosts entries. The fixture
+            # records a CONNECT authority without opening any other socket.
+            extra = ['--public-dns', '--allow', 'internal.example.test',
+                     '--connection-timeout', '5', '--max-connection-bytes', '200']
+            command[command.index('--'):command.index('--')] = extra
+            command.append('pinned')
+            result = subprocess.run([sys.executable, '-B', '-m', 'proxy_workbench', *command], env=env, timeout=25)
+            self.assertEqual(result.returncode, 7)
+            self.assertEqual(len(received), 3)
+            self.assertEqual(received[-1].split()[:2], [b'CONNECT', b'93.184.216.34:443'])
+            self.assertEqual(json.loads(path.read_bytes())['reserved'], [])
+            print('CI_DNS_PIN_PASS public=200 private=403 cleartext=403', flush=True)
 
 
 if __name__ == '__main__':
-    raise SystemExit(client(int(sys.argv[1]), int(sys.argv[2]), len(sys.argv) > 3))
+    raise SystemExit(client(int(sys.argv[1]), int(sys.argv[2]), 'nested' in sys.argv[3:],
+                            pinned='pinned' in sys.argv[3:]))

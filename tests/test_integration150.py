@@ -84,7 +84,14 @@ class IntegratedCommands(unittest.TestCase):
         self.assertTrue({'--allow', '--timeout', '--max-bytes'} <= run_flags)
         self.assertFalse({'--input', '--approve-policy', '--confirm'} & run_flags)
         self.assertIn('--output', table['flags/allowlist-from-usage'])
-        self.assertIn('from-pac', table['after/route-policy'])
+        for action in ('from-pac', 'restore'):
+            self.assertIn(action, table['after/route-policy'])
+            self.assertEqual(table[f'value/route-policy/{action}/--group'], [group])
+        for option in ('--public-dns', '--strict-linux', '--connection-timeout', '--max-connection-bytes'):
+            self.assertIn(option, table['flags/allowlist-from-usage/run'])
+        self.assertIn('--budget-tool', table['flags/mcp-status'])
+        for action in ('pack', 'unpack'):
+            self.assertIn('--allow', table[f'flags/oci-cache/{action}'])
         self.assertIn('--confirm-policy-sha256', self.help_text('route-policy', 'from-pac'))
         self.assertIn('--confirm-policy-sha256', table['flags/route-policy/import'])
         self.assertEqual(table['value/route-policy/dry-run/--group'], [group])

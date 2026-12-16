@@ -143,6 +143,8 @@ def _parser(command=None):
         if command == 'run':
             parser.description = ('Start one trusted HTTP proxy client with a temporary subset of the group policy. '
                                   'Append -- PROGRAM [ARG ...]. By default direct traffic is outside this policy.')
+            parser.add_argument('--public-dns', action='store_true',
+                                help='check DNS on the runner and pin public addresses for CONNECT and SOCKS5 only')
             parser.add_argument('--strict-linux', action='store_true',
                                 help='isolate the command and descendants on private loopback or fail closed')
             parser.add_argument('--allow', action='append', required=True, metavar='NAME',

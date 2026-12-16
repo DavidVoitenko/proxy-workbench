@@ -230,6 +230,26 @@ By default, the policy covers only connections sent through this listener.
 A program can ignore proxy settings and connect directly. Detached processes
 can outlive the command.
 
+### Require a public DNS answer for each tunnel
+
+Add `--public-dns` before the command separator for a trusted job that
+only needs HTTPS CONNECT or SOCKS5 tunnels. This discloses approved names
+to the runner's system resolver. Workbench checks the exact name against
+the job policy before resolving it as an absolute name. If resolution
+fails or any returned address is private, link-local, multicast, reserved
+or otherwise ineligible, the connection is refused. A mixed answer is
+rejected even when the first address looks usable. The listener rechecks
+on every new connection and sends one numeric address to the upstream
+for all attempts on that connection. The client still verifies the TLS
+certificate for the original hostname.
+
+Plain HTTP forwarding and SOCKS4a upstreams cannot enforce this contract.
+Use a compatible upstream and HTTPS. A blocked CONNECT returns HTTP 403.
+The job journal records the mode and limits without destination names.
+This policy cannot verify the behavior of an untrusted upstream, inspect
+the tunnel or stop direct connections outside the listener. For Linux
+jobs combine it with the private network option below.
+
 ### Require private networking on Linux
 
 Add `--strict-linux` before the command separator to restrict direct IP
@@ -240,7 +260,7 @@ ordinary standard streams such as pipes, files or a terminal.
 
 ```sh
 python -m proxy_workbench allowlist-from-usage run --data DATA --group ID \
-  --strict-linux --allow packages.example.test --max-bytes 10485760 \
+  --strict-linux --public-dns --allow packages.example.test --max-bytes 10485760 \
   --timeout 120 -- python build.py
 ```
 
@@ -264,8 +284,8 @@ command or its timeout, including detached descendants. A timeout returns
 Use this option only for trusted jobs. Files, filesystem Unix sockets,
 local helper services and standard streams remain shared with the runner.
 Keep sensitive files and privileged service sockets out of reach of the
-job account. Neither mode inspects tunnel contents or verifies the IP a
-remote server resolves for a permitted name.
+job account. Without `--public-dns`, a remote server may resolve permitted names
+independently. The private network option alone cannot check those addresses.
 
 ## Undo the latest change
 

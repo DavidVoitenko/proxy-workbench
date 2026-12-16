@@ -46,7 +46,18 @@ def client(mode):
         with sock.makefile('rb') as stream:
             return stream.read()
 
-    if mode == 'tunnels':
+    if mode == 'dns':
+        with connect(f'GET http://{HOST}/') as cleartext:
+            case.assertTrue(read(cleartext).startswith(b'HTTP/1.1 403'))
+        with connect('CONNECT other.example.test:443') as denied:
+            case.assertTrue(read(denied).startswith(b'HTTP/1.1 403'))
+        with tunnel() as allowed:
+            allowed.sendall(b'abc')
+            case.assertEqual(read(allowed), b'x' * 7)
+        for _ in range(3):
+            with connect(f'CONNECT {HOST}:443') as denied:
+                case.assertTrue(read(denied).startswith(b'HTTP/1.1 403'))
+    elif mode == 'tunnels':
         with tunnel() as first, tunnel() as second:
             for sock in (first, second):
                 sock.sendall(b'abc')
@@ -139,7 +150,7 @@ class ConnectionLimits(unittest.TestCase):
         self.addCleanup(self.server.shutdown)
         result = self.data / 'received'
         cmd = [*self.args, *limits, '--', sys.executable, '-I', '-B', '-S', __file__, mode, str(result)]
-        if '--strict-linux' in cmd:
+        if '--strict-linux' in cmd or '--public-dns' in cmd:
             out, err = StringIO(), StringIO()
             with redirect_stdout(out), redirect_stderr(err):
                 status = __main__.main(cmd)
@@ -160,6 +171,22 @@ class ConnectionLimits(unittest.TestCase):
         self.assertEqual(end['exit_code'], 7)
         self.assertEqual(saved['groups'][0]['used_bytes'], self.config['groups'][0]['used_bytes'] + end['used_bytes'])
         return start, end['used_bytes']
+
+    def test_connect_pins_one_public_answer_and_rechecks_after_a_change(self):
+        import asyncio
+        # The fixture consumes the CONNECT line locally. It never dials the pin.
+        public = (socket.AF_INET, socket.SOCK_STREAM, 6, '', ('93.184.216.34', 443))
+        local = (socket.AF_INET, socket.SOCK_STREAM, 6, '', ('127.0.0.1', 443))
+        answers = [[public], [public, local], [], socket.gaierror()]
+        with patch.object(asyncio.BaseEventLoop, 'getaddrinfo', side_effect=answers) as dns:
+            start, used = self.run_client('dns', '--max-bytes', '50', '--max-connection-bytes', '10',
+                                          '--public-dns')
+        self.assertTrue(start['public_dns'])
+        self.assertEqual(used, 10)
+        self.assertEqual(len(self.server.headers), 1)
+        self.assertTrue(self.server.headers[0].startswith(b'CONNECT 93.184.216.34:443 '))
+        self.assertNotIn(HOST.encode(), self.server.headers[0])
+        self.assertEqual([c.args for c in dns.await_args_list], [(HOST + '.', 443)] * 4)
 
     def test_connections_independent_until_job_cap(self):
         start, used = self.run_client('tunnels', '--max-bytes', '26', '--max-connection-bytes', '10')
@@ -229,3 +256,22 @@ class ConnectionDeadline(unittest.IsolatedAsyncioTestCase):
             transfer.close()
             self.assertEqual(output.getvalue(), b'')
             self.assertEqual(budget.session_snapshot()['used_bytes'], 0)
+
+
+class DnsPolicy(unittest.TestCase):
+    def test_deny_local_metadata_and_transition_addresses_in_mixed_results(self):
+        from proxy_workbench.allowlist_from_usage_limits import _public_address
+
+        def row(value):
+            if ':' in value:
+                return socket.AF_INET6, socket.SOCK_STREAM, 6, '', (value, 443, 0, 0)
+            return socket.AF_INET, socket.SOCK_STREAM, 6, '', (value, 443)
+
+        valid = row('2001:4860:4860::8888')
+        self.assertEqual(_public_address([valid]), valid[4][0])
+        for bad in ('127.0.0.1', '10.0.0.1', '169.254.169.254', '168.63.129.16',
+                    '100.64.0.1', '192.168.3.4', '0.0.0.0', '239.0.0.1', '::', '::1',
+                    '::ffff:7f00:1', 'fe80::1', 'fc00::1', 'ff02::1', '64:ff9b::a00:1',
+                    '2001::1', '2002:7f00:1::', '2001:db8::1', '3fff::1'):
+            with self.subTest(ip=bad), self.assertRaises(ValueError):
+                _public_address([valid, row(bad)])

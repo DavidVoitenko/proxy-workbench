@@ -185,7 +185,7 @@ def _grammar(names):
     flags(device_bundle._parser(), 'device-bundle')
     flags(allowlist_from_usage._parser(), 'allowlist-from-usage')
     group_ids = [name for name in names.get('groups', ()) if allowlist_from_usage._GROUP.fullmatch(name)]
-    for action in ('import', 'export', 'clear', 'dry-run'):
+    for action in ('import', 'export', 'clear', 'dry-run', 'from-pac', 'restore'):
         table[f'value/route-policy/{action}/--group'] = group_ids
     for action in ('plan', 'apply', 'rollback-plan', 'rollback', 'run'):
         path = 'allowlist-from-usage/' + action
