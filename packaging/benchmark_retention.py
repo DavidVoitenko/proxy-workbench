@@ -737,6 +737,64 @@ def _gzip_comparison(archives, weekly, markers):
                 damaged_archives_rejected=len(archives))
 
 
+def _retention_probe(source, week, now, keep, protected):
+    """Apply the product policy only to an independent throwaway synthetic copy."""
+    digest = db.sha256_file(source)
+    with tempfile.TemporaryDirectory() as tmp:
+        clone = Path(tmp) / db.DB_FILENAME
+        shutil.copyfile(source, clone)
+        with closing(db.connect(clone)) as conn:
+            policy = db.RetentionPolicy(expired_only=False, keep_newest=keep)
+            before = {row[0] for row in conn.execute('SELECT id FROM observations')}
+            preview = db.retention_preview(conn, policy, now=now)
+            deleted = {}
+            if preview.runnable():
+                result = db.apply_retention(conn, policy, now=now, vacuum=True)
+                deleted = dict(result.deleted)
+                for table in policy.include:
+                    if deleted.get(table, 0) != preview.rows_for(table):
+                        raise RuntimeError('Retention preview and applied counts disagree')
+            remaining = {row[0] for row in conn.execute('SELECT id FROM observations')}
+            results = conn.execute('SELECT count(*) FROM results').fetchone()[0]
+            attached = {row[0] for row in conn.execute(
+                'SELECT observation_id FROM job_item WHERE observation_id IS NOT NULL')}
+            if (not attached <= remaining or not remaining <= before
+                    or len(before - remaining) != deleted.get('observations', 0)
+                    or conn.execute('PRAGMA foreign_key_check').fetchone()
+                    or conn.execute('PRAGMA integrity_check').fetchone()[0] != 'ok'):
+                raise RuntimeError('Retention lost a job link or failed database verification')
+        size = clone.stat().st_size
+    if db.sha256_file(source) != digest:
+        raise RuntimeError('Retention altered the control database')
+    return dict(week=week, applied=preview.runnable(), blocked_rows=preview.blocked_rows(),
+                working_bytes=size, deleted=deleted, observations=len(remaining), results=results,
+                job_linked_observations=len(attached), protected_observations_lost=len((before - remaining) & protected),
+                within_row_limit=max(results, len(remaining)) <= keep)
+
+
+def _retention_bounds(probes, weekly, checkpoints, keep, budget):
+    """Each point is a separate trial. Charge all rollback copies, including the unpruned working file."""
+    savings = {point['week']: point['saved_bytes'] for point in checkpoints}
+    saved = 0
+    for point in probes:
+        week = point['week']
+        saved = savings.get(week, saved)
+        row = weekly[week]
+        history = row['cumulative_cold_bytes'] + row['cumulative_manifest_bytes'] - saved
+        snapshots = row['cumulative_partition_dirs_bytes'] - history - saved
+        settings = row['total_with_originals_bytes'] - row['database_bytes'] - row['cumulative_original_bytes'] \
+            - row['cumulative_partition_dirs_bytes']
+        copies = row['cumulative_original_bytes'] + snapshots + row['database_bytes']
+        total = point['working_bytes'] + settings + copies + history
+        point.update(settings_bytes=settings, retained_copies_bytes=copies, gzip_history_bytes=history,
+                     total_bytes=total, within_byte_limit=total <= budget)
+    return dict(keep_newest=keep, byte_limit=budget, peak_bytes=max(p['total_bytes'] for p in probes),
+                first_over_bytes=next((p['week'] for p in probes if not p['within_byte_limit']), None),
+                first_over_rows=next((p['week'] for p in probes if not p['within_row_limit']), None),
+                within_limits=all(p['applied'] and p['within_byte_limit'] and p['within_row_limit'] for p in probes),
+                lossless=all(not any(p['deleted'].values()) for p in probes), weekly=probes)
+
+
 def _run_scenario(
     name: str,
     *,
@@ -755,6 +813,8 @@ def _run_scenario(
     separate_active: bool = False,
     include_superseded_checks: bool = False,
     compress_cold: bool = False,
+    retention_keep: int | None = None,
+    retention_budget_bytes: int | None = None,
 ) -> dict:
     """Execute one 52+ week controlled-clock experiment using only the real orphans CLI."""
     with tempfile.TemporaryDirectory() as tmp:
@@ -827,6 +887,7 @@ def _run_scenario(
         missed_scan_blocker_observed = False
         partition_dirs: list[Path] = []
         gzip_archives = []
+        probes = []
         retained_reasons_history: list[dict] = []
 
         for week in range(1, weeks + 1):
@@ -965,6 +1026,9 @@ def _run_scenario(
                     work_dir = next_work_dir
                     rep = _run_orphans_cli(work_dir, now_w, '--dry-run', *partition_flags, leak_markers=leak_markers)
 
+            if retention_keep is not None:
+                protected = workload.protected_observations | set(workload.ref_protected_obs.values())
+                probes.append(_retention_probe(work_dir / db.DB_FILENAME, week, now_w, retention_keep, protected))
             db_m = _read_db_metrics(work_dir / db.DB_FILENAME)
             if not db_m['integrity_ok']:
                 raise RuntimeError(f'Database integrity/FK failure at week {week}')
@@ -1097,6 +1161,11 @@ def _run_scenario(
             )
         if compress_cold:
             comparison_metrics['gzip_comparison'] = _gzip_comparison(gzip_archives, weekly, leak_markers)
+            if probes:
+                comparison_metrics['retention_probe'] = _retention_bounds(
+                    probes, weekly, comparison_metrics['gzip_comparison']['checkpoints'],
+                    retention_keep, retention_budget_bytes,
+                )
         return {
             **comparison_metrics,
             'name': name,
@@ -1182,6 +1251,8 @@ def benchmark(
     compare_completed_jobs: bool = False,
     include_superseded_checks: bool = False,
     compress_cold: bool = False,
+    retention_keep: int | None = None,
+    retention_budget_bytes: int | None = None,
 ) -> dict:
     """Run the repeatable 52+ week retention benchmark and return measured conclusions."""
     config = dict(
@@ -1195,6 +1266,10 @@ def benchmark(
         partition_every_weeks=partition_every_weeks,
         seed_epoch=seed_epoch,
     )
+    if retention_keep is not None or retention_budget_bytes is not None:
+        if not compress_cold or any(type(n) is not int or n <= 0 for n in (retention_keep, retention_budget_bytes)):
+            raise ValueError('Specify positive --retention-keep and --retention-budget-bytes with --compress-cold')
+        config.update(retention_keep=retention_keep, retention_budget_bytes=retention_budget_bytes)
     if type(compress_cold) is not bool or (compress_cold and not include_superseded_checks):
         raise ValueError('--compress-cold requires --include-superseded-checks')
     if type(compare_completed_jobs) is not bool:
@@ -1329,12 +1404,18 @@ def main(argv: list[str] | None = None) -> int:
                         help='With --compare-completed-jobs, compare v2 with and without superseded public checks.')
     parser.add_argument('--compress-cold', action='store_true',
                         help='Pair plain and gzip archives on the same extended v2 timeline.')
+    parser.add_argument('--retention-keep', type=int,
+                        help='Probe keep_newest on a separate disposable clone at each week end.')
+    parser.add_argument('--retention-budget-bytes', type=int,
+                        help='Fail if retained files exceed this budget during the isolated retention probe.')
     args = parser.parse_args(argv)
     try:
         result = benchmark(**vars(args))
     except ValueError as exc:
         parser.error(str(exc))
     print(json.dumps(result, indent=2))
+    if args.retention_keep is not None and not result['scenarios']['active_extended']['retention_probe']['within_limits']:
+        return 1
     return 0 if result['ok'] else 1
 
 

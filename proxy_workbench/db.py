@@ -2112,8 +2112,13 @@ def _retention_predicate(table, policy, now):
     return f"{where} AND {reserve}" if where else reserve
 
 
-def _retention_sql(table, policy, now):
+def _retention_sql(conn, table, policy, now):
     where = _retention_predicate(table, policy, now)
+    # job_item.observation_id is a logical link, absent from SQLite's FK
+    # list. Keep the measurement with its job, even after its result expires.
+    # Older databases may predate the job table or this column.
+    if where and table == "observations" and "observation_id" in columns(conn, "job_item"):
+        where += " AND id NOT IN (SELECT observation_id FROM job_item WHERE observation_id IS NOT NULL)"
     return (f"DELETE FROM {_ident(table)} WHERE {where}", where) if where else (None, None)
 
 
@@ -2177,7 +2182,7 @@ def _retention_targets(conn, policy, now):
     present = [name for name in policy.include if _table_exists(conn, name)]
     scheduled = set()
     for table in _retention_order(conn, present):
-        _delete, where = _retention_sql(table, policy, now)
+        _delete, where = _retention_sql(conn, table, policy, now)
         column = RETENTION_TIME_COLUMN[table]
         if where is None:
             rows, oldest, newest = 0, None, None
@@ -2406,7 +2411,7 @@ def apply_retention(conn, policy=None, *, now=None, vacuum=False, expected_count
                                  f"cannot delete from {table}: {', '.join(blockers)} still point at it")
         for table, _column, rows, _oldest, _newest in preview.targets:
             if rows:
-                delete, _where = _retention_sql(table, policy, now)
+                delete, _where = _retention_sql(conn, table, policy, now)
                 deleted.append((table, conn.execute(delete).rowcount))
         deleted.extend(_history_counts(_prune_source_history(conn)).items())
         conn.execute("COMMIT")
