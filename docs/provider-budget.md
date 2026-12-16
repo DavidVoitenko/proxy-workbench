@@ -54,8 +54,8 @@ gateway for that provider before editing. Refresh to see the latest usage.
 Select the provider and store, enter **History in days** from 1 to 90
 (default 7), then choose **Usage forecast**. This reads saved data only.
 All logins with the same normalized provider label in this store contribute
-to one budget. The session history has no per-login byte split. Use distinct
-labels for separately billed accounts.
+to one shared budget. Use **Traffic by account** to see separate logins,
+including multiple accounts with the same provider label.
 
 The panel shows the verified byte subtotal, completed sessions, days with
 measurements, first opening time and last measured second. The window
@@ -87,6 +87,72 @@ If estimated demand exceeds a positive limit and the gateway is stopped,
 into the form. Review your provider's actual allowance first. Only **Save
 traffic budget** and the existing confirmation change the local cap.
 No action here buys traffic or changes the provider account.
+
+## Traffic by account
+
+Open **Sources → Traffic by account**. Pick a store and a provider label,
+then select a window of 1–90 days. You can enter a previous provider label
+to see historical sessions after a rename. Expand a login for measured
+uploads, downloads, the failed subset, first and last measured seconds,
+current allowances, local expiry and estimated demand. The report uses a
+rolling window ending at the current second. A session ending this second
+can contribute from the next second onwards.
+
+The `personal-` suffix corresponds to the entry name in personal exports.
+The short account code distinguishes separate logins and follows a managed
+row through a provider credential rotation. A removed row stays in the
+retained history as an archived account. Reimporting the same address or
+giving another login the same label does not transfer its history. Where
+available, the source column shows the adapter and the local connection
+code recorded at session start. It never needs a password or API key.
+
+The gateway records the login, revision and source alongside the session
+marker before accepting traffic. The existing provider report still counts
+all whole, verified, finished sessions. Rows without a reliable login link,
+including older sessions, appear separately in **Traffic without an account
+link**. They never enter a login subtotal, even when only one login remains.
+Failed traffic is already part of measured traffic. Unfinished markers and
+sessions crossing the window boundaries prevent a claim of full coverage.
+Lifetime usage comes from the existing per-entry meter. Its undated bytes
+are never assigned to the selected window. A per-login projection requires
+complete measured days and no unattributed sessions in the selected window.
+
+Choose **Edit limit and expiry** for a stopped login. Enable a separate
+daily or monthly UTC budget, enter decimal GB and optionally specify the
+last local date of access. Zero blocks transfers. Disable the separate
+budget to remove that cap. Confirm the login, amount, period and expiry
+before saving. This changes only the selected entry and its login budget.
+The expiry uses the existing **My proxies** field and renewal notices.
+An expiry date is not evidence that an invoice was paid.
+
+The gateway applies the smaller remaining balance on every forwarded
+write. Shared and login budgets keep their own periods and rollover
+reservations. The pre-existing lifetime and device ceilings also apply
+when enabled. Turning off lifetime enforcement at connection time cannot
+disable a periodic cap. An unresolved hold remains a conservative charge,
+separate from observed bytes. Editing an allowance preserves the charge
+from its unexpired window. The account ID and both meter bindings are
+local to the chosen storage.
+
+### Authenticated account report
+
+Send `POST /api/provider-ledger` with `{"storage":"session"}` to list
+current provider labels, including expired logins. Use `system` or an
+unlocked `file` for the other stores. To read a label, send the following.
+
+```json
+{"storage":"session","provider":"Alpha West","days":7}
+```
+
+The `provider-ledger/1` response includes `accounts`, `archived`,
+`unassigned`, `total`, `shared_budget` and UTC timestamps. A row provides
+the opaque `account_id`, current `revision` and settings `version` for an
+edit. Include those three unchanged fields with the original read request,
+`period` (`day` or `month`), integer `limit_bytes` (or null to disable),
+`expires` (YYYY-MM-DD or an empty string), and `confirm: true`. A stale
+revision or version requires reloading the account before an edit.
+No endpoint address, login name, credential reference, request path or
+remote billing data is included.
 
 ## Local API
 

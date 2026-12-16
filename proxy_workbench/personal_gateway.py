@@ -549,7 +549,12 @@ class PersonalListener(gateway.Background):
         if blocklist is not None:
             result.update(blocklist_active=True, blocklist_blocked=blocklist.blocked)
         if self.provider_budget is not None:
-            result['provider_budget'] = self.provider_budget.snapshot()
+            shared = self.provider_budget.snapshot()
+            if shared is not None:
+                result['provider_budget'] = shared
+            login = getattr(self.provider_budget, 'login', None)
+            if login is not None:
+                result['account_budget'] = login.snapshot()
             account = self.gateway.traffic_budget.total_snapshot()
             if account is not None:
                 result['budget'] = account

@@ -59,7 +59,7 @@
     discard();
     root.replaceChildren(button(uiLabel('provider.providersWebshare') + ' · Proxy-Cheap · Proxy-Seller', () => open()),
       button(uiLabel('provider.calendar'), calendar), button(uiLabel('provider.limits'), limits),
-      button(uiLabel('allowance.title'), allowance));
+      button(uiLabel('allowance.title'), allowance), button(uiLabel('ledger.title'), ledger));
   }
   function calendar() {
     const current = ++turn;
@@ -211,6 +211,194 @@
     }
     load();
   }
+  // Decimal GB. Rounding a fractional byte up would authorize extra traffic.
+  function bytes(raw) {
+    const match = /^(\d{1,7})(?:[.,](\d{1,9}))?$/.exec(raw.trim());
+    if (!match) return null;
+    const n = Number(match[1] + (match[2] || '').padEnd(9, '0'));
+    return Number.isSafeInteger(n) ? n : null;
+  }
+  function gb(n) {
+    const digits = String(n).padStart(10,'0');
+    return (digits.slice(0,-9) + '.' + digits.slice(-9)).replace(/0+$/, '').replace(/\.$/, '');
+  }
+  function ledger() {
+    const current = ++turn;
+    discard();
+    const text = (key, values) => uiLabel('ledger.' + key, values);
+    const request = body => api('/api/provider-ledger', body);
+    const bar = el('div'), fields = el('div'), status = hint(''), report = el('div'), editor = el('div');
+    const store = el('select'), provider = el('input'), list = el('datalist'), days = el('input');
+    const refresh = button(uiLabel('traffic.refresh'), () => load(false));
+    let sequence = 0, saving = false;
+    const active = id => current === turn && sequence === id;
+    const selection = () => ({storage:store.value, provider:provider.value.trim(), days:days.valueAsNumber});
+    const stamp = at => Number.isSafeInteger(at) ? new Date(at * 1000).toISOString().slice(0,19) + ' UTC' : '—';
+    const source = item => Object.hasOwn(names, item.source) ? names[item.source] +
+      (item.source_account_id ? ' · ' + item.source_account_id.slice(0,10) : '') :
+      item.source === 'manual' ? text('manual') : uiLabel('attempt.owner.unknown');
+    store.append(new Option(uiLabel('provider.thisSession'), 'session'),
+      new Option(uiLabel('provider.systemPasswordStore'), 'system'),
+      new Option(uiLabel('personal.encryptedFile'), 'file'));
+    list.id = 'provider-ledger-labels';
+    provider.setAttribute('list', list.id);
+    provider.maxLength = 80;
+    provider.required = true;
+    provider.autocomplete = 'off';
+    days.type = 'number';
+    days.min = '1';
+    days.max = '90';
+    days.step = '1';
+    days.required = true;
+    days.value = '7';
+    bar.className = 'card-title';
+    bar.append(el('h2', text('title')), refresh, button(uiLabel('personal.close'), reset));
+    fields.className = 'field-grid two';
+    fields.append(label(uiLabel('provider.storage'), store), label(uiLabel('personal.provider'), provider),
+      label(uiLabel('allowance.historyDays'), days), list);
+    status.setAttribute('role','status');
+    root.replaceChildren(bar, hint(text('scope')), fields, status, editor, report);
+    function budgetLine(b, missing) {
+      if (!b) return missing;
+      return [humanBytes(b.used_bytes) + ' / ' + humanBytes(b.limit_bytes),
+        uiLabel('allowance.remaining') + ' ' + humanBytes(b.remaining_bytes),
+        uiLabel('allowance.resets') + ' ' + stamp(b.reset_at),
+        b.unconfirmed ? uiLabel('personal.balanceHeld') : ''].filter(Boolean).join(' · ');
+    }
+    function usageLine(u) {
+      if (u.state === 'no_data') return uiLabel('meter.no_data');
+      return [humanBytes(u.gateway_bytes), uiLabel('meter.sessions') + ' ' + u.sessions,
+        text('sent') + ' ' + humanBytes(u.uploaded_bytes), text('received') + ' ' + humanBytes(u.downloaded_bytes),
+        uiLabel('meter.failedBytes') + ' ' + humanBytes(u.failed_bytes),
+        u.state === 'partial' ? text('incomplete') : ''].filter(Boolean).join(' · ');
+    }
+    function edit(item, title) {
+      if (saving || current !== turn || item.running) return;
+      const form = el('form'), enabled = el('input'), limit = el('input'), period = el('select'), expiry = el('input');
+      enabled.type = 'checkbox';
+      enabled.checked = !!item.budget;
+      limit.type = 'text';
+      limit.required = true;
+      limit.inputMode = 'decimal';
+      limit.maxLength = 17;
+      limit.value = item.budget ? gb(item.budget.limit_bytes) : '';
+      period.append(new Option(uiLabel('group.dayUtc'), 'day'), new Option(uiLabel('group.monthUtc'), 'month'));
+      period.value = item.budget?.period || 'month';
+      expiry.type = 'date';
+      expiry.value = item.expires;
+      enabled.onchange = () => { limit.disabled = period.disabled = !enabled.checked; };
+      enabled.onchange();
+      form.append(el('h3', title), hint(text('periodHint')), label(text('enable'), enabled),
+        label(uiLabel('allowance.period'), period), label(uiLabel('allowance.limit'), limit),
+        label(text('expiry'), expiry), button(text('save'), () => form.requestSubmit()),
+        button(uiLabel('personal.close'), () => editor.replaceChildren()));
+      form.onsubmit = async event => {
+        event.preventDefault();
+        if (saving || current !== turn || !form.isConnected) return;
+        const amount = enabled.checked ? bytes(limit.value) : null;
+        if (enabled.checked && amount === null) {
+          status.textContent = uiLabel('allowance.invalid');
+          limit.focus();
+          return;
+        }
+        const body = {...selection(), account_id:item.account_id, revision:item.revision,
+          version:item.version, expires:expiry.value, limit_bytes:amount, period:period.value, confirm:true};
+        const cost = enabled.checked ? gb(amount) + ' GB · ' + period.selectedOptions[0].textContent : text('missing');
+        if (!confirm([text('confirm'), body.provider, store.selectedOptions[0].textContent, title, cost,
+            text('expiry') + ' ' + (body.expires || '—')].join('\n'))) return;
+        saving = fields.inert = form.inert = report.inert = refresh.disabled = true;
+        const id = ++sequence;
+        try {
+          const result = await request(body);
+          if (active(id)) {
+            show(result);
+            document.dispatchEvent(new CustomEvent('pwb:personal-change'));
+          }
+        } catch (e) {
+          if (active(id)) failed(e);
+        } finally {
+          saving = fields.inert = form.inert = report.inert = refresh.disabled = false;
+        }
+      };
+      editor.replaceChildren(form);
+      enabled.focus();
+    }
+    function show(data) {
+      if (data.schema !== 'provider-ledger/1' || data.storage !== store.value || data.days !== days.valueAsNumber)
+        throw new Error();
+      editor.replaceChildren();
+      status.textContent = text('historyHint', {days:data.days}) + ' · ' + stamp(data.start) + ' – ' + stamp(data.end);
+      report.replaceChildren(hint(text('activity') + ' · ' + usageLine(data.total)),
+        hint(text('shared') + ' · ' + budgetLine(data.shared_budget, uiLabel('allowance.disabled'))),
+        hint(uiLabel('allowance.paymentUnknown')));
+      if (data.unassigned.state !== 'no_data') {
+        report.append(hint(text('unassigned') + ' · ' + usageLine(data.unassigned)), hint(text('unassignedNote')));
+      }
+      for (const [index, item] of data.accounts.entries()) {
+        const title = text('loginLabel', {number:index + 1}) + ' · personal-' + item.entry_code +
+          ' · ' + item.account_id.slice(0,10);
+        const row = el('details'), u = item.usage, f = item.forecast;
+        row.append(el('summary', title + ' · ' + humanBytes(u.gateway_bytes) + ' · ' +
+          (item.expired ? uiLabel('personal.expired') : item.expires || '—')));
+        const origins = [...new Set([source(item), ...item.origins.map(source)])];
+        row.append(hint(text('source') + ' · ' + origins.join(', ')), hint(usageLine(u)),
+          hint(uiLabel('allowance.measuredPeriod') + ' · ' + stamp(u.first_at) + ' – ' + stamp(u.last_at)),
+          hint(text('lifetime') + ' · ' + humanBytes(item.lifetime_bytes) +
+            (item.lifetime_limit_mb ? ' / ' + item.lifetime_limit_mb + ' MB' : '') +
+            (item.prior_hold ? ' · ' + uiLabel('personal.balanceHeld') : '')),
+          hint(text('individual') + ' · ' + budgetLine(item.budget, text('missing'))),
+          hint(text('expiry') + ' · ' + (item.expires || '—')));
+        if (f.projected_bytes !== null) {
+          row.append(hint(uiLabel('allowance.atReset') + ' ' + humanBytes(f.projected_bytes) + ' · ' +
+            uiLabel('allowance.excess') + ' ' + humanBytes(f.excess_bytes) +
+            (f.exhaust_at ? ' · ' + uiLabel('allowance.runsOut') + ' ' + stamp(f.exhaust_at) : '')));
+        } else if (item.budget) row.append(hint(uiLabel('allowance.uncertain')));
+        if (item.running) row.append(hint(uiLabel('provider.stopThePrivateGatewayBeforeUpdating')));
+        else row.append(button(text('edit'), () => edit(item, title)));
+        report.append(row);
+      }
+      for (const item of data.archived) {
+        report.append(hint(text('archived') + ' ' + item.account_id.slice(0,10) + ' · ' +
+          item.origins.map(source).join(', ') + ' · ' + usageLine(item.usage)));
+      }
+    }
+    function failed(e) {
+      editor.replaceChildren();
+      report.replaceChildren();
+      status.textContent = e?.code === 'vault_locked' ? uiLabel('provider.unlockThePasswordStore') :
+        Object.hasOwn(errors, e?.code) ? uiLabel(errors[e.code]) : text('failed');
+    }
+    function clear() {
+      sequence++;
+      status.textContent = '';
+      editor.replaceChildren();
+      report.replaceChildren();
+    }
+    async function load(labels) {
+      if (saving || current !== turn) return;
+      clear();
+      const id = sequence;
+      try {
+        if (labels) {
+          list.replaceChildren();
+          provider.value = '';
+          const data = await request({storage:store.value});
+          if (!active(id)) return;
+          for (const name of data.providers) list.append(new Option(name,name));
+          provider.value = data.providers[0] || '';
+          if (!provider.value) { status.textContent = uiLabel('provider.limitEmpty'); return; }
+        }
+        if (!provider.reportValidity() || !days.reportValidity()) return;
+        status.textContent = uiLabel('provider.loading');
+        const result = await request(selection());
+        if (active(id)) show(result);
+      } catch (e) { if (active(id)) failed(e); }
+    }
+    store.onchange = () => load(true);
+    provider.oninput = days.oninput = clear;
+    provider.onchange = days.onchange = () => load(false);
+    load(true);
+  }
   function allowance() {
     const current = ++turn;
     discard();
@@ -258,18 +446,6 @@
     form.append(label(text('period'),period), label(text('limit'),amount), hint(text('hint')), save, remove);
     root.replaceChildren(bar,hint(text('scope')),fields,status,summary,forecast,form);
 
-    // Parse decimal GB as a fixed-point integer. Rounding a fractional byte
-    // up could otherwise authorize more than the owner entered.
-    function bytes(raw) {
-      const match = /^(\d{1,7})(?:[.,](\d{1,9}))?$/.exec(raw.trim());
-      if (!match) return null;
-      const n = Number(match[1] + (match[2] || '').padEnd(9, '0'));
-      return Number.isSafeInteger(n) ? n : null;
-    }
-    function gb(n) {
-      const digits = String(n).padStart(10,'0');
-      return (digits.slice(0,-9) + '.' + digits.slice(-9)).replace(/0+$/, '').replace(/\.$/, '');
-    }
     function clear() {
       summary.replaceChildren();
       forecast.hidden = true;
