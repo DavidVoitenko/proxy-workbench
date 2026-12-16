@@ -4,9 +4,9 @@
 
 Open **Results**, open the details of the measurement you want and choose
 **Explain check** (**Разобрать проверку**). The report opens in a separate
-dialog. It uses the saved attempts for that row, without contacting the
-proxy or target again. The report is in Russian for the Russian interface
-and in English for other languages.
+dialog. It uses the saved attempts for that row without contacting the
+proxy or target again. Both the dialog and its offline HTML copy use the
+interface language. After changing languages, reopen the report.
 
 Start with the overall reason. The stage tables distinguish recorded
 evidence from conclusions based on protocol order. A dash means no
@@ -16,9 +16,34 @@ age of the result can separately affect whether it is still usable.
 
 Leave the attempt number blank for the first 32 attempts. To inspect
 another attempt, enter its one-based position across all targets and
-choose **Explain check** again. The overall verdict still covers the
+choose **Explain check** again or press Enter. The overall verdict still covers the
 whole measurement. A failure before HTTP can have a stage trace with no
 numbered attempts.
+
+Read each attempt in order.
+
+1. **Negotiation.** Look for a recorded SOCKS5 reply byte (REP) or a
+   proxy status for HTTP CONNECT. A later stage can imply that the tunnel
+   opened without establishing any specific reply bytes. The protocol
+   reference below the attempts describes the format only.
+2. **Request.** The target number, scheme and round identify the intended
+   request without its address. If the attempt lacks a method, the
+   desktop may show the selected profile’s method as separate context
+   when both the target index and saved URL match. That setting cannot
+   establish what was sent. A missing response alone cannot establish
+   whether transmission occurred.
+3. **Reply.** Read the service request’s status separately from the proxy’s
+   tunnel status. The byte counter can cover a partial read. A zero
+   counter alone does not establish an empty response.
+4. **Outcome.** Compare validation and timing evidence with the result of
+   this attempt. A later successful retry may explain a positive overall
+   verdict despite an earlier failure.
+
+The anonymity judge is a separate measurement for the whole check.
+Its section explains the saved level, the types of evidence available
+and any contradiction. It never substitutes an individual target response
+for a missing judge result. An absent measurement differs from an
+inconclusive one. Neither establishes that the device address was hidden.
 
 Choose **Save offline report** to keep the displayed report as
 `check-report.html`. The file opens without Workbench or a network
@@ -30,6 +55,10 @@ The local desktop request uses the selected row's signed detail token.
 If the measurement, publication or saved profile changed, refresh
 **Results** and select the intended row again. A later check of the
 same address cannot silently replace the selected measurement.
+The desktop asks for `format: "lesson"` and receives fixed identifiers,
+counts and measurements. It localizes them with the loaded interface
+dictionary and saves the same text and tables without scripts. The
+legacy request with `lang` still returns English or Russian HTML.
 
 ## From a saved JSON file
 
@@ -63,8 +92,9 @@ trace without inventing an attempt.
 The status basis distinguishes recorded marks, protocol order and missing
 evidence. The timing source distinguishes separate measurements from a
 single attempt total. A dash means no separate measurement is available.
-Add `--evidence` to see the fixed names of supporting marks, failure
-summary and limits of the full check. No raw fields or anonymity header
+Add `--evidence` to see the fixed names of supporting marks, request
+evidence, protocol field definitions, the check-wide anonymity
+assessment, failure summary and limits. No raw fields or anonymity header
 lists are embedded. If printing to PDF, disable browser-added headers and
 footers to keep the local file path out of the printout.
 
