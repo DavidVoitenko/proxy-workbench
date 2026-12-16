@@ -8,7 +8,7 @@ import re
 import secrets
 import time
 
-from . import vpn_grants
+from . import grant_hours, vpn_grants
 from .vpn_exits import VpnError
 
 
@@ -34,6 +34,86 @@ def _live(preview, revision):
     if (preview.closed or preview.desk.closed or preview.subscriptions._closed
             or not preview.delivery.matches_revision(revision)):
         raise VpnError('preview_expired')
+
+
+@dataclass(frozen=True, repr=False)
+class _HoursReview:
+    key: str
+    revision: int
+    delivery: str | None
+    mono: float
+    fingerprint: str
+    document: dict | None
+
+
+def _meter_snapshot(desk):
+    """Keep live counters tied to the exact open session. No endpoint metadata."""
+    if not desk.lock.acquire(blocking=False):
+        raise VpnError('busy')
+    try:
+        usage, listener = desk._listener_usage, desk.listener
+        if usage is None or listener is None or usage.guard is None or listener.gateway._grant_guard is not usage.guard:
+            return None
+        remaining = None
+        if usage.limit is not None:
+            budget = listener.gateway.traffic_budget
+            if budget is None:
+                return None
+            current = budget.snapshot() if listener._device_only else budget.session_snapshot()
+            if not current or type(current.get('remaining_bytes')) is not int:
+                return None
+            remaining = current['remaining_bytes']
+        return dict(id=usage.device, meter=usage.meter, session=usage.session, bytes=remaining,
+                    seconds=usage.guard.time_remaining(), revision=usage.guard._hours[0])
+    finally:
+        desk.lock.release()
+
+
+def _hours(preview, payload, delivery):
+    data = preview.desk.path.parent
+    if payload == {'action': 'hours-status'}:
+        rows = grant_hours.overview(data, clock=preview._now, live=_meter_snapshot(preview.desk))
+        _live(preview, delivery)
+        return dict(ok=True, rows=rows)
+    owner = preview.subscriptions
+    key = vpn_grants._grant_id(payload.get('id'))
+    if payload.get('action') == 'hours-preview':
+        owner._hours_review = None
+        fields = {'action', 'id', 'revision'}
+        revision = payload.get('revision')
+        if type(revision) is not int or revision < 0:
+            raise VpnError('invalid_request')
+        if set(payload) == fields | {'hours'}:
+            document = grant_hours.normalize(payload['hours'])
+        elif set(payload) == fields | {'clear'} and payload['clear'] is True:
+            document = None
+        else:
+            raise VpnError('invalid_request')
+        store = vpn_grants.GrantStore(data, read_only=True, clock=preview._now)
+        plan = grant_hours.revise(store, key, document, expected_revision=revision)
+        _live(preview, delivery)
+        owner._hours_review = _HoursReview(key, revision, delivery, time.monotonic(),
+                                           plan['confirmation'], document)
+        return plan
+    if (set(payload) != {'action', 'id', 'confirmation', 'confirm'} or payload['confirm'] is not True
+            or type(payload['confirmation']) is not str
+            or not re.fullmatch(r'[0-9]{1,12}\.[0-9a-f]{64}', payload['confirmation'])):
+        raise VpnError('confirmation_required')
+    review = getattr(owner, '_hours_review', None)
+    if (review is None or review.key != key
+            or not hmac.compare_digest(review.fingerprint, payload['confirmation'])):
+        raise VpnError('preview_expired')
+    owner._hours_review = None
+
+    def current():
+        _live(preview, review.delivery)
+        if not 0 <= time.monotonic() - review.mono < grant_hours._REVIEW_SECONDS:
+            raise VpnError('preview_expired')
+
+    current()
+    store = vpn_grants.GrantStore(data, existing_only=True, clock=preview._now)
+    return grant_hours.revise(store, key, review.document, expected_revision=review.revision,
+                              confirm=review.fingerprint, before_commit=current)
 
 
 def _rows(preview):
@@ -151,10 +231,20 @@ def handler(app, payload):
         raise VpnError('disabled')
     if type(payload) is not dict:
         raise VpnError('invalid_request')
+    if payload == {'action': 'hours-status'}:
+        # A periodic read must not hold up issue, revoke, or a sleep/vault
+        # interruption while the independent usage database is being read.
+        revision = preview.delivery.state()['revision']
+        _live(preview, revision)
+        return _hours(preview, payload, revision)
     if not preview.lock.acquire(blocking=False):
         raise VpnError('busy')
     try:
         owner = preview.subscriptions
+        if payload.get('action') in ('hours-preview', 'hours-apply'):
+            revision = preview.delivery.state()['revision']
+            _live(preview, revision)
+            return _hours(preview, payload, revision)
         if not owner._lock.acquire(blocking=False):
             raise VpnError('busy')
         try:

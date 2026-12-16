@@ -148,6 +148,20 @@ def _report(document, now):
     return dict(document, window_opens_at=left, window_closes_at=right, inside_window=left <= now < right)
 
 
+def _time_balance(conn, key, document, expiry, now, active):
+    if document is None:
+        return dict(state='unrestricted')
+    opened = dict(session=active['session_id'], started=active['started_at']) if active else {}
+    try:
+        end = min(deadline(conn, key, document, now, **opened), expiry)
+    except VpnError as exc:
+        if exc.code in ('outside_hours', 'time_exhausted'):
+            return dict(state=exc.code, remaining_seconds=0)
+        raise
+    return dict(state='session_open' if active else 'no_open_session',
+                remaining_seconds=max(0, int(end - now)), cutoff=int(end))
+
+
 def _balance(data, key, document, expiry):
     """Read the listener-time ceiling separately from the grant transaction."""
     from . import device_usage
@@ -169,14 +183,111 @@ def _balance(data, key, document, expiry):
                                   "AND state='open' AND source_kind='local_gateway'", (key,)).fetchall()
             if len(active) > 1:
                 raise VpnError('time_unavailable')
-            opened = dict(session=active[0]['session_id'], started=active[0]['started_at']) if active else {}
-            end = min(deadline(conn, key, document, now, **opened), expiry, policy['expires_at'] or expiry)
-            return dict(state='session_open' if active else 'no_open_session',
-                        remaining_seconds=max(0, int(end - now)), cutoff=int(end))
+            return _time_balance(conn, key, document, min(expiry, policy['expires_at'] or expiry),
+                                 now, active[0] if active else None)
     except VpnError as exc:
-        if exc.code in ('outside_hours', 'time_exhausted'):
-            return dict(state=exc.code, remaining_seconds=0)
         return dict(state='measured_policy_required' if exc.code == 'not_created' else 'time_unavailable')
+
+
+def _metered(conn, meter, row, live, now):
+    """Use the same charged buckets as port admission, or the live pinned balance."""
+    from . import device_usage
+
+    key = row['id']
+    policy = conn.execute("SELECT expires_at,period,limit_bytes FROM device_policies WHERE device_id=? "
+                          "AND state='active' AND limit_source='measured' "
+                          "AND (expires_at IS NULL OR expires_at>?)", (key, now)).fetchone()
+    if policy is None:
+        return
+    active = conn.execute("SELECT session_id,started_at,meter_id FROM sessions WHERE device_id=? "
+                          "AND state='open' AND source_kind='local_gateway' LIMIT 2", (key,)).fetchall()
+    if len(active) > 1:
+        raise VpnError('time_unavailable')
+    current = active[0] if active else None
+    if current and (not live or live['id'] != key or live['session'] != current['session_id']
+                    or live['meter'] != current['meter_id'] or live['revision'] != row['revision']):
+        # A previous or foreign process can have an unsettled session. Never
+        # report its missing counters as a fresh allowance or a measured zero.
+        raise VpnError('time_unavailable')
+    expiry = min(row['expires_at'], policy['expires_at'] or row['expires_at'])
+    times = _time_balance(conn, key, row['hours'], expiry, now, current)
+    if current and live['seconds'] is not None:
+        if live['seconds'] <= 0:
+            times = dict(state='time_exhausted', remaining_seconds=0)
+        elif 'remaining_seconds' in times:
+            times['remaining_seconds'] = min(times['remaining_seconds'], math.ceil(live['seconds']))
+    if current:
+        # The listener already deducted settled traffic at admission. Adding
+        # in-flight bytes a second time would report a false exhaustion.
+        remaining = live['bytes']
+    elif policy['limit_bytes'] is None:
+        remaining = None
+    else:
+        limit = policy['limit_bytes']
+        if type(limit) is not int or not 1 <= limit <= device_usage.MAX_BYTES:
+            raise VpnError('invalid_limit')
+        start, end = device_usage.period_window(now, policy['period'])
+        measured, _ = meter._evaluate_buckets_for_budget(conn, key, start, end, 'measured')
+        charged = measured['total_bytes'] + measured['unfinished_bytes'] + measured['overlap_bytes']
+        remaining = max(0, limit - charged)
+    if remaining is not None and (type(remaining) is not int or not 0 <= remaining <= device_usage.MAX_BYTES):
+        raise VpnError('invalid_limit')
+    row.update(time_budget=times, traffic=dict(state='unlimited' if remaining is None else 'measured',
+                                              remaining_bytes=remaining, live=current is not None))
+    if times['state'] == 'time_exhausted':
+        row['alerts'].append('time')
+    if remaining == 0:
+        row['alerts'].append('traffic')
+
+
+def overview(data, *, clock, live):
+    """Read persisted single-access grants without requiring a running subscription server."""
+    from . import device_usage, vpn_grants
+
+    rows = []
+    try:
+        grants = vpn_grants.GrantStore(data, read_only=True, clock=clock)
+    except VpnError as exc:
+        if exc.code == 'not_created':
+            return rows
+        raise
+    with grants._transaction(write=False) as conn:
+        now, rolled = grants._tick(conn, write=False)
+        if rolled:
+            raise VpnError('clock_rollback')
+        records = conn.execute("SELECT * FROM grants WHERE state='active' AND expires_at>? "
+                               "ORDER BY expires_at,id LIMIT ?", (now, vpn_grants.MAX_ACTIVE + 1)).fetchall()
+        if len(records) > vpn_grants.MAX_ACTIVE:
+            raise VpnError('store_unavailable')
+        for record in records:
+            try:
+                _selection(record)
+            except VpnError:
+                continue
+            revision, document = read(record)
+            expiry = record['expires_at']
+            if type(expiry) not in (int, float) or not now < expiry <= 253402300799:
+                raise VpnError('store_unavailable')
+            rows.append(dict(id=vpn_grants._grant_id(record['id']), revision=revision, expires_at=int(expiry),
+                             hours=_report(document, now), time_budget=dict(state='measured_policy_required'),
+                             traffic=dict(state='unconfigured'), alerts=[]))
+    if not rows:
+        return rows
+    try:
+        meter = device_usage.DeviceUsageStore(data, read_only=True, clock=clock)
+        with meter._transaction(write=False) as conn:
+            now, rolled = meter._tick(conn, write=False)
+            if rolled:
+                raise VpnError('clock_rollback')
+            for row in rows:
+                try:
+                    _metered(conn, meter, row, live, now)
+                except (VpnError, TypeError, ValueError, OverflowError):
+                    row.update(time_budget=dict(state='time_unavailable'), traffic=dict(state='unavailable'))
+    except VpnError as exc:
+        if exc.code != 'not_created':
+            raise
+    return rows
 
 
 def _selection(row):
@@ -216,6 +327,17 @@ def action(args):
         return dict(ok=True, scope='personal_listener', id=key, revision=revision,
                     expires_at=int(row['expires_at']), current=_report(previous, grants._now()),
                     time_budget=_balance(args.data, key, previous, row['expires_at']))
+    return revise(grants, key, document, confirm=args.confirm)
+
+
+def revise(grants, key, document, *, confirm=None, expected_revision=None, before_commit=None):
+    """Shared CLI and Desktop transaction. None explicitly removes a schedule."""
+    from . import vpn_grants
+
+    key = vpn_grants._grant_id(key)
+    if document is not None:
+        document = normalize(document)
+    applying = confirm is not None
     with grants._transaction(write=applying) as conn:
         now, rolled = grants._tick(conn, write=applying)
         if rolled:
@@ -226,13 +348,15 @@ def action(args):
             raise VpnError('not_active')
         _selection(row)
         revision, previous = read(row)
+        if expected_revision is not None and revision != expected_revision:
+            raise VpnError('plan_changed')
         report = dict(ok=True, id=key, revision=revision, expires_at=int(row['expires_at']),
                       current=_report(previous, now), scope='personal_listener')
         if previous == document:
             raise VpnError('plan_changed' if applying else 'unchanged')
         stamp = int(now)
         if applying:
-            match = re.fullmatch(r'([0-9]{1,12})\.([0-9a-f]{64})', args.confirm)
+            match = re.fullmatch(r'([0-9]{1,12})\.([0-9a-f]{64})', confirm)
             if not match:
                 raise VpnError('invalid_confirmation')
             stamp = int(match[1])
@@ -249,10 +373,12 @@ def action(args):
         confirmation = f'{stamp}.{digest.hexdigest()}'
         if not applying:
             return dict(report, applied=False, confirmation=confirmation)
-        if not hmac.compare_digest(confirmation, args.confirm):
+        if not hmac.compare_digest(confirmation, confirm):
             raise VpnError('plan_changed')
         store(conn, key, revision, document)
-        grants._log(conn, now, key, 'hours_cleared' if args.clear else 'hours_set')
+        grants._log(conn, now, key, 'hours_cleared' if document is None else 'hours_set')
+        if before_commit is not None:
+            before_commit()
         if not 0 <= grants._now() - stamp < _REVIEW_SECONDS:
             raise VpnError('preview_expired')
         return dict(report, applied=True, revision=revision + 1, current=report['proposed'])

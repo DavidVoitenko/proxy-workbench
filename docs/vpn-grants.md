@@ -152,6 +152,49 @@ reply already sent. Neither operation changes saved logins or traffic limits.
 
 ## Set hours and a time allowance for one private port
 
+### Desktop schedule and automatic alerts
+
+With VPN preview enabled, open **Sources → Device hours and usage alerts**.
+Match the last eight characters of the device ID with the entry in **VPN
+setup**. This card reads active single-access grants in the local workspace,
+including those with no schedule yet. It does not show names, addresses,
+subscription links, destination lists or login details.
+
+1. Choose **Edit schedule** for one device. Select the days on which the
+   window opens, the IANA time zone, opening and closing times and the total
+   minutes allowed per window. For a full calendar day, start at 00:00 and
+   select **Close at the end of the day**.
+2. Select **Preview schedule** to compare the current and proposed settings.
+   To remove the time restriction, use **Preview removal** instead.
+3. Confirm the change within two minutes. Editing any field clears the
+   review. A changed grant or schedule requires a fresh preview.
+   Stop and reopen an affected personal port to use the new terms.
+
+The CLI and Desktop use the same persistent grant records. Reopening the
+workspace reads saved schedules and measured balances for grants that
+remain active. A revoked or expired grant stays inactive. A replacement
+grant has a new ID and does not inherit the previous device's schedule.
+No listener starts automatically.
+
+While Desktop is visible, the card refreshes about every ten seconds when
+open and every thirty seconds when collapsed. On returning to the window
+it reads the current balances again. An in-app notification and a notice
+above the card identify each device that has reached a time or traffic
+limit. Unchanged alerts are not repeated on every poll. No operating-system
+notification permission is required. With Desktop closed there are no
+background notifications.
+
+For an open dedicated port the traffic figure comes from the ceiling pinned
+to that exact session. It already accounts for earlier charges. Otherwise
+the current measured period includes deductions for unfinished sessions and
+overlaps. An unsettled session without a matching live meter is reported as
+unavailable. The time balance accounts for the window end, the remaining
+minute allowance and earlier grant or device-policy expiry. A missing
+measured policy is shown separately. Use [device usage](device-usage.md)
+to configure the byte limit. Removing a schedule leaves that limit intact.
+
+### Command line
+
 The `hours` command applies to a [dedicated personal listener](listener-usage.md)
 bound to one active device grant and one approved personal access. Use the
 grant ID from the local owner's activity report. A subscription URL or token
