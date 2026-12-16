@@ -1,0 +1,45 @@
+# Sourced only by /init in the disposable ARM64 guest.
+[ "$$" = 1 ] && [ "$PWD" = /run/pwb ] && [ "$(uname -m)" = aarch64 ] &&
+    [ "$(ls /sys/class/net)" = lo ] && [ -f nonce ] && [ -x ./core ] || exit 64
+
+pool_members() {
+    api GET "$members" 200 || return 1
+    # Compare every returned proxy name, ignoring only the provider itself.
+    expected=$(cat "pool-$1.names") || return 1
+    actual=$(grep -o '"name":"[^"]*"' response | cut -d '"' -f 4 | grep -v '^Approved$')
+    [ -n "$expected" ] && [ "$actual" = "$expected" ]
+}
+
+pool_route() {
+    ip -4 route get 192.0.2.1 2>/dev/null | grep -Eq ' dev pwbtest0( |$)' || fail pool_route
+    auth_no_direct_target || fail pool_direct
+}
+
+pool_run() {
+    pool_members before || fail pool_initial
+    note provider_before 2
+    pool_route
+    sample_bytes start
+    deliver A 19881
+    sample_bytes a
+    note marker_first matched
+
+    # An unauthorized reload must leave the original membership intact.
+    api PUT "$members" 401 && pool_members before || fail pool_unauthorized
+    note unauthorized_update rejected
+    mv pool-after.json approved.json || fail pool_install
+    api PUT "$members" 204 && pool_members after || fail pool_narrow
+    note provider_after 1
+    pool_route
+    sample_bytes provider
+    deliver B 19882
+    sample_bytes b
+    note marker_remaining matched
+    pool_members after || fail pool_reappeared
+    sample provider
+    controller_check provider
+
+    [ "$(cat pool-decision)" = pool_stop_required ] || fail pool_decision
+    note last_admission stop_required
+    auth_cleanup
+}
