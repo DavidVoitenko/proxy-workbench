@@ -1,5 +1,40 @@
 # Portable mode
 
+## Transfer a reproducible Linux source ZIP
+
+Use a trusted checkout on a POSIX filesystem with hard links. From the
+checkout root, choose a new output file in a private directory.
+
+```sh
+python3 -B packaging/build_linux_portable.py --zip "Proxy Workbench.zip"
+python3 -B packaging/build_linux_portable.py --verify-zip "Proxy Workbench.zip" --sha256 ZIP_HASH
+```
+
+Keep the build receipt separately. Replace `ZIP_HASH` with its `zip_sha256`.
+The receipt also lists the archive size in `bytes`, the number of application
+`files` excluding the manifest and the `manifest_sha256` for the unpacked
+folder. On another machine the verifier needs only Python 3.11+ and trusted
+copies of `build_linux_portable.py` and `linux_portable.py` in the same folder.
+Verification reads no Git checkout and extracts or executes no archive code.
+
+The builder reads the same committed files as `--into`, including the
+launcher, and uses the fixed prefix `Proxy Workbench/`. It stores entries in
+sorted order without compression, with Unix file mode 0600 and the ZIP date
+1980-01-01. It verifies a private temporary file before publishing it without
+replacing any destination. An error exits with code 2.
+
+The verifier accepts only this canonical ZIP format. Limits are 32 MiB for
+the archive, 512 files including the manifest, 4 MiB per file and 128 KiB for
+the central directory. The verifier checks paths, types, duplicates, CRCs,
+metadata and the SHA-256 manifest reconstructed from the entries. Supplying
+the independently trusted `--sha256` also detects a replacement archive
+with a rewritten manifest. These checks do not authenticate the publisher.
+
+After verification unpack into an empty private folder. Use the
+`--verify-bundle` procedure below with the **manifest** digest before launch.
+To share the program later, use the original ZIP and keep the working profile
+private.
+
 ## Transfer a Linux source folder
 
 From a trusted Git checkout, create a **new** folder under an existing,
@@ -178,6 +213,7 @@ The kit records the executables' signature state from the build manifest. It doe
 | Windows portable kit with the marker, verified contents, reproducible checksum | this tool |
 | Checked install and in-place update from the kit or the older zip, data kept | this tool (`install`) |
 | Kit built by `build_windows.py`, CI and release workflow | not yet connected |
+| Reproducible Linux source ZIP | `--zip` and `--verify-zip` |
 | Verified Linux source folder | `packaging/build_linux_portable.py` |
 | Linux portable source launch | `packaging/linux_portable.py` |
 | Linux AppImage | missing |
