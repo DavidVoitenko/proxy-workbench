@@ -10,8 +10,11 @@ a process or change a system setting.
 Keep one pool per desk. Call its synchronous methods from the local application.
 They share the desk lock with imports, edits and vault transitions.
 
-1. Call `pool.candidates()` for the chooser. Each row has only `id`,
+1. Call `pool.candidates()` for the chooser. Each row has `id`,
    `revision`, `storage`, `provider`, `country`, `latency_ms` and `checked_at`.
+   When available, `exit_quality` contains only the network type and the
+   local denylist result from the [latest private observation](personal-history.md).
+   These can change on the next connection. They never authorize a selection.
    The ID is an opaque personal access ID. The timestamp is Unix seconds.
    Country and latency can be null. A provider label can be blank. Keep
    credentials out of this user-entered label. The chooser suppresses

@@ -4,6 +4,14 @@ The format follows Keep a Changelog and semantic versioning.
 
 ## [Unreleased]
 
+### Signed clients, verified exits and recovery
+
+- Add opt-in Ed25519 Web Bot Auth for bodyless HTTPS GET and HEAD in Requests, HTTPX and a dedicated CLI. Check signatures against a pinned public directory with a per-process replay window.
+- Show the last measured exit network and local denylist classification in the personal and VPN choosers. Report DNS destination counts separately for authenticated group ports.
+- Preserve source costs across shared commit failures and keep provider preview deadlines across changes of storage. Record export delivery attempts before the receiver can apply them.
+- Filter mixed publication scopes in one pass. Add an opt-in MCP event timeline, compressed cold archives and printable offline check reports.
+- Build a portable source folder and verify its contents before launching. Exercise HTTPS certificate rejection and recovery through the guest TUN.
+
 ### Provider reports and recovery
 
 - Classify observed exits using local network and IP lists. Save an anonymous HTML file for a confirmed trial or for several profiles from saved checks.

@@ -58,7 +58,7 @@ Expect `HTTPX ready`. This example creates and closes the client. If the client 
 
 ### Optional signing for a service you control
 
-For a service that verifies your agent, create
+Follow the [key setup and local verification guide](web-bot-auth.md). For a service that verifies your agent, create
 `proxy_workbench.web_bot_auth.Signer(private, agent=agent, origin=origin)`
 with the agreed HTTPS origin. Pass the object as `requests_session(signer=signer)`
 or `httpx_client(signer=signer)`. Keep the private key in your application.

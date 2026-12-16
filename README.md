@@ -62,6 +62,8 @@ The 3.1.0 installers are unsigned. [Check SHA-256 before opening a download](doc
 
 ### In development after 3.1.0
 
+- [Sign your own HTTPS client requests](docs/web-bot-auth.md), [save a printable check report](docs/check-explanation.md) or [verify a portable source folder](docs/portable.md).
+
 - [Download a text and JavaScript test kit for your site](docs/integrity.md) or [compare unique exits and save a private HTML report](docs/provider-trial-ui.md).
 - [Launch a browser through a local gateway](docs/launch-local.md), [check how clients send destinations](docs/gateway-stats.md) or [compare local DNS servers](docs/dns-lab.md).
 

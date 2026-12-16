@@ -19,7 +19,7 @@ The guides cover the current checkout. The downloadable 3.1.0 builds predate pri
 | Check an owned page after JavaScript runs | [Browser check](browser-check.md) · [Browser extension](browser-extension.md) · [Export local group ports](browser-groups.md) · [Regional site check and report viewer](region-report.md) |
 | Recover a local subscription after sleep | [Review interrupted subscriptions](vpn-wake.md) |
 | Track gateway use | [Active connections](gateway-stats.md) · [Provider usage and bills](provider-usage.md) |
-| Connect an application | [Python clients](clients.md) · [Gateway traffic and metrics](gateway-stats.md) |
+| Connect an application | [Python clients](clients.md) · [Web Bot Auth for your own service](web-bot-auth.md) · [Gateway traffic and metrics](gateway-stats.md) |
 | Run a scheduled or on-demand check | [Command line](guide.md#-command-line) · [API examples](api.md) · [Guest keys](team-access.md) · [OpenAPI](../proxy_workbench/openapi.json) |
 | Host the service | [Docker and Compose](docker.md) · [Workload configuration](workload-proxy.md) · [Inspect unused data](orphans.md) |
 | Install or release the wheel | [Python packaging](python-package.md) |

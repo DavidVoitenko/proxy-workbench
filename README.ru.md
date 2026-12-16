@@ -64,6 +64,8 @@ pipx install git+https://github.com/DavidVoitenko/proxy-workbench.git@v3.1.0 && 
 
 ### В разработке после 3.1.0
 
+- [Подпишите HTTPS-запросы своего клиента](docs/web-bot-auth.md), [сохраните разбор проверки для печати](docs/check-explanation.md) или [проверьте переносную папку приложения](docs/portable.md).
+
 - [Скачайте контрольные файлы текста и JavaScript для своего сайта](docs/integrity.md) или [сравните выходы провайдеров и сохраните обезличенный HTML-отчёт](docs/provider-trial-ui.md).
 - [Запустите браузер через локальный шлюз](docs/launch-local.md), [проверьте, как клиенты передают адреса](docs/gateway-stats.md), или [сравните локальные DNS-серверы](docs/dns-lab.md).
 

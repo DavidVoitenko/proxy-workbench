@@ -92,6 +92,10 @@ link is revoked. No replacement is issued automatically.
 
 Placeholders and CLI examples use `example.org`. Substitute your own target before running an example. The gallery demo names `api.qa.example.invalid`, `cdn.qa.example.invalid`, `docs.qa.example.invalid` and `status.qa.example.invalid` are fictional. Viewing the gallery starts no checks.
 
+[Web Bot Auth](web-bot-auth.md) is optional. Its signed requests expose a
+stable public key identifier and directory URL to the destination. The
+private key stays local. Do not share private PEM files or live signatures.
+
 ## What stays on the device
 
 The optional [purchase timeline](purchase-history.md) gives exact check times and status codes. Review the file before sharing it. Country comparisons store only labels and the outcome of the comparison. The exit IP is omitted.
