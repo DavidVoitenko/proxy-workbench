@@ -20,6 +20,8 @@ pub struct ProfileStore {
     profiles: BTreeMap<String, Profile>,
 }
 
+type ProfileRead = Result<Vec<u8>, Denied>;
+
 struct Profile {
     file: File,
     pin: Revision,
@@ -123,7 +125,7 @@ impl ProfileStore {
         pin: Revision,
         role: Role,
         runtime: R,
-    ) -> Result<Session<R, impl FnMut() -> Result<Vec<u8>, Denied> + '_>, Denied> {
+    ) -> Result<Session<R, impl FnMut() -> ProfileRead + '_>, Denied> {
         let (id, profile) = self.profiles.get_key_value(id).ok_or(Denied)?;
         if profile.revoked.get() || profile.pin != pin {
             return Err(Denied);

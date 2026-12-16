@@ -1,13 +1,14 @@
 // SPDX-License-Identifier: MIT
 //! Real kernel peer identity through `Gate::new`. No mock peer check here.
 //! Sockets are a `socketpair` and one filesystem socket in a private 0700
-//! directory under Cargo's temporary target directory; nothing else listens.
+//! directory. Long Cargo target paths use a short local socket directory.
 #![cfg(unix)]
 #![forbid(unsafe_code)]
 
 use std::fs::{DirBuilder, File};
 use std::io::Write;
 use std::net::Shutdown;
+use std::os::unix::ffi::OsStrExt;
 use std::os::unix::fs::{DirBuilderExt, MetadataExt};
 use std::os::unix::net::{UnixListener, UnixStream};
 use std::path::PathBuf;
@@ -19,8 +20,13 @@ const TOKEN: [u8; 32] = [0x5a; 32];
 fn private_dir(name: &str) -> PathBuf {
     static NEXT: AtomicUsize = AtomicUsize::new(0);
     let n = NEXT.fetch_add(1, Ordering::Relaxed);
-    let dir = PathBuf::from(env!("CARGO_TARGET_TMPDIR"))
-        .join(format!("peer-{name}-{}-{n}", std::process::id()));
+    let leaf = format!("pwb-peer-{name}-{}-{n}", std::process::id());
+    let mut dir = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(&leaf);
+    // macOS reserves 104 bytes for sun_path, including the terminating NUL.
+    // Count filesystem bytes, not characters. Keep the exclusive mkdir below.
+    if name == "listen" && dir.join("s").as_os_str().as_bytes().len() >= 104 {
+        dir = PathBuf::from("/tmp").join(leaf);
+    }
     DirBuilder::new().mode(0o700).create(&dir).unwrap();
     dir
 }
