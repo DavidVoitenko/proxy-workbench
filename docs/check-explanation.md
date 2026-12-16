@@ -22,7 +22,7 @@ The command reads the formats the engine already writes. It adds no fields to th
 | Array with exactly one result row | a single-element JSON array | the same row copied from an export |
 | Plan outcome | `endpoint`, `ok`, `evidence`, `targets` | `probes.PlanOutcome.to_public()` |
 
-Each attempt in `samples` and each entry in `targets` must be an object with a boolean `ok`. Other shapes return `unsupported_format`, `invalid_sample`, `invalid_target` or `invalid_verdict`.
+Duplicate JSON keys are rejected as `invalid_json`. Out-of-range timestamps are omitted. Each attempt in `samples` and each entry in `targets` must be an object with a boolean `ok`. Other shapes return `unsupported_format`, `invalid_sample`, `invalid_target` or `invalid_verdict`.
 
 ## Stages
 
@@ -178,3 +178,56 @@ The comparison shows:
 The comparison does not contain `action` texts and does not suggest what to do. `--attempt N` selects pair N. At most 32 pairs are listed. The JSON has `schema` `proxy-workbench/check-comparison` with `version` 1. When an input is rejected, the JSON error also has `input`: `report` or `compare`. Passing `-` twice returns `stdin_twice`.
 
 From Python, call `check_explanation.compare(first, second, lang='en')` and `check_explanation.render_comparison(result)`.
+
+## Detailed evidence and anonymity explanation (`--evidence`)
+
+Passing `--evidence` (or `include_evidence=True` from Python) attaches an offline evidence analysis to the walkthrough without changing the default output when the flag is omitted. It reads saved marks offline. Detailed mode omits the diagnostic catalogue's recovery actions. A refusal identifies a responder without establishing the underlying cause.
+
+The overall verdict and failure counts cover the full check. `--attempt N` limits the displayed trace to one attempt or comparison pair. A successful verdict uses response origins from successful attempts only. Conflicting markers leave attribution undetermined. An HTTP error code without a recorded status does not establish a verified service response.
+
+If request counts indicate missing retries, per-target timings are withheld. A plan target with several attempts may combine a success threshold, the last error and a pooled byte count. Only the target verdict and attempt count are retained from that summary. Impossible timing sequences are also withheld.
+
+```sh
+python -m proxy_workbench explain-check check.json --evidence
+python -m proxy_workbench explain-check check.json --evidence --json --lang ru
+python -m proxy_workbench explain-check before.json --compare after.json --evidence
+```
+
+From Python, call `check_explanation.explain(report, lang='en', include_evidence=True)` (adds `evidence_report`) or `check_explanation.compare(first, second, lang='en', include_evidence=True)` (adds `evidence_comparison`). `render()` and `render_comparison()` print the added sections automatically when present.
+
+### Anonymity explanation and closed signal allowlist
+
+When a `result_row` includes an `anonymity` block, `evidence_report.anonymity` explains the stored level (`transparent`, `anonymous`, `elite`, `unknown`) strictly from recorded signals and response origin:
+
+* **Closed signal allowlist (`check_evidence.RECOGNIZED_SIGNALS`)**:
+  * IP leak (`ip_leak`): `real_ip`
+  * Proxy header markers (`proxy_header_marker`): `via`, `x-forwarded-for`, `x-forwarded`, `forwarded-for`, `forwarded`, `x-real-ip`, `client-ip`, `x-client-ip`, `x-originating-ip`, `x-proxy-id`, `proxy-connection`, `x-bluecoat-via`
+  * Judge diagnostics (`judge_diagnostic`): `empty_body`, `body_too_large`, `challenge_page`, `no_baseline`, `judge_unverified`, `no_echo_address`
+* Any signal outside this closed list is dropped without echoing, increments `unrecognized_signals_count` and emits `anonymity_unrecognized_signals`.
+* `exit_ip` is validated syntactically and exposed only as the boolean `exit_ip_recorded`; raw IP addresses are never copied into the output.
+* A missing `anonymity` block yields `not_recorded`. Malformed or contradictory evidence, an explicit negative confirmation for a claimed level, or unknown signals on a claimed level yield `status: "corrupted"` or `consistent: false` instead of promoting an unconfirmed level.
+* The report contains no advice on masking traffic, bypassing blocks, solving CAPTCHAs or increasing anonymity.
+
+### Stage trace provenance and service vs. transport separation
+
+For every attempt, `evidence_report.stage_trace` records for each of the seven stages (`dns`, `connect`, `handshake`, `tls`, `response`, `transfer`, `checks`):
+
+* `provenance`: `recorded_mark` (directly supported by stored marks in `check_evidence.TRUSTED_MARKS`), `protocol_order` (implied only by protocol progression to a later stage or non-execution after an earlier failure), or `unrecorded` (`unknown` stage).
+* `timing_source`: `stage_measured`, `attempt_total_only`, `collapsed_transport_mark` (equal transport timestamps withheld), `shared_target_withheld` (target shared by multiple attempts), or `none`. Missing timings are never fabricated.
+
+`evidence_report.failure_separation` separates transport failures (`transport`: proxy TCP/auth/handshake/CONNECT refusal, local DNS/network, TLS/timeout/incomplete transfer) from service failures (`service`: HTTP status/format/size/latency rules) and local policy stops (`local`: run budget or reputation screen). Responses are attributed to `site` only inside a verified HTTPS TLS tunnel (`site_via_tls`); plain HTTP replies remain `proxy_or_site_plain_http`.
+
+### Missing-evidence warnings
+
+`evidence_report.missing_evidence` emits fixed warning codes (`check_evidence.WARNING_CODES`) for absent or unverified evidence, including `no_network_control`, `no_per_stage_timings`, `collapsed_transport_timings`, `shared_target_timings_withheld`, `no_timings_recorded`, `plain_http_origin_unverified`, `target_scheme_missing`, `proxy_scheme_missing`, `unrecognized_error_code`, `conflicting_attempt_markers`, `no_attempts_recorded`, `no_reference_integrity`, `reference_integrity_unverified`, `anonymity_not_measured`, `anonymity_record_corrupted`, `anonymity_unrecognized_signals`, `anonymity_inconsistent`, `anonymity_exit_address_missing`, `judge_origin_unverified`, `proxy_reason_not_stored`, `wire_headers_not_stored`, `legacy_row_fields_missing`, `evidence_level_below_transfer`, `dns_stage_unobservable` and `attempts_truncated`.
+
+### Separate offline synthetic calibration
+
+`proxy_workbench.check_evidence` provides an isolated in-memory calibration suite that uses only synthetic checks (`synthetic: true`, `real_check: false`, `network_used: false`):
+
+```sh
+python -m proxy_workbench.check_evidence
+python -m proxy_workbench.check_evidence --json --lang ru
+```
+
+From Python, call `check_evidence.calibrate(lang='en')` and `check_evidence.render_calibration(report, lang='en')`.

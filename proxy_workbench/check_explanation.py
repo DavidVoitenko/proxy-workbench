@@ -19,14 +19,14 @@ strings, reputation records and credentials are never copied to the output;
 only the proxy scheme and the target scheme are derived from them.
 
 Integration interface:
-    explain(report, *, lang=None, attempt=None) -> dict   # JSON-safe, schema below
+    explain(report, *, lang=None, attempt=None, include_evidence=False) -> dict
     render(explanation, lang=None) -> str                 # plain text for a terminal
-    compare(before, after, *, lang=None, attempt=None) -> dict  # two saved checks, same rules
+    compare(before, after, *, lang=None, attempt=None, include_evidence=False) -> dict
     render_comparison(comparison, lang=None) -> str
     load_report(path) -> dict                             # raises ReportFormatError
     main(argv=None) -> int                                # 0 explained, 2 bad input
 CLI: python -m proxy_workbench.check_explanation REPORT.json [--json] [--lang ru|en] [--attempt N]
-                                                 [--compare SECOND.json]
+                                                 [--compare SECOND.json] [--evidence]
      One of REPORT and SECOND may be ``-`` for stdin.
 """
 from __future__ import annotations
@@ -35,7 +35,6 @@ import argparse
 from collections.abc import Mapping
 import datetime as _dt
 import json
-import math
 import re
 import sys
 
@@ -135,7 +134,7 @@ def _scheme(url, allowed):
 
 
 def _timestamp(value):
-    if isinstance(value, bool) or not isinstance(value, (int, float)) or not math.isfinite(value):
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
         return None
     if not 0 < value < 253402300799:
         return None
@@ -148,12 +147,19 @@ def _reject_constant(_name):
     raise ReportFormatError('invalid_json')
 
 
+def _unique_fields(pairs):
+    data = dict(pairs)
+    if len(data) != len(pairs):
+        raise ReportFormatError('invalid_json')
+    return data
+
+
 def parse_report(raw):
     """Decode bytes into a report object. Never echoes the content."""
     if len(raw) > MAX_REPORT_BYTES:
         raise ReportFormatError('too_large')
     try:
-        data = json.loads(raw.decode('utf-8'), parse_constant=_reject_constant)
+        data = json.loads(raw.decode('utf-8'), parse_constant=_reject_constant, object_pairs_hook=_unique_fields)
     except (UnicodeDecodeError, ValueError, RecursionError) as exc:
         if isinstance(exc, ReportFormatError):
             raise
@@ -217,7 +223,7 @@ def _classify(sample, target_scheme, known):
     code = _safe_code(sample.get('error_code'), known) or error
     outcome = sample.get('outcome') if isinstance(sample.get('outcome'), str) else None
     recorded = sample.get('error_stage') if isinstance(sample.get('error_stage'), str) else None
-    origin = _origin(target_scheme)
+    origin = _origin(target_scheme) if status is not None else 'unknown'
     if sample.get('ok') is True:
         return 'passed', None, None, 'positive', None
     if proxy_status == 407 or status == 407 or error == 'HTTP_407' or outcome == 'proxy_auth':
@@ -338,12 +344,50 @@ def _stages(kind, failed_at, target_scheme, code, timings):
     return result
 
 
+def _has_conflicting_markers(raw, entry):
+    if any(raw.get(k) is not None and _status(raw[k]) is None for k in ('status', 'proxy_status')):
+        return True
+    if raw.get('ok') is True and (raw.get('proxy_status') is not None
+                                  or raw.get('outcome') not in (None, 'passed')):
+        return True
+    if raw.get('ok') is False and raw.get('outcome') == 'passed':
+        return True
+    if raw.get('ok') is True and any(raw.get(k) not in (None, '') for k in ('error', 'error_code', 'code')):
+        return True
+    if _status(raw.get('status')) is not None and _status(raw.get('proxy_status')) is not None:
+        return True
+    http_codes = set()
+    for field in ('status', 'proxy_status'):
+        val = _status(raw.get(field))
+        if val is not None:
+            http_codes.add(val)
+    for field in ('error', 'error_code', 'code'):
+        val = raw.get(field)
+        if isinstance(val, str) and _HTTP_CODE.fullmatch(val):
+            http_codes.add(int(val[5:]))
+    if len(http_codes) > 1:
+        return True
+    has_ref = any(k in raw for k in ('reference', 'reference_length', 'exact_length'))
+    if has_ref and entry.get('integrity') == 'unverified':
+        if (raw.get('reference') not in (None, 'matched', 'mismatch', 'unverified')
+                or raw.get('reference_length') not in (None, 'longer', 'shorter')
+                or raw.get('exact_length') not in (None, 'matched', 'longer', 'shorter', 'unverified')
+                or (raw.get('reference') == 'matched' and raw.get('ok') is False and entry.get('code') != 'JSON_ASSERT')
+                or (raw.get('reference') == 'mismatch' and raw.get('ok') is True)
+                or ('exact_length' in raw and ('reference' in raw or 'reference_length' in raw))
+                or (raw.get('reference_length') == 'longer' and entry.get('code') != 'BODY_TOO_LARGE')
+                or (raw.get('reference_length') == 'shorter' and entry.get('code') != 'BODY_TOO_SMALL')):
+            return True
+    return False
+
+
 def _attempt(sample, index, target_scheme, known, timings):
     kind, failed_at, owner, verdict, help_code = _classify(sample, target_scheme, known)
     code = _safe_code(sample.get('error_code'), known) or _safe_code(sample.get('error'), known)
     if kind == 'target_unavailable' and help_code:
         code = help_code
-    recognized = code is not None or (sample.get('error') is None and sample.get('error_code') is None)
+    recognized = all(sample.get(key) in (None, '') or _safe_code(sample[key], known) is not None
+                     for key in ('error', 'error_code'))
     entry = {
         'index': index,
         'target': _count(sample.get('target')),
@@ -355,7 +399,14 @@ def _attempt(sample, index, target_scheme, known, timings):
         'status': _status(sample.get('status')), 'proxy_status': _status(sample.get('proxy_status')),
         'total_ms': timings.get('total_ms'), 'bytes': _count(sample.get('bytes')),
     }
-    entry['stages'] = _stages(kind, failed_at, target_scheme, code, timings)
+    integrity = _integrity(sample)
+    if integrity is not None:
+        entry['integrity'] = integrity
+    if _has_conflicting_markers(sample, entry):
+        entry.update(kind='other', owner='unknown', verdict='undetermined', help_code=None)
+        entry['stages'] = _stages('other', None, None, None, {})
+    else:
+        entry['stages'] = _stages(kind, failed_at, target_scheme, code, timings)
     return entry
 
 
@@ -402,35 +453,54 @@ def _integrity(sample):
     return 'unverified'
 
 
+def _target_timings(details, total, single):
+    timings = {'total_ms': total}
+    if not single or not isinstance(details, dict):
+        return timings
+    marks = {k: _ms(details.get(k)) for k in ('connect_ms', 'handshake_ms', 'ttfb_ms', 'transfer_ms')}
+    elapsed = [marks[k] for k in ('connect_ms', 'handshake_ms', 'ttfb_ms') if marks[k] is not None]
+    # Values are rounded individually to hundredths of a millisecond.
+    if elapsed != sorted(elapsed) or (total is not None and
+            ((elapsed and elapsed[-1] > total) or
+             (marks['ttfb_ms'] or 0) + (marks['transfer_ms'] or 0) > total + 0.011)):
+        timings['invalid_timing'] = True
+    else:
+        timings.update(marks)
+    return timings
+
+
 def _row_attempt(sample, number, targets, single, known):
     target = sample.get('target')
     details = targets[target] if type(target) is int and 0 <= target < len(targets) else None
     scheme = _scheme(details.get('url'), _TARGET_SCHEMES) if isinstance(details, dict) else None
-    timings = {'total_ms': _ms(sample.get('ms'))}
-    if single and isinstance(details, dict):
-        # Per-target timings belong to this attempt only if it was the only one.
-        for key in ('ttfb_ms', 'transfer_ms', 'connect_ms', 'handshake_ms'):
-            timings[key] = _ms(details.get(key))
-    item = _attempt(sample, number, scheme, known, timings)
-    integrity = _integrity(sample)
-    if integrity is not None:
-        item['integrity'] = integrity
-    return item
+    timings = _target_timings(details, _ms(sample.get('ms')), single)
+    return _attempt(sample, number, scheme, known, timings)
+
+
+def _row_inputs(row):
+    targets = row.get('probe_targets') or []
+    samples = row.get('samples') or []
+    requests = row.get('requests', len(samples))
+    complete = type(requests) is int and requests == len(samples)
+    per_target = {}
+    for sample in samples:
+        target = sample.get('target')
+        if type(target) is not int or not 0 <= target < len(targets):
+            complete = False
+        else:
+            per_target[target] = per_target.get(target, 0) + 1
+    for sample in samples:
+        target = sample.get('target')
+        details = targets[target] if type(target) is int and 0 <= target < len(targets) else None
+        count = details.get('attempts', 1) if details else None
+        single = complete and per_target[target] == 1 and type(count) is int and count == 1
+        yield sample, details, single
 
 
 def _row_attempts(row, known):
     targets = row.get('probe_targets') or []
-    per_target = {}
-    for sample in row.get('samples') or ():
-        target = sample.get('target')
-        if type(target) is int:
-            per_target[target] = per_target.get(target, 0) + 1
-    attempts = []
-    for number, sample in enumerate(row.get('samples') or (), 1):
-        target = sample.get('target')
-        single = type(target) is int and per_target.get(target) == 1
-        attempts.append(_row_attempt(sample, number, targets, single, known))
-    return attempts
+    return [_row_attempt(sample, number, targets, single, known)
+            for number, (sample, _, single) in enumerate(_row_inputs(row), 1)]
 
 
 def attempt_summary(row, number):
@@ -469,16 +539,28 @@ def attempt_summary(row, number):
     return result
 
 
+def _plan_inputs(plan):
+    for index, target in enumerate(plan.get('targets') or ()):
+        count = target.get('attempts', 1)
+        single = type(count) is int and count == 1
+        # A target summary can mix a successful threshold, the last failure
+        # and a byte count pooled across retries. It is not a single response.
+        sample = dict(ok=target['ok'], target=index)
+        if single:
+            sample.update(status=target.get('status'), error=target.get('code'),
+                          proxy_status=target.get('proxy_status'),
+                          error_stage=target.get('stage') if not target['ok'] else None,
+                          bytes=target.get('bytes'))
+        timings = _target_timings(target, _ms(target.get('total_ms')) if single else None, single)
+        yield sample, target, single, timings
+
+
 def _plan_attempts(plan, known):
     attempts = []
-    for number, target in enumerate(plan.get('targets') or (), 1):
-        sample = {'ok': target.get('ok'), 'status': target.get('status'), 'error': target.get('code'),
-                  'proxy_status': target.get('proxy_status'),
-                  'error_stage': target.get('stage') if not target.get('ok') else None,
-                  'bytes': target.get('bytes'), 'target': number - 1}
-        timings = {key: _ms(target.get(key)) for key in
-                   ('total_ms', 'ttfb_ms', 'transfer_ms', 'connect_ms', 'handshake_ms')}
+    for number, (sample, target, single, timings) in enumerate(_plan_inputs(plan), 1):
         entry = _attempt(sample, number, _scheme(target.get('url'), _TARGET_SCHEMES), known, timings)
+        if not single:
+            entry['stages'] = _stages('other', None, None, None, {})
         entry['attempt'] = None
         entry['attempts_recorded'] = _count(target.get('attempts'))
         attempts.append(entry)
@@ -606,7 +688,7 @@ def _all_attempts(report, source, known):
     return _row_attempts(report, known)
 
 
-def explain(report, *, lang=None, attempt=None):
+def explain(report, *, lang=None, attempt=None, include_evidence=False):
     """Explain one saved check. ``attempt`` (1-based) narrows the walkthrough."""
     if not isinstance(report, Mapping):
         raise ReportFormatError('unsupported_format')
@@ -629,10 +711,12 @@ def explain(report, *, lang=None, attempt=None):
         proxy_scheme = _scheme(report.get('proxy'), _PROXY_SCHEMES)
         checked = _timestamp(report.get('checked_at'))
         duration = None
-    passed = sum(item['result'] == 'passed' for item in attempts)
+    passed = sum(item['verdict'] == 'positive' for item in attempts)
     failed = [item for item in attempts if item['result'] == 'failed']
     decisive = None
-    if working:
+    if working and attempts and not passed:
+        kind, owner, verdict, help_code = 'other', 'unknown', 'undetermined', None
+    elif working:
         kind, owner, verdict, help_code = 'passed', None, 'positive', None
     elif row_code in _LATENCY_CODES:
         kind, owner, verdict, help_code = 'latency', 'proxy_or_site', 'negative', None
@@ -647,13 +731,21 @@ def explain(report, *, lang=None, attempt=None):
         kind, owner, verdict, help_code = 'no_failure', 'unknown', 'undetermined', None
     reason, owner_text, verdict_text = _text(kind, owner, verdict, lang, help_code=help_code, passed=passed,
                                              failed=len(failed), total=len(attempts))
+    if working and attempts and not passed:
+        reason = _t('Итог не подтверждён сохранёнными попытками.',
+                    'The saved attempts do not substantiate the reported success.', lang)
+    elif working and not attempts:
+        reason = _t('Отмечен положительный итог. Данных об HTTP-попытках нет.',
+                    'The report records a positive verdict without HTTP attempt data.', lang)
     action = title = None
     # The generic 5xx catalogue action assigns blame to the target, even
     # when only the proxy replied. A single attempt cannot establish that.
     if help_code and help_code not in _UNAVAILABLE_CODES.values():
         help_entry = diagnostics.help_for(help_code, lang=lang or i18n.LANG)
         if help_entry.known:
-            title, action = help_entry.title, help_entry.action
+            title = help_entry.title
+            if not include_evidence:
+                action = help_entry.action
     if attempt is not None:
         if type(attempt) is not int or not 1 <= attempt <= len(attempts):
             raise ReportFormatError('attempt_out_of_range')
@@ -663,7 +755,7 @@ def explain(report, *, lang=None, attempt=None):
     stage_only = None
     if not attempts and kind == 'tcp':
         stage_only = _stages('tcp', 'connect', None, 'UNREACHABLE', {})
-    return {
+    result = {
         'schema': SCHEMA, 'version': VERSION, 'lang': lang or i18n.LANG,
         'network_used': False, 'source_format': source,
         'proxy_scheme': proxy_scheme, 'checked_at': checked, 'duration_ms': duration,
@@ -671,12 +763,16 @@ def explain(report, *, lang=None, attempt=None):
         'evidence': report.get('evidence') if report.get('evidence') in probes.EVIDENCE else None,
         'verdict': verdict, 'verdict_text': verdict_text, 'kind': kind,
         'owner': owner, 'owner_text': owner_text,
-        'code': (decisive or {}).get('code') or row_code, 'title': title,
+        'code': decisive['code'] if decisive else row_code, 'title': title,
         'reason': reason, 'action': action,
         'decisive_attempt': decisive['index'] if decisive else None,
         'attempts_total': len(attempts), 'attempts_passed': passed, 'attempts_shown': len(shown),
         'attempts': shown, 'stages_without_attempts': stage_only,
     }
+    if include_evidence:
+        from . import check_evidence
+        result['evidence_report'] = check_evidence.analyze(report, result, lang=lang, attempt=attempt)
+    return result
 
 
 # --- text --------------------------------------------------------------------
@@ -763,8 +859,11 @@ def render(explanation, lang=None):
             head += _t(f' · ответ прокси {item["proxy_status"]}', f' · proxy answer {item["proxy_status"]}', lang)
         if item['total_ms'] is not None:
             head += _t(f' · {item["total_ms"]:g} мс', f' · {item["total_ms"]:g} ms', lang)
-        head += ' · ' + (_t('успешно', 'passed', lang) if item['result'] == 'passed'
-                         else _t('не пройдена', 'failed', lang))
+        if item['result'] == 'passed' and item['verdict'] != 'positive':
+            head += ' · ' + _t('успех не подтверждён', 'success unverified', lang)
+        else:
+            head += ' · ' + (_t('успешно', 'passed', lang) if item['result'] == 'passed'
+                             else _t('не пройдена', 'failed', lang))
         if item['code']:
             head += f' [{item["code"]}]'
         elif not item['code_recognized']:
@@ -781,6 +880,10 @@ def render(explanation, lang=None):
     if e['attempts_shown'] < e['attempts_total']:
         lines.append(_t(f'Показаны первые {e["attempts_shown"]}; выберите попытку через --attempt N.',
                         f'First {e["attempts_shown"]} shown; pick one with --attempt N.', lang))
+    if 'evidence_report' in e:
+        from . import check_evidence
+        lines.append('')
+        lines.append(check_evidence.render(e['evidence_report'], lang))
     return '\n'.join(lines)
 
 
@@ -860,7 +963,7 @@ def _incomplete(before, after, lang):
             for kind, pair in counts.items()]
 
 
-def compare(before, after, *, lang=None, attempt=None):
+def compare(before, after, *, lang=None, attempt=None, include_evidence=False):
     """Compare two saved checks in the order given. ``attempt`` (1-based) narrows to one pair."""
     for report in (before, after):
         if not isinstance(report, Mapping):
@@ -896,7 +999,7 @@ def compare(before, after, *, lang=None, attempt=None):
         shown = [pairs[attempt - 1]]
     else:
         shown = pairs[:MAX_ATTEMPTS_SHOWN]
-    return {
+    result = {
         'schema': COMPARE_SCHEMA, 'version': VERSION, 'lang': lang or i18n.LANG, 'network_used': False,
         'before': sides[0], 'after': sides[1],
         'verdict_changed': sides[0]['verdict'] != sides[1]['verdict'],
@@ -906,6 +1009,11 @@ def compare(before, after, *, lang=None, attempt=None):
         'pairs_total': len(pairs), 'pairs_changed': sum(item['changed'] for item in pairs),
         'pairs_shown': len(shown), 'pairs': shown,
     }
+    if include_evidence:
+        from . import check_evidence
+        result['evidence_comparison'] = check_evidence.compare_evidence(
+            before, after, result, lang=lang, attempt=attempt)
+    return result
 
 
 _MISMATCH_NAMES = {
@@ -1026,6 +1134,10 @@ def render_comparison(comparison, lang=None):
     if c['pairs_shown'] < c['pairs_total']:
         lines.append(_t(f'Показаны первые {c["pairs_shown"]}; выберите пару через --attempt N.',
                         f'First {c["pairs_shown"]} shown; pick a pair with --attempt N.', lang))
+    if 'evidence_comparison' in c:
+        from . import check_evidence
+        lines.append('')
+        lines.append(check_evidence.render_comparison(c['evidence_comparison'], lang))
     return '\n'.join(lines)
 
 
@@ -1067,6 +1179,9 @@ def main(argv=None):
     parser.add_argument('--compare', metavar='PATH',
                         help=_t('второй сохранённый отчёт того же формата для сравнения',
                                 'a second saved report of the same format to compare with', None))
+    parser.add_argument('--evidence', action='store_true',
+                        help=_t('добавить подробную диагностику доказательств, анонимности и стадий',
+                                'include detailed evidence, anonymity and stage-mark diagnostics', None))
     args = parser.parse_args(argv)
     lang = args.lang or i18n.LANG
     schema, failed_input = (COMPARE_SCHEMA if args.compare is not None else SCHEMA), 'report'
@@ -1076,12 +1191,12 @@ def main(argv=None):
             raise ReportFormatError('stdin_twice')
         first = load_report(args.report)
         if args.compare is None:
-            result = explain(first, lang=lang, attempt=args.attempt)
+            result = explain(first, lang=lang, attempt=args.attempt, include_evidence=args.evidence)
         else:
             failed_input = 'compare'
             second = load_report(args.compare)
             failed_input = None
-            result = compare(first, second, lang=lang, attempt=args.attempt)
+            result = compare(first, second, lang=lang, attempt=args.attempt, include_evidence=args.evidence)
     except ReportFormatError as exc:
         message = error_message(exc.code, lang)
         if failed_input == 'compare':
