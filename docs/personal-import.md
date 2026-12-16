@@ -195,3 +195,9 @@ A fresh paste or file selection replaces the previous preview. Import uses
 the entries from that preview once. If saving the batch fails, review the
 list again before retrying. Reimporting an existing endpoint and login skips
 that pair and keeps its stored password.
+
+On confirmation the app checks the selected store again. An address
+shared by several logins is added once. Removing one login leaves the
+others in place. If you import the deleted login again, it gets a new
+access record. An address that conflicts with its stored identifier
+stops the batch before any new credentials are saved.
