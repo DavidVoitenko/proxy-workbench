@@ -80,6 +80,10 @@ elif [ -f ./lifecycle-lab ]; then
 elif [ -f ./socks-check-lab ]; then
     . ./socks-support && . ./socks-check-lab || fail socks_script
     socks_check_lab=1
+    if [ -f ./policy-check-lab ]; then
+        . ./policy-check-lab || fail policy_script
+        policy_check_lab=1
+    fi
     socks_prepare
 elif [ -f ./https-check-lab ]; then
     . ./https-support && . ./https-check-lab || fail https_script
@@ -113,6 +117,8 @@ if [ "$lifecycle_check_lab" != 1 ]; then
         cp provider-udp-disabled.json approved.json || fail install
     elif [ "$transfer_check_lab" = 1 ]; then
         cp provider-transfer.json approved.json || fail install
+    elif [ "$policy_check_lab" = 1 ]; then
+        [ ! -e approved.json ] || fail unexpected_provider
     elif [ "$socks_check_lab" = 1 ]; then
         cp provider-socks.json approved.json || fail install
     elif [ "$https_check_lab" = 1 ]; then
@@ -529,6 +535,10 @@ if [ "$udp_check_lab" = 1 ]; then
 fi
 if [ "$transfer_check_lab" = 1 ]; then
     transfer_run
+    stop
+fi
+if [ "$policy_check_lab" = 1 ]; then
+    policy_run
     stop
 fi
 if [ "$socks_check_lab" = 1 ]; then

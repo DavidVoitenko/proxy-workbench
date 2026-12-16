@@ -221,6 +221,7 @@ static const uint8_t STUB_DNS_127_0_0_1_19888[16] = {
 
 /* Synthetic .invalid wire QNAMEs and RFC 5737 TEST-NET-2 IPv4 addresses. */
 static const uint8_t QNAME_BEFORE[24] = "\006before\003dns\003pwb\007invalid";
+static const uint8_t QNAME_CHILD[] = "\005child\006before\003dns\003pwb\007invalid";
 static const uint8_t QNAME_DOWN[22] = "\004down\003dns\003pwb\007invalid";
 static const uint8_t QNAME_WRONG[23] = "\005wrong\003dns\003pwb\007invalid";
 static const uint8_t QNAME_RESTORE[25] = "\007restore\003dns\003pwb\007invalid";
@@ -615,6 +616,12 @@ _Noreturn void _start(void) {
     if (socks) {
         if (IS("watch"))
             sys_exit(watch_upstream());
+        if (sys_faccessat(AT_FDCWD, "/run/pwb/policy-check-lab", 0) == 0) {
+            if (IS("explicit"))
+                sys_exit(run_client_answer(0x5052, QNAME_DOWN, sizeof QNAME_DOWN, 0, 0, 0));
+            if (IS("child"))
+                sys_exit(run_client_answer(0x5053, QNAME_CHILD, sizeof QNAME_CHILD, 0, 0, 0));
+        }
         if (IS("alias"))
             sys_exit(run_client_answer(0x5051, QNAME_BEFORE, sizeof QNAME_BEFORE, 0, 0, 0));
         sys_exit(64);

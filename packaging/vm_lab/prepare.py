@@ -506,9 +506,38 @@ def socks_check_files(token, password):
     }
 
 
+def policy_check_files(token, password):
+    """Use all device profile fields unchanged, adding guest-only I/O settings."""
+    from proxy_workbench import vpn_devices
+    from proxy_workbench.vpn_exits import Source, parse_exit
+
+    files = socks_check_files(token, password)
+    runtime = json.loads(files.pop('config.json'))
+    files.pop('provider-socks.json')
+    server, = runtime['hosts']
+    owner = parse_exit(f'socks5h://fixture:{password}@{server}:19887', source=Source.OWNER_APPROVED)
+    policy = dict(schema=1, rules=[
+        dict(match='before.dns.pwb.invalid', action='allow'),
+        dict(match='down.dns.pwb.invalid', action='block'),
+    ])
+    profile = json.loads(vpn_devices.render_clash(
+        [owner], include_credentials=True, confirm=True, destination_policy=policy).to_bytes())
+    if profile['rules'] != ['NETWORK,UDP,REJECT', 'DOMAIN,before.dns.pwb.invalid,Personal',
+                            'DOMAIN,down.dns.pwb.invalid,REJECT', 'MATCH,REJECT']:
+        raise ValueError('unexpected device policy')
+    for key in ('hosts', 'dns', 'tun', 'sniffer', 'external-controller', 'secret', 'log-level',
+                'geo-auto-update', 'profile', 'bind-address'):
+        if key in profile:
+            raise ValueError('guest setting overlaps device profile')
+        profile[key] = runtime[key]
+    files['config.json'] = json.dumps(profile).encode('ascii')
+    files['policy-check-lab'] = (HERE / 'policy-check-lab').read_bytes()
+    return files
+
+
 def prepare(boot, archive, parent, *, firewall=None, recovery=None, udp_check=False,
             transfer_check=False, lifecycle_check=False, auth_check=False, dns_check=False, pool_check=False,
-            https_check=None, socks_check=False, link_check=None, link_supervisor=None):
+            https_check=None, socks_check=False, link_check=None, link_supervisor=None, policy_check=False):
     if type(udp_check) is not bool:
         raise ValueError('udp_check must be a bool')
     if type(transfer_check) is not bool:
@@ -521,14 +550,16 @@ def prepare(boot, archive, parent, *, firewall=None, recovery=None, udp_check=Fa
         raise ValueError('dns_check must be a bool')
     if type(pool_check) is not bool:
         raise ValueError('pool_check must be a bool')
+    if type(policy_check) is not bool:
+        raise ValueError('policy_check must be a bool')
     if type(socks_check) is not bool:
         raise ValueError('socks_check must be a bool')
     if sum((firewall is not None, recovery is not None, link_check is not None, link_supervisor is not None,
-            udp_check, transfer_check,
+            udp_check, transfer_check, policy_check,
             lifecycle_check, auth_check, dns_check, pool_check, https_check is not None, socks_check)) > 1:
         raise ValueError(
             'firewall, recovery, link-check, link-supervisor, udp-check, transfer-check, lifecycle-check, auth-check, '
-            'dns-check, pool-check, https-check and socks-check experiments are mutually exclusive'
+            'dns-check, pool-check, https-check, socks-check and policy-check experiments are mutually exclusive'
         )
     kernel, base, modules = [local(boot / n, PINS[n]) for n in ('vmlinuz-virt', 'initramfs-virt', 'modloop-virt')]
     start, size = struct.unpack_from('<II', kernel, 8)
@@ -548,8 +579,8 @@ def prepare(boot, archive, parent, *, firewall=None, recovery=None, udp_check=Fa
         programs.append('run/pwb/dns-check-helper')
     else:
         password = secrets.token_hex(16)
-        if socks_check:
-            payload = socks_check_files(token, password)
+        if socks_check or policy_check:
+            payload = policy_check_files(token, password) if policy_check else socks_check_files(token, password)
             payload['dns-check-helper'] = dns_check_helper()
             programs.append('run/pwb/dns-check-helper')
         elif https_check is not None:
@@ -637,6 +668,8 @@ def _parser():
                              help='check HTTPS exit trust with the pinned local Alpine ISO')
     experiments.add_argument('--socks-check', action='store_true',
                              help='check domain-name SOCKS5h CONNECT over the guest TUN')
+    experiments.add_argument('--policy-check', action='store_true',
+                             help='exercise exported device destination rules through guest TUN')
     return parser
 
 
@@ -646,7 +679,8 @@ def main(argv=None):
                   udp_check=args.udp_check, transfer_check=args.transfer_check,
                   lifecycle_check=args.lifecycle_check, auth_check=args.auth_check,
                   dns_check=args.dns_check, pool_check=args.pool_check, https_check=args.https_check,
-                  socks_check=args.socks_check, link_check=args.link_check, link_supervisor=args.link_supervisor))
+                  socks_check=args.socks_check, link_check=args.link_check, link_supervisor=args.link_supervisor,
+                  policy_check=args.policy_check))
     return 0
 
 
