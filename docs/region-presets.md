@@ -61,6 +61,57 @@ language="en")` for use. Refusals raise `PresetError` with a fixed `.code`.
 No country, language or profile fallback is applied. The optional `now`
 argument exists for deterministic tests.
 
+## Automatic local updates
+
+Put the operator’s signed files in an existing local directory, for example
+`./updates`. Use a separate data directory for Workbench. Keep both paths on
+local storage. The updater rejects URLs, UNC paths, `..` components and
+symlinked directories. It cannot identify a network share mounted as a local
+disk. Supply a trusted key independently as described above.
+
+To import the highest valid revision that includes Germany, run once with
+the following command. Omit `--country DE` to accept any country list.
+
+```sh
+proxy-workbench region-presets update --source ./updates --data ./data --public-key "$PUBLIC_KEY" --country DE --confirm
+```
+
+To update without a new Workbench release, keep this command running in
+the foreground. It checks immediately and waits 60 seconds after each pass.
+Use an integer from 1 to 86400 seconds. Press Ctrl+C to stop after the
+current pass. On POSIX, SIGTERM also stops the watcher.
+
+```sh
+proxy-workbench region-presets update --source ./updates --data ./data --public-key "$PUBLIC_KEY" --country DE --confirm --watch 60
+```
+
+`--confirm` authorizes installation for the duration of this command.
+Each installation replaces the entire available country list. The country
+filter only requires that the new release include the named country.
+No checks start and no form fields change. Review the new release with
+`show` or Desktop before applying it. Checks pinned to an earlier revision
+require a new review. The watcher downloads nothing and installs no service.
+
+- Place up to 128 files ending in `.json` directly in the source directory.
+  To avoid partial reads, finish writing a `.tmp` file before renaming it.
+  The updater checks each signature, schema, country list and validity
+  period. Names and modification times never determine the winner.
+- Each pass writes one JSON line. On success, `status` is `installed` or
+  `unchanged`. The latter means that the same signed settings were already
+  installed. The summary includes `revision` and the number of `rejected`
+  candidates, including files that lack the requested country.
+- An empty or entirely unsuitable directory reports `no_matching_release`.
+  Different signed settings at the highest eligible revision or a conflict
+  with the installed revision report `revision_conflict`. Older revisions
+  report `revision_not_newer`. These errors, excess files and failed writes
+  before publication leave the installed file intact. The watcher retries
+  on the next pass. An invalid source directory, unsafe store or bad
+  invocation stops the command. A single failed pass without `--watch`
+  exits with code 2.
+- A `directory_sync_failed` warning means the new revision is already
+  visible but the filesystem could not confirm durability. Check the disk
+  and verify the installed revision again after a restart.
+
 ## Apply a preset to the scan form
 
 1. Open **Signed regional presets** under the scan parameters in Desktop.

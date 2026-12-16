@@ -10,8 +10,10 @@ import math
 import os
 from pathlib import Path
 import re
+import signal
 import stat
 import tempfile
+import threading
 import time
 
 from cryptography.exceptions import InvalidSignature, UnsupportedAlgorithm
@@ -24,6 +26,7 @@ from .route_policy import unique_fields
 
 
 _MAX_FILE = 256 * 1024
+_MAX_UPDATES = 128
 _MAX_REVISION = 2**53 - 1
 _LIMITS = {'timeout': (1, 60), 'rate': (1, 100), 'workers': (1, 128), 'max_bytes': (1024, 1048576)}
 _FIELDS = {'schema', 'revision', 'issued_at', 'expires_at', 'countries'}
@@ -87,16 +90,17 @@ def _validate(payload):
             raise PresetError('invalid_options')
 
 
-def _read(path):
+def _read(path, *, dir_fd=None):
     if str(path).replace('\\', '/').startswith('//'):
         raise PresetError('local_file_required')
     try:
         path = Path(path)
-        before = path.lstat()
-        if not stat.S_ISREG(before.st_mode) or not 0 < before.st_size <= _MAX_FILE:
+        before = os.stat(path, dir_fd=dir_fd, follow_symlinks=False)
+        if (not stat.S_ISREG(before.st_mode) or not 0 < before.st_size <= _MAX_FILE
+                or getattr(before, 'st_file_attributes', 0) & stat.FILE_ATTRIBUTE_REPARSE_POINT):
             raise PresetError('invalid_file')
         flags = os.O_RDONLY | getattr(os, 'O_BINARY', 0) | getattr(os, 'O_NOFOLLOW', 0) | getattr(os, 'O_NONBLOCK', 0)
-        with os.fdopen(os.open(path, flags), 'rb') as stream:
+        with os.fdopen(os.open(path, flags, dir_fd=dir_fd), 'rb') as stream:
             if not os.path.samestat(before, os.fstat(stream.fileno())):
                 raise PresetError('invalid_file')
             raw = stream.read(_MAX_FILE + 1)
@@ -109,9 +113,13 @@ def _read(path):
         raise PresetError('invalid_file') from None
 
 
-def _verified(raw, public_key):
+def _check_public_key(public_key):
     if type(public_key) is not str or not re.fullmatch('[a-fA-F0-9]{64}', public_key):
         raise PresetError('invalid_public_key')
+
+
+def _verified(raw, public_key):
+    _check_public_key(public_key)
     try:
         doc = json.loads(raw.decode('utf-8'), object_pairs_hook=unique_fields)
         if type(doc) is not dict or doc.keys() != _FIELDS | {'signature'}:
@@ -225,17 +233,21 @@ def desktop_package(data, encoded, country, public_key, *, install_digest=None):
                 digest=digest, countries=sorted(payload['countries']), **payload['countries'][code])
 
 
-def _publish(data, raw, payload, public_key, now):
+def _publish(data, raw, payload, public_key, now, *, updating=False):
     try:
         folder = _directory(data, create=True)
         lock = folder / '.install.lock'
         if lock.is_symlink() or lock.exists() and (not lock.is_file() or lock.stat().st_nlink != 1):
             raise PresetError('unsafe_storage')
-        with exclusive_lock(lock, blocking=True):
+        with exclusive_lock(lock, blocking=not updating):
             current = _latest(folder)
             if current is not None:
                 # An expired release still sets the revision floor.
                 previous = _stored(current, public_key)
+                if updating and payload['revision'] == previous['revision']:
+                    if payload != previous:
+                        raise PresetError('revision_conflict')
+                    return dict(status='unchanged', **_summary(_current(previous, _clock(now))))
                 if payload['revision'] <= previous['revision']:
                     raise PresetError('revision_not_newer')
             fd, temp = tempfile.mkstemp(dir=folder)
@@ -249,12 +261,112 @@ def _publish(data, raw, payload, public_key, now):
             except BaseException:
                 Path(temp).unlink(missing_ok=True)
                 raise
-            _sync_directory(folder)
+            try:
+                _sync_directory(folder)
+            except OSError:
+                # The atomic rename already made the new revision visible.
+                if not updating:
+                    raise
+                return dict(status='installed', warning='directory_sync_failed', **_summary(payload))
+        if updating:
+            return dict(status='installed', **_summary(payload))
         return _summary(payload)
     except PresetError:
         raise
-    except (OSError, ValueError, TypeError):
+    except (OSError, ValueError, TypeError, RuntimeError):
         raise PresetError('storage_error') from None
+
+
+def _newest(source, public_key, country, now):
+    """Keep only the highest eligible release and its exact verified bytes."""
+    from .corporate_bundle import _directory as open_directory, _real_directory, local_path
+
+    best = None
+    conflict = False
+    count = rejected = 0
+    try:
+        folder = local_path(source)
+        if not _real_directory(folder.lstat()):
+            raise PresetError('invalid_source')
+        # Pin the directory on POSIX. On Windows scandir returns full paths.
+        with open_directory(folder) as fd, os.scandir(folder if fd is None else fd) as entries:
+            for entry in entries:
+                if not entry.name.endswith('.json'):
+                    continue
+                count += 1
+                if count > _MAX_UPDATES:
+                    raise PresetError('too_many_releases')
+                try:
+                    raw = _read(entry.path, dir_fd=fd)
+                    payload = _current(_verified(raw, public_key), now)
+                except PresetError:
+                    rejected += 1
+                    continue
+                if country and country not in payload['countries']:
+                    rejected += 1
+                    continue
+                if best is None or payload['revision'] > best['revision']:
+                    best, best_raw, conflict = payload, raw, False
+                elif payload['revision'] == best['revision'] and payload != best:
+                    conflict = True
+    except PresetError:
+        raise
+    except (OSError, ValueError, TypeError):
+        raise PresetError('invalid_source') from None
+    if best is None:
+        raise PresetError('no_matching_release')
+    if conflict:
+        raise PresetError('revision_conflict')
+    return best_raw, best, rejected
+
+
+def update(data, source, public_key, *, country=None, confirmed=False, now=None):
+    """Import the newest eligible signed file from one explicit local directory."""
+    from .corporate_bundle import local_path
+
+    if confirmed is not True:
+        raise PresetError('confirmation_required')
+    _check_public_key(public_key)
+    if country is not None:
+        if (type(country) is not str or not re.fullmatch('[A-Za-z]{2}', country)
+                or country.upper() not in _countries()):
+            raise PresetError('invalid_country')
+        country = country.upper()
+    try:
+        data = local_path(data)
+    except (OSError, ValueError, TypeError):
+        raise PresetError('unsafe_storage') from None
+    raw, payload, rejected = _newest(source, public_key, country, _clock(now))
+    result = _publish(data, raw, payload, public_key, now, updating=True)
+    return dict(result, rejected=rejected)
+
+
+def _watch(args):
+    if not 1 <= args.watch <= 86400:
+        raise PresetError('invalid_interval')
+    stop = threading.Event()
+
+    def request_stop(signum, frame):
+        stop.set()
+
+    handlers = {}
+    try:
+        for sig in (signal.SIGINT, signal.SIGTERM):
+            handlers[sig] = signal.signal(sig, request_stop)
+        while not stop.is_set():
+            try:
+                result = update(args.data, args.source, args.public_key, country=args.country, confirmed=args.confirm)
+            except PresetError as exc:
+                if exc.code not in ('no_matching_release', 'revision_conflict', 'revision_not_newer',
+                                    'too_many_releases', 'storage_error', 'expired'):
+                    raise
+                result = dict(error=exc.code)
+            print(json.dumps(result, sort_keys=True), flush=True)
+            stop.wait(args.watch)
+    finally:
+        for sig, previous in handlers.items():
+            signal.signal(sig, previous)
+    return 0
 
 
 def show(data, country, public_key, *, language='en', now=None):
@@ -295,8 +407,7 @@ def sign(path, output, public_key):
     from .corporate_bundle import publish_private_file
     from .delivery_signature import sign_from_stdin
     from .vpn_exits import VpnError
-    if type(public_key) is not str or not re.fullmatch('[a-fA-F0-9]{64}', public_key):
-        raise PresetError('invalid_public_key')
+    _check_public_key(public_key)
     try:
         doc = json.loads(_read(path).decode('utf-8'), object_pairs_hook=unique_fields)
         message = signing_bytes(doc)
@@ -336,7 +447,7 @@ def _parser() -> argparse.ArgumentParser:
     signer.add_argument('--output', required=True)
     signer.add_argument('--public-key', required=True)
     signer.add_argument('--key-stdin', required=True, action='store_true')
-    for name in ('verify', 'install', 'show', 'select'):
+    for name in ('verify', 'install', 'show', 'select', 'update'):
         command = commands.add_parser(name, allow_abbrev=False)
         command.add_argument('--public-key', required=True, help='Independent Ed25519 public key in hex')
         if name in ('verify', 'install'):
@@ -346,7 +457,11 @@ def _parser() -> argparse.ArgumentParser:
         if name in ('show', 'select'):
             command.add_argument('--country', required=True)
             command.add_argument('--language', choices=_LANGUAGES, default='en')
-        if name in ('install', 'select'):
+        if name == 'update':
+            command.add_argument('--source', required=True, help='Local directory of signed .json releases')
+            command.add_argument('--country', help='Require this country in the selected release')
+            command.add_argument('--watch', type=int, metavar='SECONDS', help='Repeat every 1..86400 seconds')
+        if name in ('install', 'select', 'update'):
             command.add_argument('--confirm', action='store_true')
     return parser
 
@@ -360,6 +475,10 @@ def main(argv=None):
             result = verify(args.file, args.public_key)
         elif args.command == 'install':
             result = install(args.data, args.file, args.public_key, confirmed=args.confirm)
+        elif args.command == 'update':
+            if args.watch is not None:
+                return _watch(args)
+            result = update(args.data, args.source, args.public_key, country=args.country, confirmed=args.confirm)
         elif args.command == 'show':
             result = show(args.data, args.country, args.public_key, language=args.language)
         else:
