@@ -8492,7 +8492,7 @@ UI_ASSETS = {
                     'workspace-panel', 'outage-retry', 'renewal-panel',
                     'phone-control', 'grants-panel', 'host-vpn', 'purchase-claim',
                     'personal-ca-panel', 'observe-panel', 'device-replacement',
-                    'tray-settings', 'blocklist-panel', 'connection-review', 'tailnet-panel',
+                    'tray-settings', 'blocklist-panel', 'error-help', 'connection-review', 'tailnet-panel',
                     'profile-gallery', 'provider-comparison', 'eco', 'vpn-preview', 'device-invite', 'rtc-review', 'reachability', 'system-proxy', 'vpn-lab', 'encrypted-views',
                     'provider-trial', 'region-report', 'redirect-review')},
     '/privacy.md': (DEMO_DIR / 'privacy.md', 'text/plain'),

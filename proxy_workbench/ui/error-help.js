@@ -1,0 +1,187 @@
+(() => {
+  'use strict';
+  const open = document.getElementById('recent-errors');
+  if (!open) return;
+  const text = (key, vars) => uiLabel('helpErrors.' + key, vars);
+  const maxAge = 15 * 60 * 1000;
+  let entries = [], expiry, selected;
+  function element(tag, value, cls) {
+    const node = document.createElement(tag);
+    if (value) node.textContent = value;
+    if (cls) node.className = cls;
+    return node;
+  }
+  const dialog = element('dialog');
+  dialog.id = 'recent-errors-dialog';
+  dialog.setAttribute('aria-labelledby', 'recent-errors-title');
+  const title = element('h2');
+  title.id = 'recent-errors-title';
+  const close = element('button', '', 'button light');
+  const clear = element('button', '', 'button light');
+  close.type = clear.type = 'button';
+  close.onclick = () => dialog.close();
+  clear.onclick = () => {
+    entries = [];
+    selected = null;
+    render();
+    close.focus();
+  };
+  const top = element('div', '', 'card-title');
+  top.append(title, close);
+  const note = element('p', '', 'hint');
+  const history = element('div');
+  dialog.append(top, note, history, clear);
+  document.body.append(dialog);
+
+  // Convert the request name immediately. Never retain a path, query, payload,
+  // server prose, exception, credential, ID or reference to a network response.
+  function areaOf(path) {
+    if (/^\/api\/(?:personal\/vpn|vpn-|grants-|phone-|device-|observe-|host-vpn|tailnet-)/.test(path)) return 'devices';
+    if (/^\/api\/(?:personal|provider-|purchase-|renewal-)/.test(path)) return 'private';
+    if (/^\/api\/(?:gateway|group-|system-proxy|connection-review)/.test(path)) return 'gateway';
+    if (/^\/api\/(?:results|export|attempt-report|download)/.test(path)) return 'results';
+    if (/^\/api\/(?:source|import|catalog|gallery)/.test(path)) return 'import';
+    if (/^\/api\/(?:settings|views|workspace|profile|tray)/.test(path)) return 'settings';
+    if (/^\/api\/(?:job|scan|check|start|desktop-batch|collection-find|outage)/.test(path)) return 'jobs';
+    return 'request';
+  }
+  const aliases = {
+    session_required:'session', E_AUTH_EXPIRED:'session', E_AUTH_REVOKED:'session',
+    E_AUTH_RATE_LIMITED:'rate', provider_rate:'rate', check_cooldown:'rate', cooldown:'rate',
+    busy:'busy', E_STATE_JOB_RUNNING:'busy', E_CONFLICT_BUSY:'busy', explanation_busy:'busy',
+    invalid_plan:'plan', invalid_target:'plan', invalid_profile:'plan', invalid_scope:'plan',
+    preview_expired:'changed', check_selection_changed:'changed', check_profile_changed:'changed',
+    stale:'changed', stale_record:'changed', stale_review:'changed', stale_trial:'changed',
+    invalid_selection:'changed', changed:'changed', selection_changed:'changed', scope_changed:'changed',
+    collection_changed:'changed', measurement_changed:'changed', E_CONFLICT_REVISION:'changed',
+    E_CONFLICT_ACCESS_REVISION:'changed', E_STALE_SELECTION:'changed',
+    vault_locked:'store', vault_unavailable:'store', vault_password:'store',
+    vault_unauthorized:'store', E_SECRET_VAULT_LOCKED:'store',
+    storage_failed:'storage', storage_unavailable:'storage', E_DATA_BACKUP_FAILED:'storage',
+    E_DATA_READ:'storage', E_DATA_WRITE:'storage', vault_write:'storage',
+    invalid_request:'invalid', invalid_limit:'invalid', invalid_source:'invalid',
+    invalid_size:'limit', limit:'limit', budget_exhausted:'limit', E_LIMIT_BODY:'limit',
+    E_LIMIT_BUDGET:'limit', E_LIMIT_QUEUE:'limit', too_many_rows:'limit',
+    LOCAL_TIMEOUT:'timeout', LOCAL_DISCONNECTED:'offline', LOCAL_INVALID_REPLY:'badReply',
+    LOCAL_ERROR:'unknown'
+  };
+  function classify(code, status) {
+    if (Object.hasOwn(aliases, code)) return aliases[code];
+    if (failureText(code)) return 'catalog';
+    if (code === 'HTTP_429' || status === 429) return 'rate';
+    if (code === 'HTTP_407') return 'proxyAuth';
+    if (status === 401 || status === 403 || code === 'HTTP_403' || code === 'HTTP_401') return 'access';
+    if (status === 408 || status === 504) return 'timeout';
+    if (status === 413) return 'limit';
+    if (status === 409) return 'changed';
+    if (status === 400 || status === 422) return 'invalid';
+    if (status >= 500) return 'service';
+    return 'unknown';
+  }
+  function advice(item) {
+    const {code, kind} = item;
+    if (kind === 'catalog') return [failureText(code, 'title'), failureText(code, 'action')];
+    const hint = key => t('targetHealth.tip.' + key);
+    switch (kind) {
+      case 'session': return [text('expired'), t('error.session')];
+      case 'busy': return [text('busy'), text('wait')];
+      case 'plan': return [text('plan'), t('plan.incomplete')];
+      case 'changed': return [text('changed'), text('reselect')];
+      case 'storage': return [text('storage'), t('error.storage')];
+      case 'store': return [text('privateStore'), text('unlock')];
+      case 'rate': return [text('service'), hint('rate_limit')];
+      case 'limit': return [text('limit'), text('smaller')];
+      case 'access': return [text('credentials'), text('permission')];
+      case 'proxyAuth': return [t('targetHealth.proxy_auth'), hint('proxy_auth')];
+      case 'invalid': return [text('invalid'), serverCodeText(code) || t('error.input')];
+      case 'timeout': return [t('error.timeout'), text('reconnect')];
+      case 'offline': return [text('disconnected'), text('reconnect')];
+      case 'badReply': return [text('invalidReply'), text('reconnect')];
+      case 'service': return [text('service'), hint('http_5xx')];
+      default: return [serverCodeText(code) || text('unknown'), text('report')];
+    }
+  }
+  function trim() {
+    clearTimeout(expiry);
+    const now = Date.now();
+    entries = entries.filter(row => now >= row.at && now - row.at < maxAge);
+    if (!entries.includes(selected)) selected = entries[0] || null;
+    if (entries.length) expiry = setTimeout(render, Math.max(50, entries.at(-1).at + maxAge - now));
+  }
+  function record(path, value, status=0, retryAt=0, line=0) {
+    const known = typeof value === 'string' && value.length <= 64 &&
+      (Object.hasOwn(aliases, value) || serverCodeText(value) || failureText(value));
+    const code = known ? value : '';
+    const area = areaOf(path);
+    const kind = classify(code, status);
+    const retry = Number.isFinite(retryAt) && retryAt > 0 && retryAt < 253402300800 ? retryAt : 0;
+    const row = area === 'import' && Number.isSafeInteger(line) && line > 0 && line <= 1000000 ? line : 0;
+    const now = Date.now();
+    const last = entries[0];
+    if (last && last.code === code && last.kind === kind && last.area === area &&
+        last.status === status && last.line === row && now >= last.at && now - last.at < 30000) {
+      last.count++;
+      last.at = now;
+      last.retry = retry;
+    } else {
+      entries.unshift({area, kind, status, code, line:row, retry, count:1, at:now});
+      entries.length = Math.min(20, entries.length);
+    }
+    render();
+  }
+  function render() {
+    trim();
+    open.hidden = !entries.length;
+    open.textContent = text('open', {count:entries.length});
+    if (!dialog.open) return;
+    title.textContent = text('title');
+    close.textContent = t('common.close');
+    note.textContent = text('info');
+    clear.textContent = text('clear');
+    clear.hidden = !entries.length;
+    const focus = history.contains(document.activeElement) ? document.activeElement?.closest('details') : null;
+    const focusItem = focus ? focus._row : null;
+    history.replaceChildren();
+    if (!entries.length) history.append(element('p', text('empty')));
+    for (const row of entries) {
+      const details = element('details', '', 'advanced-accordion');
+      const [reason, next] = advice(row);
+      const time = new Date(row.at).toLocaleTimeString(lang);
+      const summary = element('summary', time + ' · ' + text(row.area) + ' · ' + reason);
+      const body = element('div', '', 'accordion-content');
+      details._row = row;
+      details.open = selected === row;
+      details.addEventListener('toggle', () => {
+        if (!details.isConnected || !details.open) return;
+        selected = row;
+        for (const other of history.children) if (other !== details) other.open = false;
+      });
+      body.append(element('strong', text('next')), element('p', next));
+      if (row.line) body.append(element('p', t('fix.first', {line:row.line})));
+      if (row.retry * 1000 > Date.now()) {
+        body.append(element('p', text('delay', {time:new Date(row.retry * 1000).toLocaleString(lang)})));
+      }
+      const fields = [text(row.area), row.code, row.status ? 'HTTP ' + row.status : '',
+        row.count > 1 ? text('count', {count:row.count}) : ''].filter(Boolean);
+      body.append(element('strong', text('code')), element('p', fields.join(' · '), 'hint'));
+      details.append(summary, body);
+      history.append(details);
+      if (focusItem === row) summary.focus({preventScroll:true});
+    }
+  }
+  function show() {
+    selected = entries[0] || null;
+    if (!dialog.open) dialog.showModal();
+    render();
+    close.focus();
+  }
+  open.addEventListener('click', show);
+  dialog.addEventListener('close', () => history.replaceChildren());
+  document.addEventListener('pwb:language', render);
+  window.addEventListener('pagehide', () => {
+    entries = [];
+    if (dialog.open) dialog.close();
+    render();
+  });
+  window.pwbErrorHelp = Object.freeze({record, show});
+})();

@@ -10,6 +10,8 @@
 
 [Windows](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.1.0/proxy-workbench-3.1.0-windows-x64-setup.exe) · [macOS Apple Silicon](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.1.0/proxy-workbench-3.1.0-macos-arm64.dmg) · [macOS Intel](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.1.0/proxy-workbench-3.1.0-macos-x86_64.dmg) · [Linux и Python](docs/manual.ru.md#install)
 
+Для следующих выпусков с подтверждённым `SHA256SUMS` используйте доверенную установку и авторизованный GitHub CLI. Команда [`proxy-workbench verify-release vVERSION FILE`](docs/download-warnings.md#проверка-выпуска-через-github) не относится к 3.1.0.
+
 ## 🚀 Быстрый старт
 
 С Python 3.11+, Git и pipx установите стабильную версию и запустите её.

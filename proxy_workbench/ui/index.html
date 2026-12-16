@@ -7,6 +7,7 @@
   <script src="/bootstrap.js"></script>
   <link rel="stylesheet" href="/style.css?v=__STYLE_V__">
   <script src="/app.js?v=__JS_V__" defer></script>
+  <script src="/error-help.js" defer></script>
   <script src="/thresholds.js" defer></script>
   <script src="/check-plan.js" defer></script>
   <script src="/start-guide.js" defer></script>
@@ -186,6 +187,8 @@
         <b id="page-label">Scan</b>
       </div>
       <div class="header-actions">
+        <button type="button" class="button light" id="recent-errors" hidden
+                aria-haspopup="dialog" aria-controls="recent-errors-dialog"></button>
         <span id="alerts-indicator"></span>
         <span id="version-notice" hidden></span>
         <button type="button" class="button light" id="workspace-mode" aria-pressed="false" hidden>Advanced mode</button>
