@@ -312,8 +312,38 @@
     const policy = transport?.udp_policy?.[format] ?? snapshot.udp_policy?.[format];
     return title(policy === 'blocked' ? 'udpBlocked' : 'udpUnknown');
   }
+  function siteList(restoring, changed) {
+    const field = node('textarea');
+    field.rows = 3;
+    field.maxLength = 65536;
+    field.autocomplete = 'off';
+    field.spellcheck = false;
+    field.placeholder = 'service.example.test';
+    const feedback = hint('');
+    feedback.setAttribute('role','status');
+    const box = node('div', 'vpn-sites', node('label', '', node('span', '', title('domainInput')), field),
+      hint(title(restoring ? 'domainRestore' : 'domainNote')), hint(title('domainScope')), feedback);
+    field.addEventListener('input', () => {
+      feedback.textContent = '';
+      changed();
+    });
+    function policy() {
+      const names = field.value.split(/\r?\n/).map(x => x.trim().toLowerCase().replace(/\.$/, '')).filter(Boolean);
+      const label = /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/;
+      if (!names.length || names.length > 256 || new Set(names).size !== names.length ||
+          names.some(name => name.length > 253 || !name.includes('.') ||
+            !name.split('.').every(part => label.test(part)) || /\.(?:[0-9]+|0x[\da-f]+)$/.test(name))) {
+        feedback.textContent = title('domainInvalid');
+        field.focus();
+        return null;
+      }
+      return {schema:1, rules:names.map(match => ({match, action:'allow'}))};
+    }
+    return {box, field, policy};
+  }
   function restoreHint(code) {
     switch (code) {
+      case 'invalid_policy': return title('domainMismatch');
       case 'sleeping': return title('sleeping');
       case 'network_offline': case 'captive_portal': case 'network_unsettled': return title('restoreOffline');
       case 'vault_locked': case 'vault_unavailable': return title('restoreUnlock');
@@ -470,7 +500,8 @@
         devices.append(node('div', 'button-row', node('code', '', cut),
           node('label', '', node('span', '', title('deviceName')), name),
           button(title('saveName') + ' · ' + cut, () => rename(grant, name)),
-          hint(kind + ' · ' + title('expires') + ' ' + expires),
+          hint(kind + ' · ' + title('expires') + ' ' + expires +
+            (grant.destination_restricted ? ' · ' + title('domainRestricted') : '')),
           node('label', '', node('span', '', title('renewMinutes')), ttl),
           button(title('renew') + ' · ' + cut, () => renew(grant, ttl)),
           button(title('revoke') + ' · ' + cut, () => revoke(grant.id))));
@@ -511,6 +542,7 @@
         const live = state.devices.served.find(item => item.grant.id === result.grant.id);
         if ((state.delivery?.revision ?? null) !== (body.delivery_revision ?? null) || state.delivery?.sleeping ||
             live?.grant.state !== 'active' || !body.selection.every(key => candidateFor(state, key)) ||
+            Boolean(live.grant.destination_restricted) !== Boolean(body.destination_policy) ||
             (body.entry_id && (result.restored_from !== body.entry_id || result.reused_token !== false ||
               live.credentials !== body.include_credentials || live.kind !== body.format))) {
           throw {code:'preview_expired'};
@@ -614,7 +646,14 @@
           });
           return {input:box.input, key:{id, revision, storage}};
         });
+        const sites = entry.destination_restricted ? siteList(true, () => {
+          trust.input.checked = false;
+          if (include) include.input.checked = false;
+          update();
+        }) : null;
         const issue = button(title('restoreIssue'), () => {
+          const policy = sites?.policy();
+          if (sites && !policy) return;
           const selection = options.filter(item => item.input.checked).map(item => item.key);
           const notice = losesSocks5h(format, snapshot, selection) ? title('socks5hLost') + '\n\n' : '';
           if (!trust.input.checked || !selection.length ||
@@ -622,6 +661,7 @@
           const credentials = include?.input.checked === true;
           if (credentials && !confirm(title('restoreSecret'))) return;
           run({action:'restore-issue', entry_id, format, minutes, restore_revision,
+            ...(policy ? {destination_policy:policy} : {}),
             delivery_revision:report.delivery.revision, selection, confirm:true,
             include_credentials:credentials, confirm_credentials:credentials});
         });
@@ -630,7 +670,9 @@
         }
         trust.input.addEventListener('change', update);
         update();
-        row.append(hint(title('restoreChoose')), choices, hint(udpWarning(format, snapshot)), trust.label);
+        row.append(hint(title('restoreChoose')), choices, hint(udpWarning(format, snapshot)));
+        if (sites) row.append(sites.box);
+        row.append(trust.label);
         if (include) row.append(include.label);
         row.append(node('div', 'button-row', issue, discard));
         return row;
@@ -698,11 +740,33 @@
     minutes.max = '1440';
     minutes.value = '15';
     minutes.step = '1';
+    const restrict = checkbox(title('domainLimit'));
+    const ruleArea = node('div'), modeNote = hint('');
+    const sites = siteList(false, policyChanged);
+    const portableRules = () => output.value === 'clash' || output.value === 'sing-box';
+    function policyChanged() {
+      clearLink();
+      trust.input.checked = include.input.checked = false;
+      message.textContent = '';
+      report.replaceChildren();
+      update();
+    }
+    restrict.input.addEventListener('change', () => {
+      if (restrict.input.checked) ruleArea.replaceChildren(sites.box);
+      else {
+        sites.field.value = '';
+        ruleArea.replaceChildren();
+      }
+      policyChanged();
+    });
     const choices = node('div','imp-counters');
     if (status.candidates.some(item => item.exit_quality)) details.append(hint(title('exitQualityScope')));
     function update() {
       const confirmed = trust.input.checked && selected.size && selected.size <= 30;
-      download.disabled = issue.disabled = formats.disabled = !confirmed;
+      const incompatible = restrict.input.checked && !portableRules();
+      modeNote.textContent = incompatible ? title('domainFormats') : '';
+      download.disabled = issue.disabled = !confirmed || incompatible;
+      formats.disabled = !confirmed;
       check.disabled = !confirmed || !status.core.ok;
       count.textContent = uiLabel('personal.selected') + ' ' + selected.size + ' / 30';
     }
@@ -729,6 +793,7 @@
       include.input.checked = false;
       report.replaceChildren();
       showTransport(transport);
+      if (restrict.input.checked) policyChanged();
     });
     async function submit(action) {
       if (current !== generation || controls.inert || !trust.input.checked || !selected.size || selected.size > 30) return;
@@ -739,6 +804,12 @@
         Object.assign(body, {include_credentials:credentials, confirm_credentials:credentials});
       }
       if (action === 'export' || action === 'issue') {
+        if (restrict.input.checked) {
+          if (!portableRules()) return;
+          const policy = sites.policy();
+          if (!policy) return;
+          body.destination_policy = policy;
+        }
         if (action === 'issue') {
           if (!minutes.reportValidity() || !Number.isInteger(minutes.valueAsNumber)) return;
           body.minutes = minutes.valueAsNumber;
@@ -782,7 +853,8 @@
           message.textContent = '';
         }
       } catch (error) {
-        message.textContent = title(error?.code === 'preview_expired' ? 'interrupted' : 'failed');
+        message.textContent = title(error?.code === 'preview_expired' ? 'interrupted' :
+          error?.code === 'invalid_policy' ? 'domainInvalid' : 'failed');
       } finally {
         controls.inert = restores.inert = false;
         trust.input.checked = include.input.checked = false;
@@ -790,7 +862,8 @@
       }
     }
     controls.append(hint(title('trust')), choices, count, trust.label, check, hint(title('note')),
-      node('label', '', node('span', '', title('format')), output), udpReport, include.label, formats, transportReport, report, download,
+      node('label', '', node('span', '', title('format')), output), udpReport, restrict.label,
+      ruleArea, modeNote, include.label, formats, transportReport, report, download,
       node('label', '', node('span', '', title('duration')), minutes), issue);
     details.append(controls);
     update();
