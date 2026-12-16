@@ -55,11 +55,17 @@
 бюджета сбора. Когда запросы исчерпаны, служба продолжает проверку адресов
 из ранее сохранённых списков.
 
+При поступлении новой партии служба читает актуальную строку задания
+из SQLite. Пока все её поля совпадают, она повторно использует уже
+разобранные параметры. Изменение условий, пауза или откат транзакции
+учитываются при следующем чтении. В памяти каждого хранилища остаётся
+только одно такое задание.
+
 ## Проверка
 
 ```sh
 python -m unittest tests.test_run_stream_recovery tests.test_resume_recovery_127 tests.test_pipeline_find_pause tests.test_run_resume_129
-python -m unittest tests.test_run_feed_recovery130
+python -m unittest tests.test_run_feed_recovery130 tests.test_run_queue_cost131
 ```
 
 Тесты работают без сети, под `tests.offline_guard.offline_network()`. Они

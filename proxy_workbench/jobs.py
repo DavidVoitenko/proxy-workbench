@@ -687,6 +687,7 @@ class JobStore:
         self._conn = conn
         self._clock = clock
         self.max_queue_items = int(max_queue_items)
+        self._last_job = None
 
     # -- plumbing ---------------------------------------------------------
 
@@ -754,7 +755,15 @@ class JobStore:
             f'SELECT {", ".join(_JOB_COLUMNS)} FROM job WHERE id=?', (job_id,)).fetchone()
         if row is None:
             raise JobNotFound(job_id)
-        return self._job_from_row(row)
+        # Each batch still reads the current transaction's row. Only reuse
+        # the frozen Job and its nested Scope while every column matches.
+        values = tuple(row)
+        previous = self._last_job
+        if previous is not None and previous[0] == values:
+            return previous[1]
+        job = self._job_from_row(values)
+        self._last_job = values, job
+        return job
 
     @staticmethod
     def _require_job(conn: sqlite3.Connection, job_id: str) -> None:
