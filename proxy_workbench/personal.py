@@ -1172,7 +1172,7 @@ class PersonalDesk:
                     receipt = personal_recovery.Receipt(
                         item['id'], item['revision'], item['storage'], time.time(), status, observation, latency,
                         country, dict(traffic_bytes=transferred, family=family, exit_quality=labels,
-                                      lesson=getattr(measurement, 'lesson', None) if queue.remaining is not None else None,
+                                      lesson=getattr(measurement, 'lesson', None),
                                       country_evidence=getattr(measurement, 'country_evidence', None),
                                       reference_status=comparison,
                                       reference_encoding=getattr(measurement, 'reference_encoding', None),

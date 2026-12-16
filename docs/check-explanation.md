@@ -8,7 +8,7 @@ dialog. It uses the saved attempts for that row without contacting the
 proxy or target again. Both the dialog and its offline HTML copy use the
 interface language. After changing languages, reopen the report.
 
-For a manual check under **My proxies**, use **Explain check** in the
+For a saved check under **My proxies**, use **Explain check** in the
 status column. Select a site in the filter to see its latest measurement.
 The button appears when that exact check has a saved lesson. An access
 change or a newer measurement for the same profile invalidates the old
@@ -17,7 +17,7 @@ selection. Refresh the list if the report is unavailable.
 The private desk keeps one short record per profile for up to 32 recent
 profiles per access. Each record contains up to 512 bytes of observation
 data in the same store as the private history. The list shows profiles
-from the last seven days. Scheduled checks do not add lessons. An older
+from the last seven days. Both manual and scheduled checks refresh this record when they receive evidence. An older
 lesson cannot stand in for a newer check. A private exit-country lookup
 does not supply an anonymity rating.
 

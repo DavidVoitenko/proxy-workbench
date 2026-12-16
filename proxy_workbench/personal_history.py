@@ -53,7 +53,7 @@ _CONTENT = """CREATE TABLE IF NOT EXISTS personal_content(
     revision INTEGER NOT NULL, task TEXT NOT NULL, checked_at REAL NOT NULL,
     comparison TEXT NOT NULL, encoding TEXT NOT NULL, expected INTEGER NOT NULL,
     PRIMARY KEY(id, task)) WITHOUT ROWID"""
-# One compact manual attempt per profile, independently of access scoring.
+# One compact attempt per profile, independently of access scoring.
 _LESSONS = """CREATE TABLE IF NOT EXISTS personal_lessons(
     id TEXT NOT NULL REFERENCES personal_history(id) ON DELETE CASCADE,
     revision INTEGER NOT NULL, task TEXT NOT NULL, checked_at REAL NOT NULL,

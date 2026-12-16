@@ -11517,7 +11517,7 @@ async function requestApi(path, body, opts) {
     window.pwbErrorHelp?.record(path, code, response.status, error.retryAt, line ? value.line : 0);
     throw error;
   }
-  if (value?.ok === false && (value.code || value.error)) {
+  if (value?.ok === false) {
     window.pwbErrorHelp?.record(path, value.code || value.error?.code || value.error, 0, value.retry_at);
   }
   return wantsEtag ? {value, etag: response.headers.get('ETag') || ''} : value;
@@ -13153,7 +13153,7 @@ function renderCollectStatus(value=null, error=null) {
       const count = fmt(candidateCount);
       const failed = progress.phase === 'error' || (job.exit_code != null && ![0, 130].includes(job.exit_code));
       if (failed) {
-        collectFeedback.status = {key: 'collect.failed', values: {reason: serverText(progress.error || t('collect.workerError', {code: job.exit_code ?? progress.exit_code ?? '?'}))}, error: true};
+        collectFeedback.status = {key: 'collect.failed', values: {reason: progress.error ? serverText(progress.error, {api:true, code:progress.error_code}) : t('collect.workerError', {code: job.exit_code ?? progress.exit_code ?? '?'})}, error: true};
       } else if (value.running) {
         collectFeedback.status = progress.phase === 'starting'
           ? {key: 'collect.starting'}
@@ -13591,7 +13591,7 @@ async function loadReportComparison() {
   try {
     const result = await api('/api/exports/compare?' + query);
     if (request !== reportComparison.request) return;
-    if (typeof result?.comparable !== 'boolean') throw new Error('Invalid report comparison');
+    if (typeof result?.comparable !== 'boolean') throw new Error(uiLabel('helpErrors.invalidReply'));
     reportComparison.result = result;
     reportComparison.message = result.comparable ? 'results.compareSame' :
       (result.reason === 'different' ? 'results.compareDifferent' : 'results.compareUnknown');
@@ -15666,9 +15666,10 @@ function renderResults(data) {
           btn.className = 'button chip pass test-badge';
           toast(`${proxy} · ${Math.round(res.latency_ms)}ms · ${detail}`);
         } else {
-          btn.innerHTML = '✕ Err';
+          btn.textContent = '✕ ' + uiLabel('personal.checkFailed');
           btn.className = 'button chip fail test-badge';
-          toast(`${proxy} · ${res.error || 'Failed'} · ${detail}`, true);
+          const issue = serverText(res.error, {api:true, code:res.code || res.error});
+          toast([issue, detail].filter(Boolean).join(' · '), true);
         }
         // Defect 23: the quick test changed nothing that is stored, so the way
         // to refresh the row is offered as its own action, next to the answer.
