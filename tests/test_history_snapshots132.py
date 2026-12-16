@@ -119,3 +119,69 @@ class SnapshotReview(unittest.TestCase):
             self.assertNotIn('points', reply)
             self.assertNotIn('potential_savings_bytes', reply)
         self.assertTrue((point.original_dir / db.DB_FILENAME).exists())
+
+    def test_budget_counts_nested_settings_and_uses_oldest_unpinned_points_first(self):
+        points = [self.point(1, 2), self.point(2, 0), self.point(3, 1)]
+        settings = points[1].original_dir / 'settings'
+        settings.mkdir()
+        (settings / 'private-option').write_bytes(b'x' * 213)
+        current = sum(f.stat().st_size for point in points for folder in (point.original_dir, point.partition_dir)
+                      for f in folder.rglob('*') if f.is_file())
+        one = (points[1].original_dir / db.DB_FILENAME).stat().st_size
+        same = self.run_cli(points, '--budget-bytes', str(current))['budget']
+        self.assertEqual((same['current_bytes'], same['within_budget'], same['candidate_points']), (current, True, []))
+        step = self.run_cli(points, '--budget-bytes', str(current - one))['budget']
+        self.assertEqual(step['candidate_points'], [2])
+        self.assertEqual(step['planned_retained_bytes'], current - one)
+        self.assertTrue(step['achievable'])
+        impossible = self.run_cli(points, '--pin', '2', '--budget-bytes', str(current - one - 1))
+        self.assertIn('budget_below_required_bytes', impossible['risks'])
+        self.assertFalse(impossible['budget']['achievable'])
+        self.assertEqual(impossible['budget']['unavoidable_excess_bytes'], 1)
+        self.assertEqual(impossible['budget']['candidate_points'], [3])
+        self.assertEqual(impossible['budget']['planned_retained_bytes'], impossible['budget']['minimum_bytes'])
+        self.assertEqual(impossible['deleted'], 0)
+        self.run_cli(points, '--budget-bytes', '0', expected=2)
+        (settings / 'linked').hardlink_to(settings / 'private-option')
+        self.run_cli(points, '--budget-bytes', '1', expected=2)
+
+    def test_four_annual_points_on_one_continuing_database(self):
+        # Annual boundary snapshots, not four separate copies of the initial fixture.
+        points = []
+        root = self.case.root
+        flags = ['--pin', '1', '--budget-bytes', '1']
+        for year in range(1, 5):
+            if points:
+                self.case.home = root / f'next-{year}'
+                self.case.home.mkdir()
+                self.case.path = self.case.home / db.DB_FILENAME
+                shutil.copyfile(points[-1].partition_dir / db.DB_FILENAME, self.case.path)
+                self.case.now += 52 * 7 * fixture.DAY
+                with fixture.closing(db.connect(self.case.path)) as conn:
+                    self.case._check(conn, 2, (fixture.A, fixture.B))
+            point = self.point(year, 0)
+            points.append(replace(point, pinned=year == 1))
+            (point.original_dir / orphans.ANNOTATIONS).write_text('{"entries": {}}')
+            expected = [] if year <= 2 else [year - 1]
+            planned = self.run_cli(points, *flags)
+            self.assertEqual(planned['budget']['candidate_points'], expected)
+            before = {f: f.read_bytes() for p in points for folder in (p.original_dir, p.partition_dir)
+                      for f in folder.iterdir()}
+            retired = bench._rotate_synthetic_originals(root, points, 1, year)
+            self.assertEqual(retired['retired_now'], len(expected))
+            for number in expected:
+                retired_point = points[number - 1]
+                before.pop(retired_point.original_dir / db.DB_FILENAME)
+                flags.extend(['--retired', str(number), retired_point.source_digest])
+            after = self.run_cli(points, *flags)
+            self.assertEqual(after['budget']['candidate_points'], [])
+            self.assertEqual(after['budget']['current_bytes'], planned['budget']['minimum_bytes'])
+            self.assertEqual(after['budget']['current_bytes'], sum(map(len, before.values())))
+            self.assertEqual(before, {f: f.read_bytes() for p in points for folder in (p.original_dir, p.partition_dir)
+                                      for f in folder.iterdir()})
+            print('Annual snapshot', year, 'before/after bytes', planned['budget']['current_bytes'],
+                  after['budget']['current_bytes'], 'retired', expected)
+        self.assertEqual(len({p.source_digest for p in points}), 4)
+        self.assertEqual([p['status'] for p in after['points']], ['pinned', 'retired', 'retired', 'keep'])
+        bad = [points[0].source_digest if arg == points[1].source_digest else arg for arg in flags]
+        self.assertFalse(self.run_cli(points, *bad, expected=2)['verified'])

@@ -329,6 +329,61 @@ Exit code 0 means the review completed. Exit code 2 reports
 `review_refused` without identifying files or returning a partial plan.
 Check the folder pairs, original digests, locks and available scratch space.
 
+### Plan against a storage budget
+
+Use `--budget-bytes` with a positive integer to check whether the
+supplied recovery folders can fit the target while preserving every
+recovery date. This example keeps the first and newest originals and
+tests a 16 MiB budget.
+
+~~~sh
+proxy-workbench history-snapshots \
+  --point /backups/first /partitions/first \
+  --point /backups/second /partitions/second \
+  --point /backups/latest /partitions/latest \
+  --pin 1 --keep-latest 1 --budget-bytes 16777216
+~~~
+
+`budget.current_bytes` sums file lengths under all named folders, including
+nested settings, manifests and files left in retired folders. This excludes
+a separate live database, files outside those folders, temporary restore
+space and filesystem allocation overhead. Use separate, non-overlapping
+folders. Links, special files and changes during the review block a budget
+report.
+
+- `within_budget` describes the current files. `achievable` indicates
+  whether the verified redundant original databases alone could cover
+  the excess.
+- `candidate_points` lists the oldest eligible duplicates first, stopping
+  at the budget when possible. `planned_retained_bytes` is the projected
+  size after those exclusions. The command makes no changes.
+- `minimum_bytes` counts all files that would remain after excluding every
+  verified duplicate. `unavoidable_excess_bytes` is the portion over the
+  limit even at that minimum. Pinned originals, the newest originals,
+  settings and complete restore sets stay protected.
+
+A complete report returns exit code 0 even when the budget is impossible.
+Check `budget.achievable` before relying on the projection. A refused
+review returns code 2 without a partial plan. Re-supply the correct
+`--pin` and `--retired` numbers when adding or reordering points. A
+retired folder containing a database, WAL, shared-memory file or journal
+cannot be treated as an empty database slot.
+
+A separate small test advances one database through four successive
+annual recovery dates, each 52 weeks apart. It adds a fresh check and
+continues from the previous compact database. It pins point 1 and keeps
+the newest original. Only the disposable test excludes a proven duplicate
+at each of dates 3 and 4. After each exclusion the test reopens every
+recovery set through the CLI with `--retired`, verifies the projected
+size against actual file lengths and compares every remaining file byte
+for byte. A digest supplied from the wrong date must fail.
+
+In one run the four pairs occupied 2,162,145 bytes at the end, saving
+720,896 bytes across two retired originals. The totals at dates 1, 2
+and 3 were 720,674, 1,441,675 and 1,801,911 bytes. This is a rotation
+test with four dates, separate from the weekly workload below.
+Compression sizes vary with the synthetic identifiers.
+
 ### Synthetic annual rotation
 
 Run the following comparison only on the built-in synthetic workload.
