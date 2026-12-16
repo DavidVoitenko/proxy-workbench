@@ -5,6 +5,7 @@
   const text = key => uiLabel('vpn.trust' + key);
   const live = key => uiLabel('trustLive.' + key);
   const mac = key => uiLabel('trustMac.' + key);
+  const windows = key => uiLabel('trustWindows.' + key);
   function node(tag, name, ...children) {
     const element = document.createElement(tag);
     if (name) element.className = name;
@@ -32,8 +33,9 @@
   const medium = value => value === 'wifi' ? 'Wi-Fi' : 'Ethernet';
   const rule = value => text(value === 'optional' ? 'Optional' : 'Blocked');
   function describe(state) {
-    if (state.live_platform === 'macos' && (state.live_problem || state.reason === 'captive_unknown')) {
-      return mac('unknown');
+    if (['macos', 'windows'].includes(state.live_platform) && state.observer !== 'file' &&
+        (state.live_problem || state.reason === 'captive_unknown')) {
+      return state.live_platform === 'windows' ? windows('unknown') : mac('unknown');
     }
     if (state.reason === 'name_only_match') return text('Mismatch');
     if (state.reason === 'offline' || state.medium === 'none') return text('Offline');
@@ -51,7 +53,7 @@
     }
     if (state?.live_available && state.observer !== 'file') {
       const watching = state.watching;
-      const source = state.live_platform === 'macos' ? mac : live;
+      const source = state.live_platform === 'macos' ? mac : state.live_platform === 'windows' ? windows : live;
       row.append(button(source('read'), () => {
         if (window.confirm(source('confirm'))) request({action:'observe-live', confirm:true});
       }), button(watching ? live('stop') : source('start'), () => {
@@ -66,7 +68,8 @@
     lastView = state;
     const usingManager = state.observer === 'networkmanager';
     const usingMac = state.observer === 'macos';
-    const source = usingManager ? 'NetworkManager · ' : usingMac ? 'macOS · ' : '';
+    const usingWindows = state.observer === 'windows';
+    const source = usingManager ? 'NetworkManager · ' : usingMac ? 'macOS · ' : usingWindows ? 'Windows · ' : '';
     const last = new Map([['network','Network'], ['vault-lock','Lock'], ['sleep','Sleep'], ['wake','Wake']]);
     content.replaceChildren(hint(text('Hint')),
       hint(source + text(state.watching ? 'Watching' : 'Manual')),
@@ -77,13 +80,14 @@
     if (state.live_problem) {
       message.textContent = state.live_problem === 'asleep' ? text('Sleep') :
         state.live_platform === 'macos' ? mac(state.live_problem === 'hidden' ? 'hidden' : 'unavailable') :
-          live(state.live_problem === 'ambiguous' ? 'ambiguous' : 'unavailable');
+        state.live_problem === 'ambiguous' ? live('ambiguous') :
+        state.live_platform === 'windows' ? windows('unavailable') : live('unavailable');
     } else if (state.failed) message.textContent = text('Error');
-    if (usingMac && state.can_confirm_network === true) {
+    if ((usingMac || usingWindows) && state.can_confirm_network === true) {
       const row = node('div', 'button-row');
       const choice = value => button(mac(value), () => {
         if (window.confirm(mac(value + 'Confirm'))) {
-          request({action:'mac-connectivity', state:value, confirm:true, revision:state.revision});
+          request({action:usingMac ? 'mac-connectivity' : 'windows-connectivity', state:value, confirm:true, revision:state.revision});
         }
       });
       if (state.state === 'hold' || state.state === 'paused') row.append(choice('online'));
@@ -101,7 +105,7 @@
         select.append(option);
       }
       content.append(node('div', 'button-row', select, button(text('Add'), () => {
-        if (window.confirm((usingManager || usingMac ? live('trustConfirm') : text('AddConfirm')) + '\n' + rule(select.value))) {
+        if (window.confirm((usingManager || usingMac || usingWindows ? live('trustConfirm') : text('AddConfirm')) + '\n' + rule(select.value))) {
           request({action:'trust', confirm:true, revision:state.revision, vpn:select.value});
         }
       })));

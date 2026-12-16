@@ -7,7 +7,7 @@ route, starts a core, approves a profile or opens a socket. Each answer has
 `"applied": false`.
 
 On Linux, the owner can explicitly request an observation from NetworkManager.
-On macOS, Desktop can read the current Wi-Fi association with consent.
+On Windows and macOS, Desktop can read the current Wi-Fi association with consent.
 Other inputs remain available as a file, a JSON line or a synthetic event.
 The tracker itself makes no network requests.
 
@@ -20,6 +20,43 @@ network type, VPN recommendation and whether it is pinned to a profile.
 The matching row is marked. Positions may change when you remove a rule.
 Network names, addresses, hashes, local labels and profile IDs stay out of the
 browser. The panel cannot start a tunnel, change routes or resume deliveries.
+
+### Current Wi-Fi on Windows
+
+1. Select **Read current Wi-Fi on Windows** and confirm. Windows may ask
+   for location access. Declining leaves the network unknown. If you prefer,
+   keep using an operator-provided file instead of enabling live observation.
+2. Check independently whether the network requires sign-in. Choose
+   **This network requires sign-in** to pause subscription recovery or
+   **I am online without a sign-in page** to confirm internet access.
+   Workbench reads the connection again and checks any saved rule.
+   It sends no internet probe. An offline signal from the host takes priority.
+3. To add a rule for a new network, verify your location, choose the VPN
+   recommendation and confirm **Trust this network**. This checks the
+   connection once more. A familiar network name with a different access
+   point cannot match or extend a saved rule.
+
+The Windows reader uses IP Helper to check local default routes. There must
+be one Wi-Fi interface and at most one default per IP family. Native Wi-Fi
+returns only the current association on that interface. Two readings of
+the interface, gateway, SSID and BSSID must agree. Conflicting routes,
+disconnection, missing or hidden identifiers, unavailable services and
+non-Wi-Fi connections cannot establish trust. There is no search for other
+networks or devices, no profile or password lookup and no snapshot file.
+The browser receives no network identifiers. Confirmed rules store salted
+digests. The reader never changes Windows settings or starts a tunnel.
+
+**Watch Wi-Fi on Windows** reads immediately and every ten seconds.
+Closing the panel keeps observation running. **Refresh** displays the latest
+result. **Stop observing** ends automatic readings for this session. To opt
+in at startup, set `PROXY_WORKBENCH_NETWORK_WATCH=windows` with the VPN
+preview enabled. Unset the variable and restart to remove that choice.
+The first accepted source stays selected until restart.
+
+The connectivity confirmation lasts up to five minutes. Automatic readings
+cannot extend it. A changed access point or route, failed reading, gap over
+30 seconds, sleep, wake or changed delivery revision requires fresh review.
+Network or classification changes can interrupt local subscriptions.
 
 ### Current Wi-Fi on macOS
 
@@ -255,7 +292,25 @@ python -m proxy_workbench.trusted_networks trust --policy trusted.json --network
     --label office --vpn blocked_only --confirm-change
 ~~~
 
-The `--network-manager` and `--snapshot` inputs are mutually exclusive.
+On Windows, use an existing policy or create one with `init`. Each command
+below reads the current Wi-Fi twice. A plain check reports `hold` even for
+a known network because association alone cannot confirm internet access.
+
+~~~sh
+python -m proxy_workbench.trusted_networks check --policy trusted.json --windows-wifi
+python -m proxy_workbench.trusted_networks check --policy trusted.json --windows-wifi --connectivity portal
+python -m proxy_workbench.trusted_networks check --policy trusted.json --windows-wifi --connectivity online
+python -m proxy_workbench.trusted_networks trust --policy trusted.json --windows-wifi --connectivity online --label office --vpn blocked_only --confirm-change
+~~~
+
+`--connectivity` is a statement for this one Windows invocation. Choose
+`portal` for a pending sign-in page. Use `online` only after independently
+confirming internet access without a sign-in page. Adding a rule requires
+both `online` and `--confirm-change`. Use unrelated labels and profile IDs.
+No command carries a confirmation into a later call.
+
+Choose only one of `--network-manager`, `--windows-wifi` and `--snapshot`.
+
 The following commands use local files or the interactive protocol.
 
 ```sh
