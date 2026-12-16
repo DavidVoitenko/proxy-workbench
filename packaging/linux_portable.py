@@ -179,6 +179,42 @@ def portable_arguments(argv, root):
     return forwarded
 
 
+class DesktopBrowser:
+    """Keep the external Linux browser's files out of the portable profile."""
+
+    def __init__(self):
+        # Snapshot before prepare() redirects HOME and XDG. A browser can leave
+        # lock symlinks there, preventing even --quit from opening the profile.
+        self.env = {k: v for k, v in os.environ.items()
+                    if not k.startswith(('PROXY_WORKBENCH_', '_PYI_', 'APPIMAGE'))
+                    and k not in ('APPDIR', 'ARGV0', 'OWD', 'LD_LIBRARY_PATH')}
+        if 'LD_LIBRARY_PATH_ORIG' in self.env:
+            self.env['LD_LIBRARY_PATH'] = self.env.pop('LD_LIBRARY_PATH_ORIG')
+
+    def open(self, url, new=0, autoraise=True):
+        import shlex
+        import subprocess
+
+        # Honour BROWSER's ordered commands and %s placeholder without a shell.
+        choices = self.env.get('BROWSER', '').split(os.pathsep)
+        for choice in [*choices, 'xdg-open', 'gio open', 'x-www-browser']:
+            try:
+                args = [choice] if choice.startswith('/') and os.path.isfile(choice) else shlex.split(choice)
+                if args and args[-1] == '&':
+                    args.pop()
+                if not args or '%s' in args[0]:
+                    continue
+                if '%s' not in choice:
+                    args.append('%s')
+                subprocess.Popen([arg.replace('%s', url) for arg in args], env=self.env,
+                                 start_new_session=True, stdin=subprocess.DEVNULL,
+                                 stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+                return True
+            except (OSError, ValueError):
+                continue
+        return False
+
+
 def frozen_main(argv):
     """Run the self-contained Linux image and every worker through one guard."""
     import sqlite3
@@ -201,11 +237,16 @@ def frozen_main(argv):
             raise ValueError('The portable profile must be outside the AppDir.')
         if '--portable' in argv:
             raise ValueError('This AppImage is already portable.')
+        browser = DesktopBrowser()
         if portable_profile.prepare(base, argv, linux=True):
             return 0
     except (OSError, sqlite3.Error, ValueError, RuntimeError) as exc:
         return portable_profile.failure(exc, base, linux=True)
-    from proxy_workbench.__main__ import main as launch
+    from proxy_workbench.__main__ import _launches_app, main as launch
+    if (_launches_app(argv) and (os.getenv('DISPLAY') or os.getenv('WAYLAND_DISPLAY'))
+            and (not argv or argv[0] not in ('--quit', '--status', '--print-paths'))):
+        import webbrowser
+        webbrowser.register('appimage-desktop', None, browser, preferred=True)
     return launch(argv)
 
 

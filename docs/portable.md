@@ -21,6 +21,12 @@ chmod u+x "Proxy Workbench.AppImage"
 "./Proxy Workbench.AppImage"
 ```
 
+The AppImage opens the local interface in your desktop browser. Browser
+history, settings and lock files belong to that desktop account. They do
+not travel with the Workbench profile. If the browser does not open,
+start the image in a terminal and open the printed `http://127.0.0.1:…/`
+address in a browser on the same machine.
+
 On Windows run `proxy-workbench-cli.exe --print-paths`. For both distributions
 `layout.mode` should be `portable`. Run the same command with `--quit` in
 place of `--print-paths` before moving, updating or ejecting the drive. Closing
@@ -224,6 +230,17 @@ report a successful `resources` check with the detail `frozen`. This includes
 the interface files and translations. If the default local ports are in
 use, add `--api-port 0 --gateway-port 0` to test with available ports.
 
+For the desktop check, use a graphical session on an isolated test
+machine. Start the image with no application arguments. On systems without
+FUSE, run `APPIMAGE_EXTRACT_AND_RUN=1 "./Proxy Workbench.AppImage"`
+if the runtime supports it. Check that the browser opens the local page,
+then launch again and check that the address stays the same. Install a
+shipped example from the profile gallery. Leave the browser running and
+use `--quit` from the same copy, keeping the extraction setting if needed.
+After the host exits, move the image and sibling profile together to a
+new private directory. Launch there and confirm the saved example is
+still available.
+
 The source-only `--appdir` developer staging mode relies on Python 3.11+
 and the project dependencies on the destination. The release `--appimage`
 path bundles Python and dependencies. Its receipt includes `python_bundled`
@@ -387,9 +404,13 @@ A separate offline check ran the real arm64 AppImage with
 `--appimage-extract-and-run` on Ubuntu Base 24.04.5 without an installed
 Python. It verified the bundled resources, moved a saved profile and
 confirmed that the launcher refused a read-only database or data directory
-without changing the files. Browser startup, FUSE mounting, physical media
-and other Linux architectures need separate checks. The simulated Windows
-fixture does not verify native Windows startup.
+without changing the files. A separate Xvfb check ran the arm64 image
+without application arguments as UID 1000, followed the browser handoff
+to the local HTTP interface, saved a gallery profile and confirmed the
+same profile ID after moving the image. A recording program received the
+URL. Rendering in a desktop browser, FUSE mounting, physical media and other
+Linux architectures need separate checks. The simulated Windows fixture
+does not verify native Windows startup.
 
 | Part | State |
 | --- | --- |
@@ -401,6 +422,6 @@ fixture does not verify native Windows startup.
 | Reproducible Linux source ZIP | `--zip` and `--verify-zip` |
 | Verified Linux source folder | `packaging/build_linux_portable.py` |
 | Linux portable source launch | `packaging/linux_portable.py` |
-| AppDir and Linux type-2 AppImage builder | `packaging/build_linux_appimage.py` builds offline. Native arm64 CLI launch verified with extraction. |
+| AppDir and Linux type-2 AppImage builder | `packaging/build_linux_appimage.py` builds offline. Native arm64 CLI and desktop host verified with extraction. |
 | Portable updates | Windows verified `install --update` preserves the marker decision. Replace Linux images under the same name while stopped. No unattended binary replacement. |
 | Signed builds, antivirus false-positive work | separate tasks. The kit only records signing state |
