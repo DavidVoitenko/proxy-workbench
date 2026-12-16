@@ -53,18 +53,36 @@ def _receipt(job, total):
                 budget=dict(job.scope.budgets))
 
 
-def submit(workbench, call):
+def plan(service, call):
+    from . import private_find_plan
+    private_find_plan.authorize(call, service.clock())
+    if call.body.get('private_find') is not True:
+        raise apiv1.field_error('private_find', 'must be true for a private search')
+    args, cap = _options(call.body)
+    return private_find_plan.preview(service, call, args, cap)
+
+
+def submit(workbench, call, *, service=None):
     """The request digest survives restarts, separately from mutable collection contents."""
     started = time.monotonic()
-    body = call.body
+    body = dict(call.body)
+    confirmed = 'plan_id' in body or 'confirm_plan' in body
+    if confirmed:
+        from . import private_find_plan
+        private_find_plan.authorize(call, workbench.clock())
+        if (service is None or body.get('private_find') is not True or body.pop('confirm_plan', None) is not True
+                or not body.pop('plan_id', None)):
+            raise apiv1.field_error('confirm_plan', 'requires plan_id and explicit confirmation')
+        if not call.idempotency_key:
+            raise apiv1.field_error('Idempotency-Key', 'required to confirm a plan')
     args, cap = _options(body)
     apiv1.require_scope(call.principal, 'collection', args.collection)
-    request_hash = hashlib.sha256(json.dumps(body, sort_keys=True, separators=(',', ':')).encode()).hexdigest()
+    request_hash = hashlib.sha256(json.dumps(call.body, sort_keys=True, separators=(',', ':')).encode()).hexdigest()
     durable_key = None
     if call.idempotency_key:
         identity = json.dumps([call.principal.key_id, call.operation, call.idempotency_key])
         durable_key = 'run:' + hashlib.sha512(identity.encode()).hexdigest()
-    geo = geoip.CountryDB.load_optional(geoip.default_path(workbench.data)) if args.countries else None
+    geo = geoip.CountryDB.load_optional(geoip.default_path(workbench.data)) if args.countries and not confirmed else None
     store = workbench.jobs()
     try:
         with store._write() as conn:
@@ -75,10 +93,18 @@ def submit(workbench, call):
                     if (old.scope.filters.get('find_request') != request_hash
                             or old.collection_id != args.collection or old.kind != 'run'):
                         raise apiv1.ApiError('E_CONFLICT_IDEMPOTENCY', status=409)
-                    return _receipt(old, store.queue_progress(old)['total'])
+                    receipt = _receipt(old, store.queue_progress(old)['total'])
+                    if confirmed:
+                        receipt['plan_confirmed'] = True
+                    return receipt
+            prepared = None
+            if confirmed:
+                prepared, lease = private_find_plan.consume(service, workbench, call, args, cap, body)
             job, selected, _, _ = quick_find._queue(
                 workbench, args, args.countries, geo, started, api_request=request_hash,
-                idempotency_key=durable_key, max_items=cap)
+                idempotency_key=durable_key, max_items=cap, prepared=prepared)
+            if confirmed:
+                private_find_plan.before_commit(call, workbench, lease)
     except Refusal as exc:
         if str(exc) == 'unknown_collection':
             raise apiv1.ApiError('E_STATE_NOT_FOUND', status=404) from None
@@ -86,7 +112,10 @@ def submit(workbench, call):
     except jobs.Validation:
         raise apiv1.field_error('profile_revision', 'saved profile or collection unavailable') from None
     jobrunner.notify_queued(workbench.db_path, job)
-    return _receipt(job, len(selected))
+    receipt = _receipt(job, len(selected))
+    if confirmed:
+        receipt['plan_confirmed'] = True
+    return receipt
 
 
 def matches(service, store, job):

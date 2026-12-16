@@ -6628,6 +6628,115 @@
         "description": "mutation: Idempotency-Key is required, If-Match or body revision guards concurrent changes. long operation: 202 with a job id, the request is not held"
       }
     },
+    "/v1/checks/plan": {
+      "post": {
+        "operationId": "checks.plan",
+        "summary": "preview a private search using local measurements",
+        "tags": ["checks"],
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "plan_id", "as_of", "expires_at", "members", "excluded", "selected",
+                    "evidence", "already_satisfied", "missing", "needs_measurement",
+                    "minimum_new_passes", "candidate_shortfall", "budget"
+                  ],
+                  "properties": {
+                    "plan_id": {"type": "string", "pattern": "^[a-f0-9]{48}$"},
+                    "as_of": {"type": "number"},
+                    "expires_at": {"type": "number"},
+                    "members": {"type": "integer", "minimum": 0},
+                    "excluded": {"type": "object", "additionalProperties": {"type": "integer", "minimum": 0}},
+                    "selected": {"type": "integer", "minimum": 0},
+                    "evidence": {"type": "object", "additionalProperties": {"type": "integer", "minimum": 0}},
+                    "already_satisfied": {"type": "integer", "minimum": 0},
+                    "missing": {"type": "integer", "minimum": 0},
+                    "needs_measurement": {"type": "integer", "minimum": 0},
+                    "minimum_new_passes": {"type": "integer", "minimum": 0},
+                    "candidate_shortfall": {"type": "integer", "minimum": 0},
+                    "budget": {"type": "object", "additionalProperties": {"type": "number"}}
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "documented error with a stable E_* code",
+            "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
+          },
+          "401": {
+            "description": "documented error with a stable E_* code",
+            "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
+          },
+          "403": {
+            "description": "documented error with a stable E_* code",
+            "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
+          },
+          "404": {
+            "description": "documented error with a stable E_* code",
+            "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
+          },
+          "409": {
+            "description": "documented error with a stable E_* code",
+            "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
+          },
+          "413": {
+            "description": "documented error with a stable E_* code",
+            "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
+          },
+          "429": {
+            "description": "documented error with a stable E_* code",
+            "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
+          },
+          "503": {
+            "description": "documented error with a stable E_* code",
+            "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
+          }
+        },
+        "security": [{"bearerKey": []}],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "private_find": {"type": "boolean", "enum": [true]},
+                  "no_sources": {"type": "boolean", "enum": [true]},
+                  "collection_id": {"type": "string", "maxLength": 128},
+                  "profile_id": {"type": "string", "maxLength": 128},
+                  "profile_revision": {"type": "integer", "minimum": 1, "maximum": 2147483647},
+                  "want": {"type": "integer", "minimum": 1, "maximum": 1000},
+                  "countries": {"type": "string", "maxLength": 512},
+                  "protocol": {"type": "string", "enum": ["all", "http", "https", "socks4", "socks5"], "maxLength": 4096},
+                  "workers": {"type": "integer", "minimum": 1, "maximum": 64},
+                  "rate": {"type": "integer", "minimum": 1, "maximum": 100},
+                  "max_seconds": {"type": "integer", "minimum": 1, "maximum": 86400},
+                  "budget": {
+                    "type": "object",
+                    "properties": {
+                      "max_items": {"type": "integer", "minimum": 1, "maximum": 5000},
+                      "max_requests": {"type": "integer", "minimum": 1, "maximum": 1000000},
+                      "max_bytes": {"type": "integer", "minimum": 1, "maximum": 1073741824},
+                      "max_seconds": {"type": "integer", "minimum": 1, "maximum": 86400}
+                    },
+                    "additionalProperties": false
+                  }
+                },
+                "required": ["private_find", "no_sources", "collection_id", "profile_id", "profile_revision", "want"]
+              }
+            }
+          }
+        },
+        "description": "Requires jobs.submit and read.results. No probes or source requests. Confirm within 60 seconds by adding plan_id and confirm_plan=true to the same body on checks.run."
+      }
+    },
     "/v1/checks/run": {
       "post": {
         "operationId": "checks.run",
@@ -6849,6 +6958,13 @@
                     "type": "boolean"
                   },
                   "private_find": {
+                    "type": "boolean"
+                  },
+                  "plan_id": {
+                    "type": "string",
+                    "maxLength": 48
+                  },
+                  "confirm_plan": {
                     "type": "boolean"
                   },
                   "countries": {

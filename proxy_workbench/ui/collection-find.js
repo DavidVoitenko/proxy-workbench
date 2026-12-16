@@ -49,7 +49,7 @@
   const collection = field(main, 'collection', node('select'));
   const profile = field(main, 'profile', node('select'));
   collection.required = profile.required = true;
-  const want = number(main, 'want', 5, 1000);
+  const want = number(main, 'want', 20, 1000);
   const protocol = field(main, 'protocol', node('select'));
   for (const scheme of ['all','http','https','socks4','socks5']) protocol.add(new Option('', scheme));
   const countries = field(main, 'countries', node('input'));
@@ -97,20 +97,88 @@
   const metrics = node('p','hint');
   const scope = node('p','hint');
   const message = node('p','hint');
-  const report = node('div','',scope,progress,summary,metrics,message,resume);
+  const adjust = node('button','button light');
+  adjust.type = 'button';
+  const widen = node('button','button light');
+  widen.type = 'button';
+  const sources = node('button','button light');
+  sources.type = 'button';
+  sources.addEventListener('click', () => {
+    showTab('sources');
+    const target = document.getElementById('col-refresh');
+    for (let parent = target?.parentElement; parent; parent = parent.parentElement) {
+      if (parent.tagName === 'DETAILS') parent.open = true;
+    }
+    target?.focus();
+    target?.scrollIntoView({block:'center'});
+  });
+  const report = node('div','',scope,progress,summary,metrics,message,node('div','button-row',resume,adjust,widen));
   const list = node('textarea','mono-textarea');
   Object.assign(list, {readOnly:true, rows:6, spellcheck:false, autocomplete:'off'});
-  const txt = button('saveText','light', () => save(false));
-  const json = button('saveJson','light', () => save(true));
-  const output = node('div','',list,node('div','button-row',txt,json),text('p','privacy','hint'));
+  const txt = button('saveText','light', () => save('txt'));
+  const json = button('saveJson','light', () => save('json'));
+  const copy = node('button','button primary');
+  const clash = node('button','button light');
+  const telegram = node('button','button light');
+  for (const [control, format] of [[copy,'copy'],[clash,'clash'],[telegram,'telegram']]) {
+    control.type = 'button';
+    control.addEventListener('click', () => save(format));
+  }
+  const output = node('div','',list,node('div','button-row',copy,telegram,clash,txt,json),text('p','privacy','hint'));
   report.hidden = output.hidden = true;
-  panel.append(title, node('div','accordion-content', recentBox, form, notice, report, output));
+  panel.append(title, node('div','accordion-content', recentBox, form, notice, report, output, sources));
   const anchor = document.getElementById('quick-start');
   if (anchor) anchor.after(panel);
   else page.querySelector('.page-heading')?.after(panel);
 
   let ticket = 0, timer = null, job = null, running = false, busy = false;
-  let catalog = null, last = null, toast = '';
+  let catalog = null, last = null, toast = '', wizard = null;
+  const privateStart = button('open','light', startWizard);
+  privateStart.id = 'quick-private';
+  privateStart.setAttribute('aria-controls',panel.id);
+  document.getElementById('quick-run')?.after(privateStart);
+  function startWizard() {
+    const quick = document.getElementById('quick-form');
+    if (busy || !quick?.reportValidity()) return;
+    const purpose = document.getElementById('quick-goal').value;
+    const custom = !['telegram','youtube'].includes(purpose);
+    const country = document.getElementById('quick-countries');
+    const url = document.getElementById('quick-url');
+    country.setCustomValidity(country.value.trim().length > 512 ? label('error_countries') : '');
+    if (!country.reportValidity()) {
+      country.setCustomValidity('');
+      return;
+    }
+    let address = '';
+    if (custom) {
+      try {
+        const parsed = new URL(url.value.trim());
+        if (parsed.protocol !== 'https:' || parsed.username || parsed.password || parsed.port ||
+            parsed.href.includes('?') || parsed.href.includes('#')) throw Error();
+        address = parsed.href;
+      } catch {
+        url.setCustomValidity(t('target.url') + ' · https://domain/path');
+        url.reportValidity();
+        url.setCustomValidity('');
+        return;
+      }
+    }
+    if (!running) {
+      wizard = {purpose, url:address};
+      want.value = document.getElementById('quick-count').value;
+      protocol.value = purpose === 'telegram' ? 'socks5' : 'all';
+      countries.value = country.value.trim();
+      confirm.checked = false;
+      profile.value = '';
+      job = last = null;
+      ++ticket;
+      wizard.choose = true;
+    }
+    anchor.open = false;
+    panel.open = true;
+    load();
+    panel.scrollIntoView({block:'start'});
+  }
   const errors = new Set(['cooldown','permission','invalid','countries','worker','busy','changed','unavailable','invalid_profile']);
   const visible = () => panel.open && !document.hidden && page.classList.contains('active');
   async function send(body) {
@@ -135,19 +203,34 @@
       state:label('state_' + r.state)
     }), r.id)), job || catalog.current);
     const previous = profile.selectedOptions[0]?.dataset.ref;
+    const requested = collection.value || document.getElementById('collection-scope')?.value;
     choices(collection, catalog.collections.map(c => new Option(label('collectionOption',
-      {name:c.name, count:c.size}), c.id)), collection.value);
+      {name:c.name, count:c.size}), c.id)), requested);
+    if (!collection.value && catalog.collections.length === 1) collection.value = catalog.collections[0].id;
     const options = catalog.profiles.map((p, index) => {
       const o = new Option(label('profileOption', {name:p.name, revision:p.revision}), String(index));
       o.dataset.ref = JSON.stringify([p.id,p.revision]);
       return o;
     });
-    const match = options.find(o => o.dataset.ref === previous);
+    if (wizard) {
+      const target = wizard.url || (wizard.purpose === 'telegram' ? 'https://telegram.org/' :
+        'https://www.youtube.com/generate_204');
+      const o = new Option(target + ' · HTTP ' + (wizard.purpose === 'youtube' ? '204' : '200'), 'wizard');
+      o.dataset.ref = 'wizard';
+      options.unshift(o);
+    }
+    const match = options.find(o => o.dataset.ref === (wizard?.choose ? 'wizard' : previous));
     choices(profile, options, match?.value);
+    if (wizard) wizard.choose = false;
   }
   function render() {
     const ready = Boolean(catalog?.worker && collection.value && profile.value);
     for (const input of fields) input.disabled = busy || running;
+    if (profile.value === 'wizard' && wizard?.purpose === 'telegram') {
+      protocol.value = 'socks5';
+      protocol.disabled = true;
+    }
+    privateStart.disabled = busy;
     confirm.disabled = busy || running || !ready;
     run.disabled = busy || running || !ready || !confirm.checked;
     stop.hidden = !running;
@@ -156,15 +239,19 @@
     recent.disabled = busy;
     resume.hidden = last?.state !== 'paused' || !catalog?.worker;
     resume.disabled = busy || running;
-    txt.disabled = json.disabled = busy || running;
+    for (const control of [txt,json,copy,clash,telegram,adjust,widen,sources]) control.disabled = busy || running;
+    sources.hidden = running || Boolean(catalog?.collections.length && !last?.missing);
     const hint = toast || (catalog && (!catalog.worker ? 'error_worker' :
-      !catalog.collections.length ? 'noLists' : !catalog.profiles.length ? 'noProfiles' : ''));
-    notice.textContent = hint ? label(hint) : '';
+      !catalog.collections.length ? 'noLists' : !wizard && !catalog.profiles.length ? 'noProfiles' : ''));
+    notice.textContent = hint === 'copied' ? t('results.copied') :
+      hint === 'copyFailed' ? t('toast.copyFailed') : hint ? label(hint) : '';
     notice.hidden = !hint;
     report.hidden = !last;
     list.value = '';
     output.hidden = true;
     if (!last) return;
+    adjust.hidden = running;
+    widen.hidden = running || !last.missing || !last.countries?.length;
     const state = ['queued','running','paused','cancelled','failed','timed_out','succeeded','partial'].includes(last.state)
       ? last.state : 'failed';
     const name = catalog?.collections.find(c => c.id === last.collection_id)?.name || last.collection_id;
@@ -189,15 +276,24 @@
     }
     if (!running && last.items?.length) {
       list.value = last.items.map(item => item.proxy).join('\n');
+      telegram.hidden = !last.items.some(item => telegramResultLink(item.proxy));
+      const supports = last.items.filter(item => /^(http|socks5h?):\/\//.test(item.proxy)).length;
+      clash.hidden = !supports;
+      clash.textContent = t('mobile.downloadConfig') + ' · Clash (' + Math.min(supports, 200) + ')';
       output.hidden = false;
     }
   }
   function translate() {
-    for (const n of [openButton,...panel.querySelectorAll('[data-find-label]')]) {
+    for (const n of [openButton,privateStart,...panel.querySelectorAll('[data-find-label]')]) {
       n.textContent = label(n.dataset.findLabel);
     }
     for (const o of protocol.options) o.textContent = label('protocol_' + o.value);
     countries.placeholder = label('countryExample');
+    copy.textContent = t('api.copy');
+    telegram.textContent = t('gateway.telegram') + ' · SOCKS5';
+    adjust.textContent = document.getElementById('quick-customize')?.textContent || label('limits');
+    widen.textContent = document.getElementById('quick-countries')?.placeholder?.split(' · ')[0] || t('geo.countries');
+    sources.textContent = t('nav.sources') + ' · ' + t('col.title');
     list.setAttribute('aria-label', label('results'));
     progress.setAttribute('aria-label', label('progressName'));
     fill();
@@ -221,7 +317,9 @@
       catalog = data;
       fill();
       toast = '';
-      if (job !== data.current && !data.recent?.some(row => row.id === job)) {
+      if (wizard && !job && !data.recent?.some(row => ['queued','running'].includes(row.state))) {
+        last = null;
+      } else if (job !== data.current && !data.recent?.some(row => row.id === job)) {
         last = null;
         job = data.current;
         running = Boolean(job);
@@ -274,8 +372,11 @@
     event.preventDefault();
     if (busy || running || !confirm.checked || !collection.value || !profile.value) return;
     const chosen = catalog.profiles[Number(profile.value)];
-    const body = {action:'start',confirm:true,collection_id:collection.value,profile_id:chosen.id,
-      profile_revision:chosen.revision,protocol:protocol.value,countries:countries.value.trim(),
+    const choice = profile.value === 'wizard' && wizard ?
+      {action:'wizard',purpose:wizard.purpose,url:wizard.url} :
+      {action:'start',profile_id:chosen.id,profile_revision:chosen.revision};
+    const body = {...choice,confirm:true,collection_id:collection.value,
+      protocol:protocol.value,countries:countries.value.trim(),
       want:want.valueAsNumber,max_requests:requests.valueAsNumber,max_bytes:mib.valueAsNumber*1048576,
       workers:workers.valueAsNumber,rate:rate.valueAsNumber,deadline:deadline.valueAsNumber};
     clearTimeout(timer);
@@ -288,6 +389,10 @@
     try {
       const reply = await send(body);
       job = reply.job_id;
+      if (choice.action === 'wizard' && !catalog.profiles.some(p => p.id === reply.profile_id)) {
+        catalog.profiles.push({id:reply.profile_id,revision:reply.profile_revision,
+          name:profile.selectedOptions[0].textContent});
+      }
       catalog.current = job;
       catalog.recent = [{id:job, name:catalog.collections.find(c => c.id === body.collection_id)?.name ||
         body.collection_id, created_at:Date.now()/1000, state:reply.state}, ...(catalog.recent || [])].slice(0,20);
@@ -341,27 +446,84 @@
       poll();
     }
   }
-  async function save(asJson) {
-    if (busy || running || !job) return;
+  function editSearch(anyCountry) {
+    if (busy || running || !last || job !== last.job_id) return;
+    const index = catalog.profiles.findIndex(p => p.id === last.profile_id && p.revision === last.profile_revision);
+    if (index < 0 || !catalog.collections.some(c => c.id === last.collection_id)) {
+      toast = 'error_changed';
+      render();
+      return;
+    }
+    collection.value = last.collection_id;
+    profile.value = String(index);
+    protocol.value = last.protocol;
+    countries.value = anyCountry ? '' : last.countries.join(', ');
+    want.value = last.requested;
+    deadline.value = last.limits.max_seconds;
+    workers.value = last.limits.workers;
+    requests.value = last.limits.max_requests;
+    mib.value = last.limits.max_bytes / 1048576;
+    rate.value = last.limits.rate;
+    confirm.checked = false;
+    advanced.open = !anyCountry;
+    toast = '';
+    render();
+    form.scrollIntoView({block:'start'});
+    (anyCountry ? countries : profile).focus();
+  }
+  adjust.addEventListener('click', () => editSearch(false));
+  widen.addEventListener('click', () => editSearch(true));
+  async function save(format) {
+    if (busy || running || !job || !last?.items?.length || last.job_id !== job) return;
+    const selected = last.items.find(item => telegramResultLink(item.proxy))?.proxy;
     const serial = ++ticket;
     busy = true;
     toast = '';
     render();
     try {
-      const result = await send({action:'result',job_id:job});
+      const result = await send({action:format === 'clash' ? 'clash' : 'result',job_id:job});
       if (serial !== ticket || result.job_id !== job || !visible()) return;
       last = result;
       if (!result.items.length) return;
-      const body = asJson ? JSON.stringify(result,null,2) + '\n' : result.items.map(item => item.proxy + '\n').join('');
-      const blob = new Blob([body], {type:asJson ? 'application/json' : 'text/plain;charset=utf-8'});
-      await saveAsFallback(blob, asJson ? 'quick-find.json' : 'quick-find.txt');
+      const text = result.items.map(item => item.proxy + '\n').join('');
+      if (format === 'copy') {
+        try {
+          await navigator.clipboard.writeText(text);
+          toast = 'copied';
+        } catch {
+          toast = 'copyFailed';
+        }
+        return;
+      }
+      if (format === 'telegram') {
+        if (!selected || !result.items.some(item => item.proxy === selected)) {
+          toast = 'hint_expired';
+          return;
+        }
+        if (window.confirm(t('scenario.telegramHint') + '\n\n' + t('gateway.telegram') + ' · ' + selected + '?')) {
+          const item = result.items.find(row => row.proxy === selected);
+          if (item.valid_until * 1000 <= Date.now()) toast = 'hint_expired';
+          else window.location.href = telegramResultLink(selected);
+        }
+        return;
+      }
+      if (format === 'clash' && !result.clash) {
+        toast = 'hint_expired';
+        return;
+      }
+      const body = format === 'json' ? JSON.stringify(result,null,2) + '\n' :
+        format === 'clash' ? result.clash : text;
+      const blob = new Blob([body], {type:format === 'json' ? 'application/json' : 'text/plain;charset=utf-8'});
+      await saveAsFallback(blob, 'quick-find.' + (format === 'clash' ? 'yaml' : format));
       toast = 'download';
     } catch (e) {
       last = null;
       toast = explain(e);
     } finally {
+      if (!visible()) last = null;
       busy = false;
       render();
+      if (toast === 'copyFailed' && visible()) { list.focus(); list.select(); }
     }
   }
   for (const input of fields) input.addEventListener('input', () => {

@@ -3,9 +3,11 @@ from __future__ import annotations
 
 from contextlib import closing
 import heapq
+import json
 import math
 from types import SimpleNamespace
 import time
+from urllib.parse import urlsplit
 
 from . import db, geoip, jobrunner, jobs, proxytool, quick_find
 from .source_assessment import Refusal
@@ -106,22 +108,90 @@ def _options(app):
     return choices
 
 
+def _wizard_settings(app, payload):
+    """Build one immutable web check. Never inherit source, account or header settings."""
+    from . import browser_check
+    fields = dict(payload)
+    if 'profile_id' in fields or 'profile_revision' in fields or fields.get('confirm') is not True:
+        raise Refusal('permission')
+    purpose = fields.pop('purpose', None)
+    url = fields.pop('url', '')
+    if purpose == 'telegram' and not url and fields.get('protocol') == 'socks5':
+        target = dict(name='Telegram', url='https://telegram.org/', statuses=[200], contains='Telegram')
+    elif purpose == 'youtube' and not url:
+        target = dict(name='YouTube', url='https://www.youtube.com/generate_204', statuses=[204])
+    elif purpose in ('site', 'extract', 'custom') and isinstance(url, str):
+        try:
+            parts = urlsplit(url)
+            host = browser_check.normalize_domain(parts.hostname or '')
+            canonical, origin = browser_check.parse_target_url(url, host)
+            if origin[2] != 443 or '?' in url:
+                raise ValueError
+        except ValueError:
+            raise Refusal('invalid_profile') from None
+        target = dict(name=host, url=canonical, statuses=[200])
+    else:
+        raise Refusal('invalid_profile')
+    args = SimpleNamespace(attempts=1, timeout=8, max_bytes=256 * 1024, fail_fast=True,
+                           min_success=1.0, local_denylist=True, dnsbl=False)
+    rules = proxytool.load_local_denylist(app.data)
+    proxytool._require_readable_denylist(rules)
+    config = proxytool.validate_targets([target], args, denylist=rules)
+    digest = jobrunner._sample_profile_digest(config)
+    key = 'quick-' + digest[:32]
+    fields.update(profile_id=key, profile_revision=1)
+    return _settings(fields), (key, target['name'], config, digest)
+
+
+def _ensure_wizard_profile(conn, profile):
+    key, name, config, digest = profile
+    # Never overwrite an edited or archived revision or let an @1 row
+    # shadow the content-addressed URL profile in resolve_profile.
+    if conn.execute("SELECT 1 FROM profiles WHERE id=?", (key + '@1',)).fetchone():
+        raise Refusal('changed')
+    row = conn.execute('SELECT config,archived_at,revision FROM profiles WHERE id=?', (key,)).fetchone()
+    if row:
+        if row[1] is not None or row[2] != 1 or jobrunner._sample_profile_digest(json.loads(row[0])) != digest:
+            raise Refusal('changed')
+        return
+    conn.execute('INSERT INTO profiles(id,name,config,digest,revision,created_at,is_default) VALUES(?,?,?,?,1,?,0)',
+                 (key, name, json.dumps(config, sort_keys=True), digest, time.time()))
+
+
 def _start(app, payload):
-    args = _settings(payload)
+    if payload.get('action') == 'wizard':
+        args, wizard = _wizard_settings(app, payload)
+    else:
+        args, wizard = _settings(payload), None
     if app._job_runner is None:
         raise Refusal('worker')
     started = time.monotonic()
     geo = geoip.CountryDB.load_optional(geoip.default_path(app.data)) if args.countries else None
     with app.collection_write() as conn:
         wb = proxytool.Workbench(app.data, conn=conn)
-        previous = getattr(app, '_collection_find_job', None)
-        if (previous and wb.jobs().job(previous).state in ('queued', 'running')
-                or any(row['state'] in ('queued', 'running') for row in _recent(conn))):
-            raise Refusal('busy')
-        job, selected, _, _ = quick_find._queue(wb, args, args.countries, geo, started, desktop=True)
+        store = wb.jobs()
+        with store._write():
+            previous = getattr(app, '_collection_find_job', None)
+            if (previous and store.job(previous).state in ('queued', 'running')
+                    or any(row['state'] in ('queued', 'running') for row in _recent(conn))):
+                raise Refusal('busy')
+            # A fresh button press must not defeat the last service pause.
+            previous_run = conn.execute("""
+                SELECT id FROM job WHERE collection_id=? AND profile_id=? AND profile_revision=?
+                AND kind='run' ORDER BY created_at DESC,id DESC LIMIT 1""",
+                (args.collection, args.profile, args.profile_revision)).fetchone()
+            if previous_run:
+                counters = (store.checkpoint(previous_run[0], 'execution') or {}).get('state') or {}
+                if (counters.get('next_attempt_at') or 0) > time.time():
+                    raise Refusal('cooldown')
+            if wizard:
+                _ensure_wizard_profile(conn, wizard)
+            job, selected, _, _ = quick_find._queue(wb, args, args.countries, geo, started, desktop=True,
+                                                   max_items=5000 if args.profile.startswith('quick-') else None)
         app._collection_find_job = job.id
     jobrunner.notify_queued(app.data / db.DB_FILENAME, job)
-    return dict(job_id=job.id, state=job.state, requested=args.want, eligible=len(selected))
+    return dict(job_id=job.id, state=job.state, requested=args.want, eligible=len(selected),
+                profile_id=job.profile_id, profile_revision=job.profile_revision)
 
 
 def _owned(store, key):
@@ -236,6 +306,24 @@ def _read(app, key, *, result):
         return report
 
 
+def _manual_clash(items):
+    """A local selection only. No gateway, background URL tests or DIRECT rule."""
+    from . import formats
+    proxies = []
+    for row in items:
+        scheme, host, port = formats.split(row['proxy'])
+        if scheme in formats.CLASH_TYPES:
+            proxies.append(dict(name=f'private-{len(proxies) + 1}', type=formats.CLASH_TYPES[scheme],
+                                server=host, port=port))
+        if len(proxies) == formats.CLASH_LIMIT:
+            break
+    if not proxies:
+        return ''
+    return json.dumps({'mixed-port': 7890, 'allow-lan': False, 'mode': 'rule', 'proxies': proxies,
+                       'proxy-groups': [dict(name='private', type='select', proxies=[p['name'] for p in proxies])],
+                       'rules': ['MATCH,private']}, ensure_ascii=False, indent=2) + '\n'
+
+
 def handler(app, payload):
     """Respond to authenticated local POSTs with fixed error codes and a narrow result shape."""
     try:
@@ -244,13 +332,13 @@ def handler(app, payload):
         action = payload.get('action')
         if payload == {'action': 'options'}:
             value = _options(app)
-        elif action == 'start':
+        elif action in ('start', 'wizard'):
             value = _start(app, payload)
         elif action == 'resume' and set(payload) == {'action', 'job_id', 'last_seq', 'confirm'}:
             if payload['confirm'] is not True:
                 raise Refusal('permission')
             value = _resume(app, _identity(payload['job_id']), payload['last_seq'])
-        elif action in ('status', 'result', 'stop') and set(payload) == {'action', 'job_id'}:
+        elif action in ('status', 'result', 'clash', 'stop') and set(payload) == {'action', 'job_id'}:
             key = _identity(payload['job_id'])
             if key != getattr(app, '_collection_find_job', None):
                 conn = app.read_connection()
@@ -259,7 +347,9 @@ def handler(app, payload):
                 with closing(conn):
                     if not any(row['id'] == key for row in _recent(conn)):
                         raise Refusal('changed')
-            value = _stop(app, key) if action == 'stop' else _read(app, key, result=action == 'result')
+            value = _stop(app, key) if action == 'stop' else _read(app, key, result=action in ('result', 'clash'))
+            if action == 'clash':
+                value['clash'] = _manual_clash(value['items'])
         else:
             raise Refusal('invalid')
         return dict(ok=True, **value)

@@ -62,7 +62,10 @@ def _selection(conn, collection, protocol, countries, geo, *, owned_only=False, 
              'WHERE m.collection_id=?')
     params = (collection,)
     if owned_only:
-        query += " AND m.origin IN ('manual','import')"
+        query += """ AND m.origin IN ('manual','import')
+                     AND m.endpoint_id NOT IN (
+                       SELECT endpoint_id FROM accesses
+                       WHERE mode IS NOT 'none' OR secret_ref IS NOT NULL OR access_revision IS NOT 1)"""
     if finished_job is not None:
         # A later measurement can replace a result with the same endpoint.
         # Only the observation attached to the original verdict is exportable.
@@ -85,41 +88,56 @@ def _selection(conn, collection, protocol, countries, geo, *, owned_only=False, 
     return size, items, selected
 
 
+def _search_profile(wb, args):
+    collection = wb.conn.execute(
+        "SELECT created_at FROM collections WHERE id=? AND kind='private' AND archived_at IS NULL",
+        (args.collection,)).fetchone()
+    if collection is None:
+        raise Refusal('unknown_collection')
+    profile, revision, raw = jobrunner.resolve_profile(wb, args.profile, args.profile_revision, active=True)
+    if profile != args.profile or revision != args.profile_revision:
+        raise Refusal('unknown_profile_revision')
+    config, named, _ = jobrunner._scan_config(wb, raw)
+    if not config.get('targets'):
+        raise Refusal('invalid_profile')
+    minimum = jobrunner._saved_min_success(raw) if named is None else 0.0
+    return collection[0], raw, config, named, minimum
+
+
+def _search_limits(args, max_items):
+    limits = dict(workers=min(args.workers, args.want, args.max_requests), rate=args.rate,
+                  max_requests=args.max_requests, max_bytes=args.max_bytes, max_seconds=args.deadline)
+    if max_items is not None:
+        limits['max_items'] = max_items
+    return limits
+
+
 def _queue(wb, args, countries, geo, started, *, desktop=False, planned=False,
-           api_request=None, idempotency_key=None, max_items=None):
+           api_request=None, idempotency_key=None, max_items=None, prepared=None):
     if max_items is None:
         max_items = getattr(args, 'max_items', None)
     store = wb.jobs()
     with store._write() as conn:
         if not api_request and store.jobs(state='running', limit=1):
             raise Refusal('worker_busy')
-        if not conn.execute("SELECT 1 FROM collections WHERE id=? AND kind='private' AND archived_at IS NULL",
-                            (args.collection,)).fetchone():
-            raise Refusal('unknown_collection')
-        profile, revision, raw = jobrunner.resolve_profile(wb, args.profile, args.profile_revision, active=True)
-        if profile != args.profile or revision != args.profile_revision:
-            raise Refusal('unknown_profile_revision')
-        config, named, _ = jobrunner._scan_config(wb, raw)
-        if not config.get('targets'):
-            raise Refusal('invalid_profile')
-        minimum = jobrunner._saved_min_success(raw) if named is None else 0.0
-        size, items, selected = _selection(conn, args.collection, args.protocol, countries, geo,
-                                           owned_only=desktop or planned or bool(api_request), max_items=max_items)
+        if prepared is None:
+            _, raw, config, _, minimum = _search_profile(wb, args)
+            size, items, selected = _selection(conn, args.collection, args.protocol, countries, geo,
+                                               owned_only=desktop or planned or bool(api_request), max_items=max_items)
+        else:
+            # Recomputed and verified under the caller's BEGIN IMMEDIATE.
+            raw, config, minimum, size, items, selected = prepared
         # Bound speculative work by the goal and never lift per-host limits.
-        limits = dict(workers=min(args.workers, args.want, args.max_requests), rate=args.rate,
-                      max_requests=args.max_requests,
-                      max_bytes=args.max_bytes, max_seconds=args.deadline)
+        limits = _search_limits(args, max_items)
         filters = dict(no_sources=True, reuse_fresh=True, max_per_host=1, protocol=args.protocol,
                        countries=countries, want=args.want, count_what='endpoint', cancel_on_goal=True)
-        if max_items is not None:
-            limits['max_items'] = max_items
         if api_request:
             filters['find_request'] = api_request
         if desktop:
             filters['desktop_find'] = True
         if planned:
             filters.update(quick_find_plan=1, cli_run='quick-find-v1')
-        scope = jobs.Scope(args.collection, profile, revision,
+        scope = jobs.Scope(args.collection, args.profile, args.profile_revision,
                            profile_digest=jobrunner._sample_profile_digest(raw) if desktop or planned or api_request else '',
                            filters=filters, budgets=limits)
         job = store.submit('run', scope, items, idempotency_key=idempotency_key)

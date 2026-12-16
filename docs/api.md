@@ -35,6 +35,7 @@ It resumes reading from the saved position without submitting new work.
 
 | POST route | What the worker does | Options |
 | --- | --- | --- |
+| `/v1/checks/plan` | Preview a private search using local evidence | No job or network requests. Requires `jobs.submit` and `read.results`. |
 | `/v1/checks/run` | Check a collection with or without loading sources | Reuses fresh results by default. Set `reuse_fresh` to `false` to measure again. |
 | `/v1/checks/check` | Check members selected at submission | Set `reuse_fresh` to `true` to opt in to reuse. |
 | `/v1/checks/recheck` | Measure members selected at submission again | Rejects `reuse_fresh`. |
@@ -150,6 +151,65 @@ job, even if the collection has grown.
   A replaced or expired observation can disappear before the job ends.
   Read progress alone during ordinary polling and request matches when
   you need the actual list. An empty list can still have work pending.
+
+### Preview and approve one private search
+
+Planning is optional. For a local estimate use the `base` and
+`workbench_api` helper above. Use an API key with `jobs.submit` and
+`read.results` on your own private collection. The preview reads the
+local database, saved profile, local rules and country data. It queues
+nothing, returns no addresses and leaves the gateway publication alone.
+
+```sh
+body=$(jq -cn --arg c "${COLLECTION_ID:?}" --arg p "${PROFILE_ID:?}" \
+  --argjson r "${PROFILE_REVISION:?}" '{
+    private_find:true, no_sources:true, collection_id:$c, profile_id:$p,
+    profile_revision:$r, want:20, countries:"DE,NL",
+    budget:{max_items:500,max_seconds:45,max_bytes:8388608,max_requests:80}
+  }')
+plan=$(workbench_api "$base/checks/plan" -H 'Content-Type: application/json' --data "$body") &&
+  printf '%s\n' "$plan" | jq 'del(.plan_id)'
+```
+
+* Each of the `members` contributes to `selected` or one `excluded` count.
+  The first exclusion wins in order of origin, restricted access, invalid
+  identity, protocol, unknown or mismatched country, local deny rules and
+  the item limit. The approved queue only contains eligible manual or
+  imported addresses in canonical order, up to 5,000.
+* `evidence` separates fresh passes, fresh non-passing results, expired,
+  unusable and missing evidence for the selected collection, profile
+  revision, network and access. `already_satisfied` counts passes up to the
+  goal. `missing` and `minimum_new_passes` give the remaining successes
+  needed. `needs_measurement` counts candidates without reusable evidence.
+  `candidate_shortfall` is the remaining gap even if they all pass.
+* `budget.max_seconds`, `budget.max_requests` and `budget.max_bytes`
+  bound worker time, requests and response data after applying profile
+  limits. Queue delay and network overhead are outside these counters.
+  A check can use multiple requests. The worker stops at the goal and
+  checks freshness again at execution. A preview cannot guarantee a yield.
+
+Only continue after reviewing the counts, budget and saved targets.
+The next step queues real work through the existing worker. It can contact
+those targets via your selected addresses. Keep the plan ID private.
+
+```sh
+approved=$(printf '%s\n' "${plan:?}" | jq -ec --argjson body "$body" \
+  'select(.plan_id | type == "string") | $body + {plan_id,confirm_plan:true}') &&
+request_id=$(uuidgen) &&
+workbench_api "$base/checks/run" -H 'Content-Type: application/json' \
+  -H "Idempotency-Key: ${request_id:?}" --data "${approved:?}" | jq .
+```
+
+The same key must present the original fields and both confirmation
+fields. The plan expires after at most 60 seconds or at the first
+reusable result expiry. The server retains hashes and deadlines for up
+to 128 pending plans. Restart, eviction, reuse or a changed snapshot
+requires another preview (HTTP 409). The first confirmation attempt
+claims the plan. The server compares the selection, measurements, rules,
+profile and options in the transaction that freezes the queue.
+After a lost HTTP 202 response, resend the identical approved body and
+original idempotency key to recover the job. Never drop the approval
+fields to work around a refusal.
 
 ### Checking only an existing collection
 
