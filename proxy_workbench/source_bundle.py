@@ -8,6 +8,7 @@ import os
 from pathlib import Path
 import re
 import sys
+import stat
 import tempfile
 
 from . import issue_report, proxytool, source_catalog
@@ -109,7 +110,32 @@ def _write_new(path, specs):
         os.link(staged, path)
 
 
-def main(argv=None):
+def load_bundle(value):
+    """Check the same regular file before and after the bounded read."""
+    path = _local_path(os.fspath(value))
+    try:
+        before = os.lstat(path)
+        if not stat.S_ISREG(before.st_mode):
+            raise BundleError('Expected a regular local bundle file.')
+        if before.st_size > MAX_BYTES:
+            raise BundleError(f'Bundle exceeds {MAX_BYTES} bytes.')
+        flags = os.O_RDONLY | getattr(os, 'O_NOFOLLOW', 0) | getattr(os, 'O_NONBLOCK', 0) | getattr(os, 'O_BINARY', 0)
+        with os.fdopen(os.open(path, flags), 'rb') as handle:
+            opened = os.fstat(handle.fileno())
+            if not stat.S_ISREG(opened.st_mode) or not os.path.samestat(before, opened):
+                raise BundleError('Source bundle changed.')
+            data = handle.read(MAX_BYTES + 1)
+            for info in (os.fstat(handle.fileno()), os.lstat(path)):
+                if (not os.path.samestat(before, info) or len(data) != info.st_size
+                        or before.st_size != info.st_size or before.st_mtime_ns != info.st_mtime_ns
+                        or before.st_ctime_ns != info.st_ctime_ns):
+                    raise BundleError('Source bundle changed.')
+    except OSError:
+        raise BundleError('Cannot read the local source bundle.') from None
+    return parse_bundle(data)
+
+
+def _parser():
     parser = argparse.ArgumentParser(prog='python -m proxy_workbench.source_bundle',
                                      description='Inspect local source bundles without fetching any URL.')
     commands = parser.add_subparsers(dest='command', required=True)
@@ -119,13 +145,13 @@ def main(argv=None):
         command.add_argument('bundle', help='local UTF-8 JSON bundle')
         if name == 'convert':
             command.add_argument('--output', required=True, help='new local file')
-    args = parser.parse_args(argv)
+    return parser
+
+
+def main(argv=None):
+    args = _parser().parse_args(argv)
     try:
-        path = _local_path(args.bundle)
-        if path.is_symlink() or not path.is_file():
-            raise BundleError('Expected a regular local bundle file.')
-        with path.open('rb') as handle:
-            specs, duplicates = parse_bundle(handle.read(MAX_BYTES + 1))
+        specs, duplicates = load_bundle(args.bundle)
         summary = dict(unique=len(specs), duplicates=duplicates)
         if args.command == 'preview':
             summary['sources'] = [dict(kind=kind, host=issue_report._proposal_key(url)[1])

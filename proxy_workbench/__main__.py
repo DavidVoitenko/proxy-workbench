@@ -164,6 +164,9 @@ def main(argv=None):
     if argv[:1] == ['vpn-platform-evidence']:
         from . import vpn_platform_evidence
         return vpn_platform_evidence.main(argv[1:])
+    if argv[:1] == ['dashboard-widgets']:
+        from . import dashboard_widgets
+        return dashboard_widgets.main(argv[1:])
     if argv[:1] == ['group-metrics']:
         from . import group_metrics
         return group_metrics.main(argv[1:])
@@ -209,6 +212,12 @@ def main(argv=None):
     if argv[:1] == ['domain-blocklist']:
         from . import domain_blocklist
         return domain_blocklist.main(argv[1:])
+    if argv[:1] == ['check-bundle']:
+        from . import check_bundle
+        return check_bundle.main(argv[1:])
+    if argv[:1] == ['source-bundle']:
+        from . import source_bundle
+        return source_bundle.main(argv[1:])
     if argv[:1] == ['gallery-bundle']:
         from . import gallery_bundle
         return gallery_bundle.main(argv[1:])

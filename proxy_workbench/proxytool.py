@@ -1479,6 +1479,9 @@ def resolve_collect_sources(args, *, data=None, catalog=None):
     explicit = getattr(args, 'sources', None)
     if getattr(args, 'no_sources', False):
         return []
+    if getattr(args, 'source_bundle', None) is not None:
+        from . import source_bundle
+        return source_bundle.load_bundle(args.source_bundle)[0]
     bundled_default = explicit is not None and Path(explicit).resolve() == bundled_sources_path().resolve()
     if explicit is not None and not bundled_default:
         return read_sources_file(explicit)
@@ -3547,7 +3550,10 @@ async def preview_collect(db, urls, timeout=60, denylist=None, allow_private_sou
 
 
 def target_config(args, denylist=None):
-    if args.config:
+    if getattr(args, 'check_bundle', None) is not None:
+        from . import check_bundle
+        config = check_bundle.load_bundle(args.check_bundle).config
+    elif args.config:
         config = json.loads(Path(args.config).read_text(encoding='utf-8'))
     else:
         config = {'targets': [{'url': args.url or 'https://example.com/'}]}
@@ -8450,6 +8456,8 @@ Additional commands (use COMMAND --help)
   export-events, vpn-grants activity             inspect delivery and subscription history
   completion, group-plan, profile-gallery        terminal tools and saved settings
   gallery-bundle                                 review and install local profile batches
+  source-bundle, check-bundle                    inspect and convert local declarations
+  dashboard-widgets                             prepare local group summaries and widgets
   audit-compare                                 compare two offline audit periods
   pool-report                                  standalone HTML of the active pool
   provider-audit, exit-audit, research-report    private reports and aggregate studies
@@ -8484,6 +8492,8 @@ EPILOG_RU = """примеры:
   export-events, vpn-grants activity             история доставки и выдачи подписок
   completion, group-plan, profile-gallery        автодополнение, группы и профили
   gallery-bundle                                 сверка и установка локальных профилей
+  source-bundle, check-bundle                    проверка пакетов источников и проверок
+  dashboard-widgets                             сводки и виджеты для локальных групп
   audit-compare                                 сравнение двух периодов
   pool-report                                  сводка текущего пула в одном HTML-файле
   provider-audit, exit-audit, research-report    стоимость и статистика проверок
@@ -8547,7 +8557,10 @@ def parser(*, defaults=True):
     p.add_argument('--data', type=Path, default=paths.default_data() if defaults else None,
                    help=tr('папка для базы, настроек и экспорта', 'folder for the database, settings and exports'))
     p.add_argument('--input', action='append', default=[], help=tr('локальный список прокси; можно повторять', 'local proxy list file; can be repeated'))
-    p.add_argument('--sources', type=Path, default=ROOT / 'sources.json', help=tr('JSON-массив URL текстовых списков', 'JSON array of source list URLs'))
+    source_input = p.add_mutually_exclusive_group()
+    source_input.add_argument('--source-bundle', metavar='FILE',
+                              help=tr('локальный пакет источников версии 1', 'local version 1 source bundle'))
+    source_input.add_argument('--sources', type=Path, default=ROOT / 'sources.json', help=tr('JSON-массив URL текстовых списков', 'JSON array of source list URLs'))
     p.add_argument('--detect-protocols', action='store_true',
                    help=tr('адреса без протокола из --input пробовать как HTTP, SOCKS4 и SOCKS5',
                            'try addresses without a protocol from --input as HTTP, SOCKS4 and SOCKS5'))
@@ -8565,6 +8578,8 @@ def parser(*, defaults=True):
                    default=DEFAULT_SOURCE_MAX_REDIRECTS, help=tr('максимум redirect hops одного запроса', 'maximum redirect hops per request'))
     target = p.add_mutually_exclusive_group()
     target.add_argument('--url', help=tr('свой URL проверки; по умолчанию https://example.com/', 'your URL to check against; default https://example.com/'))
+    target.add_argument('--check-bundle', metavar='FILE',
+                        help=tr('локальный пакет проверок версии 1', 'local version 1 check bundle'))
     target.add_argument('--config', type=Path, help=tr('JSON с targets, HTTP-кодами и проверкой содержимого', 'JSON with targets, status codes and content checks'))
     p.add_argument('--request-profile', choices=sorted(REQUEST_PROFILES), default=None,
                    help=tr('нейтральный HTTP request-профиль', 'neutral HTTP request profile'))
@@ -10910,6 +10925,11 @@ def main(argv=None):
         if args.items:
             p.error('doctor takes no positional arguments')
         return doctor.run(data=args.data, port=args.port or 0, as_json=args.json)
+    if args.check_bundle is not None and args.command not in ('test', 'scan', 'run'):
+        p.error(tr('--check-bundle доступен в test, scan и run.', '--check-bundle requires test, scan or run.'))
+    if args.source_bundle is not None and (args.command not in ('collect', 'run') or args.no_sources):
+        p.error(tr('--source-bundle требует collect или run без --no-sources.',
+                   '--source-bundle requires collect or run without --no-sources.'))
     if args.lan and args.command != 'gateway':
         p.error('--lan is available only for gateway')
     if args.passed_only and args.command != 'test':

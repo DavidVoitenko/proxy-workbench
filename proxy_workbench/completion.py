@@ -48,9 +48,6 @@ _TOOLS = {
     'vpn-grants/revoke': '',
     'vpn-grants/revoke-all': '',
     'home-metrics': '--data= --min= --max-age= --label= --format= --write=',
-    'offline-kit/create': '--kit=',
-    'offline-kit/verify': '--kit= --details',
-    'offline-kit/install': '--kit= --data=',
     'vpn-policy/validate': '--blocklist=',
     'vpn-policy/dry-run': '--file= --app= --exit-id= --answer= --blocklist=',
     'vpn-conflicts': '--local --format= --json --data-dir= --lang= --guidance',
@@ -79,6 +76,7 @@ _TOOLS = {
 
 
 def _grammar(names):
+    from . import check_bundle, dashboard_widgets, offline_kit, source_bundle
     from . import apiv1, diagnostics, dns_lab, doctor, doctor_explain, domain_blocklist
     from . import audit_compare, dev_clients, group_metrics, trusted_networks
     from . import export_events, target_health, vpn_platform_evidence
@@ -113,6 +111,7 @@ def _grammar(names):
     flags(dns_lab._parser(), 'dns-lab')
     flags(orphans._parser(), 'orphans')
     flags(group_metrics._parser(), 'group-metrics')
+    flags(dashboard_widgets._parser(), 'dashboard-widgets')
     flags(trusted_networks._parser(), 'trusted-networks')
     flags(dev_clients._parser(), 'dev-clients')
     flags(audit_compare._parser(), 'audit-compare')
@@ -127,6 +126,9 @@ def _grammar(names):
     table['value/integrity/report/--sample-encoding'] = tuple(integrity.SAMPLE_ENCODINGS)
     flags(profile_gallery._parser(), 'profile-gallery')
     flags(gallery_bundle._parser(), 'gallery-bundle')
+    flags(check_bundle._parser(), 'check-bundle')
+    flags(source_bundle._parser(), 'source-bundle')
+    flags(offline_kit._parser(), 'offline-kit')
     for path, spec in _TOOLS.items():
         options = spec.split()
         values.update(word[:-1] for word in options if word.endswith('='))
