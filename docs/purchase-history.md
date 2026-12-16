@@ -37,6 +37,8 @@ local GUI reads exact labels from `POST /api/personal/purchase-providers` with
 | `public_overlap` | no | Set to `true` to check exact endpoint membership in the local public base. Defaults to `false`. |
 | `blacklist_overlap` | no | Set to `true` to compare saved literal entry IPs against an explicit local IP/CIDR denylist file. Defaults to `false`. The request never accepts a filename or path. |
 | `traffic_limit_mb` | no | Refund traffic limit in decimal MB (1 MB = 10^6 bytes), an integer from 1 to 10^12 |
+| `acceptance_summary` | no | Set to `true` to compute the opt-in `purchase-acceptance/1` summary over the saved results. Defaults to `false`. |
+| `acceptance_stale_hours` | no | Optional freshness cutoff in whole hours (1–8784, default `24`). Requires `acceptance_summary: true`. |
 
 Times are Unix seconds or ISO 8601 strings with an explicit offset or `Z`, for
 example `2026-12-14T09:30:00+03:00`. Each interval and the period from purchase
@@ -254,6 +256,99 @@ credentials took effect are excluded.
 For example, 20 expiring entries can include 6 repeated faults, 10 recent
 passes, 2 stale and 2 unchecked entries. The last four need fresh evidence
 before you judge their current condition.
+
+## Acceptance summary (`purchase-acceptance/1`)
+
+To include the anonymous `acceptance_summary` section, set
+`"acceptance_summary": true` in the `purchase-history` request. Omitting the
+option leaves the historical report unchanged. No check, claim, payment or
+renewal starts when you build the report.
+
+The original `summary` and item counters cover the whole selected window.
+The acceptance section separately assesses whether the saved evidence is
+recent enough to support a decision. Its cutoff is `generated_at` minus
+`acceptance_stale_hours`, with a default of 24 hours. An observation exactly
+at the cutoff counts as recent. Shortening the age limit never adds checks
+from outside the selected window.
+
+### Reading an item
+
+Each item has an overall status and a separate status for each requested
+check. The five counts under `acceptance_summary.summary` add up to the
+number of items. See `checks` on each numbered item for the supporting
+reasons, evidence scope and recheck flag.
+
+| Status | Meaning |
+| --- | --- |
+| `sufficient` | Saved evidence supports the requested condition within the stated scope. |
+| `disputed` | The evidence is incomplete, conflicting or inconclusive. A local list hit also falls in this group. |
+| `stale` | The supporting checks are too old to establish the current condition. |
+| `missing` | No relevant check or usable local data is available. |
+| `order_mismatch` | Recent checks establish a repeated access failure or show a different exit country. |
+
+**Availability.** Only access failures at two or more distinct recent times
+after the last successful check can set `proof_of_fault`. For example, an
+access failure two days ago and another one five minutes ago may give a
+historical verdict of `fault_confirmed`. With a 24-hour age limit, acceptance
+reports `disputed` and `single_recent_access_failure`. Two profiles failing
+at the same instant count once.
+
+A conflicting success and failure at the same time, a truncated window or
+a credential change in the window prevents confirmation. Site errors, rate
+limits, DNS failures and other inconclusive readings never count toward the
+two failures. An inconclusive observation at or after the latest conclusive
+check calls for another check. A saved access fault alone cannot identify
+the underlying cause or establish eligibility for a refund.
+
+**Exit country.** Only a recent successful HTTPS observation with a recorded
+country can set `proves_exit`. A later success without a country leaves the
+older observation's date unchanged. An old mismatch followed by a recent
+match counts as a historical mismatch and a current match. A match and a
+mismatch at different recent times flag a mismatch for recheck. Contradictory
+countries recorded simultaneously are disputed. Missing, stale or disputed
+country evidence always has `proves_exit: false`. A country difference alone
+never sets `proof_of_fault`.
+
+**Local comparisons.** Network type and public or blacklist overlap concern
+the saved entry endpoint. They always have `local_source_only: true` and
+`proves_exit: false`. They cannot establish an exit address, reputation,
+access fault or order mismatch. Review the local dataset when those checks
+are missing or disputed.
+
+### Rechecking before the refund deadline
+
+`acceptance_summary.recheck.items` lists the item numbers that need fresh
+checks. `by_check_type` groups them by reason. Local comparisons have
+`proxy_recheck_applicable: false`.
+
+| Recheck status | Meaning |
+| --- | --- |
+| `no_items` | The batch is empty. |
+| `not_needed` | No item requires another proxy check. |
+| `recommended` | The deadline is open and no recorded traffic restriction blocks a recheck. |
+| `needed_with_caution` | The deadline is unknown or the traffic counter gives only a lower bound. |
+| `blocked` | The deadline has been reached or passed, or observed traffic has reached or exceeded the limit. |
+
+If the observed lower bound already equals the traffic limit, no allowance
+is known to remain. The recheck is blocked even when the exact total is
+unknown.
+
+### Evaluating an exported report
+
+`proxy_workbench.purchase_acceptance.evaluate(report)` evaluates a saved
+`purchase-history/1` report as of its original `generated_at`. It uses the
+saved age limit or the 24-hour default. Pass `stale_after_seconds` to override
+the age limit. Rebuild the report from local history to assess it at a later
+time.
+
+The exported historical counters omit individual country timestamps. If
+the check window crosses the cutoff and different countries or unrecorded
+passes make the recent result ambiguous, standalone evaluation returns
+`disputed` with `country_timing_unknown`. The embedded summary can use
+individual timestamps while local history is available. Similarly,
+`inconclusive_timing_unknown` means the saved counters cannot rule out a
+site error or unknown outcome at the time of the latest result. Neither form
+exports the underlying events or addresses.
 
 ## Privacy and limits
 
