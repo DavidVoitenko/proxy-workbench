@@ -183,6 +183,15 @@ def js_slice(start_marker, end_marker, source=None):
     return text[start:end]
 
 
+def panel_script(path):
+    """Run a deferred module with the same message lookup as the actual page."""
+    messages = js_slice('const messages = {', '// Built-in languages live')
+    lookup = js_slice('function t(key, values={})', 'const maintenanceErrorKeys')
+    uk = (APP_JS.parent / 'i18n' / 'uk.js').read_text(encoding='utf-8')
+    return ('const uiLabel = (() => { const window = {};\n' + messages + uk + lookup +
+            '\nreturn uiLabel; })();\n' + path.read_text(encoding='utf-8'))
+
+
 def run_node(script, *, timeout=90, cwd=None, executable='node'):
     """Run CommonJS over stdin, without OS command-line size or locale limits.
 

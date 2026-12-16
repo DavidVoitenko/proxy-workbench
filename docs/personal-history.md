@@ -1,0 +1,121 @@
+# Reading private proxy history
+
+Each login has its own check history, even when two logins use the same host and port. Changing the password starts a new revision with a clean history. Deleting the access removes its history from the private index. History and provider comparisons use saved observations and send no new requests.
+
+## Stability
+
+The first-seen date is when the current access was created or rotated, or its earliest recorded observation if that came first. Last success is the most recent check that satisfied the requested response rules.
+
+The 24-hour and 7-day windows roll with the current time. Future observations are excluded. The average latency covers successful checks in the last seven days with a recorded duration, in milliseconds.
+
+| Observation | Stability score | Site success rate |
+| --- | --- | --- |
+| The response met the profile requirements | Success | Success |
+| Confirmed connection or authentication failure at the proxy | Failure | Failure |
+| Site refusal, verification page, service error or response mismatch | Excluded | Failure |
+| Rate limit, unavailable target, DNS or device network failure, ambiguous timeout, local denial or locked vault | Excluded | Excluded |
+
+Each rate divides successes by checks with a definite outcome for that measure. Unknown observations are counted separately. Without a definite result the rate and score are unavailable.
+
+The **score** is the rounded success percentage of up to ten most recent definite access checks within seven days. Nine successes in ten checks give 90 points. An access qualifies as **stable** at 80 points or more, with at least five such checks, a success in the last 24 hours and no outstanding failure streak.
+
+If part of the last seven days was discarded, **Stable only** requires all ten definite results to remain available. Five retained passes could otherwise hide five earlier failures. You can still see the score for the retained sample. The filter and export use the same rule and send no new checks.
+
+Three confirmed proxy failures in succession set the **quarantine** flag. An excluded observation leaves the streak unchanged. A successful check clears it. Quarantine applies only to the affected access revision.
+
+You can retry a selected access manually. If you have already included it in a [confirmed schedule](personal-schedule.md#quarantine), a recovery check after connection failures waits at least four plan intervals. A login rejection pauses the plan. Without a plan, no automatic check runs.
+
+## Private gateway
+
+The private gateway requires one authenticated access with a passed check and no quarantine. After a successful recovery you can confirm a new connection, even if the score is still too low for **Stable only**. Stop the gateway before checking that access again.
+
+A running private gateway tracks connection faults separately. After three upstream faults it withholds that access from new requests for 30 seconds. A refusal by the destination does not count as an upstream fault. The gateway has no alternate access. When the pause ends, the next request can use the same access again. These connection outcomes do not replace saved checks.
+
+## Check frequency and failure periods
+
+Use the seven-day history to judge how much evidence supports a score. A
+score of 100 based on two checks a week apart tells you little about the
+time between them. The history cannot establish continuous uptime or the
+exact duration of an outage.
+
+The local `POST /api/personal/list` response includes
+`items[].history.stability_7d` for each current access with a history
+summary. It covers retained observations from the last seven days, including
+the exact start of the window. All timestamps are Unix seconds. A missing
+timestamp or interval is `null`.
+
+| Field | Meaning |
+| --- | --- |
+| `observations` | All saved attempts in the window, including inconclusive ones |
+| `access_failures` | Confirmed proxy connection or authentication failures |
+| `site_failures` | Site refusals, service errors, challenges and response mismatches |
+| `inconclusive` | Other attempts without a definite access outcome |
+| `last_check_at` | Latest attempt, including site failures or inconclusive results |
+| `last_definite_at` | Latest success or confirmed access failure |
+| `median_interval_s`, `max_gap_s` | Median and longest interval between distinct check times, in seconds |
+| `gaps_over_1h` | Count of intervals strictly longer than one hour |
+| `failure_period_count`, `failure_periods` | Number of observed failure series and the five most recent, newest first |
+
+The existing `passed_7d` plus the three failure and inconclusive counts
+equals `observations`. Checks against different profiles at the same instant
+count separately but contribute only one point to the interval calculation.
+Intervals require two distinct timestamps. They exclude the time before
+the first sample and the time since the last one.
+
+A series joins consecutive confirmed access failures at most one hour apart.
+A longer gap, success, site failure or inconclusive result separates series.
+If different outcomes share a timestamp, failures at that instant form a
+separate series. This grouping leaves the quarantine streak unchanged.
+
+Each series gives the first and last observed failures (`first_at`, `last_at`),
+the number of failed checks (`failures`) and the first strictly later success
+in the window (`next_success_at`). For example, failures at 09:00 and 09:15
+followed by a success at 11:00 show two failed attempts fifteen minutes apart.
+The time of recovery is unknown. A single failure has equal first and last
+timestamps. A missing later success does not prove the outage is ongoing.
+Check the existing `history.truncated` flag before interpreting a partial
+sample.
+
+## Site results and providers
+
+A site entry shows the origin, the latest observed outcome and the most recent success for that profile within seven days. A change to the path, query, method, accepted HTTP statuses, required text or expected SHA-256 creates a different profile ID. The history stores an origin and a 24-character hash identifier. Paths, queries, response text, credentials and exit IPs are omitted. Treat the origin and identifier as private metadata.
+
+Provider comparisons group current access revisions by the current provider label and profile across open storage modes. Changing a label regroups its saved checks. Two logins still count as two accesses. Success rates use pooled counts. Latency uses the individual successful samples, so a provider with many checks contributes proportionally. An entry with only unknown outcomes has zero definite checks and no rate.
+
+Traffic is the recorded number of response-body bytes from checks, excluding protocol overhead and ordinary gateway traffic. A zero can also mean that the check supplied no byte count. Country codes reflect available local observations. These records cannot establish a unique exit-IP count, a provider price or a network reputation.
+
+## Local labels for the last measured exit
+
+Enable exit lookup on an authorized HTTPS target that returns one public
+address. Set at least one of these environment variables to an absolute path
+before starting Workbench.
+
+* `PROXY_WORKBENCH_NETWORK_FACTS` selects the [local network index](network-facts.md).
+* `PROXY_WORKBENCH_EXIT_DENYLIST` selects a separate local IP/CIDR list for
+  measured exits. Entry and purchase denylists do not supply this result.
+
+The check uses its existing HTTPS response. For a provider trial it uses
+the same local snapshot as the trial. A source unavailable or changed by
+the time the result is recorded contributes `unknown`. The two categories in
+`item.history.exit_quality` are saved at check time.
+
+| Field | Values |
+| --- | --- |
+| `network` | `mobile`, `hosting`, `residential`, `isp` or `unknown` |
+| `denylist` | `listed`, `not_listed` or `unknown` |
+
+`not_listed` means the address had no match in that particular file. It
+does not establish the address’s reputation. The history omits the exit
+address, its hash, database paths and network organization. Reading an
+older check does not query today's files.
+
+The field describes only an unambiguous latest check in the seven-day
+window. It is absent after a failure, an invalid echo or a check without
+these sources, and when multiple profiles share the latest timestamp.
+Old records retain their original fields.
+
+## Limits
+
+The private index keeps at most 128 observations and 16 KiB of event data per access. When older entries are discarded, it retains the last success and failure streak from that prefix. A truncated seven-day window describes only the retained sample. The `trimmed_at` timestamp identifies the most recent discarded observation in that window. It is empty once the discarded history is older than seven days.
+
+A profile whose observations have all aged out or been discarded has no site entry. Older installations can contribute their last saved result to the access statistics but lack enough information to assign it to a site.

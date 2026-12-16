@@ -55,7 +55,7 @@ class GuiTests(unittest.TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertIn('Proxies for your tasks', response.text)
         self.assertIn('id="lang-toggle"', response.text)
-        self.assertIn(self.server.app.token, response.text)
+        self.assertNotIn(self.server.app.token, response.text)
         self.assertEqual(self.client.get('/api/state', headers={'X-Workbench-Token':''}).status_code, 403)
         self.assertEqual(self.client.post('/api/stop', json={}, headers={'Origin':'http://untrusted.invalid'}).status_code, 403)
         self.assertEqual(self.client.get('/api/state', headers={'Host':'untrusted.invalid'}).status_code, 403)
@@ -904,10 +904,16 @@ class TranslationTests(unittest.TestCase):
         ui = Path(__file__).resolve().parents[1]/'proxy_workbench'/'ui'
         script = (ui/'app.js').read_text(encoding='utf-8')
         page = (ui/'index.html').read_text(encoding='utf-8')
-        block = script[script.index('const messages = {'):script.index('\n};\n')]
-        english, russian = block.split('\n  ru: {')
-        keys = lambda text: re.findall(r"^    '([\w.]+)': '((?:[^'\\]|\\.)*)',?$", text, re.M)
-        english, russian = dict(keys(english)), dict(keys(russian))
+        # The JS catalog contains both quote styles. Read every entry with
+        # the same literal parser that validates the packaged dictionaries.
+        import runpy
+        catalog = runpy.run_path(str(ui.parents[1] / 'packaging' / 'locale_coverage.py'))['catalogs'](ui)
+        english, russian = catalog['en'][0], catalog['ru'][0]
+        self.assertIn('workspace.regionFile.title', english)
+        for language, (values, duplicates) in catalog.items():
+            self.assertFalse(duplicates, language)
+            self.assertEqual(values.keys(), english.keys(), language)
+            self.assertTrue(all(value.strip() for value in values.values()), language)
         self.assertGreater(len(english), 100)
         self.assertEqual(english.keys(), russian.keys())
         self.assertFalse([key for key, value in english.items() if re.search('[\u0400-\u04ff]', value)])

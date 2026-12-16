@@ -1,0 +1,463 @@
+"""Offline admission for one trusted application and explicitly checked personal exits."""
+from __future__ import annotations
+
+import argparse
+from dataclasses import dataclass, field
+import hashlib
+import ipaddress
+import json
+import math
+import os
+from pathlib import Path
+import re
+import stat
+import sys
+import time
+
+from . import domain_blocklist, proxytool as engine, route_policy, vpn_core, vpn_sensitive
+from .vpn_exits import Exit, Source, Trust, VpnError
+
+
+MAX_CHECK_AGE = 180
+_MAX_ANSWERS = 32
+_ID = re.compile('[0-9a-f]{64}')
+_PROFILE = re.compile('[0-9a-f]{24}')
+_APP = re.compile('[a-z][a-z0-9_-]{0,62}')
+# In addition to Python's version-dependent global-address classification.
+_SPECIAL = tuple(map(ipaddress.ip_network, (
+    '192.0.0.0/24', '192.88.99.0/24', '2001::/23', '2002::/16', '3fff::/20',
+    *(name for name in engine.SOURCE_METADATA_HOSTS if name[0].isdigit()),
+)))
+_V6_UNICAST = ipaddress.ip_network('2000::/3')
+
+
+def _public(ip):
+    return (not engine._is_blocked_source_ip(ip)
+            and (ip.version == 4 or (ip in _V6_UNICAST and ip.scope_id is None))
+            and not any(ip in net for net in _SPECIAL))
+
+
+def _domain(name):
+    return ('.' in name and not engine._is_blocked_source_hostname(name)
+            and not name.endswith(('.arpa', '.onion', '.svc', '.corp', '.home')))
+
+
+def _network(pattern):
+    return pattern if isinstance(pattern, str) else ipaddress.ip_network(pattern)
+
+
+def _covers(left, right):
+    if isinstance(left, str):
+        return isinstance(right, str) and (left == right or left.startswith('*.') and right.endswith(left[1:]))
+    return not isinstance(right, str) and left.version == right.version and right.subnet_of(left)
+
+
+def _validate(rules):
+    seen = []
+    for pattern, action in rules:
+        item = _network(pattern)
+        if action == 'allow':
+            if isinstance(item, str):
+                name = item.removeprefix('*.')
+                if not _domain(name):
+                    raise VpnError('unsafe_rule')
+            elif (item.prefixlen < (24 if item.version == 4 else 64)
+                  or not _public(item.network_address) or not _public(item.broadcast_address)
+                  or any(net.version == item.version and item.overlaps(net) for net in _SPECIAL)):
+                raise VpnError('unsafe_rule')
+        # The only useful overlap in this mode is a narrow denial before
+        # a broader permission. Never let a permission hide a later denial.
+        for previous, operation in seen:
+            if _covers(previous, item) or (_covers(item, previous) and (operation, action) != ('block', 'allow')):
+                raise VpnError('ambiguous_rules')
+        seen.append((item, action))
+
+
+@dataclass(frozen=True, slots=True, repr=False)
+class ExitCheck:
+    """Trusted, in-process evidence for the selected access, revision and policy."""
+    exit: Exit
+    revision: int
+    policy_id: str
+    status: str
+    checked_at: float
+    expires_at: float
+    profile_id: str | None = field(default=None, kw_only=True)
+
+
+@dataclass(frozen=True, slots=True, repr=False)
+class Resolution:
+    """Complete, fresh answer set supplied by the application's trusted resolver."""
+    host: str
+    addresses: tuple[str, ...]
+    checked_at: float
+    expires_at: float
+    check: ExitCheck | None = field(default=None, kw_only=True)
+
+
+@dataclass(frozen=True, slots=True)
+class Decision:
+    action: str
+    reason: str
+    rule: int | None = None
+    exit_id: str | None = None
+    addresses: tuple[str, ...] = field(default=(), repr=False)
+    expires_at: float | None = field(default=None, repr=False, kw_only=True)
+
+    def __bool__(self):
+        return self.action == 'allow'
+
+    def public(self):
+        return dict(action=self.action, reason=self.reason, rule=self.rule, exit_id=self.exit_id)
+
+
+def _expiry(evidence):
+    return min(evidence.expires_at, evidence.checked_at + MAX_CHECK_AGE)
+
+
+def _fresh(evidence, now):
+    return (all(type(v) in (float, int) and 0 < v < 10**12 and math.isfinite(v)
+                for v in (evidence.checked_at, evidence.expires_at, now))
+            and evidence.checked_at <= now < _expiry(evidence))
+
+
+@dataclass(frozen=True, slots=True, init=False, repr=False, eq=False)
+class Policy:
+    """No implicit application, exit, DNS query or fallback route."""
+    id: str
+    _app: str
+    _ids: frozenset[str]
+    _policy: route_policy.Policy
+    _rules: tuple
+    _blocklist: domain_blocklist.Blocklist | None
+    _sensitive: frozenset[str]
+
+    def __init__(self, value, *, blocklist=None):
+        try:
+            if type(value) is str:
+                if len(value) > route_policy.MAX_BYTES or len(value.encode('utf-8')) > route_policy.MAX_BYTES:
+                    raise ValueError
+                value = json.loads(value, object_pairs_hook=route_policy.unique_fields)
+            if (type(value) is not dict or set(value) - {'sensitive_domains'} != {'schema', 'app', 'exit_ids', 'rules'}
+                    or type(value['app']) is not str or not _APP.fullmatch(value['app'])):
+                raise ValueError
+            ids = value['exit_ids']
+            if (type(ids) is not list or not 1 <= len(ids) <= 1000
+                    or any(type(i) is not str or not _ID.fullmatch(i) for i in ids)
+                    or len(ids) != len(set(ids))):
+                raise ValueError
+            policy = route_policy.Policy(dict(schema=value['schema'], rules=value['rules']))
+            document = dict(policy.document(), app=value['app'], exit_ids=sorted(ids))
+            sensitive = frozenset()
+            if 'sensitive_domains' in value:
+                document['sensitive_domains'], sensitive = vpn_sensitive.parse(value['sensitive_domains'])
+                if not all(_domain(name) for name in sensitive):
+                    raise ValueError
+            canonical = json.dumps(document, sort_keys=True, separators=(',', ':')).encode()
+            if len(canonical) > route_policy.MAX_BYTES:
+                raise ValueError
+        except (ValueError, TypeError, RecursionError):
+            raise VpnError('invalid_policy') from None
+        _validate(policy.rules)
+        digest = hashlib.sha256(b'pwb-vpn-policy-v1\0' + canonical)
+        if blocklist is not None:
+            try:
+                blocklist = domain_blocklist.Blocklist.from_document(blocklist)
+            except domain_blocklist.BlocklistError as exc:
+                raise VpnError(exc.code) from None
+            # Bind both the denials and the owner's exceptions to ExitCheck.
+            # Unfiltered policy IDs retain their original byte representation.
+            digest.update(b'\0blocklist-v1\0')
+            digest.update(json.dumps(blocklist.document(), separators=(',', ':')).encode('ascii'))
+        object.__setattr__(self, '_sensitive', sensitive)
+        object.__setattr__(self, '_blocklist', blocklist)
+        object.__setattr__(self, '_app', value['app'])
+        object.__setattr__(self, '_ids', frozenset(ids))
+        object.__setattr__(self, '_policy', policy)
+        object.__setattr__(self, '_rules', policy.rules)
+        object.__setattr__(self, 'id', digest.hexdigest())
+
+    def summary(self):
+        result = dict(valid=True, rule_count=len(self._policy.rules), exit_count=len(self._ids))
+        if self._blocklist is not None:
+            result['blocklist_count'] = len(self._blocklist)
+        if self._sensitive:
+            result['sensitive_count'] = len(self._sensitive)
+        return result
+
+    def _context(self, app, exit_id):
+        if type(app) is not str or app != self._app:
+            return 'wrong_application'
+        if type(exit_id) is not str or exit_id not in self._ids:
+            return 'exit_not_listed'
+        return None
+
+    def _verified(self, app, exit, revision, check, now, profile_id):
+        if type(exit) is not Exit or exit.source is not Source.OWNER_APPROVED or exit.trust is not Trust.OWN:
+            return 'unapproved_exit'
+        error = self._context(app, exit.id)
+        if error:
+            return error
+        if (type(check) is not ExitCheck or check.exit is not exit or type(check.policy_id) is not str
+                or check.policy_id != self.id or type(check.status) is not str or check.status != 'passed'
+                or type(revision) is not int or revision < 1 or type(check.revision) is not int
+                or check.revision != revision):
+            return 'unverified_exit'
+        # The nested group-port policy has a mutable rules attribute. A check
+        # for the original document must never authorize a replacement.
+        if self._policy.rules is not self._rules:
+            return 'policy_changed'
+        if profile_id is not None or check.profile_id is not None:
+            if (type(profile_id) is not str or not _PROFILE.fullmatch(profile_id)
+                    or type(check.profile_id) is not str or check.profile_id != profile_id):
+                return 'profile_mismatch'
+        if not _fresh(check, now):
+            return 'stale_check'
+        # No independent resolution of a proxy hostname is available here.
+        try:
+            server = ipaddress.IPv4Address(exit.entry.endpoint.host)
+        except ValueError:
+            return 'unsupported_exit'
+        if not _public(server):
+            return 'unsupported_exit'
+        return None
+
+    def _destination(self, target, resolution, now, check=None):
+        if type(target) is not str or len(target) > 4096 or not target.isascii() or not target.isprintable():
+            return Decision('block', 'invalid_target')
+        try:
+            result = route_policy.dry_run(self._policy, target)
+        except ValueError:
+            return Decision('block', 'invalid_target')
+        rule, host = result['rule'], result['host']
+        if result['action'] != 'allow':
+            return Decision('block', 'blocked_rule' if rule else 'default_block', rule)
+        try:
+            ip = ipaddress.ip_address(host)
+        except ValueError:
+            if not _domain(host):
+                return Decision('block', 'unsafe_target', rule)
+            # The base parser accepts ASCII DNS labels. Apply the same IDNA
+            # round-trip check to every target label as to the protected list,
+            # including prefixes admitted by a broad wildcard.
+            if self._sensitive:
+                try:
+                    vpn_sensitive._name(host)
+                except ValueError:
+                    return Decision('block', 'invalid_target', rule)
+            if self._blocklist is not None:
+                # A list can only narrow the base policy. Exceptions continue
+                # through all ordinary name, address and exit checks.
+                try:
+                    if self._blocklist.match(host)['blocked']:
+                        return Decision('block', 'domain_blocked', rule)
+                except domain_blocklist.BlocklistError:
+                    return Decision('block', 'invalid_target', rule)
+            # _verified already requires an owner-approved exit. Protected
+            # destinations additionally disallow profile-free local checks.
+            if (self._sensitive and vpn_sensitive.matches(host, self._sensitive)
+                    and (check is None or check.profile_id is None)):
+                return Decision('block', 'sensitive_profile_required', rule)
+            if (type(resolution) is not Resolution or type(resolution.host) is not str or resolution.host != host
+                    or not _fresh(resolution, now)
+                    or type(resolution.addresses) is not tuple or not 1 <= len(resolution.addresses) <= _MAX_ANSWERS):
+                return Decision('block', 'resolution_required', rule)
+            if resolution.check is not None or (check is not None and check.profile_id is not None):
+                if check is None or resolution.check is not check or resolution.checked_at < check.checked_at:
+                    return Decision('block', 'resolution_mismatch', rule)
+            answers = resolution.addresses
+        else:
+            if self._sensitive:
+                return Decision('block', 'sensitive_name_required', rule)
+            if resolution is not None:
+                return Decision('block', 'unexpected_resolution', rule)
+            answers = (str(ip),)
+        pins = set()
+        for address in answers:
+            try:
+                if type(address) is not str or len(address) > 45 or '%' in address:
+                    raise ValueError
+                ip = ipaddress.ip_address(address)
+            except ValueError:
+                return Decision('block', 'invalid_answer', rule)
+            if not _public(ip):
+                return Decision('block', 'unsafe_address', rule)
+            denied = route_policy.dry_run(self._policy, str(ip))
+            if denied['rule'] and denied['action'] == 'block':
+                return Decision('block', 'blocked_address', denied['rule'])
+            pins.add(str(ip))
+        return Decision('allow', 'matched', rule, addresses=tuple(sorted(pins)))
+
+    def decide(self, target, *, app, exit, revision, check=None, resolution=None, transport='tcp', now=None,
+               profile_id=None):
+        """For a trusted caller. Pin one of the returned addresses for this connection only."""
+        now = time.time() if now is None else now
+        if type(transport) is not str or transport != 'tcp':
+            return Decision('block', 'unsupported_transport')
+        error = self._verified(app, exit, revision, check, now, profile_id)
+        if error:
+            return Decision('block', error)
+        decision = self._destination(target, resolution, now, check)
+        if decision.action == 'block':
+            return decision
+        if exit.entry.endpoint.host in decision.addresses:
+            return Decision('block', 'exit_loop', decision.rule)
+        if exit.ipv6 is not True and any(':' in pin for pin in decision.addresses):
+            return Decision('block', 'ipv6_unconfirmed', decision.rule)
+        expires_at = _expiry(check)
+        if resolution is not None:
+            expires_at = min(expires_at, _expiry(resolution))
+        return Decision('allow', 'matched', decision.rule, exit.id, decision.addresses, expires_at=expires_at)
+
+    def preview(self, target, *, app, exit_id, resolution=None, now=None):
+        """An ID and synthetic answers can explain a match but cannot authorize a request."""
+        error = self._context(app, exit_id)
+        if error:
+            return Decision('block', error)
+        result = self._destination(target, resolution, time.time() if now is None else now)
+        return result if result.action == 'block' else Decision('block', 'verification_required', result.rule)
+
+    def mihomo_rules(self, *, app, exit, revision, check=None, now=None, profile_id=None):
+        """Offline fixture only. IPv4 literals on both sides, no remote rule sets or groups."""
+        error = self._verified(app, exit, revision, check, time.time() if now is None else now, profile_id)
+        if error:
+            raise VpnError(error)
+        if self._blocklist is not None or self._sensitive:
+            raise VpnError('unsupported_rules')
+        server = ipaddress.IPv4Address(exit.entry.endpoint.host)
+        lines = ['NETWORK,UDP,REJECT']
+        for pattern, action in self._rules:
+            net = _network(pattern)
+            if isinstance(net, str) or net.version != 4:
+                raise VpnError('unsupported_rules')
+            if action == 'allow' and server in net:
+                raise VpnError('exit_loop')
+            destination = 'exit-' + exit.id if action == 'allow' else 'REJECT'
+            lines.append(f'IP-CIDR,{net},{destination},no-resolve')
+        return (*lines, 'MATCH,REJECT')
+
+
+@dataclass(frozen=True, slots=True, repr=False)
+class LabConfig:
+    """Private, expiring bytes for an isolated configuration test only."""
+    _config: vpn_core.PrivateConfig
+    _created: float
+    _started: float
+    expires_at: float
+
+    def _ensure_current(self):
+        elapsed = time.monotonic() - self._started
+        if not (self._created <= time.time() < self.expires_at and 0 <= elapsed < self.expires_at - self._created):
+            raise VpnError('stale_check')
+
+    def to_bytes(self):
+        """Contains plaintext credentials. Never serve, persist or log these bytes."""
+        self._ensure_current()
+        return self._config.to_bytes()
+
+
+def render_lab_config(policy: Policy, bindings: vpn_core.Bindings, *, app, exit, revision,
+                      check: ExitCheck, profile_id: str) -> LabConfig:
+    """Compile exactly one checked exit. No file paths, supplied rules, clock or user config."""
+    if type(policy) is not Policy:
+        raise VpnError('invalid_policy')
+    if type(bindings) is not vpn_core.Bindings:
+        raise VpnError('invalid_ports')
+    if type(profile_id) is not str or not _PROFILE.fullmatch(profile_id):
+        raise VpnError('profile_mismatch')
+    started = time.monotonic()
+    created = time.time()
+    rules = policy.mihomo_rules(app=app, exit=exit, revision=revision, check=check,
+                                profile_id=profile_id, now=created)
+    # Take only the reviewed fields from a freshly rendered singleton. In
+    # particular never forward the controller, selectors or default MATCH.
+    base = vpn_core.render_config([exit], bindings)
+    try:
+        data = json.loads(base.to_bytes(), object_pairs_hook=route_policy.unique_fields)
+        proxy, = data['proxies']
+        if (data['proxies'] != vpn_core._proxies([exit]) or proxy['name'] != 'exit-' + exit.id
+                or proxy['type'] not in ('http', 'socks5') or proxy.get('udp', False) is not False
+                or proxy.get('skip-cert-verify', False) is not False or 'dialer-proxy' in proxy
+                or data['mode'] != 'rule' or data['allow-lan'] is not False or data['bind-address'] != '127.0.0.1'
+                or data['mixed-port'] != bindings.mixed_port or data['ipv6'] is not False
+                or data['authentication'] != ['workbench:' + bindings.password]
+                or data['tun'] != {'enable': False} or data['dns'] != {'enable': False}
+                or data['geo-auto-update'] is not False or data['log-level'] != 'silent'
+                or data['profile'] != {'store-selected': False}):
+            raise ValueError
+        safe_fields = ('mode', 'allow-lan', 'bind-address', 'mixed-port', 'authentication', 'log-level',
+                       'ipv6', 'tun', 'dns', 'geo-auto-update', 'profile', 'proxies')
+        document = {key: data[key] for key in safe_fields}
+        document['rules'] = rules
+        config = LabConfig(vpn_core._encode(document), created, started, _expiry(check))
+    except (ValueError, KeyError, TypeError):
+        raise VpnError('incompatible_config') from None
+    config._ensure_current()
+    return config
+
+
+def _read(path, *, blocklist=None):
+    if str(path) == '-':
+        raw = sys.stdin.buffer.read(route_policy.MAX_BYTES + 1)
+    else:
+        if str(path).startswith(('//', '\\\\')) or not stat.S_ISREG(path.lstat().st_mode):
+            raise VpnError('invalid_file')
+        flags = os.O_RDONLY | getattr(os, 'O_BINARY', 0) | getattr(os, 'O_NOFOLLOW', 0) | getattr(os, 'O_NONBLOCK', 0)
+        with os.fdopen(os.open(path, flags), 'rb') as stream:
+            if not stat.S_ISREG(os.fstat(stream.fileno()).st_mode):
+                raise VpnError('invalid_file')
+            raw = stream.read(route_policy.MAX_BYTES + 1)
+    if len(raw) > route_policy.MAX_BYTES:
+        raise VpnError('invalid_policy')
+    return Policy(raw.decode('utf-8'), blocklist=blocklist)
+
+
+class _Parser(argparse.ArgumentParser):
+    def error(self, message):
+        raise VpnError('invalid_arguments')
+
+
+def main(argv=None):
+    parser = _Parser(prog='python -m proxy_workbench.vpn_policy', description=__doc__, allow_abbrev=False)
+    commands = parser.add_subparsers(dest='command', required=True)
+    validate = commands.add_parser('validate', allow_abbrev=False)
+    validate.add_argument('file', type=Path, help='Local JSON file or - for stdin')
+    preview = commands.add_parser('dry-run', allow_abbrev=False)
+    preview.add_argument('target', help='Host or IP, never include credentials')
+    preview.add_argument('--file', type=Path, required=True, help='Local JSON file or - for stdin')
+    preview.add_argument('--app', required=True)
+    preview.add_argument('--exit-id', required=True)
+    preview.add_argument('--answer', action='append', help='Synthetic DNS answer, repeat for every address')
+    for command in (validate, preview):
+        command.add_argument('--blocklist', type=Path, action='append', help='One compiled local domain list')
+    try:
+        args = parser.parse_args(argv)
+        if args.blocklist and len(args.blocklist) != 1:
+            raise VpnError('invalid_arguments')
+        blocklist = domain_blocklist.read_document(args.blocklist[0]) if args.blocklist else None
+        policy = _read(args.file, blocklist=blocklist)
+        if args.command == 'validate':
+            result = policy.summary()
+        else:
+            answer = None
+            if args.answer:
+                host = route_policy.dry_run(policy._policy, args.target)['host']
+                answer = Resolution(host, tuple(args.answer), 1, 2)
+            result = policy.preview(args.target, app=args.app, exit_id=args.exit_id,
+                                    resolution=answer, now=1).public()
+            result['destination'] = 'allow' if result['reason'] == 'verification_required' else 'block'
+            result['simulation'] = True
+            if args.blocklist:
+                result['blocklist_count'] = policy.summary()['blocklist_count']
+    except (OSError, ValueError) as exc:
+        error = 'file_error' if isinstance(exc, OSError) else 'invalid_input'
+        if isinstance(exc, (VpnError, domain_blocklist.BlocklistError)):
+            error = exc.code
+        print(json.dumps(dict(error=error)), file=sys.stderr)
+        return 2
+    print(json.dumps(result))
+    return 0
+
+
+if __name__ == '__main__':
+    raise SystemExit(main())

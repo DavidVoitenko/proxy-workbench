@@ -72,8 +72,59 @@ jobs:
           NO_PROXY: "127.0.0.1,localhost"
         run: python packaging/run_tests.py --shard-index ${{ matrix.shard-index }} --shard-count ${{ matrix.shard-count }}
 
-      - name: Check UI JavaScript syntax
-        run: node --check proxy_workbench/ui/app.js
+      - name: Check UI dictionaries and JavaScript syntax
+        shell: bash
+        run: |
+          python packaging/locale_coverage.py --strict --summary
+          for file in proxy_workbench/ui/*.js proxy_workbench/ui/i18n/*.js; do
+            node --check "$file"
+          done
+
+  accessibility:
+    name: Accessibility / Chrome
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Set up Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+
+      - name: Install audit dependencies for the runner's Chrome
+        run: |
+          python -m pip install --only-binary=:all: --requirement requirements.txt playwright==1.66.0
+
+      - name: Fetch and verify axe-core without running npm scripts
+        shell: bash
+        working-directory: ${{ runner.temp }}
+        run: |
+          curl --disable --fail --silent --show-error --proto '=https' --max-time 60 --retry 2 \
+            --output axe-core.tgz https://registry.npmjs.org/axe-core/-/axe-core-4.14.1.tgz
+          echo '1477dafa598d8d065f273d6af302aa203c02e83131707b7fa648cd41bd3d6b734f8c22a0dab86ee6a6f64b8afbe804b214d36db85a2826965edfb3a0b9d546b5  axe-core.tgz' | sha512sum -c -
+          tar -xOzf axe-core.tgz package/axe.min.js > axe.min.js
+
+      - name: Audit all 16 views and test keyboard navigation offline
+        id: audit
+        env:
+          ALL_PROXY: ""
+          HTTP_PROXY: ""
+          HTTPS_PROXY: ""
+          NO_PROXY: "127.0.0.1,localhost"
+        run: python -B packaging/verify_accessibility.py --axe "$RUNNER_TEMP/axe.min.js" --output "$RUNNER_TEMP/accessibility.json"
+
+      - name: Keep the audit report for review
+        if: ${{ !cancelled() && (steps.audit.outcome == 'success' || steps.audit.outcome == 'failure') }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: accessibility
+          path: ${{ runner.temp }}/accessibility.json
+          if-no-files-found: error
+          retention-days: 7
 
   # Builds what users install and runs a GUI -> check -> API -> gateway flow against local mocks.
   # macOS is intentionally covered as an installed wheel/source-package path; this job does
@@ -110,6 +161,16 @@ jobs:
         with:
           python-version: "3.12"
 
+      - name: Test the Unix helper protocol and kernel peer identity offline
+        if: runner.os != 'Windows'
+        shell: bash
+        run: |
+          build=$(mktemp -d /tmp/vpn-helper.XXXXXXXX)
+          trap 'rm -rf "$build"' EXIT
+          export CARGO_HOME="$build/home" CARGO_TARGET_DIR="$build/target" TMPDIR="$build"
+          cargo test --offline --locked --workspace --release --manifest-path native/vpn-helper/Cargo.toml
+          python -m unittest -v tests.test_helper_smoke
+
       - name: Build wheel and install it like pipx does
         shell: bash
         run: |
@@ -140,24 +201,47 @@ jobs:
         run: python packaging/smoke.py dist/proxy-workbench.exe
 
   docker-image:
-    name: Docker image
-    runs-on: ubuntu-latest
+    name: Docker image / linux/${{ matrix.arch }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-24.04
+            arch: amd64
+          - os: ubuntu-24.04-arm
+            arch: arm64
+    runs-on: ${{ matrix.os }}
     timeout-minutes: 15
     steps:
       - name: Check out source
         uses: actions/checkout@v7
 
-      - name: Build CLI image
-        run: docker build --tag proxy-workbench:ci .
-
-      # Smoke test only: no scan, no network checks.
-      - name: Run CLI inside the image
+      - name: Validate Compose without starting services
+        env:
+          PROXY_WORKBENCH_API_TOKEN: fixture-api
+          PROXY_WORKBENCH_GATEWAY_TOKEN: fixture-gateway
         run: |
-          docker run --rm proxy-workbench:ci --version
-          docker run --rm proxy-workbench:ci --help > /dev/null
-          docker run --rm proxy-workbench:ci clear-data --yes
-          docker run --rm --entrypoint python proxy-workbench:ci -c "from proxy_workbench import source_catalog; assert source_catalog.load_bundled()['sources']"
-          docker run --rm proxy-workbench:ci preset list --json > /dev/null
+          docker compose config --quiet
+          docker compose -f compose.workspace.yml --profile api config --quiet
+
+      - name: Build native CLI image
+        run: docker buildx build --platform linux/${{ matrix.arch }} --load --tag proxy-workbench:ci .
+
+      - name: Run offline CLI checks inside the image
+        run: |
+          test "$(docker image inspect --format '{{.Architecture}}' proxy-workbench:ci)" = "${{ matrix.arch }}"
+          image=(docker run --network none --rm)
+          "${image[@]}" proxy-workbench:ci --version
+          "${image[@]}" proxy-workbench:ci --help > /dev/null
+          "${image[@]}" proxy-workbench:ci clear-data --yes
+          "${image[@]}" --entrypoint python proxy-workbench:ci -c "import os; from proxy_workbench import source_catalog; assert os.getuid() == os.getgid() == 10001 and source_catalog.load_bundled()['sources']"
+          "${image[@]}" proxy-workbench:ci preset list --json > /dev/null
+          "${image[@]}" --entrypoint python --read-only --cap-drop ALL --tmpfs /tmp \
+            --mount "type=bind,src=$PWD/examples/workspace-plan.json,dst=/app/plan.json,readonly" \
+            proxy-workbench:ci -m proxy_workbench workspace-plan check --strict /app/plan.json
+          "${image[@]}" --read-only --cap-drop ALL --tmpfs /tmp --entrypoint python \
+            -e PROXY_WORKBENCH_API_TOKEN=fixture-api -e PROXY_WORKBENCH_GATEWAY_TOKEN=fixture-gateway \
+            proxy-workbench:ci -m proxy_workbench.container_health preflight
 
   # The .app users install.  This job builds it on a real macOS runner,
   # starts it, and checks the page it serves, its per-user data folder, a second
@@ -242,3 +326,81 @@ jobs:
             dist/Proxy Workbench.app
             dist/proxy-workbench-*.zip
             dist/proxy-workbench-*.manifest.json
+
+  gallery-review:
+    name: Gallery review
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    env:
+      ALL_PROXY: ""
+      HTTP_PROXY: ""
+      HTTPS_PROXY: ""
+      NO_PROXY: "127.0.0.1,localhost"
+    steps:
+      - name: Check out trusted base validator
+        if: github.event_name == 'pull_request'
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+          path: base
+          submodules: false
+          lfs: false
+          persist-credentials: false
+
+      - name: Check out gallery proposals only from PR head
+        if: github.event_name == 'pull_request'
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          path: pr
+          sparse-checkout: |
+            examples/gallery
+            examples/gallery/**
+          sparse-checkout-cone-mode: false
+          submodules: false
+          lfs: false
+          persist-credentials: false
+
+      - name: Check out repository
+        if: github.event_name != 'pull_request'
+        uses: actions/checkout@v7
+        with:
+          submodules: false
+          lfs: false
+          persist-credentials: false
+
+      - name: Set up Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+
+      - name: Moderate PR gallery proposals with base validator
+        if: github.event_name == 'pull_request'
+        shell: bash
+        run: |
+          # Only regular gallery files from the contribution are data.
+          for directory in pr/examples pr/examples/gallery; do
+            if [ -L "$directory" ] || [ ! -d "$directory" ]; then
+              echo "::error::Gallery directories must be present and may not be symlinks"
+              exit 2
+            fi
+          done
+          if [ -L base/packaging/check_gallery.py ]; then
+            echo "::error::The trusted validator must not be a symbolic link"
+            exit 2
+          fi
+          if [ ! -e base/packaging/check_gallery.py ]; then
+            # The first PR installing this job has no trusted checker yet.
+            # Only an unchanged catalog may pass that one bootstrap step.
+            git diff --no-index --no-ext-diff --quiet -- base/examples/gallery pr/examples/gallery
+            echo "Gallery unchanged. No validator exists on the base commit."
+            exit 0
+          fi
+          test -f base/packaging/check_gallery.py || exit 2
+          python -I -B base/packaging/check_gallery.py pr/examples/gallery --summary
+
+      - name: Validate gallery catalog
+        if: github.event_name != 'pull_request'
+        run: python -I -B packaging/check_gallery.py examples/gallery

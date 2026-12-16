@@ -1,0 +1,100 @@
+# Declarative initial installation (block YAML equivalent of workspace-plan.json)
+schema: 1
+name: "Default New Workbench Workspace"
+description: "Declarative initial installation with catalog sources, verified profiles, named pools, disabled schedules, and stopped group ports."
+
+sources:
+  catalog_revision: 2026092701
+  set: quick
+  catalog_ids:
+    - cur-01
+  disabled_ids:
+    - cur-01
+  use_sources: true
+
+profiles:
+  - id: basic-service
+    gallery_id: service-basic
+    is_default: true
+  - id: search-service
+    gallery_id: service-search
+
+pools:
+  - id: eu-basic
+    profile: basic-service
+    collection_id: public-base
+    desired: 5
+    minimum: 2
+    reserve: 2
+    policy:
+      countries:
+        - DE
+        - NL
+      quota:
+        exit_ip: 1
+      quota_unknown:
+        exit_ip: reject
+      refill_budget: 10
+      scan_limit: 200
+  - id: qa-demo
+    profile: search-service
+    collection_id: public-base
+    desired: 2
+    minimum: 1
+    reserve: 1
+
+schedules:
+  - id: refill-eu-basic
+    name: "EU Basic Refill (Disabled)"
+    enabled: false
+    pool_id: eu-basic
+    action: refill
+    kind: interval
+    interval_minutes: 30
+    timezone: UTC
+    windows:
+      - window: "08:00-22:00"
+        weekdays:
+          - mon
+          - tue
+          - wed
+          - thu
+          - fri
+        label: workday
+    quiet_hours:
+      - window: "00:00-06:00"
+        label: night
+    budgets:
+      requests: 500
+      bytes: 10485760
+      reset: daily
+      timezone: UTC
+    power:
+      on_battery: pause
+      metered: cheap_only
+    notifications:
+      in_app: true
+      os_notifications: false
+
+groups:
+  - id: "0123456789abcdef"
+    name: "EU Basic Gateway"
+    port: 18901
+    protocol: all
+    country: DE
+    max_latency: 800
+    tag: eu
+    pool_id: eu-basic
+    limit_bytes: 1073741824
+    period: month
+    destinations:
+      schema: 1
+      rules:
+        - match: "admin.demo.invalid"
+          action: block
+        - match: "*.demo.invalid"
+          action: allow
+  - id: "fedcba9876543210"
+    name: "QA Demo Gateway"
+    port: 18902
+    pool_id: qa-demo

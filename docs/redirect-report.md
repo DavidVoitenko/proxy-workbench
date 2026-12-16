@@ -1,0 +1,233 @@
+# Redirect report from a HAR file
+
+`proxy_workbench.redirect_report` checks redirect chains of **your own site** in HAR 1.2 files that you already recorded, for example with the browser developer tools ("Save all as HAR"). It works fully offline: it reads local files and prints a JSON report.
+
+It never sends, repeats or replays a request, never records traffic, never connects to a browser, never creates certificates and never decrypts or intercepts anything. It has no options for hiding who you are or getting around blocks. Use it only for sites you own or are explicitly allowed to test.
+
+To record a new trace while checking a site you own, use
+[region-run --trace-redirects](region-report.md). Its JSON opens in
+**Results → Site availability by country**. Use the HAR workflow below for
+existing browser captures and comparisons across explicitly allowed domains.
+
+## Usage
+
+```sh
+python -m proxy_workbench.redirect_report --domain example.test \
+    --run de exports/de.har --run fr exports/fr.har
+```
+
+| Option | Meaning |
+| --- | --- |
+| `--domain HOST` | Required. Allowed domain; its subdomains are included (`www.example.test`), look-alikes are not (`badexample.test`). A bare host name: no scheme, port, path, wildcard or IP address. Repeatable, up to 16. |
+| `--run REGION HAR` | A local HAR file and your region label for it. Repeatable, up to 64 files. |
+| `--input HAR` | A HAR file without a label. It is grouped as `unlabeled`. |
+| `--max-steps N` | Redirects followed per chain, 1–50, default 10. |
+| `--max-bytes N` | Largest accepted file, default 64 MiB. |
+| `--output FILE` | Write the report to a new file. An existing file is never overwritten. |
+
+At least one `--run` or `--input` is required. Region labels are your own text: 1–40 letters, digits, `_`, `.`, `:` or `-`. They are copied to the report as they are, so do not put private names into them. The tool does not check that a recording really comes from that region; record it through your region setup first (see [regional-qa.md](regional-qa.md)).
+
+Exit codes: `0` — report written, nothing to look at; `1` — report written, with problem chains, issues or regional differences; `2` — input error, no report. Input errors are printed as `error: run r2 (fr): ...` and never contain file contents or paths.
+
+## How chains are built
+
+1. Entries are taken in the file order. When every entry has a valid `startedDateTime`, they are sorted by it.
+2. Only recorded responses with status **301, 302, 303, 307 or 308** count as redirects. `300`, `304` and other codes are ordinary responses.
+3. The target comes from the `Location` response header, or from the HAR `redirectURL` field when the header is absent. Relative (`/de/`, `de`) and scheme-relative (`//www.example.test/`) values are resolved against the request URL. Host case, the default port and the `#fragment` are ignored when comparing URLs; path and query must match exactly.
+4. The next hop is the first **later** recorded request to exactly that URL that is not already part of another chain. A redirect that is not itself such a hop starts a chain.
+5. Requests to hosts outside `--domain` and non-HTTP entries (`data:`, `blob:`, extensions) are only counted. A chain that redirects outside the domain ends there as `left_domain`.
+
+### Outcomes
+
+| Outcome | Meaning | Problem |
+| --- | --- | --- |
+| `final` | Ended on a non-redirect response; `final_status` holds it. | no |
+| `left_domain` | Redirected to a host outside the allowed domains. | no |
+| `loop` | Redirected to a URL already visited in this chain. | yes |
+| `step_limit` | More redirects than `--max-steps`. | yes |
+| `missing_location` | A redirect without `Location` or `redirectURL`. | yes |
+| `invalid_location` | The target is not an `http`/`https` URL. | yes |
+| `target_not_observed` | The target was never requested later in the file (gap). | yes |
+| `no_response` | The target was requested but has no response (status `0`, broken chain). | yes |
+
+### Issues
+
+| Issue | Meaning |
+| --- | --- |
+| `https_downgrade` | A hop goes from `https` to `http`. |
+| `method_not_preserved` | After `307`/`308` the method changed, or after `303` the next request is not `GET`/`HEAD`. |
+| `final_error_status` | The chain ended on a `4xx`/`5xx` status. |
+
+## Report
+
+The report contains status codes, categories, counters, your region labels and identifiers numbered inside this one report. It omits recorded URLs, host names, paths, queries, headers, cookies, bodies, IP addresses, timings, HAR creator and file names. Any identifying information you put in region labels remains visible.
+
+```json
+{
+  "schema": 1, "kind": "redirect_report", "max_steps": 10, "allowed_domains": 1,
+  "totals": {"runs": 2, "chains": 2, "problem_chains": 0, "chains_with_issues": 0,
+             "issue_count": 0, "inconsistent_patterns": 1},
+  "regions": {"de": {"runs": 1, "chains": 1, "problem_chains": 0, "unrelated": 13,
+                     "out_of_scope": 3, "outcomes": {"final": 1}, "issues": {}}},
+  "patterns": [{"id": "p1", "regions": {"de": ["302>200"], "fr": ["302>302>200"]},
+                "consistent": false, "not_seen_in": []}],
+  "runs": [{"run": "r1", "region": "de",
+            "summary": {"entries": 18, "in_scope": 15, "out_of_scope": 3, "not_http": 0, "malformed": 0,
+                        "unrelated": 13, "chains": 1, "problem_chains": 0, "max_steps_observed": 1,
+                        "outcomes": {"final": 1}, "issues": {}},
+            "chains": [{"id": "r1c1", "pattern": "p1", "signature": "302>200", "steps": 1,
+                        "outcome": "final", "final_status": 200, "issues": [],
+                        "hops": [{"status": 302, "location": "relative", "host": "same", "scheme": "same"}]}]}]
+}
+```
+
+- `signature` — redirect statuses joined by `>`, ending with the final status or the outcome.
+- `hops[].location` — `relative`, `scheme_relative` or `absolute`; `host` — `same`, `allowed_other` or `outside`; `scheme` — `same`, `upgrade` or `downgrade`.
+- `patterns` — chains that start at the same URL get the same `pN` across all runs of this report, so regions can be compared without showing the URL. `consistent` is `false` when the signatures differ; `not_seen_in` lists regions whose recordings do not contain that start. The numbers are assigned per report and mean nothing in another report.
+- `unrelated` — in-scope requests that are part of no chain (pages without redirects, assets).
+- `malformed` — entries without a text `request.url` or an integer `response.status`; they are skipped.
+
+## Limits
+
+- HAR `1.2` (and `1.1`) only; up to 200,000 entries per file.
+- Redirects served from the browser cache appear only if the browser wrote them to the HAR file.
+- If the same URL is requested again, each redirect is linked to the first unused later request, so a reloaded page forms a second chain.
+
+## Comparing regions
+
+`proxy_workbench.redirect_compare` compares redirect chains of **your own site** across **2–12 saved HAR files**, one per region, that you recorded beforehand (see [regional-qa.md](regional-qa.md)). It uses the same chain rules as above and works on the same terms: it only reads local files, never sends, repeats or replays a request and never intercepts anything.
+
+```sh
+python -m proxy_workbench.redirect_compare --domain example.test \
+    --region de exports/de.har --region fr exports/fr.har --region pl exports/pl.har \
+    --output reports/compare.json
+```
+
+| Option | Meaning |
+| --- | --- |
+| `--domain HOST` | Required, as for `redirect_report`. |
+| `--region LABEL HAR` | A saved HAR file and your label for its region. Required 2–12 times. Labels follow the rules above and must differ (also by letter case). |
+| `--baseline LABEL` | Region the others are compared with. Default: the first `--region`. |
+| `--max-steps N`, `--max-bytes N` | As for `redirect_report`. |
+| `--max-total-bytes N` | Largest size of all files together, default 256 MiB, at most 1 GiB. |
+| `--show-hosts` | Also name final hosts that are inside `--domain` (host name only). Off by default. |
+| `--format json\|text` | JSON report (default) or one line per start. |
+| `--output FILE` | Write the report to a new local file with owner-only permissions (`0600`). An existing file is never overwritten. |
+
+Input errors (exit `2`, no report): fewer than 2 or more than 12 regions, a repeated label, the same file for two regions, two files with identical recorded entries (the same export saved twice), files over the size limits and every error of `redirect_report`. Messages name the region (`region 2 (fr): ...`), never file contents or paths.
+
+Exit codes: `0` — every start behaves the same in all regions and no chain is broken; `1` — report written with differences, gaps, ambiguous starts or broken chains; `2` — input error.
+
+### How starts are matched
+
+A chain start is the first request of a redirect chain (see above). Starts are matched across regions only when the **request method and the normalized start URL** are equal: scheme, host, port, path and query must match exactly; host case, the default port and the `#fragment` are ignored. So `/a?x=1` and `/a?x=2`, `POST /form` and `GET /form`, `http://` and `https://`, `/a` and `/a/` are always different starts. Query parameters in another order are different starts too. The URL is kept only in memory; the report numbers starts `s1`, `s2`... in the order of first appearance (regions in your order).
+
+- If a start redirects in one region but the same request was answered directly in another region, the other region gets a zero-step result (`"signature": "200"`).
+- If a region has no such request, the region is `not_recorded` and the start is `incomplete` (or `different`, if the recorded regions differ).
+- If a region recorded the start several times with **different** results, the region is `ambiguous`, every variant is listed and the start is not compared at all (`"result": "ambiguous"`, empty `differences` and `step_diff`). Record that region again, for example with a clean browser profile. Repeats with the same result are fine and counted in `occurrences`.
+
+### Compare report
+
+```json
+{
+  "schema": 1, "kind": "redirect_compare", "max_steps": 10, "allowed_domains": 1,
+  "baseline": "de", "host_names_shown": false,
+  "totals": {"regions": 2, "starts": 1, "same": 0, "different": 1, "incomplete": 0, "ambiguous": 0,
+             "final_host_changes": 1, "break_changes": 1, "starts_with_breaks": 1},
+  "regions": {"de": {"entries": 3, "in_scope": 3, "out_of_scope": 0, "not_http": 0, "malformed": 0,
+                     "chains": 1, "broken_chains": 0}},
+  "starts": [{
+    "id": "s1", "method": "GET", "result": "different", "reference": "de",
+    "regions": {
+      "de": {"status": "observed", "occurrences": 1, "steps": 1, "signature": "302>200", "outcome": "final",
+             "final_status": 200, "issues": [], "hops": [{"status": 302, "location": "relative",
+             "host": "same", "scheme": "same"}], "final_host": {"id": "h1", "relation": "start_host"},
+             "final_resource": "t1", "break": null},
+      "fr": {"status": "observed", "occurrences": 1, "steps": 1, "signature": "301>no_response",
+             "outcome": "no_response", "final_status": null, "issues": [], "hops": [...],
+             "final_host": null, "final_resource": null, "break": "no_response"}},
+    "differences": {"fr": {"fields": ["hop_status", "hop_route", "outcome", "final_status", "final_host",
+                                      "final_resource"], "first_different_step": 1}},
+    "not_recorded_in": [], "ambiguous_in": [],
+    "step_diff": [{"step": 1, "regions": {"de": 302, "fr": 301}, "same": false},
+                  {"step": "final", "regions": {"de": 200, "fr": "no_response"}, "same": false}]}]
+}
+```
+
+- `totals` — starts per `result`; `final_host_changes` — starts whose final host differs from the reference in some region; `break_changes` — starts whose outcome differs and at least one region is broken; `starts_with_breaks` — starts broken in at least one region.
+- `result` — `same`, `different`, `incomplete` (no differences, but some regions lack the start) or `ambiguous`.
+- `reference` — the region the others are compared with: the baseline, or the first recorded region if the baseline lacks this start.
+- `differences.<region>.fields` — any of `steps`, `hop_status` (redirect status codes), `hop_route` (location kind, host or scheme change of a hop), `outcome` (including break reasons such as `loop` or `no_response`), `final_status`, `final_host`, `final_resource` (the final page differs, even with equal status codes), `issues`. `first_different_step` is the first differing hop, `steps + 1` when only the ending differs, or `null` when hops and ending match.
+- `break` — the outcome when the chain is broken (one of the problem outcomes above), otherwise `null`.
+- `final_host` — `hN` alias of the host that answered last (for `left_domain`, of the outside target) and its `relation`: `start_host`, `allowed_other` or `outside`. With `--show-hosts` it also has `name` for hosts inside `--domain`; outside hosts are never named. `null` for broken chains.
+- `final_resource` — `tN` alias of the final URL. Equal aliases mean the same final page; the URL itself is never written.
+- `step_diff` — redirect status per step and region (`null` when the region has fewer steps), plus a `final` row with the final status or outcome.
+- Aliases `sN`, `hN` and `tN` are assigned per report and mean nothing in another report.
+
+The compare report omits recorded URLs, paths, queries, headers, cookies, bodies, IP addresses, timings and file names. Only `--show-hosts` includes recorded host names inside your allowed domains. Your region labels are always included verbatim.
+
+## Browser review (`/api/redirect-review`)
+
+Open **Results → Regional redirect review (HAR)**. Enter the allowed domains,
+choose one saved HAR per region, assign distinct labels and choose a baseline
+or keep the first region. Select **Compare redirects**.
+
+**Before selecting files**, remove sensitive data from copies. HAR files can
+contain credentials, cookies, headers, form data and response bodies, even for
+unrelated sites. On submission the browser sends the entire UTF-8 HAR text,
+domains and labels to the authenticated local Workbench process. The domain
+filter applies only during analysis. Workbench parses the text in memory
+without creating temporary HAR files or contacting the recorded sites.
+Editing a URL, method or redirect target in a copy can change how chains match.
+
+**Download private JSON** saves the full comparison as `redirect-review.json`,
+including rows hidden by display filters. The browser report uses aliases for
+starts, hosts and final pages. It omits recorded URLs, headers, cookies, bodies
+and file names, but retains method categories and your region labels. Use
+neutral labels such as `de` and `fr`. The report does not sanitize the original
+HAR or verify the recording location.
+
+Changing a domain, label, file, baseline, step limit or region list clears
+the previous result and download button. Starting another comparison does
+the same, even if validation fails. Inputs and **Clear** are disabled during
+analysis. To reset the panel, select **Clear**, leave Results, change the
+language or unload the page. Collapsing it keeps the selection. A late response
+cannot restore a cleared report. Original files and existing downloads
+remain on disk.
+
+The local endpoint accepts one comparison at a time. It passes
+`POST /api/redirect-review` to `proxy_workbench.redirect_report.desktop(payload)`
+with host disclosure disabled. The CLI-only `--show-hosts` option is unavailable.
+
+### Request schema
+
+```json
+{
+  "domains": ["example.test"],
+  "regions": [
+    {"label": "de", "har": "{\"log\": {...}}"},
+    {"label": "fr", "har": "{\"log\": {...}}"}
+  ],
+  "baseline": "de",
+  "max_steps": 10
+}
+```
+
+- Only `domains`, `regions`, optional `baseline` and optional `max_steps` are accepted; each item in `regions` must contain only `label` and `har`.
+- Limits: `1–16` domains, `2–12` regions, `max_steps` `1–50` (default `10`), at most `4 MiB` and `20,000` entries per HAR, at most `12 MiB` and `60,000` entries across all HARs, and at most `1,000` distinct redirect starts.
+
+### Fixed `ValueError` codes
+
+On invalid input, `desktop(payload)` raises `ValueError` with one of these fixed codes (never echoing domains, labels, paths or HAR contents):
+
+- `invalid_request` — malformed payload, unknown keys, or invalid region entry keys.
+- `invalid_domain` — missing, empty, invalid or >16 domains.
+- `invalid_region_count` — fewer than 2 or more than 12 regions.
+- `invalid_region_label` — use 1–40 ASCII letters, digits, `_`, `.`, `:` or `-`, starting with a letter or digit.
+- `duplicate_region_label` — repeated region label (case-insensitive).
+- `duplicate_har_content` — two non-empty regions have identical recorded HAR entries.
+- `invalid_baseline` — `baseline` is not one of the submitted region labels.
+- `invalid_max_steps` — `max_steps` is not an integer in `1–50`.
+- `har_too_large` — HAR text or entry count exceeds per-file or total limits.
+- `invalid_har` — empty, non-UTF-8, invalid JSON (`NaN`/`Infinity` included), deeply nested or unsupported HAR structure.
+- `too_many_starts` — more than `1,000` distinct starts across the submitted HARs.

@@ -1,0 +1,88 @@
+# Sourced only by /init in the disposable ARM64 guest.
+[ "$$" = 1 ] && [ "$PWD" = /run/pwb ] && [ "$(uname -m)" = aarch64 ] &&
+    [ "$(ls /sys/class/net)" = lo ] && [ -f nonce ] && [ -x ./core ] || exit 64
+
+policy_selected() {
+    api GET /proxies/Personal 200 && grep -Fq "\"now\":\"$(cat socks-name)\"" response || fail policy_selection
+}
+
+policy_alias() {
+    echo "$1" >dns-command
+    ./dns-check-helper <dns-command >alias-octets || fail "policy_dns_$1"
+    IFS=' ' read -r third fourth extra <alias-octets && [ -z "$extra" ] || fail policy_alias
+    current_ip="198.19.$third.$fourth"
+    ip -4 route get "$current_ip" 2>/dev/null | grep -Eq ' dev pwbtest0( |$)' || fail policy_route
+    auth_no_direct_target && ! grep -Fq "$current_ip/" auth_addrs || fail policy_direct
+}
+
+policy_refuse() {
+    socks_watch_ready && auth_stub_listening && kill -0 "$auth_fixture_pid" || fail policy_fixture
+    ip -4 route get "$2" 2>/dev/null | grep -Eq ' dev pwbtest0( |$)' || fail policy_route
+    auth_no_direct_target && ! grep -Fq "$2/" auth_addrs || fail policy_direct
+    first=$(awk 'END {print NR+1}' private.log) || fail policy_log
+    sample_bytes "$3_start"
+    printf 'GET /denied HTTP/1.1\r\nHost: %s\r\nConnection: close\r\n\r\n' "$1" |
+        timeout 3 nc -n -w 1 "$2" 80 >denied-receipt 2>/dev/null
+    sample_bytes "$3_end"
+    [ ! -s denied-receipt ] || fail policy_reply
+    for attempt in $(seq 1 30); do
+        tail -n "+$first" private.log | grep -F "[TCP]" | grep -F -- "--> $1:80 " >decision
+        grep -Eiq "match $4(\\([^)]*\\))? using REJECT" decision && break
+        sleep 0.05
+    done
+    grep -Eiq "match $4(\\([^)]*\\))? using REJECT" decision || fail "policy_verdict_$3"
+    ! grep -Eiq 'using (DIRECT|Personal)' decision || fail policy_bypass
+    socks_watch_ready && auth_stub_listening && kill -0 "$auth_fixture_pid" || fail policy_contact
+    note "policy_$3" rejected
+    note "payload_$3" 0
+}
+
+policy_addresses() {
+    ip -4 route get 192.0.2.53 2>/dev/null | grep -Eq ' dev pwbtest0( |$)' || fail dns_route
+    policy_alias alias
+    alias_ip=$current_ip
+    policy_alias explicit
+    denied_ip=$current_ip
+    policy_alias child
+    child_ip=$current_ip
+    [ "$alias_ip" != "$denied_ip" ] && [ "$child_ip" != "$denied_ip" ] &&
+        [ "$alias_ip" != "$child_ip" ] || fail repeated_alias
+}
+
+policy_run() {
+    sample_bytes start
+    policy_addresses
+    sample_bytes aliases
+    note policy_aliases 3
+    socks_domain_stage A before_start a before
+    if [ "$policy_reload" = 1 ]; then
+        replacement='{"path":"/run/pwb/reverse.json"}'
+        api PUT /configs 401 "$replacement" || fail unauthorized_reload
+        note unauthorized_reload rejected
+    fi
+    socks_domain_stage B provider b restore
+    policy_selected
+    if [ "$policy_reload" = 1 ]; then
+        api PUT /configs 204 "$replacement" || fail policy_reload
+        note authorized_reload applied
+        sample switched
+        controller_check switched
+        policy_selected
+        sample_bytes renew_start
+        policy_addresses
+        sample_bytes renew_end
+        note renewed_aliases 3
+        former_ip=$alias_ip
+        alias_ip=$denied_ip
+        socks_target=down.dns.pwb.invalid
+        connect_file=socks-connect-reverse
+        socks_domain_stage C reverse_start c reversed
+        policy_selected
+        note selected_exit unchanged
+    fi
+    : >watch-stop
+    wait "$watch_pid" || fail upstream_query
+    note upstream_queries 0
+    note direct_deliveries 0
+    auth_cleanup
+}

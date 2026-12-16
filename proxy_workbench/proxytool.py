@@ -23,6 +23,7 @@ import shutil
 import socket
 import sqlite3
 import ssl
+import stat
 import statistics
 import sys
 import tempfile
@@ -40,6 +41,7 @@ from . import core
 from . import db as schema
 from . import diagnostics
 from . import geoip
+from . import http_outcomes
 from . import socks4
 from . import tls
 from . import formats
@@ -559,20 +561,27 @@ def _require_readable_denylist(denylist):
                                 'Could not read the local denylist.'), 'E_VALIDATION_FIELD')
 
 
-def _local_normalizer(allow_private, *, cache_canonical=True):
+def _local_normalizer(allow_private, *, cache_canonical=True, batch=None):
     """Reuse successful parses within one input set. Always reapply the denylist
     and account for each row, even across files and database commits.
     """
     parse = normalize_custom if allow_private else normalize
     recent = {}
+    fallback = None
 
     def cached(value):
+        nonlocal fallback
         proxy = recent.get(value)
         if proxy is None:
+            # After an eviction the pending write batch can still hold
+            # this canonical address. Never retain a second copy of it.
+            if fallback and value in fallback:
+                return value
             proxy = parse(value)
             if proxy and len(value) <= 320 and (cache_canonical or value != proxy):
                 if len(recent) >= LOCAL_PARSE_CACHE:
                     recent.clear()
+                    fallback = batch
                 recent[value] = proxy
         return proxy
 
@@ -776,21 +785,21 @@ def _prefer_protocol_index(conn, collection_id, patterns):
     return not broad_range(size)
 
 
-def collection_queue(conn, collection_id, *, limit=None, protocol='all'):
+def collection_queue(conn, collection_id, *, limit=None, protocol='all', exclude_job_id=None, rowid_window=None):
     """Freeze matching IDs in canonical order, applying the limit after selection."""
     from .jobs import QueueItem
     maximum = -1 if limit is None else min(limit, 2**63 - 1)
     if protocol not in PROTOCOLS:
         raise ValueError('unsupported protocol')
-    if maximum == 0:
+    if maximum == 0 or (rowid_window is not None and rowid_window[0] >= rowid_window[1]):
         return []
     patterns = []
     if protocol != 'all':
         patterns = [protocol + '://*']
         patterns.extend(alias + '://*' for alias, group in PROTOCOL_ALIASES.items() if group == protocol)
-    if 0 < maximum <= CANDIDATE_PAGE:
+    if rowid_window is None and exclude_job_id is None and 0 < maximum <= CANDIDATE_PAGE:
         # A dense prefix can fill a short queue without sorting the whole
-        # collection. Never return an incomplete prefix as the final queue.
+        # collection. A resume usually already owns this prefix.
         prefix = 'SELECT id, canonical FROM endpoints'
         if patterns:
             prefix = ' UNION ALL '.join([prefix + ' WHERE canonical GLOB ?'] * len(patterns))
@@ -801,21 +810,33 @@ def collection_queue(conn, collection_id, *, limit=None, protocol='all'):
         if len(rows) == maximum:
             return [QueueItem(row[0], row[0], PUBLIC_ACCESS_ID, 1) for row in rows]
 
-    if _prefer_protocol_index(conn, collection_id, patterns):
+    # A resumed stream already owns both finished and pending items.
+    # Exclude them before sorting or applying the queue limit.
+    scope = 'm.collection_id=?'
+    args = (collection_id,)
+    if exclude_job_id is not None:
+        scope += ' AND NOT EXISTS (SELECT 1 FROM job_item j WHERE j.job_id=? AND j.item_id=m.endpoint_id)'
+        args += (exclude_job_id,)
+    if rowid_window is not None:
+        scope += ' AND m.rowid>? AND m.rowid<=?'
+        args += rowid_window
+    if rowid_window is None and _prefer_protocol_index(conn, collection_id, patterns):
         # A large collection can seek directly to each scheme in the
         # canonical index. Merge the ordered ranges before applying LIMIT.
         part = ('SELECT e.id, e.canonical FROM endpoints e WHERE e.canonical GLOB ? '
-                'AND EXISTS (SELECT 1 FROM membership m WHERE m.collection_id=? AND m.endpoint_id=e.id)')
+                f'AND EXISTS (SELECT 1 FROM membership m WHERE m.endpoint_id=e.id AND {scope})')
         query = ' UNION ALL '.join([part] * len(patterns)) + ' ORDER BY canonical LIMIT ?'
-        params = [value for pattern in patterns for value in (pattern, collection_id)]
+        params = [value for pattern in patterns for value in (pattern, *args)]
     else:
         # A small list can be sparse in the global address index.
-        query = ('SELECT m.endpoint_id FROM membership m CROSS JOIN endpoints e ON e.id=m.endpoint_id '
-                 'WHERE m.collection_id=?')
+        # A late batch should visit only its new membership rowids.
+        source = 'membership m' if rowid_window is None else 'membership m NOT INDEXED'
+        query = (f'SELECT m.endpoint_id FROM {source} CROSS JOIN endpoints e ON e.id=m.endpoint_id '
+                 f'WHERE {scope}')
         if patterns:
             query += ' AND (' + ' OR '.join(['e.canonical GLOB ?'] * len(patterns)) + ')'
         query += ' ORDER BY e.canonical LIMIT ?'
-        params = [collection_id, *patterns]
+        params = [*args, *patterns]
     return [QueueItem(row[0], row[0], PUBLIC_ACCESS_ID, 1)
             for row in conn.execute(query, (*params, maximum))]
 
@@ -1105,6 +1126,9 @@ def _target_pause_message(state):
 class Rate:
     def __init__(self, rate, *, targets=None):
         self.interval = 1 / rate if rate else 0
+        # Queue clients waiting for the same start opportunity in input
+        # order. Neither lock is held during arbitrary client preparation.
+        self._preparation = asyncio.Lock()
         self.lock = asyncio.Lock()
         self.next = 0.0
         self.control = PipelineControl() if targets is not None else None
@@ -1132,7 +1156,7 @@ class Rate:
         self._interrupted.set()
         self.check()
 
-    def defer(self, target, status, headers):
+    def defer(self, target, status, headers, *, require_pause=False):
         """Stop the batch on a rate limit or an explicit service cooldown."""
         if self.control is None:
             return
@@ -1144,7 +1168,7 @@ class Rate:
             until = None
         if until is not None and not (now < until <= 253402300799):
             until = None
-        if status != 429 and until is None:
+        if status != 429 and until is None and not require_pause:
             return
         self._pause_target(self._targets.get(id(target)), status, until)
 
@@ -1158,32 +1182,34 @@ class Rate:
         self._interrupted.set()
         self.check()
 
-    async def wait(self, *, budget=None, max_bytes=0):
-        """Pace actual admissions, including any wait for a body reservation.
+    async def _wait_until_ready(self, budget):
+        self.check()
+        # A coarse event-loop clock can wake us early on Windows.
+        while (delay := self.next - time.perf_counter()) > 0:
+            if budget is not None:
+                budget.check_available()
+            if self.control is None:
+                await asyncio.sleep(delay)
+            else:
+                with contextlib.suppress(TimeoutError):
+                    async with asyncio.timeout(delay):
+                        await self._interrupted.wait()
+                self.check()
 
-        Hold the start lock only through admission. A stalled request cannot
-        bank a slot and fire alongside later waiters when bytes become free.
-        No request is charged while sleeping for the rate limit.
-        """
+    def dispatched(self):
+        """Synchronous handoff to transport. A slow setup cannot bank time."""
+        if self.interval:
+            self.next = time.perf_counter() + self.interval
+
+    async def wait(self, *, budget=None, max_bytes=0):
+        """Share pacing and body reservations without serializing responses."""
         self.check()
         if not self.interval:
             return await budget.reserve(max_bytes) if budget is not None else None
         async with self.lock:
-            self.check()
-            # A coarse event-loop clock can wake us early on Windows.
-            # Recheck the real admission time before charging a request.
-            while (delay := self.next - time.perf_counter()) > 0:
-                if budget is not None:
-                    budget.check_available()
-                if self.control is None:
-                    await asyncio.sleep(delay)
-                else:
-                    with contextlib.suppress(TimeoutError):
-                        async with asyncio.timeout(delay):
-                            await self._interrupted.wait()
-                    self.check()
+            await self._wait_until_ready(budget)
             reservation = await budget.reserve(max_bytes) if budget is not None else None
-            self.next = time.perf_counter() + self.interval
+            self.dispatched()
             return reservation
 
 
@@ -1473,20 +1499,33 @@ def resolve_collect_sources(args, *, data=None, catalog=None):
     explicit = getattr(args, 'sources', None)
     if getattr(args, 'no_sources', False):
         return []
-    bundled_default = explicit is not None and Path(explicit).resolve() == bundled_sources_path().resolve()
-    if explicit is not None and not bundled_default:
+    if getattr(args, 'source_bundle', None) is not None:
+        from . import source_bundle
+        return source_bundle.load_bundle(args.source_bundle)[0]
+    # A CLI filename is authoritative, even if it is the catalog file or
+    # a symlink to it. Older programmatic callers pass the bundled path
+    # to mean the saved selection without the CLI's explicit-file flag.
+    if explicit is not None and (getattr(args, '_sources_explicit', False)
+                                 or Path(explicit).resolve() != bundled_sources_path().resolve()):
         return read_sources_file(explicit)
     # The effective settings document: the stored one, or the defaults for an
     # install that has never saved any. ``read_settings`` migrates on the way.
-    settings = (source_management.read_settings(data) if data is not None
-                else source_catalog.default_settings(catalog))
+    # Comparing a restart cursor is a read, not a settings edit. Running
+    # a real collection still migrates the persisted selection as before.
+    persist = getattr(args, 'persist_selection', True)
+    if data is None:
+        settings = source_catalog.default_settings(catalog)
+    elif persist:
+        settings = source_management.read_settings(data)
+    else:
+        settings = source_management.read_settings(data, persist_migration=False)
     selection = settings.get('source_selection') if isinstance(settings, dict) else None
     if not isinstance(selection, dict):
         if settings is None and data is not None and _source_settings_path(data).exists():
             raise ValueError('Не удалось прочитать настройки источников.')
         return read_sources_file(explicit or bundled_sources_path())
     _plans, migrated = catalog_source_plans(settings, catalog)
-    if data is not None:
+    if data is not None and persist:
         write_source_settings(data, migrated)
     return source_catalog.materialize_selection(migrated, catalog)
 
@@ -1709,6 +1748,9 @@ def _source_backoff_seconds(failures):
 def _source_headers(plan, state):
     """Conditional-request headers from the stored state (F13: 304 matters)."""
     headers = {}
+    if (state or {}).get('generation_status') == 206:
+        # Older stores could mark a byte range as the last good list.
+        return headers
     etag = (state or {}).get('etag')
     modified = (state or {}).get('last_modified')
     if etag:
@@ -1725,7 +1767,10 @@ def _source_state_row(db, source_id, endpoint_id=''):
     same connection is handed in by the CLI, the API and the tests and each of
     them configures ``row_factory`` its own way.
     """
-    cursor = db.execute('SELECT * FROM source_state WHERE source_id=? AND endpoint_id=?',
+    cursor = db.execute('SELECT s.*, o.status AS generation_status FROM source_state s '
+                        'LEFT JOIN source_generation g ON g.id=s.last_good_generation '
+                        'LEFT JOIN source_observation o ON o.id=g.observation_id '
+                        'WHERE s.source_id=? AND s.endpoint_id=?',
                         (source_id, endpoint_id or ''))
     row = cursor.fetchone()
     if row is None:
@@ -1735,6 +1780,36 @@ def _source_state_row(db, source_id, endpoint_id=''):
     if isinstance(row, dict):
         return dict(row)
     return dict(zip([item[0] for item in cursor.description], row))
+
+
+def _source_state_for_fetch(db, source_id):
+    """Recover refusals committed before interrupted source_state writes."""
+    state = _source_state_row(db, source_id)
+    # The indexed newest observation normally matches the saved state. Stop
+    # there so an explicit recovery isn't undone. Only a missing suffix of
+    # refusals is relevant, and the backoff saturates after a few attempts.
+    rows = db.execute('SELECT ended_at, status, retry_after FROM source_observation '
+                      'WHERE source_id=? ORDER BY id DESC LIMIT ?', (source_id, len(SOURCE_BACKOFF_S)))
+    missing = []
+    for row in rows:
+        if isinstance(row, dict):
+            row = (row['ended_at'], row['status'], row['retry_after'])
+        ended, status, retry = row
+        if (ended == (state or {}).get('last_attempt_at') or type(ended) not in (int, float)
+                or (status != 429 and status not in http_outcomes.TRANSIENT_TARGET_STATUSES)):
+            break
+        missing.append((ended, retry))
+    for ended, retry in reversed(missing):
+        state = state or {}
+        failures = (state.get('consecutive_failures') or 0) + 1
+        if type(retry) in (int, float) and 0 <= retry <= 253402300799:
+            state['retry_after'] = max(retry, state.get('retry_after') or 0)
+        state['backoff_until'] = max(ended + _source_backoff_seconds(failures), state.get('retry_after') or 0,
+                                     state.get('backoff_until') or 0)
+        if failures >= SOURCE_QUARANTINE_AFTER:
+            state['quarantine_until'] = max(ended + SOURCE_QUARANTINE_S, state.get('quarantine_until') or 0)
+        state.update(consecutive_failures=failures, last_attempt_at=ended)
+    return state
 
 
 def record_source_observation(db, run_id, plan, endpoint_url, *, started_at, ended_at,
@@ -1776,12 +1851,16 @@ def stored_generation(db, source_id, now=None, endpoint_id=''):
     clock = now or time.time
     try:
         state = _source_state_row(db, source_id, endpoint_id)
+        if state is not None and state.get('generation_status') == 206:
+            return None
         if state is not None and state.get('last_good_generation'):
             row = db.execute('SELECT id, record_count, created_at FROM source_generation WHERE id=?',
                              (state['last_good_generation'],)).fetchone()
         else:
-            row = db.execute('SELECT id, record_count, created_at FROM source_generation'
-                             ' WHERE source_id=? AND last_good=1 ORDER BY id DESC LIMIT 1',
+            row = db.execute('SELECT g.id, g.record_count, g.created_at FROM source_generation g'
+                             ' LEFT JOIN source_observation o ON o.id=g.observation_id'
+                             ' WHERE g.source_id=? AND g.last_good=1 AND o.status IS NOT 206'
+                             ' ORDER BY g.id DESC LIMIT 1',
                              (source_id,)).fetchone()
     except sqlite3.Error:
         return None
@@ -2104,6 +2183,28 @@ def _feed_digest(plan, denylist):
     return hashlib.sha256(encoded.encode()).hexdigest()
 
 
+async def _matches_local_input(handle, fingerprint, size, expected, expired):
+    """Verify on the same descriptor used for parsing if the proof fails."""
+    proof = fingerprint.copy()
+    # Read at most one byte beyond the committed length, even if the
+    # file grows during verification. Yield between chunks for stop-file.
+    remaining = size
+    while remaining:
+        chunk = handle.buffer.read(min(remaining, 256 * 1024))
+        if not chunk:
+            break
+        proof.update(chunk)
+        remaining -= len(chunk)
+        if remaining:
+            await asyncio.sleep(0)
+            if expired():
+                break
+    if not remaining and not handle.buffer.read(1) and proof.hexdigest() == expected:
+        return True
+    handle.seek(0)
+    return False
+
+
 class _LocalGoalReached(Exception):
     """Stop a refill even in the middle of expanding one line into protocols."""
 
@@ -2119,7 +2220,7 @@ async def collect(db, urls, inputs, timeout=60, on_progress=None, denylist=None,
                   *, preview=False, bounded_prefix=False, max_pages=DEFAULT_SOURCE_PAGES,
                   sleep=None, sample_limit=50, quiet=False,
                   max_requests=None, max_items=None, max_bytes=None, _refill_sources=None, on_checkpoint=None,
-                  _completed_feeds=None, _batches=None):
+                  _completed_feeds=None, _completed_inputs=None, _batches=None):
     """Download every source and put the addresses into one collection.
 
     ``urls`` is the flat ``--sources`` list; ``plans`` is the same thing after
@@ -2197,21 +2298,23 @@ async def collect(db, urls, inputs, timeout=60, on_progress=None, denylist=None,
     if origin not in schema.COLLECTION_ORIGINS:
         raise ValueError('origin: неизвестное происхождение членства коллекции')
     pending_writes = 0
-    active_requests = saved_reports = saved_sources = saved_blocked = 0
+    active_requests = saved_reports = saved_sources = saved_blocked = saved_reused = 0
 
     def save_cost():
-        nonlocal saved_reports, saved_sources, saved_blocked
+        nonlocal saved_reports, saved_sources, saved_blocked, saved_reused
         # Source URLs, response content and per-source diagnostics never
         # belong in a worker checkpoint. Include attempts still in flight.
         while saved_reports < len(reports):
             report = reports[saved_reports]
             saved_sources += int('source' in report)
+            saved_reused += int('source' in report and report.get('resumed') is True)
             saved_blocked += report.get('blocked', 0)
             saved_reports += 1
         on_checkpoint(dict(requests=collection_budget['requests'], bytes=collection_budget['bytes'],
                            active_requests=active_requests, added=collection_budget['items'],
                            raw_rows=total_rows, blocked=saved_blocked,
-                           sources_done=saved_sources, sources_total=len(specs)))
+                           sources_done=saved_sources, sources_total=len(specs),
+                           **({'sources_reused': saved_reused} if saved_reused else {})))
 
     def publish():
         if on_progress:
@@ -2222,13 +2325,17 @@ async def collect(db, urls, inputs, timeout=60, on_progress=None, denylist=None,
 
     local = {}
     local_reserved = None
-    parse_local = _local_normalizer(allow_private_endpoints)
+    parse_local = _local_normalizer(allow_private_endpoints, batch=local)
     window = []
     local_transaction = None
     goal_reached = False
     tasks = []
     if _batches is not None:
         _batches.readers = tasks
+        # A check may commit while a list has only delivered a prefix.
+        # Save its transport usage on that same connection for CLI runs too.
+        if on_checkpoint is not None:
+            _batches.collect_cost = save_cost
 
     def close_local(*, rollback=False):
         nonlocal local_transaction
@@ -2524,10 +2631,12 @@ async def collect(db, urls, inputs, timeout=60, on_progress=None, denylist=None,
         flush_local()
         close_local()
         flush()
+        if _batches is not None:
+            # Drain pending verdicts alongside their observations before
+            # a failed collection checkpoint can roll both back.
+            _batches.before_commit()
         if on_checkpoint is not None:
             save_cost()
-        if _batches is not None:
-            _batches.before_commit()
         db.commit()
         if _batches is not None and pending_writes:
             _batches.ready.set()
@@ -2551,18 +2660,46 @@ async def collect(db, urls, inputs, timeout=60, on_progress=None, denylist=None,
                     for protocol in DETECT_PROTOCOLS]
         return next((o for o in ('accepted', 'blocked') if o in outcomes), 'invalid')
 
+    def collection_deadline_expired():
+        if (_batches is not None and _batches.deadline is not None
+                and time.monotonic() >= _batches.deadline):
+            _batches.stop_readers('DEADLINE_EXCEEDED')
+            return True
+        return False
+
     if not refill or inputs:
         publish()
     for input_index, path in enumerate(inputs, 1):
+        if collection_deadline_expired():
+            break
         if input_index > 1:
             await asyncio.sleep(0)
         count = invalid = blocked = 0
         input_error = None
         check_early = refill
+        input_key = str(input_index)
+        fingerprint = None
+        start_bytes = collection_budget['bytes']
         try:
             # Validate UTF-8 per line. A broken byte beyond a budget boundary
             # must not fail the accepted prefix when the text reader buffers ahead.
             with Path(path).open(encoding='utf-8', errors='surrogateescape', newline='') as handle:
+                if _completed_inputs is not None and handle.seekable():
+                    info = os.fstat(handle.fileno())
+                    if stat.S_ISREG(info.st_mode):
+                        rules = ['local-v1', input_index, denylist.digest, allow_private_endpoints,
+                                 detect_protocols, line_limit, max_source_candidates]
+                        fingerprint = hashlib.sha256(json.dumps(rules).encode())
+                        saved = _completed_inputs.get(input_key)
+                        if saved and saved[0] == info.st_size:
+                            if await _matches_local_input(handle, fingerprint, *saved, collection_deadline_expired):
+                                reports.append(dict(input=f'local-input-{input_index}', rows=0, invalid=0,
+                                                    blocked=0, complete=True, error=None, resumed=True))
+                                continue
+                            if collection_deadline_expired():
+                                break
+                if _completed_inputs is not None:
+                    _completed_inputs.pop(input_key, None)
                 # Bound allocation before reading a possibly unterminated line.
                 # The extra character distinguishes a full line from a longer one.
                 def read_line():
@@ -2574,6 +2711,9 @@ async def collect(db, urls, inputs, timeout=60, on_progress=None, denylist=None,
                         # Let stop-file and job cancellation run between chunks,
                         # even when every input is a duplicate or a comment.
                         await asyncio.sleep(0)
+                        if collection_deadline_expired():
+                            input_error = 'SOURCE_DEADLINE'
+                            break
                     if window and position % LOCAL_ITEM_WINDOW == 0:
                         flush_local(buffer=True)
                     raw = None if line.isascii() else line.encode('utf-8', errors='surrogateescape')
@@ -2592,6 +2732,10 @@ async def collect(db, urls, inputs, timeout=60, on_progress=None, denylist=None,
                         if window:
                             flush_local()
                         raise SourceFetchError('SOURCE_LINE_TOO_LARGE')
+                    if fingerprint is not None:
+                        # newline='' preserves CR/LF and the first line still
+                        # includes the BOM. Hash exactly what was admitted.
+                        fingerprint.update(line.encode() if raw is None else raw)
                     if not position:
                         line = line.removeprefix('\ufeff')
                     line = _local_address(line)
@@ -2622,6 +2766,8 @@ async def collect(db, urls, inputs, timeout=60, on_progress=None, denylist=None,
                       blocked=blocked, complete=input_error is None and not goal_reached, error=input_error)
         if goal_reached:
             report['stop_reason'] = 'want_reached'
+        if report['complete'] and fingerprint is not None:
+            _completed_inputs[input_key] = [collection_budget['bytes'] - start_bytes, fingerprint.hexdigest()]
         reports.append(report)
         total_rows += count
         commit()
@@ -2631,13 +2777,16 @@ async def collect(db, urls, inputs, timeout=60, on_progress=None, denylist=None,
         specs = _collection_specs(_refill_sources(), plans)
         publish()
     if _completed_feeds is not None:
-        # Only the durable worker passes this set. Retire obsolete plans,
+        # The worker and CLI pass this set. Retire obsolete plans,
         # and count exact matches without touching source health or HTTP.
         digests = [_feed_digest(plan, denylist) for _, _, plan in specs]
         _completed_feeds.intersection_update(digests)
     gate = asyncio.Semaphore(8)
+    # After an interruption every current list can already be committed.
+    # Preserve the individual resume records without building an HTTP client.
+    needs_transport = specs and (_completed_feeds is None or any(key not in _completed_feeds for key in digests))
     transport = (httpx.AsyncClient(trust_env=False, verify=TLS, follow_redirects=False, timeout=15)
-                 if specs else contextlib.nullcontext())
+                 if needs_transport else contextlib.nullcontext())
     async with transport as client:
         async def fetch(index, kind, url, plan=None):
             from . import source_adapters
@@ -2665,7 +2814,7 @@ async def collect(db, urls, inputs, timeout=60, on_progress=None, denylist=None,
             budget = {'used': 0}
             error = None
             started_at = clock()
-            state = _source_state_row(db, key) if record_provenance else None
+            state = _source_state_for_fetch(db, key) if record_provenance else None
             # The worker must refetch after a plan or local rule changes.
             # Legacy collectors share validators by catalog ID.
             feed_digest = digests[index - 1] if _completed_feeds is not None else None
@@ -2936,6 +3085,10 @@ async def collect(db, urls, inputs, timeout=60, on_progress=None, denylist=None,
                 nonlocal attempts
                 current_url = request_url
                 for redirect_count in range(max_source_redirects + 1):
+                    # Preparing source identity, a redirect or waiting for the
+                    # transport semaphore may have used the remaining time.
+                    if collection_deadline_expired():
+                        raise asyncio.CancelledError
                     for limit_name, used_name, code in (
                             ('max_items', 'items', 'SOURCE_ITEM_BUDGET'),
                             ('max_bytes', 'bytes', 'SOURCE_BYTE_BUDGET'),
@@ -2955,6 +3108,8 @@ async def collect(db, urls, inputs, timeout=60, on_progress=None, denylist=None,
                         # is a different thing and would never match.
                         nonlocal response_etag, response_modified, status_code, retry_after
                         status_code = status
+                        if status == 206:
+                            budget['partial_content'] = True
                         response_etag = response.headers.get('etag')
                         response_modified = response.headers.get('last-modified')
                         if status == 304:
@@ -2986,7 +3141,7 @@ async def collect(db, urls, inputs, timeout=60, on_progress=None, denylist=None,
                             continue
                         if 300 <= status < 400:
                             raise SourceFetchError('SOURCE_REDIRECT_INVALID')
-                        if status in (429, 503):
+                        if status == 429 or status in http_outcomes.TRANSIENT_TARGET_STATUSES:
                             from . import sourcedesk
                             retry_after = sourcedesk.retry_after_from_response(response.headers, now=clock())
                             if status == 429:
@@ -3273,19 +3428,27 @@ async def collect(db, urls, inputs, timeout=60, on_progress=None, denylist=None,
                         break
                     await asyncio.sleep(.1)
 
+            interrupted = None
             try:
                 await read_pages()
-            except asyncio.CancelledError:
-                if not goal_reached or not pages:
+            except asyncio.CancelledError as exc:
+                if status_code == 429 or (status_code in http_outcomes.TRANSIENT_TARGET_STATUSES
+                                          and retry_after is not None and retry_after > clock()):
+                    # The rejection was already received. Closing the response
+                    # can still be cancelled before the ordinary error handler
+                    # records its cooldown. Persist it before propagating stop.
+                    error = 'SOURCE_RATE_LIMITED' if status_code == 429 else 'SOURCE_HTTP_ERROR'
+                    interrupted = exc
+                elif not goal_reached or not pages:
                     raise
-                # Another source filled the collection while this one
-                # waited between pages. Its completed pages still count.
-                error = 'SOURCE_ITEM_BUDGET'
+                else:
+                    # Another source filled the collection between pages.
+                    error = 'SOURCE_ITEM_BUDGET'
             total_rows += count
-            if bounded_prefix and budget.get('truncated'):
-                # A streaming read the check's own bound cut short.  The lines
-                # already recognised stay, and the list is reported as partial
-                # rather than complete.
+            if (bounded_prefix and budget.get('truncated')) or (
+                    budget.get('partial_content') and error is None and not not_modified):
+                # Keep recognised lines, but never let a byte range replace
+                # a complete generation or supply validators for a later 304.
                 error, parse_state = 'SOURCE_TRUNCATED', 'partial'
             elif not not_modified and error is None and parse_state == 'pending':
                 parse_state = 'complete'
@@ -3395,6 +3558,8 @@ async def collect(db, urls, inputs, timeout=60, on_progress=None, denylist=None,
                     and ((delivered and parse_state == 'complete') or served is not None)):
                 _completed_feeds.add(digests[index - 1])
             commit()
+            if interrupted is not None:
+                raise interrupted
             if record_provenance:
                 # Right after the new generation is committed, the ones past the
                 # bound go: every run used to add a full copy of every list.
@@ -3408,7 +3573,10 @@ async def collect(db, urls, inputs, timeout=60, on_progress=None, denylist=None,
         try:
             async with asyncio.TaskGroup() as group:
                 for index, (kind, url, plan) in enumerate(specs, 1):
-                    if goal_reached:
+                    # The CLI can stop checking while a later local file is
+                    # still being read, before there were any tasks to cancel.
+                    if (goal_reached or collection_deadline_expired()
+                            or (_batches is not None and not _batches.single_job and _batches.stopped)):
                         break
                     if _completed_feeds is not None and digests[index - 1] in _completed_feeds:
                         reports.append(dict(source=index, rows=0, attempts=0, bytes=0, complete=True, resumed=True))
@@ -3499,7 +3667,10 @@ async def preview_collect(db, urls, timeout=60, denylist=None, allow_private_sou
 
 
 def target_config(args, denylist=None):
-    if args.config:
+    if getattr(args, 'check_bundle', None) is not None:
+        from . import check_bundle
+        config = check_bundle.load_bundle(args.check_bundle).config
+    elif args.config:
         config = json.loads(Path(args.config).read_text(encoding='utf-8'))
     else:
         config = {'targets': [{'url': args.url or 'https://example.com/'}]}
@@ -3511,6 +3682,10 @@ def target_config(args, denylist=None):
     judge = {'judge_url': args.judge_url} if getattr(args, 'judge_url', None) else config.get('anonymity')
     speedtest = ({'url': args.speedtest_url, 'max_bytes': args.speedtest_bytes} if getattr(args, 'speedtest_url', None)
                  else config.get('speedtest'))
+    if getattr(args, 'speedtest_timeout', None) is not None:
+        if not isinstance(speedtest, dict) or not speedtest.get('url'):
+            raise ValueError('--speedtest-timeout requires a speed test URL')
+        speedtest = dict(speedtest, timeout_s=args.speedtest_timeout)
     validated = validate_targets(targets, args,
                                  request_profile=getattr(args, 'request_profile', None) or config.get('request_profile'),
                                  reputation=config.get('reputation'),
@@ -3530,7 +3705,7 @@ MAX_SPEEDTEST_BYTES = 200_000_000
 
 
 def validate_speedtest(config):
-    """A normalized download test ({url, max_bytes}) or None when it is off."""
+    """A normalized download test, omitting the optional timeout for old profiles."""
     if not config or not config.get('url'):
         return None
     url = config['url']
@@ -3542,7 +3717,11 @@ def validate_speedtest(config):
     size = config.get('max_bytes', SPEEDTEST_BYTES)
     if type(size) is not int or not 10_000 <= size <= MAX_SPEEDTEST_BYTES:
         raise ValueError('speedtest.max_bytes: от 10000 до 200000000')
-    return {'url': url, 'max_bytes': size}
+    result = {'url': url, 'max_bytes': size}
+    if config.get('timeout_s') is not None:
+        from . import probes
+        result['timeout_s'] = probes.validate_speed_timeout(config['timeout_s'])
+    return result
 
 
 _RESPONSE_CHECKS = frozenset({'content_type', 'not_contains', 'min_body_bytes', 'max_body_bytes', 'json_assertions'})
@@ -3583,6 +3762,7 @@ class _CheckRun(Rate):
         targets = config.get('targets') or ()
         super().__init__(rate, targets=targets)
         self._possible_outages = {}
+        self._pending_status = {}
         self._unavailable = set()
         self.profiles = {}
         self._latencies = {key: [] for key in self._targets} if config.get('adaptive_timeout') else {}
@@ -3655,14 +3835,16 @@ class _CheckRun(Rate):
         del recent[:-8]
 
     def _resolve(self, index, save):
+        self._pending_status.pop(index, None)
         held = self._possible_outages.pop(index, {})
         if index not in self._unavailable:
             for _, proxy, verdict in held.values():
                 save(proxy, verdict, False)
 
     def _pause_target(self, index, status, until):
-        # A late reply cannot turn an already deferred 503 into a verdict.
+        # A late result cannot turn a deferred check into a negative verdict.
         self._unavailable.add(index)
+        self._pending_status.pop(index, None)
         self._possible_outages.pop(index, None)
         super()._pause_target(index, status, until)
 
@@ -3678,26 +3860,31 @@ class _CheckRun(Rate):
                    for _, name, _ in held.values())
 
     def record(self, proxy, samples, passed, verdict, save):
-        """Hold at most two inconclusive 503 verdicts per target.
+        """Hold at most two matching temporary refusals per target.
 
-        Only a failed check whose failing samples all say HTTP 503 for
-        one target is evidence. Count a host once across ports, protocols
-        and attempts. A different reply from that target breaks the streak.
+        Only identical rejected HTTP statuses for one target are evidence.
+        Count each host once across ports, protocols and attempts.
+        A different response from the same target breaks the streak.
         """
         if not samples or (passed and not self._possible_outages):
             return save(proxy, verdict, passed)
-        failed_target = None
+        failed_target = failed_status = None
         mixed = passed
         answered = set()
         for sample in samples:
             index = sample.get('target')
-            if not isinstance(index, int):
+            if type(index) is not int or index < 0:
                 mixed = True
                 continue
-            if sample.get('error') == 'HTTP_503' and sample.get('status') == 503 and not sample.get('ok'):
-                if failed_target is not None and failed_target != index:
+            status = http_outcomes.temporary_refusal(sample)
+            if status is not None:
+                if index in self._pending_status and self._pending_status[index] != status:
+                    # An intervening response with a different status settles
+                    # the earlier observations, even inside a mixed check.
+                    self._resolve(index, save)
+                if failed_target is not None and (failed_target != index or failed_status != status):
                     mixed = True
-                failed_target = index
+                failed_target, failed_status = index, status
             else:
                 if not sample.get('ok'):
                     mixed = True
@@ -3712,13 +3899,14 @@ class _CheckRun(Rate):
             self.check()
         now = time.monotonic()
         host = _candidate_host(proxy)
+        self._pending_status[failed_target] = failed_status
         held = self._possible_outages.setdefault(failed_target, {})
         for key, (started, name, previous) in tuple(held.items()):
             if key == host or now - started > TARGET_OUTAGE_WINDOW_S:
                 del held[key]
                 save(name, previous, False)
         if len(held) + 1 >= TARGET_OUTAGE_HOSTS:
-            self._pause_target(failed_target, 503, None)
+            self._pause_target(failed_target, failed_status, None)
         held[host] = now, proxy, verdict
 
 
@@ -3946,9 +4134,9 @@ class Transport:
 
     # -- 2. a bounded download -------------------------------------------
 
-    async def download(self, target, *, options, reuse=False):
+    async def download(self, target, *, options, reuse=False, trace=None):
         from . import probes
-        trace = probes.TransferTrace(url=target.url, connection='cold')
+        trace = trace or probes.TransferTrace(url=target.url, connection='cold')
         started = time.perf_counter()
         trace.begin(started)
         try:
@@ -3959,13 +4147,26 @@ class Transport:
                     trace.status = response.status_code
                     if response.status_code != 200:
                         return trace.fail(f'HTTP_{response.status_code}', time.perf_counter())
-                    async for chunk in response.aiter_bytes(chunk_size=min(8192, target.max_bytes)):
-                        trace.add(min(len(chunk), target.max_bytes - trace.bytes), time.perf_counter())
+                    # Measure payload bytes without decompression or rechunking.
+                    # A fixed-size iterator loses its buffered tail on timeout.
+                    length = response.headers.get('content-length', '')
+                    expected = int(length) if re.fullmatch('[0-9]{1,20}', length) else None
+                    chunks = response.aiter_bytes() if response.is_stream_consumed else response.aiter_raw()
+                    async for chunk in chunks:
+                        if not chunk:
+                            continue
+                        accepted = min(len(chunk), target.max_bytes - trace.bytes)
+                        trace.add(accepted, time.perf_counter())
                         if trace.bytes >= target.max_bytes:
+                            # Do not read past the reservation to discover EOF.
+                            trace.truncated = accepted < len(chunk) or expected != trace.bytes
                             break
-                    trace.connect_ms = round((time.perf_counter() - started) * 1000, 2)
-                    return trace.finish(time.perf_counter())
+                    if expected is not None and trace.bytes != expected:
+                        trace.truncated = True
+                    return trace.finish(trace.last_byte_at or time.perf_counter())
         except Exception as exc:
+            if trace.bytes and isinstance(exc, (httpx.RemoteProtocolError, httpx.ReadError)):
+                return trace.fail('CONTENT_TRUNCATED', time.perf_counter())
             return trace.fail(diagnostics.classification(exc)[1], time.perf_counter())
 
     # -- raw socket behind the proxy --------------------------------------
@@ -4160,7 +4361,7 @@ class Transport:
 
 
 @contextlib.asynccontextmanager
-async def _probe_io(max_bytes, rate=None):
+async def _probe_io(max_bytes, rate=None, *, usage=None):
     """Reserve one request and a body allowance before opening a connection."""
     from . import pipeline as chain
     budget = chain.CURRENT_REQUEST_BUDGET.get()
@@ -4178,7 +4379,9 @@ async def _probe_io(max_bytes, rate=None):
             budget.exhausted = exc
         raise
     cap = reservation.bytes if reservation is not None else max_bytes
-    usage = {'max_bytes': cap, 'bytes': 0}
+    if usage is None:
+        usage = {}
+    usage.update(max_bytes=cap, bytes=0)
     try:
         yield usage
     finally:
@@ -4186,7 +4389,65 @@ async def _probe_io(max_bytes, rate=None):
             await budget.settle(reservation, usage['bytes'])
 
 
-async def _read_probe_body(response, usage):
+@contextlib.asynccontextmanager
+async def _http_io(proxy, config, rate, cap, factory):
+    """Prepare a fresh client outside the pacing lock and admit only a ready stream.
+
+    A factory can suspend or fail on entry. Never hold a shared start lock or
+    spend a request during this step. Both pacing and the wait for body space
+    use the job deadline, outside the per-request time allowance.
+    """
+    from . import pipeline as chain
+    budget = chain.CURRENT_REQUEST_BUDGET.get()
+    try:
+        # Older external meters expose only reserve/settle. A real job
+        # can refuse a spent budget before constructing the client.
+        if isinstance(budget, chain.RequestBudget):
+            budget.check_available()
+        if isinstance(rate, Rate):
+            if rate.interval:
+                async with rate._preparation:
+                    await rate._wait_until_ready(budget)
+                    if isinstance(budget, chain.RequestBudget):
+                        budget.check_available()
+            else:
+                rate.check()
+    except MeasurementDeferred as exc:
+        if budget is not None:
+            budget.exhausted = exc
+        raise
+    loop = asyncio.get_running_loop()
+    usage = {}
+    async with asyncio.timeout(config['timeout']) as timer, factory(proxy, config) as client, \
+            contextlib.AsyncExitStack() as stack:
+        async def dispatch(request=None):
+            # One fresh client, one attempt. A redirect or authentication
+            # retry must not reuse the first request's reservation.
+            if usage:
+                raise ValueError('unexpected second request')
+            remaining = timer.when() - loop.time()
+            if remaining <= 0:
+                raise TimeoutError
+            timer.reschedule(None)
+            await stack.enter_async_context(_probe_io(cap, rate, usage=usage))
+            timer.reschedule(loop.time() + remaining)
+            if isinstance(rate, Rate):
+                rate.dispatched()
+            usage['started'] = time.monotonic()
+
+        # HTTPX invokes the last request hook after asynchronous preparation
+        # and immediately before handing the request to its transport.
+        if isinstance(client, httpx.AsyncClient) and isinstance(rate, Rate):
+            hooks = client.event_hooks['request']
+            hooks.append(dispatch)
+            stack.callback(hooks.remove, dispatch)
+        else:
+            # Injected simple clients expose only the stream boundary.
+            await dispatch()
+        yield client, usage
+
+
+async def _read_probe_body(response, usage, *, chunks=None):
     """Read at most the reserved allowance, without an extra overflow read.
 
     A full buffer needs an unencoded Content-Length to prove it is complete;
@@ -4200,9 +4461,14 @@ async def _read_probe_body(response, usage):
     # every byte preceding a disconnect or timeout. Other transports can
     # bound the read at the source, so still pass them the reservation.
     chunk_size = None if isinstance(response, httpx.Response) else cap
-    async for chunk in response.aiter_bytes(chunk_size=chunk_size):
+    if chunks is None:
+        chunks = response.aiter_bytes(chunk_size=chunk_size)
+    async for chunk in chunks:
         remaining = cap - len(body)
         if len(chunk) > remaining:
+            # HTTPX may have already delivered the whole last chunk. Only
+            # count it for length evidence. Never copy or hash the excess.
+            usage['observed_bytes'] = len(body) + len(chunk)
             usage['bytes'] = cap
             raise ValueError('BODY_TOO_LARGE')
         body.extend(chunk)
@@ -4219,17 +4485,27 @@ async def _read_probe_body(response, usage):
 class _ReservedDownload:
     """Keep admission outside the speed test's transfer clock and timeout."""
 
-    def __init__(self, transport, usage):
-        self.transport, self.usage = transport, usage
+    def __init__(self, transport, usage, rate):
+        self.transport, self.usage, self.rate = transport, usage, rate
 
-    async def download(self, target, *, options, reuse=False):
+    async def download(self, target, *, options, reuse=False, trace=None):
         from dataclasses import replace
+        from . import probes
         usage = self.usage
-        usage['bytes'] = usage['max_bytes']  # conservative on interruption
-        trace = await self.transport.download(replace(target, max_bytes=usage['max_bytes']),
-                                              options=options, reuse=reuse)
-        usage['bytes'] = trace.bytes
-        return trace
+        extra = probes.download_kwargs(self.transport, reuse=reuse, trace=trace)
+        usage['bytes'] = usage['max_bytes']  # conservative for older readers
+        try:
+            bounded = replace(target, max_bytes=usage['max_bytes'])
+            if isinstance(self.rate, Rate):
+                self.rate.dispatched()
+            result = await self.transport.download(bounded, options=options, **extra)
+        except BaseException:
+            # The whole-probe deadline cancels the reader before it can return.
+            if trace is not None and trace.started_at is not None:
+                usage['bytes'] = trace.bytes
+            raise
+        usage['bytes'] = result.bytes
+        return result
 
 
 class _BudgetedProbeTransport:
@@ -4243,8 +4519,10 @@ class _BudgetedProbeTransport:
         from dataclasses import replace
         async with _probe_io(request.max_bytes, self.rate) as usage:
             usage['bytes'] = usage['max_bytes']  # conservative on interruption
-            response = await self.transport.send(replace(request, max_bytes=usage['max_bytes']),
-                                                 options=options)
+            bounded = replace(request, max_bytes=usage['max_bytes'])
+            if isinstance(self.rate, Rate):
+                self.rate.dispatched()
+            response = await self.transport.send(bounded, options=options)
             usage['bytes'] = len(response.body)
             return response
 
@@ -4259,8 +4537,10 @@ class _BudgetedProbeTransport:
         async with _probe_io(cap, self.rate) as usage:
             usage['bytes'] = usage['max_bytes']
             bounded = replace(spec, budget={**spec.budget, key: usage['max_bytes']})
-            trace = await getattr(self.transport, method)(
-                replace(request, max_bytes=usage['max_bytes']), options=options, spec=bounded)
+            request = replace(request, max_bytes=usage['max_bytes'])
+            if isinstance(self.rate, Rate):
+                self.rate.dispatched()
+            trace = await getattr(self.transport, method)(request, options=options, spec=bounded)
             usage['bytes'] = trace.bytes_in if method == 'websocket' else trace.bytes
             return trace
 
@@ -4278,9 +4558,31 @@ def _budgeted_transport(transport, rate=None):
     return _BudgetedProbeTransport(transport, rate)
 
 
-async def request_once(proxy, target, config, rate):
-    from . import pipeline as chain
-    start = None
+def _reference_length(target, response, usage):
+    """Require a complete, unencoded GET with a corroborated exact length."""
+    expected = target.get('max_body_bytes')
+    if (not expected or expected != target.get('min_body_bytes') or usage['max_bytes'] != expected
+            or target['method'] != 'GET' or response.status_code != 200
+            or any(name in response.headers for name in ('content-encoding', 'transfer-encoding', 'content-range'))):
+        return None
+    observed = usage.get('observed_bytes', usage['bytes'])
+    if response.headers.get('content-length') == str(observed):
+        if observed == expected:
+            return 'matched'
+        return 'longer' if observed > expected else 'shorter'
+    return None
+
+
+async def request_once(proxy, target, config, rate, *, client_factory=None, body_observer=None,
+                       content_reference=None):
+    from . import http_outcomes, pipeline as chain
+    deferred_response = None
+    usage = {}
+    expected = target.get('max_body_bytes')
+    exact_length = (type(expected) is int and expected > 0
+                    and type(target.get('min_body_bytes')) is int and expected == target['min_body_bytes'])
+    length = None
+    standard = comparison = None
     adaptive = isinstance(rate, _CheckRun) and config.get('adaptive_timeout')
     result = dict(ok=False, status=None, ms=None, bytes=0, error=None)
     try:
@@ -4289,57 +4591,96 @@ async def request_once(proxy, target, config, rate):
         else:
             profile = _response_profile(target, config['max_bytes'])
         cap = min(config['max_bytes'], profile.max_body_bytes) if profile else config['max_bytes']
-        # Waiting for a peer to release its body reservation is part of the
-        # job deadline, never part of a proxy's round trip or request timeout.
-        async with _probe_io(cap, rate) as usage:
-            if adaptive:
-                timeout = rate.timeout_for(target, config['timeout'])
-                result['timeout_s'] = timeout
-                if timeout < config['timeout']:
-                    config = dict(config, timeout=timeout,
-                                  connect_timeout=min(timeout, config.get('connect_timeout', timeout)))
-            start = time.monotonic()
-            # Fresh connections make samples comparable (including CONNECT/TLS).
-            async with asyncio.timeout(config['timeout']), proxy_client(proxy, config) as client:
-                headers = merge_headers(config.get('request_profile', DEFAULT_REQUEST_PROFILE), target['headers'])
-                async with client.stream(target['method'], target['url'],
-                                         headers=headers) as response:
-                    result['status'] = response.status_code
-                    if response.status_code not in target['statuses']:
-                        if response.status_code in (429, 503) and isinstance(rate, Rate):
+        if (profile is None and content_reference is None and body_observer is None
+                and '/.well-known/proxy-workbench/v1/' in target['url']):
+            from . import personal_reference
+            standard = personal_reference.builtin(target)
+        if adaptive:
+            timeout = rate.timeout_for(target, config['timeout'])
+            result['timeout_s'] = timeout
+            if timeout < config['timeout']:
+                config = dict(config, timeout=timeout,
+                              connect_timeout=min(timeout, config.get('connect_timeout', timeout)))
+        headers = merge_headers(config.get('request_profile', DEFAULT_REQUEST_PROFILE), target['headers'])
+        async with _http_io(proxy, config, rate, cap, client_factory or proxy_client) as (client, usage):
+            async with client.stream(target['method'], target['url'], headers=headers) as response:
+                result['status'] = response.status_code
+                if response.status_code not in target['statuses']:
+                    if isinstance(rate, Rate) and (
+                            response.status_code == 429 or response.status_code in http_outcomes.TRANSIENT_TARGET_STATUSES):
+                        try:
                             rate.defer(target, response.status_code, response.headers)
-                        result['error'] = f'HTTP_{response.status_code}'
-                        return result
-                    try:
+                        except MeasurementDeferred as deferred:
+                            # Stream cleanup may itself raise a transport error.
+                            # Only this response's own deferral takes precedence.
+                            deferred_response = deferred
+                            raise
+                    result['error'] = f'HTTP_{response.status_code}'
+                    result['error_stage'] = {407: 'auth', 429: 'rate_limit'}.get(response.status_code, 'target')
+                    return result
+                # A status-only success may be a request for human
+                # verification. Record the refusal without keeping the
+                # headers or reading an unrelated challenge body.
+                status_only = (profile is None and response.status_code == 200 and target['method'] == 'GET'
+                               and not target['contains'] and not target['sha256'])
+                if ((status_only or standard) and response.headers.get('cf-mitigated') == 'challenge'
+                        and response.headers.get('content-type', '').partition(';')[0].strip().lower() == 'text/html'):
+                    result.update(error='CONTENT_MISMATCH', outcome='verification_required')
+                    return result
+                try:
+                    if standard is not None:
+                        body, comparison = await personal_reference.measure(response, usage, standard, _read_probe_body)
+                    elif content_reference is None:
                         body = await _read_probe_body(response, usage)
-                    except ValueError as exc:
-                        if str(exc) == 'BODY_TOO_LARGE' and usage['max_bytes'] < cap:
-                            # The run cut the response short. This does not
-                            # establish that the target's size rule failed.
-                            result['budget_limited'] = True
-                        raise
-                    finally:
-                        result['bytes'] = usage['bytes']
-                    if profile is not None:
-                        from . import probes
-                        answer = probes.ProbeResponse(
-                            status=response.status_code, body=body,
-                            headers=(('content-type', response.headers.get('content-type', '')),))
-                        outcome = probes.evaluate_response(profile, answer, body_limit=usage['max_bytes'])
-                        # The optional diagnostic detail may contain private response data.
-                        result['ok'] = outcome.ok
-                        if not outcome.ok:
-                            result.update(error=outcome.code, error_code=outcome.code,
-                                          error_stage=diagnostics.stage_of(outcome.code))
-                    elif target['contains'] is not None and target['contains'].encode() not in body:
-                        result['error'] = 'CONTENT_MISMATCH'
-                    elif target['sha256'] and hashlib.sha256(body).hexdigest() != target['sha256'].lower():
+                    else:
+                        from . import personal_reference
+                        body, result['reference_status'] = await personal_reference.measure(
+                            response, usage, content_reference, _read_probe_body
+                        )
+                except ValueError as exc:
+                    if str(exc) == 'BODY_TOO_LARGE' and usage['max_bytes'] < cap:
+                        # The run cut the response short. This does not
+                        # establish that the target's size rule failed.
+                        result['budget_limited'] = True
+                    raise
+                finally:
+                    result['bytes'] = usage['bytes']
+                    if exact_length:
+                        length = _reference_length(target, response, usage)
+                if profile is not None:
+                    from . import probes
+                    answer = probes.ProbeResponse(
+                        status=response.status_code, body=body,
+                        headers=(('content-type', response.headers.get('content-type', '')),))
+                    outcome = probes.evaluate_response(profile, answer, body_limit=usage['max_bytes'])
+                    # The optional diagnostic detail may contain private response data.
+                    result['ok'] = outcome.ok
+                    if not outcome.ok:
+                        result.update(error=outcome.code, error_code=outcome.code,
+                                      error_stage=diagnostics.stage_of(outcome.code))
+                elif target['contains'] is not None and target['contains'].encode() not in body:
+                    result['error'] = 'CONTENT_MISMATCH'
+                elif ((status_only or standard) and
+                      http_outcomes.verification_form(body, response.headers.get('content-type', ''))):
+                    result.update(error='CONTENT_MISMATCH', outcome='verification_required')
+                elif standard is not None:
+                    if comparison == 'changed':
                         result['error'] = 'HASH_MISMATCH'
+                    elif comparison != 'matched' and target['sha256']:
+                        result.update(error='REFERENCE_UNVERIFIED', error_stage='assertion')
                     else:
                         result['ok'] = True
+                elif target['sha256'] and hashlib.sha256(body).hexdigest() != target['sha256'].lower():
+                    result['error'] = 'HASH_MISMATCH'
+                else:
+                    result['ok'] = True
+                if body_observer is not None and result['ok']:
+                    body_observer(body)
     except (chain.BudgetExhausted, MeasurementDeferred):
         raise
     except Exception as exc:
+        if deferred_response is not None:
+            raise deferred_response from None
         local = local_os_error(exc)
         if local is not None:
             if isinstance(rate, Rate) and _network_down(local):
@@ -4354,12 +4695,74 @@ async def request_once(proxy, target, config, rate):
         too_large = isinstance(exc, ValueError) and str(exc) == 'BODY_TOO_LARGE'
         result['error'] = 'BODY_TOO_LARGE' if too_large else type(exc).__name__
         result['error_stage'], result['error_code'] = diagnostics.classification(result['error'] if too_large else exc)
+        # A rejected CONNECT has a proxy response, no target response. Retain
+        # only a leading status code, never the proxy's free-form reason.
+        refused = isinstance(exc, httpx.ProxyError) and re.match(r'^([45][0-9]{2})(?:\s|$)', str(exc))
+        if refused:
+            result['proxy_status'] = int(refused[1])
+            if result['proxy_status'] == 407:
+                result.update(error='HTTP_407', error_stage='auth', error_code='AUTH_FAILED')
+            else:
+                result['outcome'] = 'proxy_rejected'
+        elif (isinstance(exc, httpx.ProxyError) and proxy.startswith(('socks5://', 'socks5h://'))
+              and str(exc) == 'Invalid username/password'):
+            # HTTPX maps an RFC 1929 rejection to this local error. Never
+            # attach the exception text or invent an HTTP response code.
+            result.update(outcome='proxy_auth', error_stage='auth', error_code='AUTH_FAILED')
+        elif isinstance(exc, httpx.TransportError):
+            result['outcome'] = 'transport_error'
+            if isinstance(exc, httpx.ProxyError) and proxy.startswith(('socks5://', 'socks5h://')):
+                http_outcomes.record_socks5_refusal(result, str(exc))
     finally:
+        start = usage.get('started')
         if start is not None:
             result['ms'] = round((time.monotonic() - start) * 1000, 2)
             if adaptive:
                 rate.observe_latency(target, result)
+        if result['error'] in ('CONTENT_MISMATCH', 'HASH_MISMATCH'):
+            result['error_stage'] = 'assertion'
+        if 'outcome' not in result:
+            result['outcome'] = http_outcomes.classify(result)
+        if ((length == 'longer' and result['error'] != 'BODY_TOO_LARGE')
+                or (length == 'shorter' and result['error'] != 'BODY_TOO_SMALL')
+                or (length == 'matched' and not result['ok'])):
+            length = None
+        if content_reference is not None and (
+                result.get('outcome') == 'verification_required'
+                or (not result['ok'] and result.get('error') != 'CONTENT_MISMATCH')):
+            result['reference_status'] = 'unverified'
+        if standard is not None:
+            result['reference'] = 'unverified'
+            if result['ok'] and comparison == 'matched':
+                result['reference'] = 'matched'
+            elif result['error'] == 'HASH_MISMATCH' and comparison == 'changed':
+                result['reference'] = 'mismatch'
+        elif target.get('sha256'):
+            # evaluate_response checks the fingerprint before JSON assertions.
+            if result['ok'] or result['error'] == 'JSON_ASSERT':
+                result['reference'] = 'matched'
+            elif result['error'] == 'HASH_MISMATCH':
+                result['reference'] = 'mismatch'
+            else:
+                result['reference'] = 'unverified'
+                if length in ('longer', 'shorter'):
+                    result['reference_length'] = length
+        elif exact_length:
+            # Keep length-only evidence separate from SHA-256 counters.
+            result['exact_length'] = length or 'unverified'
     return result
+
+
+def _measurement_counts(samples):
+    counts = http_outcomes.counts(samples)
+    if 'reference_checks' in counts:
+        changes = {}
+        for sample in samples:
+            if direction := sample.get('reference_length'):
+                changes[direction] = changes.get(direction, 0) + 1
+        if changes:
+            counts['reference_length_checks'] = changes
+    return counts
 
 
 def summarize(proxy, samples, config):
@@ -4374,7 +4777,8 @@ def summarize(proxy, samples, config):
     score = 100 * min(per_target) / (1 + (median + jitter) / 1000) if successful else 0
     return dict(proxy=proxy, reliability=reliability, min_target_reliability=min(per_target),
                 latency_ms=median, jitter_ms=jitter, score=round(score, 5),
-                successes=len(successful), requests=len(samples), checked_at=time.time(), samples=samples)
+                successes=len(successful), requests=len(samples), checked_at=time.time(), samples=samples,
+                **_measurement_counts(samples))
 
 
 def next_history(previous, ok, checked_at):
@@ -4699,13 +5103,14 @@ def _stamp_evidence(row, outcome):
     row['code'] = outcome.code
     row['stage'] = outcome.stage
     row['probe_targets'] = [item.to_public() for item in outcome.targets]
-    successes = [0] * len(outcome.targets)
+    groups = [[] for _ in outcome.targets]
     for sample in row['samples']:
-        successes[sample['target']] += int(sample['ok'])
-    for target, count in zip(row['probe_targets'], successes):
+        groups[sample['target']].append(sample)
+    for target, samples in zip(row['probe_targets'], groups):
+        count = sum(sample['ok'] for sample in samples)
         attempts = target['attempts']
         target.update(successes=count, reliability=count / attempts if attempts else None,
-                      skipped=not attempts)
+                      skipped=not attempts, **_measurement_counts(samples))
     return row
 
 
@@ -4735,19 +5140,25 @@ async def measure_speed(proxy, config, rate):
     """Download throughput through the proxy in Mbit/s, counted from the first response byte.
 
     The window, the minimums and the "one chunk is not a measurement" rule are
-    :mod:`probes`' -- this function only supplies the bytes.  A transfer that is
-    too small, too short or unfinished therefore comes back
-    ``state='insufficient'`` **without a number**, instead of the old hand-made
-    arithmetic that divided a single chunk by an arbitrary window.
+    :mod:`probes`' -- this function only supplies the bytes. Only confirmed
+    measurements populate mbps. Partial estimates stay separate.
     """
     from . import probes
     test = config['speedtest']
-    target = probes.validate_speed_target({'url': test['url'], 'max_bytes': int(test.get('max_bytes') or 5_000_000)})
+    target = probes.validate_speed_target({'url': test['url'], 'max_bytes': int(test.get('max_bytes') or 5_000_000),
+                                           'timeout_s': test.get('timeout_s')})
     mode, options = rate.plan_for(config) if isinstance(rate, _CheckRun) else probe_plan(config)
+    if target.timeout_s is not None and target.timeout_s > options.whole_probe_timeout_s:
+        # The scanner derives this estimate from unrelated service attempts.
+        # Extend only this download's local copy. The outer job deadline,
+        # per-read timeout, connection timeout and byte reservation still apply.
+        from dataclasses import replace
+        options = replace(options, whole_probe_timeout_s=target.timeout_s)
     async with _probe_io(target.max_bytes, rate) as usage:
-        transport = _ReservedDownload(Transport(proxy, config), usage)
+        transport = _ReservedDownload(Transport(proxy, config), usage, rate)
         measurement = await probes.run_speed_test(target, options, transport)
     result = dict(measurement.to_public())
+    result['max_bytes'] = usage['max_bytes']
     # The historical keys stay: the row, the profile evaluation and the export
     # all read them.  `ms` is the whole-probe time the old row carried.
     result['mbps'] = measurement.mbps
@@ -4792,29 +5203,27 @@ async def judge_proxy(proxy, config, rate, own_ips):
     the exit address the judge itself labelled.  Both now travel into the row.
     """
     from . import pipeline as chain
-    started = None
+    usage = {}
     headers = merge_headers(config.get('request_profile', DEFAULT_REQUEST_PROFILE))
     try:
-        async with _probe_io(anonymity.MAX_JUDGE_BYTES, rate) as usage:
-            started = time.monotonic()
-            async with asyncio.timeout(config['timeout']), proxy_client(proxy, config) as client:
-                async with client.stream('GET', config['anonymity']['judge_url'], headers=headers) as response:
-                    if not 200 <= response.status_code < 300:
-                        raise ValueError(f'HTTP_{response.status_code}')
-                    body = await _read_probe_body(response, usage)
+        async with _http_io(proxy, config, rate, anonymity.MAX_JUDGE_BYTES, proxy_client) as (client, usage):
+            async with client.stream('GET', config['anonymity']['judge_url'], headers=headers) as response:
+                if not 200 <= response.status_code < 300:
+                    raise ValueError(f'HTTP_{response.status_code}')
+                body = await _read_probe_body(response, usage)
     except (chain.BudgetExhausted, MeasurementDeferred):
         raise
     except ValueError as exc:
-        return anonymity.result('unknown', error=str(exc), started=started)
+        return anonymity.result('unknown', error=str(exc), started=usage.get('started'))
     except Exception as exc:
         # An anonymity check that failed is unknown, never a pass: the level the
         # user asked for is not granted on a failed request.
-        return anonymity.result('unknown', error=diagnostics.classification(exc)[1], started=started)
+        return anonymity.result('unknown', error=diagnostics.classification(exc)[1], started=usage.get('started'))
     # ``judge_verified`` says the direct bootstrap really did show one of our
     # addresses.  Without that baseline an echo that leaks nothing proves
     # nothing, and the level stays ``unknown`` rather than ``elite``.
     detail = anonymity.classify_detail(body, own_ips, judge_verified=bool(own_ips))
-    return anonymity.result(detail['level'], detail['signals'], started=started,
+    return anonymity.result(detail['level'], detail['signals'], started=usage.get('started'),
                             exit_address=detail.get('exit_ip') or anonymity.exit_ip(body),
                             code=detail.get('code'))
 
@@ -5446,7 +5855,8 @@ async def scan(db, config, *, workers=128, rate=100, recheck=False, probe=_HTTP_
                max_requests=None, max_bytes=None, count_what='endpoint', cancel_on_goal=False,
                max_per_host=1, min_host_interval_s=0.0, target_inflight=2, expensive_probe=None,
                open_job=None, service_limits=None, include_finished=False, on_checkpoint=None,
-               _batches=None):
+               _batches=None, _gui_progress=False, _finished_only=False, _after_item_rowid=None,
+               _scheduled_quarantine=False):
     """Check every pending candidate of the profile.
 
     The run *is* the chain of ``pipeline.py`` — the same ``Pipeline``,
@@ -5541,11 +5951,19 @@ async def scan(db, config, *, workers=128, rate=100, recheck=False, probe=_HTTP_
         from .jobs import TERMINAL_ITEM_STATES
         frozen_candidates = set()
         removed = False
+        tail, params = '', (collection_id, job_id)
+        if _scheduled_quarantine:
+            # Deferred calendar rows have no measurement to count as checked.
+            tail = " AND NOT (j.state='blocked' AND j.error_code IS 'E_PUBLIC_QUARANTINE')"
+        if _after_item_rowid is not None:
+            tail, params = tail + ' AND j.rowid>?', (*params, _after_item_rowid)
         for canonical, item_state, member in db.execute(
                 'SELECT e.canonical, j.state, m.endpoint_id FROM job_item j '
                 'LEFT JOIN endpoints e ON e.id=j.endpoint_id '
                 'LEFT JOIN membership m ON m.endpoint_id=j.endpoint_id AND m.collection_id=? '
-                'WHERE j.job_id=?', (collection_id, job_id)):
+                'WHERE j.job_id=?' + tail, params):
+            if _finished_only and item_state not in TERMINAL_ITEM_STATES:
+                continue
             if not canonical or member is None:
                 removed |= item_state not in TERMINAL_ITEM_STATES
                 continue
@@ -5676,6 +6094,11 @@ async def scan(db, config, *, workers=128, rate=100, recheck=False, probe=_HTTP_
 
     job_window = _job_window(db, collection_id, job_id, frozen_candidates, finished_candidates,
                              recheck=recheck and not recheck_passing)
+    if _after_item_rowid is not None:
+        # This run only appends while its single writer owns the workbench.
+        # The cursor is process-local. Recovery always re-reads the full queue.
+        job_window = ('SELECT endpoint_id FROM job_item WHERE job_id=? AND rowid>?',
+                      (job_id, _after_item_rowid))
     window = job_window or _collection_window(db, collection_id)
     if (find.enabled or include_finished) and recheck and not recheck_passing and finished_candidates:
         # A durable worker reports the whole job even without a search
@@ -5738,6 +6161,8 @@ async def scan(db, config, *, workers=128, rate=100, recheck=False, probe=_HTTP_
     done.update(finished_candidates)
     if recheck_passing:
         only = set(previous)
+    if _batches is not None and _batches.collect_cost is not None:
+        _batches.collect_cost()
     db.commit()
 
     # The scope, counted without materialising it: the progress of a sweep of a
@@ -5849,11 +6274,18 @@ async def scan(db, config, *, workers=128, rate=100, recheck=False, probe=_HTTP_
     committed = initial
     dirty_batch = asyncio.Event() if job_store is not None and job_id else None
 
+    def save_check_cost(counters):
+        if _batches is not None:
+            counters['expensive'] = engine.target_used(EXPENSIVE_TARGET)
+        on_checkpoint(counters)
+
     def commit_results(counters=None):
         nonlocal last_commit, committed
         flush_items()
         if counters is not None:
-            on_checkpoint(counters)
+            save_check_cost(counters)
+        if _batches is not None and _batches.collect_cost is not None:
+            _batches.collect_cost()
         db.commit()
         committed = completed
         if dirty_batch is not None:
@@ -5871,7 +6303,7 @@ async def scan(db, config, *, workers=128, rate=100, recheck=False, probe=_HTTP_
                     await dirty_batch.wait()
             except TimeoutError:
                 if not dirty_batch.is_set():
-                    on_checkpoint(run_counters())
+                    save_check_cost(run_counters())
             if on_checkpoint is not None:
                 interval = SCAN_CHECKPOINT_S
             if not dirty_batch.is_set():
@@ -6331,7 +6763,14 @@ async def scan(db, config, *, workers=128, rate=100, recheck=False, probe=_HTTP_
             _batches.hosts = chain.HostLimiter(max_per_host=limits.max_per_host,
                                               min_interval_s=limits.min_host_interval_s)
         _batches.flush_items = flush_items
-    engine = chain.Pipeline(config_chain, clock=chain.SystemClock(), control=limiter.control,
+    clock = chain.SystemClock()
+    deadline_at = None
+    if _batches is not None and _batches.deadline is not None and not _finished_only:
+        # The coordinator uses monotonic(); the pipeline clock uses
+        # perf_counter(). Map the remaining duration, not their epochs.
+        deadline_at = clock.monotonic() + (_batches.deadline - time.monotonic())
+    engine = chain.Pipeline(config_chain, clock=clock, control=limiter.control,
+                            deadline_at=deadline_at,
                             hosts=_batches.hosts if _batches is not None else None,
                             concurrency=EndpointConcurrency(
                                 minimum=1, maximum=budgets.worker_ceiling(),
@@ -6353,7 +6792,12 @@ async def scan(db, config, *, workers=128, rate=100, recheck=False, probe=_HTTP_
                     rate=rate, requests=spent.requests,
                     bytes=spent.bytes, peak_fds=spent.peak_fds)
 
-    def publish():
+    if _batches is not None and on_checkpoint is not None:
+        # A source commit also drains the check journal, including any
+        # request already in flight before the next periodic checkpoint.
+        _batches.check_cost = lambda: save_check_cost(run_counters())
+
+    def publish(*, file_only=False):
         elapsed = max(0.001, time.monotonic() - started)
         speed = (completed - initial) / elapsed
         eta = (total - completed) / speed if speed else 0
@@ -6404,7 +6848,7 @@ async def scan(db, config, *, workers=128, rate=100, recheck=False, probe=_HTTP_
             snapshot_state, stop_reason = 'partial', 'E_DATA_WRITE'
         metrics = engine.live_metrics()
         target_info = {k: v for k, v in limiter.backoff.items() if k != 'stop_reason'}
-        if run_state is not None:
+        if run_state is not None and not file_only:
             run_state.update(profile=profile, state=snapshot_state, stop_reason=stop_reason,
                              chain_stop=reason, chain_state=state,
                              expensive_policy=config_chain.expensive_policy,
@@ -6417,7 +6861,7 @@ async def scan(db, config, *, workers=128, rate=100, recheck=False, probe=_HTTP_
                              speed=round(speed, 2), eta_seconds=round(eta) if speed else None,
                              concurrency=metrics.concurrency,
                              reputation=status_counts, unreachable=unreachable, **target_info, **counts))
-        if progress:
+        if progress and not file_only:
             print(tr(f'Проверено {completed}/{total}; {speed:.1f} прокси/с; осталось ~{eta / 60:.1f} мин', f'Checked {completed}/{total}; {speed:.1f} proxies/s; ~{eta / 60:.1f} min left'), flush=True)
 
     async def reporter():
@@ -6425,7 +6869,24 @@ async def scan(db, config, *, workers=128, rate=100, recheck=False, probe=_HTTP_
             # A progress callback may inspect the queue on the same connection.
             flush_items()
             publish()
-            await asyncio.sleep(2)
+            if not _gui_progress:
+                await asyncio.sleep(2)
+                continue
+            # The GUI callback only writes the progress file. Sample changing
+            # counters between the ordinary console and queue updates without
+            # flushing SQLite or rewriting a stalled check on every tick.
+            before = progress_mark()
+            for _ in range(3):
+                await asyncio.sleep(.5)
+                current = progress_mark()
+                if current != before:
+                    publish(file_only=True)
+                    before = current
+            await asyncio.sleep(.5)
+
+    def progress_mark():
+        spent = engine.resources()
+        return completed, spent.requests, spent.active_requests, spent.bytes
 
     def unmeasured(result):
         """Whether a result is a measurement the run must not record as one.
@@ -6490,6 +6951,7 @@ async def scan(db, config, *, workers=128, rate=100, recheck=False, probe=_HTTP_
         finally:
             rows.clear()
             if _batches is not None:
+                _batches.check_cost = None
                 _batches.flush_items = None
                 _batches.expensive_requests += engine.target_used(EXPENSIVE_TARGET)
             publish()
@@ -6635,8 +7097,9 @@ def submit_scan_job(workbench, db, kind, *, profile, profile_revision, collectio
                  for value in candidates]
     db.commit()
     if continue_interrupted:
-        for stale in store.jobs(kind=kind, state='running'):
-            store.pause(stale.id, reason_code=jobs.CODE_INTERRUPTED)
+        for stale in store.jobs(state='running'):
+            if stale.kind == kind or (stale.kind == 'run' and stale.scope.filters.get('cli_run')):
+                store.pause(stale.id, reason_code=jobs.CODE_INTERRUPTED)
         paused_jobs = store.jobs(kind=kind, state='paused', newest_first=True)
         if paused_jobs:
             digest = jobs._input_digest(kind, scope, items)
@@ -7120,6 +7583,13 @@ def geo_country_verdict(criterion, row, country_of=None, now=None):
 
 # Private to the selection pass. JSON data can never supply this key.
 _EXPORT_ROWID = object()
+_EXPORT_REFERENCE = object()
+
+
+def _may_have_reference(payload):
+    """JSON with no such keys cannot carry attempt-level reference evidence."""
+    return ('"reference"' in payload or '"reference_length"' in payload or '"exact_length"' in payload
+            or 'HASH_MISMATCH' in payload or 'hash_mismatch' in payload or '\\u' in payload)
 
 
 class _EncodedSamples:
@@ -7166,14 +7636,14 @@ def _indexed_measurement(raw, previous, current, encode):
     return row
 
 
-def _export_measurements(db, profile, compact, collection_id, sample_spans=None):
+def _export_measurements(db, profile, compact, collection_id, sample_spans=None, *, need_attempts=False, reference_filter=None):
     """Read summary rows for a slice, or full rows for a complete export."""
     if compact:
         table = db.execute("SELECT type, sql FROM sqlite_master WHERE name='results'").fetchone()
         compact = table and table[0] == 'table' and not re.search(r'WITHOUT\s+ROWID', table[1], re.I)
     fields = f'r.rowid, {_MEASUREMENT_SUMMARY}' if compact else 'NULL, NULL'
     long_digits = _long_integer_pattern()
-    if sample_spans is not None and not compact:
+    if sample_spans is not None and not compact and not need_attempts and not reference_filter:
         previous_spans = sample_spans.copy()
         sample_spans.clear()
         encode = json.JSONEncoder(ensure_ascii=False).encode
@@ -7191,6 +7661,16 @@ def _export_measurements(db, profile, compact, collection_id, sample_spans=None)
                 row = previous = _indexed_measurement(raw, previous_spans, sample_spans, encode)
             else:
                 row, previous = _decode_measurement(raw, short, long_digits)
+                if (reference_filter and isinstance(previous, str) and isinstance(row, dict)
+                        and _may_have_reference(previous)):
+                    # Do not keep full attempt trees for the entire ranking.
+                    # The temporary decision disappears when reloading winners.
+                    row[_EXPORT_REFERENCE] = http_outcomes.matches(json.loads(previous), reference_filter)
+                if (need_attempts and isinstance(previous, str) and isinstance(row, dict)
+                        and not http_outcomes.has_counts(row)):
+                    # Preserve evidence when the compact projection dropped
+                    # the only copy of a legacy measurement's attempts.
+                    row['outcomes'] = http_outcomes.legacy_counts(json.loads(previous))
         except (TypeError, ValueError, RecursionError):
             continue
         if not isinstance(row, dict) or not proxy or row.get('proxy') != proxy:
@@ -7289,8 +7769,10 @@ def export(db, profile, directory, *, top=0, sort='quality', min_success=2/3, de
         raise ValueError('Некорректный поиск экспорта.')
     query = query.strip().lower()
     quick = quick.strip().lower() if isinstance(quick, str) else quick
-    if quick not in ('', 'clean', 'speed', 'http'):
+    if quick not in http_outcomes.QUICK_FILTERS:
         raise ValueError('Неизвестный быстрый фильтр экспорта.')
+    attempt_filter = quick in http_outcomes.ATTEMPT_FILTERS
+    reference_filter = quick if quick in http_outcomes.REFERENCE_FILTERS else None
     cfg = json.loads(config[0])
     reputation_policy = cfg.get('reputation', {})
     strict = bool(reputation_policy.get('strict', False))
@@ -7357,7 +7839,8 @@ def export(db, profile, directory, *, top=0, sort='quality', min_success=2/3, de
     top = top or 0
 
     def measurements():
-        for row, member in _export_measurements(db, profile, compact, collection_id, _sample_spans):
+        for row, member in _export_measurements(db, profile, compact, collection_id, _sample_spans,
+                                               need_attempts=attempt_filter, reference_filter=reference_filter):
             # Source health includes every valid measurement, independently
             # of the active filters. Keep only the address and this verdict.
             source_checks.append((row['proxy'], int(result_allowed(row, min_success))))
@@ -7412,6 +7895,12 @@ def export(db, profile, directory, *, top=0, sort='quality', min_success=2/3, de
                     continue
             if quick == 'http' and proxy_protocol(proxy) not in ('http', 'https'):
                 continue
+            if attempt_filter and not http_outcomes.matches(row, quick):
+                continue
+            if reference_filter:
+                included = row.pop(_EXPORT_REFERENCE, None)
+                if not (included if included is not None else http_outcomes.matches(row, quick)):
+                    continue
             if query and query not in proxy.lower():
                 continue
             if selection_requested is not None and proxy not in selection_requested:
@@ -8117,6 +8606,43 @@ EPILOG_EN = """examples:
   serve                                             API on http://127.0.0.1:8765
   gateway --protocol socks5 --country DE            rotating proxy on 127.0.0.1:8899 (HTTP and SOCKS5)
 
+Additional commands (use COMMAND --help)
+  doctor, explain-check, source-assessment       installation and saved evidence
+  web-bot-auth                                  sign and verify requests for your HTTPS service
+  group-metrics, dev-clients                     group usage and developer tools
+  wireguard-profile, trusted-networks            offline profile and network review
+  service-evidence, vpn-platform-evidence        diagnose saved service and platform checks
+  integrity, network-lab                         check saved responses and reproduce local faults
+  integrity-batch, template-transfer             compare samples and transfer export patterns
+  export-events, vpn-grants activity             inspect delivery and subscription history
+  completion, group-plan, profile-gallery        terminal tools and saved settings
+  gallery-bundle                                 review and install local profile batches
+  source-bundle, check-bundle                    inspect and convert local declarations
+  dashboard-widgets                             prepare local group summaries and widgets
+  run-eta                                        estimate time to goal and queue completion
+  history-snapshots                              verify recovery points and estimate retained storage
+  workspace-plan, workspace-transfer            set up or securely move a local workspace
+  browser-check, region-run, region-report     test your site and compare regional results
+  explain-local, evidence-self-check            local model and diagnostic evidence
+  browser-groups, group-network-lab             export group ports or reproduce TCP faults
+  pac-review, workload-proxy                    inspect PAC and prepare workload configuration
+  team-access                                   read-only guest access to shared lists and pools
+  device-usage, provider-cost                   device limits and provider bills
+  audit-compare                                 compare two offline audit periods
+  pool-report                                  standalone HTML of the active pool
+  launch-local                                  start a browser or program with a local gateway
+  exit-sample                                   measure one private port using your HTTPS echo
+  provider-audit, exit-audit, research-report    private reports and aggregate studies
+  pool-alerts, home-metrics                      monitor saved publications
+  orphans                                        review or restore offline memberships
+  corporate-ca, corporate-chain, corporate-check inspect certificates or check one HTTPS origin
+  settings-transfer                             encrypt, decrypt or merge saved views
+  vpn, offline-kit                              verify or stage the separate core
+  vpn-policy, vpn-conflicts, vpn-readiness       review policies and prerequisites
+  vpn-leaks, dns-lab, domain-blocklist           local evidence and DNS tests
+  vpn-grants                                    review or revoke local device grants
+  Device VPN is not enabled by these commands.
+
 set PROXY_WORKBENCH_LANG=ru for Russian messages."""
 EPILOG_RU = """примеры:
   run --want 20 --country DE,NL --protocol socks5   быстро найти 20 рабочих SOCKS5 из Германии/Нидерландов
@@ -8128,10 +8654,55 @@ EPILOG_RU = """примеры:
   serve                                             API на http://127.0.0.1:8765
   gateway --protocol socks5 --country DE            ротирующий прокси на 127.0.0.1:8899 (HTTP и SOCKS5)
 
+Дополнительные команды (справка по КОМАНДА --help)
+  doctor, explain-check, source-assessment       установка и сохранённые результаты
+  web-bot-auth                                  подпись и проверка запросов своего HTTPS-клиента
+  group-metrics, dev-clients                     трафик групп и инструменты разработчика
+  wireguard-profile, trusted-networks            локальный разбор профиля и сети
+  service-evidence, vpn-platform-evidence        разбор сохранённых проверок сервисов и ОС
+  integrity, network-lab                         целостность ответов и локальная имитация сбоев
+  integrity-batch, template-transfer             сверка образцов и перенос шаблонов экспорта
+  export-events, vpn-grants activity             история доставки и выдачи подписок
+  completion, group-plan, profile-gallery        автодополнение, группы и профили
+  gallery-bundle                                 сверка и установка локальных профилей
+  source-bundle, check-bundle                    проверка пакетов источников и проверок
+  dashboard-widgets                             сводки и виджеты для локальных групп
+  run-eta                                        прогноз до цели и завершения очереди
+  history-snapshots                              сверка точек восстановления и оценка объёма копий
+  workspace-plan, workspace-transfer            создание и перенос рабочей папки
+  browser-check, region-run, region-report     проверка сайта и сравнение по странам
+  explain-local, evidence-self-check            локальная модель и данные для диагностики
+  browser-groups, group-network-lab             экспорт портов и имитация сбоев TCP
+  pac-review, workload-proxy                    проверка PAC и подготовка конфигурации
+  team-access                                   доступ гостя к общим спискам и пулам
+  device-usage, provider-cost                   лимиты устройства и счета провайдеров
+  audit-compare                                 сравнение двух периодов
+  pool-report                                  сводка текущего пула в одном HTML-файле
+  launch-local                                  запуск браузера или программы через локальный шлюз
+  exit-sample                                   проверка стабильности выхода на своём HTTPS-сервисе
+  provider-audit, exit-audit, research-report    стоимость и статистика проверок
+  pool-alerts, home-metrics                      мониторинг сохранённых публикаций
+  orphans                                        архив и возврат адресов на отдельной копии
+  corporate-ca, corporate-chain, corporate-check сертификаты и проверка одного HTTPS-адреса
+  settings-transfer                             шифрование, расшифровка и объединение представлений
+  vpn, offline-kit                              проверка и установка отдельного ядра
+  vpn-policy, vpn-conflicts, vpn-readiness       правила, конфликты и готовность
+  vpn-leaks, dns-lab, domain-blocklist           данные об утечках и тесты DNS
+  vpn-grants                                    просмотр и отзыв прав устройств
+  Эти команды не включают системный VPN.
+
 PROXY_WORKBENCH_LANG=en — сообщения на английском."""
 
 
-def parser():
+class _SourcesFile(argparse.Action):
+    def __call__(self, parser, namespace, values, option_string=None):
+        setattr(namespace, self.dest, values)
+        namespace._sources_explicit = True
+
+
+def parser(*, defaults=True):
+    """Build the CLI grammar without resolving local settings for completion."""
+    environ = os.environ if defaults else {}
     # Installed and `python -m` runs show the command people actually type.
     prog = None if Path(sys.argv[0]).name == 'proxytool.py' else 'proxy-workbench'
     p = argparse.ArgumentParser(prog=prog, formatter_class=argparse.RawDescriptionHelpFormatter, epilog=tr(EPILOG_RU, EPILOG_EN),
@@ -8140,14 +8711,14 @@ def parser():
     p.add_argument('command', type=lambda value: 'source' if value == 'sources' else value,
                    choices=['collect', 'scan', 'run', 'export', 'get', 'test', 'serve', 'gateway', 'clear-data', 'update-geoip',
                                       'import', 'source', 'api-key', 'pool', 'schedule', 'profile',
-                                      'preset', 'backup', 'geo', 'diagnose', 'bench'],
+                                      'preset', 'backup', 'geo', 'diagnose', 'doctor', 'bench'],
                    help=tr('run — собрать и проверить; collect — только собрать; scan — только проверить; '
                            'export — пересобрать файлы; get — вывести готовые прокси; test — проверить свои прокси; '
                            'serve — локальное API; gateway — ротирующий прокси; '
                            'update-geoip — база стран; bench — замер конвейера на локальной фикстуре; '
                            'import/source — свои списки и подписки; api-key — ключи локального API; '
                            'pool/schedule — постоянные пулы и расписания; profile/preset — профили и наборы сервисов; '
-                           'backup — резервные копии; geo — состояние базы стран; '
+                           'backup — резервные копии; geo — состояние базы стран; doctor — проверка установки; '
                            'clear-data — удалить результаты',
                            'run: collect and check; collect: only collect; scan: only check; '
                            'export: rebuild the files; get: print working proxies; test: check given proxies; '
@@ -8155,7 +8726,7 @@ def parser():
                            'update-geoip: country database; bench: pipeline benchmark on a local fixture; '
                            'import/source: your own lists and subscriptions; api-key: local API keys; '
                            'pool/schedule: steady pools and schedules; profile/preset: profiles and service sets; '
-                           'backup: database backups; geo: country database state; '
+                           'backup: database backups; geo: country database state; doctor: offline installation check; '
                            'clear-data: delete results'))
     p.add_argument('items', nargs='*', metavar='PROXY',
                    help=tr('test — адреса для проверки в формате схема://хост:порт', 'test — addresses to check in scheme://host:port format'))
@@ -8172,11 +8743,17 @@ def parser():
     p.add_argument('--selection-file', type=Path, help=argparse.SUPPRESS)
     p.add_argument('--export-query', default='', help=argparse.SUPPRESS)
     p.add_argument('--export-hosting', choices=('', 'hide'), default='', help=argparse.SUPPRESS)
-    p.add_argument('--export-quick', choices=('', 'clean', 'speed', 'http'), default='', help=argparse.SUPPRESS)
-    p.add_argument('--data', type=Path, default=paths.default_data(),
+    p.add_argument('--export-quick', choices=http_outcomes.QUICK_FILTERS, default='', help=argparse.SUPPRESS)
+    p.add_argument('--data', type=Path, default=paths.default_data() if defaults else None,
                    help=tr('папка для базы, настроек и экспорта', 'folder for the database, settings and exports'))
     p.add_argument('--input', action='append', default=[], help=tr('локальный список прокси; можно повторять', 'local proxy list file; can be repeated'))
-    p.add_argument('--sources', type=Path, default=ROOT / 'sources.json', help=tr('JSON-массив URL текстовых списков', 'JSON array of source list URLs'))
+    # Omitted bundle options must not change the digest of a resumable
+    # run started before these two arguments existed.
+    source_input = p.add_mutually_exclusive_group()
+    source_input.add_argument('--source-bundle', metavar='FILE', default=argparse.SUPPRESS,
+                              help=tr('локальный пакет источников версии 1', 'local version 1 source bundle'))
+    source_input.add_argument('--sources', type=Path, action=_SourcesFile, default=bundled_sources_path(),
+                              help=tr('JSON-массив URL текстовых списков', 'JSON array of source list URLs'))
     p.add_argument('--detect-protocols', action='store_true',
                    help=tr('адреса без протокола из --input пробовать как HTTP, SOCKS4 и SOCKS5',
                            'try addresses without a protocol from --input as HTTP, SOCKS4 and SOCKS5'))
@@ -8194,6 +8771,8 @@ def parser():
                    default=DEFAULT_SOURCE_MAX_REDIRECTS, help=tr('максимум redirect hops одного запроса', 'maximum redirect hops per request'))
     target = p.add_mutually_exclusive_group()
     target.add_argument('--url', help=tr('свой URL проверки; по умолчанию https://example.com/', 'your URL to check against; default https://example.com/'))
+    target.add_argument('--check-bundle', metavar='FILE', default=argparse.SUPPRESS,
+                        help=tr('локальный пакет проверок версии 1', 'local version 1 check bundle'))
     target.add_argument('--config', type=Path, help=tr('JSON с targets, HTTP-кодами и проверкой содержимого', 'JSON with targets, status codes and content checks'))
     p.add_argument('--request-profile', choices=sorted(REQUEST_PROFILES), default=None,
                    help=tr('нейтральный HTTP request-профиль', 'neutral HTTP request profile'))
@@ -8232,6 +8811,9 @@ def parser():
                            'https://speed.cloudflare.com/__down?bytes=5000000'))
     p.add_argument('--speedtest-bytes', type=int, default=SPEEDTEST_BYTES,
                    help=tr('сколько байт скачивать при замере скорости', 'bytes to download for the speed test'))
+    p.add_argument('--speedtest-timeout', type=float, metavar='SECONDS',
+                   help=tr('общий таймаут одной загрузки для замера скорости (0.1–600 с)',
+                           'total timeout for each speed test download (0.1–600 seconds)'))
     p.add_argument('--judge-url', help=tr('echo-endpoint для проверки анонимности (transparent/anonymous/elite)', 'echo endpoint for the anonymity check (transparent/anonymous/elite)'))
     p.add_argument('--min-anonymity', choices=anonymity.MIN_LEVELS, default='any',
                    help=tr('минимальный уровень анонимности для экспорта; нужен --judge-url', 'minimum anonymity level for the export; needs --judge-url'))
@@ -8254,10 +8836,10 @@ def parser():
     # before it).  Without a target the versioned compatibility check cannot
     # run and the user receives an unverified file that exportsvc itself
     # refuses for a pinned client.
-    p.add_argument('--client-target', default=os.environ.get('PROXY_WORKBENCH_SINGBOX_TARGET') or None,
+    p.add_argument('--client-target', default=environ.get('PROXY_WORKBENCH_SINGBOX_TARGET') or None,
                    help=tr('версия клиента sing-box, под которую проверяется файл: 1.11.0, latest, legacy-block',
                            'sing-box client version the export is checked against: 1.11.0, latest, legacy-block'))
-    p.add_argument('--client-binary', default=os.environ.get('PROXY_WORKBENCH_SINGBOX_BIN') or None,
+    p.add_argument('--client-binary', default=environ.get('PROXY_WORKBENCH_SINGBOX_BIN') or None,
                    help=tr('путь к sing-box, которым проверяется сгенерированный файл',
                            'path to the sing-box binary used to check the generated file'))
     p.add_argument('--sort', choices=list(SORTS), default='recommended',
@@ -8333,7 +8915,7 @@ def parser():
     p.add_argument('--session-ttl', type=float, default=10,
                    help=tr('gateway: сколько минут сессия (session-… в имени пользователя) держит один прокси',
                            'gateway: minutes a session (session-… in the user name) keeps one proxy'))
-    p.add_argument('--api-token', default=os.environ.get('PROXY_WORKBENCH_API_TOKEN') or None,
+    p.add_argument('--api-token', default=environ.get('PROXY_WORKBENCH_API_TOKEN') or None,
                    help=tr('serve: токен доступа к API (или переменная PROXY_WORKBENCH_API_TOKEN); '
                         'обязателен, если API слушает не loopback-адрес', 'serve: API access token (or PROXY_WORKBENCH_API_TOKEN); '
                         'required when the API listens on a non-loopback address'))
@@ -8342,7 +8924,7 @@ def parser():
     # both the rotating-proxy password and the read-only bearer token: whoever
     # knew the password from a phone in the LAN could read the whole published
     # snapshot, and a leaked API token was a working proxy.
-    p.add_argument('--gateway-token', default=os.environ.get('PROXY_WORKBENCH_GATEWAY_TOKEN') or None,
+    p.add_argument('--gateway-token', default=environ.get('PROXY_WORKBENCH_GATEWAY_TOKEN') or None,
                    help=tr('gateway: пароль клиентов шлюза (или переменная PROXY_WORKBENCH_GATEWAY_TOKEN); '
                            'не связан с --api-token; на сетевом bind генерируется, если не задан',
                            'gateway: client password for the gateway (or PROXY_WORKBENCH_GATEWAY_TOKEN); '
@@ -8367,6 +8949,9 @@ def parser():
     p.add_argument('--include-fresh', action='store_true',
                    help=tr('backup retention: удалять и ещё не истёкшие строки по возрасту',
                            'backup retention: delete rows that have not expired yet, by age'))
+    p.add_argument('--protect-history', action='store_true',
+                   help=tr('backup retention: только старые самостоятельные измерения в архиве, без связей',
+                           'backup retention: only unreferenced measurements in the public archive'))
     p.add_argument('--keep-newest', type=int, default=0,
                    help=tr('backup retention: сохранить N самых свежих строк',
                            'backup retention: keep the N newest rows'))
@@ -8395,7 +8980,7 @@ def parser():
                            'api-key create: a collection in the key scope'))
     p.add_argument('--key-id', default='', help=tr('api-key rotate/revoke/disable/enable/delete: id ключа',
                                                    'api-key rotate/revoke/disable/enable/delete: the key id'))
-    p.add_argument('--admin-token', default=os.environ.get(ADMIN_KEY_ENV) or None,
+    p.add_argument('--admin-token', default=environ.get(ADMIN_KEY_ENV) or None,
                    help=tr('административный ключ для команд api-key/pool/schedule; '
                         'или переменная ' + ADMIN_KEY_ENV,
                         'administrator key for the api-key/pool/schedule commands; '
@@ -8690,6 +9275,14 @@ def _direct_inputs(args):
                 yield value
 
 
+def _direct_counters(row):
+    fields = ('http_responses', 'outcomes', 'reference_checks', 'reference_length_checks')
+    counts = {key: row[key] for key in fields if key in row}
+    if 'reference_checks' in counts:
+        counts['reference_state'] = http_outcomes.reference_state(counts)
+    return counts
+
+
 def _direct_result(proxy, row, args, *, addresses_only=False):
     """Keep only measurement fields. Target URLs, headers and response bodies stay private."""
     ok = result_allowed(row, args.min_success)
@@ -8697,6 +9290,7 @@ def _direct_result(proxy, row, args, *, addresses_only=False):
     if addresses_only:
         # A plain list only needs the address and the stage's accounting.
         return dict(proxy=proxy, ok=ok and not too_slow, requests=measurement_requests(row),
+                    outcomes=row.get('outcomes', {}), http_responses=row.get('http_responses', 0),
                     bytes=measurement_bytes(row), latency_ms=row.get('latency_ms'))
     errors = {sample['error'] for sample in row.get('samples', ()) if sample.get('error')}
     if 'confirmed' in row and row.get('error'):
@@ -8705,16 +9299,27 @@ def _direct_result(proxy, row, args, *, addresses_only=False):
         ok = False
         errors.add('E_STATE_LATENCY')
     targets = []
+    speed = row.get('speed') or {}
+    speed_fields = ('state', 'code', 'bytes', 'max_bytes', 'mbps', 'partial', 'partial_mbps')
+    tunnels = http_outcomes.tunnel_fields(row.get('samples', ()))
     for index, target in enumerate(row.get('probe_targets', ())):
         fields = {name: target.get(name) for name in (
             'ok', 'code', 'stage', 'status', 'attempts', 'successes', 'reliability', 'skipped', 'bytes', 'total_ms')}
-        targets.append(dict(index=index, **fields))
-    return dict(proxy=proxy, state='passed' if ok else 'failed', ok=ok,
+        if target.get('attempts') == 1:
+            fields.update(tunnels.get(index, {}))
+        targets.append(dict(index=index, **fields, **_direct_counters(target)))
+    extra = {}
+    if ((getattr(args, 'json', False) or getattr(args, 'format', None) == 'json')
+            and any((t['attempts'] or 0) > 1 for t in targets)):
+        extra['attempt_details'] = http_outcomes.direct_attempt_details(row.get('samples', ()))
+    return dict(proxy=proxy, state='passed' if ok else 'failed', ok=ok, **extra,
                 successes=row.get('successes', 0), requests=measurement_requests(row),
                 bytes=measurement_bytes(row), latency_ms=row.get('latency_ms'),
                 jitter_ms=row.get('jitter_ms'), min_target_reliability=row.get('min_target_reliability'),
-                mbps=(row.get('speed') or {}).get('mbps'), aborted=bool(row.get('aborted')),
+                mbps=speed.get('mbps'), aborted=bool(row.get('aborted')),
+                **({'speed': {k: speed[k] for k in speed_fields if k in speed}} if speed else {}),
                 errors=sorted(errors), targets=targets,
+                **_direct_counters(row),
                 **({'confirmed': row['confirmed']} if 'confirmed' in row else {}))
 
 
@@ -8733,12 +9338,21 @@ async def _direct_checks(proxies, config, args, *, denylist=None, stream_items=F
     checked = passed = blocked = 0
     passed_only = getattr(args, 'passed_only', False)
     addresses_only = stream_items and passed_only and not args.json and args.format != 'json'
+    outcomes = {}
+    http_responses = 0
 
     def remember(proxy, report, ok):
-        nonlocal checked, passed
+        nonlocal checked, passed, http_responses
         checked += 1
         passed += int(ok)
+        # Count only settled checks, including rows hidden by --passed-only.
+        http_responses += report.get('http_responses', 0)
+        for outcome, count in report.get('outcomes', {}).items():
+            outcomes[outcome] = outcomes.get(outcome, 0) + count
         if ok or not passed_only:
+            if addresses_only:
+                report.pop('outcomes')
+                report.pop('http_responses')
             results[proxy] = report
 
     async def source():
@@ -8810,7 +9424,7 @@ async def _direct_checks(proxies, config, args, *, denylist=None, stream_items=F
     report = dict(state=run.state, stop_reason=reason, unique=len(proxies), checked=checked,
                 time_to_first_pass_s=run.metrics.time_to_first_pass_s, time_to_n_s=run.metrics.time_to_n_s,
                 passed=passed, failed=checked - passed, pending=len(proxies) - checked,
-                blocked=blocked,
+                blocked=blocked, http_responses=http_responses, outcomes=outcomes,
                 requests=run.counters.requests, bytes=run.counters.bytes,
                 peak_inflight=run.metrics.peak_inflight, peak_requests=run.resources.peak_requests,
                 found=run.find.met if args.want else passed,
@@ -8904,9 +9518,20 @@ def test_proxies(args):
                 continue
             latency = f"{row['latency_ms']:.0f} ms" if row['latency_ms'] is not None else '—'
             speed = f"; {row['mbps']} Mbit/s" if row['mbps'] else ''
+            if (sample := row.get('speed')) and sample.get('partial'):
+                speed = tr(f" · частично, {sample['bytes']} байт", f" · partial, {sample['bytes']} bytes")
+                if sample.get('partial_mbps') is not None:
+                    speed += f" · ~{sample['partial_mbps']} Mbit/s"
             errors = ', '.join(row['errors'])
+            reference = ''
+            if state := row.get('reference_state'):
+                reference = ' · ' + {
+                    'matched': tr('совпадает с эталоном', 'matches reference'),
+                    'changed': tr('отличается от эталона', 'differs from reference'),
+                    'unverified': tr('сверка не подтверждена', 'reference unverified'),
+                }[state]
             print(f"{'OK  ' if row['ok'] else 'FAIL'} {row['proxy']}  {row['successes']}/{row['requests']}  "
-                  f"{latency}{speed}" + (f"  {errors}" if errors else ''))
+                  f"{latency}{speed}{reference}" + (f"  {errors}" if errors else ''))
     success = result['goal_met'] if args.want else result['passed'] == result['unique']
     return 0 if success else 1
 
@@ -10135,7 +10760,19 @@ def _cmd_profile(workbench, args, action):
         return emit(args, rows, '\n'.join(str(item) for item in rows)
                     or tr('Именованных профилей нет; используйте targets из run.', 'no named profiles yet; use the run targets.'))
     profile_id = args.name or ((args.items or ['', ''])[1] if len(args.items) > 1 else '')
-    record = store.get(profile_id)
+    from . import profiles
+    # Keep positional IDs unambiguous. --name can also disambiguate a live
+    # profile whose name happens to equal another profile's ID.
+    record = store.find(profile_id) if args.name else None
+    if record is None:
+        try:
+            record = store.get(profile_id)
+        except profiles.ProfileError as exc:
+            if args.name or exc.code not in (profiles.E_STATE_PROFILE_UNKNOWN, profiles.E_VALIDATION_FIELD):
+                raise
+            record = store.find(profile_id)
+            if record is None:
+                raise
     return emit(args, record.as_dict() if hasattr(record, 'as_dict') else str(record),
                 str(record))
 
@@ -10172,6 +10809,9 @@ def _cmd_backup(workbench, args, action):
     happen, the second applies it only with ``--apply``.
     """
     from . import db as store
+    if getattr(args, 'protect_history', False) and action != 'retention':
+        raise WorkbenchError(tr('Для --protect-history выберите backup retention.',
+                                'Use --protect-history with backup retention.'), 'E_VALIDATION_FIELD')
     backup_dir = workbench.backup_dir
     if action in ('create', 'now'):
         manifest = workbench.backup_create(reason='manual')
@@ -10256,7 +10896,14 @@ def _retention_policy(args):
     include = tuple(name.strip() for name in (getattr(args, 'target', '') or '').split(',')
                     if name.strip()) or ('observations', 'results')
     hours = getattr(args, 'retention_hours', 0) or 0
+    protect = bool(getattr(args, 'protect_history', False))
+    if protect:
+        if (getattr(args, 'target', '') and include != ('observations',)) or getattr(args, 'include_fresh', False):
+            raise WorkbenchError(tr('В этом режиме можно удалять только архивные измерения.',
+                                    'Protected cleanup accepts only archived observations.'), 'E_VALIDATION_FIELD')
+        include = ('observations',)
     return store.RetentionPolicy(
+        protect_history=protect,
         max_age_seconds=(hours * 3600 if hours > 0 else None),
         expired_only=not bool(getattr(args, 'include_fresh', False)),
         include=include,
@@ -10494,8 +11141,22 @@ def read_selection_file(path):
 
 def main(argv=None):
     utf8_output()
+    argv = list(sys.argv[1:] if argv is None else argv)
+    if argv[:1] == ['doctor']:
+        from . import doctor
+        return doctor.main(argv[1:])
     p = parser()
     args = p.parse_intermixed_args(argv)
+    if args.command == 'doctor':
+        from . import doctor
+        if args.items:
+            p.error('doctor takes no positional arguments')
+        return doctor.run(data=args.data, port=args.port or 0, as_json=args.json)
+    if getattr(args, 'check_bundle', None) is not None and args.command not in ('test', 'scan', 'run'):
+        p.error(tr('--check-bundle доступен в test, scan и run.', '--check-bundle requires test, scan or run.'))
+    if getattr(args, 'source_bundle', None) is not None and (args.command not in ('collect', 'run') or args.no_sources):
+        p.error(tr('--source-bundle требует collect или run без --no-sources.',
+                   '--source-bundle requires collect or run without --no-sources.'))
     if args.lan and args.command != 'gateway':
         p.error('--lan is available only for gateway')
     if args.passed_only and args.command != 'test':
@@ -10669,6 +11330,7 @@ def main(argv=None):
     # restart keeps the last completed result and the queue of unfinished items.
     # It is optional, so a read-only run still works.
     scan_workbench = None
+    collection_run = None
     current_job_id = ['']
     try:
         scan_workbench = Workbench(args.data, db_path=args.data / 'proxies.sqlite3', conn=db)
@@ -10721,6 +11383,21 @@ def main(argv=None):
             profile = hashlib.sha256(json.dumps(config, sort_keys=True).encode()).hexdigest()[:20]
         if args.command in ('run', 'scan'):
             _require_readable_denylist(collect_denylist)
+            job_filters = dict(protocol=args.protocol, countries=sorted(countries),
+                               min_anonymity=args.min_anonymity, want=args.want,
+                               count_what=args.count_what)
+            if args.cancel_on_goal:
+                job_filters['cancel_on_goal'] = True
+            job_budgets = dict(deadline_s=args.deadline or None,
+                               max_requests=args.max_requests or None,
+                               max_bytes=args.run_max_bytes or None)
+
+            if args.command == 'run' and scan_workbench is not None:
+                from .cli_resume import CollectionRun
+                from .overlap import CheckBatches
+                collection_run = CollectionRun(scan_workbench, args, profile, job_filters, job_budgets)
+                batches = CheckBatches(**job_budgets)
+                collection_run.restore_checks(batches)
         if args.command in ('collect', 'run'):
             # F13: without an explicit `--sources` the collection follows the
             # user's *selection* in the source catalog, not the bundled flat
@@ -10742,12 +11419,20 @@ def main(argv=None):
                 return sources
 
             def collect_inputs(batches=None):
+                options = {}
+                limits = dict(max_items=args.collect_max_items,
+                              max_requests=source_limit(args.collect_max_requests, args.max_requests),
+                              max_bytes=source_limit(args.collect_max_bytes, args.run_max_bytes))
+                if collection_run is not None:
+                    options.update(_completed_feeds=collection_run.completed,
+                                   _completed_inputs=collection_run.completed_inputs,
+                                   on_checkpoint=collection_run.checkpoint)
+                    for key, counter in (('max_requests', 'requests'), ('max_bytes', 'bytes'), ('max_items', 'added')):
+                        limits[key] = collection_run.remaining(counter, limits[key])
                 return collect_to_size(
                     db, args.collection, selected_sources, args.input,
                     want=args.want if args.command == 'collect' else 0,
-                    max_items=args.collect_max_items,
-                    max_requests=source_limit(args.collect_max_requests, args.max_requests),
-                    max_bytes=source_limit(args.collect_max_bytes, args.run_max_bytes),
+                    **limits, **options,
                     timeout=args.source_timeout, on_progress=update_progress, denylist=collect_denylist,
                     quiet=args.json and args.command == 'collect',
                     allow_private_sources=args.allow_private_sources, detect_protocols=args.detect_protocols,
@@ -10771,7 +11456,27 @@ def main(argv=None):
                           flush=True)
 
             if not args.check_as_collected or scan_workbench is None:
-                save_collection(asyncio.run(stoppable(collect_inputs(), args.stop_file)))
+                async def collect_first():
+                    if collection_run is None or batches.deadline is None:
+                        return await collect_inputs()
+                    # The normal sequential path has no concurrent checker
+                    # to wake and cancel the outstanding source readers.
+                    remaining = batches.deadline - time.monotonic()
+                    if remaining <= 0:
+                        batches.stop_readers('DEADLINE_EXCEEDED')
+                    timer = asyncio.get_running_loop().call_later(
+                        max(0, remaining), batches.stop_readers, 'DEADLINE_EXCEEDED')
+                    try:
+                        report = await collect_inputs(batches)
+                        if batches.stopped:
+                            report.update(stop_reason=batches.stopped, stopped_early=True)
+                        return report
+                    finally:
+                        timer.cancel()
+                        batches.collect_cost = None
+
+                collected = asyncio.run(stoppable(collect_first(), args.stop_file))
+                save_collection(collected)
         if args.command in ('scan', 'run', 'export') and (not args.check_as_collected or scan_workbench is None):
             # Include country metadata just received during this very run.
             country_of = country_resolver(db, geo)
@@ -10801,7 +11506,22 @@ def main(argv=None):
             if config.get('anonymity') or config.get('speedtest'):
                 if config.get('anonymity'):
                     try:
-                        own_ips = asyncio.run(detect_own_ips(config))
+                        if collection_run is not None and batches.deadline is not None:
+                            async def detect_before_deadline():
+                                remaining = batches.deadline - time.monotonic()
+                                if remaining <= 0:
+                                    return ()
+                                timeout = asyncio.timeout(remaining)
+                                try:
+                                    async with timeout:
+                                        return await detect_own_ips(config)
+                                except TimeoutError:
+                                    if not timeout.expired():
+                                        raise
+                                    return ()
+                            own_ips = asyncio.run(stoppable(detect_before_deadline(), args.stop_file))
+                        else:
+                            own_ips = asyncio.run(detect_own_ips(config))
                     except (httpx.HTTPError, TimeoutError, OSError, ValueError) as exc:
                         reason = str(exc) if isinstance(exc, ValueError) else type(exc).__name__
                         print(tr(f'Не удалось определить внешний IP через judge URL: {reason}', f'Could not detect the external IP through the judge URL: {reason}'), file=sys.stderr)
@@ -10838,6 +11558,10 @@ def main(argv=None):
                 state = {}
                 limits = job_budgets if limits is None else limits
                 report_progress = update_progress
+                # These private files are passed as a pair by gui.App.start.
+                if (args.progress_file == args.data / 'gui-progress.json'
+                        and args.stop_file == args.data / 'gui-stop'):
+                    options['_gui_progress'] = True
                 if batches is not None:
                     def report_progress(values):
                         update_progress(batches.combined(values))
@@ -10871,7 +11595,9 @@ def main(argv=None):
                 except (KeyboardInterrupt, asyncio.CancelledError):
                     scan_interrupted = True
                     state.update(state='partial', stop_reason='stopped')
-                    last_scan_state = state
+                    # The diagnostic export replaces the live CLI counters.
+                    # Keep the earlier batches just as the live view does.
+                    last_scan_state = batches.combined(state) if batches is not None else state
                     # Paused, not left ``running``: a job that still looks live
                     # refused every later run with E_CONFLICT_BUSY, and the same
                     # command could not continue where this one stopped.
@@ -10881,7 +11607,7 @@ def main(argv=None):
                 except Exception:
                     scan_interrupted = True
                     state.update(state='error', stop_reason='error')
-                    last_scan_state = state
+                    last_scan_state = batches.combined(state) if batches is not None else state
                     if scan_workbench is not None:
                         pause_scan_job(scan_workbench.jobs(), current_job_id[0])
                     raise
@@ -10889,15 +11615,6 @@ def main(argv=None):
                     scan_in_progress = False
                 last_scan_state = state
                 return state
-
-            job_filters = dict(protocol=args.protocol, countries=sorted(countries),
-                               min_anonymity=args.min_anonymity, want=args.want,
-                               count_what=args.count_what)
-            if args.cancel_on_goal:
-                job_filters['cancel_on_goal'] = True
-            job_budgets = dict(deadline_s=args.deadline or None,
-                               max_requests=args.max_requests or None,
-                               max_bytes=args.run_max_bytes or None)
 
             def open_job(candidates, *, limits=None, **extra):
                 current_job_id[0] = submit_scan_job(
@@ -10929,17 +11646,28 @@ def main(argv=None):
 
             async def check_as_collected():
                 nonlocal country_of
-                from .overlap import CheckBatches
-                batches = CheckBatches(**job_budgets)
+                from . import jobs
 
-                async def check_batch(queue, limits):
+                async def check_batch(queue, limits, *, exhausted=None):
                     nonlocal country_of
-                    open_job(queue, limits=limits, check_as_collected=True)
+                    finished = isinstance(queue, jobs.Job) and queue.terminal
+                    current_job_id[0] = collection_run.open(queue, limits)
+                    print(tr(f'Задание: {current_job_id[0]}', f'job: {current_job_id[0]}'), flush=True)
                     country_of = country_resolver(db, geo, job_id=current_job_id[0]
                                                   if country_basis == 'endpoint' else None)
-                    state = await run_scan(batches=batches, limits=limits, recheck=args.recheck,
+
+                    state = await run_scan(batches=batches, limits={} if exhausted else limits, recheck=args.recheck,
                                            recheck_passing=args.recheck_passing, want=args.want,
-                                           cancel_on_goal=args.cancel_on_goal)
+                                           cancel_on_goal=args.cancel_on_goal, include_finished=True,
+                                           on_checkpoint=collection_run.save_checks if any(job_budgets.values()) else None,
+                                           _finished_only=finished or bool(exhausted))
+                    if exhausted and not finished:
+                        count = collection_run.store.unfinished(current_job_id[0])
+                        state.update(state='partial', stop_reason=exhausted, pending=count,
+                                     scope_candidates=state['scope_candidates'] + count)
+                    if finished:
+                        current_job_id[0] = ''
+                        return state
                     if current_job_id[0] in batches.journals:
                         scan_workbench.jobs().pause(current_job_id[0], reason_code='awaiting_target_evidence')
                     else:
@@ -10947,11 +11675,18 @@ def main(argv=None):
                     current_job_id[0] = ''
                     return state
 
-                def take_queue():
-                    return batches.take_queue(db, args.collection, args.protocol)
+                async def produce(active):
+                    if args.check_as_collected:
+                        try:
+                            return await collect_inputs(active)
+                        finally:
+                            active.collect_cost = None
+                    return collected
 
-                report, summary = await batches.run(collect_inputs, take_queue, check_batch, args.want)
-                save_collection(report)
+                report, summary = await batches.run(produce, collection_run.take_queue, check_batch, args.want)
+                collection_run.finish(summary)
+                if args.check_as_collected:
+                    save_collection(report)
                 country_of = country_resolver(db, geo)
                 update_progress(dict(summary, candidates=summary['scope_candidates'], phase='scanning'))
                 return summary
@@ -10960,8 +11695,9 @@ def main(argv=None):
             while True:
                 # A watch round rechecks only the passing set after the initial sweep.
                 current_job_id[0] = ''
-                if first_pass and args.check_as_collected and scan_workbench is not None:
+                if first_pass and collection_run is not None:
                     last_scan_state = asyncio.run(stoppable(check_as_collected(), args.stop_file))
+                    collection_run = None
                 else:
                     if first_pass:
                         if scan_workbench is not None:
@@ -11011,14 +11747,26 @@ def main(argv=None):
         print(str(exc), file=sys.stderr)
         code = 2
     except (KeyboardInterrupt, asyncio.CancelledError):
-        print(tr('Остановлено. Завершённые проверки сохранены; scan продолжит проход.', 'Stopped. Finished checks are saved; the next scan continues where this one stopped.'), flush=True)
+        if collection_run is not None:
+            print(tr('Остановлено. Для продолжения повторите ту же команду run.',
+                     'Stopped. Repeat the same run command to continue.'), flush=True)
+        else:
+            print(tr('Остановлено. Завершённые проверки сохранены; scan продолжит проход.', 'Stopped. Finished checks are saved; the next scan continues where this one stopped.'), flush=True)
         code = 130
     except Exception as exc:
-        print(tr(f'Ошибка: {type(exc).__name__}: проверьте файлы и параметры.', f'Error: {type(exc).__name__}: check the files and options.'), file=sys.stderr)
+        if collection_run is not None and collection_run.failed_cost is not None:
+            print(tr('E_DATA_WRITE. Не удалось сохранить сбор. Проверьте доступ к базе и повторите команду run.',
+                     'E_DATA_WRITE. Could not save collection progress. Check database access and repeat run.'),
+                  file=sys.stderr)
+        else:
+            print(tr(f'Ошибка: {type(exc).__name__}: проверьте файлы и параметры.', f'Error: {type(exc).__name__}: check the files and options.'), file=sys.stderr)
         code = 2
     finally:
         try:
-            db.commit()
+            if collection_run is None or collection_run.failed_cost is None:
+                db.commit()
+            if collection_run is not None:
+                collection_run.interrupt()
             if code and scan_interrupted and last_scan_state and profile \
                     and db.execute('SELECT 1 FROM profiles WHERE id=?', (profile,)).fetchone():
                 update_progress(dict(phase='exporting_diagnostic'))

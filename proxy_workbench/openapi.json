@@ -6631,7 +6631,7 @@
     "/v1/checks/run": {
       "post": {
         "operationId": "checks.run",
-        "summary": "collect configured sources then check the selected collection",
+        "summary": "collect configured lists and check members during or after collection",
         "tags": [
           "checks"
         ],
@@ -6846,6 +6846,9 @@
                     "maximum": 86400
                   },
                   "reuse_fresh": {
+                    "type": "boolean"
+                  },
+                  "check_as_collected": {
                     "type": "boolean"
                   },
                   "prioritize_sources": {
@@ -7510,6 +7513,9 @@
                   "type": "integer",
                   "minimum": 1,
                   "maximum": 1000
+                },
+                "compact": {
+                  "type": "boolean"
                 }
               }
             },
@@ -7615,6 +7621,9 @@
               "additionalProperties": false,
               "properties": {
                 "progress": {
+                  "type": "boolean"
+                },
+                "eta": {
                   "type": "boolean"
                 }
               }
@@ -8520,6 +8529,9 @@
                   "type": "boolean"
                 },
                 "include_stale": {
+                  "type": "boolean"
+                },
+                "include_age": {
                   "type": "boolean"
                 },
                 "collection_id": {

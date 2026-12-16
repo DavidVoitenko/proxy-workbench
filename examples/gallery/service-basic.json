@@ -1,0 +1,46 @@
+{
+  "kind": "proxy-workbench/profile-gallery",
+  "version": 1,
+  "id": "service-basic",
+  "class": "service",
+  "title": "Базовая передача: контрольные эндпоинты",
+  "summary": "Обязательный контрольный 204-эндпоинт и необязательный диагностический trace из каталога сервисов.",
+  "maintainer": "Proxy Workbench contributors",
+  "profile": {
+    "name": "Базовая передача",
+    "digest": "c4bcfcb6ae9b478db5c933c548470eb22ccc192d6e6b5c4ff408b6ce92bc126b",
+    "config": {
+      "version": 1,
+      "attempts": 1,
+      "description": "Базовая передача через прокси по двум сервисам штатного каталога.",
+      "optional_rule": {
+        "mode": "any",
+        "k": null
+      },
+      "budget": {
+        "max_probes": null,
+        "max_duration_s": null
+      },
+      "targets": [
+        {
+          "id": "google-204",
+          "kind": "required",
+          "enabled": true,
+          "min_success": 1.0,
+          "max_latency_ms": null
+        },
+        {
+          "id": "cloudflare-trace",
+          "kind": "optional",
+          "enabled": true,
+          "min_success": 1.0,
+          "max_latency_ms": null
+        }
+      ]
+    }
+  },
+  "presets": {
+    "cloudflare-trace": 1,
+    "google-204": 1
+  }
+}

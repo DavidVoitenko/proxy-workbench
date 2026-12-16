@@ -1,0 +1,278 @@
+# Portable mode
+
+## Transfer a reproducible Linux source ZIP
+
+Use a trusted checkout on a POSIX filesystem with hard links. From the
+checkout root, choose a new output file in a private directory.
+
+```sh
+python3 -B packaging/build_linux_portable.py --zip "Proxy Workbench.zip"
+python3 -B packaging/build_linux_portable.py --verify-zip "Proxy Workbench.zip" --sha256 ZIP_HASH
+```
+
+Keep the build receipt separately. Replace `ZIP_HASH` with its `zip_sha256`.
+The receipt also lists the archive size in `bytes`, the number of application
+`files` excluding the manifest and the `manifest_sha256` for the unpacked
+folder. On another machine, take a separately trusted copy of
+[`portable_verify.py`](../proxy_workbench/portable_verify.py) and the independently
+obtained ZIP digest. This one-file verifier requires only Python 3.11+.
+
+```sh
+python3 -I -B portable_verify.py --verify-zip "Proxy Workbench.zip" --sha256 ZIP_HASH
+```
+
+The standalone verifier requires the digest and reads no Git checkout. It
+extracts and executes no archive code. Keep the verifier outside the delivery
+folder. Using a script from the ZIP under review would require trusting it
+before verification. For a transfer with pinned core archives see
+[offline delivery with a portable ZIP](offline-kit.md#verify-a-portable-source-zip).
+
+The builder reads the same committed files as `--into`, including the
+launcher, and uses the fixed prefix `Proxy Workbench/`. It stores entries in
+sorted order without compression, with Unix file mode 0600 and the ZIP date
+1980-01-01. It verifies a private temporary file before publishing it without
+replacing any destination. An error exits with code 2.
+
+The verifier accepts only this canonical ZIP format. Limits are 32 MiB for
+the archive, 512 files including the manifest, 4 MiB per file and 128 KiB for
+the central directory. The verifier checks paths, types, duplicates, CRCs,
+metadata and the SHA-256 manifest reconstructed from the entries. Supplying
+the independently trusted `--sha256` also detects a replacement archive
+with a rewritten manifest. These checks do not authenticate the publisher.
+
+After verification unpack into an empty private folder. Use the
+`--verify-bundle` procedure below with the **manifest** digest before launch.
+To share the program later, use the original ZIP and keep the working profile
+private.
+
+## Transfer a Linux source folder
+
+From a trusted Git checkout, create a **new** folder under an existing,
+private parent. Only the build machine needs Git.
+
+```sh
+python3 -B packaging/build_linux_portable.py --into "Proxy Workbench"
+```
+
+The builder uses the application modules, UI and listed runtime resources
+from Git `HEAD`, including the shipped gallery examples and demo. It adds
+its companion launcher, a bilingual `START.md`, a license, pinned requirements and
+`portable-sha256.json`. Uncommitted application changes, checkout profiles,
+databases and local settings are excluded. The builder refuses an existing
+destination. After a failed build, retry with a new folder name.
+
+Keep the printed `manifest_sha256` separately. Transfer the fresh folder
+before its first launch. On the destination machine use a trusted copy of
+the launcher and replace `HASH` with that digest.
+
+```sh
+cd "Proxy Workbench"
+python3 packaging/linux_portable.py --verify-bundle HASH
+python3 packaging/linux_portable.py --print-paths
+python3 packaging/linux_portable.py profile list
+```
+
+Verification works offline and creates no profile. It checks the SHA-256
+of the manifest, compares relative file names and contents, and reports
+missing or mismatched package metadata for the pinned dependencies. It
+also checks for `socksio` for the HTTPX SOCKS extra. A successful metadata
+check does not guarantee every native library or optional feature works.
+The project itself requires no installation. Supply Python and dependencies
+as described below.
+
+A bundled launch repeats the file and dependency checks before starting.
+Without a separate digest, it uses the local manifest. The checks detect
+copy errors and cannot authenticate the launcher itself. Only use a trusted
+source and transfer channel. Keep extra files outside the program tree.
+The runtime profile under `portable/` is excluded from integrity checks.
+After first use it can contain private data. Build a fresh folder to share.
+
+## Stage an AppDir or build a Linux AppImage offline
+
+The AppDir is a directory containing an executable `AppRun`, desktop metadata
+and the portable source tree from Git `HEAD`. It can be staged without
+SquashFS tools. Use a private, writable directory for this test.
+
+```sh
+python3 -B packaging/build_linux_appimage.py --appdir "Proxy Workbench.AppDir"
+"./Proxy Workbench.AppDir/AppRun" --print-paths
+```
+
+For a type-2 AppImage, supply trusted local `mksquashfs` and `unsquashfs`
+executables on PATH and a standalone x86_64 or aarch64 type-2 runtime with
+its independently trusted SHA-256. Select a runtime matching the destination
+machine. The commands below use the same local inputs. A bare `--check`
+reports tool discovery and exits 1 when a runtime is absent.
+
+```sh
+python3 -B packaging/build_linux_appimage.py --check \
+    --runtime "$RUNTIME" --runtime-sha256 "$RUNTIME_SHA256"
+python3 -B packaging/build_linux_appimage.py --appimage "Proxy Workbench.AppImage" \
+    --runtime "$RUNTIME" --runtime-sha256 "$RUNTIME_SHA256"
+```
+
+The builder checks the runtime digest and ELF layout. It creates a SquashFS
+payload and uses `unsquashfs` to read back the assembled image in a private
+temporary directory. It compares paths, modes and contents before publishing
+a new file via a hard link. It never mounts or executes the image. No build
+step downloads tools, runtimes or Python packages. A successful build still
+needs a launch test on the target Linux host.
+
+Both formats rely on Python 3.11+ and the project dependencies in the
+destination environment. When launched by the AppImage runtime, the program
+uses `<image-filename>.profile/data/` beside the image, so keep that parent
+directory writable and private. Move the matching profile folder together
+with the image. Running `AppRun` directly from a writable AppDir keeps the
+profile under `usr/share/proxy-workbench/portable/data/` inside the directory.
+
+## Linux source launcher
+
+Use a trusted copy of the source tree on a private, writable POSIX filesystem.
+Choose Python 3.11 or newer with the project dependencies already available in
+a virtual environment or system installation. The launcher disables user site
+packages. No Python runtime is bundled.
+
+```sh
+python3 "/path/to/Proxy Workbench/packaging/linux_portable.py" --print-paths
+python3 "/path/to/Proxy Workbench/packaging/linux_portable.py" profile list
+python3 "/path/to/Proxy Workbench/packaging/linux_portable.py"
+```
+
+The first command prepares the profile and prints the application's resolved
+paths. The second runs the regular CLI. With no arguments the desktop host
+starts. All three use `portable/data/` in the source tree, independent of the
+current directory. This keeps the profile separate from a checkout's ordinary
+`data/`. Stop the application before moving the tree and keep the entire
+`portable/` folder private. Use a compatible Python environment at the new
+location.
+
+The launcher sets `PROXY_WORKBENCH_DATA`, `PROXY_WORKBENCH_CACHE` and
+`PROXY_WORKBENCH_LOGS` for the application and workers. Consequently
+`--print-paths` reports `layout.mode` as `environment`. Check the actual
+`layout.data`, `layout.cache` and `layout.logs` paths. Cache, logs, temporary
+files and the process home live under `portable/data/`. The launcher redirects
+the XDG user folders and disables the OS keyring. Session secrets do not
+persist. Explicit file arguments and external applications such as a browser
+remain outside this isolation.
+
+Exit code 2 with a diagnostic indicates a refused launch. The managed folders
+must belong to the current user, support mode 0700 and pass a write probe.
+Links in the profile, including hard-linked files, are refused. There is no
+fallback to the user's home. Use a trusted parent directory and avoid changing
+the profile during startup. The launcher rejects `--portable` and `--autostart`.
+
+Some reporting commands require an explicit `--data`. Supply the current
+copy’s `portable/data` directory, once, as an absolute path or a path relative
+to the calling directory. Other directories, aliases through symlinks,
+abbreviated options and repeated `--data` are refused. For example, from
+the folder containing the unpacked program run
+
+```sh
+python3 "Proxy Workbench/packaging/linux_portable.py" home-metrics --data "Proxy Workbench/portable/data"
+```
+
+## Windows portable kit
+
+The portable kit is a ZIP for Windows that needs no installer and no administrator rights. Unpack it to a USB stick or any writable folder. The program keeps its data, cache and logs in that folder.
+
+### Contents
+
+```text
+proxy-workbench-<version>-windows-x64-portable-kit.zip
+└── proxy-workbench-<version>-windows-x64-portable/
+    ├── proxy-workbench-gui.exe
+    ├── proxy-workbench-cli.exe
+    ├── portable-README.txt
+    └── proxy-workbench-portable.json
+```
+
+The archive can contain only these four files. User data (`data/`, `*.sqlite3`, journals, preferences), keys, VPN profiles, installers and the optional [mihomo core](vpn-distribution.md) are never packed, even if they are in the build folder. The kit ships no `data/`, `cache/` or `logs/` folders. The program creates them at first start.
+
+`proxy-workbench-portable.json` sits next to both executables. `desktop.resolve_layout` looks for the marker in exactly that place, so both programs choose portable mode:
+
+| Situation | Data folder |
+| --- | --- |
+| `PROXY_WORKBENCH_DATA` is set | that path |
+| marker present (as shipped) | `data\`, `cache\`, `logs\` next to the executables |
+| marker deleted | `%LOCALAPPDATA%\proxy-workbench` |
+
+### Build
+
+Use the output folder of a verified Windows build. That build must have run `packaging/build_windows.py` without `--no-verify`.
+
+```sh
+python packaging/build_portable.py build --dist dist
+python packaging/build_portable.py verify dist/proxy-workbench-3.1.0-windows-x64-portable-kit.zip \
+    --manifest dist/proxy-workbench-3.1.0-windows-x64.manifest.json
+```
+
+The tool reads `proxy-workbench-<version>-windows-x64.manifest.json` from the build folder. It stops with exit code 2 in these cases:
+
+- the manifest does not record a launched GUI, a windowed GUI and a console CLI, or the size and SHA-256 of both executables;
+- an executable is missing, is a link, has changed since the build verified it, is not an x64 PE of the recorded subsystem, or matches a pinned external core;
+- the build folder or output folder is a link;
+- the kit or its `.sha256` file already exists. Nothing is overwritten. Output paths that are symbolic links are not followed.
+
+Each executable is hashed while it is written into the archive. The packed bytes are the verified bytes. The tool then checks the finished archive before publishing it. If any step fails, no output file is left behind.
+
+The archive is reproducible. Member order, timestamps and permissions are fixed, and the marker records the build time from the manifest. The same build therefore produces the same SHA-256. The checksum is written to `<kit>.sha256` in `sha256sum` format, so a user can check a download with `packaging/check_download.py <kit>`.
+
+### Verify or unpack
+
+`verify` reads the archive without running or unpacking anything. It accepts an archive only when all of these are true:
+
+- it contains exactly the four files, inside one folder whose name matches the file name;
+- no entry is a link, directory or encrypted entry, uses `..`, starts with `/`, contains `\` or a drive letter, or is a duplicate when case is ignored;
+- the marker is a marker that this product writes;
+- the executables are x64 programs of the right kind and, with `--manifest`, match the build.
+
+`build_portable.extract_kit(kit, folder)` runs the same check first. It then unpacks only into an empty folder that is not a link, using exclusive creates.
+
+### Install or update from an archive
+
+`install` puts an archive you already have into a program folder. It checks the archive first and refuses before writing anything if a check fails.
+
+```sh
+python packaging/build_portable.py install proxy-workbench-3.1.0-windows-x64-portable-kit.zip \
+    --into E:\ProxyWorkbench --sha256 <SHA-256 from the release page> [--dry-run]
+python packaging/build_portable.py install proxy-workbench-3.2.0-windows-x64-portable-kit.zip \
+    --into E:\ProxyWorkbench --sha256 <SHA-256> --update [--manifest FILE]
+```
+
+- `--sha256` is required. It is the trusted checksum from the release page, not one read from the download. The tool compares it with the archive before the archive is opened as a ZIP, and again after all checks.
+- `--into` is the program folder itself. The executables, the marker and `data\`, `cache\` and `logs\` sit directly in it. A fresh install needs a new folder with an existing parent, or an empty folder.
+- `--update` replaces only the program files of an existing portable folder. The folder may hold only the known files, the install receipt and the `data`, `cache` and `logs` folders. Anything else is refused: an unknown name, a link or junction, a foreign marker or receipt, a non-x64 program, or a file left by an interrupted install. Installing an older version over a newer receipt is also refused.
+- The tool never opens `data`, `cache` or `logs`. An update keeps the existing marker byte for byte. If the user deleted the marker, the update does not restore it.
+- `--dry-run` runs every check and prints the plan. It writes nothing.
+- `--manifest` also compares both executables with a build manifest.
+
+Two archive formats are accepted, chosen by file name and then checked strictly:
+
+| Archive | Contents | Marker after a fresh install |
+| --- | --- | --- |
+| `...-portable-kit.zip` (this kit) | the four files in one folder, checked as by `verify` | installed, so portable mode is on |
+| `...-portable.zip` (the older Scoop zip) | exactly the two programs and `portable-README.txt` at the root | none, so portable mode stays opt-in as before |
+
+New files are written next to their final names with exclusive creates and are checked against the archive's member hashes. Only then are they renamed into place. The old files are kept under temporary names until the last file is placed. If any step fails, the previous files come back, and a folder created by this run is removed. Each installed file is hashed again at the end. `proxy-workbench-install.json` records the version, the format, the archive's SHA-256 and each installed file's hash.
+
+Exit codes: `0` installed, updated or planned, with the JSON plan on stdout; `2` refused, with the reason on stderr.
+
+### Signing and publishing
+
+The kit records the executables' signature state from the build manifest. It does not sign anything, and the ZIP itself is unsigned. The kit is not listed in the Windows build manifest. The Scoop contract in `packaging/package_managers.py` expects the existing `-portable.zip` to keep exactly two executables and the opt-in note, where portable mode is off by default. Publish the kit next to its `.sha256` file.
+
+## N32 status
+
+| Part | State |
+| --- | --- |
+| Portable marker, `--portable`, `PROXY_WORKBENCH_PORTABLE=1`, data next to the program | existing (`proxy_workbench/desktop.py`) |
+| Scoop ZIP with portable mode off by default | existing (`packaging/build_windows.py`) |
+| Windows portable kit with the marker, verified contents, reproducible checksum | this tool |
+| Checked install and in-place update from the kit or the older zip, data kept | this tool (`install`) |
+| Kit built by `build_windows.py`, CI and release workflow | not yet connected |
+| Reproducible Linux source ZIP | `--zip` and `--verify-zip` |
+| Verified Linux source folder | `packaging/build_linux_portable.py` |
+| Linux portable source launch | `packaging/linux_portable.py` |
+| AppDir and Linux type-2 AppImage builder | `packaging/build_linux_appimage.py` requires local runtime and SquashFS tools for an image. End-to-end AppImage launch remains unverified. |
+| Auto-update that keeps portable mode | not checked against the kit; needs its own task |
+| Signed builds, antivirus false-positive work | separate tasks. The kit only records signing state |

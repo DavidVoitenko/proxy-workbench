@@ -320,20 +320,17 @@ class Selection:
 
     def as_status(self) -> dict[str, Any]:
         """Fields for ``status.json`` / ``/v1/status`` (§4.3)."""
-        return {
-            'state': self.state,
-            'state_detail': self.state_detail,
-            'max_age_seconds': self.max_age_seconds,
-            'expires_at': self.expires_at,
-            'checked': len(self.admitted),
-            'admitted': len(self.admitted),
-            'rejected': len(self.rejected),
-            'admission_counts': dict(self.counts),
-            'generation': self.generation,
-            'published_at': self.published_at,
-            'static_ttl_enforced': not self.static,
-            'static_ttl_notice': STATIC_TTL_NOTICE if self.static else None,
-        }
+        return _selection_status(self.state, self.state_detail, self.max_age_seconds, self.expires_at,
+                                 len(self.admitted), len(self.rejected), self.counts,
+                                 self.generation, self.published_at, self.static)
+
+
+def _selection_status(state, state_detail, max_age_seconds, expires_at, admitted, rejected,
+                      counts, generation, published_at, static):
+    return dict(state=state, state_detail=state_detail, max_age_seconds=max_age_seconds,
+                expires_at=expires_at, checked=admitted, admitted=admitted, rejected=rejected,
+                admission_counts=dict(counts), generation=generation, published_at=published_at,
+                static_ttl_enforced=not static, static_ttl_notice=STATIC_TTL_NOTICE if static else None)
 
 
 @dataclass(frozen=True)
@@ -631,7 +628,9 @@ def _quality_reason(row: Mapping[str, Any], policy: Policy) -> tuple[str, dict[s
             hosting = policy.hosting_of(proxy)
         if hosting:
             return 'E_SCOPE_HOSTING', {'provider': row.get('provider')}
-    verdict = row.get('reputation') if isinstance(row.get('reputation'), Mapping) else None
+    verdict = row.get('reputation')
+    if verdict is not None and not isinstance(verdict, Mapping):
+        verdict = None
     status = (verdict or {}).get('status')
     if status == 'listed':
         return 'E_STATE_REPUTATION_LISTED', {'status': status}
@@ -651,6 +650,8 @@ def _quality_reason(row: Mapping[str, Any], policy: Policy) -> tuple[str, dict[s
     reliability = reliability_fraction(row.get('min_target_reliability', row.get('reliability')))
     if not reliability or reliability + 1e-12 < policy.min_success:
         return 'E_STATE_MIN_SUCCESS', {'reliability': reliability, 'required': policy.min_success}
+    if not policy.required_capabilities:
+        return None
     missing = set(policy.required_capabilities) - capabilities_of(row)
     if missing:
         return 'E_SCOPE_CAPABILITY', {'missing': sorted(missing)}
@@ -701,6 +702,69 @@ def admit(row: Mapping[str, Any] | None, scope: Scope, access: Access, policy: P
     if reason:
         return build(False, *reason)
     return build(True, None)
+
+
+def current_publication(rows: Sequence[Mapping[str, Any]], scope: Scope, access: Access,
+                        policy: Policy, now: float, *, published_at: float | None,
+                        generation: str | None) -> tuple[dict[str, Any], list[float]] | None:
+    """Prove a complete fresh selection without retaining per-row explanations.
+
+    Only plain decoded records with exact identity and explicit times qualify.
+    Any ambiguity delegates the entire selection to the normal admission path.
+    Callers with callbacks must never run their policy twice.
+    """
+    if (type(rows) not in (list, tuple) or not rows or not math.isfinite(now)
+            or type(scope.profile_revision) is not int
+            or type(access.access_revision) is not int
+            or any(fn is not None for fn in (policy.deny_match, policy.protocol_of, policy.country_of,
+                                             policy.exit_country_of, policy.hosting_of))):
+        return None
+    identity = scope.collection_id, scope.profile_id, scope.network_id, access.access_id
+    if not all(type(value) is str and value.strip() for value in identity):
+        return None
+    deadlines = []
+    numbers = (float, int)
+    # With no optional filters and no reputation verdict, reliability is
+    # the only remaining quality rule. Decide the policy part once.
+    simple = (not policy.denied and policy.protocol in (None, 'all')
+              and policy.country_criterion is None and not policy.countries
+              and not policy.exclude_hosting and not policy.strict
+              and policy.min_anonymity == 'any' and policy.max_latency_ms is None
+              and not policy.required_capabilities)
+    minimum = policy.min_success
+    latest = 0.0
+    for row in rows:
+        if type(row) is not dict or row.get('error') or row.get('error_code'):
+            return None
+        try:
+            profile_rev, access_rev = row['profile_revision'], row['access_revision']
+            if (type(profile_rev) is not int or type(access_rev) is not int
+                    or row['collection_id'] != scope.collection_id or row['profile_id'] != scope.profile_id
+                    or profile_rev != scope.profile_revision or row['network_id'] != scope.network_id
+                    or row['access_id'] != access.access_id or access_rev != access.access_revision):
+                return None
+            checked, until = row['checked_at'], row['valid_until']
+            if type(checked) not in numbers or type(until) not in numbers:
+                return None
+            checked, until = float(checked), float(until)
+        except (KeyError, OverflowError):
+            return None
+        # now is finite. This also rejects NaNs, either infinity, and the
+        # exact expiry boundary, keeping the recorded deadline unchanged.
+        if not 0 < checked <= now < until < math.inf:
+            return None
+        # A direct pass is sufficient proof only. Leave conversions, legacy
+        # scores and the threshold tolerance to the full quality check.
+        score = row.get('min_target_reliability')
+        if (not simple or row.get('reputation') is not None
+                or type(score) not in numbers or not minimum <= score <= 1):
+            if _quality_reason(row, policy) is not None:
+                return None
+        deadlines.append(until)
+        if until > latest:
+            latest = until
+    return _selection_status(SELECTION_COMPLETE, DETAIL_OK, policy.max_age_seconds, latest,
+                             len(deadlines), 0, {}, generation, published_at, False), deadlines
 
 
 def select(rows: Iterable[Mapping[str, Any]], scope: Scope, access: Access, policy: Policy,

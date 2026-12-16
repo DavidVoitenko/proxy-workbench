@@ -1250,6 +1250,10 @@ class FindProgress:
 # --------------------------------------------------------------------------
 
 
+def _line_token(raw: str) -> str:
+    return raw.partition('#')[0].strip()
+
+
 def parse_lines(data: bytes) -> Iterator[str]:
     """Line parser for the built-in text list format.
 
@@ -1262,7 +1266,7 @@ def parse_lines(data: bytes) -> Iterator[str]:
     if not data:
         return
     for raw in bytes(data).decode('utf-8', 'replace').replace('\r\n', '\n').split('\n'):
-        line = raw.split('#', 1)[0].strip()
+        line = _line_token(raw)
         if line:
             yield line
 
@@ -1713,8 +1717,13 @@ class Pipeline:
     def __init__(self, config: PipelineConfig, *, clock: PipelineClock | None = None,
                  control: PipelineControl | None = None,
                  hosts: HostLimiter | None = None,
-                 concurrency: AdaptiveConcurrency | None = None):
+                 concurrency: AdaptiveConcurrency | None = None,
+                 deadline_at: float | None = None):
         self.config = config
+        if deadline_at is not None and (type(deadline_at) not in (int, float)
+                                        or not -math.inf < deadline_at < math.inf):
+            raise ValidationError(E_VALIDATION_FIELD, 'deadline_at must be a finite monotonic time')
+        self._deadline_at = deadline_at
         self.clock = clock or SystemClock()
         self.control = control or PipelineControl()
         self.ledger = Ledger()
@@ -1908,7 +1917,7 @@ class Pipeline:
         self._reason = reason
         self._state = _STATE_OF_REASON.get(reason, 'complete')
         if detail and reason not in ('items_exhausted', 'complete'):
-            self._counters.stage_failures.setdefault('stop', detail)
+            self._counters.stage_failures['stop'] = detail
         self._stopped.set()
 
     def _check_control(self) -> bool:
@@ -1928,6 +1937,7 @@ class Pipeline:
         self._stopped.clear()
         self._reason = None
         self._state = None
+        self._counters.stage_failures.pop('stop', None)
         self._admitted_at_start = set(self.ledger.admitted)
         self._started = self.clock.monotonic()
         self._first_at = self._first_pass_at = self._time_to_n = None
@@ -1964,12 +1974,18 @@ class Pipeline:
         self._available_for_plans = maximum
         self._active_plans = 0
         self._deadline = None if config.budgets.deadline_s is None else self._started + config.budgets.deadline_s
+        # A combined run starts its clock before collection. Time spent
+        # preparing a batch must not extend the next transport's allowance.
+        if self._deadline_at is not None and (self._deadline is None or self._deadline_at < self._deadline):
+            self._deadline = self._deadline_at
         self._gate = ResourceGate(config.budgets, self.clock, limit_provider=lambda: self.concurrency.limit,
                                   deadline=self._deadline)
         workers = config.budgets.worker_ceiling()
         try:
             hard = self.clock.remaining_s(self._deadline) if self._deadline is not None else None
-            if hard is None:
+            if hard is not None and hard <= 0:
+                self._stop('deadline_exceeded', DEADLINE_EXCEEDED)
+            elif hard is None:
                 await self._supervise(workers, emit)
             else:
                 async with asyncio.timeout(max(0.001, hard)):
@@ -2188,6 +2204,13 @@ class Pipeline:
             return ()
 
     async def _feed_line(self, line: bytes, source: SourceSpec, emit) -> None:
+        if self.config.parse is parse_lines:
+            # _feed_source already split the input at LF. A trailing CR
+            # is whitespace, so the shared token rule handles CRLF too.
+            token = _line_token(line.decode('utf-8', 'replace'))
+            if token:
+                await self._feed_tokens((token,), source, emit)
+            return
         await self._feed_tokens(self._parse(line), source, emit)
 
     async def _feed_tokens(self, tokens: Iterable[str], source: SourceSpec, emit) -> None:
@@ -2793,8 +2816,11 @@ class Pipeline:
             queue_high_water=self._queue_high_water, blocked_waits=resources.blocked_waits,
             cpu_s=resources.cpu_s, host_waits=self._hosts.waits,
             concurrency=self.concurrency.snapshot().to_public())
+        # A resume updates the live counters, including stop details. Keep
+        # the returned summary consistent with this run's progress and costs.
+        summary = replace(counters, stage_failures=counters.stage_failures.copy())
         return RunResult(state=self._state or 'complete', reason=self._reason or 'items_exhausted',
-                         counters=counters, find=find, metrics=metrics, results=tuple(self._results),
+                         counters=summary, find=find, metrics=metrics, results=tuple(self._results),
                          passed=tuple(self._passed), remaining=tuple(sorted(self.ledger.pending)),
                          feed_complete=self._feed_complete, resources=resources)
 

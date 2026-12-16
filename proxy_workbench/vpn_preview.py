@@ -1,0 +1,489 @@
+"""One-shot private desktop actions. This endpoint cannot start or install a tunnel."""
+from __future__ import annotations
+
+import base64
+from contextlib import suppress
+import threading
+import time
+
+from . import personal, vpn_devices, vpn_distribution
+from .vpn_core import Mihomo
+from .vpn_exits import VpnError
+from .vpn_personal import PersonalPool, _safe_fields, _selection
+from .vpn_restore import DEFAULT_CONFIRMATION_TTL, DEFAULT_RECORD_TTL, RestoreJournal
+from .vpn_subscription import Subscriptions, normalized_policy, render_profile
+from .vpn_wake import DeliveryGuard
+
+
+def _evidence(value, limit):
+    """Only uploaded bytes, never paths, URLs or previously computed verdicts."""
+    if value is None:
+        return None
+    if type(value) is str and 0 < len(value) <= 4 * ((limit + 2) // 3):
+        try:
+            data = base64.b64decode(value, validate=True)
+            if 0 < len(data) <= limit:
+                return data
+        except ValueError:
+            pass
+    raise VpnError('invalid_evidence')
+
+
+def _activity(data):
+    """Keep retained device history available even after the last listener closed."""
+    from .vpn_grants import GrantStore, _GRANT_ID
+    try:
+        report = GrantStore(data, read_only=True).activity(deliveries=True)
+        entries = []
+        for row in reversed(report['grants']):
+            if not _GRANT_ID.fullmatch(row['id']) or row['state'] not in ('active', 'revoked', 'expired', 'stale'):
+                raise VpnError('store_unavailable')
+            # The activity view cannot identify or revoke an access. Revocation
+            # is a separate action on the full IDs of currently served grants.
+            denied_at = row['last_denied_at']
+            entries.append(dict(label=row['id'][-8:], state=row['state'], sent=row['sent'],
+                                last_sent_at=row['last_sent_at'], denied=int(row['denied']),
+                                last_denied_at=None if denied_at is None else int(denied_at),
+                                last_denial=row['last_denial'],
+                                history_complete=row['history_complete']))
+        return dict(entries=entries, unknown_denials=report['unknown_denials'],
+                    truncated=report['window']['truncated'], clock_rollback=report['clock_rollback'])
+    except VpnError as error:
+        if error.code == 'not_created':
+            return dict(entries=[], unknown_denials=0, truncated=False, clock_rollback=False)
+        raise
+    except (OSError, ValueError, TypeError, KeyError, OverflowError):
+        raise VpnError('store_unavailable') from None
+
+
+def _local_routes():
+    """Expose counts and built-in guidance only. A route table cannot certify a tunnel."""
+    from . import vpn_conflicts as conflicts
+
+    def failed(reason='invalid_document'):
+        return dict(version=1, verdict='invalid_input', reason=reason,
+                    complete=False, can_enable_tunnel=False, findings=[])
+
+    def valid_count(value):
+        return type(value) is int and 0 <= value <= conflicts.MAX_ROUTES
+
+    try:
+        report = conflicts.analyze_local()
+        if type(report) is not dict or type(report.get('version')) is not int or report['version'] != 1:
+            return failed()
+        verdict = report['verdict']
+        if verdict == 'invalid_input':
+            return failed('file_unreadable' if report.get('reason') == 'file_unreadable' else 'invalid_document')
+        if (verdict not in ('conflict_signal', 'review_needed', 'incomplete') or report['complete'] is not False
+                or report['os'] not in conflicts.OSES or type(report['findings']) is not list
+                or len(report['findings']) > len(conflicts.FINDING_CODES)):
+            return failed()
+        counts = {key: report['counts'][key] for key in ('ipv4_routes', 'ipv6_routes', 'ignored_routes')}
+        if not all(map(valid_count, counts.values())) or not 1 <= sum(counts.values()) <= conflicts.MAX_ROUTES:
+            return failed()
+        findings = []
+        for item in report['findings']:
+            code, count = item['code'], item['count']
+            if (code not in conflicts.FINDING_CODES or item['basis'] not in ('evidence', 'assumption', 'missing')
+                    or item['severity'] not in ('info', 'warning', 'conflict')
+                    or (count is not None and not valid_count(count))):
+                return failed()
+            help_text = {lang: conflicts.guidance(code, lang, report['os']) for lang in conflicts.LANGUAGES}
+            findings.append(dict(code=code, basis=item['basis'], severity=item['severity'], count=count,
+                                 help=help_text))
+        return dict(version=1, verdict=verdict, complete=False, can_enable_tunnel=False,
+                    counts=counts, findings=findings)
+    except (OSError, RuntimeError):
+        return failed('file_unreadable')
+    except (TypeError, ValueError, LookupError, OverflowError):
+        return failed()
+
+
+class Preview:
+    def __init__(self, desk, *, clock=None, owner_id=None, uid_getter=None,
+                 record_ttl=DEFAULT_RECORD_TTL, confirmation_ttl=DEFAULT_CONFIRMATION_TTL, tracker=None):
+        self.desk = desk
+        self._clock = clock
+        self.lock = threading.Lock()
+        self.delivery = DeliveryGuard()
+        if tracker is not None:
+            self.delivery.attach_tracker(tracker)
+        self.restore = RestoreJournal(desk, clock=clock, owner_id=owner_id, uid_getter=uid_getter,
+                                      record_ttl=record_ttl, confirmation_ttl=confirmation_ttl)
+        self.subscriptions = self._new_server()
+        self._reviewed = {}
+        self.closed = False
+
+    def _now(self):
+        return time.time() if self._clock is None else self._clock()
+
+    def _new_server(self):
+        from .vpn_share import DeviceShare
+        owner = Subscriptions(self.desk, clock=self._now, permits_delivery=self.delivery.permits_delivery)
+        self.share = DeviceShare(owner)
+        return owner
+
+    def attach_network_tracker(self, tracker):
+        self.delivery.attach_tracker(tracker)
+
+    def observe_network(self, event):
+        return self.delivery.observe_network(event, close=self.close)
+
+    def _devices(self, status=None):
+        """Only decorate the authenticated owner's view, never exported profiles."""
+        from .vpn_grants import GrantStore
+        if status is None:
+            status = self.subscriptions.status()
+        if status['served']:
+            labels = GrantStore(self.desk.path.parent, read_only=True).labels()
+            from . import device_attention
+            quiet = set()
+            with suppress(VpnError):
+                summary = device_attention.report(self.desk.path.parent, now=self._now())
+                quiet = {row['grant_id'] for row in summary['devices'] if row['needs_attention']}
+            for item in status['served']:
+                key = item['grant']['id']
+                item['device_name'] = labels.get(key, '')
+                invitation = self.share.describe(key)
+                if invitation:
+                    item['invitation'] = invitation
+                if key in quiet:
+                    item['needs_attention'] = True
+        return status
+
+    def close(self, *, permanent=True):
+        # A relock must invalidate any outstanding links, including when
+        # the same file is unlocked before the next request arrives.
+        with self.lock:
+            if self.closed:
+                return
+            self._reviewed.clear()
+            try:
+                if not permanent:
+                    # Only grants still active in the authoritative store
+                    # can be offered for review after an interruption.
+                    served = self.subscriptions.status()['served']
+                    reason = self.delivery.state()['reason'] or 'network'
+                    self.restore.capture_interrupted(
+                        reason=reason, served_grant_ids=[entry['grant']['id'] for entry in served])
+            finally:
+                self.share.close()
+                self.subscriptions.close()
+            self.closed = permanent
+            if permanent:
+                self.restore.clear_all()
+            else:
+                self.subscriptions = self._new_server()
+
+    def action(self, body):
+        if type(body) is not dict:
+            raise personal.PersonalError('invalid_request')
+        if not self.lock.acquire(blocking=False):
+            raise personal.PersonalError('busy')
+        try:
+            if self.closed:
+                raise VpnError('unavailable')
+            return self.delivery.run(body, self._action)
+        except VpnError as error:
+            raise personal.PersonalError(error.code) from None
+        finally:
+            self.lock.release()
+
+    def _cancel_unpublished(self, issued):
+        grant_id = issued['grant']['id']
+        with suppress(VpnError):
+            self.subscriptions.revoke(grant_id)
+        self.share.revoke(grant_id)
+        self.restore.forget_active(grant_id)
+
+    def _action(self, body):
+        action = body.get('action')
+        if body == {'action':'inventory'}:
+            return vpn_distribution.inventory(self.desk.path.parent)
+        if body == {'action':'activity'}:
+            return _activity(self.desk.path.parent)
+        if action == 'timezone':
+            from . import vpn_leaks
+            if set(body) != {'action', 'reading'} or type(body['reading']) is not dict:
+                raise VpnError('invalid_evidence')
+            if body['reading'].get('consent') is not True:
+                raise VpnError('confirmation_required')
+            return vpn_leaks.evaluate_timezone(body['reading'])
+        if action == 'local-routes':
+            if body.get('confirm') is not True:
+                raise VpnError('confirmation_required')
+            if set(body) != {'action', 'confirm'}:
+                raise VpnError('invalid_request')
+            return _local_routes()
+        if action == 'platform-evidence':
+            from . import vpn_platform_evidence
+            if set(body) != {'action', 'document'} or body['document'] is None:
+                raise VpnError('invalid_evidence')
+            return vpn_platform_evidence.evaluate_json(_evidence(body['document'], vpn_platform_evidence.MAX_BYTES))
+        if action == 'paired-evidence':
+            from . import vpn_leaks, vpn_readiness
+            names = ('before', 'after', 'policy')
+            if set(body) != {'action', *names} or any(body[k] is None for k in names):
+                raise VpnError('invalid_evidence')
+            report = vpn_leaks.evaluate_pair(*(_evidence(body[k], vpn_leaks.MAX_BYTES) for k in names))
+            return dict(version=1, can_enable_tunnel=False, checks={'leaks': vpn_readiness.leak_check(report)})
+        if action == 'evidence':
+            from . import vpn_conflicts, vpn_readiness
+            if set(body) != {'action', 'leaks', 'conflicts'} or body['leaks'] is body['conflicts'] is None:
+                raise VpnError('invalid_evidence')
+            checks = vpn_readiness.evidence_checks(leaks=_evidence(body['leaks'], 64 * 1024),
+                                                    conflicts=_evidence(body['conflicts'], 512 * 1024))
+            for entry in checks['conflicts']['findings']:
+                entry['help'] = {language: vpn_conflicts.guidance(entry['code'], language)
+                                 for language in vpn_conflicts.LANGUAGES}
+            return dict(version=1, can_enable_tunnel=False, checks=checks)
+        pool = PersonalPool(self.desk, clock=self._now)
+        data = self.desk.path.parent
+        if action == 'rank':
+            if set(body) != {'action', 'selection', 'limit'}:
+                raise VpnError('invalid_request')
+            if self.desk.running or self.desk.sync.busy:
+                raise VpnError('busy')
+            return dict(selection=pool.rank(body['selection'], limit=body['limit']))
+        if body == {'action':'status'}:
+            # This pool is new and unapproved. Use one eligibility snapshot
+            # and expose only the protocol in addition to the chooser fields.
+            with self.desk.lock:
+                try:
+                    candidates = [dict(_safe_fields(item, self._now()), scheme=item['proxy'].partition('://')[0])
+                                  for _, item in pool._available().values()]
+                except Exception:
+                    raise VpnError('unavailable') from None
+            return dict(running=False, tunnel=False, core=vpn_distribution.status(data),
+                        candidates=candidates, devices=self._devices(),
+                        **({'share': self.share.ready} if self.share.ready != 'off' else {}),
+                        udp_policy=vpn_devices.udp_policy(), restore=self.restore.summary())
+        if action == 'restore-status':
+            if not set(body) <= {'action', 'entry_id'}:
+                raise VpnError('invalid_request')
+            entry_id = body.get('entry_id')
+            if entry_id is not None and type(entry_id) is not str:
+                raise VpnError('unknown_restore')
+            report = self.restore.report(delivery_guard=self.delivery, entry_id=entry_id)
+            # The journal verifies current eligibility and consumes the token.
+            # Also bind it to the subset actually offered in this review.
+            for entry in report['entries']:
+                key = entry['entry_id']
+                if entry['can_resume']:
+                    self._reviewed[key] = frozenset(_selection(entry['resumable_selection']))
+                else:
+                    self._reviewed.pop(key, None)
+            return report
+        if action == 'restore-discard':
+            if not set(body) <= {'action', 'confirm', 'entry_id'}:
+                raise VpnError('invalid_request')
+            entry_id = body.get('entry_id')
+            result = self.restore.discard(entry_id=entry_id, confirm=body.get('confirm'))
+            if entry_id is None:
+                self._reviewed.clear()
+            else:
+                self._reviewed.pop(entry_id, None)
+            return result
+        invite = action == 'invite'
+        limit = None
+        if invite:
+            if body.get('confirm_share') is not True:
+                raise VpnError('confirmation_required')
+            if self.share.ready != 'ready':
+                raise VpnError('invalid_share_settings')
+            body = dict(body)
+            body.pop('confirm_share')
+            if 'device_limit_mb' in body:
+                limit = body.pop('device_limit_mb')
+                if (type(limit) is not int or not 1 <= limit <= 1_000_000 or
+                        type(body.get('selection')) is not list or len(body['selection']) != 1):
+                    raise VpnError('invalid_limit')
+            body['action'] = action = 'issue'
+        country_plan = None
+        document = None
+        if 'country_routes' in body:
+            from . import vpn_country_plan
+            if (action not in ('country-export', 'issue', 'restore-issue', 'formats')
+                    or 'destination_policy' in body or body.get('confirm') is not True):
+                raise VpnError('invalid_policy')
+            if self.desk.running or self.desk.sync.busy:
+                raise VpnError('busy')
+            body = dict(body)
+            policy, country_plan = vpn_country_plan.prepare(
+                pool, body.get('selection'), body.pop('country_routes'),
+                subscription=action in ('issue', 'restore-issue'))
+            body['destination_policy'] = policy
+        elif action == 'country-export':
+            raise VpnError('invalid_policy')
+        if 'destination_policy' in body:
+            if action not in ('issue', 'restore-issue', 'export', 'country-export', 'formats') or body['destination_policy'] is None:
+                raise VpnError('invalid_policy')
+            document = normalized_policy('clash' if action == 'formats' else body.get('format'),
+                                         body['destination_policy'])
+            body = dict(body, destination_policy=document)
+        if action == 'restore-issue':
+            revision = self.delivery.state()['revision']
+            record, selection, fmt, minutes, include_creds, confirm_creds = self.restore.prepare_issue(
+                body=body, delivery_guard=self.delivery, delivery_revision=revision, country_plan=country_plan)
+            reviewed = self._reviewed.pop(record.entry_id, frozenset())
+            if not reviewed.issuperset(_selection(selection)):
+                raise VpnError('selection_changed')
+            if not self.delivery.matches_revision(revision):
+                raise VpnError('preview_expired')
+            issued = self.subscriptions.issue(
+                selection, kind=fmt, ttl=minutes * 60, confirm=True,
+                include_credentials=include_creds, confirm_credentials=confirm_creds, destination_policy=document, country_plan=country_plan)
+            try:
+                if not self.delivery.matches_revision(revision):
+                    raise VpnError('preview_expired')
+                if record.device_name:
+                    from .vpn_grants import GrantStore
+                    with suppress(VpnError):
+                        GrantStore(data, clock=self._now).set_label(
+                            issued['grant']['id'], record.device_name, confirm=True)
+                self.restore.complete_issue(
+                    record.entry_id, grant=issued['grant'], selection=selection,
+                    fmt=fmt, minutes=minutes, include_credentials=include_creds, destination_policy=document, country_plan=country_plan)
+            except Exception:
+                self._cancel_unpublished(issued)
+                raise
+            return dict(grant=issued['grant'], url=issued['url'], restored_from=record.entry_id,
+                        reused_token=False, can_enable_tunnel=False, tunnel=False,
+                        routes_changed=False, auto_activated=False)
+        if action == 'label':
+            from .vpn_grants import GrantStore
+            if set(body) != {'action', 'id', 'name', 'confirm'}:
+                raise VpnError('invalid_request')
+            served = self.subscriptions.status()['served']
+            if not any(item['grant']['id'] == body['id'] for item in served):
+                raise VpnError('unknown_grant')
+            GrantStore(data, clock=self._now).set_label(body['id'], body['name'], confirm=body['confirm'])
+            self.restore.track_label(body['id'], body['name'].strip(' '))
+            return self._devices()
+        if action == 'renew':
+            if set(body) != {'action', 'id', 'minutes', 'confirm'}:
+                raise VpnError('invalid_request')
+            if type(body['minutes']) is not int or not 1 <= body['minutes'] <= 1440:
+                raise VpnError('invalid_lifetime')
+            if self.desk.running or self.desk.sync.busy:
+                raise VpnError('busy')
+            devices = self._devices(self.subscriptions.renew(body['id'], ttl=body['minutes'] * 60, confirm=body['confirm']))
+            renewed = next((item['grant'] for item in devices['served'] if item['grant']['id'] == body['id']), None)
+            if renewed is not None:
+                self.restore.track_renewed(body['id'], minutes=body['minutes'], expires_at=renewed['expires_at'])
+            return devices
+        if action in ('revoke','revoke-all'):
+            if body.get('confirm') is not True:
+                raise VpnError('confirmation_required')
+            if action == 'revoke' and set(body) == {'action','id','confirm'}:
+                self.subscriptions.revoke(body['id'])
+                self.share.revoke(body['id'])
+                self.restore.forget_active(body['id'])
+                if not self.subscriptions.status()['served']:
+                    self.share.close()
+                    self.subscriptions.close()
+                    self.subscriptions = self._new_server()
+            elif action == 'revoke-all' and set(body) == {'action','confirm'}:
+                self.share.close()
+                self.subscriptions.close()
+                self.restore.forget_active()
+                self.subscriptions = self._new_server()
+            else:
+                raise VpnError('invalid_request')
+            return self._devices()
+        if action == 'app-export':
+            from . import vpn_app_routes
+            if (set(body) != {'action', 'selection', 'confirm', 'apps', 'include_credentials',
+                              'confirm_credentials'} or type(body.get('apps')) is not list):
+                raise VpnError('invalid_request')
+            if self.desk.running or self.desk.sync.busy:
+                raise VpnError('busy')
+            apps = list(body['apps'])
+            try:
+                pool.approve(body['selection'], confirm=body['confirm'])
+                with self.desk.lock:
+                    exits = tuple(pool.resolve())
+                    content = vpn_app_routes.render(exits, list(apps), include_credentials=body['include_credentials'],
+                                                     confirm=body['confirm_credentials']).to_bytes()
+                    if (not vpn_app_routes.verify(content, exits, apps, include_credentials=body['include_credentials'])
+                            or tuple(pool.resolve()) != exits):
+                        raise VpnError('invalid_profile')
+                    return dict(filename='workbench-apps.yaml', content=content.decode('utf-8'))
+            finally:
+                pool.revoke()
+        allowed = {'action', 'selection', 'confirm'}
+        if document is not None:
+            allowed.add('destination_policy')
+        if action == 'formats':
+            allowed.update(('include_credentials', 'confirm_credentials'))
+        if action in ('export','country-export','issue'):
+            allowed.update(('format', 'include_credentials', 'confirm_credentials'))
+        if action == 'issue':
+            allowed.add('minutes')
+        if action not in ('check','readiness','export','country-export','issue','formats') or set(body) != allowed:
+            raise VpnError('invalid_request')
+        if action in ('export','country-export','issue') and (type(body['format']) is not str
+                                            or body['format'] not in vpn_devices.RENDERERS):
+            raise VpnError('invalid_request')
+        if self.desk.running or self.desk.sync.busy:
+            raise VpnError('busy')
+        if action == 'issue':
+            if type(body['minutes']) is not int or not 1 <= body['minutes'] <= 1440:
+                raise VpnError('invalid_lifetime')
+            revision = self.delivery.state()['revision']
+            issued = self.subscriptions.issue(
+                body['selection'], kind=body['format'], ttl=body['minutes'] * 60, confirm=body['confirm'],
+                include_credentials=body['include_credentials'], confirm_credentials=body['confirm_credentials'],
+                destination_policy=document, country_plan=country_plan)
+            try:
+                if not self.delivery.matches_revision(revision):
+                    raise VpnError('preview_expired')
+                if invite:
+                    # An interrupted network grant requires a brand-new invitation.
+                    # Never restore an externally reachable link via a local journal.
+                    if limit is not None:
+                        from .device_usage import DeviceUsageStore
+                        DeviceUsageStore(data, clock=self._now).set_policy(
+                            issued['grant']['id'], period='total', limit_bytes=limit * 1_000_000,
+                            limit_source='measured', confirm=True)
+                    return self.share.offer(issued, kind=body['format'], minutes=body['minutes'])
+                self.restore.track_issued(
+                    grant=issued['grant'], selection=body['selection'], fmt=body['format'],
+                    minutes=body['minutes'], include_credentials=body['include_credentials'],
+                    destination_policy=document, country_plan=country_plan)
+            except Exception:
+                self._cancel_unpublished(issued)
+                raise
+            return issued
+        try:
+            if action == 'check':
+                # The browser can neither choose the binary nor supply a pin.
+                path, pin, version = vpn_distribution.resolve_pinned(data)
+            pool.approve(body['selection'], confirm=body['confirm'])
+            if action == 'formats':
+                if country_plan is not None:
+                    for kind in ('clash', 'sing-box'):
+                        country_plan.render(pool, kind, document, body['include_credentials'], body['confirm_credentials'])
+                return vpn_devices.compatibility(pool.resolve(), include_credentials=body['include_credentials'],
+                                                 confirm=body['confirm_credentials'], recheck=pool.resolve,
+                                                 destination_policy=document)
+            if action == 'readiness':
+                from . import vpn_readiness
+                return vpn_readiness.assess(data, exits=pool.resolve())
+            if action == 'check':
+                checker = Mihomo(path, pin, expected_version=version)
+                result = checker.check(pool.resolve())
+                # Do not publish a success after a simultaneous relock or rotation.
+                pool.resolve()
+                return result.public()
+            kind = body['format']
+            with self.desk.lock:
+                if country_plan is not None:
+                    content = country_plan.render(pool, kind, document, body['include_credentials'],
+                                                  body['confirm_credentials'])
+                else:
+                    content = render_profile(pool.resolve(), kind, body['include_credentials'],
+                                             body['confirm_credentials'], document)
+                return dict(filename=vpn_devices.FILENAMES[kind], content=content.decode('utf-8'))
+        finally:
+            pool.revoke()

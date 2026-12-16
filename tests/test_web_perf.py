@@ -172,12 +172,13 @@ class ApiEtagCaptureTests(unittest.TestCase):
     def run_api(self, script, tail):
         return ws.run_node(
             'const assert = require("assert");\n'
-            'const token = "x";\n'
             'const t = (key) => key;\n'
             'const serverText = (value) => value;\n'
             'globalThis.AbortSignal = {timeout: () => undefined};\n'
             'let calls = 0;\n'
             'globalThis.fetch = async (path, init) => {\n'
+            '  if (path === "/api/session") return {ok:true,json:async()=>({session:"example"})};\n'
+            '  assert.strictEqual(init.headers["X-Workbench-Session"], "example");\n'
             '  calls += 1;\n'
             '  if (calls === 1) assert.strictEqual(init.headers["If-None-Match"], undefined);\n'
             '  else assert.strictEqual(init.headers["If-None-Match"], \'"aaa"\');\n'
@@ -192,6 +193,32 @@ class ApiEtagCaptureTests(unittest.TestCase):
             '\n;(async () => {\n' + tail + '\n'
             '})().then(() => console.log("OK")).catch((error) => { console.error(error); process.exit(1); });\n'
         )
+
+    def test_expired_session_asks_to_reconnect_without_replaying_the_request(self):
+        ws.node_ok("""
+const assert = require("node:assert/strict");
+const t = key => key, serverText = String;
+const calls = [];
+async function fetch(path, options) {
+  calls.push(path);
+  assert.equal(options.mode, "same-origin");
+  assert.equal(options.credentials, "omit");
+  assert.equal(options.redirect, "error");
+  assert.equal(options.headers["X-Workbench-Request"], "gui");
+  if (path === "/api/session") {
+    assert.equal(options.method, "POST");
+    return {ok:true, json:async()=>({session:"example"})};
+  }
+  assert.equal(options.headers["X-Workbench-Session"], "example");
+  return {ok:false,status:403,json:async()=>({code:"session_required"})};
+}
+""" + self.source + """
+(async()=>{
+  const results = await Promise.allSettled([api("/api/state"), api("/api/stop", {})]);
+  assert.deepEqual(calls, ["/api/session", "/api/state", "/api/stop"]);
+  for (const result of results) assert.equal(result.reason.message, "error.session");
+})().catch(err=>{console.error(err); process.exitCode = 1;});
+""")
 
     def test_a_null_tag_still_captures_the_first_etag(self):
         tail = (

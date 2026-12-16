@@ -135,6 +135,7 @@ class CombinedRun(unittest.TestCase):
         self.assertEqual(self.post(self.path + '/resume', 'resume').status_code, 200)
         final = self.execute('succeeded')
         self.assertEqual(self.reads, [FIRST, SECOND, SECOND])
+        self.assertEqual(final['sources_reused'], 1)
         self.assertEqual((final['collect']['requests'], final['collect']['added'], final['checked']), (3, 3, 3))
         self.assertCountEqual(self.checks, [A, B, C])
 

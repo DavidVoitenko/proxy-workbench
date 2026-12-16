@@ -7,8 +7,7 @@
 # the executable: proxy_workbench.desktop resolves per-user data/cache/logs and
 # the worker gets a writable working directory.
 #
-# Two things in here are not decoration, and a build that leaves either out
-# still produces a runnable application that does not do what it promises:
+# Runtime dependencies that the bundle must provide:
 #
 #   * the menu bar helper.  The status item is a native Swift program
 #     whose source lives in proxy_workbench.desktop.  On a source checkout the
@@ -16,12 +15,15 @@
 #     swiftc and no writable cache to compile into, so the build compiles it
 #     here and collects it as data.  Without this the app runs with no menu bar
 #     and says so - which is a truthful failure and a missing feature;
+#   * the local explanation helper. It checks FoundationModels availability
+#     on the user's Mac, independently of the build machine's model state.
 #   * the interface assets.  ui/ and sources.json are read at run time, so an
 #     app without them starts and shows nothing.
 import os
 from pathlib import Path
 import platform
 import re
+import subprocess
 import sys
 
 root = Path(SPECPATH).parent
@@ -31,6 +33,9 @@ package = root / 'proxy_workbench'
 sys.path.insert(0, str(root))
 sys.path.insert(0, str(Path(SPECPATH)))
 import tray_helper
+from proxy_workbench import local_explanation
+
+arch = os.environ.get('PROXY_WORKBENCH_BUILD_ARCH', platform.machine().lower())
 
 # Read the version from the single place that defines it, so the bundle can
 # never advertise a number the program does not report.
@@ -45,17 +50,27 @@ if tray is None:
                      'Install the Xcode Command Line Tools (xcode-select --install) and build again.')
 os.chmod(tray, 0o755)
 
+# Compile even on older SDKs. The helper itself reports sdk_unavailable there.
+staged_local_explanation = root / 'build' / 'local-explanation' / arch / local_explanation.HELPER_NAME
+staged_local_explanation.parent.mkdir(parents=True, exist_ok=True)
+subprocess.run(['swiftc', '-O', '-target', f'{arch}-apple-macosx{tray_helper.MIN_MACOS_VERSION}',
+                '-o', staged_local_explanation, root / 'native' / 'local-explanation' / 'main.swift'],
+               check=True, timeout=300)
+os.chmod(staged_local_explanation, 0o755)
+
 analysis = Analysis(
     [str(root / 'packaging' / 'desktop_launcher.py')],
     pathex=[str(root)],
     datas=[(str(root / 'docs' / 'demo.*'), 'proxy_workbench/demo'),
+           (str(root / 'examples' / 'gallery' / '*.json'), 'proxy_workbench/gallery'),
+           (str(root / 'docs' / 'privacy*.md'), 'proxy_workbench/demo'),
            (str(package / 'ui'), 'proxy_workbench/ui'),
            (str(package / 'data'), 'proxy_workbench/data'),
-           (str(package / 'sources.json'), 'proxy_workbench'), (str(package / 'source-catalog.json'), 'proxy_workbench'), (str(package / 'openapi.json'), 'proxy_workbench'),
+           (str(package / 'sources.json'), 'proxy_workbench'), (str(package / 'source-catalog.json'), 'proxy_workbench'), (str(package / 'openapi.json'), 'proxy_workbench'), (str(package / 'vpn-cores.json'), 'proxy_workbench'),
            (str(tray), tray_helper.BUNDLE_SUBFOLDER)],
     # Hooks collect keyring backends and tzdata's IANA files and resource packages.
     hiddenimports=['socksio', 'keyring', 'tzdata', 'proxy_workbench.desktop', 'proxy_workbench.gui', 'proxy_workbench.proxytool',
-                   'proxy_workbench.__main__'],
+                   'proxy_workbench.local_explanation', 'proxy_workbench.__main__'],
     excludes=['tkinter', 'unittest', 'pydoc'],
 )
 pyz = PYZ(analysis.pure)
@@ -68,7 +83,8 @@ exe = EXE(
     analysis.scripts,
     exclude_binaries=True,
     name='Proxy Workbench',
-    target_arch=os.environ.get('PROXY_WORKBENCH_BUILD_ARCH', platform.machine().lower()),
+    codesign_identity=os.environ.get('PROXY_WORKBENCH_BUILD_IDENTITY') or None,
+    target_arch=arch,
     console=False,
     upx=False,
 )
@@ -76,6 +92,10 @@ coll = COLLECT(
     exe,
     analysis.binaries,
     analysis.datas,
+    # A standalone Swift executable is not a dynamic library. Processing it
+    # as a BINARY rewrites its load commands and can break Swift startup.
+    [(str(Path(local_explanation.BUNDLE_SUBFOLDER) / local_explanation.HELPER_NAME),
+      str(staged_local_explanation), 'EXECUTABLE')],
     strip=False,
     upx=False,
     name='Proxy Workbench',

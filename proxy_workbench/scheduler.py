@@ -1041,6 +1041,18 @@ def power_decision(policy: PowerPolicy, signal: PowerSignal) -> PowerDecision:
     return PowerDecision(False, POWER_SIGNAL_ABSENT, stages, signal)
 
 
+def eco_power_policy(policy: PowerPolicy) -> PowerPolicy:
+    """The owner's policy as desktop eco mode applies it to calendar firings.
+
+    Eco mode only tightens: confirmed battery power pauses the firing at any
+    charge.  An owner's own `pause` stays as it is, `pause_below_percent`
+    becomes the stricter `pause`, and the metered rules are left untouched.
+    """
+    if policy.on_battery == POWER_PAUSE:
+        return policy
+    return replace(policy, on_battery=POWER_PAUSE)
+
+
 def _linux_power(sysfs: Path) -> PowerSignal:
     on_battery: Optional[bool] = None
     percent: Optional[int] = None
@@ -1671,6 +1683,9 @@ class RunRequest:
     budgets: Budgets = field(default_factory=Budgets)
     action: str = ''
     collection_id: Optional[str] = None
+    # Dispatch-only rate ceiling. The durable calendar stores the owner's
+    # budgets; only the queued job stores this desktop launch's limits.
+    launch_rate: Optional[int] = field(default=None, kw_only=True, repr=False)
 
     def to_dict(self) -> dict:
         return {'schedule_id': self.schedule_id, 'run_id': self.run_id, 'reason': self.reason,
@@ -2040,11 +2055,17 @@ class Scheduler:
     """
 
     def __init__(self, store: Optional[ScheduleStore] = None, clock: Callable[[], float] = time.time,
-                 notifier: Optional[Notifier] = None, power_reader: Callable[[], PowerSignal] = read_system_signal):
+                 notifier: Optional[Notifier] = None,
+                 power_reader: Optional[Callable[[], PowerSignal]] = None, eco: bool = False):
         self.store = store or InMemoryScheduleStore()
         self.clock = clock
         self.notifier = notifier or Notifier()
-        self.power_reader = power_reader
+        # Resolved when the engine is built, not when the module is imported,
+        # so a replaced module-level reader reaches engines built internally.
+        self.power_reader = power_reader if power_reader is not None else read_system_signal
+        # Desktop eco mode of the running application.  It is never stored:
+        # it tightens calendar firings of this engine only (see `_tick_one`).
+        self.eco = eco is True
         self._state: dict[str, ScheduleState] = {}
         self._last_tick: Optional[float] = None
         self._woke_pending = False
@@ -2320,6 +2341,10 @@ class Scheduler:
         self._last_tick = now
         return TickReport(at=now, decisions=tuple(decisions), run_requests=tuple(requests), woke=woke)
 
+    def power_policy(self, spec: ScheduleSpec) -> PowerPolicy:
+        """The policy calendar firings obey: the owner's, tightened by eco mode."""
+        return eco_power_policy(spec.power) if self.eco else spec.power
+
     def _wake_gap(self, specs: Sequence[ScheduleSpec]) -> float:
         gaps = [spec.effective_wake_gap_s for spec in specs]
         return min(gaps) if gaps else float('inf')
@@ -2375,10 +2400,17 @@ class Scheduler:
             return Decision(spec.id, 'skip', REASON_WINDOW_CLOSED, now, next_run_at=state.next_run_at,
                             resume_at=resume_at), []
 
-        power = power_decision(spec.power, signal)
+        power = power_decision(self.power_policy(spec), signal)
         ledger = BudgetLedger(spec.budgets, state.counters, now, power.stages)
         if power.restricted:
             reason = REASON_PAUSED_BATTERY if power.reason == POWER_BATTERY else REASON_PAUSED_METERED
+            if self.eco and not power_decision(spec.power, signal).restricted:
+                # Only eco mode holds this firing back.  Nothing is written:
+                # the owner's pause state, next run and counters stay as they
+                # were, and the occurrence stays overdue.  The first tick
+                # without the restriction merges it into one run.
+                return Decision(spec.id, 'skip', reason, now, next_run_at=state.next_run_at,
+                                detail=(('power_reason', power.reason), ('eco', True))), []
             state.paused, state.pause_reason, state.resume_at = True, reason, None
             self.store.save_state(spec.id, state)
             self.notifier.emit(Notification(subject=spec.id, code=NOTIFY_POWER, at=now,
@@ -2442,7 +2474,8 @@ class Scheduler:
             return REASON_COALESCED_SLEEP, [plan.moments[-1]], True, plan.overdue - 1
         if plan.reason == REASON_COALESCED:
             return REASON_COALESCED, [plan.moments[-1]], True, plan.overdue - 1
-        if not spec.catch_up:
+        if not spec.catch_up or self.eco:
+            # Eco mode never replays a backlog: one run stands for all of it.
             return REASON_COALESCED, [plan.moments[-1]], True, plan.overdue - 1
         return REASON_DUE, list(plan.moments), False, plan.overdue - len(plan.moments)
 
@@ -2464,7 +2497,7 @@ class Scheduler:
                 'runs': state.runs, 'skipped': state.skipped,
                 'in_window': in_windows(spec.windows, datetime.fromtimestamp(now, tz), tz),
                 'quiet': quiet_until(spec.quiet_hours, datetime.fromtimestamp(now, tz), tz) is not None,
-                'power': power_decision(spec.power, signal).to_dict(),
+                'power': power_decision(self.power_policy(spec), signal).to_dict(),
                 'budget': ledger.snapshot(now).to_dict(),
             })
         return {'at': now, 'power': signal.to_dict(), 'schedules': items,

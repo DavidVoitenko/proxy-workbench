@@ -638,14 +638,18 @@ class SourceGuiTests(unittest.TestCase):
         self.fail('catalog refresh did not finish')
 
     def test_update_failure_keeps_the_local_catalog(self):
-        with mock.patch.object(p, 'fetch_catalog', side_effect=RuntimeError('boom')):
+        # A background thread reads the current catalog before fetching.
+        # Keep the mock installed until that thread actually used it.
+        with mock.patch.object(p, 'fetch_catalog', side_effect=RuntimeError('boom')) as fetch:
             self.server.app.refresh_catalog({})
-        for _ in range(50):
-            job = self.server.app.catalog_update_status()
-            if not job['running']:
-                break
-            time.sleep(0.02)
+            for _ in range(100):
+                job = self.server.app.catalog_update_status()
+                if not job['running']:
+                    break
+                time.sleep(0.02)
+            fetch.assert_awaited_once()
         self.assertEqual(job['stage'], 'error')
+        self.assertEqual(job['error'], 'RuntimeError')
         self.assertFalse((self.home / 'source-catalog.json').exists())
         self.assertEqual(self.client.get('/api/source-catalog').json()['revision'], CATALOG['revision'])
 

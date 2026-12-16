@@ -1,0 +1,10 @@
+configuration:
+  workbench_ipv4:
+    name: Внутренний IPv4 Workbench
+    description: Точный частный IPv4 из сертификата HTTPS. Не указывайте URL или имя сервера.
+  port:
+    name: Порт HTTPS
+    description: Порт уже настроенного сервиса Workbench.
+  minimum:
+    name: Минимум доступных результатов
+    description: Ниже этого значения панель показывает нехватку.

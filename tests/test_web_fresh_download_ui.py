@@ -46,12 +46,21 @@ await button.onclick();
 assert.equal(calls.length,1);
 const request = calls[0];
 assert.equal(request.path, '/api/results/fresh-download');
-assert.deepEqual(request.body, {scope_digest:'scope', format:'csv',query});
+assert.deepEqual(request.body, {scope_digest:'scope', format:'csv',exit_region:true,query});
 request.resolve(response);
 await save;
 assert.deepEqual(files,[{blob:{size:900}, name:'fresh-results.csv'}]);
 assert.equal(messages[0].error,false);
 assert.ok(!button.disabled && !format.disabled);
+for (const value of ['json', 'txt']) {
+  format.value = value;
+  const next = button.onclick();
+  const last = calls.at(-1);
+  assert.deepEqual(last.body, {scope_digest:'scope', format:value, exit_region:value === 'json', query});
+  last.resolve(response);
+  await next;
+  assert.equal(files.at(-1).name, 'fresh-results.' + value);
+}
 renderFreshFile(resultData,{...report, available:60});
 assert.ok($('archive-warning').hidden);
 """)

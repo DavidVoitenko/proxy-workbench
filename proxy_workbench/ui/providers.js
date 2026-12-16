@@ -1,0 +1,498 @@
+(() => {
+  'use strict';
+  const root = document.getElementById('personal-providers');
+  if (!root) return;
+  const errors = {
+    provider_key: 'provider.checkYourApiKeyAndPlan',
+    provider_format: 'provider.theProviderSentAnIncompleteOr',
+    provider_limit: 'provider.theListExceedsTheTimeSize',
+    provider_rate: 'provider.theProviderRequestedAPauseTry',
+    provider_reduced: 'provider.fewer',
+    provider_empty: 'provider.noValidEntriesThePreviousList',
+    provider_conflict: 'provider.checkExistingAddressesOrDisconnectThe',
+    vault_unavailable: 'provider.unlockThePasswordStore',
+    busy: 'provider.waitForTheCurrentOperationTo',
+    disconnect_first: 'provider.stopThePrivateGatewayBeforeUpdating',
+    preview_expired: 'provider.theListChangedOrThePreview',
+  };
+  const names = {webshare:'Webshare', proxycheap:'Proxy-Cheap', proxyseller:'Proxy-Seller'};
+  const providerText = (key, source) => uiLabel(key).replace('Webshare', names[source]);
+  function errorText(code, source, retryAt) {
+    if (code === 'provider_rate' && Number.isFinite(retryAt) && retryAt > 0 && retryAt <= 253402300799) {
+      return uiLabel('attempt.kind.rate_limit') + ' · ' + uiLabel('pause.earliest') + ' ' +
+        new Date(retryAt * 1000).toLocaleString(lang);
+    }
+    return Object.hasOwn(errors, code) ? uiLabel(errors[code]) :
+      providerText('provider.couldNotUpdateWebshareCheckThe', source);
+  }
+  function el(tag, text) {
+    const n = document.createElement(tag);
+    if (text !== undefined) n.textContent = text;
+    return n;
+  }
+  function button(text, fn) {
+    const b = el('button', text);
+    b.type = 'button';
+    b.className = 'button light';
+    b.addEventListener('click', fn);
+    return b;
+  }
+  function hint(text) {
+    const p = el('p', text);
+    p.className = 'hint';
+    return p;
+  }
+  function label(title, input) {
+    const box = el('label');
+    box.className = 'check-label';
+    box.append(input, el('span', title));
+    return box;
+  }
+  const post = (name, args) => api('/api/personal/provider-' + name, args, {timeoutMs:120000});
+  let turn = 0, pending, storage = 'session', selected = 'webshare';
+  function discard() {
+    if (pending) post('discard', pending).catch(() => {});
+    pending = null;
+  }
+  function reset() {
+    turn++;
+    discard();
+    root.replaceChildren(button(uiLabel('provider.providersWebshare') + ' · Proxy-Cheap · Proxy-Seller', () => open()),
+      button(uiLabel('provider.calendar'), calendar), button(uiLabel('provider.limits'), limits),
+      button(uiLabel('allowance.title'), allowance));
+  }
+  async function calendar() {
+    const current = ++turn;
+    discard();
+    const bar = el('div'), status = hint(uiLabel('provider.loading')), area = el('div');
+    bar.className = 'card-title';
+    bar.append(el('h2', uiLabel('provider.calendar')), button(uiLabel('traffic.refresh'), calendar),
+      button(uiLabel('personal.close'), reset));
+    status.setAttribute('role', 'status');
+    root.replaceChildren(bar, status, area);
+    const stores = {session:'provider.thisSession', file:'personal.encryptedFile', system:'provider.systemPasswordStore'};
+    const date = at => Number.isFinite(at) && at > 0 && at <= 253402300799 ?
+      new Date(at * 1000).toLocaleString(lang) : t('view.unknown');
+    try {
+      const data = await post('calendar', {});
+      if (current !== turn) return;
+      const summary = [uiLabel('traffic.localTime') + ' ' + date(data.as_of),
+        uiLabel('group.available') + ' ' + data.available_now, uiLabel('provider.overdue') + ' ' + data.overdue,
+        uiLabel('attempt.kind.rate_limit') + ' ' + data.paused];
+      if (data.next_sync) summary.push(t('sched.next') + ' ' + date(data.next_sync));
+      status.textContent = summary.join(' · ');
+      if (data.busy) area.append(hint(uiLabel('provider.waitForTheCurrentOperationTo')));
+      if (data.file_locked) area.append(hint(uiLabel('provider.unlockTheEncryptedFileFirst')));
+      if (!data.items.length) {
+        area.append(hint(uiLabel('traffic.noEntriesYet')));
+        return;
+      }
+      const wrap = el('div'), table = el('table');
+      wrap.className = 'table-wrap';
+      table.setAttribute('aria-label', uiLabel('provider.calendar'));
+      const head = table.createTHead().insertRow();
+      for (const text of [uiLabel('personal.provider'), uiLabel('provider.storage'), uiLabel('provider.manual'),
+        uiLabel('provider.scheduled'), uiLabel('personal.lastOk'), t('cat.error')]) head.append(el('th', text));
+      const body = table.createTBody();
+      for (const item of data.items) {
+        if (!Object.hasOwn(names, item.source) || !Object.hasOwn(stores, item.storage)) continue;
+        const row = body.insertRow();
+        row.insertCell().textContent = names[item.source] +
+          (item.connected ? '' : ' · ' + uiLabel('provider.unsavedPreview'));
+        row.insertCell().textContent = uiLabel(stores[item.storage]);
+        row.insertCell().textContent = item.available_now ? uiLabel('group.available') :
+          data.busy && !item.manual_at ? uiLabel('provider.queued') : date(item.manual_at);
+        row.insertCell().textContent = item.automatic ?
+          (item.overdue ? uiLabel('provider.overdue') + ' · ' : '') + date(item.next_sync) : t('sched.disabled');
+        row.insertCell().textContent = item.connected ? date(item.last_sync) : '—';
+        row.insertCell().textContent = item.error === 'provider_rate' ? uiLabel('attempt.kind.rate_limit') :
+          item.error ? errorText(item.error, item.source) : '—';
+      }
+      wrap.append(table);
+      area.append(wrap);
+    } catch {
+      if (current === turn) status.textContent = uiLabel('personal.actionFailedCheckTheInputAnd');
+    }
+  }
+  function allowance() {
+    const current = ++turn;
+    discard();
+    const text = key => uiLabel('allowance.' + key);
+    const bar = el('div'), fields = el('div'), form = el('form');
+    const storage = el('select'), provider = el('select'), period = el('select');
+    const amount = el('input'), summary = el('div'), status = hint('');
+    const save = button(text('save'), () => form.requestSubmit());
+    const remove = button(text('remove'), () => write(null));
+    const refresh = button(uiLabel('traffic.refresh'), () => load(true));
+    let sequence = 0, writing = false;
+    const active = id => current === turn && id === sequence;
+    const selected = () => ({storage:storage.value, provider:provider.value});
+    const names = {session:'provider.thisSession', file:'personal.encryptedFile', system:'provider.systemPasswordStore'};
+    for (const [key, name] of Object.entries(names)) storage.add(new Option(uiLabel(name), key));
+    period.add(new Option(uiLabel('group.dayUtc'), 'day'));
+    period.add(new Option(uiLabel('group.monthUtc'), 'month'));
+    amount.type = 'text';
+    amount.inputMode = 'decimal';
+    amount.required = true;
+    amount.maxLength = 17;
+    amount.autocomplete = 'off';
+    amount.name = 'provider-limit-gb';
+    status.setAttribute('role','status');
+    bar.className = 'card-title';
+    bar.append(el('h2', text('title')), refresh, button(uiLabel('personal.close'), reset));
+    fields.className = 'field-grid two';
+    fields.append(label(uiLabel('provider.storage'), storage), label(uiLabel('personal.provider'), provider));
+    form.id = 'provider-budget-form';
+    form.append(label(text('period'),period), label(text('limit'),amount), hint(text('hint')), save, remove);
+    root.replaceChildren(bar,hint(text('scope')),fields,status,summary,form);
+
+    // Parse decimal GB as a fixed-point integer. Rounding a fractional byte
+    // up could otherwise authorize more than the owner entered.
+    function bytes(raw) {
+      const match = /^(\d{1,7})(?:[.,](\d{1,9}))?$/.exec(raw.trim());
+      if (!match) return null;
+      const n = Number(match[1] + (match[2] || '').padEnd(9, '0'));
+      return Number.isSafeInteger(n) ? n : null;
+    }
+    function gb(n) {
+      const digits = String(n).padStart(10,'0');
+      return (digits.slice(0,-9) + '.' + digits.slice(-9)).replace(/0+$/, '').replace(/\.$/, '');
+    }
+    function clear() {
+      summary.replaceChildren();
+      amount.value = '';
+      period.value = 'day';
+      form.hidden = true;
+      status.textContent = uiLabel('provider.loading');
+    }
+    function reportError(error) {
+      form.hidden = true;
+      summary.replaceChildren();
+      const code = error?.code;
+      status.textContent = code === 'unknown_provider' ? text('unknown') :
+        code === 'vault_locked' ? uiLabel('provider.unlockThePasswordStore') :
+        Object.hasOwn(errors,code) ? uiLabel(errors[code]) : text('failed');
+    }
+    function show(data) {
+      if (data.storage !== storage.value || data.enabled !== Boolean(data.budget)) throw new Error();
+      const b = data.budget;
+      const parts = [];
+      if (b) {
+        if (![b.used_bytes, b.remaining_bytes, b.limit_bytes].every(n => Number.isSafeInteger(n) && n >= 0) ||
+            !['day','month'].includes(b.period) || !Number.isFinite(b.reset_at)) throw new Error();
+        period.value = b.period;
+        amount.value = gb(b.limit_bytes);
+        parts.push(text('used') + ' ' + humanBytes(b.used_bytes), text('remaining') + ' ' + humanBytes(b.remaining_bytes),
+          text('resets') + ' ' + new Date(b.reset_at * 1000).toISOString().slice(0,10) + ' UTC');
+        if (b.unconfirmed) parts.push(uiLabel('personal.balanceHeld'));
+        if (b.exhausted) parts.push(uiLabel('personal.budgetExceeded'));
+      } else {
+        parts.push(text('disabled'));
+      }
+      summary.textContent = parts.join(' · ');
+      status.textContent = data.running ? uiLabel('provider.stopThePrivateGatewayBeforeUpdating') : '';
+      save.disabled = period.disabled = amount.disabled = data.running;
+      remove.disabled = data.running || !b;
+      form.hidden = false;
+    }
+    async function load(labels) {
+      if (writing || current !== turn) return;
+      const id = ++sequence, mode = storage.value;
+      clear();
+      try {
+        if (labels) {
+          const prior = provider.value;
+          provider.replaceChildren();
+          const listing = await post('budget',{storage:mode});
+          if (!active(id)) return;
+          if (listing.storage !== mode || !Array.isArray(listing.providers)) throw new Error();
+          for (const name of listing.providers) provider.add(new Option(name,name));
+          if (listing.providers.includes(prior)) provider.value = prior;
+          if (!provider.value) { status.textContent = uiLabel('provider.limitEmpty'); return; }
+        }
+        const data = await post('budget',selected());
+        if (active(id)) show(data);
+      } catch (error) { if (active(id)) reportError(error); }
+    }
+    async function write(limit) {
+      if (writing || current !== turn || form.hidden || !provider.value ||
+          (limit === null ? remove.disabled : save.disabled)) return;
+      const body = {...selected(),limit_bytes:limit,confirm:true};
+      if (limit !== null) body.period = period.value;
+      const chosen = [storage.selectedOptions[0].textContent, provider.value];
+      if (limit !== null) chosen.push(gb(limit) + ' GB', period.selectedOptions[0].textContent);
+      if (!confirm(text(limit === null ? 'confirmRemove' : 'confirm') + '\n' + chosen.join(' · '))) return;
+      const id = ++sequence;
+      writing = fields.inert = form.inert = refresh.disabled = true;
+      clear();
+      try {
+        const data = await post('budget',body);
+        if (active(id)) show(data);
+      } catch (error) { if (active(id)) reportError(error); }
+      finally { writing = fields.inert = form.inert = refresh.disabled = false; }
+    }
+    storage.onchange = () => { provider.replaceChildren(); load(true); };
+    provider.onchange = () => load(false);
+    form.onsubmit = event => {
+      event.preventDefault();
+      const cap = bytes(amount.value);
+      if (cap === null) { status.textContent = text('invalid'); amount.focus(); return; }
+      write(cap);
+    };
+    load(true);
+  }
+
+  async function limits() {
+    const current = ++turn;
+    discard();
+    const form = el('form'), message = hint('');
+    message.setAttribute('role', 'status');
+    const bar = el('div');
+    bar.className = 'card-title';
+    bar.append(el('h2', uiLabel('provider.limits')), button(uiLabel('traffic.refresh'), limits),
+      button(uiLabel('personal.close'), reset));
+    const info = hint(''), selector = el('div');
+    let destination = 'session';
+    root.replaceChildren(bar, selector, info, message, form);
+    async function update(payload) {
+      if (form.inert || turn !== current) return;
+      form.inert = selector.inert = true;
+      message.textContent = uiLabel('provider.loading');
+      try {
+        const state = await post('limits', payload);
+        if (turn !== current) return;
+        const hasFile = state.file_unlocked && (state.file_providers.length || state.file_limits_invalid);
+        if (!hasFile) destination = 'session';
+        selector.replaceChildren();
+        if (hasFile) {
+          const choice = el('select');
+          choice.append(new Option(uiLabel('personal.thisSessionOnly'), 'session'),
+            new Option(uiLabel('personal.encryptedFile'), 'file'));
+          choice.setAttribute('aria-label', uiLabel('personal.passwordStorage'));
+          choice.value = destination;
+          choice.disabled = state.running;
+          choice.addEventListener('change', () => {
+            destination = choice.value;
+            render(state, false);
+          });
+          selector.append(choice);
+        }
+        render(state, Boolean(payload.limits));
+      } catch {
+        if (turn === current) message.textContent = uiLabel('personal.actionFailedCheckTheInputAnd');
+      } finally {
+        form.inert = selector.inert = false;
+      }
+    }
+    function render(state, saved) {
+      const file = destination === 'file';
+      const limits = file ? state.file_limits : (state.session_limits || state.limits);
+      const names = file ? state.file_providers : state.providers;
+      const invalid = file && state.file_limits_invalid;
+      const reset = () => update({storage:destination, limits:{}});
+      const resetButton = button(uiLabel(file ? 'provider.limitResetFile' : 'provider.limitReset'), reset);
+      form.replaceChildren();
+      form.onsubmit = null;
+      info.textContent = uiLabel(file ? 'provider.limitPersistentHint' : 'provider.limitHint');
+      message.textContent = saved ? uiLabel(file ? 'provider.limitStored' : 'provider.limitSaved') : '';
+      if (invalid) {
+        message.textContent = uiLabel('provider.limitDamaged');
+        if (!state.running) form.append(resetButton);
+        return;
+      }
+      if (!names.length) {
+        message.textContent = uiLabel('provider.limitEmpty');
+        return;
+      }
+      const fields = new Map(), rows = el('div');
+      rows.className = 'field-grid two';
+      for (const name of names) {
+        const field = el('input');
+        field.type = 'number';
+        field.min = '1';
+        field.max = String(state.global_limit);
+        field.step = '1';
+        field.disabled = state.running;
+        field.autocomplete = 'off';
+        field.placeholder = String(state.global_limit);
+        field.value = Object.hasOwn(limits, name) ? limits[name] : '';
+        field.setAttribute('aria-label', name);
+        const row = el('label');
+        row.append(el('span', name), field);
+        if (state.file_unlocked) {
+          const effective = Object.hasOwn(state.limits, name) ? state.limits[name] : state.global_limit;
+          row.append(el('span', uiLabel('provider.limitEffective') + ' ' + effective));
+        }
+        if (state.running) {
+          const count = counts => Object.hasOwn(counts, name) ? counts[name] : 0;
+          row.append(el('span', uiLabel('provider.active') + ' ' + count(state.active) + ' · ' +
+            uiLabel('provider.queued') + ' ' + count(state.queued)));
+        }
+        rows.append(row);
+        fields.set(name, field);
+      }
+      form.append(rows);
+      if (state.running) return;
+      form.onsubmit = event => {
+        event.preventDefault();
+        if (!form.reportValidity()) return;
+        const next = Object.create(null);
+        for (const [name, field] of fields) if (field.value) next[name] = field.valueAsNumber;
+        update({storage:destination, limits:next});
+      };
+      form.append(button(uiLabel(file ? 'provider.limitSaveFile' : 'provider.limitSave'), () => form.requestSubmit()),
+        resetButton);
+    }
+    await update({});
+  }
+  function open() {
+    const current = ++turn, source = selected;
+    discard();
+    const area = el('div'), status = hint(''), select = el('select');
+    select.append(new Option(uiLabel('provider.thisSession'), 'session'),
+                  new Option(uiLabel('personal.encryptedFile'), 'file'),
+                  new Option(uiLabel('provider.systemPasswordStore'), 'system'));
+    select.value = storage;
+    const picker = el('select');
+    for (const [id, name] of Object.entries(names)) picker.append(new Option(name, id));
+    picker.value = source;
+    picker.addEventListener('change', () => { selected = picker.value; open(); });
+    const bar = el('div');
+    bar.className = 'button-row';
+    bar.append(label(uiLabel('personal.provider'), picker), label(uiLabel('provider.storage'), select),
+               button(uiLabel('personal.close'), reset));
+    status.setAttribute('role', 'status');
+    root.replaceChildren(bar, status, area);
+    select.addEventListener('change', () => { storage = select.value; open(); });
+    const guard = uiLabel('provider.syncReplacesOrRemovesProviderManaged');
+    function counts(plan) {
+      return (uiLabel('provider.new') + ' ') + plan.added + (' ' + uiLabel('provider.changed') + ' ') + plan.changed +
+        (' ' + uiLabel('provider.unchanged') + ' ') + plan.unchanged + (' ' + uiLabel('provider.removed') + ' ') + plan.removed +
+        (' ' + uiLabel('provider.manualMatchesSkipped') + ' ') + plan.skipped;
+    }
+    async function run(action, fields, done) {
+      if (current !== turn || area.inert) return;
+      const mode = storage;
+      picker.disabled = select.disabled = area.inert = true;
+      status.textContent = uiLabel('provider.loading');
+      try {
+        const data = await post(action, {storage:mode, source, ...fields});
+        if (current !== turn) {
+          if (data.ticket) post('discard', {ticket:data.ticket, storage:mode, source}).catch(() => {});
+          return;
+        }
+        status.textContent = '';
+        done(data);
+      } catch (e) {
+        if (current === turn) status.textContent = errorText(e?.code, source, e?.retryAt);
+      } finally { picker.disabled = select.disabled = area.inert = false; }
+    }
+    function changed(data) {
+      pending = null;
+      render(data);
+      if (data.added !== undefined) status.textContent = counts(data);
+      document.dispatchEvent(new CustomEvent('pwb:provider-change'));
+    }
+    function render(data) {
+      area.replaceChildren();
+      if (storage === 'file' && !data.file_unlocked) {
+        area.append(hint(uiLabel('provider.unlockTheEncryptedFileFirst')));
+        return;
+      }
+      if (data.pending_cleanup) {
+        area.append(hint(uiLabel('provider.someCredentialsStillNeedDeletionUnlock')),
+          button(uiLabel('provider.retryCleanup'), () => run('cleanup', {confirm:true}, render)));
+      }
+      if (!data.connected && storage === 'system' && !data.system_available) {
+        area.append(hint(uiLabel('provider.systemVaultUnavailableSelectThisSession')));
+        return;
+      }
+      const auto = el('input');
+      auto.type = 'checkbox';
+      auto.checked = !!data.automatic;
+      const opt = label(uiLabel('provider.refreshEveryHourWhileWorkbenchRuns'), auto);
+      if (data.connected) {
+        area.append(hint((uiLabel('provider.managedEntries') + ' ') + data.count +
+          (' ' + uiLabel('provider.lastSuccessfulSync') + ' ') + new Date(data.last_sync * 1000).toLocaleString(lang)));
+        if (data.error) status.textContent = errorText(data.error, source, data.rate_limited_until);
+        auto.addEventListener('change', () => {
+          if (auto.checked && !confirm(guard)) { auto.checked = false; return; }
+          const enabled = auto.checked;
+          auto.checked = !enabled;
+          run('configure', {automatic:enabled, confirm:true}, render);
+        });
+        const review = el('div');
+        function refresh() {
+          discard();
+          review.replaceChildren();
+          run('refresh', {}, result => {
+            if (!result.review) return changed(result);
+            pending = {ticket:result.ticket, storage, source};
+            const details = counts(result);
+            review.append(hint(uiLabel('provider.fewer')), hint(details),
+              button(uiLabel('provider.apply'), () => {
+                if (confirm(names[source] + '\n' + details + '\n' + guard)) {
+                  run('apply', {ticket:result.ticket, confirm:true}, changed);
+                }
+              }), button(uiLabel('personal.close'), () => { discard(); review.replaceChildren(); }));
+          });
+        }
+        area.append(hint(guard), opt, review,
+          button(data.error === 'provider_reduced' ? uiLabel('provider.review') :
+            providerText('provider.refreshWebshare', source), refresh),
+          button(uiLabel('provider.disconnectAccount'), () => {
+            if (confirm(uiLabel('provider.removeTheApiKeyAndKeep'))) run('disconnect', {confirm:true}, changed);
+          }));
+        return;
+      }
+      const input = el('input'), preview = el('div');
+      input.type = 'password';
+      input.autocomplete = 'off';
+      input.maxLength = 1024;
+      input.required = true;
+      input.spellcheck = false;
+      const title = el('label', providerText('provider.webshareApiKey', source));
+      title.append(input);
+      const secret = source === 'proxycheap' ? input.cloneNode() : null;
+      const notice = {proxycheap:'provider.cheapHint', proxyseller:'provider.sellerHint',
+        webshare:'provider.readTheDirectProxyListFrom'};
+      area.append(hint(uiLabel(notice[source])), title);
+      if (secret) {
+        const secretLabel = el('label', uiLabel('provider.secret'));
+        secretLabel.append(secret);
+        area.append(secretLabel);
+      }
+      function invalidate() {
+        status.textContent = '';
+        preview.replaceChildren();
+        discard();
+      }
+      input.addEventListener('input', invalidate);
+      secret?.addEventListener('input', invalidate);
+      area.append(button(uiLabel('provider.previewList'), () => {
+          if (!input.reportValidity() || (secret && !secret.reportValidity())) return;
+          const fields = {key:input.value.trim()};
+          if (secret) {
+            fields.secret = secret.value.trim();
+            secret.value = '';
+          }
+          input.value = '';
+          invalidate();
+          run('preview', fields, result => {
+            pending = {ticket:result.ticket, storage, source};
+            preview.append(hint(counts(result)), hint(guard), opt,
+              button(uiLabel('provider.connectAndImport'), () => {
+                if (auto.checked && !confirm(guard)) return;
+                run('connect', {ticket:result.ticket, automatic:auto.checked, confirm:true}, changed);
+              }));
+          });
+        }), preview);
+    }
+    run('status', {}, render);
+  }
+  document.addEventListener('pwb:language', reset);
+  document.addEventListener('pwb:vault-change', reset);
+  document.addEventListener('pwb:tab', () => { if (currentTab !== 'sources') reset(); });
+  window.addEventListener('pagehide', reset);
+  reset();
+})();

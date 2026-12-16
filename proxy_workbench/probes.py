@@ -31,8 +31,6 @@ import time
 from dataclasses import dataclass, replace
 from urllib.parse import parse_qs, urljoin, urlsplit
 
-from . import tls
-
 __all__ = [
     # errors
     'ProbeError', 'E_VALIDATION_SCHEMA', 'E_VALIDATION_FIELD', 'E_VALIDATION_UNKNOWN_FIELD',
@@ -45,7 +43,7 @@ __all__ = [
     'Limit', 'LIMITS', 'ProbeOptions', 'validate_options', 'TimeBudget', 'plan_attempts', 'body_budget',
     'PRESETS', 'PRESET_NAMES', 'PRESET_ALIASES', 'resolve_preset', 'presets_manifest',
     'SecretRef', 'TargetProfile', 'validate_target', 'MAX_TARGETS', 'SAFE_HEADERS',
-    'DNS_MODES', 'build_ssl_context', 'SpeedTarget', 'validate_speed_target',
+    'DNS_MODES', 'build_ssl_context', 'SpeedTarget', 'validate_speed_target', 'validate_speed_timeout',
     # basic probes
     'BASIC_PROBES', 'basic_profiles', 'fallback_chain', 'MAX_BASIC_PROBES', 'probes_manifest',
     'ProbePlan', 'build_plan', 'plan_digest',
@@ -388,7 +386,9 @@ LIMITS = {
     'max_body_bytes': Limit('байт', 1, 8 * 1024 * 1024, 'int'),
     'max_redirects': Limit('переходов', 0, MAX_REDIRECTS, 'int'),
     'judge_max_bytes': Limit('байт', 1024, 1024 * 1024, 'int'),
-    'speed_max_bytes': Limit('байт', 100_000, 200_000_000, 'int'),
+    # Match the saved GUI profile range. SPEED_LIMITS still requires at least
+    # 1 MiB to report a speed, independently of the permitted download cap.
+    'speed_max_bytes': Limit('байт', 10_000, 200_000_000, 'int'),
 }
 
 DEFAULT_OPTIONS = {
@@ -633,6 +633,9 @@ def build_ssl_context(ca_bundle=None):
     a custom CA, a header, a redirect or an API key never disables TLS
     verification.
     """
+    # The offline doctor imports SAFE_HEADERS via the backup guard even
+    # when certifi is the missing dependency it needs to diagnose.
+    from . import tls
     return tls.default_context(ca_bundle)
 
 
@@ -901,10 +904,23 @@ class SpeedTarget:
     dns_mode: str = 'proxy'
     scope: str = 'public'
     headers: tuple[tuple[str, str], ...] = ()
+    timeout_s: float | None = None
 
     def to_public(self) -> dict:
-        return {'url': self.url, 'max_bytes': self.max_bytes, 'dns_mode': self.dns_mode,
+        data = {'url': self.url, 'max_bytes': self.max_bytes, 'dns_mode': self.dns_mode,
                 'scope': self.scope, 'headers': dict(self.headers)}
+        # An automatic deadline must preserve the identity of older plans.
+        if self.timeout_s is not None:
+            data['timeout_s'] = self.timeout_s
+        return data
+
+
+def validate_speed_timeout(value):
+    if value is None:
+        return None
+    if type(value) not in (int, float) or not 0.1 <= value <= 600:
+        raise ProbeError(E_VALIDATION_FIELD, 'speedtest.timeout_s: от 0.1 до 600')
+    return float(value)
 
 
 def validate_speed_target(data) -> SpeedTarget | None:
@@ -912,7 +928,8 @@ def validate_speed_target(data) -> SpeedTarget | None:
         return None
     if not isinstance(data, dict):
         raise ProbeError(E_VALIDATION_SCHEMA, 'Цель измерения скорости: ожидается объект.')
-    _reject_unknown(data, ('url', 'max_bytes', 'dns_mode', 'scope', 'headers'), 'Цель измерения скорости')
+    _reject_unknown(data, ('url', 'max_bytes', 'dns_mode', 'scope', 'headers', 'timeout_s'),
+                    'Цель измерения скорости')
     if not str(data.get('url') or '').strip():
         return None
     url = _validate_url(data.get('url'), 'Цель измерения скорости: url')
@@ -928,7 +945,7 @@ def validate_speed_target(data) -> SpeedTarget | None:
             raise ProbeError(E_VALIDATION_TARGET_UNSAFE,
                              f'Цель измерения скорости: заголовок {name} не разрешён для публичной цели.')
     return SpeedTarget(url=url, max_bytes=max_bytes, dns_mode=dns_mode, scope=scope,
-                       headers=tuple(sorted(headers.items())))
+                       headers=tuple(sorted(headers.items())), timeout_s=validate_speed_timeout(data.get('timeout_s')))
 
 
 # --------------------------------------------------------------------------
@@ -1697,6 +1714,8 @@ class TransferTrace:
     connection: str = 'cold'
     connect_ms: float | None = None
     handshake_ms: float | None = None
+    last_byte_at: float | None = None
+    truncated: bool = False
 
     def begin(self, at):
         self.started_at = at
@@ -1707,6 +1726,7 @@ class TransferTrace:
             self.started_at = at
         if self.first_byte_at is None:
             self.first_byte_at = at
+        self.last_byte_at = at
         self.chunks += 1
         self.bytes += int(size)
         return self
@@ -1725,7 +1745,8 @@ class TransferTrace:
 
     @property
     def complete(self) -> bool:
-        return self.started_at is not None and self.first_byte_at is not None and self.finished_at is not None
+        return (not self.code and not self.truncated and self.started_at is not None
+                and self.first_byte_at is not None and self.finished_at is not None)
 
     def to_public(self) -> dict:
         return {'url': self.url, 'bytes': self.bytes, 'chunks': self.chunks, 'status': self.status,
@@ -1736,7 +1757,7 @@ class TransferTrace:
 
 @dataclass(frozen=True)
 class SpeedMeasurement:
-    """Throughput with its state.  ``state != 'ok'`` never carries a number."""
+    """Only a successful full measurement carries a rankable ``mbps``."""
 
     state: str
     mbps: float | None = None
@@ -1750,6 +1771,8 @@ class SpeedMeasurement:
     connection: str = 'cold'
     connect_ms: float | None = None
     handshake_ms: float | None = None
+    partial: bool = False
+    partial_mbps: float | None = None
 
     @property
     def measured(self) -> bool:
@@ -1757,6 +1780,7 @@ class SpeedMeasurement:
 
     def to_public(self) -> dict:
         return {'state': self.state, 'mbps': self.mbps, 'bytes': self.bytes, 'chunks': self.chunks,
+                'partial': self.partial, 'partial_mbps': self.partial_mbps,
                 'ttfb_ms': self.ttfb_ms, 'transfer_ms': self.transfer_ms, 'total_ms': self.total_ms,
                 'code': self.code, 'detail': self.detail, 'connection': self.connection,
                 'connect_ms': self.connect_ms, 'handshake_ms': self.handshake_ms}
@@ -1765,19 +1789,29 @@ class SpeedMeasurement:
 def measure_speed(trace: TransferTrace, limits: SpeedLimits = SPEED_LIMITS) -> SpeedMeasurement:
     """Turn a finished trace into an honest measurement.
 
-    A failed or unfinished transfer is ``error``/``insufficient``; a finished
-    but too small, too short or single-chunk transfer is ``insufficient``.  A
-    number appears only when all minimums hold.  The window
-    is first byte to last byte, so the first chunk's arrival time never leaks
-    into the divisor.
+    Only a complete transfer meeting the minimums qualifies for ranking.
+    An interrupted prefix can carry a separate estimate if enough data
+    arrived over a measurable first-to-last-byte interval.
     """
     base = dict(bytes=trace.bytes, chunks=trace.chunks, connection=trace.connection,
                 connect_ms=trace.connect_ms, handshake_ms=trace.handshake_ms)
+    if not trace.complete and trace.bytes > 0:
+        # A timeout may happen long after the last byte. An estimate must
+        # cover only the observed prefix, never that final idle interval.
+        base['partial'] = True
+        if trace.first_byte_at is not None and trace.last_byte_at is not None:
+            window = trace.last_byte_at - trace.first_byte_at
+            base['transfer_ms'] = round(window * 1000, 2)
+            if (trace.chunks >= max(2, limits.min_chunks) and limits.min_bytes <= trace.bytes <= limits.max_bytes
+                    and window > 0 and window >= limits.min_seconds):
+                base['partial_mbps'] = round(trace.bytes * 8 / window / 1e6, 2)
     if trace.code:
         return SpeedMeasurement(state='error', code=trace.code,
                                 detail=trace.detail or f'замер прерван: {trace.code}', **base)
     if not trace.complete:
         missing = 'замер не завершён' if trace.finished_at is None else 'нет отметки первого байта'
+        if trace.truncated:
+            missing = 'достигнут лимит чтения, полная загрузка не подтверждена'
         return SpeedMeasurement(state='insufficient', code=INSUFFICIENT_SAMPLE,
                                 detail=f'{missing}: {trace.bytes} байт, {trace.chunks} чанков', **base)
     ttfb_ms = round((trace.first_byte_at - trace.started_at) * 1000, 2)
@@ -1817,19 +1851,17 @@ def mixed_speed_connections(measurements) -> bool:
     return len(kinds - {None}) > 1
 
 
-def _accepts_reuse(transport) -> bool:
-    """Whether the transport's ``download`` takes the ``reuse`` keyword.
-
-    A transport written before this seam existed still measures honestly, so
-    it is called without the keyword rather than being rejected.
-    """
+def download_kwargs(transport, *, reuse, trace):
+    """Pass optional timing state only to readers that explicitly support it."""
     try:
         parameters = inspect.signature(transport.download).parameters
     except (TypeError, ValueError, AttributeError):
-        return False
-    if any(item.kind is inspect.Parameter.VAR_KEYWORD for item in parameters.values()):
-        return True
-    return 'reuse' in parameters
+        return {}
+    extra = {'trace': trace} if 'trace' in parameters and trace is not None else {}
+    if reuse and ('reuse' in parameters or any(item.kind is inspect.Parameter.VAR_KEYWORD
+                                                for item in parameters.values())):
+        extra['reuse'] = True
+    return extra
 
 
 async def run_speed_test(target: SpeedTarget, options: ProbeOptions, transport, *, limits=SPEED_LIMITS,
@@ -1845,24 +1877,26 @@ async def run_speed_test(target: SpeedTarget, options: ProbeOptions, transport, 
         raise ProbeError(E_VALIDATION_FIELD, 'Нужна цель измерения скорости.')
     time_budget(options)
     started = time.perf_counter()
-    extra = {'reuse': True} if reuse and _accepts_reuse(transport) else {}
+    progress = TransferTrace(url=target.url)
+    extra = download_kwargs(transport, reuse=reuse, trace=progress)
+    deadline = options.whole_probe_timeout_s
+    if target.timeout_s is not None:
+        deadline = min(deadline, validate_speed_timeout(target.timeout_s))
     try:
-        async with asyncio.timeout(options.whole_probe_timeout_s):
+        async with asyncio.timeout(deadline):
             trace = await transport.download(target, options=options, **extra)
     except (TimeoutError, asyncio.TimeoutError):
-        return SpeedMeasurement(state='error', code=WHOLE_PROBE_TIMEOUT, connection=extra and 'reused' or 'cold',
-                                detail=f'весь срок {options.whole_probe_timeout_s:g} с исчерпан')
+        trace = progress.fail(WHOLE_PROBE_TIMEOUT, time.perf_counter(),
+                              detail=f'весь срок {deadline:g} с исчерпан')
     except asyncio.CancelledError:
         raise
     except Exception as exc:  # a broken proxy raises more than httpx errors
-        return SpeedMeasurement(state='error', code=type(exc).__name__,
-                                connection='reused' if extra else 'cold',
-                                detail=f'замер прерван: {type(exc).__name__}')
+        trace = progress.fail(type(exc).__name__, time.perf_counter())
     if trace is None:
-        return SpeedMeasurement(state='error', code=DNS_ERROR, connection='reused' if extra else 'cold',
+        return SpeedMeasurement(state='error', code=DNS_ERROR, connection='reused' if extra.get('reuse') else 'cold',
                                 detail='транспорт не вернул замер')
     measurement = measure_speed(trace, limits)
-    if extra and measurement.connection == 'cold':
+    if extra.get('reuse') and measurement.connection == 'cold':
         # The transport ignored the request; do not let the label lie.
         measurement = replace(measurement, connection='cold',
                               detail=((measurement.detail + '; ') if measurement.detail else '')

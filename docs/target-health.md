@@ -1,0 +1,147 @@
+# Interpret saved service attempts
+
+Service diagnostics read the attempts already recorded for a profile. No diagnostic described here contacts a target, starts a control check, changes a request limit or affects admission.
+
+## Results view
+
+The summary, issue pages and attempt details classify the same saved
+observations. Read the recorded stage before attributing a problem.
+
+- A CONNECT refusal in `proxy_status` is a connection failure. Status 407
+  indicates proxy authentication. A 429 or 503 at this stage says nothing
+  about the target's HTTP response.
+- A failed assertion can follow an accepted status. A read timeout can
+  occur after headers arrive. Neither proves a service outage.
+- Conflicting status codes, inconsistent stages or malformed error fields
+  yield `other`. An HTTP 401 alone cannot establish a proxy login failure.
+  A legacy 401 with `AUTH_FAILED` is classified as a service response.
+- Transport-only attempts, including rechecks based on TCP or a handshake,
+  provide no evidence that the site returned a response.
+
+Only consistent repeated refusals and a matching, contemporaneous direct
+control can confirm the same failure on both paths.
+
+The existing repeated-failure warning compares distinct addresses where another service succeeded in the same measurement. It needs at least five comparable addresses and at least 80% without a success for this service. This pattern alone cannot locate a fault.
+
+## Local job failures
+
+In **Results → Local check failures**, select a finished job and a reason.
+Use the page controls for additional rows. Refresh the list if a newer
+job has replaced one of the last 20. The authenticated desktop route
+`POST /api/results/local-failures` takes an empty JSON object for the list.
+For a page send the selected `job_id`, optional `quick` category, zero-based
+`offset` and a `limit` from 1 through 50.
+
+For status-only GETs, an HTML 200 response carrying the documented
+[Cloudflare verification signal](https://developers.cloudflare.com/cloudflare-challenges/challenge-types/challenge-pages/detect-response/)
+is classified as a verification request. The checker does not interact
+with the page. Explicit content rules retain their own verdicts.
+
+The regular Results filters operate inside the current published selection when one exists. A check that never entered that selection can still have a saved observation. The separate local report reads one finished job without adding its addresses to Results, downloads or the gateway.
+
+Choose one of the 20 most recently created, finished checks of the public base. An active or paused job becomes eligible only after it ends. The report uses the original position in that job's queue, starting at 1. Positions can have gaps because successes without issues are omitted. Each row gives the check time when available, the number of saved attempts that could be interpreted and the matching categories. It contains no addresses, profile names, raw messages or response bodies.
+
+| Category | Meaning |
+| --- | --- |
+| `blocked` | A recorded refusal (403), a completed rate-limit response (429) or a verification request. A mention in an article or an inactive HTML template alone does not establish a refusal. |
+| `rate_limit` | A completed, recorded rate-limit response. This also contributes to `blocked`. |
+| `proxy_auth` | Proxy authentication was rejected or required. A service's 401 alone cannot establish this. |
+| `transport_error` | A connection-stage problem, including a TLS error or timeout. The measurement alone cannot identify the responsible device. |
+| `http_5xx` | A 5xx response was observed. See the independent evidence requirements below before attributing an outage. |
+| `hash_mismatch` | The response did not match the saved reference. |
+| `other` | Another recorded failure or conflicting status codes. |
+| `unavailable` | An attempt is missing, invalid or cannot be matched to the job and access. An unreadable or oversized observation (over 512 KiB) also falls here. |
+
+Counts are queue positions, not individual requests. A position can appear in more than one category. Counts cover the whole job. The filtered total and pages refer to the current category. Pages show up to 50 entries. If another completed job displaces the selected one from the last 20, refresh the list.
+
+**A pause is separate from a recorded failure.** When a 429 interrupts the batch, the job records a rate-limit warning. An unfinished check gets no new failure verdict. It can appear as unavailable even when the saved 429 count is zero. A rejected 502, 503 or 504 with a valid retry delay can also interrupt a batch. Opening the report makes no request to a proxy or service.
+
+### During a check
+
+The checker can detect a possible service interruption without extra
+requests. Three distinct endpoint hosts must report the same rejected
+HTTP 502, 503 or 504 for one target within 60 seconds. Switching status
+or receiving a successful response on that target breaks the streak.
+Ports on one host do not count as separate evidence. A refusal during
+CONNECT is a separate observation about the connection path.
+
+An explicit retry delay takes effect immediately on the first rejected
+response. If a user pause or a cleanup failure coincides with that reply,
+the saved service stop still applies. An early resume returns a partial
+result without another request. A resume after expiry can use the
+remaining allowance. Inspect the active publication separately. It is
+preserved when a check stops early.
+
+## Review a local file
+
+Run the command from the repository root with an existing diagnostic bundle or an evidence file containing one original profile and measurement.
+
+```sh
+python -m proxy_workbench service-evidence --file ./data/diagnostics/bundle.json
+python -m proxy_workbench service-evidence --file ./evidence.json
+```
+
+The JSON output gives the total row count, the number sampled and a `measurements` array. Each entry is an array of service reports for that row, in target index order. Two measurements of the same address stay separate. No input text, addresses, service names or timestamps are copied to the report.
+
+**Diagnostic bundle.** The command reads the sampled `rows.items` from a version 1 Workbench bundle, including older attempts identified only by service number. A measurement without attempts or identifiable services produces an empty array. The bundle records work performed. It lacks the original attempt budget and an independent timestamp for a direct control. Counts are available, `planned` is null, `complete` is false and attribution stays unknown. The file creation time cannot establish when a control ran.
+
+**Paired evidence.** Use this version 1 envelope when you have the original profile and one result. These synthetic failures show the shape without including credentials.
+
+```json
+{
+  "version": 1,
+  "config": {"attempts": 2, "targets": [{"url": "https://service.invalid/health"}]},
+  "row": {
+    "checked_at": 1765800000,
+    "samples": [
+      {"target": 0, "attempt": 1, "ok": false, "status": 503},
+      {"target": 0, "attempt": 2, "ok": false, "status": 503}
+    ]
+  }
+}
+```
+
+This example reports `http_503` twice with unknown attribution. Use the actual profile configuration as `config` and the saved result payload with its original `samples` as `row`. When present, `row.probe_targets` must match the profile URLs in order and its attempt counts must agree with the samples. A summary containing only final statuses cannot replace the samples.
+
+If an independent control was already saved, include two additional top-level fields together. Set `control` to the JSON object from the existing control diagnostic (`ControlVerdict.to_dict()`) and `control_at` to its original Unix timestamp in seconds. Omit both when the time or origin is uncertain. Only an exact URL match can corroborate a response. The command evaluates freshness against the current clock. An input file cannot set the review time. It cannot prove the authenticity of supplied evidence.
+
+Use one local UTF-8 JSON file up to 2 MiB. The command rejects final symlinks, duplicate keys, nonfinite numbers and invalid record shapes. It accepts up to 25 sampled measurements, 20 services per measurement and 100 planned attempts per service. The extra confirmation round can appear in the saved data. Exit 0 means analysis completed, including an inconclusive finding. Exit 2 reports a fixed argument, file or evidence error on standard error.
+
+## Review a single series in Python
+
+`assess_series` is an additional offline analysis for one target within one saved measurement. It leaves the Results response format unchanged. Pass the original profile, the zero-based target index and the Unix timestamp of the assessment. If an independent control was already recorded, supply its `diagnostics.ControlVerdict` or `to_dict()` value and its original Unix timestamp.
+
+```python
+from proxy_workbench.target_health import assess_series
+
+report = assess_series(saved_row, saved_profile, 0, now=review_time,
+                       control=saved_control, control_at=control_time)
+```
+
+Omit both control arguments when unavailable. The caller must pair the original measurement and profile and establish the source and time of the control. The report contains a target number, counts and fixed codes. It omits URLs, proxy identifiers, control text and raw errors.
+
+| Field | Interpretation |
+| --- | --- |
+| `planned`, `observed`, `counts` | Expected attempts, valid numbered attempts within that plan, and outcomes for those attempts. The offline report counts 502, 503 and 504 rejections separately as `http_502`, `http_503` and `http_504`. |
+| `complete` | Every planned slot for this target has one valid transfer attempt. Duplicate, malformed, excess or unnumbered attempts for this target prevent a complete series. A preserved older result cannot supply a new measurement. |
+| `finding` | `incomplete` for gaps, `mixed` for conflicting outcomes, `connection` for connection-stage failures, otherwise the shared outcome such as `passed`, `rate_limit` or `http_503`. |
+| `control` | The matching probe's result, or a reason such as `missing`, `stale`, `invalid`, `incomplete` or `inconclusive`. A device control failure is reported separately as `device_network`. |
+| `attribution` | `target` for a corroborated service response, `connection` for a complete series of path failures, otherwise `unknown`. A path failure alone does not identify a faulty proxy. |
+
+A corroborated response requires at least two attempts in a complete series, all rejected with the same 429, 502, 503 or 504, and exactly one matching direct HTTP probe of the same URL with the same refusal. Both device probes must have passed. The measurement and control must each fall within the existing 60-second outage window at review time. Future observations and measurements at or beyond their recorded expiry cannot corroborate a response.
+
+### Gateway examples
+
+These examples assume two planned attempts and a fresh independent control with both device checks successful. Each row describes the two saved attempts for one URL.
+
+| Saved attempts | Direct HTTP control | Finding | Attribution |
+| --- | --- | --- | --- |
+| Both rejected with `status: 502` | 502 | `http_502` | `target` |
+| Both rejected with `status: 504` | 502 or 200 | `http_504` | `unknown` |
+| One 502 and one 504 | 504 | `mixed` | `unknown` |
+| Both CONNECT attempts refused with `proxy_status: 502` | 502 | `connection` | `connection` |
+| Both accepted 504 under `"statuses": [200, 504]` and then failed the content check | 504 | `assertion` | `unknown` |
+
+With no control the two rejected 502 responses still count, and attribution stays `unknown`. If an explicit status policy allows a response, that status alone cannot explain a failed check. Conflicts between the saved attempts and the matching target summary also prevent confirmation.
+
+`target` means the same rejection was observed on the direct path to that URL. A gateway in front of the service can produce a 502 or 504 on both paths. These observations cannot identify the faulty component or establish a global outage. A 429 indicates a rate limit and a 503 indicates temporary unavailability in the observed requests.

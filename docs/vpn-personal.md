@@ -1,0 +1,155 @@
+# Manual selection of personal exits
+
+`vpn_personal.PersonalPool` connects one open [personal desk](personal.md)
+to the [private exit model](vpn-foundation.md). It works only with saved
+personal checks. It does not import public results, probe an endpoint, start
+a process or change a system setting.
+
+## Integration
+
+Keep one pool per desk. Call its synchronous methods from the local application.
+They share the desk lock with imports, edits and vault transitions.
+
+1. Call `pool.candidates()` for the chooser. Each row has `id`,
+   `revision`, `storage`, `provider`, `country`, `latency_ms` and `checked_at`.
+   When available, `exit_quality` contains only the network type and the
+   local denylist result from the [latest private observation](personal-history.md).
+   These can change on the next connection. They never authorize a selection.
+   The ID is an opaque personal access ID. The timestamp is Unix seconds.
+   Country and latency can be null. A provider label can be blank. Keep
+   credentials out of this user-entered label. The chooser suppresses
+   address-like and token-like syntax. It never fetches a password to
+   populate the list.
+2. Ask the owner to select 1–30 distinct records and confirm ownership.
+   Call `pool.approve(selection, confirm=confirmed)`, passing only `id`,
+   `revision` and `storage` for each record. Only the boolean `True` confirms.
+   The result is a detached copy of these three fields per record in selection
+   order. Every approval attempt clears the previous selection. Provider
+   names, countries, tags and import flags cannot grant consent.
+3. Immediately before a private core operation, call `pool.resolve()`.
+   Use the resulting list of `Exit` objects only for that operation.
+   These objects can contain credentials. Never return them to the browser,
+   save them as application state or write them to diagnostics. The pool
+   retains only opaque approval information in memory.
+4. Call `pool.revoke()` on cancellation, lock and shutdown. A new pool starts
+   empty. The supervisor must stop any active process and discard materialized
+   configurations when access is revoked. This adapter cannot withdraw a
+   configuration already given to another process.
+
+## Selection by observed exit country
+
+For an operation that needs a country for every approved exit, call
+`exits, countries = pool.resolve_countries()`. Both lists follow the exact
+approval order. The chooser includes `verified_country` only when the latest
+successful HTTPS echo for this login and revision has an unambiguous time,
+address family and matching country from [two local country indexes](purchase-history.md#cross-check-the-measured-exit-country).
+The normal freshness limit applies. A provider label, the proxy's entry
+address, a single local lookup or an earlier success cannot fill a gap.
+
+The pool checks the entire selection before retrieving credentials. It
+then verifies that the country, check time, profile and address family
+are unchanged. If any observation is missing or changed, the operation
+returns no exits and raises `country_unverified`. An otherwise valid
+approval remains usable for ordinary operations. A revoked or expired
+approval still invalidates the whole selection.
+
+## Eligibility and invalidation
+
+Each unlock of an encrypted file gets a new in-memory identity. A device grant from the previous unlock no longer works, even if a restored backup repeats the same record, revision and timestamp. Confirm the new selection before issuing another grant. This check uses no password or password-derived value.
+
+An access must have a successful latest check less than 900 seconds old
+(the application admission default), with no future timestamp, expiration,
+quarantine, exhausted traffic limit or local denylist match. Local clock
+time is rechecked after credential retrieval. The adapter checks only
+recorded usage. Accounting for subsequent transfers belongs to the caller.
+
+Approval binds the access revision, endpoint and credential reference to the
+open storage session. Rotation, deletion, reopening the encrypted file,
+a failed check, unavailable credentials or a duplicate exit invalidate the
+whole group on revalidation. There is no substitute exit. A vault can become
+unavailable between observations. For example, an OS keychain may first
+report a lock when asked for a credential. The caller must handle this as
+a refusal and relay lock events to `revoke()` immediately.
+
+Only fixed `VpnError.code` values cross this boundary.
+
+| Code | Action |
+| --- | --- |
+| `confirmation_required` | Obtain explicit confirmation for the selection |
+| `invalid_selection` | Refresh the chooser and review the exact records |
+| `unavailable` | Check the personal desk and local rules before retrying |
+| `approval_required` | Select and approve the pool |
+| `country_unverified` | Review the latest HTTPS exit checks and local country sources for all selected accounts |
+| `approval_expired` | Discard the whole selection and obtain new approval |
+
+## From import to a private configuration
+
+1. Open **Sources → Add my proxies**. Paste four-field `ip:port:user:pass`
+   lines, proxy URLs, a labeled provider message or a supported JSON document.
+   See the [personal importer](personal-import.md) for table headings and
+   the Proxy-Cheap and Proxy-Seller formats. A four-field line defaults to
+   HTTP. In a URL, encode a literal `@` in the password as `%40`. In a JSON
+   field or labeled message, `%40` remains three characters.
+2. Review the counts and rejected lines. Choose storage and confirm the import.
+   Two logins at the same host and port are separate accounts. Choose them
+   by access ID and revision. The **My proxies** list displays addresses.
+   The VPN chooser and format report omit hosts, usernames and passwords.
+3. In **My proxies**, check the selected accounts against a target you have
+   permission to use. This step makes network requests. Import alone grants
+   no access to the VPN pool.
+4. In the [VPN preview](vpn-preview.ru.md), select eligible accounts and
+   confirm ownership. Check the configuration with the pinned core or review
+   [device export compatibility](vpn-devices.md). The configuration and
+   private provider include credentials. Device exports omit credentials
+   by default and require separate confirmation to include them. Protect
+   files that contain passwords. Exporting a profile leaves the host tunnel off.
+
+For plain JSON, supply an array of records or put the array under the sole
+top-level key `proxies`. Each record requires `protocol`, `host` and `port`.
+Supply both `username` and `password` for authentication, or omit both.
+Supported protocols are `http`, `https`, `socks5` and `socks5h`. Extra fields,
+partial credentials and conflicting passwords for the same access reject the
+whole document. These fictional examples illustrate the input shape.
+
+```json
+{
+  "proxies": [
+    {"protocol":"http","host":"edge.invalid","port":8080,"username":"demo-one","password":"example-1"},
+    {"protocol":"socks5h","host":"relay.invalid","port":1080,"username":"demo-two","password":"example-2"}
+  ]
+}
+```
+
+## What the checks establish
+
+- **Import and export.** Run `python -m unittest tests.test_vpn_personal_path131`
+  from the checkout. The three tests import 13 synthetic accounts, including
+  different logins at a shared endpoint. They substitute successful network
+  measurements and exercise the real session store, history, selection,
+  approval and renderers. They compare complete endpoint and credential
+  tuples in the core configuration, private provider and Clash export,
+  including TLS verification for HTTPS. They also check redaction.
+- **Syntax.** In a separate check on macOS ARM64, SHA-256-verified Mihomo
+  v1.19.35 accepted the three core configurations and three Clash exports
+  through `-t` on standard input and rejected malformed JSON. The sandbox
+  denied network access. No tunnel was started. This check is separate
+  from the unit tests and cannot establish reachability.
+- **Traffic.** Previously recorded [diskless Linux ARM64](vm-lab.md) runs
+  exercised a real guest TUN with synthetic loopback responders and no
+  network adapter. Rechecking the original serial captures with their run
+  nonces reproduced the four results below. These were separate guest
+  fixtures. None used a real provider account or a host tunnel.
+
+| Guest experiment | Verified result |
+| --- | --- |
+| [HTTP CONNECT](vm-lab.md#repeat-the-offline-tun-experiment) | Three deliveries across provider replacement and configuration reload, with the same sampled PID and interface index. |
+| [HTTPS](vm-lab.md#separate-https-exit-trust-experiment) | Delivery with the test CA, fatal TLS alert with a foreign issuer, then delivery after restoring the trusted certificate. |
+| [SOCKS5](vm-lab.md#separate-guest-tun-exit-authorization-experiment) | Authenticated delivery, explicit password refusal with zero application bytes, then delivery with the valid credentials. |
+| [SOCKS5h](vm-lab.md#separate-socks5h-domain-forwarding-experiment) | Three domain CONNECT frames, two deliveries and one host-unreachable refusal. The configured DNS upstream received zero queries. |
+
+The core represents SOCKS5 and SOCKS5h with the same SOCKS5 provider type.
+The domain test mapped a synthetic proxy hostname to guest loopback and
+used the core's TUN DNS mapping for the destination. The receiving fixture
+verified the exact destination name and port in each CONNECT. This covers
+name forwarding in that setup. It cannot confirm how an external provider
+resolves names or how an arbitrary device handles DNS.

@@ -1,0 +1,642 @@
+#!/bin/sh
+# PID 1 on the disposable guest. Never source or run on a host.
+[ "$$" = 1 ] && [ -f /run/pwb/nonce ] && [ -x /run/pwb/core ] || exit 64
+export PATH=/usr/bin:/usr/sbin:/bin:/sbin HOME=/run/pwb LC_ALL=C
+umask 077
+cd /run/pwb || exit 1
+/bin/busybox --install -s >/dev/null 2>&1
+nonce=$(cat nonce)
+note() { printf 'PWBTEST/1 %s %s %s\n' "$nonce" "$1" "$2"; }
+stop() {
+    if [ "$recovery_lab" = 1 ]; then
+        rec_teardown
+    elif [ "$firewall_lab" = 1 ]; then
+        fw_teardown
+    elif [ "$udp_check_lab" = 1 ]; then
+        udp_teardown
+    elif [ "$transfer_check_lab" = 1 ]; then
+        transfer_teardown
+    elif [ "$lifecycle_check_lab" = 1 ]; then
+        lifecycle_teardown
+    elif [ "$process_check_lab" = 1 ] || [ "$socks_check_lab" = 1 ] || [ "$pool_check_lab" = 1 ] || [ "$https_check_lab" = 1 ]; then
+        auth_teardown
+    elif [ "$auth_check_lab" = 1 ]; then
+        auth_teardown
+    elif [ "$dns_check_lab" = 1 ]; then
+        dns_teardown
+    fi
+    poweroff -f
+    exit 1
+}
+fail() { note fail "$1"; stop; }
+mount -t proc proc /proc || fail proc
+mount -t sysfs sys /sys || fail sys
+mount -t devtmpfs dev /dev || fail dev
+echo 1 >/proc/sys/kernel/printk
+note arch "$(uname -m)"
+note kernel "$(uname -r)"
+[ "$(ls /sys/class/net)" = lo ] || fail not_isolated
+note offline 1
+ip link set lo up || fail loopback
+if [ ! -c /dev/net/tun ]; then
+    modprobe loop && modprobe squashfs || fail drivers
+    mkdir /mod
+    mount -t squashfs -o ro,loop modloop /mod || fail modules
+    insmod /mod/modules/"$(uname -r)"/kernel/drivers/net/tun.ko* || fail tun_driver
+fi
+[ -c /dev/net/tun ] || fail tun_dev
+note tun_dev 1
+if [ -f ./recovery-lab ]; then
+    . ./firewall-lab || fail firewall_script
+    . ./recovery-lab || fail recovery_script
+    recovery_lab=1
+    if [ -f ./link-check-lab ]; then
+        . ./link-check-lab || fail link_script
+        link_check_lab=1
+        if [ -f ./link-supervisor ]; then
+            . ./link-supervisor || fail supervisor_script
+            supervised_link=1
+        else
+            . ./link-repair-lab || fail repair_script
+        fi
+    fi
+    rec_prepare
+elif [ -f ./firewall-lab ]; then
+    . ./firewall-lab || fail firewall_script
+    firewall_lab=1
+    fw_prepare
+elif [ -f ./udp-check-lab ]; then
+    . ./udp-check-lab || fail udp_check_script
+    udp_check_lab=1
+    udp_prepare
+elif [ -f ./transfer-check-lab ]; then
+    . ./transfer-check-lab || fail transfer_check_script
+    transfer_check_lab=1
+    transfer_prepare
+elif [ -f ./lifecycle-lab ]; then
+    . ./lifecycle-lab || fail lifecycle_script
+    lifecycle_check_lab=1
+    lifecycle_prepare
+elif [ -f ./process-check-lab ]; then
+    . ./process-support && . ./process-check-lab || fail process_script
+    process_check_lab=1
+    process_prepare
+elif [ -f ./socks-check-lab ]; then
+    . ./socks-support && . ./socks-check-lab || fail socks_script
+    socks_check_lab=1
+    if [ -f ./policy-check-lab ]; then
+        . ./policy-check-lab || fail policy_script
+        policy_check_lab=1
+        if [ -f ./country-check-lab ]; then
+            . ./country-check-lab || fail country_script
+            country_check_lab=1
+        fi
+    fi
+    socks_prepare
+elif [ -f ./https-check-lab ]; then
+    . ./https-support && . ./https-check-lab || fail https_script
+    https_check_lab=1
+    note experiment tun_https_check
+    auth_baseline
+    mkdir empty-roots || fail https_roots
+    export SSL_CERT_FILE="$HOME/test-ca.pem" SSL_CERT_DIR="$HOME/empty-roots"
+elif [ -f ./pool-check-lab ]; then
+    . ./pool-support && . ./pool-check-lab || fail pool_script
+    pool_check_lab=1
+    if [ -f ./pool-observer ]; then
+        . ./pool-observer || fail pool_observer_script
+        pool_loss_lab=1
+        note experiment tun_pool_loss
+    else
+        note experiment tun_pool_check
+    fi
+    auth_baseline
+elif [ -f ./auth-check-lab ]; then
+    . ./auth-check-lab || fail auth_check_script
+    auth_check_lab=1
+    auth_prepare
+elif [ -f ./dns-check-lab ]; then
+    . ./dns-check-lab || fail dns_check_script
+    dns_check_lab=1
+    dns_prepare
+fi
+auth=$(cat token) || fail token
+case "$auth" in
+    0*) wrong="1${auth#?}" ;;
+    *) wrong="0${auth#?}" ;;
+esac
+mkfifo api_input || fail controller_pipe
+if [ "$lifecycle_check_lab" != 1 ]; then
+    if [ "$udp_check_lab" = 1 ]; then
+        cp provider-udp-disabled.json approved.json || fail install
+    elif [ "$transfer_check_lab" = 1 ]; then
+        cp provider-transfer.json approved.json || fail install
+    elif [ "$policy_check_lab" = 1 ] || [ "$process_check_lab" = 1 ]; then
+        [ ! -e approved.json ] || fail unexpected_provider
+    elif [ "$socks_check_lab" = 1 ]; then
+        cp provider-socks.json approved.json || fail install
+    elif [ "$https_check_lab" = 1 ]; then
+        cp provider-https.json approved.json || fail install
+    elif [ "$pool_check_lab" = 1 ]; then
+        cp pool-before.json approved.json || fail install
+    elif [ "$auth_check_lab" = 1 ]; then
+        cp provider-auth-allow.json approved.json || fail install
+    elif [ "$dns_check_lab" = 1 ]; then
+        cp provider-dns.json approved.json || fail install
+    else
+        cp provider-a.json approved.json || fail install
+    fi
+    ./core -d "$HOME" -f "$HOME/config.json" >private.log 2>&1 &
+    pid=$!
+fi
+# The controller is the only TCP listener between single-use fixtures.
+# No guest address, port, inode or credential is sent to the console.
+socket_table() {
+    awk -v mode="$1" -v bound="$2" '
+        FNR == 1 {
+            if ($1 != "sl" || $2 != "local_address" || $4 != "st") exit 1
+            tables++
+            next
+        }
+        NF < 10 || $4 !~ /^[0-9A-F][0-9A-F]$/ {exit 1}
+        $4 == "0A" {
+            if (tables != 1 || ++listeners != 1 || length($2) != 13 ||
+                $2 !~ /^0100007F:[0-9A-F]+$/ || $10 !~ /^[1-9][0-9]*$/) exit 1
+            listener = $2
+            inode = $10
+        }
+        $4 == "01" && $2 == bound {
+            if (++peers != 1 || $3 !~ /^0100007F:[0-9A-F]+$/ || $10 !~ /^[1-9][0-9]*$/) exit 1
+            accepted = $10
+        }
+        END {
+            if (tables != 2 || listeners != 1) exit 1
+            if (mode == "listener") printf "%s %s\n", listener, inode
+            else if (peers == 1 && listener == bound) printf "%s\n", accepted
+            else exit 1
+        }
+    ' /proc/net/tcp /proc/net/tcp6 2>/dev/null
+}
+owned_socket() {
+    [ "$(readlink /proc/"$pid"/exe)" = "$HOME/core" ] || return 1
+    for descriptor in /proc/"$pid"/fd/*; do
+        [ "$(readlink "$descriptor" 2>/dev/null)" = "socket:[$1]" ] && return 0
+    done
+    return 1
+}
+controller_owned() {
+    actual=$(socket_table listener) || return 1
+    [ "$actual" = "$pinned_listener" ] && owned_socket "${actual#* }"
+}
+current_peer() {
+    # Wait for the core to accept this connection before sending HTTP bytes.
+    # One request at a time, with Connection: close and no other API clients.
+    for attempt in $(seq 1 30); do
+        peer=$(socket_table peer "$endpoint") && owned_socket "$peer" && return 0
+        sleep 0.02
+    done
+    return 1
+}
+sample() {
+    kill -0 "$pid" && [ "$(readlink /proc/"$pid"/exe)" = "$HOME/core" ] || fail process
+    idx=$(cat /sys/class/net/pwbtest0/ifindex) || fail interface
+    if [ "$1" = start ]; then
+        note pid_start "$pid"
+        note if_start "$idx"
+    else
+        note "if_after_$1" "$idx"
+        note "pid_after_$1" "$pid"
+    fi
+}
+sample_bytes() {
+    # Read each guest TUN counter as decimal text. Leave unsigned 64-bit
+    # validation and subtraction to the verifier, outside shell arithmetic.
+    for direction in rx tx; do
+        IFS= read -r bytes <"/sys/class/net/pwbtest0/statistics/${direction}_bytes" || fail tun_bytes
+        case "$bytes" in
+            ''|*[!0-9]*) fail tun_bytes ;;
+        esac
+        note "${direction}_$1" "$bytes"
+    done
+}
+api() {
+    body=$4
+    controller_owned || fail controller_changed
+    timeout 4 nc -n 127.0.0.1 "$port" <api_input >response 2>/dev/null &
+    client=$!
+    {
+        current_peer && controller_owned || return 1
+        printf '%s %s HTTP/1.1\r\nHost: 127.0.0.1:%s\r\nConnection: close\r\n' "$1" "$2" "$port"
+        if [ "$5" = wrong ]; then
+            printf 'Authorization: Bearer %s\r\n' "$wrong"
+        elif [ "$3" != 401 ]; then
+            printf 'Authorization: Bearer %s\r\n' "$auth"
+        fi
+        printf 'Content-Type: application/json\r\nContent-Length: %s\r\n\r\n%s' "${#body}" "$body"
+    } >api_input
+    wait "$client" || return 1
+    controller_owned || fail controller_changed
+    IFS= read -r status <response || return 1
+    case "$status" in
+        "HTTP/1.1 $3 "*) return 0 ;;
+        *) return 1 ;;
+    esac
+}
+controller_check() {
+    api GET /version 401 || fail auth
+    api GET /version 401 '' wrong || fail bad_token
+    api GET /version 200 || fail good_token
+    grep -q '"version":"v\?1[.]19[.]35"' response || fail version
+    note "controller_$1" verified
+}
+# Read a single CONNECT header and return one local marker. There is no
+# connection to a destination. Each responder binds only to guest loopback.
+file_bytes() {
+    [ -f "$1" ] || return 1
+    hex=$(od -An -v -tx1 <"$1" | tr -d '[:space:]') || return 1
+    [ $((${#hex} % 2)) -eq 0 ] || return 1
+    printf '%s\n' "$((${#hex} / 2))"
+}
+read_exit_meter() {
+    [ -s "$1" ] && [ "$(awk 'END {print NR}' "$1")" = 1 ] || return 1
+    IFS=' ' read -r m_prx m_ptx m_hrx m_htx m_hbody m_extra <"$1" || return 1
+    [ -z "$m_extra" ] || return 1
+    for val in "$m_prx" "$m_ptx" "$m_hrx" "$m_htx" "$m_hbody"; do
+        case "$val" in
+            ''|*[!0-9]*) return 1 ;;
+        esac
+    done
+}
+verify_exit_meter() {
+    read_exit_meter "$2" || fail "meter_$1"
+    c_rx=$(file_bytes "$3") || fail "meter_$1"
+    if [ -n "$4" ]; then
+        c_tx=$(file_bytes "$4") || fail "meter_$1"
+        [ "$c_tx" = "$m_hrx" ] || fail "meter_$1"
+    else
+        [ "$m_hrx" = 0 ] && [ "$m_htx" = 0 ] && [ "$m_hbody" = 0 ] || fail "meter_$1"
+    fi
+    [ "$c_rx" = "$m_htx" ] || fail "meter_$1"
+    printf '%s\n' "$c_rx" >"$5" || fail "meter_$1"
+}
+emit_exit_meter() {
+    read_exit_meter "$2" || fail "meter_$1"
+    [ -s "$3" ] && [ "$(awk 'END {print NR}' "$3")" = 1 ] || fail "meter_$1"
+    IFS= read -r m_crx <"$3" || fail "meter_$1"
+    case "$m_crx" in
+        ''|*[!0-9]*) fail "meter_$1" ;;
+    esac
+    note "exit_${1}_proxy_rx" "$m_prx"
+    note "exit_${1}_proxy_tx" "$m_ptx"
+    note "exit_${1}_http_rx" "$m_hrx"
+    note "exit_${1}_http_tx" "$m_htx"
+    note "exit_${1}_http_body_tx" "$m_hbody"
+    note "exit_${1}_client_rx" "$m_crx"
+}
+respond_exchange() {
+    tag=$1
+    meter_file=${2:-}
+    cr=$(printf '\r')
+    nl=$(printf '\n_')
+    nl=${nl%_}
+    IFS= read -r line && [ "$line" = "CONNECT 192.0.2.1:80 HTTP/1.1$cr" ] || return 1
+    proxy_rx=$((${#line} + 1))
+    found=no
+    blank=no
+    while IFS= read -r line; do
+        case "$line" in
+            *"$cr") ;;
+            *) return 1 ;;
+        esac
+        proxy_rx=$((proxy_rx + ${#line} + 1))
+        if [ "$line" = "$cr" ]; then
+            blank=yes
+            break
+        fi
+        if [ "$line" = "Proxy-Authorization: Basic $(cat basic)$cr" ]; then found=yes; fi
+    done
+    [ "$blank" = yes ] && [ "$found" = yes ] || return 1
+    connect_reply="HTTP/1.1 200 Connection established${cr}${nl}${cr}${nl}"
+    proxy_tx=${#connect_reply}
+    printf '%s' "$connect_reply" || return 1
+    IFS= read -r line && [ "$line" = "GET /$tag HTTP/1.1$cr" ] || return 1
+    http_rx=$((${#line} + 1))
+    blank=no
+    while IFS= read -r line; do
+        case "$line" in
+            *"$cr") ;;
+            *) return 1 ;;
+        esac
+        http_rx=$((http_rx + ${#line} + 1))
+        if [ "$line" = "$cr" ]; then
+            blank=yes
+            break
+        fi
+    done
+    [ "$blank" = yes ] || return 1
+    http_head="HTTP/1.1 200 OK${cr}${nl}Content-Length: 1${cr}${nl}Connection: close${cr}${nl}${cr}${nl}"
+    if [ "$pool_loss_lab" = 1 ] && [ "$tag" = F ]; then
+        http_head="HTTP/1.1 403 Forbidden${cr}${nl}Content-Length: 1${cr}${nl}Connection: close${cr}${nl}${cr}${nl}"
+    fi
+    http_body=$tag
+    http_tx=$((${#http_head} + ${#http_body}))
+    printf '%s%s' "$http_head" "$http_body" || return 1
+    if [ -n "$meter_file" ]; then
+        printf '%s %s %s %s %s\n' "$proxy_rx" "$proxy_tx" "$http_rx" "$http_tx" "${#http_body}" >"$meter_file" || return 1
+    fi
+}
+respond() {
+    tag=$1
+    fifo="response-$tag"
+    : >"meter-$tag" || return 1
+    mkfifo "$fifo" || return 1
+    nc -n -l -w 25 -s 127.0.0.1 -p "$2" <"$fifo" 2>/dev/null | respond_exchange "$tag" "meter-$tag" >"$fifo"
+}
+# Guest /proc/net/tcp encodes 127.0.0.1:19882 in little-endian IPv4 and hex.
+# Only the single-use B responder for delivery C is on this port now.
+listening() {
+    grep -Eq ' 0100007F:4DAA +00000000:0000 +0A ' /proc/net/tcp
+}
+rejected() {
+    # A timeout alone, or the HTTP adapter lacking UDP support, proves nothing.
+    # Require the core's own matching rule verdict for this protocol and port.
+    if [ "$3" = v6 ]; then
+        grep -Eiq "\\[TCP\\].*\\[2001:db8::1\\]:80 .*match .*using REJECT" private.log
+    else
+        grep -Eiq "\\[$1\\].*192[.]0[.]2[.]1:$2 .*match .*using REJECT" private.log
+    fi
+}
+probe() {
+    family=${4:-v4}
+    listening || fail listener
+    rejected "$2" "$3" "$family" && fail stale_verdict
+    start_tx=$(cat /sys/class/net/pwbtest0/statistics/tx_packets) || fail tx_before
+    if [ "$family" = v6 ]; then
+        [ -e /proc/net/if_inet6 ] || fail v6_not_loaded
+        grep -q 'pwbtest0' /proc/net/if_inet6 || fail v6_no_address
+        # Bind only the guest's one IPv6 documentation destination to
+        # TUN. This tests the verdict, independently of automatic routing.
+        ip -6 route replace 2001:db8::1/128 dev pwbtest0 || fail v6_route
+        ip -6 route get 2001:db8::1 2>/dev/null | grep -q pwbtest0 || fail v6_no_route
+        printf 'GET /ipv6 HTTP/1.1\r\nHost: [2001:db8::1]\r\n\r\n' |
+            timeout 3 nc -n -w 1 2001:db8::1 80 >probe_reply 2>nc_err
+        if grep -qi 'bad address' nc_err; then fail v6_bad_address; fi
+        if grep -qi 'unreachable' nc_err; then fail v6_unreachable; fi
+    elif [ "$2" = UDP ]; then
+        timeout 3 nc -n -u -w 1 192.0.2.1 "$3" <"$1" >probe_reply 2>/dev/null
+    else
+        timeout 3 nc -n -w 1 192.0.2.1 "$3" <"$1" >probe_reply 2>/dev/null
+    fi
+    [ ! -s probe_reply ] || fail "reply_$1"
+    end_tx=$(cat /sys/class/net/pwbtest0/statistics/tx_packets) || fail tx_after
+    [ "$end_tx" -gt "$start_tx" ] || fail "tx_$1"
+    for i in $(seq 1 10); do
+        rejected "$2" "$3" "$family" && break
+        sleep 0.1
+    done
+    listening || fail provider_contact
+    rejected "$2" "$3" "$family" || fail "rule_$1"
+}
+deliver() {
+    respond "$1" "$2" &
+    fixture=$!
+    sleep 0.1
+    if [ "$1" = C ]; then
+        # Do not restart the one-shot listener. An unexpected connection
+        # consumes it and prevents the authenticated positive control below.
+        probe udp_dns UDP 53
+        probe udp_443 UDP 443
+        probe tcp_dns TCP 53
+        probe tcp_v6 TCP 80 v6
+        sample_bytes probes
+    fi
+    before=$(cat /sys/class/net/pwbtest0/statistics/tx_packets) || fail tx_before
+    printf 'GET /%s HTTP/1.1\r\nHost: 192.0.2.1\r\nConnection: close\r\n\r\n' "$1" >"req-$1" || fail "req_$1"
+    cat "req-$1" | timeout 6 nc -n -w 4 192.0.2.1 80 >receipt 2>/dev/null
+    grep -q '^HTTP/1[.]1 200 OK' receipt && [ "$(tail -c 1 receipt)" = "$1" ] ||
+        fail "delivery_$1"
+    wait "$fixture" || fail fixture
+    after=$(cat /sys/class/net/pwbtest0/statistics/tx_packets) || fail tx_after
+    [ "$after" -gt "$before" ] || fail no_tun_packets
+    verify_exit_meter "$1" "meter-$1" receipt "req-$1" "client-rx-$1"
+}
+members=/providers/proxies/Approved
+check_member() {
+    api GET "$members" 200 && grep -q '"name":"lab-'"$1"'"' response &&
+        ! grep -q '"name":"lab-'"$2"'"' response
+}
+# Pure stdin/stdout exchange for a single fixed SOCKS5 destination. Never
+# interpret raw binary as shell text, and never connect to the requested host.
+read_hex() {
+    dd bs=1 count="$1" 2>/dev/null | od -An -v -tx1 | tr -d '[:space:]'
+}
+socks_exchange() {
+    meter_file=${1:-}
+    case "$(read_hex 3)" in
+        050102) socks_rx=3 ;;
+        050200) [ "$(read_hex 1)" = 02 ] || return 11; socks_rx=4 ;;
+        050202) [ "$(read_hex 1)" = 00 ] || return 11; socks_rx=4 ;;
+        *) printf '\005\377'; return 11 ;;
+    esac
+    printf '\005\002' || return 12
+    socks_tx=2
+    frame=$(read_hex 42)
+    socks_rx=$((socks_rx + ${#frame} / 2))
+    if [ "${#frame}" != 84 ] || [ "$frame" != "$(cat auth-good)" ]; then
+        printf '\001\001' || return 12
+        socks_tx=$((socks_tx + 2))
+        # A partial read, different login or arbitrary failure cannot pass.
+        if [ "${#frame}" = 84 ] && [ "$frame" = "$(cat auth-bad)" ]; then
+            if [ -n "$meter_file" ]; then
+                printf '%s %s 0 0 0\n' "$socks_rx" "$socks_tx" >"$meter_file" || return 12
+            fi
+            return 13
+        fi
+        return 14
+    fi
+    printf '\001\000' || return 12
+    socks_tx=$((socks_tx + 2))
+    # CONNECT, IPv4 192.0.2.1:80 only. Report a synthetic loopback bind.
+    connect=$(read_hex 10)
+    socks_rx=$((socks_rx + ${#connect} / 2))
+    [ "$connect" = 05010001c00002010050 ] || return 15
+    printf '\005\000\000\001\177\000\000\001\115\253' || return 12
+    socks_tx=$((socks_tx + 10))
+    cr=$(printf '\r')
+    nl=$(printf '\n_')
+    nl=${nl%_}
+    IFS= read -r line && [ "$line" = "GET /D HTTP/1.1$cr" ] || return 16
+    http_rx=$((${#line} + 1))
+    blank=no
+    while IFS= read -r line; do
+        case "$line" in
+            *"$cr") ;;
+            *) return 16 ;;
+        esac
+        http_rx=$((http_rx + ${#line} + 1))
+        if [ "$line" = "$cr" ]; then
+            blank=yes
+            break
+        fi
+    done
+    [ "$blank" = yes ] || return 16
+    http_head="HTTP/1.1 200 OK${cr}${nl}Content-Length: 1${cr}${nl}Connection: close${cr}${nl}${cr}${nl}"
+    http_body=D
+    http_tx=$((${#http_head} + ${#http_body}))
+    printf '%s%s' "$http_head" "$http_body" || return 12
+    if [ -n "$meter_file" ]; then
+        printf '%s %s %s %s %s\n' "$socks_rx" "$socks_tx" "$http_rx" "$http_tx" "${#http_body}" >"$meter_file" || return 12
+    fi
+    return 0
+}
+socks_serve() {
+    fifo="socks-$1.fifo"
+    : >"meter-socks-$1" || return 17
+    mkfifo "$fifo" || return 17
+    nc -n -l -w 8 -s 127.0.0.1 -p 19883 <"$fifo" 2>/dev/null | socks_exchange "meter-socks-$1" >"$fifo"
+}
+socks_control() {
+    mv "provider-socks-$1.json" approved.json || fail socks_install
+    api PUT "$members" 204 && check_member "socks-$1" "$2" || fail socks_update
+    sample_bytes "socks_$1_start"
+    socks_serve "$1" &
+    fixture=$!
+    for i in $(seq 1 20); do
+        grep -Eq ' 0100007F:4DAB +00000000:0000 +0A ' /proc/net/tcp && break
+        sleep 0.05
+    done
+    grep -Eq ' 0100007F:4DAB +00000000:0000 +0A ' /proc/net/tcp || fail socks_listener
+    before=$(cat /sys/class/net/pwbtest0/statistics/tx_packets) || fail tx_before
+    printf 'GET /D HTTP/1.1\r\nHost: 192.0.2.1\r\nConnection: close\r\n\r\n' >"req-socks-$1" || fail socks_request_file
+    cat "req-socks-$1" | timeout 6 nc -n -w 4 192.0.2.1 80 >socks_receipt 2>/dev/null
+    wait "$fixture"
+    result=$?
+    after=$(cat /sys/class/net/pwbtest0/statistics/tx_packets) || fail tx_after
+    [ "$after" -gt "$before" ] || fail socks_no_tun
+    case "$result" in
+        11) fail socks_greeting ;;
+        14) fail socks_credentials ;;
+        15) fail socks_connect ;;
+        16) fail socks_request ;;
+    esac
+    if [ "$1" = bad ]; then
+        [ "$result" = 13 ] && [ ! -s socks_receipt ] || fail socks_bad_password
+        verify_exit_meter "socks_$1" "meter-socks-$1" socks_receipt '' "client-rx-socks-$1"
+    else
+        [ "$result" = 0 ] && grep -q '^HTTP/1[.]1 200 OK' socks_receipt &&
+            [ "$(tail -c 1 socks_receipt)" = D ] || fail socks_delivery
+        verify_exit_meter "socks_$1" "meter-socks-$1" socks_receipt "req-socks-$1" "client-rx-socks-$1"
+    fi
+    sample_bytes "socks_$1_end"
+    emit_exit_meter "socks_$1" "meter-socks-$1" "client-rx-socks-$1"
+}
+if [ "$lifecycle_check_lab" = 1 ]; then
+    lifecycle_run
+    stop
+fi
+for n in $(seq 1 50); do
+    kill -0 "$pid" || fail exited
+    [ -f /sys/class/net/pwbtest0/ifindex ] && pinned_listener=$(socket_table listener) && break
+    sleep 0.1
+done
+endpoint=${pinned_listener% *}
+controller_owned || fail controller_owner
+port=$(printf '%d' "0x${endpoint#*:}") || fail controller_port
+[ "$port" -ge 1024 ] && [ "$port" -le 65535 ] || fail controller_port
+sample start
+controller_check start
+note auth 401
+if [ "$udp_check_lab" = 1 ]; then
+    udp_run
+    stop
+fi
+if [ "$transfer_check_lab" = 1 ]; then
+    transfer_run
+    stop
+fi
+if [ "$process_check_lab" = 1 ]; then
+    process_run
+    stop
+fi
+if [ "$country_check_lab" = 1 ]; then
+    country_run
+    stop
+fi
+if [ "$policy_check_lab" = 1 ]; then
+    policy_run
+    stop
+fi
+if [ "$socks_check_lab" = 1 ]; then
+    socks_domain_run
+    stop
+fi
+if [ "$https_check_lab" = 1 ]; then
+    https_run
+    stop
+fi
+if [ "$pool_loss_lab" = 1 ]; then
+    pool_loss_run
+    stop
+fi
+if [ "$pool_check_lab" = 1 ]; then
+    pool_run
+    stop
+fi
+if [ "$auth_check_lab" = 1 ]; then
+    auth_run
+    stop
+fi
+if [ "$dns_check_lab" = 1 ]; then
+    dns_run
+    stop
+fi
+check_member a b || fail first
+sample_bytes start
+deliver A 19881
+sample_bytes a
+note provider_before 1
+if [ "$firewall_lab" = 1 ]; then
+    fw_crash
+    stop
+fi
+if [ "$recovery_lab" = 1 ]; then
+    rec_run
+    stop
+fi
+emit_exit_meter a meter-A client-rx-A
+mv provider-b.json approved.json || fail replace
+api PUT "$members" 204 && check_member b a || fail update
+sample_bytes provider
+deliver B 19882
+sample_bytes b
+emit_exit_meter b1 meter-B client-rx-B
+note provider_after 1
+sample provider
+controller_check provider
+api PUT /configs 204 '{"path":"/run/pwb/config.json"}' || fail reload
+check_member b a || fail after_reload
+sample_bytes reload
+deliver C 19882
+sample_bytes c
+emit_exit_meter b2 meter-C client-rx-C
+sample reload
+controller_check reload
+note udp_dns_reject 1
+note udp_443_reject 1
+note tcp_dns_reject 1
+note provider_attempts 0
+note ipv6 rejected
+note delivered 3
+socks_control bad b
+note socks_bad_password rejected
+socks_control good socks-bad
+note socks_auth accepted
+note socks_delivered 1
+sample socks
+controller_check socks
+kill -TERM "$pid" || fail shutdown
+wait "$pid" || fail exit_code
+[ ! -e /sys/class/net/pwbtest0 ] && [ "$(ls /sys/class/net)" = lo ] || fail cleanup
+note cleanup 1
+note done 1
+stop

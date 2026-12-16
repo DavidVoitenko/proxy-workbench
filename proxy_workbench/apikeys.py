@@ -837,6 +837,13 @@ def authorize(principal, permission, *, include_secrets=False, collection_id=Non
                     collection_id=collection_id, pool_id=pool_id, state=state)
 
 
+def team_key_marker(name, purpose):
+    # A missing or corrupt marker must never turn a guest into an ordinary
+    # reader. The CLI writes both markers and the API checks the full grant.
+    return ((isinstance(purpose, str) and purpose.startswith('team_guest:'))
+            or (isinstance(name, str) and name.startswith('team-guest:')))
+
+
 class ApiKeyManager:
     """Lifecycle, authentication and audit for API keys.
 
@@ -1005,6 +1012,9 @@ class ApiKeyManager:
         if row['revoked_at'] is not None:
             raise ApiKeyError(E_REVOKED, detail='a revoked key is not editable',
                               action='create a new key instead', state='revoked')
+        if team_key_marker(row['name'], row['purpose']):
+            raise ApiKeyError(E_FIELD, detail='guest grants are immutable',
+                              action='revoke the guest grant and issue a new one')
         now = self.now()
         fields = []
         if name is not _UNSET:

@@ -48,15 +48,22 @@ string, so the same address collected from a list and measured by a scan lands o
 """
 from __future__ import annotations
 
+from contextlib import closing, suppress
 from dataclasses import dataclass, replace
 import hashlib
+from itertools import zip_longest
 import json
 import math
 from pathlib import Path
 import shutil
 import sqlite3
+import tempfile
+import threading
 import time
 from typing import Callable
+from weakref import WeakValueDictionary
+
+from .backup_guard import contains_credential, database_contains_credentials
 
 __all__ = [
     "SCHEMA_VERSION", "APPLICATION_ID", "DB_FILENAME", "BACKUP_DIRNAME",
@@ -305,8 +312,11 @@ class RetentionPolicy:
     expired_only: bool = True           # results: only rows whose valid_until has passed
     include: tuple = ("observations", "results")
     keep_newest: int = 0                # keep the N newest rows; alone it is a full policy
+    protect_history: bool = False       # only retire standalone public archive observations
 
     def __post_init__(self):
+        if type(self.protect_history) is not bool or (self.protect_history and "observations" not in self.include):
+            raise RetentionError(E_PATH_CONFLICT, "protected retention requires observations")
         unknown = [name for name in self.include if name not in RETENTION_TIME_COLUMN]
         if unknown:
             raise RetentionError(E_PATH_CONFLICT, f"unknown retention target(s): {unknown}")
@@ -333,7 +343,7 @@ class RetentionPreview:
     target_bytes: int = 0
     blocked: tuple = ()                 # ((table, (blocker, ...), rows), ...)
     #: Source fetch history past its bound (:func:`source_history_preview`).
-    #: Always pruned by :func:`apply_retention`, whatever the policy names:
+    #: Pruned by ordinary retention unless protect_history is enabled:
     #: it is bounded by count, not by age, and no reader needs it.
     source_history: "dict | None" = None
 
@@ -370,6 +380,7 @@ class RetentionPreview:
             "max_age_seconds": self.policy.max_age_seconds,
             "expired_only": self.policy.expired_only,
             "keep_newest": self.policy.keep_newest,
+            **({"protect_history": True} if self.policy.protect_history else {}),
             "total_rows": self.total_rows,
             "blocked_rows": self.blocked_rows(),
             "database_bytes": self.database_bytes,
@@ -1505,7 +1516,7 @@ def probe(path):
     path = _source_database(path)
     if not path.is_file() or path.stat().st_size == 0:
         return 0, 0
-    conn = sqlite3.connect(path, isolation_level=None)
+    conn = sqlite3.connect(f"{path.absolute().as_uri()}?mode=ro", uri=True, isolation_level=None)
     try:
         conn.execute("SELECT count(*) FROM sqlite_master").fetchone()
         return read_header(conn)
@@ -1519,15 +1530,20 @@ def current_version(path):
     return probe(path)[0]
 
 
+def _reject_newer_schema(user_version):
+    if user_version > SCHEMA_VERSION:
+        raise DbVersionError(
+            E_VERSION_AHEAD,
+            f"database is at version {user_version}, this program knows {SCHEMA_VERSION}. "
+            "Open a compatible pre-migration backup in a new data folder or use a newer program.")
+
+
 def assert_current(conn):
     """Refuse to work with a database that is not exactly at :data:`SCHEMA_VERSION`."""
     user_version, application_id = read_header(conn)
     if application_id not in (0, APPLICATION_ID):
         raise DbForeignError(E_FOREIGN_DB, "application_id belongs to another application")
-    if user_version > SCHEMA_VERSION:
-        raise DbVersionError(
-            E_VERSION_AHEAD,
-            f"database is at version {user_version}, this program knows {SCHEMA_VERSION}")
+    _reject_newer_schema(user_version)
     if user_version < SCHEMA_VERSION:
         raise DbVersionError(
             E_MIGRATION_FAILED, f"database is at version {user_version}, migrate() it first")
@@ -1550,71 +1566,82 @@ def ensure_observation_lookup(conn):
     conn.execute("CREATE INDEX IF NOT EXISTS accesses_by_endpoint ON accesses(endpoint_id)")
 
 
-def _is_legacy_file(conn):
-    """True when the file holds pre-versioning tables that a migration will change."""
-    return any(_table_exists(conn, name) for name in
-               ("candidates", "candidate_seen", "candidate_meta", "results", "profiles"))
+def _require_space(directory, required, *, backup=False):
+    """Check each destination separately, including custom backup volumes."""
+    error = BackupError if backup else DbError
+    code = E_BACKUP_FAILED if backup else E_MIGRATION_FAILED
+    try:
+        available = shutil.disk_usage(directory).free
+    except OSError as exc:
+        raise error(code, "cannot check free disk space", path=directory) from exc
+    if available < required:
+        raise error(code, f"not enough disk space (need {required} bytes, have {available})",
+                    path=directory)
+
+
+# SQLite serializes individual writes, but the header check and backup
+# precede BEGIN IMMEDIATE and each migration commits separately. GUI threads
+# opening the same file must wait for the full sequence before probing it.
+# Keep locks only while a caller is using or waiting for them.
+_migration_locks = WeakValueDictionary()
+_migration_locks_guard = threading.Lock()
 
 
 def migrate(path, *, backup_dir=None, app_version=None, now=None, create=True):
-    """Bring a database to :data:`SCHEMA_VERSION`, backing it up first when needed.
+    """Upgrade an existing schema only after a verified, restorable snapshot.
 
-    Order of operations, and the reason for it:
-
-    1. read ``user_version`` / ``application_id`` and refuse before any write;
-    2. a legacy file (pre-versioning tables at ``user_version = 0``) gets a technical
-       backup with a manifest *before* the first migration touches it;
-    3. a file that is about to run a destructive migration (see
-       :data:`DESTRUCTIVE_MIGRATIONS`) gets that same backup even when it is not a
-       version-0 legacy file -- an intermediate build of this branch leaves a
-       ``user_version`` of 1..15, and those rebuilds drop a table the user cannot
-       get back from the file alone.  Migrations 16..18 are additive and are not
-       in that set, so a database that only needs them is not copied;
-    4. each remaining migration runs in its own transaction together with the
-       ``user_version`` write and its ``schema_migrations`` row, so an interrupted
-       migration leaves the file at the previous version rather than in between.
-
-    A file that is already current comes back unchanged: no DDL, no ``user_version``
-    write, no backup. A data folder is accepted instead of a file path.
+    Read the header before opening a writer, which would switch the journal to
+    WAL even if we then refused the file. Each numbered migration commits its
+    DDL, journal row and version together. No backup is needed on first install
+    or if the database is already current.
     """
     path = _source_database(path)
-    existed = path.is_file() and path.stat().st_size > 0
+    try:
+        key = path.resolve()
+        with _migration_locks_guard:
+            lock = _migration_locks.setdefault(key, threading.Lock())
+        with lock:
+            return _migrate(path, backup_dir, app_version, _now(now), create)
+    except (OSError, sqlite3.Error) as exc:
+        raise DbError(E_MIGRATION_FAILED, str(exc), path=path) from exc
+
+
+def _migrate(path, backup_dir, app_version, now, create):
+    try:
+        existed = path.stat().st_size > 0
+    except FileNotFoundError:
+        existed = False
     if not existed and not create:
         raise DbError(E_PATH_CONFLICT, "database file does not exist", path=path)
     if not existed:
         path.parent.mkdir(parents=True, exist_ok=True)
 
-    now = _now(now)
-    user_version, application_id = (0, 0)
+    user_version, application_id = probe(path) if existed else (0, 0)
+    if application_id not in (0, APPLICATION_ID):
+        raise DbForeignError(
+            E_FOREIGN_DB, f"application_id {application_id} does not belong to this package")
+    _reject_newer_schema(user_version)
+    if existed and user_version == SCHEMA_VERSION:
+        return MigrationReport(str(path), "current", user_version, SCHEMA_VERSION,
+                               application_id, (), None, 0)
+
+    # Allow for schema pages and the migration journal. Rebuilds can need
+    # another database's worth of space. Recheck after the backup, which can
+    # be on the same filesystem. SQLite still handles concurrent disk usage.
+    workspace = 1024 * 1024
+    if existed and any(version >= user_version for version in DESTRUCTIVE_MIGRATIONS):
+        workspace += database_bytes(path)
+    _require_space(path.parent, workspace)
+    backup = None
     if existed:
-        # Classify the file before any pragma touches it: a non-empty file that is not
-        # a database has to be refused, never silently recreated (§3.4).
-        user_version, application_id = probe(path)
+        backup = create_backup(path, backup_dir or path.parent / BACKUP_DIRNAME,
+                               reason="pre-migration", app_version=app_version, now=now, verify=True)
+        _require_space(path.parent, workspace)
+
     conn = connect(path)
     try:
-        if application_id not in (0, APPLICATION_ID):
-            raise DbForeignError(
-                E_FOREIGN_DB, f"application_id {application_id} does not belong to this package")
-        if user_version > SCHEMA_VERSION:
-            raise DbVersionError(
-                E_VERSION_AHEAD,
-                f"database is at version {user_version}, this program knows {SCHEMA_VERSION}")
-        if user_version == SCHEMA_VERSION:
-            return MigrationReport(str(path), "current", user_version, SCHEMA_VERSION,
-                                   application_id, (), None, 0)
-
-        backup = None
-        # A destructive migration is irreversible from the file itself, so the backup
-        # is taken on the strength of the *migration* that is about to run, not on the
-        # shape of the file.  Backing up only a version-0 legacy file left every
-        # intermediate build of this branch (`user_version` 1..15) rewriting `results`
-        # with nothing to check the result against: `list_backups()` showed nothing.
-        pending = {item.version for item in MIGRATIONS if item.version >= user_version}
-        if existed and (pending & DESTRUCTIVE_MIGRATIONS or
-                        (user_version == 0 and _is_legacy_file(conn))):
-            backup = create_backup(conn, backup_dir or path.parent / BACKUP_DIRNAME,
-                                   reason="pre-migration", app_version=app_version, now=now)
-
+        if read_header(conn) != (user_version, application_id):
+            raise DbError(E_MIGRATION_FAILED, "database version changed during backup", path=path)
         context = _MigrationContext(now=now, app_version=app_version, backup=backup)
         applied = []
         for migration in MIGRATIONS:
@@ -1630,7 +1657,10 @@ def migrate(path, *, backup_dir=None, app_version=None, now=None, create=True):
                 conn.execute(f"PRAGMA user_version={migration.version}")
                 conn.execute("COMMIT")
             except sqlite3.Error as exc:
-                conn.execute("ROLLBACK")
+                # SQLITE_FULL may have already rolled back the transaction.
+                if conn.in_transaction:
+                    with suppress(sqlite3.Error):
+                        conn.execute("ROLLBACK")
                 raise DbError(E_MIGRATION_FAILED,
                               f"migration {migration.version} ({migration.name}) failed: {exc}",
                               path=path) from exc
@@ -1664,16 +1694,88 @@ def manifest_path(backup_file):
     return Path(str(backup_file) + MANIFEST_SUFFIX)
 
 
+def _matching_snapshot(reader, copy):
+    """Check all schema objects, declared values, hidden rowids and sequence counters."""
+    if read_header(reader) != read_header(copy) or copy.execute("PRAGMA integrity_check").fetchone()[0] != "ok":
+        return False
+
+    def equal(sql):
+        left = map(tuple, reader.execute(sql))
+        right = map(tuple, copy.execute(sql))
+        return all(a == b for a, b in zip_longest(left, right))
+
+    if not equal("SELECT type, name, tbl_name, sql FROM sqlite_master ORDER BY type, name"):
+        return False
+    if _table_exists(reader, "sqlite_sequence") and not equal("SELECT name, seq FROM sqlite_sequence ORDER BY name"):
+        return False
+    for table in tables(reader):
+        name = '"' + table.replace('"', '""') + '"'
+        # Scan the table B-tree in key order without sorting or materializing
+        # the database. WITHOUT ROWID tables already contain their whole key.
+        fields = {row[1].lower() for row in reader.execute(f"PRAGMA table_info({name})")}
+        rowid = next((key for key in ("_rowid_", "rowid", "oid") if key not in fields), None)
+        projection = "*"
+        if rowid:
+            try:
+                reader.execute(f"SELECT {rowid} FROM {name} LIMIT 0")
+            except sqlite3.OperationalError as exc:
+                if "no such column" not in str(exc):
+                    raise
+            else:
+                projection = f"{rowid}, *"
+        if not equal(f"SELECT {projection} FROM {name} NOT INDEXED"):
+            return False
+    return True
+
+
+def _clean_snapshot(reader, target):
+    """Rebuild only a disposable copy of the pinned SQLite read transaction."""
+    page_size = reader.execute("PRAGMA page_size").fetchone()[0]
+    pages = reader.execute("PRAGMA page_count").fetchone()[0]
+    free = reader.execute("PRAGMA freelist_count").fetchone()[0]
+    # The physical copy includes free pages. The rebuild needs room for the
+    # live data alongside it. Both files stay on the destination filesystem.
+    rebuild_pages = pages - free if sqlite3.sqlite_version_info >= (3, 27) else 2 * pages
+    _require_space(target.parent, (pages + rebuild_pages + 2) * page_size, backup=True)
+    with tempfile.TemporaryDirectory(prefix=".pwb-snapshot-", dir=target.parent) as tmp:
+        physical = Path(tmp) / "raw.sqlite"
+        clean = Path(tmp) / "clean.sqlite"
+        with closing(sqlite3.connect(physical, isolation_level=None)) as scratch:
+            reader.backup(scratch)
+            scratch.execute("PRAGMA journal_mode=DELETE")
+            if sqlite3.sqlite_version_info >= (3, 27):
+                scratch.execute(f"VACUUM INTO {_sql_literal(str(clean))}")
+            else:
+                # A plain VACUUM may renumber an unindexed table. Give such
+                # tables a disposable index so SQLite must keep the rowids.
+                guards = []
+                for i, table in enumerate(tables(scratch)):
+                    name = '"' + table.replace('"', '""') + '"'
+                    if scratch.execute(f"PRAGMA index_list({name})").fetchone() is None:
+                        guard = f"pwb_preserve_rowid_{i}"
+                        scratch.execute(f"CREATE INDEX {guard} ON {name}(1)")
+                        guards.append(guard)
+                scratch.execute("VACUUM")
+                for guard in guards:
+                    scratch.execute(f"DROP INDEX {guard}")
+                clean = physical
+        with closing(sqlite3.connect(clean.absolute().as_uri() + "?mode=ro", uri=True)) as copy:
+            if not _matching_snapshot(reader, copy):
+                raise BackupError(E_BACKUP_FAILED, "rebuilt database differs from its source")
+        clean.chmod(0o600)
+        clean.replace(target)
+
+
 def _copy_consistently(conn, target):
     """Copy through a path SQLite itself guarantees to be consistent."""
     if sqlite3.sqlite_version_info >= (3, 27):
         conn.execute(f"VACUUM INTO {_sql_literal(str(target))}")
         return "VACUUM INTO"
-    destination = sqlite3.connect(target, isolation_level=None)
+    conn.execute("BEGIN")
     try:
-        conn.backup(destination)
+        _clean_snapshot(conn, target)
     finally:
-        destination.close()
+        conn.rollback()
     return "backup API"
 
 
@@ -1694,19 +1796,25 @@ def create_backup(source, backup_dir, *, reason="pre-migration", name=None, app_
     """
     now = _now(now)
     backup_dir = Path(backup_dir)
-    backup_dir.mkdir(parents=True, exist_ok=True)
-    if isinstance(source, (str, Path)):
-        if not Path(source).is_file():
-            raise BackupError(E_BACKUP_FAILED, "source database does not exist", path=source)
-        conn = sqlite3.connect(source, isolation_level=None)
-        owns = True
-    else:
-        conn = source
-        owns = False
-    reserved = False
+    reserved = owns = False
     try:
+        source_path = str(source) if isinstance(source, (str, Path)) else _database_file(source)
+        if any(contains_credential(str(value)) for value in (reason, name, backup_dir, source_path)):
+            raise BackupError(E_BACKUP_FAILED, "backup metadata contains credentials")
+        backup_dir.mkdir(parents=True, exist_ok=True)
+        if isinstance(source, (str, Path)):
+            if not Path(source).is_file():
+                raise BackupError(E_BACKUP_FAILED, "source database does not exist", path=source)
+            conn = sqlite3.connect(f"{Path(source).absolute().as_uri()}?mode=ro",
+                                   uri=True, isolation_level=None)
+            owns = True
+        else:
+            conn = source
         user_version, application_id = read_header(conn)
         target = backup_dir / (name or _default_backup_name(reason, user_version, now))
+        if not name and (target.exists() or manifest_path(target).exists()):
+            # A retry in the same second must not overwrite the previous copy.
+            target = target.with_suffix(f".{time.time_ns()}.bak")
         companion = manifest_path(target)
         temporary = companion.with_name(companion.name + ".tmp")
         for path in (companion, temporary):
@@ -1715,17 +1823,33 @@ def create_backup(source, backup_dir, *, reason="pre-migration", name=None, app_
         if conn.in_transaction:
             # VACUUM INTO cannot run inside a transaction; the caller keeps its data.
             raise BackupError(E_BACKUP_FAILED, "source connection is inside a transaction")
+        page_size = conn.execute("PRAGMA page_size").fetchone()[0]
+        pages = conn.execute("PRAGMA page_count").fetchone()[0]
+        free_pages = conn.execute("PRAGMA freelist_count").fetchone()[0]
+        _require_space(backup_dir, (pages - free_pages + 1) * page_size, backup=True)
+        # Check before creating even a temporary database. If another
+        # connection commits while we copy, inspect the actual snapshot too.
+        version = conn.execute("PRAGMA data_version").fetchone()[0]
+        if database_contains_credentials(conn):
+            raise BackupError(E_BACKUP_FAILED,
+                              "plaintext credentials detected. Move them to the vault before backing up.")
         try:
             target.touch(mode=0o600, exist_ok=False)
         except FileExistsError as exc:
             raise BackupError(E_BACKUP_FAILED, "backup file already exists", path=target) from exc
         reserved = True
         tool = _copy_consistently(conn, target)
+        if conn.execute("PRAGMA data_version").fetchone()[0] != version:
+            copy = connect(target.absolute(), read_only=True)
+            try:
+                if database_contains_credentials(copy):
+                    raise BackupError(E_BACKUP_FAILED, "plaintext credentials detected during backup")
+            finally:
+                copy.close()
         manifest = BackupManifest(
             path=str(target), sha256=sha256_file(target), bytes=target.stat().st_size,
             created_at=now, schema_version=user_version, application_id=application_id,
-            source_path=str(source) if isinstance(source, (str, Path)) else _database_file(conn),
-            reason=reason, tool=tool)
+            source_path=source_path, reason=reason, tool=tool)
         if verify and not verify_backup(manifest):
             raise BackupError(E_BACKUP_FAILED, "backup failed integrity verification", path=target)
         try:
@@ -1735,6 +1859,8 @@ def create_backup(source, backup_dir, *, reason="pre-migration", name=None, app_
             raise BackupError(E_BACKUP_FAILED, f"manifest could not be written: {exc}", path=target) from exc
         reserved = False
         return manifest
+    except RecursionError as exc:
+        raise BackupError(E_BACKUP_FAILED, "cannot inspect deeply nested backup data") from exc
     except (OSError, sqlite3.Error) as exc:
         raise BackupError(E_BACKUP_FAILED, str(exc), path=backup_dir) from exc
     finally:
@@ -1867,6 +1993,8 @@ def restore(source, target_data_path, *, apply=False, reason="restore", now=None
     The copy goes through the SQLite backup API, so a WAL source is restored
     consistently. The database it came from is left exactly where it is.
     """
+    if any(contains_credential(str(value)) for value in (source, target_data_path, reason)):
+        raise BackupError(E_BACKUP_FAILED, "restore metadata contains credentials")
     preview = restore_preview(source, target_data_path, reason=reason)
     if not apply:
         return RestoreReport(preview, None, False, "preview only; nothing was written")
@@ -1876,17 +2004,25 @@ def restore(source, target_data_path, *, apply=False, reason="restore", now=None
                           path=preview.target_path)
 
     target = Path(preview.target_path)
-    target.mkdir(parents=True, exist_ok=True)
     source = Path(preview.source_path)
     destination = target / DB_FILENAME
     reader = sqlite3.connect(f"{source.as_uri()}?mode=ro", uri=True)
     try:
-        writer = sqlite3.connect(destination, isolation_level=None)
+        # Legacy copies can predate today's credential guard. Pin the same
+        # snapshot for inspection and backup, even if a WAL writer commits.
+        reader.execute("BEGIN")
+        if database_contains_credentials(reader):
+            raise BackupError(E_BACKUP_FAILED, "plaintext credentials detected in restore source")
+        target.mkdir(parents=True, exist_ok=True)
+        destination.touch(mode=0o600, exist_ok=False)
         try:
-            reader.backup(writer)
-        finally:
-            writer.close()
-    except sqlite3.Error as exc:
+            _clean_snapshot(reader, destination)
+        except BaseException:
+            destination.unlink(missing_ok=True)
+            raise
+    except RecursionError as exc:
+        raise BackupError(E_BACKUP_FAILED, "cannot inspect deeply nested restore data") from exc
+    except (OSError, sqlite3.Error) as exc:
         raise BackupError(E_BACKUP_FAILED, str(exc), path=destination) from exc
     finally:
         reader.close()
@@ -1980,8 +2116,13 @@ def _retention_predicate(table, policy, now):
     return f"{where} AND {reserve}" if where else reserve
 
 
-def _retention_sql(table, policy, now):
+def _retention_sql(conn, table, policy, now):
     where = _retention_predicate(table, policy, now)
+    # job_item.observation_id is a logical link, absent from SQLite's FK
+    # list. Keep the measurement with its job, even after its result expires.
+    # Older databases may predate the job table or this column.
+    if where and table == "observations" and "observation_id" in columns(conn, "job_item"):
+        where += " AND id NOT IN (SELECT observation_id FROM job_item WHERE observation_id IS NOT NULL)"
     return (f"DELETE FROM {_ident(table)} WHERE {where}", where) if where else (None, None)
 
 
@@ -2045,7 +2186,7 @@ def _retention_targets(conn, policy, now):
     present = [name for name in policy.include if _table_exists(conn, name)]
     scheduled = set()
     for table in _retention_order(conn, present):
-        _delete, where = _retention_sql(table, policy, now)
+        _delete, where = _retention_sql(conn, table, policy, now)
         column = RETENTION_TIME_COLUMN[table]
         if where is None:
             rows, oldest, newest = 0, None, None
@@ -2229,6 +2370,49 @@ def _prune_source_history(conn, keep_generations=None, keep_observations=None, s
     return deleted
 
 
+def _retention_inputs(conn):
+    from . import orphans
+
+    path = Path(_database_file(conn))
+    if path.name != DB_FILENAME or read_header(conn) != (SCHEMA_VERSION, APPLICATION_ID):
+        raise RetentionError(E_PATH_CONFLICT, "protected retention requires a current Workbench database")
+    try:
+        # The connection owns its transaction and may have a WAL open.
+        return orphans._snapshot(path.parent, writing=True)[1:]
+    except (OSError, orphans.ReportError):
+        raise RetentionError(E_PATH_CONFLICT, "cannot verify retention inputs") from None
+
+
+def _protected_retention(conn, policy, now):
+    """Reuse the partition allowlist, without retiring jobs, results or source history."""
+    from . import history_partition, orphan_compact, orphans
+
+    inputs = _retention_inputs(conn)
+    path = Path(_database_file(conn))
+    try:
+        orphan_compact.validate_source(conn, error_cls=orphans.ReportError)
+        marked = orphans._marked(path.parent / orphans.ANNOTATIONS)
+        _, blockers, pairs = history_partition.evaluate(path.parent, conn, path, now, marked=marked, job_rows={})
+    except (OSError, sqlite3.Error, ValueError, TypeError, RecursionError, orphans.ReportError):
+        raise RetentionError(E_PATH_CONFLICT, "cannot verify protected history") from None
+    if set(blockers) - {"no_eligible_history"} or inputs != _retention_inputs(conn):
+        raise RetentionError(E_PATH_CONFLICT, "protected history review is blocked or changed")
+    _, where = _retention_sql(conn, "observations", policy, now)
+    # Only integer rowids from this transaction enter the predicate. A
+    # whole-job partition may move attached rows but retention never may.
+    if pairs and where:
+        ids = json.dumps([int(rid) for rid, _ in pairs])
+        where += f" AND job_id IS NULL AND _rowid_ IN (SELECT value FROM json_each('{ids}'))"
+    else:
+        where = "0"
+    count, oldest, newest = conn.execute(
+        f"SELECT count(*), min(finished_at), max(finished_at) FROM observations WHERE {where}").fetchone()
+    targets = (("observations", "finished_at", count, oldest, newest),)
+    preview = RetentionPreview(policy, now, targets, count, database_bytes(path),
+                               table_bytes(conn, "observations") or 0, source_history={})
+    return preview, where, inputs
+
+
 def retention_preview(conn, policy=None, *, now=None):
     """Count what retention would delete, plus the data size behind it.
 
@@ -2239,6 +2423,8 @@ def retention_preview(conn, policy=None, *, now=None):
     """
     policy = policy or RetentionPolicy()
     now = _now(now)
+    if policy.protect_history:
+        return _protected_retention(conn, policy, now)[0]
     targets, blocked, total = _retention_targets(conn, policy, now)
     return RetentionPreview(policy, now, targets, total,
                             database_bytes(_database_file(conn)),
@@ -2262,7 +2448,10 @@ def apply_retention(conn, policy=None, *, now=None, vacuum=False, expected_count
         raise RetentionError(E_MIGRATION_FAILED, "retention needs a connection outside a transaction")
     try:
         conn.execute("BEGIN IMMEDIATE")
-        preview = retention_preview(conn, policy, now=now)
+        if policy.protect_history:
+            preview, guarded, inputs = _protected_retention(conn, policy, now)
+        else:
+            preview = retention_preview(conn, policy, now=now)
         if expected_counts is not None:
             counts = {table: rows for table, _, rows, _, _ in preview.targets if rows}
             counts.update(_history_counts(preview.source_history))
@@ -2274,9 +2463,16 @@ def apply_retention(conn, policy=None, *, now=None, vacuum=False, expected_count
                                  f"cannot delete from {table}: {', '.join(blockers)} still point at it")
         for table, _column, rows, _oldest, _newest in preview.targets:
             if rows:
-                delete, _where = _retention_sql(table, policy, now)
+                if policy.protect_history:
+                    delete = f"DELETE FROM observations WHERE {guarded}"
+                else:
+                    delete, _where = _retention_sql(conn, table, policy, now)
                 deleted.append((table, conn.execute(delete).rowcount))
-        deleted.extend(_history_counts(_prune_source_history(conn)).items())
+        if policy.protect_history:
+            if inputs != _retention_inputs(conn):
+                raise RetentionError("E_RETENTION_CHANGED", "retention inputs changed during cleanup")
+        else:
+            deleted.extend(_history_counts(_prune_source_history(conn)).items())
         conn.execute("COMMIT")
     except sqlite3.Error as exc:
         raise RetentionError(E_MIGRATION_FAILED, str(exc)) from exc
@@ -2385,6 +2581,8 @@ def _secret_bindings(conn):
     rows = conn.execute(
         "SELECT id, endpoint_id, mode, secret_ref FROM accesses"
         " WHERE secret_ref IS NOT NULL AND secret_ref != '' ORDER BY id").fetchall()
+    if any(_looks_like_credential(row["secret_ref"]) for row in rows):
+        raise BackupError(E_BACKUP_FAILED, "plaintext credentials found instead of vault references")
     return tuple(SecretBinding(row["id"], row["endpoint_id"], row["mode"], row["secret_ref"])
                  for row in rows)
 
@@ -2406,7 +2604,7 @@ def secret_bindings(source):
 def _looks_like_credential(value):
     """Userinfo, or anything that carries a secret in the reference position."""
     text = str(value)
-    return "@" in text and "://" in text.split("@", 1)[0]
+    return ("@" in text and "://" in text.split("@", 1)[0]) or contains_credential(text)
 
 
 def _access_rows(conn):
@@ -2448,8 +2646,8 @@ def rebind_secrets(source, mapping, *, dry_run=True, now=None):
     mapping = dict(mapping)
     for old_ref, new_ref in mapping.items():
         if not isinstance(new_ref, str) or not new_ref.strip():
-            raise DbError(E_PATH_CONFLICT, f"secret reference for {old_ref!r} is empty")
-        if _looks_like_credential(new_ref):
+            raise DbError(E_PATH_CONFLICT, "secret reference is empty")
+        if _looks_like_credential(new_ref) or _looks_like_credential(old_ref):
             raise DbError(E_PATH_CONFLICT,
                           "refusing to store a credential value; pass a vault reference")
     conn = connect(source) if isinstance(source, (str, Path)) else source
@@ -2485,7 +2683,10 @@ def rebind_secrets(source, mapping, *, dry_run=True, now=None):
                             f" re-read the bindings and repeat the rebind")
                 conn.execute("COMMIT")
             except sqlite3.Error as exc:
-                conn.execute("ROLLBACK")
+                # SQLITE_FULL may have already rolled back the transaction.
+                if conn.in_transaction:
+                    with suppress(sqlite3.Error):
+                        conn.execute("ROLLBACK")
                 raise DbError(E_MIGRATION_FAILED, str(exc)) from exc
         return RebindReport(dry_run,
                             tuple((access_id, old_ref, new_ref) for access_id, old_ref, new_ref, _r in changed),

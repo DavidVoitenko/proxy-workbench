@@ -53,6 +53,49 @@ class JobPolling(unittest.TestCase):
 
         self.enterContext(patch.object(sqlite3, 'connect', traced_connection))
 
+    def test_queue_depth_includes_paused_work_but_running_counts_only_committed_workers(self):
+        def check(queued, running, paused):
+            expected = dict(queued=queued, running=running, paused=paused,
+                            depth=queued + running + paused, capacity=apiv1.ApiConfig().max_queue_depth)
+            direct = get(self.api, '/v1/queue', key=ADMIN.key_id)
+            self.assertEqual(direct.status_code, 200)
+            self.assertEqual(direct.json(), expected)
+            self.assertEqual(get(self.api, '/v1/service', key=ADMIN.key_id).json()['queue'], expected)
+
+        check(1, 0, 0)
+        self.writer.commit()
+        check(0, 1, 0)
+        store = jobs.JobStore(self.writer)
+        store.pause(self.job.id)
+        check(0, 0, 1)
+        other = store.submit('check', self.job.scope)
+        third = store.submit('check', self.job.scope)
+        store.start(other.id)
+        check(1, 1, 1)
+        limited = apiv1.ApiV1(self.api.service, FakeKeys([ADMIN]), apiv1.ApiConfig(max_queue_depth=3))
+        with self.assertRaises(apiv1.ApiError) as full:
+            limited._check_queue()
+        self.assertEqual(full.exception.code, 'E_LIMIT_QUEUE')
+        store.cancel(self.job.id)
+        limited._check_queue()
+        check(1, 1, 0)
+        store.finish(other.id)
+        store.cancel(third.id)
+        check(0, 0, 0)
+        self.writable.assert_not_called()
+
+    def test_queue_does_not_report_spare_capacity_when_the_database_is_unreadable(self):
+        for fault in (patch.object(self.api.service, 'connection', return_value=None),
+                      patch.object(jobs.JobStore, 'active_counts', side_effect=sqlite3.DatabaseError('private'))):
+            with fault:
+                response = get(self.api, '/v1/queue', key=ADMIN.key_id)
+                self.assertEqual(response.status_code, 503)
+                self.assertEqual(response.json()['error']['code'], 'E_STATE_SNAPSHOT_STATIC')
+                self.assertNotIn('private', json.dumps(response.json()))
+                with self.assertRaises(apiv1.ApiError) as failure:
+                    self.api._check_queue()
+                self.assertEqual(failure.exception.status, 503)
+
     def test_list_and_detail_follow_commits_while_the_writer_is_active(self):
         for state in ('queued', 'running'):
             with self.subTest(state=state, route='list'):
@@ -213,6 +256,7 @@ class JobPolling(unittest.TestCase):
             if not empty:
                 with closing(sqlite3.connect(path)) as conn:
                     conn.execute('CREATE TABLE fixture (value TEXT)')
+            self.assertEqual(get(client, '/v1/queue', key=ADMIN.key_id).json()['depth'], 0)
             self.assertEqual(get(client, '/v1/jobs', key=ADMIN.key_id).json()['items'], [])
             self.assertEqual(get(client, self.detail, key=ADMIN.key_id).status_code, 404)
             self.assertEqual(get(client, self.detail + '/events', key=ADMIN.key_id).status_code, 404)

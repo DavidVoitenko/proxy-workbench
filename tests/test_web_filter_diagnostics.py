@@ -174,6 +174,39 @@ class ResultFilterDiagnosticsTests(unittest.TestCase):
         self.assertEqual(page['filter_stats']['hidden']['q'], 13)
         self.check_totals(page)
 
+    def test_known_country_misses_skip_attempt_decoding_with_exact_first_miss_counts(self):
+        decoded = []
+        loads = gui._decode_measurement
+
+        def watch(value):
+            row = loads(value)
+            if isinstance(row, dict):
+                decoded.append(row.get('proxy'))
+            return row
+
+        with patch.object(gui, '_decode_measurement', side_effect=watch):
+            page = self.get(view='all', sort='recommended', country='FR', explain=1, matrix=1)
+        expected = {r['proxy'] for r in self.rows[10:13]}
+        self.assertEqual({r['proxy'] for r in page['rows']}, expected)
+        self.assertEqual(set(decoded), expected)
+        self.assertEqual(page['filter_stats']['hidden']['country'], 11)
+        self.check_totals(page)
+
+    def test_country_projection_preserves_ambiguous_keys_missing_facts_and_corrupt_rows(self):
+        with closing(proxytool.open_db(self.home / 'proxies.sqlite3')) as conn, conn:
+            for row, replacement in zip(self.rows, (
+                    '"country": "FR", "country": "DE"', r'"country": "FR", "co\u0075ntry": "DE"',
+                    '"country": null', '"country": " fr "', '"country": "de"', '"country": "FR" BROKEN')):
+                raw = json.dumps(row).replace('"country": "DE"', replacement)
+                conn.execute('UPDATE results SET payload=? WHERE proxy=?', (raw, row['proxy']))
+        for sort in ('quality', 'recommended'):
+            page = self.get(view='all', sort=sort, country='DE', explain=1)
+            addresses = {row['proxy'] for row in page['rows']}
+            self.assertEqual([row['proxy'] in addresses for row in self.rows[:6]],
+                             [True, True, False, False, True, False])
+            self.assertEqual(page['skipped_invalid'], 1)
+            self.check_totals(page)
+
     def test_non_json_constants_are_skipped_and_overflow_is_missing_in_table_and_detail(self):
         def unexpected(value):
             self.fail(f'Browser cannot decode {value}')

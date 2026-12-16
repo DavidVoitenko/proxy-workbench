@@ -15,6 +15,8 @@ on:
 
 permissions:
   contents: write
+  id-token: write
+  attestations: write
 
 env:
   PYTHON_KEYRING_BACKEND: keyring.backends.null.Keyring
@@ -46,7 +48,7 @@ jobs:
           HTTP_PROXY: ''
           HTTPS_PROXY: ''
           NO_PROXY: 127.0.0.1,localhost
-        run: python -m unittest discover -s tests -v
+        run: python packaging/run_tests.py
       - name: Build reproducible source archive and checksum
         run: |
           mkdir -p dist
@@ -60,6 +62,12 @@ jobs:
             found { print }
           ' CHANGELOG.md > dist/notes.md
           test -s dist/notes.md || echo "See CHANGELOG.md." > dist/notes.md
+      - name: Attest the final release files
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6  # v4.2.2
+        with:
+          subject-path: |
+            dist/proxy-workbench-*.tar.gz
+            dist/proxy-workbench-*.tar.gz.sha256
       - name: Publish GitHub release
         uses: softprops/action-gh-release@v3
         with:
@@ -90,14 +98,60 @@ jobs:
           python -m pip install --requirement requirements.txt
           python -m pip wheel --no-deps --wheel-dir dist .
           python packaging/verify_wheel.py dist/*.whl
+          (cd dist && for wheel in *.whl; do sha256sum "$wheel" > "$wheel.sha256"; done)
           python -m venv install-test
           install-test/bin/python -m pip install dist/*.whl
           python packaging/smoke.py install-test/bin/proxy-workbench
+      - name: Attest the final release files
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6  # v4.2.2
+        with:
+          subject-path: |
+            dist/*.whl
+            dist/*.whl.sha256
       - name: Attach the wheel to the release
         uses: softprops/action-gh-release@v3
         with:
           tag_name: ${{ env.TAG }}
-          files: dist/*.whl
+          files: |
+            dist/*.whl
+            dist/*.whl.sha256
+      - name: Keep the tested wheel for the isolated publisher
+        if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v') && vars.PUBLISH_PYPI == 'true' && github.actor == github.repository_owner
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        with:
+          name: verified-python-wheel
+          path: dist/*.whl
+          if-no-files-found: error
+          retention-days: 7
+
+  pypi-publish:
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v') && vars.PUBLISH_PYPI == 'true' && github.actor == github.repository_owner
+    needs: python-package
+    runs-on: ubuntu-latest
+    environment: pypi
+    permissions:
+      contents: read
+      attestations: read
+      id-token: write
+    steps:
+      - name: Fetch the previously tested package
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # v8.0.2
+        with:
+          name: verified-python-wheel
+          path: dist
+      - name: Verify the exact package name, tag and attested source
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          expected="dist/proxy_workbench-${GITHUB_REF_NAME#v}-py3-none-any.whl"
+          files=(dist/*)
+          test "${#files[@]}" -eq 1
+          test "${files[0]}" = "$expected"
+          gh attestation verify "$expected" --repo "$GITHUB_REPOSITORY" \
+            --signer-workflow "$GITHUB_REPOSITORY/.github/workflows/release.yml" \
+            --source-digest "$GITHUB_SHA"
+      - name: Publish with PyPI Trusted Publishing
+        uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086  # v1.14.3
 
   # The two Windows binaries: a windowed GUI and a separate
   # console CLI, plus the per-user installer.  Nothing here is signed - a
@@ -119,17 +173,27 @@ jobs:
           python-version: '3.12'
       - name: Build, verify and package the desktop artifact
         run: |
-          python -m pip install --requirement requirements.txt pyinstaller==6.22.3
+          python -m pip install --requirement requirements.txt pyinstaller==6.22.3 pystray==0.19.5 Pillow==13.0.0
           python packaging/build_windows.py --dist dist --installer
           python packaging/smoke.py dist/proxy-workbench-cli.exe
           python packaging/verify_release.py (Get-ChildItem dist/proxy-workbench-*.manifest.json).FullName
       - name: Checksum the artifacts
         shell: pwsh
         run: |
-          Get-ChildItem dist/*.exe, dist/*.zip | ForEach-Object {
+          Get-ChildItem dist/*.exe, dist/*.zip, dist/*.manifest.json | ForEach-Object {
             $hash = (Get-FileHash -Algorithm SHA256 $_.FullName).Hash.ToLower()
             "$hash  $($_.Name)" | Set-Content -Encoding ascii "$($_.FullName).sha256"
           }
+      - name: Attest the final release files
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6  # v4.2.2
+        with:
+          subject-path: |
+            dist/proxy-workbench-gui.exe
+            dist/proxy-workbench-cli.exe
+            dist/proxy-workbench-*-windows-x64-portable.zip
+            dist/proxy-workbench-*-windows-x64-setup.exe
+            dist/proxy-workbench-*.manifest.json
+            dist/*.sha256
       - name: Attach the artifacts to the release
         uses: softprops/action-gh-release@v3
         with:
@@ -142,12 +206,8 @@ jobs:
             dist/proxy-workbench-*.manifest.json
             dist/*.sha256
 
-  # The macOS .app and its .dmg.  Unsigned unless a Developer ID identity and
-  # notarization credentials are provided as repository secrets
-  # (MACOS_CERTIFICATE / MACOS_CERTIFICATE_PASSWORD / MACOS_KEYCHAIN_PASSWORD
-  # and APPLE_ID / APPLE_PASSWORD / APPLE_TEAM_ID).  Without them the build
-  # runs unsigned, the manifest says signed: false, and the release note has to
-  # say the same: an ad-hoc signature is not a publisher.
+  # No credentials means an unsigned build. Any signing configuration
+  # requires a complete identity and a usable notary profile (docs/signing.md).
   macos-desktop:
     needs: source-archive
     runs-on: ${{ matrix.os }}
@@ -171,34 +231,52 @@ jobs:
           python-version: '3.12'
       - name: Install pinned dependencies
         run: python -m pip install --requirement requirements.txt pyinstaller==6.22.3
-      - name: Import the signing identity, if one is configured
-        if: env.MACOS_CERTIFICATE != ''
+      - name: Check signing configuration and import a configured PKCS#12 identity
+        id: signing
         env:
           MACOS_CERTIFICATE: ${{ secrets.MACOS_CERTIFICATE }}
           MACOS_CERTIFICATE_PASSWORD: ${{ secrets.MACOS_CERTIFICATE_PASSWORD }}
           MACOS_KEYCHAIN_PASSWORD: ${{ secrets.MACOS_KEYCHAIN_PASSWORD }}
-        run: |
-          security create-keychain -p "$MACOS_KEYCHAIN_PASSWORD" build.keychain
-          security default-keychain -s build.keychain
-          security unlock-keychain -p "$MACOS_KEYCHAIN_PASSWORD" build.keychain
-          security import "$MACOS_CERTIFICATE" -k build.keychain -P "$MACOS_CERTIFICATE_PASSWORD" -T /usr/bin/codesign
-          security set-key-partition-list -S apple-tool:,apple: -s -k "$MACOS_KEYCHAIN_PASSWORD" build.keychain
-          security list-keychains -d user -s build.keychain login.keychain-db
+          MACOS_SIGNING_IDENTITY: ${{ vars.MACOS_SIGNING_IDENTITY }}
+          NOTARYTOOL_PROFILE: ${{ vars.NOTARYTOOL_PROFILE }}
+          LEGACY_APPLE_AUTH: ${{ (secrets.APPLE_ID != '' || secrets.APPLE_PASSWORD != '' || secrets.APPLE_TEAM_ID != '') && 'set' || '' }}
+        run: python packaging/macos_ci.py
       - name: Build, verify and package the .app
         env:
-          APPLE_ID: ${{ secrets.APPLE_ID }}
-          APPLE_PASSWORD: ${{ secrets.APPLE_PASSWORD }}
-          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+          SIGN: ${{ steps.signing.outputs.sign }}
+          MACOS_SIGNING_IDENTITY: ${{ vars.MACOS_SIGNING_IDENTITY }}
+          NOTARYTOOL_PROFILE: ${{ vars.NOTARYTOOL_PROFILE }}
         run: |
-          flags="--dist dist --arch ${{ matrix.arch }} --no-tray"
-          if [ -n "$APPLE_ID" ]; then flags="$flags --sign --notarize"; fi
-          # shellcheck disable=SC2086
-          python packaging/build_macos.py $flags
-          python packaging/verify_release.py "$(ls dist/*.manifest.json)"
+          flags=(--dist dist --arch ${{ matrix.arch }} --no-tray)
+          verify=()
+          case "$SIGN" in
+            true)
+              export MACOS_BUILD_KEYCHAIN="$RUNNER_TEMP/workbench-build.keychain-db"
+              flags+=(--sign --notarize)
+              verify+=(--require-notarized)
+              ;;
+            false) flags+=(--no-sign) ;;
+            *) echo "Missing signing decision" >&2; exit 1 ;;
+          esac
+          python packaging/build_macos.py "${flags[@]}"
+          python packaging/verify_release.py dist/*.manifest.json "${verify[@]}"
+      - name: Remove the temporary build keychain
+        if: always()
+        run: |
+          keychain="$RUNNER_TEMP/workbench-build.keychain-db"
+          if [ -e "$keychain" ]; then security delete-keychain "$keychain"; fi
       - name: Checksum the artifacts
         run: |
           cd dist
           shasum -a 256 proxy-workbench-*.zip proxy-workbench-*.dmg proxy-workbench-*.manifest.json > SHA256SUMS-macos-${{ matrix.arch }}
+      - name: Attest the final release files
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6  # v4.2.2
+        with:
+          subject-path: |
+            dist/proxy-workbench-*-macos-${{ matrix.arch }}.zip
+            dist/proxy-workbench-*-macos-${{ matrix.arch }}.dmg
+            dist/proxy-workbench-*.manifest.json
+            dist/SHA256SUMS-macos-${{ matrix.arch }}
       - name: Attach the artifacts to the release
         uses: softprops/action-gh-release@v3
         with:
@@ -211,7 +289,15 @@ jobs:
 
   container-image:
     needs: source-archive
-    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-24.04
+            arch: amd64
+          - os: ubuntu-24.04-arm
+            arch: arm64
+    runs-on: ${{ matrix.os }}
     permissions:
       contents: read
       packages: write
@@ -222,15 +308,66 @@ jobs:
         uses: actions/checkout@v7
       - name: Log in to GitHub Container Registry
         run: echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io --username "${{ github.actor }}" --password-stdin
-      - name: Build and push image
+      - name: Load and test the native image before pushing this architecture
+        env:
+          ARCH: ${{ matrix.arch }}
         run: |
-          image="ghcr.io/${GITHUB_REPOSITORY,,}"
-          docker build \
+          image="ghcr.io/${GITHUB_REPOSITORY,,}:build-${GITHUB_RUN_ID}-$ARCH"
+          docker buildx build --platform "linux/$ARCH" --load \
             --label "org.opencontainers.image.source=${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}" \
             --label "org.opencontainers.image.description=Proxy Workbench CLI and local API for checking HTTP and SOCKS proxies against your services, streaming results and maintaining pools" \
             --label "org.opencontainers.image.licenses=MIT" \
             --label "org.opencontainers.image.version=${TAG#v}" \
-            --tag "$image:${TAG#v}" --tag "$image:latest" .
-          docker run --rm "$image:${TAG#v}" --version
-          docker push "$image:${TAG#v}"
-          docker push "$image:latest"
+            --label "org.opencontainers.image.revision=$GITHUB_SHA" --tag "$image" .
+          test "$(docker image inspect --format '{{.Architecture}}' "$image")" = "$ARCH"
+          docker run --rm --network none "$image" --version
+          docker run --rm --network none --read-only --cap-drop ALL --tmpfs /tmp --entrypoint python \
+            -e PROXY_WORKBENCH_API_TOKEN=fixture-api -e PROXY_WORKBENCH_GATEWAY_TOKEN=fixture-gateway \
+            "$image" -m proxy_workbench.container_health preflight
+          docker push "$image"
+
+  container-index:
+    needs: container-image
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+      attestations: write
+      packages: write
+    env:
+      TAG: ${{ github.event.inputs.tag || github.ref_name }}
+    steps:
+      - name: Log in to GitHub Container Registry
+        run: echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io --username "${{ github.actor }}" --password-stdin
+      - name: Build and verify the multi-platform index
+        id: index
+        run: |
+          image="ghcr.io/${GITHUB_REPOSITORY,,}"
+          build="$image:build-${GITHUB_RUN_ID}"
+          docker buildx imagetools create --metadata-file index.json --tag "$build" "$build-amd64" "$build-arm64"
+          verify_platforms() {
+            docker buildx imagetools inspect --raw "$1" | jq -e \
+              '[.manifests[].platform | select(.os=="linux") | .architecture] | sort == ["amd64","arm64"]'
+          }
+          verify_platforms "$build"
+          digest=$(jq -er '."containerimage.descriptor".digest | select(test("^sha256:[a-f0-9]{64}$"))' index.json)
+          echo "digest=$digest" >> "$GITHUB_OUTPUT"
+          echo "image=$image" >> "$GITHUB_OUTPUT"
+      - name: Attest the tested image before moving either public tag
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6  # v4.2.2
+        with:
+          subject-name: ${{ steps.index.outputs.image }}
+          subject-digest: ${{ steps.index.outputs.digest }}
+          create-storage-record: false
+      - name: Publish and verify the attested digest
+        env:
+          IMAGE: ${{ steps.index.outputs.image }}
+          DIGEST: ${{ steps.index.outputs.digest }}
+        run: |
+          docker buildx imagetools create --metadata-file published.json \
+            --tag "$IMAGE:${TAG#v}" --tag "$IMAGE:latest" "$IMAGE@$DIGEST"
+          test "$(jq -er '."containerimage.descriptor".digest' published.json)" = "$DIGEST"
+          for tag in "${TAG#v}" latest; do
+            actual=$(docker buildx imagetools inspect --raw "$IMAGE:$tag" | sha256sum | cut -d' ' -f1)
+            test "sha256:$actual" = "$DIGEST"
+          done

@@ -1,0 +1,235 @@
+"""Offline inventory of bundled destinations and the two local privacy links."""
+import ast
+from contextlib import closing
+import ipaddress
+import json
+from pathlib import Path
+import re
+import shutil
+import tempfile
+import unittest
+from unittest.mock import patch
+
+from proxy_workbench import (api, diagnostics, geoip, gui, personal, probes, profile_gallery, proxytool,
+                             servicecatalog, source_catalog, source_management, version_notice, vpn_distribution)
+from tests.offline_guard import offline_network
+from tests import web_support as ws
+
+
+ROOT = Path(__file__).resolve().parents[1]
+PACKAGE = ROOT / 'proxy_workbench'
+PAGES = ('privacy.md', 'privacy.ru.md')
+HOST = re.compile(r'(?:https?|wss?|socks[45][ah]?|tcp|udp)://(?:[^/\s@\x22\x27]+@)?'
+                  r'(\[[0-9a-f:]+\]|(?:[a-z0-9-]+\.)+[a-z0-9-]+)', re.I)
+HOST_SETTING = re.compile(r'(?:^|_)(?:hosts?|address|domains?|zones?|servers?)$', re.I)
+BARE = re.compile(r'(?:[a-zA-Z0-9-]+\.)+[a-zA-Z0-9-]+(?::[0-9]+)?')
+NETWORK_CALLS = {'HTTPSConnection', 'HTTPConnection', 'getaddrinfo', 'gethostbyname', 'open_connection',
+                 'create_connection', 'connect', 'connect_ex'}
+
+
+def python_literals(text):
+    """Include nested modules, f-string parts and bare hosts in network arguments."""
+    tree = ast.parse(text)
+    documentation = {id(node.value) for node in ast.walk(tree) if isinstance(node, ast.Expr)}
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Constant) and isinstance(node.value, str) and id(node) not in documentation:
+            yield node.value
+        # A separate hostname argument never contains a scheme. Also check
+        # named host constants used in URL templates and redirect allowlists.
+        candidates = []
+        if isinstance(node, (ast.Assign, ast.AnnAssign)) and node.value is not None:
+            targets = node.targets if isinstance(node, ast.Assign) else [node.target]
+            names = [target.id for target in targets if isinstance(target, ast.Name)]
+            # SOURCE_METADATA_HOSTS contains names the collector must block.
+            if any(name != 'SOURCE_METADATA_HOSTS' and HOST_SETTING.search(name) for name in names):
+                candidates.append(node.value)
+        elif isinstance(node, ast.Call):
+            if getattr(node.func, 'attr', getattr(node.func, 'id', '')) in NETWORK_CALLS:
+                candidates.extend(node.args[:1])
+            candidates.extend(k.value for k in node.keywords if k.arg and HOST_SETTING.search(k.arg))
+        elif isinstance(node, ast.Dict):
+            candidates.extend(value for key, value in zip(node.keys, node.values)
+                              if isinstance(key, ast.Constant) and HOST_SETTING.search(str(key.value)))
+        for value in candidates:
+            for literal in ast.walk(value):
+                if isinstance(literal, ast.Constant) and isinstance(literal.value, str):
+                    for name in literal.value.splitlines():
+                        if BARE.fullmatch(name):
+                            yield 'https://' + name
+
+
+def destinations(text):
+    for name in HOST.findall(text.replace(r'\/', '/')):
+        name = name.lower().strip('[]').rstrip('.')
+        try:
+            if not ipaddress.ip_address(name).is_global:
+                continue
+        except ValueError:
+            if '.' not in name:
+                continue
+        yield name
+
+
+def file_destinations(path):
+    text = path.read_text(encoding='utf-8')
+    if path.suffix == '.py':
+        text = '\n'.join(python_literals(text))
+    elif path.suffix == '.json':
+        # Decode escaped URLs and include bare names in settings templates.
+        document = json.loads(text)
+        text = json.dumps(document, ensure_ascii=False)
+        if isinstance(document, dict):
+            yield from document.get('reputation', {}).get('dnsbl_zones', [])
+    elif path.suffix in {'.html', '.js'}:
+        for zones in re.findall(r"""["']dnsbl-zones["'][:,]\s*["']([^"']+)["']""", text):
+            yield from zones.split(r'\n')
+    # An SVG namespace in markup or an embedded CSS icon is inert.
+    text = re.sub(r"""xmlns=["']http://www\.w3\.org/2000/svg["']""", '', text)
+    yield from destinations(text)
+
+
+class PrivacyDocs(unittest.TestCase):
+    def setUp(self):
+        guard = self.enterContext(offline_network())
+        self.addCleanup(self.assertEqual, guard, [])
+
+    def assert_documented(self, hosts):
+        self.assertTrue(hosts)
+        missing = {}
+        for page in PAGES:
+            body = (ROOT / 'docs' / page).read_text(encoding='utf-8')
+            absent = hosts - set(re.findall(r'`([^`\n]+)`', body))
+            if absent:
+                missing[page] = sorted(absent)
+        self.assertFalse(missing, f'Explain new destinations and controls: {missing}')
+
+    def test_selected_catalog_candidates_mirrors_legacy_lists_and_service_targets(self):
+        catalog = source_catalog.load_bundled()
+        feeds = source_catalog.eligible_sources(catalog)
+        urls = [entry[field] for entry in feeds
+                for field in ('endpoints', 'fallback_urls', 'data_urls', 'legacy_specs')]
+        # Ask each real selection path for its effective endpoints. Never fetch one.
+        home = Path(self.enterContext(tempfile.TemporaryDirectory()))
+        service = api.WorkbenchService(home)
+        for settings in (gui.defaults(), service._catalog_settings(), source_catalog.default_settings(catalog)):
+            plans, _ = proxytool.catalog_source_plans(settings, catalog, include_disabled=True)
+            urls.extend([plan.url, *plan.fallbacks, *plan.legacy_specs] for plan in plans)
+        services = servicecatalog.load_catalog()
+        for preset in services.presets:
+            if preset.probes:
+                urls.extend(servicecatalog.build_targets([preset]))
+        for path in (ROOT / 'examples/gallery').glob('*.json'):
+            entry = profile_gallery.validate_entry(profile_gallery.load_entry(path), catalog=services)
+            if entry.presets:
+                urls.extend(servicecatalog.build_targets(servicecatalog.select_presets(services, list(entry.presets))))
+            else:
+                urls.append(entry.probes)
+        urls.extend(json.loads((PACKAGE / 'sources.json').read_text(encoding='utf-8')))
+        self.assert_documented(set(destinations(json.dumps(urls))))
+
+    def test_catalog_links_are_separate_from_selected_feeds(self):
+        sources = source_catalog.load_bundled()['sources']
+        links = [source_management.terms_url(source) for source in sources]
+        self.assert_documented(set(destinations(json.dumps(links))))
+
+    def test_fixed_runtime_hosts_and_non_http_diagnostics(self):
+        files = [ROOT / 'service.example.json', ROOT / 'gui.py', ROOT / 'proxytool.py']
+        files.extend(ROOT / 'docs' / ('demo.' + ext) for ext in ('js', 'html', 'css'))
+        files.extend(path for path in PACKAGE.rglob('*') if path.suffix in {'.py', '.js', '.html', '.json', '.css'}
+                     and path != PACKAGE / 'source-catalog.json')
+        self.assert_documented({name for path in files for name in file_destinations(path)})
+
+    def test_cli_gui_settings_and_actual_diagnostic_choices(self):
+        defaults = gui.defaults()
+        cli = proxytool.target_config(proxytool.parser(defaults=False).parse_args(['run']))
+        values = [defaults, cli, probes.BASIC_PROBES, geoip.DOWNLOAD_URL.format(month='2026-01'),
+                  geoip.ASN_URL.format(month='2026-01')]
+        hosts = set(destinations(json.dumps(values)))
+        hosts.update(defaults['reputation']['dnsbl_zones'])
+        hosts.update(vpn_distribution._ASSET_HOSTS)
+        observed = []
+
+        def record(probe, limits):
+            observed.append(probe.target)
+            return {'ok': True}
+
+        diagnostics.check_control(checker=record)
+        self.assertEqual(observed, [p.target for p in diagnostics.CONTROL_CHECKS])
+        hosts.update(observed)
+        self.assert_documented(hosts)
+
+    def test_new_unlisted_host_is_detected_in_each_language(self):
+        home = Path(self.enterContext(tempfile.TemporaryDirectory()))
+        (home / 'client.py').write_text("""
+url = 'https://feed.privacy-test.invalid/{page}'
+portal = f'wss://ws.privacy-test.invalid/{name}'
+vendor_host = 'api.privacy-test.invalid'
+socket.create_connection(('tcp.privacy-test.invalid', 443))
+""", encoding='utf-8')
+        (home / 'settings.json').write_text(
+            '{"reputation":{"dnsbl_zones":["zone.privacy-test.invalid"]}}', encoding='utf-8')
+        (home / 'control.js').write_text('fetch("https://ui.privacy-test.invalid/")', encoding='utf-8')
+        found = {name for path in home.iterdir() for name in file_destinations(path)}
+        self.assertEqual(found, {f'{key}.privacy-test.invalid' for key in ('feed','ws','api','tcp','zone','ui')})
+        with self.assertRaisesRegex(AssertionError, 'feed.privacy-test.invalid') as caught:
+            self.assert_documented(found)
+        for page in PAGES:
+            self.assertIn(page, str(caught.exception))
+
+    def test_privacy_pages_are_served_from_the_local_gui_without_external_requests(self):
+        home = Path(self.enterContext(tempfile.TemporaryDirectory()))
+        with patch.object(version_notice.VersionNotice, 'start'):
+            server = self.enterContext(closing(ws.ServerFixture(home)))
+        server.app.personal._factory = lambda: None
+        for page in PAGES:
+            response = server.client.get('/' + page)
+            self.assertEqual(response.status_code, 200)
+            self.assertTrue(response.headers['content-type'].startswith('text/plain'))
+            self.assertEqual(response.content, (ROOT / 'docs' / page).read_bytes())
+        settings = server.client.get('/api/settings')
+        self.assertEqual(settings.status_code, 200)
+        self.assert_documented(set(destinations(settings.text)))
+
+    def test_local_routes_readmes_and_linked_manifests(self):
+        for page, readme in zip(PAGES, ('README.md', 'README.ru.md')):
+            path, mime = gui.UI_ASSETS['/' + page]
+            self.assertEqual(mime, 'text/plain')
+            self.assertEqual(path.resolve(), (ROOT / 'docs' / page).resolve())
+            self.assertIn(f'](docs/{page})', (ROOT / readme).read_text(encoding='utf-8'))
+            body = path.read_text(encoding='utf-8')
+            for name in (personal.PRIVATE_DB, 'proxies.sqlite3', '--no-sources', 'diagnose control',
+                         'PROXY_WORKBENCH_SOURCES_URL', '--no-gateway', 'clear-data --yes',
+                         'source-catalog.json', 'sources.json', 'data/service_sets.json'):
+                self.assertIn(name, body)
+            for relative in re.findall(r'\]\(([^)]+)\)', body):
+                self.assertTrue((path.parent / relative).is_file(), relative)
+
+    @unittest.skipUnless(shutil.which('node'), 'node is not installed')
+    def test_wizard_and_help_link_locally_without_loading_remote_content(self):
+        script = gui.UI_ASSETS['/quick-start.js'][0].read_text(encoding='utf-8')
+        ws.node_ok(r"""
+const assert = require('node:assert/strict');
+const boxes = {'#quick-form .button-row': [], '#page-help .help-hero-actions': []};
+const events = {};
+const document = {
+  querySelector(selector) { return { append(link) { boxes[selector].push(link); } }; },
+  createElement(name) { assert.equal(name, 'a'); return {}; },
+  addEventListener(name, fn) {events[name]=fn;}
+};
+const $ = () => ({value:'',addEventListener(){}});
+const state={}, settings=null;
+const api = () => assert.fail('unexpected API call');
+const fetch = () => assert.fail('unexpected request');
+let lang='en';
+""" + script + r"""
+for (const [language, path] of [['en','/privacy.md'],['ru','/privacy.ru.md'],['fr','/privacy.md']]) {
+  lang=language;
+  events['pwb:language']();
+  for (const links of Object.values(boxes)) {
+    assert.equal(links.length,1);
+    assert.equal(links[0].href,path);
+    assert.match(links[0].rel,/noreferrer/);
+    assert.ok(links[0].textContent);
+  }
+}
+""")

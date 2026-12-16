@@ -1,0 +1,132 @@
+# Local export events for n8n
+
+Use this optional Python command with a local HTTP receiver. It runs separately from the GUI, scheduler and exporter. It never runs shell commands or installs an n8n node.
+
+## Preview without sending
+
+Point `--data` at the existing Workbench data directory, one level above `exports/`. Run this from an installed Python package or a source checkout with its dependencies available.
+
+```sh
+python -m proxy_workbench.export_events --data ./data --once
+```
+
+This reads the active publication and prints a JSON preview. It makes no requests and writes no receipt, even if a webhook is configured. Without `--once` the command watches for changes every three seconds. Stop with Ctrl+C.
+
+## Enable local delivery explicitly
+
+1. Configure a local n8n Webhook to accept POST and reply promptly with a 2xx status. Use a receiver you control on the same machine and in the same network namespace as this command.
+2. Set `PROXY_WORKBENCH_EXPORT_WEBHOOK` in the sender’s environment using your secret manager. The required form is `http://127.0.0.1:PORT/path`. The port is mandatory. Path segments and optional `?name=value&name=value` fields accept letters, digits, dot, underscore, tilde and hyphen. Hostnames, embedded credentials, URL escapes and fragments are rejected. The sender ignores proxy settings and never follows redirects.
+3. Review the preview first. The following command **sends the current eligible publication immediately** if it has no successful receipt. Omit `--once` for ongoing delivery.
+
+```sh
+python -m proxy_workbench.export_events --data ./data --send --once
+```
+
+The request body contains only these numbers. The timestamp is Unix seconds. Counts describe the publication when written. They do not measure availability now.
+
+```json
+{"published_at":1700000000.0,"scope_candidates":100,"checked":100,"passed":12,"exported":10}
+```
+
+Use the body’s `exported` count in an n8n condition, for example to flag a published list with fewer than five members. A filter or export cap can change that number. Keep the receiver's request logs private. The path or query can contain a secret. The sender stores neither the URL nor response content.
+
+## Delivery rules
+
+- The command follows `exports/current.json` and verifies the matching generation’s status, file sizes and checksums. It ignores loose files, diagnostic pointers and selections. Completed sweeps, including empty results, and runs that reached their goal qualify. Stopped or budget-limited runs are skipped. Invalid local state fails closed.
+- A continuous `--send` watcher delivers retained publications in commit order, including ones that arrived between polls or while the receiver was unavailable. Equal publication timestamps are allowed. The first opt-in starts with the active publication. Preview and `--send --once` always inspect only the active publication.
+- One sender can hold `export-events.lock` per data directory. Before the first request of a delivery cycle, the sender commits the event ID (a hash of the generation name), publication time and attempt start in `export-events.sqlite3`. A null HTTP status means the first result is still unknown. Each completed attempt records its number, time and HTTP status (0 for a transport failure). Successful receipts include the delivery time and apply across restarts and changes of destination. A success receipt is never overwritten.
+- The journal also keeps the **last confirmed summary**: the body of the newest delivery that got a 2xx. A failed or superseded later publication never replaces it, and it survives restarts.
+- One delivery cycle makes up to three attempts with one- and two-second delays after a dropped connection or 5xx. Socket operations time out after five seconds. A redirect, 429 or another non-retryable response ends the cycle immediately. A new publication does not reset the attempt limit for a retained predecessor.
+- After a failed cycle the journal stores a receiver backoff: 60 seconds, doubling to one hour. A 429 with `Retry-After` in seconds waits at least that long, at most one day. The watcher keeps running and resumes on its own when the delay ends. After a restart it honors the stored delay. A new publication during an outage waits for the same delay, so frequent publications cannot cause a burst of requests. A success clears the backoff.
+- `--send --once` is an explicit manual attempt. It ignores the stored delay but still records the result. For scheduled or supervised use run the watcher instead of repeated `--once`.
+- The receiver can accept a request before the sender records success. Every attempt for a generation, including after a restart, uses the same `Idempotency-Key` header. For a database receiver, store that key under a unique constraint and apply the change in the same transaction. On a duplicate, return success without applying the change again. Different generations can have identical timestamps and counts. Exactly-once delivery depends on the receiver.
+
+## What the watcher can recover
+
+The exporter commits `recent_publications` in the same atomic replacement of
+`current.json` that activates a generation. Each entry contains a generation
+name and a SHA-256 digest of the event fields, eligibility fields and file
+manifest. A failed switch, staging directory or diagnostic publication cannot
+add an entry. Keep the export directory writable only by trusted publishers.
+The digests check consistency and do not authenticate a local writer.
+
+The window follows file retention, normally three publications including
+the current one, with a hard limit of 64. Republishing a generation in the
+window starts a new window. Older pointers without this field support only
+the active publication. The watcher checks the pointer and the generation
+again before retrying. It skips missing or damaged historical files and
+cancels pending deliveries when the pointer is withdrawn. It never searches
+directories to infer what was published.
+
+While running, the watcher keeps an undelivered predecessor for up to one
+hour from observation. It continues retrying the active publication under
+the receiver backoff. On restart it resumes from the most recent attempted
+generation in the window if the attempt was within the last hour. This
+includes a first request interrupted before its receipt was committed.
+The watcher retries that generation before its retained successors. Without
+a recent attempt it starts with the active publication. Older, pruned or
+withdrawn releases can be missed. The outcome log uses `superseded` for a
+pending release that is dropped.
+
+## Scheduled delivery test
+
+Run `python -m unittest tests.test_scheduled_delivery` from the checkout.
+The [test](../tests/test_scheduled_delivery.py) creates an hourly schedule
+through `schedule add` in a temporary data directory and runs one continuous
+`--send` watcher. A controlled clock drives the normal calendar and job
+worker for seven simulated days. Checks use synthetic HTTP responses.
+Only the temporary loopback webhook receives requests.
+
+The test compares 168 completed schedule records with their jobs, reads
+each active generation and checks that all 168 summaries arrive in order.
+Once a day the receiver returns HTTP 503 three times. The test checks the
+failure and subsequent HTTP 204 in `--status --limit 500` and verifies that
+the sender waited for its retry deadline. A separate case commits two
+changes between three-second polls and verifies that the intermediate
+empty publication reaches the receiver. These tests cover the local
+delivery path with accelerated time. Host uptime and an external workflow
+service are outside their scope.
+
+## Delivery status and outcome log
+
+```sh
+python -m proxy_workbench.export_events --data ./data --status [--limit 20]
+```
+
+This prints one JSON line and changes nothing. It opens the journal read-only, takes no lock and needs no webhook setting. `confirmed` holds the last confirmed summary with its `event_id` (the `Idempotency-Key`), delivery time and HTTP status. `backoff` shows consecutive failed cycles, the next allowed attempt time and the last HTTP status, or `null`. `outcomes` lists the newest results, oldest first: time, `event_id`, result (`delivered`, `retry`, `delivery_failed`, `rate_limited`, `superseded`), HTTP status, attempt and planned retry time. `--limit` takes 0–500, default 20. The journal keeps only the newest 500 outcomes. It never stores the webhook URL, query, headers or response content.
+
+## Inspect the local queue
+
+```sh
+proxy-workbench export-events --data ./data --diagnose
+```
+
+This one-shot command reads the journal and the committed publication window.
+It never looks up the webhook, sends a request, creates a receipt or migrates
+a journal. The JSON includes `result`, `journal`, the same `confirmed` summary
+as `--status`, and a `queue` object. The queue is a projection of restarting
+the watcher now. A running watcher can still have pending work in memory.
+
+- `retained` counts committed publications in the current window.
+- `newer` counts publications after the last confirmation in commit order,
+  even if timestamps match. It is null if the confirmation cannot be located.
+- `pending` counts verified, eligible, unconfirmed publications the restarted
+  watcher would attempt. An expired restart point can leave older entries out.
+- `window_gap` is true if the last confirmation is outside the nonempty
+  window. It is null without a confirmation or a window. A gap alone does
+  not prove a missed delivery.
+- `gap_recorded` is true if the retained outcome log contains a `superseded`
+  entry. Older entries may already have expired from the log.
+- `retry_at` is the Unix time when the receiver backoff ends, or null if
+  there is no active delay.
+
+A corrupt or unsupported journal returns exit code 2 with no queue estimate.
+Use `--status --limit 20` to inspect individual outcomes separately.
+
+## Journal compatibility and damage
+
+- A journal from an older sender (one `delivery` table) is upgraded in place in a single transaction on the next `--send`. Existing receipts keep preventing duplicates. Its newest success becomes the confirmed summary without counts, because older senders did not store them. `--status` reports such an unconverted file as `"journal":"legacy"`.
+- A file that is not a valid SQLite database, fails `PRAGMA quick_check` or has unexpected tables is reported as `journal_corrupt`. A journal from a newer version is `journal_unsupported`. Both exit with code 2 before any request and leave the file untouched. To recover, stop the sender and move the file aside. The next sender starts with an empty journal and sends the current publication once more with the same `Idempotency-Key`.
+- A damaged stored summary shows as `"summary":null,"summary_damaged":true`. A damaged backoff row is ignored. A retry time more than one day ahead, for example after the clock moved backwards, is capped at one day.
+
+Exit codes are 0 for a successful inspection, status or delivery, 1 for a failed `--once` delivery, 2 for invalid configuration or a damaged, unsupported or otherwise invalid local state, and 130 for interruption. A failed delivery in watch mode does not exit.

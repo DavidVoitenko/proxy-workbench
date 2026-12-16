@@ -1,0 +1,101 @@
+# Docker deployment
+
+The [Compose example](../compose.yml) runs the checker, HTTP API and gateway from this checkout. It builds for the Docker host's architecture. It has no browser GUI. The checker fetches public source lists and tests their addresses when started. Run only the API and gateway if you want to serve an existing export without starting that checker.
+
+## First start
+
+Create two different random strings in a password manager and keep them stable across restarts. Set `PROXY_WORKBENCH_API_TOKEN` and `PROXY_WORKBENCH_GATEWAY_TOKEN` in the shell or a private `.env` file beside `compose.yml`. Use printable ASCII without surrounding whitespace. The SOCKS5 password must fit 255 bytes. On Unix, restrict `.env` to your account with `chmod 600 .env`. Keep it out of backups intended for sharing.
+
+From the project directory, run
+
+```sh
+docker compose config --quiet
+docker compose up -d --build
+docker compose ps -a
+```
+
+For an existing export without the periodic checker, start with `docker compose up -d --build api gateway`. The API can still process authorized jobs. On an empty installation there will be no proxies to serve until a check and export complete.
+
+A successful `preflight` exits with code 0. This network-disabled service checks the two credentials and data directory permissions before starting the long-running services. The API receives only its own token, the gateway only its own password and the checker neither. Docker administrators can inspect environment values, including those of the stopped preflight container. Avoid sharing raw `docker inspect` or `docker compose config` output. After changing credentials, use `docker compose up -d --force-recreate` to refresh container environments.
+
+* The HTTP API is published on `127.0.0.1:8765`. Send the read token as an `Authorization: Bearer` header for the legacy read endpoints. The v1 control API has its own scoped keys. Version and health information are public.
+* The gateway is published on `127.0.0.1:8899`. Use HTTP or SOCKS5 TCP, username `workbench` and the separate gateway password. The gateway's LAN mode allows same-container clients without authentication. Keep the default isolated network namespace. Other containers on the same Compose network can reach the listeners.
+* Host ports are loopback-only. Do not expose these plaintext protocols directly to the internet. Use a protected tunnel for remote access.
+
+## Optional Compose variables
+
+| Variable | Default | Effect |
+| --- | --- | --- |
+| `PW_API_PORT` | 8765 | API port on the host |
+| `PW_GATEWAY_PORT` | 8899 | Gateway port on the host |
+| `PW_WANT` | 100 | Checker goal |
+| `PW_WATCH_MINUTES` | 30 | Positive interval between checks |
+| `PW_WORKERS` | 128 | Upper limit on concurrent checks |
+| `PW_RATE` | 100 | Request starts per second |
+| `PW_ROTATE` | round-robin | Gateway rotation, also accepts `random` |
+| `PW_MAX_PER_PROXY` | 0 | Maximum simultaneous connections per proxy, 0 removes the cap |
+| `PW_SESSION_TTL` | 10 | Sticky session lifetime in minutes |
+
+The Compose healthchecks run every 30 seconds. The API and gateway probes request their own `/status` on container loopback. They never dial an upstream proxy or follow redirects. An empty pool is healthy. The checker probe opens SQLite in read-only mode and checks that its schema is accessible. It does not measure scan progress or export freshness. Docker reports failed checks as unhealthy. The restart policy restarts exited services, not a running but unhealthy process.
+
+## Preserve an existing installation
+
+The named volume `workbench-data` still mounts at `/app/data`. This is the image's `PROXY_WORKBENCH_DATA` directory and includes SQLite, exports, backups and local settings. Keep a copy of the environment variables separately. The API, gateway, checker and preflight run as UID and GID 10001. Their root filesystems are read-only.
+
+1. Before an upgrade, stop all writers with `docker compose stop` in the old project. Obtain the actual volume name with `docker volume ls` and verify it with `docker volume inspect NAME`. Back up the entire stopped volume, including any SQLite WAL files. Keep the old image and the backup until you have checked your saved pools and settings.
+2. Keep the previous Compose project name, including any `-p` option. Moving to a differently named folder can otherwise create a new empty volume. To select a specific existing volume, create an override file `compose.volume.yml` using its actual name.
+
+   ```yaml
+   volumes:
+     workbench-data:
+       external: true
+       name: existing-project_workbench-data
+   ```
+
+3. Run `docker compose -f compose.yml -f compose.volume.yml build`, then `docker compose -f compose.yml -f compose.volume.yml run --rm --no-deps preflight`. Use these same two file options on subsequent commands. If permissions fail, have the storage administrator restore the backup into a **new** volume with files readable and writable by UID/GID 10001. Change the override to that copy and repeat preflight. Leave the original volume untouched. For a bind mount, use the same approach with a separate restored directory.
+4. Start the new services, check `docker compose ps -a`, confirm the expected pools and settings, then check them again after `docker compose restart`. To roll back a schema change, use the old image with the pre-upgrade backup. Do not run `down -v` or prune volumes containing installation data.
+
+## Platform checks
+
+CI builds and loads Linux AMD64 and ARM64 images on separate native runners. Release jobs smoke-test each architecture with networking disabled. Only after both jobs succeed does the index job verify both platforms and assign the version and `latest` tags. This requires an available GitHub ARM64 runner. Existing registry tags may predate that workflow. Inspect a published tag with `docker buildx imagetools inspect ghcr.io/davidvoitenko/proxy-workbench:VERSION` before using it. ARM64 requires a 64-bit OS, including on Raspberry Pi. There is no 32-bit ARM build.
+
+## Create a workspace from a plan
+
+Use [compose.workspace.yml](../compose.workspace.yml) separately from the
+normal deployment. Its setup service has no network and the plan is mounted
+read-only. Select the local [declaration](workspace-plan.md) with
+`PW_WORKSPACE_FILE`. By default it uses the shipped example. The example
+creates empty pools, disabled schedules and stopped groups in a separate
+named volume. Building the image may require internet access.
+
+~~~sh
+docker compose -f compose.workspace.yml build workspace
+docker compose -f compose.workspace.yml run --rm workspace
+docker compose -f compose.workspace.yml run --rm workspace apply --data /app/data/workspace /app/plan.json --confirm PLAN_ID --approve-policy POLICY_ID
+~~~
+
+For a [block YAML declaration](workspace-plan.md), use the separate
+`workspace-yaml` profile service. Its input is mounted read-only and
+the setup container has no network. The default example is
+[workspace-plan.yaml](../examples/workspace-plan.yaml). To supply your
+own file, set `PW_WORKSPACE_YAML_FILE` to an existing local file.
+The JSON and YAML services share the same named volume, so choose one
+format for each new workspace.
+
+~~~sh
+docker compose -f compose.workspace.yml --profile yaml config --quiet
+docker compose -f compose.workspace.yml run --rm workspace-yaml
+docker compose -f compose.workspace.yml run --rm workspace-yaml apply --yaml --data /app/data/workspace /app/plan.yaml --confirm PLAN_ID --approve-policy POLICY_ID
+~~~
+
+Review the plan first. Replace both IDs with the values from the same
+preview. Omit the policy approval if no destination rules are declared.
+Changes to the plan invalidate the previous confirmation. Apply only to a
+new directory. Running the application can create files that prevent a
+repeat preview from matching the initial receipt.
+
+The optional API service uses the same volume. Set a private
+`PROXY_WORKBENCH_API_TOKEN` in your environment, then explicitly start
+it with `docker compose -f compose.workspace.yml --profile api up -d --build api`.
+The port is published on host loopback only. No gateway starts. The API
+can execute authorized jobs. Keep its credentials out of the declaration.

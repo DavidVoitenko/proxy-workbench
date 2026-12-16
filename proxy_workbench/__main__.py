@@ -29,7 +29,7 @@ DESKTOP_ARGS = frozenset({
     '--print-paths', '--portable', '--status', '--quit', '--update-notice',
     '--autostart', '--autostart-status', '--migrate-preview',
     # host flags
-    '--background', '--no-tray',
+    '--background', '--no-tray', '--platform-tray', '--tray-icon',
     # interface flags, forwarded to proxy_workbench.gui
     '--data', '--port', '--api-port', '--no-api', '--no-browser',
     '--gateway-port', '--gateway-host', '--gateway-interface', '--gateway-token', '--no-gateway', '--lan',
@@ -71,7 +71,7 @@ def cli_commands():
 def _has_cli_command(argv):
     """Find the verb without mistaking an option's value for a command."""
     commands = cli_commands()
-    values = _CLI_VALUE_OPTIONS | {'--api-port', '--gateway-port', '--gateway-host', '--gateway-interface'}
+    values = _CLI_VALUE_OPTIONS | {'--api-port', '--gateway-port', '--gateway-host', '--gateway-interface', '--tray-icon'}
     index = 0
     while index < len(argv):
         token = argv[index]
@@ -105,17 +105,240 @@ def resolve(argv):
     return 'cli', argv
 
 
-def main(argv=None):
-    argv = list(sys.argv[1:] if argv is None else argv)
-    target, argv = resolve(argv)
-    if target == 'interface':
-        from . import gui
-        return gui.main(argv)
-    if target == 'desktop':
+def _launches_app(argv):
+    """True for the double-click, ``gui``, ``--no-desktop`` and the host flags.
+
+    Used only when routing itself failed, so it cannot ask the CLI parser.  A
+    command line that may be a CLI verb (and so a frozen build's worker) is left
+    alone: its failure keeps the old behaviour.
+    """
+    if not argv:
+        return True
+    return (argv[0] == INTERFACE_ONLY or NO_DESKTOP in argv
+            or argv[0].split('=', 1)[0] in DESKTOP_ARGS)
+
+
+def _start(module, argv):
+    """Run the desktop host or the interface; explain expected launch failures.
+
+    ``SystemExit`` (help, version, GUI exit codes), ``KeyboardInterrupt`` and
+    programming errors pass through untouched; see ``startup_help``.
+    """
+    try:
+        if module == 'interface':
+            from . import gui
+            return gui.main(argv)
         from . import desktop
         return desktop.main(argv)
+    except Exception as exc:
+        from . import startup_help
+        code = startup_help.report(exc, argv)
+        if code is None:
+            raise
+        return code
+
+
+def main(argv=None):
+    argv = list(sys.argv[1:] if argv is None else argv)
+    if argv[:1] == ['vpn']:
+        from . import vpn_distribution
+        return vpn_distribution.main(argv[1:])
+    if argv[:1] == ['wireguard-profile']:
+        from . import wireguard_profile
+        return wireguard_profile.main(argv[1:])
+    if argv[:1] == ['service-evidence']:
+        from . import target_health
+        return target_health.main(argv[1:])
+    if argv[:1] == ['integrity']:
+        from . import integrity
+        return integrity.main(argv[1:])
+    if argv[:1] == ['integrity-batch']:
+        from . import integrity_batch
+        return integrity_batch.main(argv[1:])
+    if argv[:1] == ['template-transfer']:
+        from . import export_templates
+        return export_templates.main(argv[1:])
+    if argv[:1] == ['browser-groups']:
+        from . import browser_groups
+        return browser_groups.main(argv[1:])
+    if argv[:1] == ['group-network-lab']:
+        from . import group_network_lab
+        return group_network_lab.main(argv[1:])
+    if argv[:1] == ['pac-review']:
+        from . import corporate_pac
+        return corporate_pac.main(argv[1:])
+    if argv[:1] == ['workload-proxy']:
+        from . import workload_proxy
+        return workload_proxy.main(argv[1:])
+    if argv[:1] == ['network-lab']:
+        from . import network_lab
+        return network_lab.main(argv[1:])
+    if argv[:1] == ['vpn-platform-evidence']:
+        from . import vpn_platform_evidence
+        return vpn_platform_evidence.main(argv[1:])
+    if argv[:1] == ['dashboard-widgets']:
+        from . import dashboard_widgets
+        return dashboard_widgets.main(argv[1:])
+    if argv[:1] == ['group-metrics']:
+        from . import group_metrics
+        return group_metrics.main(argv[1:])
+    if argv[:1] == ['trusted-networks']:
+        from . import trusted_networks
+        return trusted_networks.main(argv[1:])
+    if argv[:1] == ['launch-local']:
+        from . import launch_local
+        return launch_local.main(argv[1:])
+    if argv[:1] == ['web-bot-auth']:
+        from . import web_bot_auth
+        return web_bot_auth.main(argv[1:])
+    if argv[:1] == ['dev-clients']:
+        from . import dev_clients
+        return dev_clients.main(argv[1:])
+    if argv[:1] == ['completion']:
+        from . import completion
+        return completion.main(argv[1:])
+    if argv[:1] == ['vpn-leaks']:
+        from . import vpn_leaks
+        return vpn_leaks.main(argv[1:])
+    if argv[:1] == ['vpn-grants']:
+        from . import vpn_grants
+        return vpn_grants.main(argv[1:])
+    if argv[:1] == ['run-eta']:
+        from . import run_eta
+        return run_eta.main(argv[1:])
+    if argv[:1] == ['history-snapshots']:
+        from . import history_snapshots
+        return history_snapshots.main(argv[1:])
+    if argv[:1] == ['orphans']:
+        from . import orphans
+        return orphans.main(argv[1:])
+    if argv[:1] == ['home-metrics']:
+        from . import home_metrics
+        return home_metrics.main(argv[1:])
+    if argv[:1] == ['offline-kit']:
+        from . import offline_kit
+        return offline_kit.main(argv[1:])
+    if argv[:1] == ['dns-lab']:
+        from . import dns_lab
+        return dns_lab.main(argv[1:])
+    if argv[:1] == ['vpn-policy']:
+        from . import vpn_policy
+        return vpn_policy.main(argv[1:])
+    if argv[:1] == ['vpn-conflicts']:
+        from . import vpn_conflicts
+        return vpn_conflicts.main(argv[1:])
+    if argv[:1] == ['vpn-readiness']:
+        from . import vpn_readiness
+        return vpn_readiness.main(argv[1:])
+    if argv[:1] == ['workspace-plan']:
+        from . import workspace_plan
+        return workspace_plan.main(argv[1:])
+    if argv[:1] == ['workspace-transfer']:
+        from . import workspace_transfer
+        return workspace_transfer.main(argv[1:])
+    if argv[:1] == ['group-plan']:
+        from . import group_plan
+        return group_plan.main(argv[1:])
+    if argv[:1] == ['domain-blocklist']:
+        from . import domain_blocklist
+        return domain_blocklist.main(argv[1:])
+    if argv[:1] == ['check-bundle']:
+        from . import check_bundle
+        return check_bundle.main(argv[1:])
+    if argv[:1] == ['source-bundle']:
+        from . import source_bundle
+        return source_bundle.main(argv[1:])
+    if argv[:1] == ['gallery-bundle']:
+        from . import gallery_bundle
+        return gallery_bundle.main(argv[1:])
+    if argv[:1] == ['profile-gallery']:
+        from . import profile_gallery
+        return profile_gallery.main(argv[1:])
+    if argv[:1] == ['region-run']:
+        from . import region_run
+        return region_run.main(argv[1:])
+    if argv[:1] == ['region-report']:
+        from . import region_report
+        return region_report.main(argv[1:])
+    if argv[:1] == ['browser-check']:
+        from . import browser_check
+        return browser_check.main(argv[1:])
+    if argv[:1] == ['evidence-self-check']:
+        from . import check_evidence
+        return check_evidence.main(argv[1:])
+    if argv[:1] == ['explain-check']:
+        from . import check_explanation
+        return check_explanation.main(argv[1:])
+    if argv[:1] == ['exit-sample']:
+        from . import exit_sample
+        return exit_sample.main(argv[1:])
+    if argv[:1] == ['exit-audit']:
+        from . import exit_audit
+        return exit_audit.main(argv[1:])
+    if argv[:1] == ['corporate-chain']:
+        from . import corporate_chain
+        return corporate_chain.main(argv[1:])
+    if argv[:1] == ['corporate-check']:
+        from . import corporate_check
+        return corporate_check.main(argv[1:])
+    if argv[:1] == ['settings-transfer']:
+        from . import settings_transfer
+        return settings_transfer.main(argv[1:])
+    if argv[:1] == ['corporate-ca']:
+        from . import corporate_ca
+        return corporate_ca.main(argv[1:])
+    if argv[:1] == ['audit-compare']:
+        from . import audit_compare
+        return audit_compare.main(argv[1:])
+    if argv[:1] == ['explain-local']:
+        from . import local_explanation
+        return local_explanation.main(argv[1:])
+    if argv[:1] == ['device-usage']:
+        from . import device_usage
+        return device_usage.main(argv[1:])
+    if argv[:1] == ['provider-cost']:
+        from . import provider_cost
+        return provider_cost.main(argv[1:])
+    if argv[:1] == ['team-access']:
+        from . import team_access
+        return team_access.main(argv[1:])
+    if argv[:1] == ['provider-audit']:
+        from . import provider_audit
+        return provider_audit.main(argv[1:])
+    if argv[:1] == ['pool-report']:
+        from . import pool_report
+        return pool_report.main(argv[1:])
+    if argv[:1] == ['research-report']:
+        from . import research_report
+        return research_report.main(argv[1:])
+    if argv[:1] == ['source-assessment']:
+        from . import source_assessment
+        return source_assessment.main(argv[1:])
+    if argv[:1] == ['pool-alerts']:
+        from . import pool_alerts
+        return pool_alerts.main(argv[1:])
+    if argv[:1] == ['export-events']:
+        from . import export_events
+        return export_events.main(argv[1:])
+    if argv[:1] == ['doctor']:
+        # Even CLI routing imports the network stack. Diagnose missing
+        # dependencies before asking the normal parser to resolve a verb.
+        from . import doctor
+        return doctor.main(argv[1:])
+    try:
+        target, routed = resolve(argv)
+    except ImportError as exc:
+        # Routing imports the CLI parser and with it httpx: a missing package
+        # fails here, before the launch is even known to be the application.
+        from . import startup_help
+        code = startup_help.report(exc, argv) if _launches_app(argv) else None
+        if code is None:
+            raise
+        return code
+    if target in ('interface', 'desktop'):
+        return _start(target, routed)
     from . import proxytool
-    return proxytool.main(argv)
+    return proxytool.main(routed)
 
 
 if __name__ == '__main__':

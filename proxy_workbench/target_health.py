@@ -1,6 +1,13 @@
 """Aggregate saved service attempts without exposing targets or error text."""
 from __future__ import annotations
 
+import argparse
+import json
+import math
+import sys
+import time
+from urllib.parse import urlsplit
+
 from . import diagnostics, probes
 
 
@@ -31,13 +38,26 @@ def checks_transfer(config):
     """Older stored HTTP profiles have no explicit mode."""
     if config.get('kind') in _TRANSPORT_ONLY:
         return False
-    mode = probes.resolve_mode(config.get('mode') or probes.SERVICES, base=config.get('base_mode'))
+    mode = probes.resolve_mode(config.get('mode') or probes.SERVICES,
+                               base=config.get('base_mode') or config.get('base'))
     return mode.checks_transfer
 
 
+def _is_non_transfer_mode(name, base=None):
+    if type(name) is not str or not name.strip():
+        return False
+    try:
+        return not probes.resolve_mode(name, base=base).checks_transfer
+    except (ValueError, TypeError):
+        return False
+
+
 def _transport_only(item):
-    return (item.get('kind') in _TRANSPORT_ONLY or item.get('mode') in _TRANSPORT_ONLY
-            or item.get('evidence') in ('tcp_open', 'handshake_ok', 'collected'))
+    if (item.get('kind') in _TRANSPORT_ONLY or item.get('mode') in _TRANSPORT_ONLY
+            or item.get('evidence') in ('tcp_open', 'handshake_ok', 'collected')):
+        return True
+    base = item.get('base_mode') or item.get('base')
+    return _is_non_transfer_mode(item.get('mode'), base=base) or _is_non_transfer_mode(item.get('kind'))
 
 
 def _http_reason(status):
@@ -48,31 +68,159 @@ def _http_reason(status):
     return {3: 'http_3xx', 4: 'http_4xx', 5: 'http_5xx'}.get(status // 100)
 
 
+def _http_code(error):
+    if (type(error) is str and len(error) == 8 and error.startswith('HTTP_')
+            and error[5:].isascii() and error[5:].isdigit()):
+        code = int(error[5:])
+        return code if 100 <= code <= 599 else None
+    return None
+
+
+_PROBE_ALIASES = {
+    'CONNECT_TIMEOUT': ('tcp', 'TCP_TIMEOUT'),
+    'HANDSHAKE_TIMEOUT': ('handshake', 'HANDSHAKE_TIMEOUT'),
+    'HANDSHAKE_PROTOCOL': ('handshake', 'HANDSHAKE_ERROR'),
+    'READ_TIMEOUT': ('target', 'TIMEOUT'),
+    'WHOLE_PROBE_TIMEOUT': ('target', 'TIMEOUT'),
+    'E_PROBE_CONNECT': ('tcp', 'UNREACHABLE'),
+    'ReadError': ('tcp', 'TCP_RESET'),
+    'WriteError': ('tcp', 'TCP_RESET'),
+    'CloseError': ('tcp', 'TCP_RESET'),
+}
+_TIMEOUT_CODES = frozenset({'TIMEOUT', 'TCP_TIMEOUT', 'DNS_TIMEOUT', 'HANDSHAKE_TIMEOUT'})
+_PRE_HTTP_TIMEOUTS = frozenset({'TCP_TIMEOUT', 'DNS_TIMEOUT', 'HANDSHAKE_TIMEOUT'})
+_PRE_HTTP_STAGES = frozenset({'dns', 'tcp', 'handshake', 'tls'})
+_ASSERTION_CODES = frozenset({'CONTENT_MISMATCH', 'HASH_MISMATCH', 'BODY_TOO_SMALL',
+                              'CONTENT_TYPE', 'JSON_ASSERT'})
+_HTTP_FAMILY_MARKERS = frozenset({'HTTP_3XX', 'HTTP_4XX', 'HTTP_5XX'})
+
+
+def _classify_marker(marker):
+    if type(marker) is not str or not marker:
+        return '', ''
+    if marker in _PROBE_ALIASES:
+        return _PROBE_ALIASES[marker]
+    return diagnostics.classification(marker)
+
+
+def _proxy_status_reason(proxy_status, status, explicit_codes, families, has_auth_failed,
+                         recorded_stage, outcome, markers):
+    if (type(proxy_status) is not int or not 400 <= proxy_status <= 599
+            or status is not None
+            or any(v != proxy_status for v in explicit_codes)
+            or any(f != f'HTTP_{proxy_status // 100}XX' for f in families)
+            or (has_auth_failed and proxy_status != 407)):
+        return 'other'
+    allowed_stages = {None, '', 'handshake', 'tcp'}
+    if proxy_status == 407:
+        allowed_stages.add('auth')
+    if proxy_status == 429:
+        allowed_stages.add('rate_limit')
+    allowed_outcomes = {None, '', 'proxy_rejected', 'transport_error', 'other'}
+    if proxy_status == 407:
+        allowed_outcomes.add('proxy_auth')
+    if recorded_stage not in allowed_stages or outcome not in allowed_outcomes:
+        return 'other'
+    for marker in markers:
+        m_stage, m_code = _classify_marker(marker)
+        if m_stage in ('dns', 'tls', 'assertion') or m_code in _TIMEOUT_CODES or m_code == 'BODY_TOO_LARGE':
+            return 'other'
+    return 'proxy_auth' if proxy_status == 407 else 'connect'
+
+
+def _http_status_reason(http_codes, families, recorded_stage, outcome, stage, code):
+    if code == 'TIMEOUT':
+        return 'timeout'
+    if code in _PRE_HTTP_TIMEOUTS or stage in _PRE_HTTP_STAGES or code == 'CONTENT_TRUNCATED':
+        return 'other'
+    single_status = next(iter(http_codes)) if http_codes else None
+    allowed_stages = {None, '', 'target'}
+    if single_status == 429 or (not http_codes and families == {'HTTP_4XX'}):
+        allowed_stages.add('rate_limit')
+    if single_status in (401, 407) or (not http_codes and families == {'HTTP_4XX'}):
+        allowed_stages.add('auth')
+    if recorded_stage not in allowed_stages:
+        return 'other'
+    bad_outcomes = ('proxy_rejected', 'transport_error', 'passed', 'assertion',
+                    'hash_mismatch', 'verification_required', 'response_limit')
+    if outcome in bad_outcomes:
+        return 'other'
+    if outcome == 'proxy_auth' and single_status != 407 and (http_codes or families != {'HTTP_4XX'}):
+        return 'other'
+    if outcome == 'rate_limit' and single_status != 429 and (http_codes or families != {'HTTP_4XX'}):
+        return 'other'
+    if outcome == 'forbidden' and single_status != 403 and (http_codes or families != {'HTTP_4XX'}):
+        return 'other'
+    if outcome == 'http_5xx' and not ((single_status is not None and single_status // 100 == 5)
+                                      or families == {'HTTP_5XX'}):
+        return 'other'
+    if single_status is not None:
+        return _http_reason(single_status) or 'other'
+    return next(iter(families)).lower()
+
+
 def _reason(sample):
+    status = sample.get('status')
+    proxy_status = sample.get('proxy_status')
+    raw_error = sample.get('error')
+    raw_error_code = sample.get('error_code')
+    raw_code = sample.get('code')
+    markers = (raw_error, raw_error_code, raw_code)
+    # A legacy row can contain arbitrary JSON. A malformed field must not
+    # crash a summary, disappear as a falsey value or confirm an outage.
+    if any(v is not None and type(v) is not str for v in
+           (*markers, sample.get('stage'), sample.get('error_stage'), sample.get('outcome'))):
+        return 'other'
+    explicit_codes = {v for v in (_http_code(m) for m in markers) if v is not None}
+    if 'RATE_LIMITED' in markers:
+        explicit_codes.add(429)
+    families = {m for m in markers if m in _HTTP_FAMILY_MARKERS}
+    has_auth_failed = 'AUTH_FAILED' in markers
+    stages = {sample.get(k) for k in ('error_stage', 'stage') if sample.get(k)}
+    if len(stages) > 1:
+        return 'other'
+    recorded_stage = next(iter(stages), None)
+    outcome = sample.get('outcome')
+
+    if proxy_status is not None:
+        # CONNECT rejection is a response from the proxy, not the service.
+        return _proxy_status_reason(proxy_status, status, explicit_codes, families,
+                                    has_auth_failed, recorded_stage, outcome, markers)
+
+    if status is not None and (type(status) is not int or not 100 <= status <= 599):
+        return 'other'
+    http_codes = set(explicit_codes)
+    if status is not None:
+        http_codes.add(status)
+    if len(http_codes) > 1 or len(families) > 1:
+        return 'other'
+    if families and http_codes and f'HTTP_{next(iter(http_codes)) // 100}XX' not in families:
+        return 'other'
+    if has_auth_failed and ((http_codes and not http_codes <= {401, 407})
+                            or (families and families != {'HTTP_4XX'})):
+        return 'other'
+
     # A configured target can accept a non-2xx response. A subsequent body
     # check can still fail, independently of that accepted status.
-    error = sample.get('error_code') or sample.get('error')
-    if error in ('CONTENT_MISMATCH', 'HASH_MISMATCH'):
+    error = raw_error_code or raw_error or raw_code
+    stage, code = _classify_marker(error)
+    if code in _ASSERTION_CODES:
         return 'assertion'
-    if error == 'BODY_TOO_LARGE':
+    if code == 'BODY_TOO_LARGE':
         return 'response_limit'
-    status = sample.get('status')
-    if type(status) is int:
-        reason = _http_reason(status)
-        if reason:
-            return reason
-    if not isinstance(error, str):
-        return 'other'
-    # HTTP_401 is a target response, not evidence of proxy authentication.
-    if len(error) == 8 and error.startswith('HTTP_') and error[5:].isascii() and error[5:].isdigit():
-        return _http_reason(int(error[5:])) or 'other'
-    stage, code = diagnostics.classification(error)
-    if code in ('TIMEOUT', 'TCP_TIMEOUT', 'DNS_TIMEOUT'):
+
+    if http_codes or families:
+        # A timeout while consuming an accepted response supersedes its status.
+        return _http_status_reason(http_codes, families, recorded_stage, outcome, stage, code)
+
+    if code in _TIMEOUT_CODES:
         return 'timeout'
     if code == 'AUTH_FAILED':
         return 'proxy_auth'
-    if code in ('HTTP_3XX', 'HTTP_4XX', 'HTTP_5XX'):
-        return code.lower()
+    if stage == 'tcp' and recorded_stage == 'dns':
+        stage = 'dns'
+    elif code in ('', 'UNKNOWN_FAILURE') and recorded_stage in ('dns', 'tls', 'tcp', 'handshake', 'assertion'):
+        stage = recorded_stage
     return {'rate_limit': 'rate_limit', 'dns': 'dns', 'tls': 'tls', 'tcp': 'connect',
             'handshake': 'connect', 'assertion': 'assertion'}.get(stage, 'other')
 
@@ -122,6 +270,181 @@ def attempt_outcomes(row, config):
     """A successful HTTP status alone does not establish a successful check."""
     return [('passed' if sample['ok'] else _reason(sample)) if sample is not None else None
             for sample in valid_attempts(row, config)]
+
+
+_REFUSALS = {429: 'rate_limit', 502: 'http_502', 503: 'http_503', 504: 'http_504'}
+
+
+def _consistent_refusal(item, status, *, direct=False):
+    """All available fields must describe the same rejected HTTP response."""
+    stages = (None, 'target', 'rate_limit') if status == 429 else (None, 'target')
+    code = 'RATE_LIMITED' if status == 429 else ('TARGET_OUTAGE' if direct else 'HTTP_5XX')
+    return (item.get('proxy_status') is None and item.get('budget_limited', False) is False
+            and item.get('outcome') in (None, _http_reason(status))
+            and all(item.get(key) in stages for key in ('error_stage', 'stage'))
+            and all(item.get(key) in (None, '', f'HTTP_{status}', code)
+                    for key in ('error', 'error_code', 'code')))
+
+
+def _control_result(control, url, row, control_at, now):
+    """Use only the original, matching HTTP probe and contemporaneous device checks."""
+    if control is None:
+        return 'missing'
+    from .proxytool import TARGET_OUTAGE_WINDOW_S
+
+    checked, until = row.get('checked_at'), row.get('valid_until')
+    if any(type(t) not in (int, float) or not 0 < t < 2**53 for t in (now, checked, control_at)):
+        return 'invalid'
+    if (not 0 <= now - control_at <= TARGET_OUTAGE_WINDOW_S
+            or not 0 <= now - checked <= TARGET_OUTAGE_WINDOW_S
+            or until is not None and (type(until) not in (int, float) or not now < until < 2**53)):
+        return 'stale'
+    if isinstance(control, diagnostics.ControlVerdict):
+        control = vars(control)
+    if type(control) is not dict:
+        return 'invalid'
+    probes = control.get('probes')
+    if (type(probes) not in (tuple, list) or type(control.get('checked')) is not int
+            or type(control.get('limit')) is not int or not len(probes) == control['checked'] <= control['limit']
+            or any(type(p) is not dict or type(p.get('ok')) is not bool for p in probes)):
+        return 'invalid'
+    device_checks = diagnostics.CONTROL_CHECKS
+    if len(probes) <= len(device_checks) or any(
+            p.get('kind') != required.kind or p.get('target') != required.target
+            for p, required in zip(probes, device_checks)):
+        return 'incomplete'
+    matches = [p for p in probes if p.get('kind') == 'http' and p.get('target') == url]
+    if len(matches) != 1:
+        return 'incomplete'
+    if not all(p['ok'] for p in probes[:len(device_checks)]):
+        return 'device_network' if control.get('state') == 'device_network' else 'invalid'
+    if (any(p.get(key) is not None for p in probes[:len(device_checks)]
+            for key in ('code', 'error', 'error_code', 'proxy_status', 'status'))
+            or any(p.get('kind') != 'http' for p in probes[len(device_checks):])):
+        return 'invalid'
+    probe = matches[0]
+    status = probe.get('status')
+    if type(status) is not int or probe.get('proxy_status') is not None:
+        return 'incomplete'
+    if control.get('state') == 'ok' and probe['ok'] and 200 <= status < 400:
+        return 'reachable'
+    if (control.get('state') == 'target_outage' and not probe['ok'] and status in _REFUSALS
+            and _consistent_refusal(probe, status, direct=True)):
+        # ControlVerdict.code describes the first failed URL, which can differ
+        # from the one under review in a multi-service control.
+        expected_code = 'RATE_LIMITED' if status == 429 else 'TARGET_OUTAGE'
+        first_bad = next(p for p in probes if not p['ok'])
+        if first_bad is probe and control.get('code') not in (
+                None, f'HTTP_{status}', expected_code):
+            return 'inconclusive'
+        if first_bad is not probe and control.get('code') in ('DEVICE_NETWORK_DOWN', 'DEVICE_DNS_FAILURE'):
+            return 'inconclusive'
+        return _REFUSALS[status]
+    return 'inconclusive'
+
+
+def _series_reason(sample, accepted):
+    """A generic bucket or a failed check of an accepted body cannot prove a refusal."""
+    if sample['ok']:
+        return 'passed'
+    reason = _reason(sample)
+    if reason not in ('rate_limit', 'http_5xx'):
+        return reason
+    status = sample.get('status')
+    if status is None:
+        status = (_http_code(sample.get('error')) or _http_code(sample.get('error_code'))
+                  or _http_code(sample.get('code')))
+    if type(status) is not int or status not in _REFUSALS:
+        return 'other' if reason == 'rate_limit' else reason
+    if status in accepted or not _consistent_refusal(sample, status):
+        return 'other'
+    return _REFUSALS[status]
+
+
+def _summary_agrees(row, target, url, observed, finding):
+    """An optional engine summary can contradict the samples, never replace them."""
+    recorded = row.get('probe_targets')
+    if recorded is None:
+        return True
+    if type(recorded) is not list or target >= len(recorded) or type(recorded[target]) is not dict:
+        return False
+    item = recorded[target]
+    status = next(key for key, value in _REFUSALS.items() if value == finding)
+    successes = item.get('successes', 0)
+    attempts = item.get('attempts', observed)
+    reliability = item.get('reliability')
+    outcomes = item.get('outcomes')
+    return (item.get('url') == url and item.get('ok', False) is False
+            and item.get('skipped', False) is False
+            and type(successes) is int and successes == 0
+            and type(attempts) is int and attempts == observed
+            and (reliability is None or (type(reliability) in (int, float) and reliability == 0))
+            and (outcomes is None or (type(outcomes) is dict and outcomes == {_http_reason(status): observed}))
+            and item.get('status') in (None, status) and _consistent_refusal(item, status))
+
+
+def assess_series(row, config, target, *, now, control=None, control_at=None):
+    """Explain one target's saved series. Never perform a direct control or retry.
+
+    A control is an existing diagnostics.ControlVerdict or its to_dict() result.
+    All times are Unix seconds. Only numbered slots within this profile count.
+    """
+    if not isinstance(row, dict) or not isinstance(config, dict):
+        raise InvalidIssueQuery
+    targets = config.get('targets')
+    if (type(target) is not int or type(targets) is not list or not 0 <= target < len(targets)
+            or type(targets[target]) is not dict or type(targets[target].get('url')) is not str
+            or not targets[target]['url'].strip()):
+        raise InvalidIssueQuery
+    direct = _control_result(control, targets[target]['url'], row, control_at, now)
+    return _series(row, config, target, direct)
+
+
+def _series(row, config, target, direct):
+    planned = config.get('attempts')
+    if type(planned) is not int or not 1 <= planned <= 100:
+        planned = None
+    counts = {}
+    profile = config['targets'][target]
+    accepted = profile.get('statuses', ())
+    if 'statuses' in profile:
+        if (type(accepted) not in (list, tuple) or not accepted
+                or any(type(s) is not int or not 100 <= s <= 599 for s in accepted)):
+            raise InvalidIssueQuery
+        accepted = frozenset(accepted)
+    uncertain = row.get('last_observation_state', 'measured') != 'measured'
+    for index, sample in enumerate(valid_attempts(row, config)):
+        if sample is None:
+            raw = row['samples'][index]
+            if not isinstance(raw, dict) or type(raw.get('target')) is not int or raw['target'] == target:
+                uncertain = True
+            continue
+        if sample['target'] != target:
+            continue
+        # A saved diagnostic bundle can retain the attempts without the
+        # original plan. Count them, but never infer completeness from them.
+        if 'attempt' not in sample or (planned is not None and sample['attempt'] > planned):
+            uncertain = True
+            continue
+        reason = _series_reason(sample, accepted)
+        counts[reason] = counts.get(reason, 0) + 1
+    observed = sum(counts.values())
+    complete = not uncertain and observed == planned
+    attribution = 'unknown'
+    if not complete:
+        finding = 'incomplete'
+    elif counts.keys() <= {'connect', 'timeout', 'dns', 'tls', 'proxy_auth'}:
+        finding = 'connection'
+        attribution = 'connection'
+    elif len(counts) != 1:
+        finding = 'mixed'
+    else:
+        finding = next(iter(counts))
+        if (finding in _REFUSALS.values() and observed >= 2 and direct == finding
+                and _summary_agrees(row, target, profile['url'], observed, finding)):
+            attribution = 'target'
+    return dict(target=target, planned=planned, observed=observed, counts=counts, complete=complete,
+                finding=finding, control=direct, attribution=attribution)
 
 
 def issue(row, size, target, kind, reason):
@@ -247,3 +570,165 @@ def summarize(matches, size, mode, *, attempts=None, minimum=None):
     if minimum is not None:
         result['thresholds'] = thresholds.result() if thresholds is not None else None
     return result
+
+
+# Offline evidence files -------------------------------------------------------
+
+def _timestamp(value):
+    return type(value) in (float, int) and 0 < value < 2**53
+
+
+def _check_targets(targets):
+    if type(targets) is not list or not 1 <= len(targets) <= 20:
+        raise ValueError
+    for target in targets:
+        url = target.get('url') if type(target) is dict else None
+        if type(url) is not str or len(url) > 4096 or not url.isprintable() or url != url.strip():
+            raise ValueError
+        parts = urlsplit(url)
+        if (parts.scheme not in ('http', 'https') or not parts.hostname or parts.username is not None
+                or parts.port == 0 or '\\' in url):
+            raise ValueError
+
+
+def _check_control(control):
+    if (type(control) is not dict or control.keys() - {'state', 'checked', 'limit', 'code', 'reason', 'probes'}
+            or control.get('state') not in ('skipped', 'unknown', 'device_network', 'target_outage', 'ok')
+            or type(control.get('probes')) is not list or type(control.get('checked')) is not int
+            or type(control.get('limit')) is not int or len(control['probes']) > 22
+            or not len(control['probes']) == control['checked'] <= control['limit']):
+        raise ValueError
+    for probe in control['probes']:
+        status = probe.get('status') if type(probe) is dict else None
+        if (type(probe) is not dict or probe.get('kind') not in ('resolve', 'connect', 'http')
+                or type(probe.get('target')) is not str or type(probe.get('ok')) is not bool
+                or status is not None and (type(status) is not int or not 100 <= status <= 599)
+                or probe.get('code') is not None and type(probe['code']) is not str):
+            raise ValueError
+
+
+def _review_row(row, config, now, control, control_at):
+    if (type(row) is not dict or type(row.get('samples')) is not list or len(row['samples']) > 2020
+            or not _timestamp(row.get('checked_at'))
+            or row.get('valid_until') is not None and not _timestamp(row['valid_until'])):
+        raise ValueError
+    recorded = row.get('probe_targets')
+    if recorded is not None:
+        _check_targets(recorded)
+    if config and recorded and [t['url'] for t in recorded] != [t['url'] for t in config['targets']]:
+        raise ValueError
+    targets = config['targets'] if config else recorded
+    size = len(targets) if targets else 20
+    actual = [0] * size
+    for sample in row['samples']:
+        if (type(sample) is not dict or type(sample.get('ok')) is not bool
+                or type(sample.get('target')) is not int or not 0 <= sample['target'] < size
+                or 'attempt' in sample and (type(sample['attempt']) is not int or not 1 <= sample['attempt'] <= 101)):
+            raise ValueError
+        actual[sample['target']] += 1
+        for key in ('status', 'proxy_status'):
+            value = sample.get(key)
+            if value is not None and (type(value) is not int or not 100 <= value <= 599):
+                raise ValueError
+        for key in ('error', 'error_code', 'error_stage', 'code', 'stage', 'outcome', 'mode', 'kind', 'evidence'):
+            if sample.get(key) is not None and type(sample[key]) is not str:
+                raise ValueError
+    if recorded and any('attempts' in item and (type(item['attempts']) is not int or item['attempts'] != count)
+                        for item, count in zip(recorded, actual)):
+        raise ValueError
+    if config is None:
+        # Bundles record work done, not the planned budget. Older rows may
+        # only have service numbers. Never invent URLs or reuse a control.
+        if not targets:
+            size = max((s['target'] for s in row['samples']), default=-1) + 1
+        unbound = dict(targets=targets or [{} for _ in range(size)], mode=row.get('mode'))
+        return [_series(row, unbound, index, 'missing') for index in range(size)]
+    return [assess_series(row, config, index, now=now, control=control, control_at=control_at)
+            for index in range(size)]
+
+
+def service_evidence(document, *, now):
+    """Review an offline diagnostics bundle or a single paired profile and result."""
+    if type(document) is not dict or not _timestamp(now):
+        raise ValueError
+    config = control = control_at = None
+    if 'schema_version' in document:
+        sample = document.get('rows')
+        fields = {'schema_version', 'product', 'created_at', 'environment', 'policy', 'status', 'job',
+                  'sources', 'funnel', 'control', 'zero_result', 'rows'}
+        if (document.keys() - fields or type(document['schema_version']) is not int
+                or document['schema_version'] != diagnostics.BUNDLE_SCHEMA_VERSION
+                or document.get('product') != 'Proxy Workbench' or not _timestamp(document.get('created_at'))
+                or type(sample) is not dict or set(sample) != {'items', 'sampled', 'total'}
+                or type(sample['items']) is not list or type(sample['sampled']) is not int
+                or type(sample['total']) is not int or not 1 <= len(sample['items']) <= diagnostics.DEFAULT_BUNDLE_SAMPLE
+                or not len(sample['items']) == sample['sampled'] <= sample['total'] < 2**53):
+            raise ValueError
+        # The bundle creation time is not the time of its optional control.
+        if 'control' in document:
+            _check_control(document['control'])
+        rows, total = sample['items'], sample['total']
+    else:
+        config = document.get('config')
+        if (set(document) not in ({'version', 'config', 'row'}, {'version', 'config', 'row', 'control', 'control_at'})
+                or type(document['version']) is not int or document['version'] != 1
+                or type(config) is not dict or type(config.get('attempts')) is not int
+                or not 1 <= config['attempts'] <= 100 or not checks_transfer(config)):
+            raise ValueError
+        _check_targets(config.get('targets'))
+        if 'control' in document:
+            control, control_at = document['control'], document['control_at']
+            if not _timestamp(control_at) or any('***' in t['url'] for t in config['targets']):
+                raise ValueError
+            _check_control(control)
+        rows, total = [document['row']], 1
+    measurements = [_review_row(row, config, now, control, control_at) for row in rows]
+    return dict(version=1, total=total, sampled=len(rows), measurements=measurements)
+
+
+def _number(text):
+    number = float(text)
+    if not math.isfinite(number):
+        raise ValueError
+    return number
+
+
+class _Parser(argparse.ArgumentParser):
+    def error(self, message):
+        raise ValueError
+
+
+def _parser():
+    parser = _Parser(prog='proxy-workbench service-evidence', allow_abbrev=False,
+                     description='Review saved service attempts and optional controls offline.')
+    parser.add_argument('--file', required=True, action='append', metavar='PATH', help='one local JSON file')
+    return parser
+
+
+def main(argv=None):
+    from .route_policy import unique_fields
+    from .vpn_conflicts import read_export
+
+    error = 'invalid_arguments'
+    try:
+        args = _parser().parse_args(argv)
+        if len(args.file) != 1:
+            raise ValueError
+        path = args.file[0]
+        error = 'file_error'
+        if not path.strip() or '://' in path or path.replace('\\', '/').startswith('//'):
+            raise ValueError
+        raw = read_export(path)
+        error = 'invalid_evidence'
+        document = json.loads(raw.decode('utf-8-sig'), object_pairs_hook=unique_fields,
+                              parse_constant=_number, parse_float=_number)
+        report = service_evidence(document, now=time.time())
+    except (ValueError, TypeError, RecursionError, OverflowError, OSError):
+        print(json.dumps(dict(error=error)), file=sys.stderr)
+        return 2
+    print(json.dumps(report, sort_keys=True))
+    return 0
+
+
+if __name__ == '__main__':
+    raise SystemExit(main())

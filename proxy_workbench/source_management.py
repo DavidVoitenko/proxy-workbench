@@ -921,7 +921,7 @@ def preview_view(report, source_id=None, name=None):
     }
 
 
-def read_settings(data):
+def read_settings(data, *, persist_migration=True):
     """Current settings through the one validator, or ``None`` when unreadable.
 
     Delegates to :mod:`gui`'s module-level reader when this tree has one, and
@@ -934,7 +934,7 @@ def read_settings(data):
     from . import gui
     reader = getattr(gui, 'read_settings', None)
     if callable(reader):
-        return reader(data)
+        return reader(data) if persist_migration else reader(data, persist_migration=False)
     path = Path(data) / 'gui-settings.json'
     try:
         stored = json.loads(path.read_text(encoding='utf-8')) if path.exists() else None

@@ -1,0 +1,224 @@
+# Declarative Workspace Plan
+
+Bootstrap a brand-new Proxy Workbench data directory from one local configuration file. Everything is validated offline first, staged in a private sibling directory using the application's standard writers, verified by read-back, and published atomically without replacing any existing directory.
+
+```sh
+python -m proxy_workbench.workspace_plan check examples/workspace-plan.json
+python -m proxy_workbench.workspace_plan plan  --data /path/to/new-data examples/workspace-plan.json
+python -m proxy_workbench.workspace_plan apply --data /path/to/new-data examples/workspace-plan.json --confirm PLAN_ID --approve-policy POLICY_ID
+
+# Safe offline upgrade/migration of an existing managed directory into a new directory:
+python -m proxy_workbench.workspace_plan plan  --data /path/to/current-data --to /path/to/upgraded-data updated-plan.json
+python -m proxy_workbench.workspace_plan apply --data /path/to/current-data --to /path/to/upgraded-data updated-plan.json --confirm PLAN_ID --approve-policy POLICY_ID
+
+# Restricted block-YAML input (requires explicit --yaml on each subcommand):
+python -m proxy_workbench.workspace_plan check --yaml examples/workspace-plan.yaml
+python -m proxy_workbench.workspace_plan plan  --data /path/to/new-data --yaml examples/workspace-plan.yaml
+python -m proxy_workbench.workspace_plan apply --data /path/to/new-data --yaml examples/workspace-plan.yaml --confirm PLAN_ID --approve-policy POLICY_ID
+python -m proxy_workbench.workspace_plan plan  --data /path/to/current-data --to /path/to/upgraded-data --yaml updated-plan.yaml
+python -m proxy_workbench.workspace_plan apply --data /path/to/current-data --to /path/to/upgraded-data --yaml updated-plan.yaml --confirm PLAN_ID --approve-policy POLICY_ID
+```
+
+The shipped example includes ordered destination rules. Use the two IDs from the same preview. For a plan without rules, omit `--approve-policy`. Choose an existing private parent and a new directory name. Run the application with `--data` pointing to the new directory after verification.
+
+## File format
+
+By default (without `--yaml`), the plan file uses UTF-8 JSON, the dependency-free subset of YAML 1.2 (`.json`, `.yaml`, or `.yml` filenames are accepted). In default mode, YAML-only syntax (comments, block lists, `---`), duplicate JSON keys, `NaN`/`Infinity`, BOM, symlinks, includes (`include`, `$ref`, `path`), environment interpolation (`${VAR}`), executable code, secrets, private links, and arbitrary client URLs are refused.
+
+With `--yaml`, `check`, `plan`, and `apply` (including `--to`) accept an explicit, dependency-free restricted block-YAML subset (`proxy_workbench/workspace_yaml.py`) that normalizes identically to JSON (`examples/workspace-plan.yaml`):
+- **Allowed**: block mappings (root must be a mapping), block sequences of scalars or mappings (`- id: ...`), empty flow markers `[]`/`{}`, double/single-quoted strings, simple unquoted words, strict base-10 integers and finite decimals, `true`/`false`/`null`, and `#` comments (also screened for credentials/control chars).
+- **Refused**: third-party YAML parsers, tags (`!`/`!!`), directives (`%`), anchors/aliases (`&`/`*`), merge keys (`<<`), multi-document markers (`---`/`...`), block scalars (`|`/`>`), non-empty flow syntax, BOM, tabs or control characters, invalid indentation/nesting, depth > 16, size > 256 KiB, duplicate keys, silent coercions (`yes`/`no`/`on`/`off`/`010`/`0x10`/`1_000`/`08:00`/`NaN`/`.inf`), implicit dates (`2026-12-16`), and all standard security prohibitions (includes, `${VAR}`/`$(...)`, secrets, PII/credentials, arbitrary URLs, activation flags).
+
+```json
+{
+  "schema": 1,
+  "name": "Example Workspace",
+  "sources": {"set": "quick", "catalog_ids": ["cur-01"], "disabled_ids": ["cur-01"], "use_sources": true},
+  "profiles": [{"id": "basic-service", "gallery_id": "service-basic", "is_default": true}],
+  "pools": [{"id": "eu-basic", "profile": "basic-service", "collection_id": "public-base", "desired": 5, "minimum": 2, "reserve": 2}],
+  "schedules": [{"id": "refill-eu-basic", "enabled": false, "pool_id": "eu-basic", "action": "refill", "kind": "interval", "interval_minutes": 30}],
+  "groups": [{"id": "0123456789abcdef", "name": "EU Basic Gateway", "port": 18901, "pool_id": "eu-basic"}]
+}
+```
+
+### Sections and cross-references
+
+- **`sources`** (optional): selects explicit collectable IDs from the bundled catalog (`catalog_ids`) and/or a catalog set (`set`, except `"custom"`). Optional `disabled_ids` must be a subset of the selected IDs. Optional `catalog_revision` pins the bundled catalog revision. Writes `gui-settings.json` through `source_management.write_settings`.
+- **`profiles`** (optional): verified check profiles referencing either a shipped gallery ID (`gallery_id`) or an inline service gallery entry (`entry`) using pinned catalog service presets. Validated with `profile_gallery.validate_entry` and `profile_gallery.roundtrip`. At most one profile may set `"is_default": true`. The worker resolves each rule from the installed service catalog. Demo gallery entries with separate probe definitions cannot be used in a workspace plan.
+- **`pools`** (optional): named pools stored in `proxies.sqlite3` via `pools.PoolStore.create`. Each pool's `profile` must reference a logical `id` declared in `profiles`, and `collection_id` must be `"public-base"` or `"legacy-collected"`. Pools start in state `"empty"` with zero members.
+- **`schedules`** (optional): saved in `proxies.sqlite3` via `scheduler.SqliteScheduleStore.save_spec`. Every schedule MUST stay disabled (`"enabled": false`, which is the default; `"enabled": true` is refused with `activation_forbidden`). Non-empty `pool_id` must reference a declared pool, and `"action": "refill"` requires `pool_id`. If specified, the schedule collection must match the linked pool. External delivery channels (`email`, `webhook`) and OS notifications are forbidden.
+- **`groups`** (optional): stopped group ports saved in `group-ports.json` via `group_plan._create_group` (`selection: null`, `used_bytes: 0`, `period_start: null`, no listeners). Non-empty `pool_id` must reference a declared pool. Ports must be unique across all listed groups. Optional `destinations` rules are validated with `route_policy.Policy` and require separate confirmation.
+
+### Optional API token reference
+
+To opt into the Compose service `api-yaml`, add this top-level section **before**
+previewing and applying the plan.
+
+```yaml
+runtime:
+  api_token_env: PROXY_WORKBENCH_API_TOKEN
+```
+
+Only this exact variable name is accepted. Literal tokens, templates, other
+variable names and extra runtime keys are refused. The existing `check`,
+`plan` and `apply` commands need no token. The reference is part of the
+approved plan. Its value stays out of plan IDs, receipts and generated files.
+
+Set `PW_WORKSPACE_YAML_FILE` to the applied YAML file and provide
+`PROXY_WORKBENCH_API_TOKEN` through the service environment. Use the same
+Compose project and volume as the [workspace setup](docker.md#create-a-workspace-from-a-plan).
+
+```sh
+docker compose -f compose.workspace.yml --profile api-yaml up -d --build api-yaml
+```
+
+This optional service shares the loopback host port with `api`. Start only
+one of them. Before starting `serve`, it checks the applied declaration
+against the receipt, verifies that the token is present and printable ASCII
+without surrounding whitespace, and checks database readiness. The API reads
+the token directly from the environment. Recreate the service to rotate it.
+Keep container inspection output and resolved Compose configuration private.
+
+For a workspace accessible on the host the following command checks the
+binding and environment offline, without starting a service. It permits
+normal database changes after setup. It requires the original declaration
+bytes and the matching normalized plan.
+
+```sh
+python -m proxy_workbench workspace-plan check-runtime --yaml --data /path/to/data plan.yaml
+```
+
+## Plan, apply, no-op, and conflict
+
+1. `check FILE [--strict]` runs offline static, security, cross-reference, and round-trip checks without reading or creating any data directory. Exit code `0` means clean, `1` means findings (`--strict` also fails on warnings).
+2. `plan --data DIR FILE` is strictly read-only:
+   - If `DIR` does not exist, it returns `status: "create"`, `plan_id` (covering the resolved target path, normalized plan SHA-256, raw source SHA-256, and catalog hashes), and `policy_id` if any group defines `destinations`.
+   - If `DIR` was created from the same input bytes, normalized plan and catalog definitions, and the receipt, file hashes and stored state still agree, it returns `status: "noop"` with `will_write: false`.
+   - If `DIR` already exists as an unmanaged directory, has manual edits, extra files, or was created from a different plan, `plan` returns `status: "conflict"` and exits with `2`.
+3. `apply --data DIR FILE --confirm PLAN_ID --approve-policy POLICY_ID`:
+   - Refuses stale or missing `--confirm`, missing or stale `--approve-policy` (identical contract to `group-plan`), or any `conflict`.
+   - For `"noop"`, only reads existing files and returns `applied: false, status: "noop"`.
+   - For `"create"`, builds the entire configuration inside a private sibling staging directory (`0o700`), verifies every written artifact by read-back (`gui-settings.json`, read-only SQLite `proxies.sqlite3`, `group-ports.json`), writes `workspace-plan.state.json`, and publishes atomically without replacing any existing target (`renameatx_np(..., RENAME_EXCL)` on macOS, `renameat2(..., RENAME_NOREPLACE)` on Linux, `os.rename` on Windows).
+
+### Review schedules before applying
+
+Inspect `summary.schedules` in `check` and `sections.schedules` in a successful
+`plan`. Each entry includes the effective collection (inherited from the pool
+when linked), action, time zone, interval or daily slots, allowed windows,
+quiet hours, and catch-up settings. Times use the scheduler's normalized
+format. Free-text calendar labels stay out of these reports.
+
+An upgrade can preserve an unchanged schedule that someone enabled in the
+application. In that case the preview and upgrade result show `enabled: true`
+and the warning `schedule_runtime_enabled_preserved`. The plan file itself
+must still omit `enabled` or set it to false.
+
+After upgrading an unused profile, run `plan --data NEW FILE` with the same
+input and format. The verifier checks the installed revision against the
+receipt, including revisions above 1. An otherwise pristine installation
+returns `noop`. User files or runtime changes still require the upgrade workflow.
+
+## Limitations
+
+- **Initial mode (`plan` / `apply` without `--to`)**: creates only brand-new directories or confirms `noop` on an unmodified creation. After first use, Workbench adds locks, logs, or runtime state, so `plan` without `--to` reports `conflict`.
+- **Upgrade mode (`--data CURRENT --to NEW`)**:
+  - Works strictly offline on a **stopped** directory that was initialized with `workspace-plan` (contains a valid `workspace-plan.state.json` manifest). Unmanaged directories, running instances (held lock files or control sockets), pending SQLite WAL/SHM/journal sidecars, symlinks, hard links, and damaged files are refused.
+  - Never modifies `CURRENT` and never writes into an existing `NEW` directory. All updates are staged in a private sibling directory (`0o700`), verified by read-back (managed sections, user files, user profiles/pools/schedules/groups, and SQLite history tables), and published atomically into `NEW`.
+  - The preview shows section changes and counts of preserved user objects. It keeps existing profile names, filenames and source and destination paths out of the report. Cancelling means stopping after preview. A changed input, source file or destination requires a fresh confirmation.
+  - Alongside the managed files, the upgrade accepts validated saved views, the local denylist and UTF-8 notes in `notes/*.txt` with simple filenames. Inactive lock files and the previous GUI address are local to the old process. Unknown files, private stores, credentials, device grants, API keys, unsupported database tables, triggers and unfinished jobs block the upgrade. Keep the original directory intact. The separate [workspace transfer](workspace-transfer.md) supports encrypted personal files.
+  - An upgrade cannot re-enable disabled downloads, remove a group budget, increase its allowance or change its accounting period. It can add catalog sources and profiles, update unused managed profiles and compatible pools, add disabled schedules and stopped groups, and edit compatible settings.
+  - Refuses ambiguous or destructive changes instead of guessing: catalog downgrades, removing managed sources/profiles, changing pool `collection_id` or `profile`, modifying a profile currently used by a pool, editing a runtime-enabled schedule (unchanged enabled schedules are preserved with a warning), port collisions with untouched user groups, modifying budgets of reserved groups, or removing existing `destinations` rules.
+  - Adding or changing group `destinations` rules requires a separate `--approve-policy POLICY_ID` printed by the same `plan --to` preview. After migration, launch Workbench with `--data /path/to/upgraded-data`.
+- **No activation or network I/O**: schedules added or updated stay `enabled: false`, group listeners stay stopped, and no source downloads, scans, or pool refills are executed.
+- **Bundled catalogs only**: arbitrary client source URLs, custom probe targets and demo-only references, credentials, private links, file includes, and environment interpolation are forbidden.
+- **Host ports not probed**: `check` and `plan` verify port uniqueness within the workspace plan (and existing groups during upgrade), not whether a port is currently free on the OS.
+
+---
+
+## Декларативный план рабочего пространства
+
+Создание новой директории данных Proxy Workbench из одного локального файла конфигурации. Все секции проверяются совместно в офлайне, собираются во временном приватном каталоге штатными средствами записи, полностью перечитываются для верификации и публикуются атомарно без замены существующей директории.
+
+```sh
+python -m proxy_workbench.workspace_plan check examples/workspace-plan.json
+python -m proxy_workbench.workspace_plan plan  --data /path/to/new-data examples/workspace-plan.json
+python -m proxy_workbench.workspace_plan apply --data /path/to/new-data examples/workspace-plan.json --confirm PLAN_ID --approve-policy POLICY_ID
+
+# Безопасное офлайн-обновление и перенос уже инициализированного каталога в новый каталог:
+python -m proxy_workbench.workspace_plan plan  --data /path/to/current-data --to /path/to/upgraded-data updated-plan.json
+python -m proxy_workbench.workspace_plan apply --data /path/to/current-data --to /path/to/upgraded-data updated-plan.json --confirm PLAN_ID --approve-policy POLICY_ID
+
+# Читаемый блочный YAML (только с явным флагом --yaml на каждой подкоманде):
+python -m proxy_workbench.workspace_plan check --yaml examples/workspace-plan.yaml
+python -m proxy_workbench.workspace_plan plan  --data /path/to/new-data --yaml examples/workspace-plan.yaml
+python -m proxy_workbench.workspace_plan apply --data /path/to/new-data --yaml examples/workspace-plan.yaml --confirm PLAN_ID --approve-policy POLICY_ID
+python -m proxy_workbench.workspace_plan plan  --data /path/to/current-data --to /path/to/upgraded-data --yaml updated-plan.yaml
+python -m proxy_workbench.workspace_plan apply --data /path/to/current-data --to /path/to/upgraded-data --yaml updated-plan.yaml --confirm PLAN_ID --approve-policy POLICY_ID
+```
+
+В примере используются два профиля штатного каталога. Проверяющий модуль должен уметь найти каждую цель по её идентификатору. Демонстрационные профили с отдельными описаниями запросов для этого режима не подходят. Коллекция расписания должна совпадать с коллекцией указанного пула.
+
+Если план не содержит правил назначения, опустите `--approve-policy`. Сохраните исходный файл без изменений. При повторном чтении сверяются его байты, определения каталогов, квитанция и записанные настройки. После первого запуска приложения в каталоге могут появиться служебные файлы. В таком случае команда сообщит о конфликте и сохранит каталог без изменений.
+
+### Ссылка на переменную для API
+
+Если нужен сервис Compose `api-yaml`, перед просмотром и применением добавьте
+в план раздел верхнего уровня.
+
+```yaml
+runtime:
+  api_token_env: PROXY_WORKBENCH_API_TOKEN
+```
+
+Разрешено только это имя. Значение токена, шаблоны, другие имена и лишние
+поля отклоняются. Командам `check`, `plan` и `apply` токен не нужен.
+Укажите путь к применённому файлу в `PW_WORKSPACE_YAML_FILE`, передайте
+`PROXY_WORKBENCH_API_TOKEN` через окружение сервиса и выберите тот же проект
+Compose и том данных, что при создании рабочего пространства.
+
+```sh
+docker compose -f compose.workspace.yml --profile api-yaml up -d --build api-yaml
+```
+
+Сервисы `api` и `api-yaml` занимают один порт. Запускайте только один из них.
+Перед запуском API команда `check-runtime` сверяет исходный файл и
+нормализованный план с квитанцией, затем проверяет наличие и формат токена.
+Для проверки на хосте без запуска сервиса используйте
+`python -m proxy_workbench workspace-plan check-runtime --yaml --data /путь/к/данным plan.yaml`.
+Сам токен считывает `serve` из окружения. При смене токена пересоздайте
+сервис. Повторно применять план не требуется. Не публикуйте вывод проверки
+окружения контейнера или развёрнутую конфигурацию Compose.
+
+### Обновление и миграция в новый каталог (`--to`)
+
+- **Офлайн и без изменения текущей папки**: режим `--data CURRENT --to NEW` работает только при полностью остановленном приложении, никогда не изменяет файлы в `CURRENT` и не записывает поверх существующей папки `NEW`.
+- **Только управляемые каталоги**: `CURRENT` должен содержать корректный манифест `workspace-plan.state.json`. Каталоги без манифеста, с запущенным экземпляром (активные lock-файлы или сокет управления), незавершёнными файлами WAL/SHM/journal, симлинками, жёсткими ссылками или частичными повреждениями отклоняются.
+- План показывает изменения по разделам и количество сохраняемых объектов. Имена существующих пользовательских профилей, файлов и пути к папкам остаются закрытыми. Для отмены достаточно остановиться после просмотра. При изменении исходных файлов или пути назначения потребуется новый план.
+- Кроме управляемых файлов переносятся проверенные сохранённые представления, локальный список запретов и текстовые заметки UTF-8 с простыми именами в `notes/*.txt`. Файлы блокировки и адрес старого процесса остаются в исходной папке. Неизвестные файлы, личные хранилища, признаки учётных данных, разрешения устройств, ключи API, посторонние таблицы, триггеры и незавершённые задания блокируют обновление. Сохраните исходную папку целиком. Для зашифрованного личного файла предусмотрен отдельный [перенос рабочего пространства](workspace-transfer.md).
+- Обновление не включает отключённые загрузки, не снимает и не увеличивает лимит группы, не меняет его период.
+- **Отказ при неоднозначности и потерях**: даунгрейд каталога, удаление управляемых источников или профилей, смена `collection_id` или `profile` у пула, изменение используемого профиля, правка расписания с `enabled: true`, конфликт портов с пользовательской группой и удаление `destinations` отклоняются без записи.
+- **Подтверждения и запуск**: `apply --to` проверяет привязку `PLAN_ID` к исходной папке, целевому пути, снимку исходных файлов и плану. При добавлении или изменении правил `destinations` требуется отдельное подтверждение `--approve-policy POLICY_ID`. После миграции запускайте приложение с `--data /path/to/upgraded-data`.
+
+### Проверка расписаний и повторного применения
+
+Команда `check` показывает расписания в `summary.schedules`, а успешный
+`plan` — в `sections.schedules`. Перед применением проверьте коллекцию
+связанного пула, действие, часовой пояс, интервал или дни и часы запуска,
+разрешённые окна, тихие часы и параметры обработки пропущенных запусков.
+Подписи временных окон в отчёт не попадают.
+
+Если пользователь включил расписание в приложении и план его не меняет,
+при переносе `plan --to` и `apply --to` показывают `enabled: true` и
+предупреждение `schedule_runtime_enabled_preserved`. Включить расписание
+через YAML по-прежнему нельзя.
+
+После обновления неиспользуемого профиля повторный `plan --data NEW FILE`
+сверяет ревизию с квитанцией, в том числе для второй и последующих ревизий.
+При совпадении файла и настроек в чистом каталоге результат — `noop`.
+
+### Ограничения и гарантии
+
+- **Режим без `--to` (новая инсталляция)**: `apply` никогда не изменяет и не перезаписывает существующие пользовательские директории и файлы. Повторный `plan`/`apply` для неизменённой конфигурации сообщает `noop`, а при ручных изменениях, следах работы приложения или чужой директории — `conflict`.
+- **Без активации и сети**: добавляемые и обновляемые расписания остаются с `"enabled": false` (`"enabled": true` в файле плана запрещён), группы остаются остановленными без запущенных сокетов, внешние каналы (`email`/`webhook`) и сетевые обращения не выполняются.
+- **Без секретов, произвольных URL и выполнения кода**: запрещены произвольные клиентские URL, учётные данные, приватные ключи/ссылки, файловые включения, подстановки переменных окружения, дубликаты ключей и неявные преобразования. Без `--yaml` принимается только UTF-8 JSON; с явным флагом `--yaml` разрешён ограниченный блочный YAML (`proxy_workbench/workspace_yaml.py`: блочные словари и списки `- id: ...`, списки строк, строки в кавычках и простые слова, `int`, `bool`, `null`, `#`-комментарии) без тегов, подстановок, anchors/aliases, `<<`, `---`/`...`, BOM, управляющих символов, неверной вложенности, неявных дат и сторонних библиотек, с тем же нормализованным представлением и проверками, что и для JSON (`examples/workspace-plan.yaml`).
+- **Отдельное подтверждение политик групп**: при добавлении или изменении `destinations` в группах требуется `--approve-policy POLICY_ID` из того же вывода `plan`, аналогично `group-plan`.

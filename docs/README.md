@@ -1,0 +1,95 @@
+# Proxy Workbench documentation
+
+[English user guide](guide.md) · [Руководство на русском](guide.ru.md) · [Release history](../CHANGELOG.md)
+
+The guides cover the current checkout. The downloadable 3.1.0 builds predate private accounts, the encrypted file, version notices and live progress. Read the unreleased section of the changelog before comparing a local build with a downloaded installer.
+
+| Task | Guide |
+| --- | --- |
+| Install the desktop app and verify a download | [Quick start](guide.md#-quick-start) · [Signatures and checksums](signing.md) |
+| Import your own proxies and connect Webshare, Proxy-Cheap or Proxy-Seller | [Private accounts](personal.md) · [Свои прокси](personal.ru.md) |
+| Protect credentials and backups | [Storage and recovery](storage.md) · [Provider adapters](provider-adapters.md) |
+| Check a service or diagnose missing results | [Quick start wizard](quick-start.md) · [Local failures by job](target-health.md) · [Local AI on Mac](local-explanation.md) |
+| Control traffic costs | [Shared provider budgets](provider-budget.md) · [Compare trial bills](provider-cost.md) · [Block media](media-budget.md) · [Block selected domains](domain-blocklist.md) · [Group limits](traffic-budget.md) |
+| Reuse data-only checks and sources | [Source bundles](source-bundle.md) · [Check bundles](check-bundle.md) |
+| Inspect the region reported for an exit | [Time zone and language](exit-regions.md) |
+| Reduce repeated traffic | [Cache and replay HTTP assets offline](http-asset-cache.md) |
+| Create a local status page | [Dashboard widgets](dashboard-widgets.md) |
+| Reproduce a setup on a new device | [Workspace plan](workspace-plan.md) · [Encrypted workspace transfer](workspace-transfer.md) |
+| Check an owned page after JavaScript runs | [Browser check](browser-check.md) · [Browser extension](browser-extension.md) · [Export local group ports](browser-groups.md) · [Regional site check and report viewer](region-report.md) |
+| Recover a local subscription after sleep | [Review interrupted subscriptions](vpn-wake.md) |
+| Track gateway use | [Active connections](gateway-stats.md) · [Provider usage and bills](provider-usage.md) |
+| Connect an application | [Python clients](clients.md) · [Web Bot Auth for your own service](web-bot-auth.md) · [Gateway traffic and metrics](gateway-stats.md) |
+| Run a scheduled or on-demand check | [Command line](guide.md#-command-line) · [API examples](api.md) · [Guest keys](team-access.md) · [OpenAPI](../proxy_workbench/openapi.json) |
+| Host the service | [Docker and Compose](docker.md) · [Workload configuration](workload-proxy.md) · [Inspect unused data](orphans.md) |
+| Install or release the wheel | [Python packaging](python-package.md) |
+| Understand external requests and local storage | [Privacy](privacy.md) · [Приватность](privacy.ru.md) |
+| Check for releases or prepare a report | [Version notices](version-notice.md) · [Issue preview](issue-report.md) |
+| Contribute a fix or translation | [Contributing](../CONTRIBUTING.md) · [Translation audit](translating.md) · [План разработки](roadmap.ru.md) |
+
+[Address network filter](network-facts.md) · [Attempt details](check-explanation.md) · [Private measurement CSV](research-report.md) · [Keyboard and accessibility audit](accessibility.md)
+
+[Public stability](result-stability.md) · [Automatic pauses](public-quarantine.md) · [Scheduled checks](scheduled-quarantine.md) · [Recover the gateway](gateway-recovery.md) · [Test network failures](network-lab.md)
+
+[Per-target group ports](group-ports.md) · [Purchase review](purchase-history.md) · [Installation diagnostics](doctor.md) · [Route conflicts](vpn-conflicts.md) · [Resume and skip counts](api.md#source-reuse-and-scheduled-skips)
+
+## New in this checkout
+
+- [Invite a device over HTTPS](vpn-share-tls.md), [check for missed refreshes](vpn-grants.md) or [create an application profile](app-routes.md).
+- [Estimate remaining work](api.md#estimate-remaining-work), [compare source history](source-assessment.md) or [view availability in Home Assistant](home-assistant.md).
+
+- [Choose comparable personal exits](vpn-pool-update.md), [assign sites to verified exit countries](country-routes.md) or [simulate intermittent TCP delays](network-lab.md).
+- [Prepare a verified offline dependency kit](offline-kit.md) for a compatible Python environment.
+
+- [Limit a device to approved sites](vpn-subscription.md#limit-a-device-to-approved-sites) or [follow the Russian walkthrough](device-rules.md).
+
+- [Poll results with stable ETags](api.md#poll-results-without-downloading-an-unchanged-page) and [resume a filtered job](run-stream-recovery.md).
+- [Review storage costs and restore points](retention-year.md), [check a portable archive](offline-kit.md) or [compare saved regional runs](region-report.md#compare-redirects-across-saved-runs).
+- [Track paid dates and local traffic](vpn-subscription.md#paid-term-and-remaining-local-traffic), [verify the browser time zone locally](vpn-leaks.md) or [prepare a project profile](dev-clients.md).
+
+| Task | Guide |
+| --- | --- |
+| Review the development lists | [53 требования и 11 идей](roadmap.ru.md) · [34 дополнительных предложения](roadmap-2.ru.md) |
+| Check your own accounts | [Import](personal-import.md) · [Private history](personal-history.md) · [Result stability](result-stability.md) · [Schedules](personal-schedule.md) · [Export templates](export-templates.md) |
+| Combine saved views | [Encrypted transfer](settings-transfer.md) · [Settings and privacy](privacy.md) |
+| Export retained history | [Private CSV and repeatable measurements](research-report.md) |
+| Test your providers with equal samples | [Preview, confirm or stop a trial](provider-trial-ui.md) · [Local trial API](provider-trial.md) |
+| Compare saved provider results | [Shared observation period](provider-report.md) · [Report](provider-comparison.md) · [Seven-day outcomes by subnet and ASN](network-overlap.md) · [Local network types](network-facts.md) |
+| Review and import local profiles | [Profile gallery](profile-gallery.md) · [Check and import a profile bundle (Russian)](gallery-bundle.md) |
+| Check disk use on a stopped copy | [Review and undo an archive](orphans.md) · [Compact free pages into a new file](orphans.md#compact-free-pages-into-a-new-file) |
+| Connect a client to a group | [Group ports](group-ports.md) · [Destination rules](route-policy.md) · [Create stopped groups from a plan](group-plan.md#creating-stopped-groups) · [Traffic limits](traffic-budget.md) · [Launch one program](launch-local.md) |
+| Recover after a restart | [Installation check](doctor.md) · [Port conflicts](port-diagnostics.md) · [Gateway recovery](gateway-recovery.md) · [Windows and Linux tray](platform-tray.md) · [Eco mode](eco.md) |
+| Diagnose a check | [Response integrity](integrity.md) · [Speed deadlines](speed-test.md) · [Error messages](error-messages.md) · [Compare saved checks](check-explanation.md) · [Service failure attribution](target-health.md) · [Large exports](export-streaming.md) |
+| Test your own service | [Regional QA](regional-qa.md) · [Compare regional redirects from saved HAR files](redirect-report.md) · [Network lab](network-lab.md) |
+| Integrate a local tool | [Read-only MCP](mcp-status.md) · [Export events](export-events.md) · [n8n](n8n.md) · [Pool alerts](pool-alerts.md) · [System proxy preview](system-proxy.md) |
+| Move lists and settings | [Scrapoxy migration](migration-from-scrapoxy.md) · [Settings transfer](settings-transfer.md) · [Source format](source-bundle.md) · [Suggest a source](source-proposal.md) · [Assess a saved list](source-assessment.md) |
+| Check distribution files | [Download warnings](download-warnings.md) · [Update preflight](update-preflight.md) · [Package managers](package-managers.md) |
+
+## VPN preview and offline tools
+
+[Review platform evidence](vpn-platform-evidence.md) · [Review wake events](vpn-wake.md) · [Update an approved pool](vpn-pool-update.md) · [Compare response files](integrity-batch.md) · [Transfer templates](export-templates.md)
+
+| Task | Guide |
+| --- | --- |
+| Check a personal profile | [Настройка VPN](vpn-preview.ru.md) · [98 новых предложений](vpn-roadmap.ru.md) · [Trust and preflight](vpn-foundation.md) · [Fresh personal exits](vpn-personal.md) |
+| Verify the separate core | [Installation and rollback](vpn-distribution.md) · [Offline kit](offline-kit.md) · [Readiness checks](vpn-readiness.md) · [Platform evidence](vpn-platform-evidence.md) · [Local controller](vpn-controller.md) · [Helper command gate](vpn-helper.md) |
+| Use a profile on your own client | [Device exports](vpn-devices.md) · [Local subscriptions](vpn-subscription.md) · [Revocation](vpn-grants.md) · [Device usage](device-usage.md) · [Listener limits](listener-usage.md) |
+| Validate personal settings | [WireGuard files](wireguard-profile.md) · [Trusted networks](trusted-networks.md) · [Developer tools](dev-clients.md) |
+| Track traffic allowances | [Per-group metrics](group-metrics.md) · [Grafana dashboard](../integrations/grafana/proxy-workbench.json) |
+| Run isolated experiments | [Compare loopback DNS transports against a baseline](dns-lab.md) · [Synthetic per-exit traffic in a Linux guest](vm-lab.md#per-exit-synthetic-traffic-accounting) |
+| Validate a plan | [Destination policies](vpn-policy.md) · [Leak evidence](vpn-leaks.md) · [Blocklists](domain-blocklist.md) · [Route conflicts](vpn-conflicts.md) |
+| Manage a provider account | [Check queue limits](provider-limits.md) · [Purchase history](purchase-history.md) · [Purchase and cost audit](provider-audit.md) · [Compare audit periods](audit-compare.md) · [Measure exit repetition and session stability](exit-audit.md) |
+| Work offline | [Corporate certificates](corporate-ca.md) · [Verify a supplied chain](corporate-chain.md) · [Review a PAC](corporate-pac.md) · [Portable kit](portable.md) · [Shell completion](completion.md) |
+| Review saved measurements | [Research tables](research-report.md) · [Home dashboards](home-metrics.md) |
+
+## Recover and measure
+
+[Time to first result](run-overlap.md) · [Resume the CLI](resume-collection.md) · [Resume an API job](api-checkpoints.md) · [Read API load test](api-soak.md) · [Combined job load](run-load.md)
+
+## Find a problem
+
+- **No matches.** Open Profile diagnostics for the full check. The Results table describes the published selection. A filter for a refused request can match a proxy that passed the overall profile on other attempts.
+- **Slow service.** Check service responses before increasing concurrency. If the job retry API returns HTTP 409 with `Retry-After`, wait for the indicated delay and retry with the same idempotency key. The server leaves the queue unchanged. The progress stream resumes from a fresh snapshot after a disconnect.
+- **Unexpected bandwidth.** The transfer test is optional. Its byte limit applies to each qualifying address per pass. The gateway reports relayed bytes, excluding transport overhead. The provider may bill a different amount.
+- **Missing provider rows.** Verify the storage choice and unlock the encrypted file. The provider panel shows the last successful synchronization and whether hourly refresh is enabled. A manual entry with the same address and login takes precedence.
+- **Login refused.** Stop a running private gateway before changing that login. For provider-managed entries, update the provider list or disconnect the account to keep a manually managed copy.

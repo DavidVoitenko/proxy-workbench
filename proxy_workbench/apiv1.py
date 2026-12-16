@@ -51,9 +51,18 @@ from typing import Any, Iterable, Mapping
 from urllib.parse import parse_qs, urlsplit
 
 from .branding import PRODUCT_NAME, PRODUCT_VERSION
+from .auth_backoff import AuthBackoff
 from .local_network import LocalHTTPServer
 from .i18n import tr
 from . import apikeys
+
+# A normal pools.read grant also supports reservations. A team guest
+# may only read the explicitly named resources and the published list.
+TEAM_GUEST_OPERATIONS = frozenset({
+    'collections.list', 'collections.get', 'collections.members',
+    'pools.list', 'pools.get', 'pools.members', 'pools.status',
+    'results.list', 'results.random', 'results.top',
+})
 
 API_PREFIX = '/v1'
 API_VERSION = '1.0.0'
@@ -197,13 +206,19 @@ class ApiError(Exception):
         return {'error': error}
 
 
+class _LoginPaused(ApiError):
+    def __init__(self, retry):
+        super().__init__('E_AUTH_RATE_LIMITED', status=429, retry_after=retry,
+                         message=tr('Слишком много неудачных попыток входа.', 'Too many failed sign-in attempts.'))
+
+
 def field_error(name, detail, *, code='E_VALIDATION_FIELD', action=None):
     return ApiError(code, action=action, details={'field': name, 'reason': detail})
 
 
 #: A domain refusal the service layer already decided on, by the domain of its code.
-#: The catalogue has no entry for a code it does not know, so the exception's own
-#: message is used; the code itself stays the one the layer produced.
+#: An upstream exception can include a URL, a local path or credentials.
+#: Only a structured code and a fixed message may cross this boundary.
 DOMAIN_STATUS = (
     ('E_AUTH_', 403), ('E_VALIDATION_', 400), ('E_CONFLICT_', 409),
     ('E_SECRET_', 409), ('E_LIMIT_', 429), ('E_TIME_', 409),
@@ -221,14 +236,14 @@ def _domain_refusal(exc):
     F24: a defect must not be reported as a missing function).
     """
     code = getattr(exc, 'code', None)
-    if not isinstance(code, str) or not code.startswith('E_'):
+    if not isinstance(code, str) or not re.fullmatch(r'E_[A-Z0-9_]{1,78}', code):
         return None
     status = next((value for prefix, value in DOMAIN_STATUS if code.startswith(prefix)), 409)
-    message = getattr(exc, 'message', None) or str(exc)
     if code in MESSAGES:
         return ApiError(code, status=status)
-    return ApiError(code, status=status, message=tr(message, message),
-                    details={'reason': type(exc).__name__})
+    return ApiError(code, status=status,
+                    message=tr('Операция отклонена. Проверьте код ошибки.',
+                               'Operation refused. Check the error code.'))
 
 
 # --------------------------------------------------------------------------
@@ -249,6 +264,7 @@ class Field:
     max_items: int = 512
     min_items: int = 0
     shape: tuple = ()              # nested fields of an object
+    allow_bool_strings: bool = True  # query parameters and legacy request bodies
 
     def spec(self):
         json_type = {'string': 'string', 'int': 'integer', 'float': 'number',
@@ -313,7 +329,7 @@ def _validate_scalar(field, value):
             raise field_error(field.name, f'<= {field.maximum:g}')
         return value
     if field.kind == 'bool':
-        if isinstance(value, str):
+        if field.allow_bool_strings and isinstance(value, str):
             if value.lower() in TRUE_VALUES:
                 return True
             if value.lower() in FALSE_VALUES:
@@ -383,9 +399,9 @@ def parse_query_fields(fields, query, *, extra=()):
 
 @dataclass(frozen=True)
 class Principal:
-    """Who is calling.  Four identities exist and none substitutes for another."""
+    """Who is calling.  Identity restrictions apply in addition to permissions."""
     key_id: str
-    kind: str = 'api_key'          # api_key | subscription | legacy | bootstrap
+    kind: str = 'api_key'          # api_key | subscription | legacy | bootstrap | team_guest
     permissions: frozenset = frozenset()
     collections: tuple = ()        # empty = everything the permissions allow
     pools: tuple = ()
@@ -550,6 +566,8 @@ class ApiKeyStore:
         if permissions and permissions <= SUBSCRIPTION_PERMISSIONS and \
                 not permissions & (PERMISSIONS - SUBSCRIPTION_PERMISSIONS):
             kind = 'subscription'
+        if apikeys.team_key_marker(principal.info.name, principal.info.purpose):
+            kind = 'team_guest'
         scope = principal.scope
         rate = principal.rate_limit
         return Principal(
@@ -879,37 +897,36 @@ class IdempotencyStore:
 
 
 class EventHistory:
-    """Bounded history of emitted cursors, per stream.  A resume past it is refused."""
+    """Keep the most recently issued cursors across at most 64 streams."""
 
     def __init__(self, maximum):
         self.maximum = maximum
         self._streams = OrderedDict()
-        self._total = 0
+        self._recent = OrderedDict()
         self._lock = threading.Lock()
 
     def record(self, stream_id, seq):
         with self._lock:
-            stream = self._streams.get(stream_id)
-            if stream is None:
-                stream = deque()
-                self._streams[stream_id] = stream
-            stream.append(seq)
-            self._total += 1
-            while self._total > self.maximum and stream:
-                stream.popleft()
-                self._total -= 1
+            # The limit is shared. Evicting only from the current stream
+            # used to discard a new job's first cursor on a full history.
+            stream_id = self._streams.setdefault(stream_id, stream_id)
             self._streams.move_to_end(stream_id)
-            while len(self._streams) > 64:
-                _, dropped = self._streams.popitem(last=False)
-                self._total -= len(dropped)
+            if len(self._streams) > 64:
+                dropped, _ = self._streams.popitem(last=False)
+                for key in [key for key in self._recent if key[0] == dropped]:
+                    del self._recent[key]
+            cursor = (stream_id, seq)
+            self._recent[cursor] = None
+            self._recent.move_to_end(cursor)
+            if len(self._recent) > self.maximum:
+                self._recent.popitem(last=False)
 
     def known(self, stream_id, seq):
         """None when unknown, True when retained, False when the history evicted it."""
         with self._lock:
-            stream = self._streams.get(stream_id)
-            if stream is None:
+            if stream_id not in self._streams:
                 return None
-            return bool(stream) and seq in stream
+            return (stream_id, seq) in self._recent
 
 
 # --------------------------------------------------------------------------
@@ -992,6 +1009,23 @@ class Call:
     deadline_s: float | None = None
     path: str = ''
     method: str = 'GET'
+
+
+def _can_validate_page(principal):
+    return type(principal) is Principal and principal.kind in ('api_key', 'subscription', 'legacy')
+
+
+class _ConditionalResultsCall(Call):
+    """Only the HTTP response writer may defer copying a page until an ETag miss."""
+
+
+class ResultPage(dict):
+    """A verified page version and, for conditional reads, a request-local copier."""
+
+    def __init__(self, page, version, copy_items=None):
+        super().__init__(page)
+        self.version = version
+        self.copy_items = copy_items
 
 
 class EventStream:
@@ -1227,6 +1261,7 @@ CHECK_SEARCH_BODY = CHECK_BODY + CHECK_LIMITS + (
 )
 CHECK_REUSE_BODY = CHECK_SEARCH_BODY + (Field('reuse_fresh', 'bool'),)
 RUN_BODY = CHECK_REUSE_BODY + (
+    Field('check_as_collected', 'bool', allow_bool_strings=False),
     Field('prioritize_sources', 'bool'),
     Field('collect_budget', 'object', shape=(Field('max_requests', 'int', minimum=1),
                                             Field('max_bytes', 'int', minimum=1),
@@ -1484,7 +1519,7 @@ ROUTES = (
           'collect candidates as a job', mutating=True, async_job=True, body=CHECK_BODY,
           tags=('checks',)),
     Route('POST', '/v1/checks/run', 'checks.run', 'jobs.submit',
-          'collect configured sources then check the selected collection', mutating=True, async_job=True,
+          'collect configured lists and check members during or after collection', mutating=True, async_job=True,
           body=RUN_BODY, tags=('checks',)),
     Route('POST', '/v1/checks/check', 'checks.check', 'jobs.submit', 'check endpoints as a job',
           mutating=True, async_job=True, body=CHECK_REUSE_BODY, tags=('checks',)),
@@ -1496,9 +1531,9 @@ ROUTES = (
                 Field('profile_id', 'string', max_len=128),
                 Field('max_seconds', 'int', minimum=1, maximum=3600)) + CHECK_LIMITS, tags=('checks',)),
     Route('GET', '/v1/jobs', 'jobs.list', 'jobs.read', 'jobs inside the scope of the key',
-          paginated=True, query=PAGE_QUERY, tags=('jobs',)),
+          paginated=True, query=PAGE_QUERY + (Field('compact', 'bool'),), tags=('jobs',)),
     Route('GET', '/v1/jobs/{id}', 'jobs.get', 'jobs.read', 'one job with progress and scope',
-          query=(Field('progress', 'bool'),), tags=('jobs',)),
+          query=(Field('progress', 'bool'), Field('eta', 'bool')), tags=('jobs',)),
     Route('POST', '/v1/jobs/{id}/pause', 'jobs.pause', 'jobs.control', 'pause a job',
           mutating=True, body=(), tags=('jobs',)),
     Route('POST', '/v1/jobs/{id}/resume', 'jobs.resume', 'jobs.control',
@@ -1529,6 +1564,7 @@ ROUTES = (
           'results of one scope with cursor pagination, filters and sort', paginated=True,
           legacy_token=True,
           query=PAGE_QUERY + sort_fields() + (
+              Field('include_age', 'bool'),
               COLLECTION_FIELD, Field('profile_id', 'string', max_len=128),
               Field('profile_revision', 'int', minimum=1), Field('generation', 'string', max_len=128),
               Field('protocol', 'string', choices=canon_protocols(), default='all'),
@@ -1824,10 +1860,19 @@ def _redact(value, principal):
     """A subscription or legacy identity never sees private fields."""
     if principal is None or not principal.redacted:
         return value
+    return _redact_fields(value)
+
+
+_JSON_SCALAR_TYPES = frozenset((str, int, float, bool, type(None)))
+
+
+def _redact_fields(value):
+    """Apply the same field policy throughout a response, recursing only into containers."""
     if isinstance(value, dict):
-        return {k: _redact(v, principal) for k, v in value.items() if k not in REDACTED_FIELDS}
+        return {k: v if type(v) in _JSON_SCALAR_TYPES else _redact_fields(v)
+                for k, v in value.items() if k not in REDACTED_FIELDS}
     if isinstance(value, list):
-        return [_redact(item, principal) for item in value]
+        return [item if type(item) in _JSON_SCALAR_TYPES else _redact_fields(item) for item in value]
     return value
 
 
@@ -1879,7 +1924,7 @@ def _redact_file(data, content_type, principal):
         value = json.loads(bytes(data).decode('utf-8'))
     except (ValueError, UnicodeDecodeError):
         return data
-    return json.dumps(_redact(value, principal), ensure_ascii=False, default=str).encode('utf-8')
+    return json.dumps(_redact_fields(value), ensure_ascii=False, default=str).encode('utf-8')
 
 
 def _guard_scope(principal, body):
@@ -1923,6 +1968,9 @@ class ApiV1:
         self.service = service
         self.keys = keys
         self.rate = RateLimiter(self.clock)
+        self._page_tags = OrderedDict()
+        self._page_lock = threading.Lock()
+        self.auth_backoff = AuthBackoff('API', clock=clock or time.monotonic)
         self.slots = ConcurrencyLimiter(self.config.max_concurrency)
         self.key_quota = KeyQuota(self.clock)
         self.idempotency = IdempotencyStore(self.config.idempotency_ttl_s,
@@ -1941,10 +1989,24 @@ class ApiV1:
         except ApiError as exc:
             if exc.status in (401, 403, 429):
                 self.stats['denied'] += 1
-                self._audit_denial(request, exc)
+                # The start of a cooldown is logged once. Rejected traffic
+                # must not trigger another verification or a database write.
+                if not isinstance(exc, _LoginPaused):
+                    self._audit_denial(request, exc)
             if exc.code == 'E_AUTH_RATE_LIMITED':
                 self.stats['rate_limited'] += 1
             return self._error(request, exc)
+
+    def blocked_upload(self, handler):
+        """Reject a blocked sender before buffering a potentially large request body."""
+        peer = handler.client_address[0]
+        retry = self.auth_backoff.retry_after(peer)
+        if retry:
+            self.stats['requests'] += 1
+            self.stats['denied'] += 1
+            self.stats['rate_limited'] += 1
+            request = Request(handler.command, handler.path, headers=dict(handler.headers), client_host=peer)
+            return self._error(request, _LoginPaused(retry))
 
     def _check_config(self):
         """A network bind the Host check cannot serve is refused at construction."""
@@ -2007,6 +2069,9 @@ class ApiV1:
                     length = 0
                 # an oversized body is refused without being buffered in full
                 capped = min(length, api.config.max_body_bytes + 1)
+                if capped and (blocked := api.blocked_upload(self)):
+                    self.close_connection = True
+                    return self._send(blocked, head_only=method == 'HEAD')
                 body = self.rfile.read(capped) if capped else b''
                 if length > capped:
                     self.close_connection = True
@@ -2080,7 +2145,16 @@ class ApiV1:
                            details={'max_body_bytes': self.config.max_body_bytes,
                                     'body_bytes': len(request.body)},
                            action=tr('разбейте запрос на части', 'split the request'))
-        principal, legacy_used = self._authenticate(request, route)
+        with self.auth_backoff.verification(request.client_host):
+            retry = self.auth_backoff.retry_after(request.client_host)
+            if retry:
+                raise _LoginPaused(retry)
+            try:
+                principal, legacy_used = self._authenticate(request, route)
+            except ApiError as exc:
+                if exc.status == 401:
+                    self.auth_backoff.failed(request.client_host)
+                raise
         if legacy_used:
             self.legacy_deprecations += 1
         self._rate_check(principal, request, route)
@@ -2182,6 +2256,10 @@ class ApiV1:
         if principal is None:
             raise ApiError('E_AUTH_INVALID', status=401)
         principal.check_time(self.clock())
+        if principal.kind == 'team_guest' and (
+                legacy_used or route.method != 'GET' or route.mutating
+                or route.operation not in TEAM_GUEST_OPERATIONS):
+            raise ApiError('E_AUTH_PERMISSION', status=403, details={'kind': 'team_guest'})
         if not route.anonymous:
             self._check_identity(principal, route)
         return principal, legacy_used
@@ -2228,10 +2306,14 @@ class ApiV1:
         self._check_sensitive(route, principal, body, query)
         self._apply_guard(route, body)
         expected = self._expected_revision(request, body, route)
-        call = Call(operation=route.operation, principal=principal, params=params,
-                    query=query, body=body, idempotency_key=idem_key,
-                    expected_revision=expected, deadline_s=self.config.request_timeout_s,
-                    path=request.path, method=request.method)
+        call_type = Call
+        if (route.operation == 'results.list' and request.header('If-None-Match')
+                and _can_validate_page(principal)):
+            call_type = _ConditionalResultsCall
+        call = call_type(operation=route.operation, principal=principal, params=params,
+                         query=query, body=body, idempotency_key=idem_key,
+                         expected_revision=expected, deadline_s=self.config.request_timeout_s,
+                         path=request.path, method=request.method)
         self.slots.acquire()
         # The key's own slot is taken after the server-wide one and released in
         # the same `finally`, so a refusal by either limiter cannot leak the
@@ -2485,6 +2567,26 @@ class ApiV1:
                            details={'operation': route.operation, 'reason': 'not an object'},
                            action=tr('сервисный слой вернул не объект',
                                      'the service layer did not return an object'))
+        validator = None
+        if (route.operation == 'results.list' and type(result) is ResultPage
+                and _can_validate_page(principal)):
+            # Authenticate, apply quota and re-select from a verified current
+            # publication on every request. Remember validators only, never
+            # credentials, rows, response headers, or error/denial outcomes.
+            identity = digest_of((request.path, query, principal.key_id, principal.kind,
+                                  principal.collections, principal.pools, sorted(principal.permissions)))
+            validator = result.version, identity
+            offered = (request.header('If-None-Match') or '').strip()
+            if offered:
+                with self._page_lock:
+                    if self._page_tags.get(validator) == offered:
+                        self._page_tags.move_to_end(validator)
+                        headers.append(('ETag', offered))
+                        headers.extend(self._cors_headers(request))
+                        return Response(304, b'', 'application/json; charset=utf-8', tuple(headers))
+        if type(result) is ResultPage and result.copy_items is not None:
+            result['items'] = result.copy_items()
+            result.copy_items = None
         body = _guard_scope(principal, _redact(result, principal))
         if route.paginated:
             if not isinstance(body.get('items'), list) or not isinstance(body.get('stream_id'), str):
@@ -2518,6 +2620,12 @@ class ApiV1:
         payload = json.dumps(body, ensure_ascii=False, default=str).encode('utf-8')
         if route.method == 'GET':
             etag = '"' + hashlib.sha256(payload).hexdigest()[:32] + '"'
+            if validator is not None:
+                with self._page_lock:
+                    self._page_tags[validator] = etag
+                    self._page_tags.move_to_end(validator)
+                    if len(self._page_tags) > 32:
+                        self._page_tags.popitem(last=False)
             headers.append(('ETag', etag))
             headers.extend(self._cors_headers(request))
             if (request.header('If-None-Match') or '').strip() == etag:
@@ -2537,20 +2645,28 @@ class ApiV1:
         seq = 0
         cursor = query.get('cursor')
         if cursor:
-            cursor_stream, seq, _ = decode_cursor(cursor)
-            if cursor_stream != stream_id:
+            try:
+                cursor_stream, seq, _ = decode_cursor(cursor)
+            except OverflowError:
+                raise field_error('cursor', tr('нечитаемый курсор', 'unreadable cursor')) from None
+            if cursor_stream != stream_id or (cursor_stream.startswith('results:') and route.operation != 'jobs.results'):
                 raise field_error('cursor', tr('курсор другого потока', 'cursor of another stream'),
                                   action=tr('начните подписку заново', 'restart the subscription'))
             query['cursor_stream'] = cursor_stream
             query['cursor_seq'] = seq
-            if self.history.known(cursor_stream, seq) is False:
+
+        def verify_history():
+            if cursor and self.history.known(stream_id, seq) is False:
                 raise ApiError('E_CONFLICT_REVISION', status=409,
-                               details={'stream': cursor_stream, 'cursor_seq': seq,
+                               details={'stream': stream_id, 'cursor_seq': seq,
                                         'max_event_history': self.config.max_event_history},
                                action=tr('события вытеснены ограниченной историей: перечитайте '
                                          'состояние ресурса',
                                          'events were evicted by the bounded history: '
                                          're-read the resource state'))
+
+        if route.operation != 'jobs.results':
+            verify_history()
         call = Call(operation=route.operation, principal=principal, params=params,
                     query=query, path=request.path, method=request.method,
                     deadline_s=self.config.sse_reverify_s)
@@ -2560,6 +2676,11 @@ class ApiV1:
         key_slot = self.key_quota.acquire(principal)
         try:
             source = self.service.invoke(route.operation, call)
+            # jobs.results checks permissions and the job's collection
+            # before returning its lazy reader. Never disclose a hidden
+            # stream's history or start iterating a refused request.
+            if route.operation == 'jobs.results':
+                verify_history()
         except ApiError:
             self.key_quota.release(key_slot)
             raise
@@ -2661,8 +2782,9 @@ class ApiV1:
         if route is None:
             return
         principal = None
-        secret = self._presented_secret(request, route)
-        if secret:
+        # A failed credential or rejected Host/Origin has no authenticated
+        # principal. Never repeat an expensive password check for the audit.
+        if exc.status != 401 and exc.code != 'E_AUTH_ORIGIN' and (secret := self._presented_secret(request, route)):
             try:
                 principal = self.keys.verify(secret)
             except Exception:

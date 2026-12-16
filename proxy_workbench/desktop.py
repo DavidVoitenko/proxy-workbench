@@ -540,6 +540,13 @@ def apply_migration(plan, *, execute=False):
 _VERSION_PART = re.compile(r'(\d+|[A-Za-z]+)')
 
 
+def _update_fields(items):
+    fields = dict(items)
+    if len(fields) != len(items):
+        raise UpdateError('Duplicate key in update metadata.')
+    return fields
+
+
 def compare_versions(left, right):
     """-1/0/1 for two dotted versions; a pre-release tag sorts before its release.
 
@@ -594,6 +601,21 @@ class UpdateManifest:
         if missing:
             raise UpdateError(tr(f'В манифесте обновления нет: {", ".join(missing)}.',
                                  f'The update manifest is missing: {", ".join(missing)}.'))
+        if not isinstance(payload['sha256'], str) or not re.fullmatch('[a-fA-F0-9]{64}', payload['sha256']):
+            raise UpdateError('Invalid sha256 in update manifest.')
+        for name in ('size', 'min_data_schema', 'max_data_schema'):
+            value = payload.get(name)
+            if value is not None and (type(value) is not int or value < int(name == 'size')):
+                raise UpdateError(f'Invalid {name} in update manifest.')
+        low, high = payload.get('min_data_schema'), payload.get('max_data_schema')
+        if low is not None and high is not None and low > high:
+            raise UpdateError('Invalid database schema range.')
+        for name in ('version', 'url', 'signature', 'key_id', 'channel'):
+            value = payload.get(name)
+            if value is not None and (not isinstance(value, str) or not value.strip()):
+                raise UpdateError(f'Invalid {name} in update manifest.')
+        if payload.get('released_at') is not None and type(payload['released_at']) not in (int, float):
+            raise UpdateError('Invalid release timestamp.')
         known = {name for name in ('version', 'url', 'sha256', 'size', 'channel', 'released_at',
                                    'min_data_schema', 'max_data_schema', 'signature', 'key_id', 'notes_url')}
         return cls(version=str(payload['version']), url=str(payload['url']),
@@ -611,7 +633,7 @@ class UpdateManifest:
     def from_file(cls, path):
         path = Path(path)
         try:
-            payload = json.loads(path.read_text(encoding='utf-8'))
+            payload = json.loads(path.read_text(encoding='utf-8'), object_pairs_hook=_update_fields)
         except OSError as exc:
             raise UpdateError(tr(f'Не удалось прочитать манифест обновления {path}: {exc}.',
                                  f'Cannot read the update manifest {path}: {exc}.')) from exc
@@ -677,11 +699,16 @@ def find_update(current_version, manifest, *, channel=None):
 def data_schema_version(data):
     """``PRAGMA user_version`` of the database in a data folder, or None."""
     path = Path(data) / 'proxies.sqlite3'
-    if not path.is_file():
-        return None
     try:
-        with closing(sqlite3.connect(f'file:{path}?mode=ro', uri=True)) as conn:
-            return int(conn.execute('PRAGMA user_version').fetchone()[0])
+        if path.is_symlink() or not path.is_file() or not path.stat().st_size:
+            return None
+        from . import db
+        uri = path.absolute().as_uri() + '?mode=ro'
+        if not any(Path(str(path) + suffix).exists() for suffix in ('-wal', '-shm', '-journal')):
+            uri += '&immutable=1'
+        with closing(sqlite3.connect(uri, uri=True)) as conn:
+            version, app_id = db.read_header(conn)
+            return version if app_id in (0, db.APPLICATION_ID) else None
     except (sqlite3.Error, ValueError, OSError):
         return None
 
@@ -721,6 +748,15 @@ def schema_compatible(data, manifest):
     version = data_schema_version(data)
     supported = supported_schema_version()
     if version is None:
+        try:
+            (Path(data) / 'proxies.sqlite3').lstat()
+        except FileNotFoundError:
+            pass
+        except OSError:
+            return SchemaCompatibility(False, None, supported, manifest, 'Cannot inspect the database.')
+        else:
+            return SchemaCompatibility(False, None, supported, manifest, tr(
+                'Невозможно подтвердить схему существующей базы.', 'Cannot verify the existing database schema.'))
         return SchemaCompatibility(True, None, supported, manifest, tr(
             'базы ещё нет - обновление не может её сломать', 'no database yet - an update cannot break it'))
     if version > supported:
@@ -788,18 +824,23 @@ def verify_artifact(path, manifest, *, platform=None, runner=None, finder=None):
     path = Path(path)
     manifest = read_manifest(manifest)
     platform = sys.platform if platform is None else platform
-    if not path.is_file():
+    if path.is_symlink() or not path.is_file() or not path.stat().st_size:
         return Verification(False, path, '', False, False, SignatureInfo(False, reason=tr(
             'файла нет', 'the file is missing')), tr('файла нет', 'the file is missing'))
     size = path.stat().st_size
     digest = sha256_file(path)
     digest_matches = digest.lower() == manifest.sha256.lower()
     size_matches = manifest.size is None or int(manifest.size) == size
-    signature = signature_of(path, platform=platform, runner=runner, finder=finder)
+    signature = (signature_of(path.absolute(), platform=platform, runner=runner, finder=finder)
+                 if digest_matches and size_matches else SignatureInfo(False))
     if not digest_matches:
         reason = tr('контрольная сумма не совпала', 'the checksum does not match')
     elif not size_matches:
         reason = tr('размер не совпал с манифестом', 'the size does not match the manifest')
+    elif manifest.signature or manifest.key_id:
+        reason = tr('Для подписи манифеста нужен доверенный ключ.',
+                    'Use update_preflight with a trusted key to verify the manifest signature.')
+        return Verification(False, path, digest, True, True, signature, reason)
     else:
         reason = tr('файл соответствует манифесту', 'the file matches the manifest')
     return Verification(digest_matches and size_matches, path, digest, digest_matches, size_matches,
@@ -819,10 +860,11 @@ class UpdatePlan:
     backup: Path
     receipt: Path
     executable: bool = True
+    previous_digest: str = ''
 
     @property
     def ready(self):
-        return self.verification.ok and self.compatibility.compatible
+        return self.executable and self.verification.ok and self.compatibility.compatible
 
     def as_dict(self):
         return dict(ready=self.ready, target=str(self.target), backup=str(self.backup),
@@ -858,103 +900,154 @@ def _backup_path(source, now=None):
     return source.parent / f'{source.name}-{BACKUP_PREFIX}{stamp}'
 
 
-def _update_target(executable):
-    """Where a new build is installed: replace the running program in place."""
-    return Path(executable).resolve()
+def _isolated_file(path, *, saved=False):
+    """The legacy byte-copy API is not an installer or a package extractor."""
+    path = Path(path)
+    if (path.is_symlink() or not path.is_file() or path.suffix != ('.previous' if saved else '')
+            or path.samefile(sys.executable) or path.stat().st_mode & 0o111):
+        return False
+    with path.open('rb') as stream:
+        return not stream.read(4).startswith((b'MZ', b'#!', b'PK', b'\x7fELF'))
 
 
 def plan_update(layout, manifest, artifact, *, executable=None, platform=None, runner=None, now=None):
-    """Verify the artifact, check schema compatibility and reserve a data backup.
-
-    Refusal happens here, before a single byte of user data is touched.
-    """
+    """Preview a local file transfer. Never replace the interpreter or a running program."""
     manifest = read_manifest(manifest)
-    executable = Path(executable or sys.executable)
+    target = Path(executable or sys.executable).absolute()
+    artifact = Path(artifact).absolute()
     verification = verify_artifact(artifact, manifest, platform=platform, runner=runner)
     compatibility = schema_compatible(layout.data, manifest)
-    return UpdatePlan(layout=layout, manifest=manifest, artifact=Path(artifact), verification=verification,
-                      compatibility=compatibility, target=_update_target(executable),
-                      backup=_backup_path(layout.data, now=now),
-                      receipt=layout.data / UPDATE_STATE_NAME)
+    root = layout.data.parent.resolve()
+    allowed = (executable is not None and not layout.data.is_symlink() and root != root.parent
+               and all(path.resolve().is_relative_to(root) and not path.resolve().is_relative_to(layout.data.resolve())
+                       and _isolated_file(path) for path in (target, artifact))
+               and not target.samefile(artifact))
+    return UpdatePlan(layout=layout, manifest=manifest, artifact=artifact, verification=verification,
+                      compatibility=compatibility, target=target, executable=allowed,
+                      previous_digest=sha256_file(target) if allowed else '',
+                      backup=_backup_path(layout.data, now=now), receipt=layout.data / UPDATE_STATE_NAME)
+
+
+def _backup_digest(folder):
+    """Bind the pending receipt to all saved content, including settings."""
+    digest = hashlib.sha256()
+    for path in sorted(folder.rglob('*')):
+        if path.is_symlink():
+            raise UpdateError('A backup cannot contain symbolic links.')
+        if path.is_file():
+            digest.update(str(path.relative_to(folder)).encode('utf-8') + b'\0')
+            digest.update(sha256_file(path).encode('ascii'))
+    return digest.hexdigest()
+
+
+def _check_saved_data(plan):
+    backup = plan.backup
+    if backup.is_symlink() or not backup.is_dir():
+        raise UpdateError('The pre-update backup is missing.')
+    database = backup / 'proxies.sqlite3'
+    version = plan.compatibility.data_version
+    if version is not None:
+        if database.is_symlink() or not database.is_file():
+            raise UpdateError('Missing database backup.')
+        with closing(sqlite3.connect(database.absolute().as_uri() + '?mode=ro&immutable=1', uri=True)) as conn:
+            if (version > supported_schema_version() or conn.execute('PRAGMA user_version').fetchone()[0] != version
+                    or conn.execute('PRAGMA quick_check(1)').fetchone() != ('ok',)):
+                raise UpdateError('The saved database is not compatible with the previous program.')
+    elif database.exists():
+        raise UpdateError('Unexpected database in the saved data.')
+    return _backup_digest(backup)
 
 
 def apply_update(plan, *, execute=False):
-    """Back up the data folder, install the artifact, and roll back on any failure.
-
-    With ``execute=False`` this is a dry run: it returns the plan result without
-    touching data, the program directory, or the backup location.
-    """
+    """Legacy isolated file copy only. Signed installer previews never call this."""
     if not plan.ready:
         reasons = [plan.verification.reason] if not plan.verification.ok else []
         if not plan.compatibility.compatible:
             reasons.append(plan.compatibility.reason)
+        if not plan.executable:
+            reasons.append('Executable and installer replacement is disabled.')
         return UpdateResult(False, plan, errors=tuple(reasons))
     if not execute:
         return UpdateResult(False, plan, backup=plan.backup, receipt=plan.receipt, preview=True)
-    backup = _copy_tree(plan.layout.data, plan.backup, database=plan.layout.data / 'proxies.sqlite3')
-    errors = []
-    staged = plan.target.with_name(plan.target.name + '.new')
-    installed = None
-    previous = None
+    pending = plan.receipt.with_name(UPDATE_STATE_NAME + '.pending')
+    previous = plan.target.with_name(plan.target.name + '.previous')
+    backup = staged = installed = None
     try:
-        _write_json(plan.receipt.parent / (UPDATE_STATE_NAME + '.pending'),
-                    dict(schema=1, started_at=time.time(), from_version=None, to_version=plan.manifest.version,
-                         backup=str(backup) if backup else None, target=str(plan.target),
-                         sha256=plan.verification.digest, signed=plan.verification.signed))
+        if (not _isolated_file(plan.target) or not _isolated_file(plan.artifact)
+                or plan.manifest.signature or plan.manifest.key_id
+                or sha256_file(plan.target) != plan.previous_digest
+                or schema_compatible(plan.layout.data, plan.manifest) != plan.compatibility
+                or any(os.path.lexists(file) for file in (previous, pending, plan.backup, plan.receipt))):
+            raise UpdateError('Stale plan or unresolved previous update.')
+        with tempfile.NamedTemporaryFile(dir=plan.target.parent, delete=False) as stage:
+            staged = Path(stage.name)
         shutil.copy2(plan.artifact, staged)
-        if plan.target.exists():
-            previous = plan.target.with_name(plan.target.name + '.previous')
-            shutil.copy2(plan.target, previous)
+        if (sha256_file(staged) != plan.manifest.sha256 or staged.stat().st_mode & 0o111
+                or (plan.manifest.size is not None and staged.stat().st_size != plan.manifest.size)):
+            raise UpdateError('The staged file does not match the verified artifact.')
+        backup = _copy_tree(plan.layout.data, plan.backup, database=plan.layout.data / 'proxies.sqlite3')
+        if not backup:
+            raise UpdateError('Could not back up the data directory.')
+        backup_digest = _check_saved_data(plan)
+        with previous.open('xb') as saved, plan.target.open('rb') as original:
+            shutil.copyfileobj(original, saved)
+        if sha256_file(previous) != plan.previous_digest:
+            raise UpdateError('The previous file changed during staging.')
+        record = dict(schema=1, started_at=time.time(), version=plan.manifest.version,
+                      backup=str(backup), target=str(plan.target), sha256=plan.verification.digest,
+                      signed=plan.verification.signed, signature=plan.verification.signature.as_dict(),
+                      previous_sha256=plan.previous_digest, backup_sha256=backup_digest)
+        _write_json(pending, record)
         os.replace(staged, plan.target)
         installed = plan.target
-    except OSError as exc:
-        errors.append(str(exc))
-    if errors:
-        # Nothing was moved yet in most failure cases, so the previous program
-        # may never have been copied; only restore when it exists.
-        rolled = _restore_program(plan.target, previous) if previous is not None else False
-        _unlink(staged)
-        return UpdateResult(False, plan, backup=backup, rolled_back=rolled, errors=tuple(errors))
-    _write_json(plan.receipt, dict(schema=1, applied_at=time.time(), version=plan.manifest.version,
-                                   target=str(plan.target), backup=str(backup) if backup else None,
-                                   sha256=plan.verification.digest, signed=plan.verification.signed,
-                                   signature=plan.verification.signature.as_dict()))
+        _write_json(plan.receipt, dict(record, applied_at=time.time()))
+    except (OSError, sqlite3.Error, UpdateError) as exc:
+        # Never replace an intact target with a partially copied previous file.
+        restored = installed is not None and _restore_program(plan.target, previous)
+        if staged is not None and installed is None:
+            _unlink(staged)
+        return UpdateResult(False, plan, backup=backup, rolled_back=restored, errors=(str(exc),))
     return UpdateResult(True, plan, installed=installed, backup=backup, receipt=plan.receipt)
 
 
 def rollback(plan, *, execute=False):
-    """Put the previous program back and restore the data folder from the backup.
-
-    A database written by a newer build is kept aside under its own name
-    instead of being deleted: F24 promises a restore, not a lossless downgrade.
-    """
+    """Restore a verified pair. Retain the newer data separately, never downgrade it in place."""
     if not execute:
         return UpdateResult(False, plan, backup=plan.backup, preview=True)
     previous = plan.target.with_name(plan.target.name + '.previous')
-    restored = _restore_program(plan.target, previous) if previous.is_file() else False
-    errors = []
-    if plan.backup and Path(plan.backup).is_dir():
-        current = Path(plan.layout.data)
-        stamp = time.strftime('%Y%m%d-%H%M%S')
-        set_aside = current.parent / f'{current.name}-from-newer-{stamp}'
-        if current.exists():
+    pending = plan.receipt.with_name(UPDATE_STATE_NAME + '.pending')
+    current = plan.layout.data
+    aside = current.parent / (current.name + '-from-newer-' + time.strftime('%Y%m%d-%H%M%S'))
+    try:
+        if (not plan.ready or not _isolated_file(previous, saved=True) or not _isolated_file(plan.target)
+                or current.is_symlink() or pending.is_symlink() or not pending.is_file()
+                or os.path.lexists(aside)):
+            raise UpdateError('No safe rollback is available.')
+        record = json.loads(pending.read_text(encoding='utf-8'), object_pairs_hook=_update_fields)
+        if (not isinstance(record, dict) or record.get('schema') != 1 or record.get('version') != plan.manifest.version
+                or record.get('target') != str(plan.target) or record.get('backup') != str(plan.backup)
+                or record.get('sha256') != plan.manifest.sha256
+                or record.get('previous_sha256') != plan.previous_digest
+                or sha256_file(previous) != plan.previous_digest
+                or record.get('backup_sha256') != _check_saved_data(plan)):
+            raise UpdateError('The pending update does not match the saved program and data.')
+        with tempfile.TemporaryDirectory(dir=current.parent) as temp:
+            restored = Path(temp) / 'restored'
+            shutil.copytree(plan.backup, restored, symlinks=True)
+            if _backup_digest(restored) != record['backup_sha256']:
+                raise UpdateError('The restored copy does not match the backup.')
+            os.replace(current, aside)
             try:
-                os.replace(current, set_aside)
-            except OSError as exc:
-                errors.append(str(exc))
-                set_aside = None
-        if set_aside is not None:
-            try:
-                shutil.copytree(plan.backup, current)
-            except OSError as exc:
-                errors.append(str(exc))
-                if set_aside and set_aside.exists():
-                    os.replace(set_aside, current)
-    _unlink(plan.receipt.with_name(plan.receipt.name + '.pending'))
-    if plan.receipt.exists():
-        plan.receipt.unlink()
-    return UpdateResult(False, plan, backup=plan.backup, rolled_back=restored,
-                        errors=tuple(errors) or (tr('откат выполнен', 'rollback done'),))
+                os.replace(restored, current)
+                os.replace(previous, plan.target)
+            except OSError:
+                if current.exists():
+                    os.replace(current, restored)
+                os.replace(aside, current)
+                raise
+    except (OSError, ValueError, sqlite3.Error, UpdateError) as exc:
+        return UpdateResult(False, plan, backup=plan.backup, errors=(str(exc),))
+    return UpdateResult(False, plan, backup=plan.backup, rolled_back=True)
 
 
 # --------------------------------------------------------------------------
@@ -1017,15 +1110,25 @@ def signing_status(environ=None, *, platform=None, runner=None, finder=None):
             return SigningStatus('darwin', 'codesign', False, reason=tr(
                 'codesign не найден: нужен Xcode Command Line Tools',
                 'codesign is missing: install the Xcode Command Line Tools'))
-        done = _run(['security', 'find-identity', '-v', '-p', 'codesigning'], runner)
+        environ = os.environ if environ is None else environ
+        keychain = environ.get('MACOS_BUILD_KEYCHAIN')
+        done = _run(['security', 'find-identity', '-v', '-p', 'codesigning',
+                     *([keychain] if keychain else [])], runner)
         if done is None:
             return SigningStatus('darwin', 'codesign', False, reason=tr(
                 'не удалось прочитать кодовые идентичности',
                 'could not read the code signing identities'))
         # `security find-identity` prints one line per identity with the name in
         # double quotes:  1) ABC… "Developer ID Application: Name (TEAMID)"
-        identities = [line.split('"')[1] for line in done.stdout.splitlines() if '"' in line]
-        distribution = [name for name in identities if 'Developer ID Application' in name]
+        identities = re.findall(r'^\s*\d+\)\s+[0-9A-Fa-f]+\s+"([^"\n]+)"\s*$', done.stdout, re.M)
+        distribution = [name for name in identities if name.startswith('Developer ID Application: ')]
+        requested = environ.get('MACOS_SIGNING_IDENTITY', '').strip()
+        if requested:
+            distribution = [name for name in distribution if name == requested]
+        if (requested and not distribution) or len(distribution) > 1:
+            return SigningStatus('darwin', 'codesign', False, reason=tr(
+                'нужен один действующий сертификат Developer ID Application с указанным именем',
+                'expected one valid Developer ID Application matching MACOS_SIGNING_IDENTITY'))
         if distribution:
             return SigningStatus('darwin', 'codesign', True, identity=distribution[0],
                                  reason=tr('подпись Developer ID доступна', 'a Developer ID identity is available'))
@@ -1058,17 +1161,12 @@ def notarization_status(environ=None, *, platform=None, runner=None, finder=None
     if not _which('xcrun', finder):
         return NotarizationStatus(platform, 'xcrun notarytool', False, reason=tr(
             'xcrun не найден', 'xcrun is missing'))
-    required = ('APPLE_ID', 'APPLE_PASSWORD', 'APPLE_TEAM_ID')
-    profile = environ.get('NOTARYTOOL_PROFILE') or ''
-    missing = [name for name in required if not environ.get(name)]
-    if missing and not profile:
+    required = ('NOTARYTOOL_PROFILE',)
+    profile = environ.get('NOTARYTOOL_PROFILE', '').strip()
+    if not profile:
         return NotarizationStatus(platform, 'xcrun notarytool', False, reason=tr(
-            f'нет учётных данных нотаризации: {", ".join(missing)}',
-            f'no notarization credentials: {", ".join(missing)}'), env_names=required)
-    if not profile and _run(['xcrun', 'notarytool', 'history'], runner) is None:
-        return NotarizationStatus(platform, 'xcrun notarytool', False, reason=tr(
-            'notarytool не может работать с этими учётными данными',
-            'notarytool cannot work with these credentials'), env_names=required)
+            'для нотаризации нужен готовый профиль NOTARYTOOL_PROFILE',
+            'notarization requires a saved NOTARYTOOL_PROFILE'), env_names=required)
     return NotarizationStatus(platform, 'xcrun notarytool', True, profile=profile,
                               reason=tr('нотаризация доступна', 'notarization is available'),
                               env_names=required)
@@ -1097,7 +1195,7 @@ def signature_of(path, *, platform=None, runner=None, finder=None):
         if display is None:
             return SignatureInfo(False, kind='unsigned', reason=tr(
                 'подпись не найдена', 'no signature was found'))
-        if 'Signature=adhoc' in text:
+        if re.search(r'^Signature=adhoc\b|^CodeDirectory .*\badhoc\b', text, re.M | re.I):
             return SignatureInfo(False, kind='adhoc', reason=tr(
                 'подпись ad-hoc: издатель не подтверждён, это не подпись для распространения',
                 'ad-hoc signature: the publisher is not identified, which is not a distribution signature'))
@@ -1105,7 +1203,14 @@ def signature_of(path, *, platform=None, runner=None, finder=None):
         if not authority:
             return SignatureInfo(False, kind='unsigned', reason=tr(
                 'подпись есть, но издатель в ней не назван', 'a signature is present but names no authority'))
-        if _run(['codesign', '--verify', '--strict', '--verbose=2', str(path)], runner) is None:
+        if not authority.startswith('Developer ID Application: '):
+            return SignatureInfo(False, authority=authority, kind='unverified', reason=tr(
+                'подпись не принадлежит Developer ID Application', 'not a Developer ID Application signature'))
+        # A certificate with a lookalike common name is insufficient. Verify
+        # the Apple trust anchor and the Developer ID Application extension.
+        requirement = '=anchor apple generic and certificate leaf[field.1.2.840.113635.100.6.1.13] exists'
+        if _run(['codesign', '--verify', '--strict', '--verbose=2', '-R', requirement,
+                 *(['--deep'] if path.suffix.lower() == '.app' else []), str(path)], runner) is None:
             return SignatureInfo(False, authority=authority, kind='unverified', reason=tr(
                 'подпись есть, но не проходит проверку', 'a signature is present but does not verify'))
         return SignatureInfo(True, authority=authority, kind='codesign',
@@ -1134,8 +1239,8 @@ def _output(done):
 
 def _authority(text, marker):
     for line in str(text).splitlines():
-        if marker in line:
-            return line.split('=', 1)[1].strip()
+        if line.startswith(marker + '='):
+            return line.partition('=')[2].strip()
     return ''
 
 
@@ -2307,6 +2412,7 @@ extension NSLock {
     private func selector(for action: String) -> Selector? {
         switch action {
         case "activate": return #selector(activate)
+        case "version": return #selector(showVersion)
         case "pause": return #selector(pause)
         case "resume": return #selector(resume)
         case "autostart": return #selector(toggleAutostart)
@@ -2316,6 +2422,7 @@ extension NSLock {
     }
 
     @objc private func activate() { send("activate") }
+    @objc private func showVersion() { send("version") }
     @objc private func pause() { send("pause") }
     @objc private func resume() { send("resume") }
     @objc private func toggleAutostart() { send("autostart") }
@@ -2726,11 +2833,76 @@ def interface_holder(layout):
     return False
 
 
+def choose_gui_port(message):
+    """Offer an explicit retry or OS allocation before the browser UI exists.
+
+    A missing desktop dialog leaves the CLI's instructions in force. Only
+    the fixed labels and port number go to the OS, never the launch arguments.
+    """
+    cancel = tr('Отмена', 'Cancel')
+    retry = tr('Повторить', 'Retry')
+    free = tr('Выбрать свободный порт', 'Choose an available port')
+    try:
+        if sys.platform == 'win32':
+            import ctypes
+            # MB_CANCELTRYCONTINUE | MB_ICONWARNING. Cancel is the default.
+            hint = tr('«Продолжить» выберет свободный порт для этого запуска.',
+                      'Continue selects an available port for this launch.')
+            result = ctypes.windll.user32.MessageBoxW(None, message + '\n\n' + hint, 'Proxy Workbench', 0x36)
+            return {2: 'cancel', 10: 'retry', 11: 'free'}.get(result)
+        if sys.platform == 'darwin':
+            script = """on run argv
+                set choices to {item 2 of argv, item 3 of argv, item 4 of argv}
+                try
+                    return button returned of (display dialog (item 1 of argv) with title "Proxy Workbench" buttons choices default button 1 cancel button 1 with icon caution)
+                on error number -128
+                    return item 2 of argv
+                end try
+            end run"""
+            command = ['/usr/bin/osascript', '-e', script, message, cancel, retry, free]
+        elif sys.platform.startswith('linux') and (os.environ.get('DISPLAY') or os.environ.get('WAYLAND_DISPLAY')):
+            command = ['/usr/bin/zenity', '--list', '--title=Proxy Workbench', '--text=' + message,
+                       '--hide-header', '--column=Action', '--cancel-label=' + cancel, retry, free]
+        else:
+            return None
+        result = subprocess.run(command, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
+                                stderr=subprocess.DEVNULL, encoding='utf-8', check=False)
+        if not result.returncode:
+            return {cancel: 'cancel', retry: 'retry', free: 'free'}.get(result.stdout.strip())
+    except (OSError, UnicodeError, AttributeError):
+        pass
+    return None
+
+
 def published_url(layout):
-    """The address a running interface recorded, or an empty string."""
-    address = _load_json(layout.data / 'gui-address.json', {})
-    port = address.get('port') if isinstance(address, dict) else None
-    return f'http://127.0.0.1:{port}/' if type(port) is int and 1 <= port <= 65535 else ''
+    """Reuse a running GUI only while its lock and public launch identifier match."""
+    import httpx
+    path = layout.data / 'gui-address.json'
+    address = _load_json(path, {})
+    if not isinstance(address, dict):
+        return ''
+    port, instance = address.get('port'), address.get('instance')
+    if (type(port) is not int or not 1 <= port <= 65535 or not isinstance(instance, str)
+            or not re.fullmatch('[0-9a-f]{32}', instance) or not interface_holder(layout)):
+        return ''
+    url = f'http://127.0.0.1:{port}/'
+    try:
+        # Never send the expected identifier, any credentials or a probe to
+        # an arbitrary hostname. The active listener identifies itself.
+        reply = httpx.head(url, timeout=2, trust_env=False, follow_redirects=False)
+    except httpx.HTTPError:
+        return ''
+    if (reply.status_code == 200 and reply.headers.get('X-Workbench-Instance') == instance
+            and _load_json(path, {}) == address and interface_holder(layout)):
+        return url
+    return ''
+
+
+def unverified_gui():
+    return tr('Папка данных занята, но открытый интерфейс подтвердить не удалось. Повторите после запуска '
+              'приложения. Когда папка освободится, --port 0 выберет свободный порт.',
+              'The data folder is in use but the running interface could not be verified. Retry after startup. '
+              'Once the folder is free, --port 0 selects an available port.')
 
 
 # --------------------------------------------------------------------------
@@ -2748,10 +2920,15 @@ class DesktopHost:
 
     def __init__(self, layout, argv=(), *, platform=None, tray=True):
         self.layout = layout
+        self.platform = sys.platform if platform is None else platform
+        self.platform_options = None
+        if self.platform in ('linux', 'win32') or any(
+                item.split('=', 1)[0] in ('--tray-icon', '--platform-tray') for item in argv):
+            from . import platform_tray
+            self.platform_options, argv = platform_tray.options_from(argv, layout=layout)
         self.argv = [item for item in argv if item not in HOST_FLAGS]
         self.background = '--background' in argv
         self.tray_requested = bool(tray) and '--no-tray' not in argv
-        self.platform = sys.platform if platform is None else platform
         self.started_at = time.time()
         self.token = secrets.token_hex(16)
         self.lock = InstanceLock(layout)
@@ -2812,8 +2989,11 @@ class DesktopHost:
                 journal(self.layout, 'instance.forwarded', pid=running.pid, url=url)
                 return 0
         url = published_url(self.layout)
+        if not url:
+            print(unverified_gui(), file=sys.stderr, flush=True)
+            return 2
         if not self.background and '--no-browser' not in self.argv:
-            self.open_interface(url or None)
+            self.open_interface(url)
         print(tr(f'Приложение уже запущено{": " + url if url else ""}; повторный запуск ничего не изменил.',
                  f'The application is already running{": " + url if url else ""}; this launch changed nothing.'),
               flush=True)
@@ -2824,15 +3004,17 @@ class DesktopHost:
     def defer_to_interface(self) -> int:
         """Stand down for an instance that was started before this host existed.
 
-        An older build holding the same data folder is a working application,
-        not a rival to be replaced: the launch opens its page and ends, without
-        a menu bar item that would appear and vanish again.
+        A standalone GUI can hold this folder without the desktop control
+        channel. Verify its launch identifier before opening the browser.
         """
         if not interface_holder(self.layout):
             return -1
         url = published_url(self.layout)
+        if not url:
+            print(unverified_gui(), file=sys.stderr, flush=True)
+            return 2
         if not self.background and '--no-browser' not in self.argv:
-            self.open_interface(url or None)
+            self.open_interface(url)
         print(tr(f'Приложение уже запущено{": " + url if url else ""} (эта копия закрыта, данные те же).',
                  f'The application is already running{": " + url if url else ""} '
                  f'(this copy closed itself, same data).'), flush=True)
@@ -2954,11 +3136,12 @@ class DesktopHost:
         available = int(export.get('available') or 0)
         total = int(export.get('rows_total') or 0)
         gateway = run.get('gateway') or {}
+        lan = bool(gateway.get('lan') or getattr(getattr(self.app, 'gateway', None), 'lan', False))
         headline = _headline(run, available)
         autostart = autostart_status(self.layout, platform=self.platform)
         result = dict(
             ok=True,
-            badge=str(available) if available else '—',
+            badge=('LAN · ' if lan else '') + (str(available) if available else '—'),
             headline=headline,
             url=self.url,
             pid=os.getpid(),
@@ -2970,7 +3153,7 @@ class DesktopHost:
                       expired=int(export.get('expired_count') or 0),
                       stale=bool(export.get('stale')), published=bool(export.get('published')),
                       state=export.get('state') or ('missing' if not export else 'ok')),
-            gateway=dict(running=bool(gateway), address=gateway.get('address') or '',
+            gateway=dict(running=bool(gateway), lan=lan, address=gateway.get('address') or '',
                          in_use=int(gateway.get('in_use') or 0),
                          mobile_ready=bool(gateway.get('mobile_ready'))),
             vault=self.describe_vault(),
@@ -2982,6 +3165,14 @@ class DesktopHost:
             migration=self.notice,
             layout=self.layout.as_dict(),
         )
+        # Only the version number crosses the helper channel. Notes and
+        # download links stay in the local GUI, which owns the check.
+        notice = getattr(self.app, 'version_notice', None)
+        if notice is not None and self.url:
+            with contextlib.suppress(Exception):
+                release = notice.status()
+                if release.get('available'):
+                    result['available_version'] = release['version']
         result['menu'] = tray_menu(result)
         return result
 
@@ -3002,6 +3193,10 @@ class DesktopHost:
             if request.get('open_browser', True):
                 self.open_interface()
             return dict(self.status(), bye=False)
+        if action == 'version':
+            if self.url and self.app is not None:
+                self.open_interface(self.url + '?notice=version#help')
+            return self.status()
         if action in ('pause', 'stop'):
             return dict(self.status(), **self.pause_run())
         if action in ('resume', 'start'):
@@ -3115,8 +3310,15 @@ class DesktopHost:
                                          platform=self.platform)
         self.observer.start()
         if self.tray_requested:
-            self.tray = Tray(self.layout, self.control.address if self.control else '',
-                             self.token, on_event=self.tray_event, on_spawn=self.tray_spawned)
+            address = self.control.address if self.control else ''
+            if self.platform_options and self.platform_options.wanted(self.platform):
+                from .platform_tray import PlatformTray
+                self.tray = PlatformTray(self.layout, address, self.token,
+                                         options=self.platform_options, platform=self.platform,
+                                         on_event=self.tray_event)
+            else:
+                self.tray = Tray(self.layout, address, self.token, on_event=self.tray_event,
+                                 on_spawn=self.tray_spawned)
             self.tray.reap(self.previous)
             self.tray.start()
         return self
@@ -3135,6 +3337,8 @@ class DesktopHost:
             self.observer.native_event(name, body)
 
     def on_sleep(self, source='clock'):
+        from .vpn_wake import interrupt
+        interrupt(self.app, 'sleep')
         with self._wake_lock:
             self.platform_state['last_sleep'] = time.time()
             marked = mark_jobs_suspended(self.layout)
@@ -3144,10 +3348,15 @@ class DesktopHost:
 
     def on_wake(self, slept_s=0.0, source='clock'):
         """The resume, told to the two layers that have to hear about it."""
+        from .gateway_recovery import recover_current
+        from .vpn_wake import interrupt
+        interrupt(self.app, 'wake')
+        listener = getattr(self.app, 'gateway', None)
         with self._wake_lock:
             self.platform_state['last_wake'] = time.time()
             self.platform_state['slept_s'] = round(
                 float(self.platform_state.get('slept_s') or 0.0) + max(0.0, float(slept_s or 0.0)), 3)
+            recover_current(self.app, listener, getattr(self.app, 'gateway_woke', None))
             jobs_report = close_job_sleeps(self.layout)
             tick_report = self.tick_after_wake()
         record = dict(source=source, slept_s=float(slept_s or 0.0), jobs=jobs_report,
@@ -3170,7 +3379,7 @@ class DesktopHost:
     def on_network(self, previous=None, current=None, status='', source='address'):
         """A new network path: measurements from the old one are not this one.
 
-        Nothing is invalidated and nothing is deleted.  A result is a fact about
+        Stored results remain unchanged. A result is a fact about
         the network that produced it, so the change is recorded next to the data
         and shown in the menu; rewriting the history here would destroy the very
         evidence that says which network a row came from.
@@ -3179,6 +3388,8 @@ class DesktopHost:
         change, so it is recorded and does not raise a "the network changed"
         alarm on every start.
         """
+        from .gateway_recovery import recover_current
+        listener = getattr(self.app, 'gateway', None)
         initial = source == 'system' and self._network_reports == 0
         self._network_reports += 1
         changed = current is not None and list(current) != list(self.platform_state.get('network') or [])
@@ -3186,8 +3397,17 @@ class DesktopHost:
             self.platform_state['network'] = list(current)
         if status:
             self.platform_state['network_state'] = str(status)
+        network_state = str(status) if status and source == 'system' else None
+        if initial and network_state:
+            preview = getattr(self.app, 'vpn_preview', None)
+            if preview is not None:
+                preview.delivery.set_network_state(network_state=network_state)
         if not initial and (changed or (status and source == 'system')):
+            from .vpn_wake import interrupt
+            interrupt(self.app, 'network', network_state=network_state)
             self.platform_state['network_changed_at'] = time.time()
+            with contextlib.suppress(ValueError, OSError):
+                recover_current(self.app, listener, getattr(self.app, 'gateway_network_changed', None))
         journal(self.layout, 'platform.network', source=source, status=status, initial=initial,
                 previous=list(previous or ()), current=list(current or ()))
         return self.platform_state
@@ -3260,6 +3480,8 @@ def tray_menu(status):
     vault = status['vault'] or {}
     notice = status.get('migration')
     lines = [dict(label=status['headline'], enabled=False)]
+    if (status.get('gateway') or {}).get('lan'):
+        lines.append(dict(label=tr('Доступ из сети включён', 'LAN access is on'), enabled=False))
     parts = [tr(f'в пуле: {pool["available"]}', f'in the pool: {pool["available"]}')]
     if pool['in_use']:
         parts.append(tr(f'занято {pool["in_use"]}', f'{pool["in_use"]} in use'))
@@ -3278,6 +3500,10 @@ def tray_menu(status):
         lines.append(dict(label=' · '.join(extra), enabled=False))
     if notice and notice.get('reason'):
         lines.append(dict(label=notice['reason'], enabled=False))
+    version = status.get('available_version')
+    if version and status.get('url'):
+        lines.append(dict(label=tr(f'Доступна версия {version}', f'Version {version} available'),
+                          enabled=True, action='version'))
     menu = list(lines) + [dict(separator=True),
                           dict(label=tr('Открыть интерфейс', 'Open the interface'),
                                action='activate', enabled=bool(status.get('url'))),
@@ -3333,7 +3559,11 @@ def main(argv=None):
         print(exc, file=sys.stderr, flush=True)
         return 2
     os.environ.update({DATA_ENV: str(layout.data), CACHE_ENV: str(layout.cache), LOGS_ENV: str(layout.logs)})
-    host = DesktopHost(layout, argv)
+    try:
+        host = DesktopHost(layout, argv)
+    except ValueError as exc:
+        print(str(exc), file=sys.stderr, flush=True)
+        return 2
     if not host.claim():
         return host.forward()
     try:

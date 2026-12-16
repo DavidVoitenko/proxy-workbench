@@ -1,0 +1,82 @@
+# Loaded only by the NIC-less Linux guest. One supervised restart at most.
+[ "$$" = 1 ] && [ "$PWD" = /run/pwb ] && [ "$(uname -m)" = aarch64 ] &&
+    [ "$(ls /sys/class/net)" = lo ] && [ -f nonce ] && [ -x ./link-events ] || exit 64
+
+supervisor_guard() {
+    current4=$(fw_nft -s -a list table ip pwb_lab) && [ "$current4" = "$guard4" ] &&
+        current6=$(fw_nft -s -a list table ip6 pwb_lab) && [ "$current6" = "$guard6" ]
+}
+
+# Independent process. No signal or input file from the fault injector.
+# All decisions after arming depend on kernel state and the pinned inputs.
+supervisor_run() {
+    ./link-events >supervisor-events || exit 11
+    [ "$(cat supervisor-events)" = "$(printf 'armed\ndown\nup')" ] || exit 12
+    controller_owned && [ "$(cat /sys/class/net/pwbtest0/ifindex)" = "$old_idx" ] || exit 13
+    flags=$(cat /sys/class/net/pwbtest0/flags) && [ "$((flags & 1))" = 1 ] || exit 14
+    for attempt in 1 2 3; do
+        if ip -4 route get 192.0.2.1 >supervisor-route 2>&1; then
+            # A working route needs no restart, so cannot prove this experiment.
+            exit 15
+        fi
+        grep -qi 'unreachable' supervisor-route || exit 16
+        sleep 0.1
+    done
+    printf 'missing\n' >>supervisor-events || exit 17
+    supervisor_guard && controller_owned || exit 18
+    sha256sum -c supervisor-pins >/dev/null || exit 19
+    kill -TERM "$old_pid" || exit 20
+    printf 'stopping\n' >>supervisor-events || exit 20
+    for attempt in $(seq 1 250); do
+        [ ! -e "/proc/$old_pid" ] && [ ! -e /sys/class/net/pwbtest0 ] && break
+        sleep 0.05
+    done
+    [ ! -e "/proc/$old_pid" ] && [ "$(ls /sys/class/net)" = lo ] &&
+        rec_no_loopback_controller none && supervisor_guard || exit 21
+    sha256sum -c supervisor-pins >/dev/null || exit 22
+    printf 'restarting\n' >>supervisor-events || exit 23
+    # Retain this supervisor PID so the parent can authenticate the replacement.
+    exec ./core -d "$HOME" -f "$HOME/config.json" >private-restarted.log 2>&1
+}
+
+supervisor_wait() {
+    for attempt in $(seq 1 500); do
+        grep -qx "$1" supervisor-events 2>/dev/null && return 0
+        if ! kill -0 "$supervisor_pid" 2>/dev/null; then
+            wait "$supervisor_pid"
+            fail "supervisor_exit_$?"
+        fi
+        sleep 0.05
+    done
+    fail "supervisor_timeout_$1"
+}
+
+supervisor_arm() {
+    controller_owned && link_routed && supervisor_guard || fail supervisor_initial
+    sha256sum -c supervisor-pins >/dev/null || fail supervisor_pin
+    supervisor_run </dev/null >supervisor-private.log 2>&1 &
+    supervisor_pid=$!
+    supervisor_wait armed
+    [ "$supervisor_pid" != "$pid" ] || fail supervisor_pid
+    note supervisor_pid "$supervisor_pid"
+    note netlink armed
+}
+
+# The harness only observes the decision. It cannot repair the route.
+link_resume() {
+    supervisor_wait up
+    note netlink_up observed
+    supervisor_wait missing
+    note route_state unreachable
+    supervisor_wait stopping
+    wait "$old_pid" || fail supervisor_old_exit
+    pid=''
+    supervisor_wait restarting
+    [ "$(cat supervisor-events)" = "$(printf 'armed\ndown\nup\nmissing\nstopping\nrestarting')" ] || fail supervisor_order
+    note old_core_exit clean
+    note restart_inputs verified
+    pid=$supervisor_pid
+    rec_pin_replacement
+    link_routed || fail supervisor_route
+    note route_recovery core_restart
+}

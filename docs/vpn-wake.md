@@ -1,0 +1,103 @@
+# Local subscriptions after sleep or a network change
+
+With [VPN preview](vpn-preview.ru.md) enabled, a desktop sleep, wake or network
+change ends all current [local device subscriptions](vpn-subscription.md).
+Locking the file vault from the interface also ends them, including links
+made from in-memory entries. The listener closes. A client cannot reuse its
+old link after wake or unlock.
+
+To resume, wait for wake, unlock the vault if needed, and refresh the VPN
+panel. Choose **Review interrupted subscriptions**. Check any missing or
+unavailable entries, select only those you trust, confirm and choose
+**Create replacement link**. A replacement keeps the original format
+and cannot increase the previously approved duration or add credentials
+to a profile issued without them. The original owner must explicitly
+approve readable credentials again. **Forget this setup** removes the
+interrupted description without deleting the personal entries.
+Replace the link in your local client. Previously downloaded files and
+credentials stay on the client. A response already being sent can finish
+before the listener closes.
+
+The same rule applies across all open windows. Once the host signals a
+change, the subscription server refuses requests even if another window is
+still creating a link and the listener has yet to close. The server checks
+again after preparing the profile. If interrupted before the final check,
+it returns an empty HTTP 404 and records no completed delivery. A stale
+issue request in one window cannot invalidate a new subscription
+confirmed in another after the transition.
+
+## Events and limits
+
+The desktop host uses its existing platform observer. The initial native
+network report establishes a baseline. Later reported changes revoke links
+even when the rotating gateway is off. A wake without an earlier sleep event
+also revokes links. A network change or vault lock during sleep cannot
+resume delivery.
+
+Coverage depends on which notifications the host receives. The macOS tray
+helper forwards native events. Polling can detect address changes and large
+clock gaps, but clocks that include sleep may show no gap. A standalone web
+interface without the desktop observer cannot provide the same power
+notifications. No system tunnel, route, DNS, firewall or
+[trusted-network policy](trusted-networks.md) is changed. A trusted network
+never grants automatic approval.
+
+When an attached tracker receives observations through `Preview.observe_network`,
+the first snapshot establishes the baseline. A subsequent change of network
+identity or tracker state interrupts local delivery and invalidates pending
+confirmations, even when both networks are online. A repeated snapshot of
+the same network and state or an ignored old event does not rotate the
+revision. The recovery report omits the tracker's private reference and label.
+
+## Preview API
+
+The authenticated `status` action at `/api/personal/vpn-preview` includes
+`delivery.reason`, `delivery.sleeping` and `delivery.revision`. The reason
+records the last interruption (`sleep`, `wake`, `network` or `vault-lock`).
+The reason and revision are null before the first event.
+
+After an event, send the revision shown with the reviewed selection as
+`delivery_revision` on `issue`, `renew`, `export`, `check` and `readiness`.
+Each action still needs `confirm: true` and its normal checks. An obsolete
+or missing revision, or an attempt during sleep, returns `preview_expired`.
+Refresh the panel and ask for confirmation again. Never retry a previous
+decision with a new revision. Revocation needs no revision.
+
+## Recovering an interrupted setup after wake
+
+When sleep, wake, a network change or a vault lock closes an active local
+subscription, the preview keeps only an in-memory, secret-free description of
+the interrupted setup (`entry_id`, truncated grant label, device name,
+selected `(id, revision, storage)` keys, format, duration, credential flag,
+interruption reason, expiry and non-secret owner/access proofs). It never
+stores or returns passwords, proxy URLs, old tokens, old subscription links,
+or network identifiers.
+
+Use the recovery actions on `/api/personal/vpn-preview`:
+
+1. **`restore-status`** (read-only): re-checks sleep state, host network
+   connectivity and any attached `NetworkTracker`, vault lock state, owner
+   identity, personal access eligibility (existence, revision, check age,
+   quarantine, denylist, rotation), grant-store limits/clock state, and
+   format compatibility. Each resumable entry receives a fresh single-use
+   `restore_revision` token and lists any `missing` entries or `blockers`.
+   Only entries in this review's `resumable_selection` can be confirmed.
+   If a missing entry has since become available, request a new review
+   before adding it. Expanding the selection consumes the confirmation
+   and returns `selection_changed` for a previously unavailable entry.
+2. **`restore-issue`**: requires `entry_id`, `delivery_revision`, the
+   single-use `restore_revision`, an explicitly confirmed `selection` subset,
+   `format`, `minutes`, `confirm: true`, and `confirm_credentials: true`
+   whenever `include_credentials` is `true`. Issues a **brand-new** local
+   loopback subscription (`reused_token: false`) and never revives the old
+   token or URL. `can_enable_tunnel`, `tunnel`, `routes_changed` and
+   `auto_activated` remain `false`.
+3. **`restore-discard`**: requires `confirm: true` (and optional `entry_id`)
+   to clear saved recovery descriptions, including while asleep.
+
+Recovery is refused on sleep, network loss (`network_offline`,
+`captive_portal`, `network_unsettled`), locked vault (`vault_locked`),
+owner or vault swap (`owner_changed`), expired record (`record_expired`),
+clock rollback (`clock_rollback`), changed accesses (`selection_changed`),
+stale or reused confirmation (`confirmation_stale`), or a new lifecycle event
+arriving mid-publication (`preview_expired`).

@@ -6,9 +6,11 @@ import time
 
 
 class CheckBatches:
-    """CLI-only state. Each batch has its own immutable queue and journal."""
+    """Share check limits across arrivals. CLI jobs are separate, API runs append."""
 
-    def __init__(self, *, max_requests, max_bytes, deadline_s):
+    def __init__(self, *, max_requests, max_bytes, deadline_s, single_job=False):
+        self.single_job = single_job
+        self.collect_cost = self.check_cost = None
         self.request_limit = max_requests
         self.byte_limit = max_bytes
         self.deadline_s = deadline_s
@@ -22,6 +24,7 @@ class CheckBatches:
         self.summary = {}
         self.batches = 0
         self.stopped = None
+        self.draining = False
         self.last_row = None
         self.held = {}
         self.resolved = set()
@@ -30,7 +33,7 @@ class CheckBatches:
         self.batch_offset = 0.0
 
     def hold(self, limiter, store, job_id, prepare, write):
-        """Retain only the prepared rows whose 503 status is still ambiguous."""
+        """Retain only the prepared rows whose temporary refusal is still ambiguous."""
         for group in limiter.pending_failures():
             for _, proxy, row in group:
                 if proxy not in self.held:
@@ -51,10 +54,15 @@ class CheckBatches:
             # Only one job may be running. Reopen this batch after the
             # current one has closed, and settle the journal atomically.
             with store._write() as conn:
-                if store.job(job_id).state != 'paused':
-                    raise RuntimeError('The deferred check job changed state')
-                store.resume(job_id)
-                job = store.start(job_id)
+                job = store.job(job_id)
+                if self.single_job:
+                    if job.state != 'running':
+                        return
+                else:
+                    if job.state != 'paused':
+                        raise RuntimeError('The deferred check job changed state')
+                    store.resume(job_id)
+                    job = store.start(job_id)
                 count = 0
                 for proxy, (write, (endpoint, row)) in rows.items():
                     if proxy not in self.resolved:
@@ -66,7 +74,8 @@ class CheckBatches:
                     store.finish_scan_batch(job_id, [(endpoint, 'done', observation, row.get('error_code'))])
                     count += 1
                 reason = self.limiter.backoff.get('stop_reason') if count < len(rows) else None
-                store.finish(job_id, reason_code=reason)
+                if not self.single_job:
+                    store.finish(job_id, reason_code=reason)
             self.summary['checked'] += count
             self.summary['pending'] -= count
             for proxy in rows:
@@ -99,6 +108,8 @@ class CheckBatches:
         # measurement from the collector before its job item is settled.
         if self.flush_items is not None:
             self.flush_items()
+        if self.check_cost is not None:
+            self.check_cost()
 
     def stop_readers(self, reason):
         self.stopped = reason
@@ -111,7 +122,7 @@ class CheckBatches:
         for key, maximum in (('requests', self.request_limit), ('bytes', self.byte_limit)):
             if maximum is not None:
                 remaining['max_' + key] = maximum - self.summary.get(key, 0)
-        if self.deadline_s:
+        if self.deadline_s is not None:
             now = time.monotonic()
             if self.deadline is None:
                 self.deadline = now + self.deadline_s
@@ -146,6 +157,13 @@ class CheckBatches:
             finally:
                 self.ready.set()
 
+        # Counting only from the first check lets an empty or stalled
+        # first source consume its entire timeout before the run clock starts.
+        if self.deadline is None and self.deadline_s is not None:
+            self.deadline = self.started_at + self.deadline_s
+        if self.deadline is not None and time.monotonic() >= self.deadline:
+            self.stop_readers('DEADLINE_EXCEEDED')
+
         waiting = 0
         async with asyncio.TaskGroup() as group:
             producer = group.create_task(receive())
@@ -155,20 +173,30 @@ class CheckBatches:
                 self.ready.clear()
                 if producer.done():
                     producer.result()  # Propagate a failed import before opening a check job.
-                queue = take_queue()
+                queue = take_queue(self)
                 if queue or (producer.done() and not self.batches):
                     limits = self.limits()
+                    exhausted = None
                     if any(value <= 0 for value in limits.values()):
-                        waiting = len(queue)
-                        reason = 'DEADLINE_EXCEEDED' if limits.get('deadline_s', 1) <= 0 else 'E_LIMIT_BUDGET'
-                        self.summary.update(state='partial', stop_reason=reason)
-                        self.stop_readers(reason)
-                        break
+                        exhausted = 'DEADLINE_EXCEEDED' if limits.get('deadline_s', 1) <= 0 else 'E_LIMIT_BUDGET'
+                        if isinstance(queue, list) and self.batches:
+                            waiting = len(queue)
+                            self.summary.update(state='partial', stop_reason=exhausted)
+                            self.stop_readers(exhausted)
+                            break
+                        # A recovered job may already own finished observations.
+                        # Read them without admitting any more probes.
                     self.batch_offset = time.monotonic() - self.started_at
-                    state = await check(queue, limits)
+                    state = await check(queue, limits, exhausted=exhausted)
                     self.summary = self.combined(state)
                     self.batches += 1
                     self.settle()
+                    if exhausted and not self.single_job and not isinstance(queue, list):
+                        # Every recorded batch still contributes its finished
+                        # observations after a restart. No fresh work is allowed.
+                        self.stop_readers(exhausted)
+                        self.summary.update(state='partial', stop_reason=exhausted)
+                        continue
                     if want and self.summary.get('found', 0) >= want:
                         self.stop_readers('want_reached')
                         break
@@ -180,22 +208,29 @@ class CheckBatches:
                 if producer.done():
                     break
                 try:
-                    async with asyncio.timeout_at(self.deadline):
+                    wait = None if self.deadline is None else self.deadline - time.monotonic()
+                    async with asyncio.timeout(wait):
                         await self.ready.wait()
                 except TimeoutError:
-                    self.summary.update(state='partial', stop_reason='DEADLINE_EXCEEDED')
                     self.stop_readers('DEADLINE_EXCEEDED')
+                    if not self.batches:
+                        # Flush any partial list first. Even an empty queue must
+                        # finish its job and produce ordinary zero counters.
+                        await producer
+                        continue
+                    self.summary.update(state='partial', stop_reason='DEADLINE_EXCEEDED')
                     break
         report = producer.result()
         self.settle(final=True)
         # A committed list can arrive after the final queue was frozen.
         # Its addresses remain available for the next scan.
         if self.stopped:
-            waiting += len(take_queue())
+            self.draining = True
+            waiting += len(take_queue(self))
             if waiting:
                 self.summary['scope_candidates'] += waiting
                 self.summary['pending'] += waiting
                 self.summary['state'] = 'partial'
-        if self.stopped and sum('source' in r for r in report['sources']) < report['sources_total']:
+        if not self.single_job and self.stopped and sum('source' in r for r in report['sources']) < report['sources_total']:
             report.update(stop_reason=self.stopped, stopped_early=True)
         return report, self.summary

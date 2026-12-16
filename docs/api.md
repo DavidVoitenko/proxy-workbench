@@ -1,4 +1,13 @@
-# Proxy Workbench 3.1.0 control API
+# Proxy Workbench control API
+
+### Guest access in the development checkout
+
+Use [team-access](team-access.md) to issue separate read-only keys for
+explicit public collections and pools. Guest keys cannot create leases
+or reservations. A change to the approved membership or scope requires
+a new review. The guest projection omits names, provider metadata,
+policy documents and free-form notes. This restriction applies even
+when a regular API key with the same permission could read more.
 
 Use the `/v1` URL printed by the GUI or `./run.sh serve`. Both default to
 `http://127.0.0.1:8765/v1`. The [OpenAPI document](../proxy_workbench/openapi.json)
@@ -19,7 +28,7 @@ submit jobs. The key must cover the selected collection.
 
 | POST route | What the worker does | Options |
 | --- | --- | --- |
-| `/v1/checks/run` | Read configured lists, then check the selected collection under one ID | Reuses fresh results by default. Set `reuse_fresh` to `false` to measure again. |
+| `/v1/checks/run` | Read configured lists and check the selected collection under one ID | Reuses fresh results by default. Set `reuse_fresh` to `false` to measure again. |
 | `/v1/checks/check` | Check members selected at submission | Set `reuse_fresh` to `true` to opt in to reuse. |
 | `/v1/checks/recheck` | Measure members selected at submission again | Rejects `reuse_fresh`. |
 | `/v1/checks/collect` | Add members from configured lists without checking them | `want` sets the desired total collection size. |
@@ -53,11 +62,17 @@ workbench_api "$base/jobs/${job_id:?}?progress=true" | jq .
 ```
 
 HTTP `202` means the job was accepted. An initial `items: 0` is normal for
-`run`. It pins the profile revision at submission and builds the check queue
-after collection. Specify `profile_revision` to select a particular revision.
+`run`. It pins the profile revision at submission. Specify `profile_revision`
+to select a particular revision.
 Use a unique `Idempotency-Key` for every new POST action. If a response is
 lost, resend the identical request with its original key.
 
+- Only `POST /v1/checks/run` accepts `"check_as_collected": true`. The worker
+  can start with existing members and check new batches as soon as they
+  are committed. Every batch shares the same job ID, search goal, limits
+  and deadline. When `budget.max_items` caps the queue, earlier batches
+  can fill the available slots. Omit the field or send `false` to wait
+  for collection to finish before selecting members.
 - `collect_budget` limits list requests, decoded bytes and **new members**.
   Existing members cost no item slots. A limited collection can still lead
   to checks of available members. For standalone `collect`, use `budget`.
@@ -73,18 +88,92 @@ lost, resend the identical request with its original key.
   unfinished checks at the goal. Started requests still count. Both
   `count_what` and enabled goal cancellation require `want`.
 
+When resuming an overlapping run, Workbench skips committed lists if the
+source configuration and local rules still match. Interrupted requests
+still count. Using the last allowed request does not by itself make a
+completed run partial. With no search goal, all current lists and queued
+checks must be accounted for. A cancelled list can still have work left
+even when the check queue is empty. Inspect the separate `collect`
+summary for collection limits. See [restart scenarios](run-stream-recovery.md).
+
+## Estimate remaining work
+
+Use `GET /v1/jobs/{id}?eta=true` on a run with the existing `jobs.read`
+permission. Combine it with `progress=true` when needed. The additional
+`eta` object shows fresh checks, reused results, the remaining target and
+two forecasts. `eta_goal_s` estimates time to the requested result count.
+`eta_queue_s` estimates time to finish the queued work. Both are in seconds.
+When information is incomplete the corresponding reason explains a null
+value. Estimates use active elapsed time and committed counters. Time spent
+paused is excluded.
+
+For a local, read-only snapshot of the same job, use
+`proxy-workbench run-eta --data ./data --job JOB_ID`. Legacy batches with
+separate child journals can return `cli_batch_journal` instead of an ETA.
+
+## Read queue capacity
+
+`GET /v1/queue` and the `queue` field in `GET /v1/service` report the same
+counters. Each response reads one committed snapshot. `depth` includes
+`queued`, `running` and `paused` jobs. Pausing a job does not release its
+slot. Only `running` counts jobs executing now. The counts apply to jobs,
+not to the individual addresses within them. An unreadable job snapshot
+returns HTTP 503. An empty workspace starts with zero jobs.
+
+## List jobs for a status dashboard
+
+Use `GET /v1/jobs?compact=true&limit=50` with `jobs.read` to skip loading large filter documents.
+The response retains the normal order, collection restrictions, total and pagination.
+Each item contains `id`, `kind`, `state`, `stream`, `profile_id`, `profile_revision`,
+`collection_id`, `created_at`, `started_at` and `finished_at`.
+Pass `compact=true` on subsequent pages along with the cursor. Omit the option for full
+items including `scope` and `input_digest`. Both forms refer to the same jobs.
+
+The optional indexes `job_created` and `job_collection_created` let SQLite
+read a page in order for the full history or a single collection. Offsets,
+counts and multi-collection queries may require more work. The runner
+uses `job_state_created` to find jobs in a given state without sorting
+the history of completed jobs on every poll.
+The next job creation adds these indexes to an existing database. Listing
+jobs never changes the schema. Order, collection restrictions, totals and
+cursors are the same with and without the indexes.
+
 ## Read progress and decide what to do next
 
-Poll `GET /v1/jobs/{id}?progress=true`. On a run, `phase` moves from
-`collect` to `check`. Read collection costs under `collect` and check costs
-at the top level. `progress.finished` includes failures. Use `passed` for
+Poll `GET /v1/jobs/{id}?progress=true`. When enabled, `check_as_collected`
+is `true` in both the submission response and the job details. During
+`phase: "collect"`, checks can already finish and `progress.total` can
+grow. A zero pending count at this point can be temporary. The queue is
+fixed once `phase` changes to `"check"`.
+
+On paused jobs the same progress poll can return `pause_reason`.
+`paused_by_user` means an explicit pause was recorded.
+`heartbeat_timeout` means recovery paused a job after missing heartbeats.
+The field is absent if the last state change cannot confirm the reason,
+after a resume or cancellation, and on requests without `progress=true`.
+A pause does not imply a failed proxy.
+
+Read list costs under `collect` and check costs at the top level.
+`budget_remaining.seconds`, when present, is the shared time remaining.
+`progress.finished` includes failures. Use `passed` for
 successful endpoints and `found`, `requested` and `goal_met` for the search.
 A `partial` job can meet its goal early. A `succeeded` job can exhaust the
 queue with fewer matches than requested.
 
-When available, `time_to_first_pass_s` and `time_to_n_s` measure active
-check time to the first pass and the goal. A cached pass can give zero.
+For combined runs, compare `run_time_to_first_pass_s` and `run_time_to_n_s`
+across modes. These measure active worker time from the beginning of collection
+to the first pass and the goal. Collection time is counted once. Queue wait,
+paused time, network delivery to the client and the next poll are excluded.
+The original fields `time_to_first_pass_s` and `time_to_n_s` keep their old
+origin. For a sequential run they start at the check phase. For an overlapping
+run they include waiting for source batches. A cached pass can give zero.
 `sampled_at` is the Unix timestamp of a live progress sample.
+
+A progress poll reads the job, queue counts, event position and execution
+checkpoint in one committed snapshot. On indexed databases, the query for
+queue counts also reads `progress.last_seq`. Older stores without the
+queue index keep the grouped scan and a separate event lookup within the
+same snapshot. Neither path reuses data from an earlier request.
 
 | `stop_reason` | Next step |
 | --- | --- |
@@ -102,6 +191,49 @@ ends the job. Retry creates a new job with fresh budgets for remaining
 eligible items, excluding blocked or removed members. Retrying a run before
 its queue is fixed returns HTTP 409. Afterwards it starts a recheck without
 downloading lists again.
+
+### Retry during a service cooldown
+
+If a check has a future service deadline, `POST /v1/jobs/{id}/retry`
+returns HTTP 409 with `error.code` set to `E_CONFLICT_REVISION`.
+The `Retry-After` header gives the remaining seconds, rounded up.
+`error.details.next_attempt_at` is the deadline in Unix seconds.
+`error.details.target_status` gives the original HTTP status when known.
+Other 409 responses can have different causes. Check for the deadline
+before scheduling another attempt.
+
+This refusal creates no job or queue and leaves the `Idempotency-Key`
+available. Once the deadline passes, resend the same request with that
+key. If the retry was already accepted, replaying it returns the same
+job ID, including after an API restart.
+
+## Source reuse and scheduled skips
+
+A job can resume without downloading completed sources again. The optional
+top-level `sources_reused` counts source plans skipped during collection
+because the same job had already committed them. It is included in
+`sources_done` for a collection or `collect.sources_done` for a combined
+run. It is separate from network request counts, conditional downloads
+and fresh check reuse. The server omits the field if it has no positive
+count. A missing field is not evidence that a request was sent.
+
+For a scheduled public check, `GET /v1/jobs/{id}?progress=true` also
+reports the following fields when the scheduler recorded its decision.
+
+| Field | Meaning |
+| --- | --- |
+| `quarantine_before_queue` | Addresses omitted before the job queue was frozen |
+| `quarantine_in_queue` | Already queued addresses subsequently held back |
+| `quarantine_skipped` | Sum of both counts |
+| `quarantine_until` | Earliest known eligibility time in Unix seconds, otherwise null |
+
+The original queue total excludes the first count and includes the
+second. A blocked item can be finished without being measured. Check
+`checked` for actual measurements. A partial job with no measurements
+can return `E_PUBLIC_QUARANTINE` or `E_STATE_NO_OBSERVATION`. Neither
+replaces an existing publication. The displayed time is a lower bound,
+not a promise that a job will run at that instant. An in-flight job only
+reports execution counters when they match the committed queue position.
 
 ## Stream committed measurements
 
@@ -128,8 +260,18 @@ workbench_api -N -G "$base/jobs/${job_id:?}/results" \
 `limit` accepts 1–1000 events (default 100). `wait_s` accepts 0–10 seconds
 (default 0). An empty window can mean work is still running. Check job
 progress and keep the last cursor. The `/events` stream has separate
-cursors. If a cursor has expired (HTTP 409), refresh job state and replay
-from the beginning, deduplicating by event ID.
+cursors. Keep a separate cursor for each job. After a pause, resume the
+same job and continue with the last result ID, even if its queue grew
+while collection was running. A retry creates a new job, so start that
+stream without a cursor. Cancellation leaves committed measurements
+available. Results exclude addresses removed from the collection.
+
+The server retains a bounded history shared by streams. Replaying a
+result refreshes its cursor without consuming another slot. A cursor
+from a different stream is rejected (HTTP 400). If a cursor has expired
+(HTTP 409), refresh job state and replay from the beginning, deduplicating
+by event ID. A missing job and a job outside the key's collection scope
+both return HTTP 404 for a correctly formed cursor belonging to that job.
 
 With `history=true`, passing observations can include
 `data.history.completed_intervals`. After three observed success-to-failure
@@ -137,3 +279,105 @@ intervals, look for `median_observed_uptime_s` and `suggested_recheck_at`
 under `data.history`. The suggested Unix timestamp is half the median
 interval after the check, capped at expiry. It changes no schedules or
 validity periods.
+
+## Read the current publication
+
+`/status`, `/proxies` and the `/v1/results` routes read the generation named
+by `exports/current.json`. The server verifies that generation's checksums
+once when the pointer or the generation files change. Concurrent readers wait
+for that one load and then share it. A pointer or generation that fails
+verification is refused until a valid publication replaces it.
+
+The parsed pointer is reused while its file identity, size and timestamps are
+unchanged. During the first two seconds after a pointer is written, the
+server reads it on every request, so a quick same-size edit is still
+detected. Publish with `exportsvc.publish`: it replaces the pointer
+atomically. On a local synthetic set of 2,000 rows, one reader's check
+dropped from about 70 µs to about 22 µs. With eight concurrent readers,
+throughput rose from about 4,000 to about 14,000 checks per second.
+`tests/test_publication_cost.py` checks the number of parses and loads.
+
+### Poll results without downloading an unchanged page
+
+Use `GET /v1/results?include_age=false&limit=100` for repeated reads. The
+default response includes `age_seconds`, which can change between requests
+even when every proxy stays the same. With `include_age=false` only that
+field is omitted. You can still display age from `checked_at` and the
+current time. Keep the same filters and age option when following a cursor.
+
+Save the response's `ETag`, including both quotes. On the next request
+for the same page, send it in `If-None-Match`. A 304 has an empty body.
+Reuse your last successful answer for that page. Replace it on 200 and
+restart pagination on a cursor conflict. Never reuse data after access
+is denied.
+
+Every request checks current credentials, quotas, the publication and the
+selected rows. A moving `max_age_seconds` cutoff or an expired record can
+change the answer without a new publication. A changed total also changes
+the ETag even if the visible items stay the same. The server remembers
+up to 32 successful page validators with no payloads or access tokens.
+When the validator matches, the HTTP handler can return 304 without
+copying or encoding the selected rows. A cache miss still produces the
+usual response, including the same field order and privacy checks.
+
+### Page through a filtered result list
+
+Follow `next_cursor` to read every page of a filtered `/v1/results` listing:
+
+```sh
+workbench_api -G "$base/results" --data-urlencode protocol=http \
+  --data-urlencode max_latency_ms=400 --data-urlencode sort=speed \
+  --data-urlencode limit=100
+```
+
+For fresh results, Workbench builds indexes on demand by sort order,
+protocol and country. It reuses measurements across pages and changes
+of the numeric bounds. No access key, cursor or requested threshold is
+stored in the index. It expires on a freshness transition or publication.
+
+- `sort=speed&max_latency_ms=400` can find the last qualifying latency
+  by binary search for all countries or one selected country.
+- `sort=bandwidth&min_mbps=4` uses binary search on descending throughput.
+  Equal readings are included. A missing measurement never meets a limit.
+- You can combine `min_mbps` with `max_latency_ms`, multiple countries,
+  and `exclude_hosting`. The last eligible selection uses at most two
+  numeric columns with a combined payload of 2 MiB. Excluding hosting
+  can leave gaps in the throughput order. The service scans the numeric
+  values in this case and copies only the page it returns. Building the
+  columns can increase latency on the first request.
+
+For `max_age_seconds`, the server can reuse a timestamp column across
+pages of the same fresh sort, protocol and country selection. The column
+holds at most 131,072 timestamps (1 MiB) for the most recent selection.
+For a key restricted to some collections, the server can first narrow
+the candidates by age and measurements. It applies the key's current
+collection access and any profile or anonymity filters before counting
+results or applying the cursor. The index contains no per-key selection.
+Every request uses its own clock and permission checks. Expiry or a new
+publication invalidates the column. For a first request with multiple
+limits, the server can prepare timestamps and measurements in one pass.
+It can also sort numeric columns for selections of 128 to 131,072 rows.
+Larger sorts and unsupported data use the original ordering function.
+Sorting columns are temporary. They do not cache filtered responses.
+When age excludes only part of the selection, the server collects matching
+positions in a request-local array. A page reads the selected row objects
+at those positions. Reusing the same cursor still rechecks the caller and
+the current time. An expired tail can produce an empty page.
+
+For fresh rows with no numeric limits, the service can verify once per
+publication window that a collection, profile, revision or anonymity level
+is uniform. It records only the uniformity flag for each requested field.
+Each caller still needs access to the whole publication to use this shortcut.
+
+Larger selections, partial permissions, mixed fields, additional filters
+and requests for stale or unknown records can require
+a full pass over the applicable rows.
+
+The server checks whether the key covers every collection in the current
+publication before taking a shortcut. Otherwise it checks access row by
+row. A malformed collection identifier in a legacy file is treated as
+unknown. It never grants access to a restricted key.
+
+`tests/test_filtered_page_cost.py` follows cursors over loopback and
+checks items, totals, order, scope, expiry and a publication change.
+It measures access to result fields separately from the numeric scan.

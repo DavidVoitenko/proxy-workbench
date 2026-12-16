@@ -25,7 +25,6 @@ import argparse
 import json
 import os
 from pathlib import Path
-import re
 import shutil
 import subprocess
 import sys
@@ -42,17 +41,27 @@ class CheckError(Exception):
     """A delivery rule the artifact does not keep."""
 
 
+def browser_headers(base, page):
+    """Exercise the same loopback bootstrap used by the installed GUI."""
+    import httpx
+    if 'workbench-token' in page or '__TOKEN__' in page:
+        raise CheckError('the public page still exposes a GUI credential')
+    headers = {'Origin': base.rstrip('/'), 'Sec-Fetch-Site': 'same-origin',
+               'Sec-Fetch-Mode': 'same-origin', 'Sec-Fetch-Dest': 'empty', 'X-Workbench-Request': 'gui'}
+    response = httpx.post(base.rstrip('/') + '/api/session', headers=headers, trust_env=False, timeout=15)
+    response.raise_for_status()
+    headers['X-Workbench-Session'] = response.json()['session']
+    return headers
+
+
 def verify_service_catalog(base, page):
     """The installed GUI must serve every shipped service and service set."""
     import httpx
-    token = re.search(r'workbench-token" content="([^"]+)"', page)
-    if token is None:
-        raise CheckError('the installed GUI has no session token')
     expected = json.loads((Path(__file__).resolve().parents[1] /
                            'proxy_workbench/data/service_sets.json').read_text(encoding='utf-8'))
     try:
         response = httpx.get(base.rstrip('/') + '/api/service-catalog',
-                             headers={'X-Workbench-Token': token.group(1)},
+                             headers=browser_headers(base, page),
                              timeout=15, trust_env=False)
         response.raise_for_status()
         served = response.json()

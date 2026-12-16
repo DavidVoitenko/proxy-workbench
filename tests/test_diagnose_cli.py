@@ -8,13 +8,14 @@ that needs the layer to answer a question, not merely to exist.
 
 Every action is a read of local data; `bundle` writes one redacted file under the
 data folder and reports the path and the number of redactions. Documentation
-addresses only (RFC 5737): `check_control` is given no target, so it performs no
-outbound request.
+addresses only (RFC 5737). The control command always tests device DNS and TCP
+even without an HTTP target. Both operations use fixtures here.
 """
 import contextlib
 import io
 import json
 from pathlib import Path
+import socket
 import sys
 import tempfile
 import time
@@ -193,9 +194,27 @@ class DiagnoseCommandTests(unittest.TestCase):
         self.assertFalse(body['ok'] and not all(item['ok'] for item in body['checks']))
 
     def test_control_answers_a_verdict_instead_of_raising(self):
-        code, text = self.run_cli('control')
-        self.assertEqual(code, 0, text)
-        self.assertIn(json.loads(text)['state'], ('ok', 'degraded', 'failed'))
+        answers = [(socket.AF_INET, socket.SOCK_STREAM, socket.IPPROTO_TCP, '', ('192.0.2.11', 0))]
+        for failed, state, reason in ((None, 'ok', None),
+                                      ('resolve', 'device_network', 'DEVICE_DNS_FAILURE'),
+                                      ('connect', 'device_network', 'DEVICE_NETWORK_DOWN')):
+            with self.subTest(failed=failed), \
+                    patch.object(socket, 'getaddrinfo', return_value=answers) as resolve, \
+                    patch.object(socket, 'create_connection') as connect:
+                if failed == 'resolve':
+                    resolve.side_effect = socket.gaierror('fixture lookup failure')
+                if failed == 'connect':
+                    connect.side_effect = TimeoutError('fixture connection timeout')
+                code, text = self.run_cli('control')
+                self.assertEqual(code, 0, text)
+                resolve.assert_called_once_with(diagnostics.CONTROL_RESOLVE_HOST, None,
+                                                proto=socket.IPPROTO_TCP)
+                connect.assert_called_once_with(diagnostics.CONTROL_CONNECT_ADDRESS,
+                                                diagnostics.DEFAULT_CONTROL_LIMITS.connect_timeout_s)
+                result = json.loads(text)
+                self.assertEqual((result['state'], result['code'], result['checked']), (state, reason, 2))
+                self.assertEqual([(probe['kind'], probe['ok']) for probe in result['probes']],
+                                 [('resolve', failed != 'resolve'), ('connect', failed != 'connect')])
 
     def test_zero_explains_an_empty_result_once_an_export_exists(self):
         """The explanation needs the export status; without it there is nothing to explain."""

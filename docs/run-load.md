@@ -1,0 +1,45 @@
+# Sustained load on combined API jobs
+
+Run from a checkout with the test dependencies installed. The RSS sampler uses `ps` for the current Python process on macOS and Linux.
+
+```sh
+python packaging/benchmark_run_load.py --seconds 180 --budget-mib 512 --growth-mib 32
+```
+
+For a quick functional check use `--seconds 1`. The duration accepts 1–600 seconds. The harness stops admitting new pairs at the deadline and lets the current pair finish. The JSON report goes to standard output. Exit code 0 means the checks passed, 1 indicates a failed run and 2 indicates invalid arguments.
+
+## Workload
+
+The harness calls the versioned API in process, using one fixture identity, one temporary database and one worker for the whole run. It has no destination, data directory, credentials or proxy inputs. The offline network guard covers worker threads. List responses and checks use in-memory fixtures. Nothing listens on a port. The worker performs the normal queue, collection, check, checkpoint and export work.
+
+Each pair of `POST /v1/checks/run` requests sets `check_as_collected` to true and `reuse_fresh` to false. Each job gets a fresh synthetic collection, so the queue can grow from four to eight unique members every time. The lists contain duplicates. The second list waits for the first check to start before releasing its response. A worker regression to sequential operation therefore fails the test.
+
+The two jobs have different check request limits. One should finish all eight checks. The other should stop after six with `E_LIMIT_BUDGET` and two pending items. This expected `partial` result is a terminal job. The next pair starts only after the active queue drains. The harness compares actual requests and bytes to the reported costs and remaining budgets for both stages.
+
+While jobs run, the reader polls `GET /v1/jobs/{id}?progress=true`. Reads start at least 300 ms apart under the normal API limits. Queue size, completed count and event sequence must never decrease for a job. The final job and observation counts, observation references, SQLite foreign keys and quick integrity check must agree. On exit the harness joins its executor thread and removes the temporary workspace.
+
+## Interpret the report
+
+- `peak_queue_depth` and `final_queue_depth` refer to active jobs. `queues_seen_growing` counts jobs where polling observed the smaller queue before its final size. A short-lived intermediate state can fall between polls.
+- `worker` measures a worker call. `submit_to_terminal_poll` includes queueing and the delay to the final read. `progress` and `submit` measure API handler latency. Times are in milliseconds. Use `jobs_per_s` and `checks_per_s` for observed throughput under this pacing.
+- `samples` contains elapsed seconds, completed jobs and resident MiB at startup and after each pair. The process includes the API, worker and harness. Samples can miss short peaks. `--budget-mib` (1–1024) stops admission after a sample exceeds the ceiling.
+- `growth_mib` compares the median RSS of the final fifth of samples with the second fifth, skipping warmup. Growth above `--growth-mib` (1–256) fails the report. Compare `worker_second_fifth` and `worker_final_fifth` and the corresponding `progress` summaries for latency changes. A short smoke test has too few samples to establish a trend.
+
+These figures describe local processing of synthetic jobs. They cannot establish a long-term memory bound or predict network performance. For HTTP reader load across changing publications see [API soak](api-soak.md). For a comparison of sequential and overlapping checks use [the overlap benchmark](../packaging/benchmark_run_overlap.py).
+
+## Example result
+
+One 180.37-second run completed 232 jobs and 1,624 synthetic checks. All 116 full runs succeeded. All 116 limited runs stopped at six requests as expected. The reader observed queue growth and the transport saw a check start before the second reply in all 232 jobs. The active queue peaked at two and drained to zero. The fixture recorded no errors or external connection attempts.
+
+| Measurement | Result |
+| --- | ---: |
+| Accepted submissions / progress reads | 232 / 583 |
+| Progress reads while running | 351 |
+| Observed jobs / checks per second | 1.286 / 9.004 |
+| Progress read p50 / p95 / max | 1.45 / 3.18 / 48.57 ms |
+| Progress read p95, second / final fifth | 3.61 / 2.31 ms |
+| Worker p95, second / final fifth | 420.44 / 409.51 ms |
+| RSS samples / peak | 117 / 91.45 MiB |
+| Median RSS, second / final fifth | 87.94 / 89.84 MiB |
+
+Median RSS rose by 1.90 MiB. Neither p95 latency rose in the last window. These are observations from one run. The acceptance criteria use the configured memory limits and correctness checks.

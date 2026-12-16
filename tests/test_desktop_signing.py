@@ -68,12 +68,22 @@ class SignatureInspectionTests(unittest.TestCase):
     def test_a_verified_developer_id_signature_is_signed(self):
         def runner(command):
             if '--verify' in command:
+                self.assertIn('=anchor apple generic', command[command.index('-R') + 1])
                 return done()
             return done(stderr='Authority=Developer ID Application: Example (TEAMID)\n')
         info = desktop.signature_of(self.path, platform='darwin', finder=lambda name: f'/usr/bin/{name}',
                                     runner=runner)
         self.assertTrue(info.signed)
         self.assertEqual(info.authority, 'Developer ID Application: Example (TEAMID)')
+
+    def test_only_a_distribution_leaf_is_a_publisher(self):
+        for text in ('Authority=Apple Development: Example (T)\nAuthority=Developer ID Application: Test (T)',
+                     'Executable=/tmp/Authority=Developer ID Application: Test (T)',
+                     'CodeDirectory flags=0x2(adhoc)\nAuthority=Developer ID Application: Test (T)'):
+            with self.subTest(text=text):
+                result = desktop.signature_of(self.path, platform='darwin', finder=lambda name: name,
+                                              runner=lambda command: done(stderr=text))
+                self.assertFalse(result.signed)
 
     def test_a_present_signature_that_fails_verification_is_not_signed(self):
         def runner(command):
@@ -103,6 +113,21 @@ class SignatureInspectionTests(unittest.TestCase):
 
 
 class SigningCapabilityTests(unittest.TestCase):
+    def test_only_the_selected_valid_identity_in_the_configured_keychain_is_used(self):
+        identity = 'Developer ID Application: Two (T2)'
+        listing = ('  1) AA "Developer ID Application: One (T1)"\n'
+                   f'  2) BB "{identity}"\n'
+                   '  3) CC "Developer ID Application: Old (T3)" (CSSMERR_TP_CERT_EXPIRED)\n')
+        run = mock.Mock(return_value=done(stdout=listing))
+        env = {'MACOS_BUILD_KEYCHAIN': 'temporary', 'MACOS_SIGNING_IDENTITY': identity}
+        status = desktop.signing_status(env, platform='darwin', finder=lambda name: name, runner=run)
+        self.assertEqual(status.identity, identity)
+        self.assertEqual(run.call_args.args[0][-1], 'temporary')
+        for wanted in ('', 'Developer ID Application: Old (T3)', 'Two'):
+            env['MACOS_SIGNING_IDENTITY'] = wanted
+            self.assertFalse(desktop.signing_status(env, platform='darwin', finder=lambda name: name,
+                                                    runner=run).available)
+
     def test_macos_without_codesign_reports_what_is_missing(self):
         status = desktop.signing_status(platform='darwin', finder=lambda name: None)
         self.assertFalse(status.available)
@@ -147,7 +172,7 @@ class NotarizationCapabilityTests(unittest.TestCase):
         status = desktop.notarization_status(environ={}, platform='darwin',
                                              finder=lambda name: f'/usr/bin/{name}')
         self.assertFalse(status.available)
-        self.assertEqual(status.env_names, ('APPLE_ID', 'APPLE_PASSWORD', 'APPLE_TEAM_ID'))
+        self.assertEqual(status.env_names, ('NOTARYTOOL_PROFILE',))
 
     def test_a_stored_profile_is_enough_to_try(self):
         status = desktop.notarization_status(environ={'NOTARYTOOL_PROFILE': 'workbench'}, platform='darwin',

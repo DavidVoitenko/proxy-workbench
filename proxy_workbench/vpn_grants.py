@@ -1,0 +1,800 @@
+"""Device grants for a private subscription: issue, renew, revoke, authorize.
+
+The module keeps an isolated SQLite file at <data>/vpn-grants/grants.sqlite3.
+It opens no socket and implements no HTTP server. Integration contract for the
+HTTP adapter (everything below raises only VpnError with a fixed code):
+
+    store = GrantStore(data_dir)              # clock=time.time may be injected
+    issued = store.issue(selection, available=pool.candidates(), ttl=..., confirm=True)
+    token = issued.take()                     # plaintext exists only here, once
+    exits = pool.resolve_grant(store, token)  # isolated, every request
+    store.status()                            # JSON-safe, no token, no addresses
+    store.renew(grant_id, available=pool.candidates(), ttl=...)
+    store.revoke(grant_id); store.revoke_all(); store.journal(limit)
+    store.activity()                          # per-grant summary, read-only
+    store.set_label(grant_id, label, confirm=True)  # local owner only, '' clears
+    store.labels()                            # private {grant_id: label}, never log
+    store.reset_clock(confirm=True)           # revokes every grant after a clock fault
+
+`selection` uses the vpn_personal shape: [{'id', 'revision', 'storage'}].
+`available` is the current candidate list (extra keys ignored). authorize()
+raises VpnError('denied') for every refusal; the reason goes to the journal
+only. The adapter must rate-limit failed requests and never log the token or
+the request URL. CLI: status, activity, journal, revoke and revoke-all only;
+no token is accepted on or printed to the command line.
+"""
+from __future__ import annotations
+
+import argparse
+from contextlib import closing, contextmanager
+import hashlib
+import hmac
+import json
+import math
+import os
+from pathlib import Path
+import re
+import secrets
+import sqlite3
+import stat
+import sys
+import threading
+import time
+
+from . import route_policy, vpn_personal
+from .vpn_exits import VpnError
+
+
+DAY = 86400
+DEFAULT_TTL = 30 * DAY
+MIN_TTL = 60
+MAX_TTL = 90 * DAY
+MAX_ACTIVE = 32
+MAX_LABEL = 40
+MAX_AVAILABLE = 10_000
+JOURNAL_MAX = 256
+RETAIN = 30 * DAY
+CLOCK_SKEW = 5.0
+BUSY_TIMEOUT = 10.0
+TOKEN_BYTES = 32
+QUIET_AFTER = 3 * DAY
+
+_SCHEMA = 1
+_POLICY_SCHEMA = 2
+_DIR = 'vpn-grants'
+_FILE = 'grants.sqlite3'
+_PREFIX = 'pwg_'
+_DOMAIN = b'pwb-vpn-grant-v1\0'
+# A v1 writer already running during the migration looks up 32-byte verifiers.
+# Keep restricted tokens invisible even to that older lookup.
+_RESTRICTED = b'\x02'
+_TOKEN = re.compile(r'pwg_[A-Za-z0-9_-]{43}')
+_GRANT_ID = re.compile('grt_[0-9a-f]{24}')
+# Exclude credential hints and opaque keys even if they use only name characters.
+_PRIVATE_LABEL = re.compile(
+    r'[a-z0-9-]{24,}|\b(?:localhost|bearer|basic|pwd|sk-)|api[ -]?key|password|passwd|secret|token|парол|токен',
+    re.IGNORECASE)
+_FIELDS = ('id', 'revision', 'storage')
+_REPARSE = getattr(stat, 'FILE_ATTRIBUTE_REPARSE_POINT', 0x400)
+_DDL = (
+    'CREATE TABLE IF NOT EXISTS meta(key TEXT PRIMARY KEY, value NOT NULL)',
+    """CREATE TABLE IF NOT EXISTS grants(
+        id TEXT PRIMARY KEY,
+        verifier BLOB NOT NULL UNIQUE,
+        selection TEXT NOT NULL,
+        state TEXT NOT NULL CHECK (state IN ('active', 'revoked', 'stale')),
+        created_at REAL NOT NULL,
+        expires_at REAL NOT NULL,
+        ended_at REAL,
+        renewals INTEGER NOT NULL DEFAULT 0,
+        uses INTEGER NOT NULL DEFAULT 0,
+        last_used_at REAL)""",
+    """CREATE TABLE IF NOT EXISTS grant_labels(
+        grant_id TEXT PRIMARY KEY NOT NULL REFERENCES grants(id) ON DELETE CASCADE,
+        label TEXT NOT NULL)""",
+    """CREATE TABLE IF NOT EXISTS journal(
+        seq INTEGER PRIMARY KEY AUTOINCREMENT,
+        at INTEGER NOT NULL,
+        grant_id TEXT,
+        event TEXT NOT NULL,
+        count INTEGER NOT NULL DEFAULT 1)""",
+)
+# Journal rows hold only a time, an opaque grant ID and one of these codes.
+EVENTS = frozenset({
+    'issued', 'renewed', 'revoked', 'revoked_all', 'used', 'sent', 'stale', 'clock_rollback', 'clock_reset',
+    'denied_unknown', 'denied_revoked', 'denied_stale', 'denied_expired', 'denied_unavailable',
+})
+
+# Journal codes that mean a device request was refused, with the reported reason.
+# 'stale' is logged once, by the request or renewal that saw the changed access.
+_DENIALS = {
+    'denied_revoked': 'revoked', 'denied_stale': 'stale', 'denied_expired': 'expired',
+    'denied_unavailable': 'unavailable', 'stale': 'access_changed',
+}
+
+
+def _verifier(token: str) -> bytes:
+    return hashlib.sha256(_DOMAIN + token.encode('ascii')).digest()
+
+
+def _policy_text(document):
+    if document is None:
+        return None
+    if type(document) is not dict:
+        raise VpnError('invalid_policy')
+    try:
+        normalized = route_policy.Policy(document).document()
+        return json.dumps(normalized, separators=(',', ':'))
+    except (ValueError, TypeError, RecursionError):
+        raise VpnError('invalid_policy') from None
+
+
+def _policy_digest(grant_id, text):
+    return hashlib.sha256(grant_id.encode('ascii') + b'\0' + text.encode('ascii')).digest()
+
+
+def _unrestricted(row):
+    return (type(row['verifier']) is bytes and len(row['verifier']) == 32
+            and ('destination_policy' not in row.keys() or
+                 (row['destination_policy'] is None and row['destination_digest'] is None)))
+
+
+def _checked_policy(row):
+    if _unrestricted(row):
+        return None
+    verifier = row['verifier']
+    if (type(verifier) is not bytes or len(verifier) != 33 or not verifier.startswith(_RESTRICTED)
+            or 'destination_policy' not in row.keys()):
+        raise VpnError('invalid_policy')
+    text, digest = row['destination_policy'], row['destination_digest']
+    try:
+        if (type(digest) is not bytes or type(text) is not str or len(text) > route_policy.MAX_BYTES
+                or not hmac.compare_digest(digest, _policy_digest(row['id'], text))):
+            raise ValueError
+        return route_policy.Policy(text)
+    except (ValueError, RecursionError):
+        raise VpnError('invalid_policy') from None
+
+
+def _schema(conn):
+    version = conn.execute("SELECT value FROM meta WHERE key='schema'").fetchone()
+    columns = {row[1] for row in conn.execute('PRAGMA table_info(grants)')}
+    policy = {'destination_policy', 'destination_digest'}
+    if version is not None:
+        if version[0] == _SCHEMA and columns.isdisjoint(policy):
+            return _SCHEMA
+        if version[0] == _POLICY_SCHEMA and policy <= columns:
+            return _POLICY_SCHEMA
+    raise VpnError('unsupported_store')
+
+
+def _upgrade_policies(conn):
+    # The first restricted issue upgrades the store in the same transaction.
+    # A v1 application must refuse to open grants whose rules it cannot enforce.
+    conn.execute('ALTER TABLE grants ADD COLUMN destination_policy TEXT')
+    conn.execute('ALTER TABLE grants ADD COLUMN destination_digest BLOB')
+    conn.execute("UPDATE meta SET value=? WHERE key='schema'", (_POLICY_SCHEMA,))
+
+
+def _ttl(value):
+    if type(value) not in (int, float) or not MIN_TTL <= value <= MAX_TTL:
+        raise VpnError('invalid_ttl')
+    return float(value)
+
+
+def _grant_id(value):
+    if type(value) is not str or not _GRANT_ID.fullmatch(value):
+        raise VpnError('unknown_grant')
+    return value
+
+
+def _valid_label(value):
+    # No URL, IP, email, token separators, controls or invisible formatting.
+    return (type(value) is str and 1 <= len(value) <= MAX_LABEL
+            and any(c.isalpha() for c in value)
+            and all(c.isalpha() or c.isdecimal() or c in ' ()-' for c in value)
+            and not _PRIVATE_LABEL.search(value))
+
+
+def _current(available):
+    """Live snapshots carry an extra opaque proof outside the JSON rows."""
+    if type(available) not in (list, tuple, vpn_personal._Candidates) or len(available) > MAX_AVAILABLE:
+        raise VpnError('invalid_selection')
+    current = {}
+    for row in available:
+        if type(row) is not dict or not row.keys() >= set(_FIELDS):
+            raise VpnError('invalid_selection')
+        ((key, revision, storage),) = vpn_personal._selection([{name: row[name] for name in _FIELDS}])
+        binding = (revision, storage)
+        if isinstance(available, vpn_personal._Candidates):
+            identity = available.identities.get((key, revision, storage))
+            if not identity:
+                raise VpnError('invalid_selection')
+            binding += (identity,)
+        if current.setdefault(key, binding) != binding:
+            raise VpnError('invalid_selection')
+    return current
+
+
+def _binding(keys, current):
+    """None when every bound access is live, else 'stale' or 'unavailable'."""
+    missing = False
+    for entry in keys:
+        found = current.get(entry[0])
+        if found is None:
+            missing = True
+        elif found != entry[1:]:
+            # Also reject old, unbound grants against a live personal pool.
+            # Restoring a vault can reuse the same integer revision.
+            return 'stale'
+    return 'unavailable' if missing else None
+
+
+def _keys(text):
+    return [tuple(row) for row in json.loads(text)]
+
+
+def _check_dir(path, *, private):
+    info = os.lstat(path)
+    if not stat.S_ISDIR(info.st_mode) or getattr(info, 'st_file_attributes', 0) & _REPARSE:
+        raise VpnError('unsafe_path')
+    if os.name == 'posix' and (info.st_uid != os.geteuid() or info.st_mode & (0o077 if private else 0o022)):
+        raise VpnError('unsafe_permissions')
+
+
+def _check_file(path):
+    try:
+        info = os.lstat(path)
+    except FileNotFoundError:
+        raise VpnError('store_unavailable') from None
+    if (not stat.S_ISREG(info.st_mode) or info.st_nlink != 1
+            or getattr(info, 'st_file_attributes', 0) & _REPARSE):
+        raise VpnError('unsafe_path')
+    if os.name == 'posix' and (info.st_uid != os.geteuid() or info.st_mode & 0o077):
+        raise VpnError('unsafe_permissions')
+
+
+class IssuedGrant:
+    """The only holder of a plaintext token. take() succeeds exactly once."""
+
+    __slots__ = ('grant', '_token', '_lock')
+
+    def __init__(self, grant: dict, token: str):
+        self.grant = grant
+        self._token = token
+        self._lock = threading.Lock()
+
+    def take(self) -> str:
+        with self._lock:
+            token, self._token = self._token, None
+        if token is None:
+            raise VpnError('token_taken')
+        return token
+
+    def __repr__(self):
+        return f'IssuedGrant(id={self.grant["id"]!r}, token=<hidden>)'
+
+    def __reduce__(self):
+        raise TypeError('IssuedGrant cannot be copied or serialized')
+
+
+class Authorization:
+    """A successful check. rows() feeds PersonalPool.approve(); never log it."""
+
+    __slots__ = ('grant_id', 'expires_at', '_keys', '_policy')
+
+    def __init__(self, grant_id, expires_at, keys, policy=None):
+        self.grant_id = grant_id
+        self.expires_at = expires_at
+        self._keys = tuple(keys)
+        self._policy = policy
+
+    @property
+    def destination_restricted(self) -> bool:
+        return self._policy is not None
+
+    def destination_policy(self) -> route_policy.Policy | None:
+        """A fresh copy of the exact policy at authorization time, not a liveness check."""
+        return route_policy.Policy(self._policy) if self._policy is not None else None
+
+    def rows(self) -> list[dict]:
+        return [dict(zip(_FIELDS, key)) for key in self._keys]
+
+    def __repr__(self):
+        return f'Authorization(grant_id={self.grant_id!r})'
+
+
+class GrantStore:
+    """Grants for the owner's own devices. Each call opens and commits its own
+    SQLite transaction, so revocation by any thread, process or earlier run is
+    seen by the very next authorize()."""
+
+    def __init__(self, data, *, clock=time.time, read_only=False):
+        if os.name == 'nt' and sys.version_info < (3, 13):
+            # Older Windows builds ignore the private directory mode.
+            raise VpnError('private_storage_unavailable')
+        data = Path(data).absolute()
+        if '..' in data.parts or str(data).startswith(('//', '\\\\')):
+            raise VpnError('unsafe_path')
+        self._clock = clock
+        self._read_only = read_only
+        if read_only:
+            root = data / _DIR
+            try:
+                _check_dir(data, private=False)
+                _check_dir(root, private=True)
+                self._path = root / _FILE
+                _check_file(self._path)
+            except FileNotFoundError:
+                raise VpnError('not_created') from None
+            except OSError:
+                raise VpnError('store_unavailable') from None
+            return
+        try:
+            data.mkdir(mode=0o700, parents=True, exist_ok=True)
+            _check_dir(data, private=False)
+            root = data / _DIR
+            try:
+                root.mkdir(mode=0o700)
+            except FileExistsError:
+                pass
+            _check_dir(root, private=True)
+            self._path = root / _FILE
+            flags = os.O_WRONLY | os.O_CREAT | os.O_EXCL | getattr(os, 'O_NOFOLLOW', 0) | getattr(os, 'O_BINARY', 0)
+            try:
+                os.close(os.open(self._path, flags, 0o600))
+            except FileExistsError:
+                pass
+        except OSError:
+            raise VpnError('store_unavailable') from None
+        with self._transaction(initialize=True) as conn:
+            for statement in _DDL:
+                conn.execute(statement)
+            conn.execute("INSERT OR IGNORE INTO meta(key, value) VALUES ('schema', ?), ('clock_high', 0.0)",
+                         (_SCHEMA,))
+            _schema(conn)
+
+    def __repr__(self):
+        return 'GrantStore(<private>)'
+
+    def __reduce__(self):
+        raise TypeError('GrantStore cannot be serialized')
+
+    # -- storage ---------------------------------------------------------
+
+    @contextmanager
+    def _transaction(self, *, write=True, initialize=False):
+        if self._read_only and write:
+            raise VpnError('read_only')
+        _check_file(self._path)
+        try:
+            mode = '?mode=ro' if self._read_only else '?mode=rw'
+            conn = sqlite3.connect(self._path.as_uri() + mode, uri=True, timeout=BUSY_TIMEOUT,
+                                   isolation_level=None)
+        except sqlite3.Error:
+            raise VpnError('store_unavailable') from None
+        with closing(conn):
+            try:
+                conn.row_factory = sqlite3.Row
+                conn.execute('PRAGMA synchronous=FULL')
+                conn.execute('PRAGMA trusted_schema=OFF')
+                conn.execute('PRAGMA foreign_keys=ON')
+                conn.execute('BEGIN IMMEDIATE' if write else 'BEGIN')
+                try:
+                    if not initialize:
+                        _schema(conn)
+                    yield conn
+                except BaseException:
+                    conn.execute('ROLLBACK')
+                    raise
+                conn.execute('COMMIT')
+            except sqlite3.Error:
+                raise VpnError('store_unavailable') from None
+
+    def _now(self):
+        value = self._clock()
+        if type(value) not in (int, float) or not math.isfinite(value) or value <= 0:
+            raise VpnError('clock_unavailable')
+        return float(value)
+
+    def _tick(self, conn, *, write=True):
+        """Effective time never moves backwards, including across restarts."""
+        now = self._now()
+        high = float(conn.execute("SELECT value FROM meta WHERE key='clock_high'").fetchone()[0])
+        if write and now > high:
+            conn.execute("UPDATE meta SET value=? WHERE key='clock_high'", (now,))
+        return max(now, high), now < high - CLOCK_SKEW
+
+    def _log(self, conn, at, grant_id, event):
+        if event not in EVENTS:
+            raise VpnError('invalid_event')
+        last = conn.execute('SELECT seq, grant_id, event FROM journal ORDER BY seq DESC LIMIT 1').fetchone()
+        if last is not None and last['grant_id'] == grant_id and last['event'] == event and event != 'issued':
+            # Coalesce repeats so a burst cannot flush the recent history.
+            conn.execute('UPDATE journal SET count=count+1, at=? WHERE seq=?', (int(at), last['seq']))
+        else:
+            conn.execute('INSERT INTO journal(at, grant_id, event) VALUES (?, ?, ?)', (int(at), grant_id, event))
+            conn.execute('DELETE FROM journal WHERE seq <= (SELECT MAX(seq) FROM journal) - ?', (JOURNAL_MAX,))
+
+    def _prune(self, conn, now):
+        conn.execute("DELETE FROM grants WHERE (state != 'active' AND ended_at < ?) "
+                     "OR (state = 'active' AND expires_at < ?)", (now - RETAIN, now - RETAIN))
+
+    @staticmethod
+    def _public(row, now):
+        state = row['state']
+        if state == 'active' and now >= row['expires_at']:
+            state = 'expired'
+        stamp = (lambda value: None if value is None else int(value))
+        result = dict(id=row['id'], state=state, created_at=int(row['created_at']),
+                    expires_at=int(row['expires_at']), ended_at=stamp(row['ended_at']),
+                    renewals=row['renewals'], uses=row['uses'], last_used_at=stamp(row['last_used_at']),
+                    selection=[dict(zip(_FIELDS, key)) for key in _keys(row['selection'])])
+        if not _unrestricted(row):
+            result['destination_restricted'] = True
+        return result
+
+    def _end(self, conn, row, now, state):
+        conn.execute("UPDATE grants SET state=?, ended_at=? WHERE id=? AND state='active'", (state, now, row['id']))
+
+    # -- application API -------------------------------------------------
+
+    def issue(self, selection, *, available, ttl=DEFAULT_TTL, confirm=False, destination_policy=None) -> IssuedGrant:
+        """Bind a new device token to the exact access IDs and revisions."""
+        if confirm is not True:
+            raise VpnError('confirmation_required')
+        policy = _policy_text(destination_policy)
+        keys = vpn_personal._selection(selection)
+        ttl = _ttl(ttl)
+        current = _current(available)
+        if any(key not in current or current[key][:2] != (rev, storage) for key, rev, storage in keys):
+            raise VpnError('invalid_selection')
+        keys = [(key, *current[key]) for key, _, _ in keys]
+        token = _PREFIX + secrets.token_urlsafe(TOKEN_BYTES)
+        grant_id = 'grt_' + secrets.token_hex(12)
+        error = None
+        with self._transaction() as conn:
+            now, rolled = self._tick(conn)
+            self._prune(conn, now)
+            active = conn.execute("SELECT COUNT(*) FROM grants WHERE state='active' AND expires_at > ?",
+                                  (now,)).fetchone()[0]
+            if rolled:
+                error = 'clock_rollback'
+                self._log(conn, now, None, 'clock_rollback')
+            elif active >= MAX_ACTIVE:
+                error = 'too_many_grants'
+            else:
+                verifier = _verifier(token)
+                if policy is not None:
+                    if _schema(conn) == _SCHEMA:
+                        _upgrade_policies(conn)
+                    verifier = _RESTRICTED + verifier
+                conn.execute('INSERT INTO grants(id, verifier, selection, state, created_at, expires_at) '
+                             "VALUES (?, ?, ?, 'active', ?, ?)",
+                             (grant_id, verifier, json.dumps(sorted(keys)), now, now + ttl))
+                if policy is not None:
+                    conn.execute('UPDATE grants SET destination_policy=?, destination_digest=? WHERE id=?',
+                                 (policy, _policy_digest(grant_id, policy), grant_id))
+                self._log(conn, now, grant_id, 'issued')
+                row = conn.execute('SELECT * FROM grants WHERE id=?', (grant_id,)).fetchone()
+                public = self._public(row, now)
+        if error:
+            raise VpnError(error)
+        return IssuedGrant(public, token)
+
+    def _active_grant(self, grant_id):
+        """One checked row from a fresh transaction. Keep the verifier inside this store."""
+        grant_id = _grant_id(grant_id)
+        with self._transaction(write=not self._read_only) as conn:
+            now, rolled = self._tick(conn, write=not self._read_only)
+            row = conn.execute('SELECT * FROM grants WHERE id=?', (grant_id,)).fetchone()
+        if row is None:
+            raise VpnError('unknown_grant')
+        expiry = row['expires_at']
+        if (rolled or row['state'] != 'active' or type(expiry) not in (int, float)
+                or not math.isfinite(expiry) or now >= expiry):
+            raise VpnError('not_active')
+        return row
+
+    def listener_snapshot(self, grant_id, expected_key):
+        """Read the exact single-access binding and destination rules from the same row."""
+        try:
+            row = self._active_grant(grant_id)
+        except VpnError as exc:
+            if exc.code in ('unknown_grant', 'not_active'):
+                raise VpnError('denied') from None
+            raise
+        if _keys(row['selection']) != [expected_key]:
+            raise VpnError('denied')
+        return float(row['expires_at']), _checked_policy(row)
+
+    def destination_policy(self, grant_id) -> route_policy.Policy | None:
+        """Resolve the current rules for an active grant. Only an unrestricted grant returns None."""
+        return _checked_policy(self._active_grant(grant_id))
+
+    def authorize(self, token, *, available) -> Authorization:
+        """Check revocation, expiry and binding on every request; count the use."""
+        current = _current(available)
+        verifier = _verifier(token) if type(token) is str and _TOKEN.fullmatch(token) else None
+        result = None
+        with self._transaction() as conn:
+            now, _ = self._tick(conn)
+            row = None
+            if verifier is not None:
+                matches = conn.execute('SELECT * FROM grants WHERE verifier IN (?, ?)',
+                                       (verifier, _RESTRICTED + verifier)).fetchall()
+                if len(matches) == 1:
+                    row = matches[0]
+            if row is None or not hmac.compare_digest(row['verifier'][-32:], verifier):
+                grant_id, event = None, 'denied_unknown'
+            else:
+                grant_id = row['id']
+                keys = _keys(row['selection'])
+                if row['state'] != 'active':
+                    event = 'denied_' + row['state']
+                elif now >= row['expires_at']:
+                    event = 'denied_expired'
+                else:
+                    binding = _binding(keys, current)
+                    if binding == 'stale':
+                        self._end(conn, row, now, 'stale')
+                        event = 'stale'
+                    elif binding == 'unavailable':
+                        event = 'denied_unavailable'
+                    else:
+                        try:
+                            policy = _checked_policy(row)
+                        except VpnError:
+                            event = 'denied_unavailable'
+                        else:
+                            conn.execute('UPDATE grants SET uses=uses+1, last_used_at=? WHERE id=?', (now, grant_id))
+                            event = 'used'
+                            text = row['destination_policy'] if policy is not None else None
+                            result = Authorization(grant_id, int(row['expires_at']), keys, text)
+            self._log(conn, now, grant_id, event)
+        if result is None:
+            raise VpnError('denied')
+        return result
+
+    def _still_active(self, grant: Authorization) -> bool:
+        """Check the exact authorization again without recording another use."""
+        with self._transaction(write=False) as conn:
+            now, _ = self._tick(conn, write=False)
+            row = conn.execute("SELECT * FROM grants WHERE id=? AND state='active' AND expires_at>?",
+                               (grant.grant_id, now)).fetchone()
+            try:
+                if row is None or tuple(_keys(row['selection'])) != grant._keys:
+                    return False
+                text = row['destination_policy'] if _checked_policy(row) is not None else None
+                return text == grant._policy
+            except VpnError:
+                return False
+
+    def renew(self, grant_id, *, available, ttl=DEFAULT_TTL) -> dict:
+        """Extend an active, unexpired grant to now + ttl. Refused after a clock rollback."""
+        grant_id = _grant_id(grant_id)
+        ttl = _ttl(ttl)
+        current = _current(available)
+        error = public = None
+        with self._transaction() as conn:
+            now, rolled = self._tick(conn)
+            row = conn.execute('SELECT * FROM grants WHERE id=?', (grant_id,)).fetchone()
+            if rolled:
+                error = 'clock_rollback'
+                self._log(conn, now, None, 'clock_rollback')
+            elif row is None:
+                error = 'unknown_grant'
+            elif row['state'] != 'active':
+                error = 'not_active'
+            elif now >= row['expires_at']:
+                error = 'expired'
+            else:
+                _checked_policy(row)
+                binding = _binding(_keys(row['selection']), current)
+                if binding == 'stale':
+                    self._end(conn, row, now, 'stale')
+                    self._log(conn, now, grant_id, 'stale')
+                    error = 'selection_changed'
+                elif binding == 'unavailable':
+                    error = 'unavailable'
+                else:
+                    conn.execute('UPDATE grants SET expires_at=?, renewals=renewals+1 WHERE id=?',
+                                 (now + ttl, grant_id))
+                    self._log(conn, now, grant_id, 'renewed')
+                    public = self._public(conn.execute('SELECT * FROM grants WHERE id=?', (grant_id,)).fetchone(),
+                                          now)
+        if error:
+            raise VpnError(error)
+        return public
+
+    def revoke(self, grant_id) -> dict:
+        """Idempotent. Once this returns, no authorize() call can succeed."""
+        grant_id = _grant_id(grant_id)
+        with self._transaction() as conn:
+            now, _ = self._tick(conn)
+            row = conn.execute('SELECT * FROM grants WHERE id=?', (grant_id,)).fetchone()
+            if row is None:
+                public = None
+            else:
+                if row['state'] == 'active':
+                    self._end(conn, row, now, 'revoked')
+                    self._log(conn, now, grant_id, 'revoked')
+                public = self._public(conn.execute('SELECT * FROM grants WHERE id=?', (grant_id,)).fetchone(), now)
+        if public is None:
+            raise VpnError('unknown_grant')
+        return public
+
+    def revoke_all(self) -> int:
+        with self._transaction() as conn:
+            now, _ = self._tick(conn)
+            count = conn.execute("UPDATE grants SET state='revoked', ended_at=? WHERE state='active'",
+                                 (now,)).rowcount
+            self._log(conn, now, None, 'revoked_all')
+        return count
+
+    def reset_clock(self, *, confirm=False) -> int:
+        """Recover from a wrong future clock: revoke every grant, then trust the current time."""
+        if confirm is not True:
+            raise VpnError('confirmation_required')
+        with self._transaction() as conn:
+            now = self._now()
+            high = float(conn.execute("SELECT value FROM meta WHERE key='clock_high'").fetchone()[0])
+            count = conn.execute("UPDATE grants SET state='revoked', ended_at=? WHERE state='active'",
+                                 (max(now, high),)).rowcount
+            conn.execute("UPDATE meta SET value=? WHERE key='clock_high'", (now,))
+            self._log(conn, now, None, 'clock_reset')
+        return count
+
+    def set_label(self, grant_id, label, *, confirm) -> None:
+        """Name a retained grant for the local owner. An empty string clears its name."""
+        if confirm is not True:
+            raise VpnError('confirmation_required')
+        grant_id = _grant_id(grant_id)
+        if type(label) is not str or (label and not _valid_label(label)):
+            raise VpnError('invalid_label')
+        with self._transaction() as conn:
+            if not conn.execute('SELECT 1 FROM grants WHERE id=?', (grant_id,)).fetchone():
+                raise VpnError('unknown_grant')
+            if label:
+                conn.execute('INSERT INTO grant_labels(grant_id, label) VALUES (?, ?) '
+                             'ON CONFLICT(grant_id) DO UPDATE SET label=excluded.label', (grant_id, label.strip(' ')))
+            else:
+                conn.execute('DELETE FROM grant_labels WHERE grant_id=?', (grant_id,))
+
+    def labels(self) -> dict[str, str]:
+        """Private names for the local owner only, including retained inactive grants."""
+        with self._transaction(write=False) as conn:
+            # Read-only access to an older v1 store must not create a table.
+            if not conn.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='grant_labels'").fetchone():
+                return {}
+            rows = conn.execute('SELECT id, label FROM grants JOIN grant_labels ON id=grant_id')
+            return {key: label for key, label in rows
+                    if type(key) is str and _GRANT_ID.fullmatch(key) and _valid_label(label)}
+
+    def status(self) -> dict:
+        """Ready-made, JSON-safe status: no token, verifier, address or name."""
+        with self._transaction(write=False) as conn:
+            now, rolled = self._tick(conn, write=False)
+            rows = conn.execute('SELECT * FROM grants ORDER BY created_at, id').fetchall()
+            grants = [self._public(row, now) for row in rows]
+        return dict(grants=grants, active=sum(item['state'] == 'active' for item in grants),
+                    limit=MAX_ACTIVE, clock_rollback=rolled)
+
+    def journal(self, limit=50) -> list[dict]:
+        if type(limit) is not int or not 1 <= limit <= JOURNAL_MAX:
+            raise VpnError('invalid_limit')
+        with self._transaction(write=False) as conn:
+            rows = conn.execute('SELECT at, grant_id, event, count FROM journal ORDER BY seq DESC LIMIT ?',
+                                (limit,)).fetchall()
+        return [dict(at=row['at'], grant=row['grant_id'], event=row['event'], count=row['count']) for row in rows]
+
+    def record_delivery(self, grant_id):
+        """Record a full HTTP write. Authorization alone is not a delivery."""
+        if not isinstance(grant_id, str) or not _GRANT_ID.fullmatch(grant_id):
+            raise VpnError('invalid_grant')
+        with self._transaction() as conn:
+            if not conn.execute('SELECT 1 FROM grants WHERE id=? AND uses>0', (grant_id,)).fetchone():
+                raise VpnError('invalid_grant')
+            now, _ = self._tick(conn)
+            self._log(conn, now, grant_id, 'sent')
+
+    def activity(self, *, quiet_after=QUIET_AFTER, deliveries=False) -> dict:
+        """Read-only, JSON-safe summary per grant: last success, refusals by reason,
+        expiry and whether the bounded journal still covers the whole grant.
+        No token, verifier, access ID, revision, storage or address is returned."""
+        if type(quiet_after) not in (int, float) or not MIN_TTL <= quiet_after <= MAX_TTL:
+            raise VpnError('invalid_threshold')
+        with self._transaction(write=False) as conn:
+            now, rolled = self._tick(conn, write=False)
+            grants = conn.execute('SELECT id, state, created_at, expires_at, ended_at, renewals, uses, last_used_at '
+                                  'FROM grants ORDER BY created_at, id').fetchall()
+            journal = conn.execute('SELECT seq, at, grant_id, event, count FROM journal ORDER BY seq').fetchall()
+        seen = {}
+        unknown = dict(count=0, last_at=None)
+        for entry in journal:
+            if entry['grant_id'] is None:
+                if entry['event'] == 'denied_unknown':
+                    unknown['count'] += entry['count']
+                    unknown['last_at'] = entry['at']
+                continue
+            history = seen.setdefault(entry['grant_id'], dict(issued=False, denials={}, last_at=None, last=None))
+            if entry['event'] == 'issued':
+                history['issued'] = True
+            if entry['event'] == 'sent':
+                history['sent'] = history.get('sent', 0) + entry['count']
+                history['sent_at'] = entry['at']
+            reason = _DENIALS.get(entry['event'])
+            if reason:
+                history['denials'][reason] = history['denials'].get(reason, 0) + entry['count']
+                # Later sequence numbers are later events, even across a clock reset.
+                history['last_at'], history['last'] = entry['at'], reason
+        report = []
+        for row in grants:
+            history = seen.get(row['id'], dict(issued=False, denials={}, last_at=None, last=None))
+            expired = now >= row['expires_at']
+            state = 'expired' if row['state'] == 'active' and expired else row['state']
+            last_used = row['last_used_at']
+            idle = int(now - (row['created_at'] if last_used is None else last_used))
+            report.append(dict(
+                id=row['id'], state=state, created_at=int(row['created_at']), expires_at=int(row['expires_at']),
+                ended_at=None if row['ended_at'] is None else int(row['ended_at']), expired=expired,
+                renewals=row['renewals'], uses=row['uses'],
+                last_success_at=None if last_used is None else int(last_used), idle_for=idle,
+                quiet=state == 'active' and idle >= quiet_after,
+                denials=dict(sorted(history['denials'].items())), denied=sum(history['denials'].values()),
+                last_denied_at=history['last_at'], last_denial=history['last'],
+                history_complete=history['issued']))
+            if deliveries:
+                # The retained log is bounded. An old grant's lifetime uses
+                # must never be shown as completed transfers.
+                at = history.get('sent_at')
+                report[-1].update(sent=int(history.get('sent', 0)), last_sent_at=None if at is None else int(at))
+        window = dict(since=journal[0]['at'] if journal else None, entries=len(journal), limit=JOURNAL_MAX,
+                      truncated=bool(journal) and journal[0]['seq'] > 1)
+        return dict(at=int(now), grants=report, unknown_denials=unknown['count'],
+                    last_unknown_denial_at=unknown['last_at'], quiet_after=int(quiet_after),
+                    window=window, clock_rollback=rolled)
+
+
+class _Parser(argparse.ArgumentParser):
+    def error(self, message):
+        self.exit(2, '{"code":"invalid_arguments","ok":false}\n')
+
+
+def main(argv=None):
+    """Owner maintenance and read-only delivery attention reports."""
+    parser = _Parser(description='Device grant maintenance', allow_abbrev=False)
+    parser.add_argument('--data', required=True, type=Path)
+    commands = parser.add_subparsers(dest='command', required=True, parser_class=_Parser)
+    commands.add_parser('status')
+    commands.add_parser('activity')
+    attention = commands.add_parser('attention', allow_abbrev=False, help='review active device profile deliveries')
+    attention.add_argument('--days', type=int, default=3, help='whole days without delivery (1 to 90, default 3)')
+    commands.add_parser('journal')
+    commands.add_parser('revoke').add_argument('grant_id')
+    commands.add_parser('revoke-all')
+    args = parser.parse_args(argv)
+    try:
+        if args.command == 'attention':
+            from . import device_attention
+            result = device_attention.report(args.data, days=args.days)
+        else:
+            store = GrantStore(args.data)
+            if args.command == 'status':
+                result = dict(ok=True, **store.status())
+            elif args.command == 'activity':
+                result = dict(ok=True, **store.activity())
+            elif args.command == 'journal':
+                result = dict(ok=True, journal=store.journal(JOURNAL_MAX))
+            elif args.command == 'revoke':
+                result = dict(ok=True, grant=store.revoke(args.grant_id))
+            else:
+                result = dict(ok=True, revoked=store.revoke_all())
+    except VpnError as exc:
+        result = dict(ok=False, code=exc.code)
+    print(json.dumps(result, sort_keys=True))
+    return 0 if result['ok'] else 1
+
+
+if __name__ == '__main__':
+    raise SystemExit(main())

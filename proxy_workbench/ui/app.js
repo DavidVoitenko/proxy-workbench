@@ -1,7 +1,6 @@
 'use strict';
 
 const $ = id => document.getElementById(id);
-const token = document.querySelector('meta[name="workbench-token"]').content;
 const PRODUCT_VERSION = '__PRODUCT_VERSION__';
 const LANG_KEY = 'proxy-workbench-lang';
 let settings;
@@ -23,6 +22,7 @@ let resultBusy = false;
 const messages = {
   en: {
     'lang.currentName': 'English',
+    'error.session': 'Reload this page to reconnect.',
     'finder.open': 'Find a tool',
     'finder.title': 'Find a tool',
     'finder.placeholder': 'Search tools and sections…',
@@ -88,8 +88,6 @@ const messages = {
     'sidebar.local': 'Runs on your device',
     'sidebar.data': 'Data and results are stored<br>in the local data folder.',
     'common.saveSettings': 'Save settings',
-    'common.close': 'Close',
-    'common.cancel': 'Cancel',
     'common.delete': 'Delete',
     'common.busy': 'Working…',
     'common.refresh': 'Refresh',
@@ -146,8 +144,6 @@ const messages = {
     'output.ranking': 'Ranking',
     'output.count': 'Number of proxies',
     'output.countHint': '0 — all matching. Does not affect how much is checked.',
-    'sort.quality': 'Quality: stability + speed',
-    'sort.speed': 'Speed: fastest first',
     'monitor.eyebrow': 'CURRENT CHECK',
     'monitor.speed': 'Proxies / sec',
     'monitor.eta': 'Time remaining (approx.)',
@@ -286,12 +282,9 @@ const messages = {
     'monitor.recheckShort': 'Database',
     'monitor.recheckPassingTitle': 'Re-check only matching proxies that passed thresholds',
     'monitor.recheckTitle': 'Re-check all database addresses with current settings',
-    'sort.recommended': 'Recommended (quality + uptime)',
     'sort.quality': 'Quality (speed + response)',
     'sort.speed': 'Speed (fastest ping)',
-    'sort.stability': 'Stability (lowest jitter)',
     'sort.uptime': 'Uptime (most verified)',
-    'sort.bandwidth': 'Bandwidth (Mbit/s)',
     'results.byUptime': 'By uptime',
     'col.uptime': 'Uptime',
     'col.uptimeHint': 'Passed re-checks / all checks',
@@ -366,6 +359,24 @@ const messages = {
     'col.mbps': 'Mbit/s',
     'col.mbpsHint': 'Download speed from the speed test',
     'speed.url': 'Speed test file (optional)',
+    'speed.byteCap': 'Speed test limit per address, bytes',
+    'speed.timeCap': 'Total speed test timeout, seconds (blank = automatic)',
+    'speed.deadline': 'Whole download limited to {seconds} s.',
+    'speed.off': 'Speed test off. Enter a file URL to enable it.',
+    'speed.capRange': 'Enter a whole number from 10,000 to 200,000,000 bytes.',
+    'speed.volume': 'One download per qualifying address per pass, up to {bytes} bytes of file data each. Network overhead is extra.',
+    'speed.collection': 'If all {count} current collection members qualify, allow up to {mb} MB.',
+    'speed.example': 'For 100 qualifying addresses, allow up to {mb} MB.',
+    'speed.unknown': 'Queue size and pass count are unknown.',
+    'speed.pending': 'The actual pass count is unknown.',
+    'speed.readTimeout': 'Read timeout per chunk, {seconds} s.',
+    'speed.tooSmall': 'A speed reading requires at least 1,048,576 bytes.',
+    'speed.partial': 'Partial',
+    'speed.insufficient': 'Insufficient sample',
+    'speed.failed': 'Download failed',
+    'speed.timeout': 'Timed out',
+    'speed.amount': '{bytes} bytes received',
+    'speed.limit': 'Limit {bytes} bytes',
     'speed.hint': 'Every proxy that works for your services downloads this file once, and the table shows its real download speed in Mbit/s. Leave empty to skip; it adds a few seconds per working proxy.',
     'check.prefilter': 'Quick pre-check, connections',
     'check.prefilterHint': 'Drops addresses that do not even accept a connection before the full check. 0 — off.',
@@ -528,7 +539,6 @@ const messages = {
     'svc.loading': 'Loading the catalog…',
     'svc.empty': 'No service matches these filters.',
     'svc.selected': 'Selected services: {count}',
-    'svc.cost': 'per pass: {requests} requests, {bytes} per service, weight {weight}',
     'svc.applySelection': 'Check the selection',
     'svc.applied': 'Set {id} applied: {targets} checks, {fields} fields set. Save the settings or start a check.',
     'svc.applyFailed': 'The set was not applied',
@@ -760,6 +770,16 @@ const messages = {
     'own.detect': 'Try HTTP, SOCKS4 and SOCKS5 for addresses without a protocol',
     'own.note': 'HTTP / CONNECT, SOCKS4 and SOCKS5. Public IPs only, without login or password. The database accumulates: disabling sources does not remove previously collected addresses.',
     'own.collect': 'Collect addresses only',
+    'collect.starting': 'Starting address collection…',
+    'collect.live': 'Collecting: {done} / {total} sources. Addresses in database: {count}.',
+    'collect.complete': 'Collection finished. Addresses in database: {count}. These addresses have not been checked by this collection. Start “Find and check” to check them.',
+    'collect.stopped': 'Collection stopped. Addresses in database: {count}. These addresses have not been checked by this collection.',
+    'collect.failed': 'Collection failed: {reason}. Open Scan to see the log.',
+    'collect.workerError': 'worker exit code {code}',
+    'collect.disconnected': 'Collection status unavailable: {reason}. Waiting for connection…',
+    'collect.empty': 'No usable addresses received. Addresses in database: {count}.',
+    'collect.sourceErrors': ' Failed sources: {count}.',
+    'collect.report': 'Show source report',
     'report.title': 'Source report',
     'report.none': 'No downloads yet',
     'report.denylistError': 'Could not read the denylist — the check will be inconclusive',
@@ -808,7 +828,6 @@ const messages = {
     'target.sha256': 'Response body SHA-256 (optional)',
     'target.sha256Placeholder': 'Expected response hash',
     'error.app': 'Application error',
-    'error.langPack': 'Не удалось загрузить этот языковой пакет.',
     'error.timeout': 'The request took too long; the operation may still finish in the background.',
     'error.network': 'The server is unreachable. Is the application still running?',
     'error.langPack': 'This language pack failed to load.',
@@ -818,7 +837,6 @@ const messages = {
     'error.statusRange': 'HTTP codes must be between 100 and 599.',
     'error.headersJson': 'Service headers must be valid JSON.',
     'error.urlRequired': 'Enter a URL for every service.',
-    'error.fileTooLarge': 'Maximum 20 MB per file.',
     'error.fileNotReady': 'The file is not ready yet.',
     'toast.saved': 'Settings saved.',
     'toast.exporting': 'Building files with the selected filters.',
@@ -1324,7 +1342,15 @@ const messages = {
     'toast.scopeChanged': 'The scope changed; the action was not applied',
     'monitor.gaugeTitle': 'OVERALL PROGRESS',
     'monitor.proxiesFound': 'Matching proxies',
-    'filter.all': 'All Alive',
+    'filter.all': 'All',
+    'filter.blocked': '403, 429 or verification',
+    'filter.transport_error': 'Connection failure',
+    'filter.proxy_auth': 'Proxy authentication',
+    'filter.rate_limit': 'Rate limit (429)',
+    'filter.http_5xx': 'HTTP 5xx',
+    'filter.hash_mismatch': 'SHA-256 mismatch',
+    'filter.publishedAttempts': 'Only addresses in the published selection appear here. One matching failed attempt is enough, even if the address passed overall.',
+    'filter.localAttempts': 'One matching failed attempt in the saved results is enough, even if the address passed overall.',
     'filter.fast': '⚡ Fast (<300ms)',
     'filter.socks5': '🔒 SOCKS5',
     'filter.http': '🌐 HTTP/S',
@@ -1829,6 +1855,7 @@ const messages = {
     'maint.retentionLead': 'Preview the measurements and results matching your settings. Cleanup also trims older source history according to separate per-source limits.',
     'maint.keepDays': 'Keep measurements newer than, days (0 = any age)',
     'maint.keepNewest': 'Keep the newest N rows (0 = no reserve)',
+    'maint.protectHistory': "Only remove unreferenced measurements from the public archive. Keep results and source history.",
     'maint.expiredOnly': 'Delete results only after they expire',
     'maint.vacuum': 'Compact the database file afterwards',
     'maint.retentionRows': '{table}: {rows} rows',
@@ -1946,6 +1973,7 @@ const messages = {
     'jobs.noMatchingEvents': 'No matching events.',
     'jobs.noEvents': 'No events yet.',
     'jobs.action.pause': 'Pause',
+    'jobs.cliResume': 'To resume, repeat the original run command in the terminal.',
     'jobs.action.resume': 'Resume',
     'jobs.action.cancel': 'Cancel',
     'jobs.action.retry': 'Retry',
@@ -2063,9 +2091,1371 @@ const messages = {
     'desk.powerUnknown': 'the system reports nothing, so no power policy is applied',
     'desk.network': 'Network addresses',
     'desk.networkNone': 'none found',
+    'workspace.personal.provider': "Provider",
+    'workspace.personal.note': "Note",
+    'workspace.personal.paidUntil': "Paid until",
+    'workspace.personal.trafficLimitMb': "Traffic limit (MB)",
+    'workspace.personal.thisSessionOnly': "This session only",
+    'workspace.personal.systemPasswordStore': "System password store",
+    'workspace.personal.encryptedFile': "Encrypted file",
+    'workspace.personal.useOnlyTrustedProxiesTheOperator': "Use only trusted proxies. The operator and anyone monitoring an unencrypted HTTP or SOCKS5 connection can see your login and password.",
+    'workspace.personal.addMyProxies': "Add my proxies",
+    'workspace.personal.myProxies': "My proxies",
+    'workspace.personal.close': "Close",
+    'workspace.personal.working': "Working…",
+    'workspace.personal.actionFailedCheckTheInputAnd': "Action failed. Check the input and password store, then reopen this panel to refresh.",
+    'workspace.personal.encryptedStorageRequiresThePackagedCryptography': "Encrypted storage requires the packaged cryptography and SQLite support.",
+    'workspace.personal.unlockedForThisAppUntilLocked': "Unlocked for this app until locked or closed. Select Encrypted file when importing.",
+    'workspace.personal.lockFile': "Lock file",
+    'workspace.personal.personalPwvHoldsTheAddressesNotes': "personal.pwv holds the addresses, notes and credentials. Use 12 or more characters. A lost passphrase cannot be recovered.",
+    'workspace.personal.passphrase': "Passphrase",
+    'workspace.personal.repeatPassphrase': "Repeat passphrase",
+    'workspace.personal.unlockFile': "Unlock file",
+    'workspace.personal.createEncryptedFile': "Create encrypted file",
+    'workspace.personal.passphrasesDiffer': "Passphrases differ.",
+    'workspace.personal.pasteHereTheOriginalLinesStay': "Paste here. The original lines stay hidden.",
+    'workspace.personal.pasteAList': "Paste a list",
+    'workspace.personal.orChooseATextFile': "Or choose a text file",
+    'workspace.personal.valid': "Valid",
+    'workspace.personal.withPassword': "With password",
+    'workspace.personal.duplicates': "Duplicates",
+    'workspace.personal.rejected': "Rejected",
+    'workspace.personal.invalidLine': "Invalid line",
+    'workspace.personal.line': "Line",
+    'workspace.personal.reviewLines': "Review lines",
+    'workspace.personal.chooseStorage': "Choose storage",
+    'workspace.personal.systemPasswordStoreUnavailable': "System password store unavailable.",
+    'workspace.personal.toSaveInAnEncryptedFile': "To save in an encrypted file, unlock it before pasting your list.",
+    'workspace.personal.importValidLines': "Import valid lines",
+    'workspace.personal.added': "Added",
+    'workspace.personal.skipped': "· skipped",
+    'workspace.personal.passwordStorage': "Password storage",
+    'workspace.personal.sessionEntriesAndPasswordsAreLost': "Session entries and passwords are lost on exit.",
+    'workspace.personal.stopCheck': "Stop check",
+    'workspace.personal.total': "Total",
+    'workspace.personal.working2': "Working",
+    'workspace.personal.errors': "Errors",
+    'workspace.personal.expiringIn3Days': "Expiring in 3 days",
+    'workspace.personal.checkingProxies': "Checking proxies…",
+    'workspace.personal.lastCheck': "Last check",
+    'workspace.personal.copied': "Copied",
+    'workspace.personal.privateGatewayRunningUntilStoppedOr': "Private gateway running until stopped or the app exits. Any local app can use it.",
+    'workspace.personal.stopPrivateGateway': "Stop private gateway",
+    'workspace.personal.couldNotApplyChangesTo': "Could not apply changes to",
+    'workspace.personal.passwordsChanged': "Passwords changed",
+    'workspace.personal.yourListIsEmpty': "Your list is empty.",
+    'workspace.personal.all': "All",
+    'workspace.personal.address': "Address",
+    'workspace.personal.exitCountry': "Exit country",
+    'workspace.personal.status': "Status",
+    'workspace.personal.latency': "Latency",
+    'workspace.personal.checked': "Checked",
+    'workspace.personal.gatewayUsageLimitMb': "Gateway usage / limit (MB)",
+    'workspace.personal.mine': "Mine",
+    'workspace.personal.endpoint': "Endpoint",
+    'workspace.personal.gateway': "Gateway",
+    'workspace.personal.ms': "ms",
+    'workspace.personal.dueSoon': "Due soon",
+    'workspace.personal.limitReached': "Limit reached",
+    'workspace.personal.exitLookupRequiresAnHttpsEcho': "Exit lookup requires an HTTPS echo service.",
+    'workspace.personal.checkAllNow': "Check all now",
+    'workspace.personal.checkSelected': "Check selected",
+    'workspace.personal.startPrivateGateway': "Start private gateway",
+    'workspace.personal.allowEveryAppOnThisComputer': "Allow every app on this computer to use this proxy until you stop the private gateway or quit Workbench?",
+    'workspace.personal.editDetails': "Edit details",
+    'workspace.personal.saveChanges': "Save changes",
+    'workspace.personal.replaceAllFourFieldsForEvery': "Replace all four fields for every selected proxy, including blank values?",
+    'workspace.personal.changePassword': "Change password",
+    'workspace.personal.newPasswordForSelectedProxies': "New password for selected proxies",
+    'workspace.personal.savePassword': "Save password",
+    'workspace.personal.delete': "Delete",
+    'workspace.personal.deleteSelectedProxiesAndTheirStored': "Delete selected proxies and their stored passwords?",
+    'workspace.personal.export': "Export",
+    'workspace.personal.anyoneWithThisFileCanRead': "Anyone with this file can read the passwords.",
+    'workspace.personal.fileFormat': "File format",
+    'workspace.personal.includePasswords': "Include passwords",
+    'workspace.personal.downloadFile': "Download file",
+    'workspace.personal.downloadAnyway': "Download anyway?",
+    'workspace.personal.skipped2': "Skipped",
+    'workspace.personal.selected': "Selected",
+    'workspace.personal.checksSkipTheActiveGatewayExpired': "Checks skip the active gateway, expired proxies and pending deletions.",
+    'workspace.personal.forChromePlaywrightOrPacSelect': "For Chrome, Playwright or PAC select one working proxy with a password.",
+    'workspace.personal.siteToCheck': "Site to check",
+    'workspace.personal.useThisHttpsTargetAsAn': "Use this HTTPS target as an IP echo for local exit-country lookup",
+    'workspace.personal.acceptsASinglePublicAddressOr': "Accepts a single public address or an ip or origin JSON field. No extra request. Traffic totals cover this gateway only and do not enforce a cap.",
+    'workspace.personal.unchecked': "Unchecked",
+    'workspace.personal.working3': "Working",
+    'workspace.personal.checkFailed': "Check failed",
+    'workspace.personal.wrongLoginOrPassword': "Wrong login or password",
+    'workspace.personal.loginRequired': "Login required",
+    'workspace.personal.domainNotResolved': "Domain not resolved",
+    'workspace.personal.unavailable': "Unavailable",
+    'workspace.personal.blocked': "Blocked",
+    'workspace.personal.expired': "Expired",
+    'workspace.personal.timedOut': "Timed out",
+    'workspace.personal.targetUnavailable': "Target unavailable",
+    'workspace.personal.networkDown': "Network down",
+    'workspace.personal.passwordStoreLocked': "Password store locked",
+    'workspace.personal.passwordDeletionPending': "Password deletion pending",
+    'workspace.personal.localCountryDatabaseUnavailableExitCountry': "Local country database unavailable. Exit country was not measured.",
+    'workspace.personal.invalidAddress': "Invalid address",
+    'workspace.personal.invalidLoginOrPasswordFormat': "Invalid login or password format",
+    'workspace.personal.unsupportedProtocol': "Unsupported protocol",
+    'workspace.personal.duplicate': "Duplicate",
+    'workspace.personal.differentPasswordsForOneLogin': "Different passwords for one login",
+    'workspace.personal.lineTooLong': "Line too long",
+    'workspace.personal.previewExpiredPasteTheListOr': "Preview expired. Paste the list or choose the file again.",
+    'workspace.personal.chooseAFileUpTo2': "Choose a file up to 2 MB.",
+    'workspace.personal.importUpTo1000Lines': "Import up to 1,000 lines at a time.",
+    'workspace.personal.checkTheProviderAndNoteDo': "Check the provider and note. Do not enter addresses or credentials.",
+    'workspace.personal.enterAnHttpOrHttpsAddress': "Enter an HTTP or HTTPS address without login details or a fragment.",
+    'workspace.personal.passwordStoreUnavailable': "Password store unavailable.",
+    'workspace.personal.waitForTheCurrentCheckTo': "Wait for the current check to finish.",
+    'workspace.personal.checkThisProxyFirst': "Check this proxy first.",
+    'workspace.personal.stopThePrivateGatewayFirst': "Stop the private gateway first.",
+    'workspace.personal.disconnectTheProviderBeforeChangingManaged': "Disconnect the provider before changing managed passwords.",
+    'workspace.personal.use12To1024Characters': "Use 12 to 1,024 characters.",
+    'workspace.personal.wrongPassphraseOrDamagedFile': "Wrong passphrase or damaged file.",
+    'workspace.personal.theFileChangedOnDiskReopen': "The file changed on disk. Reopen it before making changes.",
+    'workspace.personal.unableToSaveCheckDiskSpace': "Unable to save. Check disk space and reopen the encrypted file.",
+    'workspace.personal.theEncryptedFileExceeds64Mb': "The encrypted file exceeds 64 MB. Reopen it to restore the previous list.",
+    'workspace.personal.editEncryptedEntriesSeparately': "Edit encrypted entries separately.",
+    'workspace.provider.couldNotUpdateWebshareCheckThe': "Could not update Webshare. Check the connection and password store.",
+    'workspace.provider.providersWebshare': "Providers · Webshare",
+    'workspace.provider.thisSession': "This session",
+    'workspace.provider.systemPasswordStore': "System password store",
+    'workspace.provider.storage': "Storage",
+    'workspace.provider.syncReplacesOrRemovesProviderManaged': "Sync replaces or removes provider-managed entries missing from the new list. Manual entries are preserved.",
+    'workspace.provider.new': "New",
+    'workspace.provider.changed': "· changed",
+    'workspace.provider.unchanged': "· unchanged",
+    'workspace.provider.removed': "· removed",
+    'workspace.provider.manualMatchesSkipped': "· manual matches skipped",
+    'workspace.provider.loading': "Loading…",
+    'workspace.provider.unlockTheEncryptedFileFirst': "Unlock the encrypted file first.",
+    'workspace.provider.someCredentialsStillNeedDeletionUnlock': "Some credentials still need deletion. Unlock the store and retry.",
+    'workspace.provider.retryCleanup': "Retry cleanup",
+    'workspace.provider.systemVaultUnavailableSelectThisSession': "System vault unavailable. Select this session.",
+    'workspace.provider.refreshEveryHourWhileWorkbenchRuns': "Refresh every hour while Workbench runs",
+    'workspace.provider.managedEntries': "Managed entries",
+    'workspace.provider.lastSuccessfulSync': "· Last successful sync",
+    'workspace.provider.refreshWebshare': "Refresh Webshare",
+    'workspace.provider.disconnectAccount': "Disconnect account",
+    'workspace.provider.removeTheApiKeyAndKeep': "Remove the API key and keep current proxies as manual entries?",
+    'workspace.provider.webshareApiKey': "Webshare API key",
+    'workspace.provider.readTheDirectProxyListFrom': "Read the direct proxy list from proxy.webshare.io. The key stays in the selected store after confirmation.",
+    'workspace.provider.previewList': "Preview list",
+    'workspace.provider.connectAndImport': "Connect and import",
+    'workspace.provider.checkYourApiKeyAndPlan': "Check your API key and plan permissions.",
+    'workspace.provider.theProviderSentAnIncompleteOr': "The provider sent an incomplete or unexpected list.",
+    'workspace.provider.theListExceedsTheTimeSize': "The list exceeds the time, size or 1,000-row limit.",
+    'workspace.provider.theProviderRequestedAPauseTry': "The provider limited requests. Wait at least an hour or longer if requested by the provider.",
+    'workspace.provider.noValidEntriesThePreviousList': "No valid entries. The previous list is unchanged.",
+    'workspace.provider.checkExistingAddressesOrDisconnectThe': "Check existing addresses or disconnect the previous account.",
+    'workspace.provider.unlockThePasswordStore': "Unlock the password store.",
+    'workspace.provider.waitForTheCurrentOperationTo': "Wait for the current operation to finish.",
+    'workspace.provider.stopThePrivateGatewayBeforeUpdating': "Stop the private gateway before updating its account.",
+    'workspace.provider.theListChangedOrThePreview': "The list changed or the preview expired. Preview again.",
+    'workspace.lan.turnOffLanAccess': "Turn off LAN access",
+    'workspace.lan.allowAgain': "Allow again",
+    'workspace.lan.allowLanAccess': "Allow LAN access",
+    'workspace.lan.passwordRequiredOnlyShareTheQr': "Password required. Only share the QR code with trusted devices.",
+    'workspace.lan.theNetworkChangedLanAccessWas': "The network changed. LAN access was closed. Allow access on the new network?",
+    'workspace.lan.moveTheGatewayToAddressDevices': "Move the gateway to {address}? Devices that can reach this address can connect with the new password. Current connections will close. Only allow access on a trusted network.",
+    'workspace.traffic.requests': "Requests",
+    'workspace.traffic.sent': "Sent",
+    'workspace.traffic.received': "Received",
+    'workspace.traffic.lastHour': "Last hour",
+    'workspace.traffic.last24Hours': "Last 24 hours",
+    'workspace.traffic.bytes': "bytes",
+    'workspace.traffic.totalTraffic': "Total traffic",
+    'workspace.traffic.noEntriesYet': "No entries yet.",
+    'workspace.traffic.previous': "Previous",
+    'workspace.traffic.next': "Next",
+    'workspace.traffic.period': "Period",
+    'workspace.traffic.minutes': "· minutes",
+    'workspace.traffic.hours': "· hours",
+    'workspace.traffic.localTime': "Local time",
+    'workspace.traffic.attempts': "Attempts",
+    'workspace.traffic.traffic': "Traffic",
+    'workspace.traffic.otherProxies': "Other proxies",
+    'workspace.traffic.sinceStartupEachConnectionAttemptCounts': "Since startup. Each connection attempt counts separately. One client request may use several attempts.",
+    'workspace.traffic.highestFirst': "Highest first",
+    'workspace.traffic.proxy': "Proxy",
+    'workspace.traffic.tunnel': "Tunnel",
+    'workspace.traffic.completed': "Completed",
+    'workspace.traffic.stopped': "Stopped",
+    'workspace.traffic.empty': "Empty",
+    'workspace.traffic.error': "Error",
+    'workspace.traffic.completedAt': "Completed at",
+    'workspace.traffic.type': "Type",
+    'workspace.traffic.outcome': "Outcome",
+    'workspace.traffic.privateGateway': "Private gateway",
+    'workspace.traffic.poolGateway': "Pool gateway",
+    'workspace.traffic.requestsAndErrors': "Requests and errors",
+    'workspace.traffic.topProxies': "Top proxies",
+    'workspace.traffic.recentRequests': "Recent requests",
+    'workspace.traffic.sinceStartup': "Since startup",
+    'workspace.traffic.targetKind': "Destination format since startup",
+    'workspace.traffic.hostnames': "Hostnames",
+    'workspace.traffic.clientDns': "A client supplied an IP address. This alone does not prove a DNS leak. Check DNS settings in the client. For remote resolution over SOCKS5, use socks5h.",
+    'workspace.traffic.filteredHttpRequests': "HTTP requests with sign-in headers removed since startup",
+    'workspace.traffic.filteredHttpReason': "The gateway removed cookies or authorization headers because the proxy could read them over plain HTTP. Use HTTPS for sign-in.",
+    'gateway.localPac': 'Save local gateway PAC',
+    'gateway.localClash': 'Save local gateway Clash',
+    'gateway.localProfileHint': 'These files use the current local gateway and contain no password. If required, enter workbench and the current gateway password in your client. Download a new file after a port change.',
+    'rowQueue.wait': 'Waiting for the current scan to finish',
+    'rowQueue.queued': 'Queued for recheck',
+    'rowQueue.cancel': 'Cancel pending rechecks',
+    'rowQueue.summary': 'Rechecks completed: {done}. Skipped: {skipped}.',
+    'rowQueue.hint': 'A newer result, a changed profile or a stopped scan can invalidate a pending recheck.',
+    'rowQueue.full': 'Recheck queue full. Wait or cancel pending checks.',
+    'workspace.live.title': "Active connections",
+    'workspace.live.intro': "Show destinations for one running gateway. The list is cleared when you leave this tab.",
+    'workspace.live.show': "Show connections",
+    'workspace.live.gateway': "Gateway or group",
+    'workspace.live.destination': "Destination",
+    'workspace.live.rule': "Matched rule",
+    'workspace.live.exact': "Exact match",
+    'workspace.live.suffix': "Domain suffix",
+    'workspace.live.cidr': "Subnet",
+    'workspace.live.exit': "Exit",
+    'workspace.live.duration': "Duration, s",
+    'workspace.live.end': "Close connection",
+    'workspace.live.confirm': "Close this connection? Transfers in progress will stop.",
+    'workspace.live.gone': "This connection is no longer active.",
+    'workspace.live.closed': "Connection closed.",
+    'workspace.live.auto': "Refresh every 5 seconds",
+    'workspace.live.failed': "Could not confirm the gateway state. Refresh before trying again.",
+    'workspace.live.empty': "No active connections on this listener.",
+    'workspace.live.emptyGroups': "Running groups with no available proxies",
+    'workspace.meter.title': "Check provider usage",
+    'workspace.meter.provider': "Provider label at connection time",
+    'workspace.meter.from': "From (UTC, inclusive)",
+    'workspace.meter.until': "Until (UTC, exclusive)",
+    'workspace.meter.billed': "Billed bytes, optional",
+    'workspace.meter.build': "Calculate usage",
+    'workspace.meter.sessions': "Completed sessions",
+    'workspace.meter.failedBytes': "Bytes in failed requests",
+    'workspace.meter.delta': "Billed minus measured bytes",
+    'workspace.meter.note': "Enter the provider label, including an old label if it has changed. Choose one store and the billing period. Use the same scope as the invoice.",
+    'workspace.meter.complete': "Usage for the selected period",
+    'workspace.meter.partial': "Incomplete coverage. Only confirmed totals are shown. Invoice comparison is unavailable.",
+    'workspace.meter.no_data': "No measured usage in this period.",
+    'workspace.meter.no_sessions': "No completed sessions for this provider in this period.",
+    'workspace.meter.history_start': "The period begins before the available history.",
+    'workspace.meter.session_overlap': "A session crosses a boundary. Include the whole session.",
+    'workspace.meter.unfinished_session': "A session is still running or did not close normally.",
+    'workspace.meter.unverified_session': "The clock or counters could not be verified.",
+    'workspace.meter.invalid': "Check the provider, time range and invoice. The end cannot be in the future.",
+    'workspace.meter.failed': "Could not read the usage history. Check that the selected store is available.",
+    'workspace.meter.saveError': "Could not save the usage report.",
+    'workspace.failures.title': "Local check failures",
+    'workspace.failures.hint': "Read saved attempts for one job, including rows omitted from the published results. Row numbers are positions within that job. Nothing is rechecked or exported.",
+    'workspace.failures.empty': "No jobs with saved checks.",
+    'workspace.failures.job': "Check job",
+    'workspace.failures.all': "All issues",
+    'workspace.failures.item': "Row in job",
+    'workspace.failures.unavailable': "No conclusive result",
+    'workspace.failures.limited': "The service requested a pause (HTTP 429). This may have interrupted a check before a result was saved.",
+    'workspace.failures.failed': "Could not read the selected job. Refresh the list.",
+    'workspace.meter.since': "Usage history starts at this time (UTC)",
+    'workspace.comparison.residential': 'Residential',
+    'workspace.comparison.filterNoFacts': 'No local network data. Only unknown addresses can match.',
+    'workspace.comparison.badFacts': 'Cannot read the local network data. Check the file.',
+    'workspace.comparison.endpointType': 'Proxy address network',
+    'workspace.attempt.pick': 'Attempt',
+    'workspace.attempt.ai.ask': 'Why did this check fail?',
+    'workspace.attempt.ai.scope': 'Apple\'s on-device model receives only the error code, category and language. This can take a few seconds.',
+    'workspace.attempt.ai.wait': 'Preparing a local explanation…',
+    'workspace.attempt.ai.cause': 'Possible cause',
+    'workspace.attempt.ai.hint': 'What you can do',
+    'workspace.attempt.ai.warning': 'AI can make mistakes. Check the recorded evidence first.',
+    'workspace.attempt.ai.unavailable': 'Local AI is unavailable. The recorded check details are still shown above.',
+    'workspace.attempt.ai.language': 'The explanation will be in English.',
+    'workspace.attempt.ai.busy': 'Another explanation is in progress. Try again when it finishes.',
+    'workspace.attempt.ai.retry': 'Try explaining again',
+    'workspace.attempt.open': 'Explain',
+    'workspace.attempt.title': 'Row {row}, attempt {attempt}',
+    'workspace.attempt.gone': 'This saved attempt is no longer available. Refresh the report.',
+    'workspace.attempt.duration': 'Duration',
+    'workspace.attempt.elapsed': 'Time from start',
+    'workspace.attempt.origin': 'Likely cause',
+    'workspace.attempt.capped': 'Up to 32 recorded attempts per row are available here. Timings are shown only when measured.',
+    'workspace.attempt.verdict.positive': 'Check passed',
+    'workspace.attempt.verdict.negative': 'Check failed',
+    'workspace.attempt.verdict.undetermined': 'Inconclusive',
+    'workspace.attempt.owner.proxy': 'Proxy',
+    'workspace.attempt.owner.network': 'Network',
+    'workspace.attempt.owner.site': 'Target service',
+    'workspace.attempt.owner.proxy_or_site': 'Proxy or target service',
+    'workspace.attempt.owner.local': 'Local check',
+    'workspace.attempt.owner.unknown': 'Unknown',
+    'workspace.attempt.stage.dns': 'Name resolution',
+    'workspace.attempt.stage.connect': 'TCP connection to proxy',
+    'workspace.attempt.stage.handshake': 'Proxy handshake',
+    'workspace.attempt.stage.tls': 'TLS with target service',
+    'workspace.attempt.stage.response': 'HTTP response',
+    'workspace.attempt.stage.transfer': 'Response body transfer',
+    'workspace.attempt.stage.checks': 'Response validation',
+    'workspace.attempt.state.passed': 'Passed',
+    'workspace.attempt.state.failed': 'Failed',
+    'workspace.attempt.state.stopped': 'Stopped',
+    'workspace.attempt.state.skipped': 'Not needed',
+    'workspace.attempt.state.not_reached': 'Not reached',
+    'workspace.attempt.state.unknown': 'No data',
+    'workspace.attempt.kind.proxy_auth': 'Proxy authentication required',
+    'workspace.attempt.kind.proxy_rejected': 'Proxy rejected the request',
+    'workspace.attempt.kind.rate_limit': 'Request limit reached',
+    'workspace.attempt.kind.target_unavailable': 'Service unavailable',
+    'workspace.attempt.kind.latency': 'Latency limit exceeded',
+    'workspace.attempt.kind.blocked': 'Access denied',
+    'workspace.attempt.kind.budget': 'Check budget exhausted',
+    'workspace.attempt.kind.size_rule': 'Response size outside limits',
+    'workspace.attempt.kind.format': 'Unexpected response format',
+    'workspace.attempt.kind.http_status': 'Unexpected HTTP status',
+    'workspace.attempt.kind.incomplete': 'Incomplete check',
+    'workspace.attempt.kind.device_network': 'Device network unavailable',
+    'workspace.attempt.kind.dns': 'Name resolution failed',
+    'workspace.attempt.kind.tcp': 'TCP connection failed',
+    'workspace.attempt.kind.handshake': 'Handshake failed',
+    'workspace.attempt.kind.protocol': 'Protocol error',
+    'workspace.attempt.kind.tls': 'TLS error',
+    'workspace.attempt.kind.timeout': 'Timed out',
+    'workspace.attempt.kind.other': 'Other error',
+    'workspace.stability.first': 'First confirmed check',
+    'workspace.stability.averageDay': 'Mean latency over 24 hours',
+    'workspace.stability.averageWeek': 'Mean latency over 7 days',
+    'workspace.stability.streak': 'Consecutive confirmed proxy failures',
+    'workspace.stability.measured': '{time} across {count} successful checks',
+    'workspace.attempt.integrity.matched': 'The response matches the SHA-256 reference.',
+    'workspace.attempt.integrity.length_matched': 'The length matches. The contents were not verified.',
+    'workspace.attempt.integrity.hash_mismatch': 'The SHA-256 digest differs from the reference.',
+    'workspace.attempt.integrity.longer': 'The response is longer than expected.',
+    'workspace.attempt.integrity.shorter': 'The response is shorter than expected.',
+    'workspace.attempt.integrity.unverified': 'Insufficient evidence to verify the response.',
+    'workspace.stability.criteria': 'Requires at least 5 confirmed checks in 7 days. At least 80% of the last 10 must pass. The latest confirmed check must be a success in the last 24 hours.',
+    'workspace.stability.meetsFilter': 'Meets the stability filter',
+    'workspace.stability.belowFilter': 'Does not meet the stability filter or lacks enough history',
+    'workspace.stability.publishedOnly': 'Publish check results to filter by confirmed history.',
+    'workspace.pause.public': 'Proxies paused after repeated failures',
+    'workspace.pause.unknown': 'Could not check the failure history.',
+    'workspace.pause.skipped': 'Skipped due to repeated proxy failures on the last run',
+    'workspace.pause.earliest': 'Earliest retry',
+    'workspace.pause.note': 'Three confirmed proxy failures in a week trigger a 15-minute pause. Each further failure doubles it, up to 6 hours. A confirmed success clears it. Website and network errors do not count.',
+    'workspace.group.target': 'Successful check for',
+    'workspace.group.targetGone': 'Saved check unavailable',
+    'workspace.group.targetInvalid': 'The check profile changed. Refresh and choose the check again.',
+    'workspace.group.targetHelp': 'Uses a confirmed response from the current publication. If the check changes, this group stays empty until you select a valid check.',
+    'workspace.purchase.networkExpected': 'Expected proxy address network',
+    'workspace.purchase.notRequested': 'Skip this comparison',
+    'workspace.purchase.checkPublic': 'Compare with the local public list',
+    'workspace.purchase.addressHint': 'Compares the saved proxy address, including protocol and port. The exit IP may differ. No requests are sent.',
+    'workspace.purchase.publicTitle': 'In the public list',
+    'workspace.trial.costAction': 'Calculate cost',
+    'workspace.trial.costBasis': 'The estimate uses only measured response bodies from this trial. Headers, connection setup, rounding and retries can raise the actual bill.',
+    'workspace.trial.uniqueExits': "Unique exit IPs",
+    'workspace.trial.repeatExits': "Repeat exits",
+    'workspace.trial.exitObservations': "IP observations",
+    'workspace.trial.exportHtml': "Save anonymized HTML",
+    'workspace.trial.exitQuality': "Observed exit IPs",
+    'workspace.trial.exitListed': "Local denylist matches",
+    'workspace.trial.exitScope': "Counts refer to distinct exits in this trial. Absence from the local list does not establish a good reputation.",
+    'workspace.trial.exportJson': 'Export anonymized JSON',
+    'workspace.trial.exportTimedJson': "Export JSON with trial start and end times (UTC)",
+    'workspace.trial.exportNote': 'The file omits names, profile IDs, addresses and secrets. If you enter rates, the file includes them. The app does not save rates for later trials.',
+    'workspace.trial.stale': 'This comparison is no longer active or its store changed. Open Last comparison.',
+    'workspace.purchase.checkDeny': 'Check entry IPs against the local denylist',
+    'workspace.purchase.denyScope': 'This checks only saved entry IPs against local IP and CIDR rules. A missing match says nothing about the reputation of the exit IP.',
+    'workspace.purchase.denyMatch': 'Listed entry IP',
+    'workspace.purchase.uniqueIps': 'Unique IPs',
+    'workspace.purchase.denyEmpty': 'No local IP or CIDR rules were found.',
+    'workspace.purchase.denyInvalid': 'The local denylist is unreadable or has changed. Results are inconclusive.',
+    'workspace.purchase.denyUnknown': 'The saved entry has no IP address.',
+    'workspace.purchase.denyIncomplete': 'Incomplete data',
+    'workspace.purchase.denyTitle': 'Local IP and CIDR matches',
+    'workspace.purchase.notListed': 'No match in this list',
+    'workspace.purchase.match': 'Matches the order',
+    'workspace.purchase.mismatchType': 'Different network type',
+    'workspace.purchase.noPublic': 'Public list unavailable. The comparison is inconclusive.',
+    'workspace.purchase.noNetwork': 'Local network data unavailable. The address type is unknown.',
+    'workspace.purchase.itemNumber': 'Item number',
+    'workspace.jobs.skippedPause': 'Skipped due to confirmed proxy failures',
+    'workspace.jobs.emptyQueue': 'No eligible entries remained. The previous publication was kept.',
+    'workspace.vpn.localRoutes': 'Check device routes',
+    'workspace.vpn.localRoutesConfirm': 'Read the routing table on this computer once? The check makes no changes. Only counts and findings appear in the panel.',
+    'workspace.vpn.localRoutesScope': 'This check excludes the tunnel plan and system proxy. VPN protection remains unverified.',
+    'workspace.vpn.localRoutesFailed': 'Could not read or interpret the local routes. Try again or review a saved route export.',
+    'workspace.vpn.localRoutesReview': 'Some routes need review',
+    'workspace.live.routeHint': 'Check this group’s access rules locally. No DNS lookup, connection or proxy selection.',
+    'workspace.live.routeGroupsOnly': 'Only group ports have destination rules. Select a running group to preview a decision.',
+    'workspace.live.routeChanged': 'The group port stopped or changed. Refresh and select it again.',
+    'workspace.allowance.title': 'Provider traffic budget',
+    'workspace.allowance.scope': 'Applies to the private gateway for all accounts with this provider name in the selected store. Session settings are lost on exit.',
+    'workspace.allowance.limit': 'Limit in GB',
+    'workspace.allowance.period': 'Billing period',
+    'workspace.allowance.save': 'Save traffic budget',
+    'workspace.allowance.remove': 'Disable traffic budget',
+    'workspace.allowance.disabled': 'No shared budget set',
+    'workspace.allowance.used': 'Used',
+    'workspace.allowance.remaining': 'Remaining',
+    'workspace.allowance.resets': 'Next reset',
+    'workspace.allowance.confirm': 'Apply this limit to all accounts with this provider name in the selected store?',
+    'workspace.allowance.confirmRemove': 'Disable this shared limit? Individual account limits will remain in effect.',
+    'workspace.allowance.hint': '1 GB is 1,000,000,000 bytes. Zero blocks transfers. Only gateway traffic after activation counts. Provider invoices may differ.',
+    'workspace.allowance.unknown': 'The provider was not found in this store. Refresh the list.',
+    'workspace.allowance.invalid': 'Enter a nonnegative amount in GB with up to 9 decimal places.',
+    'workspace.allowance.failed': 'Could not read or save the traffic budget. Check the store and refresh.',
+    'workspace.media.save': 'Save traffic for this session',
+    'workspace.media.explain': 'Block common image, video and font file extensions on plain HTTP. For HTTPS and SOCKS, only the listed hosts are blocked. Encrypted traffic stays encrypted.',
+    'workspace.media.domains': 'Media hosts to block on all protocols (optional)',
+    'workspace.media.format': 'Enter up to 100 distinct domain names in ASCII or Punycode, one per line. Leave out URLs, ports, IP addresses and wildcards. The list resets when the gateway stops.',
+    'workspace.media.count': 'Blocked requests',
+    'workspace.media.active': 'Traffic saving is on',
+    'workspace.media.hosts': 'Blocked host names',
+    'filter.reference_matched': 'Matches reference',
+    'filter.reference_changed': 'Differs from reference',
+    'workspace.verify.uncertain': 'Reference check incomplete',
+    'workspace.verify.info': 'Compares the saved response with a known SHA-256 digest or exact length. A difference alone does not identify who changed the content.',
+    'workspace.purchase.crosscheck': 'Network type in two databases',
+    'workspace.purchase.agreed': 'Databases agree',
+    'workspace.purchase.disputed': 'Databases disagree',
+    'workspace.purchase.noConsensus': 'Insufficient evidence',
+    'workspace.purchase.duplicateSource': 'Both network databases contain the same data. The second copy cannot confirm the first.',
+    'workspace.purchase.crosscheckUnavailable': 'The two local databases could not be compared. Review the files and rebuild the report.',
+    'workspace.purchase.crosscheckScope': 'This compares the network types reported for the entry address. Agreement does not verify the exit address or a match with the order.',
+    'workspace.blocklist.review': 'Review domain blocklist',
+    'workspace.blocklist.disabled': 'Set PROXY_WORKBENCH_GATEWAY_BLOCKLIST to the absolute path of a compiled list, then restart Workbench.',
+    'workspace.blocklist.failed': 'The list could not be verified. Check the file and review it again.',
+    'workspace.blocklist.changed': 'The list changed or is unavailable. The gateway did not start. Review the list again.',
+    'workspace.blocklist.rules': 'Block rules',
+    'workspace.blocklist.exceptions': 'Exceptions',
+    'workspace.blocklist.use': 'Use this list until the private gateway stops',
+    'workspace.blocklist.scope': 'Applies to domain names in HTTP, CONNECT and SOCKS5. IP addresses do not match. The rules stay fixed until you restart the gateway.',
+    'workspace.blocklist.blocked': 'Requests blocked by the domain list',
+    'workspace.blocklist.active': 'Domain blocklist is active',
+    'workspace.mergeViews.title': 'Import from encrypted file',
+    'workspace.mergeViews.hint': 'Choose a .pwsettings file containing saved views. Existing views and settings stay unchanged.',
+    'workspace.mergeViews.file': 'Encrypted views file',
+    'workspace.mergeViews.password': 'Passphrase (12–1024 characters)',
+    'workspace.mergeViews.preview': 'Preview selection',
+    'workspace.mergeViews.apply': 'Import selected views',
+    'workspace.mergeViews.all': 'Select all views',
+    'workspace.mergeViews.skip': 'Already saved',
+    'workspace.mergeViews.add': 'Will be added',
+    'workspace.mergeViews.rename': 'Will be added as “{name}”',
+    'workspace.mergeViews.summary': 'To add: {added}. Already saved: {skipped}.',
+    'workspace.mergeViews.choose': 'Select at least one view.',
+    'workspace.mergeViews.changed': 'Selection changed. Preview it again before importing.',
+    'workspace.mergeViews.invalidFile': 'Choose a non-empty .pwsettings file of up to 8 MiB plus 56 bytes.',
+    'workspace.mergeViews.invalid': 'Could not open the saved views. Check the file and passphrase.',
+    'workspace.mergeViews.failed': 'Could not confirm the import. Refresh saved views and preview the file again.',
+    'workspace.mergeViews.success': 'Added: {added}. Skipped: {skipped}.',
+    'workspace.comparison.matched': 'Equal samples from a shared period',
+    'workspace.comparison.matchedHelp': 'For each profile, use only conclusive checks from the last 7 days within the period all providers share. Each provider contributes the same number of checks, up to N.',
+    'workspace.comparison.matchedBelow': 'Profiles below N',
+    'workspace.comparison.matchedSize': 'Checks per provider',
+    'workspace.comparison.matchedPeriod': 'Shared period (UTC)',
+    'workspace.comparison.matchedShort': 'Too few checks in the shared period to reach N.',
+    'workspace.comparison.matchedUnavailable': 'No comparable data.',
+    'workspace.comparison.matchedNoChecks': 'At least one provider has no conclusive checks.',
+    'workspace.comparison.matchedDisjoint': 'The providers’ check periods do not overlap.',
+    'workspace.comparison.matchedEmptyOverlap': 'At least one provider has no conclusive checks within the shared period.',
+    'workspace.comparison.matchedConflict': 'The saved checks refer to conflicting sites for this profile.',
+    'workspace.comparison.matchedAvailable': 'Conclusive checks in the shared period',
+    'workspace.comparison.matchedConclusive': 'Conclusive checks in 7 days',
+    'workspace.comparison.matchedExcluded': 'Inconclusive checks excluded in 7 days',
+    'workspace.comparison.sampleMode': 'Sample selection',
+    'workspace.comparison.latest': 'Latest checks per provider',
+    'workspace.trial.title': 'Test my providers',
+    'workspace.trial.open': 'Plan a comparison',
+    'workspace.trial.help': 'Choose 2–5 providers from one store and a saved HTTPS check profile. A preview sends no requests to the site.',
+    'workspace.trial.empty': 'Save an HTTPS check profile and entries for at least two named providers in the same store under My proxies.',
+    'workspace.trial.storage': 'Storage',
+    'workspace.trial.profile': 'Saved HTTPS profile',
+    'workspace.trial.choose': 'Choose a profile',
+    'workspace.trial.sample': 'Distinct accesses per provider',
+    'workspace.trial.preview': 'Preview checks',
+    'workspace.trial.requests': 'Planned requests',
+    'workspace.trial.bytes': 'Maximum response body bytes',
+    'workspace.trial.expires': 'Preview valid until',
+    'workspace.trial.start': 'Start comparison',
+    'workspace.trial.confirm': 'Send these requests through your saved proxies? This may use paid traffic.',
+    'workspace.trial.cancel': 'Cancel preview',
+    'workspace.trial.running': 'Checks in progress',
+    'workspace.trial.stopping': 'Stopping checks…',
+    'workspace.trial.finished': 'Checks completed',
+    'workspace.trial.partial': 'Checks ended early. Only recorded results count.',
+    'workspace.trial.expired': 'The preview expired or the selection changed. Preview the checks again.',
+    'workspace.trial.insufficient': 'Too few eligible accesses. Reduce the sample or choose different providers.',
+    'workspace.trial.failed': 'Could not complete the operation. Refresh and check the selection.',
+    'workspace.trial.matched': 'Compare saved checks for the shared period',
+    'workspace.trial.history': 'This comparison uses the last 7 days across all open stores. It can include earlier checks with the same provider names and profile.',
+    'workspace.trial.latest': 'Last comparison',
+    'workspace.trial.idle': 'No comparison has run in this session.',
+    'workspace.trial.stopped': 'Checks stopped',
+    'workspace.trial.background': 'Closing the panel leaves the checks running. Use Last comparison to return.',
+    'workspace.trial.cap': 'Response body limit in bytes, optional',
+    'workspace.trial.maxSample': 'Maximum equal sample',
+    'workspace.trial.eligible': 'Eligible / total',
+    'workspace.trial.skipped': 'Excluded accesses',
+    'workspace.trial.unusable': 'Unavailable',
+    'workspace.trial.quarantined': 'Quarantined',
+    'workspace.trial.busy': 'In use',
+    'workspace.trial.cooldown': 'Waiting for next check',
+    'workspace.trial.budget': 'Over budget',
+    'workspace.trial.denied': 'Excluded by local rules',
+    'workspace.trial.profileHint': 'Match the profile ID with the saved profile under My proxies before confirming.',
+    'workspace.trial.result': 'This comparison only',
+    'workspace.trial.unknown': 'Check Last comparison before starting again. The last request may still be running.',
+    'workspace.comparison.networkOutcomes': 'Check outcomes over 7 days',
+    'workspace.comparison.networkObservations': 'Observations',
+    'workspace.comparison.networkMissingAsn': 'Entries without an ASN',
+    'workspace.comparison.networkFailed': 'Failed checks',
+    'workspace.comparison.networkExcluded': 'Neutral outcomes excluded',
+    'workspace.comparison.networkOutcomeHint': 'Observations include neutral outcomes. Only confirmed successes and failures count toward the success rate. A dash means no data.',
+    'workspace.comparison.networkFamily': 'Address family',
+    'workspace.comparison.networkPair': 'Compare two providers',
+    'workspace.comparison.networkSharedAsns': 'Shared ASNs',
+    'workspace.comparison.networkDifference': 'Success rate difference, first minus second (percentage points)',
+    'workspace.comparison.networkGaps': 'Excluded histories and entries',
+    'workspace.comparison.networkStale': 'Outdated entries or histories',
+    'workspace.comparison.networkRevision': 'Revision mismatch',
+    'workspace.comparison.networkDuplicates': 'Duplicate histories',
+    'workspace.comparison.networkInvalid': 'Invalid or conflicting histories',
+    'workspace.comparison.networkSubnets': 'Subnets with only successes, mixed outcomes or only failures',
+    'workspace.redirectReview.title': 'Regional redirect review (HAR)',
+    'workspace.redirectReview.intro': 'Compare 2–12 saved HAR 1.2 exports of your own site offline in memory. No requests are sent, and no URLs, paths, queries, headers, cookies or host names appear in the report.',
+    'workspace.redirectReview.domainsLabel': 'Allowed domains of your own site',
+    'workspace.redirectReview.domainsHint': 'Enter 1–16 bare host names separated by commas or spaces (for example: example.test, shop.example.test). Subdomains are included.',
+    'workspace.redirectReview.domainsPlaceholder': 'example.test',
+    'workspace.redirectReview.regionsTitle': 'Regional HAR files (2–12)',
+    'workspace.redirectReview.regionsHint': 'Choose saved .har files and enter your own region labels (1–40 chars: letters, digits, _, ., :, -). File names are never sent or kept.',
+    'workspace.redirectReview.regionLabel': 'Region {n}',
+    'workspace.redirectReview.regionPlaceholder': 'de',
+    'workspace.redirectReview.fileLabel': 'Saved HAR 1.2 file',
+    'workspace.redirectReview.removeRegion': 'Remove',
+    'workspace.redirectReview.addRegion': 'Add region',
+    'workspace.redirectReview.baselineLabel': 'Baseline region',
+    'workspace.redirectReview.baselineAuto': 'First region',
+    'workspace.redirectReview.maxStepsLabel': 'Max redirect steps',
+    'workspace.redirectReview.compare': 'Compare redirects',
+    'workspace.redirectReview.clear': 'Clear',
+    'workspace.redirectReview.working': 'Analyzing HAR files in memory…',
+    'workspace.redirectReview.cleared': 'Cleared all inputs and results.',
+    'workspace.redirectReview.verdictClean': 'All regions match with no broken chains',
+    'workspace.redirectReview.verdictProblems': 'Differences or redirect problems found',
+    'workspace.redirectReview.summaryLine': 'Regions: {regions} · Starts: {starts} · Baseline: {baseline} · Domains: {domains} · Max steps: {maxSteps}',
+    'workspace.redirectReview.countsLine': 'Same: {same} · Different: {different} · Incomplete: {incomplete} · Ambiguous: {ambiguous} · With breaks: {broken} · Host changes: {hostChanges} · With issues: {issues}',
+    'workspace.redirectReview.privacyNote': 'Processed in memory without temporary files. Starts (sN), hosts (hN) and final pages (tN) are anonymized aliases.',
+    'workspace.redirectReview.downloadJson': 'Download private JSON',
+    'workspace.redirectReview.downloadFailed': 'Could not save the JSON report.',
+    'workspace.redirectReview.regionSummaryTitle': 'Region summary',
+    'workspace.redirectReview.colRegion': 'Region',
+    'workspace.redirectReview.colEntries': 'Entries',
+    'workspace.redirectReview.colInScope': 'In scope',
+    'workspace.redirectReview.colOutOfScope': 'Out of scope',
+    'workspace.redirectReview.colNotHttp': 'Non-HTTP',
+    'workspace.redirectReview.colMalformed': 'Malformed',
+    'workspace.redirectReview.colChains': 'Chains',
+    'workspace.redirectReview.colBroken': 'Broken',
+    'workspace.redirectReview.baselineTag': 'baseline',
+    'workspace.redirectReview.diffTitle': 'Redirect differences by start',
+    'workspace.redirectReview.filterLabel': 'Filter',
+    'workspace.redirectReview.filterAll': 'All starts',
+    'workspace.redirectReview.filterProblems': 'Differences and problems',
+    'workspace.redirectReview.filterDifferent': 'Different',
+    'workspace.redirectReview.filterBroken': 'With breaks',
+    'workspace.redirectReview.filterIssues': 'With issues',
+    'workspace.redirectReview.filterIncomplete': 'Incomplete',
+    'workspace.redirectReview.filterAmbiguous': 'Ambiguous',
+    'workspace.redirectReview.filterSame': 'Same',
+    'workspace.redirectReview.showingStarts': 'Showing {shown} of {total}',
+    'workspace.redirectReview.noStarts': 'No redirect chains were found for the allowed domains.',
+    'workspace.redirectReview.noInScope': 'No in-scope HTTP entries were found for the allowed domains.',
+    'workspace.redirectReview.noFilteredStarts': 'No starts match the selected filter.',
+    'workspace.redirectReview.colStart': 'Start',
+    'workspace.redirectReview.colResult': 'Result',
+    'workspace.redirectReview.colDifferences': 'Differences and step order',
+    'workspace.redirectReview.referenceLabel': 'Reference: {region}',
+    'workspace.redirectReview.fromStep': 'from step {step}',
+    'workspace.redirectReview.notRecordedIn': 'Not recorded in: {regions}',
+    'workspace.redirectReview.ambiguousIn': 'Ambiguous in: {regions}',
+    'workspace.redirectReview.noDifferences': 'Matches reference across all recorded regions.',
+    'workspace.redirectReview.stepDetailsToggle': 'Step order & hops ({count})',
+    'workspace.redirectReview.colStep': 'Step',
+    'workspace.redirectReview.colMatch': 'Match',
+    'workspace.redirectReview.stepNumber': 'Step {n}',
+    'workspace.redirectReview.stepFinal': 'Final',
+    'workspace.redirectReview.matchYes': 'Same',
+    'workspace.redirectReview.matchNo': 'Differs',
+    'workspace.redirectReview.hopTraceTitle': 'Recorded hop order per region',
+    'workspace.redirectReview.directResponse': 'Direct response (no redirect)',
+    'workspace.redirectReview.occurrences': '×{count}',
+    'workspace.redirectReview.variantLabel': 'Variant {n}',
+    'workspace.redirectReview.hostInfo': 'Host {id} ({relation})',
+    'workspace.redirectReview.resourceInfo': 'Page {id}',
+    'workspace.redirectReview.result_same': 'Same',
+    'workspace.redirectReview.result_different': 'Different',
+    'workspace.redirectReview.result_incomplete': 'Incomplete',
+    'workspace.redirectReview.result_ambiguous': 'Ambiguous',
+    'workspace.redirectReview.state_not_recorded': 'Not recorded',
+    'workspace.redirectReview.state_ambiguous': 'Ambiguous',
+    'workspace.redirectReview.outcome_final': 'Final response',
+    'workspace.redirectReview.outcome_left_domain': 'Left allowed domain',
+    'workspace.redirectReview.outcome_loop': 'Redirect loop',
+    'workspace.redirectReview.outcome_step_limit': 'Step limit reached',
+    'workspace.redirectReview.outcome_missing_location': 'Missing Location',
+    'workspace.redirectReview.outcome_invalid_location': 'Invalid Location',
+    'workspace.redirectReview.outcome_target_not_observed': 'Target not observed',
+    'workspace.redirectReview.outcome_no_response': 'No response',
+    'workspace.redirectReview.issue_https_downgrade': 'HTTPS downgrade',
+    'workspace.redirectReview.issue_method_not_preserved': 'Method changed',
+    'workspace.redirectReview.issue_final_error_status': 'Final 4xx/5xx',
+    'workspace.redirectReview.field_steps': 'step count',
+    'workspace.redirectReview.field_hop_status': 'redirect codes',
+    'workspace.redirectReview.field_hop_route': 'hop route',
+    'workspace.redirectReview.field_outcome': 'outcome',
+    'workspace.redirectReview.field_final_status': 'final code',
+    'workspace.redirectReview.field_final_host': 'final host',
+    'workspace.redirectReview.field_final_resource': 'final page',
+    'workspace.redirectReview.field_issues': 'issues',
+    'workspace.redirectReview.loc_relative': 'relative',
+    'workspace.redirectReview.loc_scheme_relative': 'scheme-relative',
+    'workspace.redirectReview.loc_absolute': 'absolute',
+    'workspace.redirectReview.host_same': 'same host',
+    'workspace.redirectReview.host_start_host': 'start host',
+    'workspace.redirectReview.host_allowed_other': 'other allowed host',
+    'workspace.redirectReview.host_outside': 'outside domain',
+    'workspace.redirectReview.scheme_same': 'same scheme',
+    'workspace.redirectReview.scheme_upgrade': 'HTTPS upgrade',
+    'workspace.redirectReview.scheme_downgrade': 'HTTPS downgrade',
+    'workspace.redirectReview.error_invalid_request': 'Invalid comparison request.',
+    'workspace.redirectReview.error_invalid_domain': 'Enter 1–16 valid bare domain names (no scheme, port, path, wildcard or IP).',
+    'workspace.redirectReview.error_invalid_region_count': 'Provide between 2 and 12 regional HAR files.',
+    'workspace.redirectReview.error_invalid_region_label': 'Each region label must be 1–40 chars (letters, digits, _, ., :, -) starting with a letter or digit.',
+    'workspace.redirectReview.error_duplicate_region_label': 'Region labels must be unique (case-insensitive).',
+    'workspace.redirectReview.error_duplicate_har_content': 'Two regions contain identical recorded HAR entries. Record each region separately.',
+    'workspace.redirectReview.error_invalid_baseline': 'Baseline must match one of the entered region labels.',
+    'workspace.redirectReview.error_invalid_max_steps': 'Max redirect steps must be an integer between 1 and 50.',
+    'workspace.redirectReview.error_har_too_large': 'HAR input exceeds size or entry limits (up to 4 MiB / 20,000 entries per file, 12 MiB / 60,000 entries total).',
+    'workspace.redirectReview.error_invalid_har': 'One of the files is not a valid non-empty UTF-8 HAR 1.2 JSON file.',
+    'workspace.redirectReview.error_too_many_starts': 'Too many distinct redirect starts (maximum 1,000). Split the recordings.',
+    'workspace.redirectReview.error_failed': 'Could not compare the HAR files.',
+    'details.regionTitle': 'Exit region',
+    'details.regionLocale': 'Likely language',
+    'details.regionDefault': 'Country default. Local time and language can vary within this country.',
+    'details.regionCity': 'Time zone based on the saved exit city. The language is a country estimate.',
+    'details.regionUnknown': 'Exit country unknown. Time zone and language are unavailable.',
+    'workspace.assetCache.enable': 'Cache public HTTP assets for this connection',
+    'workspace.assetCache.origins': 'My HTTP sites, one origin per line',
+    'workspace.assetCache.format': 'Enter 1–8 distinct HTTP origins such as http://static.example.invalid or http://assets.example.invalid:8080. Omit paths, credentials and trailing slashes.',
+    'workspace.assetCache.note': 'Only public static files that allow caching are kept in memory until expiry or disconnect. HTTPS and requests with cookies or authorization are excluded.',
+    'workspace.assetCache.confirm': 'Allow in-memory caching for these HTTP sites on this connection?',
+    'workspace.live.showApps': "Show local client apps",
+    'workspace.live.application': "Application",
+    'workspace.assetCache.replay': "Replay offline",
+    'workspace.assetCache.replayConfirm': "Serve only fresh files in this cache? Other requests will fail until you stop the gateway.",
+    'workspace.assetCache.offline': "Offline replay is on. Stop the gateway to reconnect.",
+    'workspace.assetCache.offlineMisses': "Offline misses",
+    'workspace.assetCache.notReady': "Close active connections and cache at least one fresh file first.",
+    'workspace.personal.subnets': "Subnets and ASNs",
+    'workspace.personal.subnetCap': "Limit per subnet",
+    'workspace.personal.subnetHint': "Input IPs, IPv4 /24 and IPv6 /64. Zero shows all. A limit keeps the first matching entries and hides unknown subnets.",
+    'workspace.personal.subnetShown': "Showing {shown} of {total}",
+    'workspace.personal.subnetWarning': "Different providers share a subnet.",
+    'workspace.personal.subnetRate': "Subnet success · 7 days",
+    'workspace.regionFile.title': "Site availability by country",
+    'workspace.regionFile.help': "Open a JSON report from region-run or region-report. This tab displays saved results without contacting the site.",
+    'workspace.regionFile.file': "Country report",
+    'workspace.regionFile.open': "Page ready",
+    'workspace.regionFile.marker': "Page marker missing",
+    'workspace.regionFile.country': "Country unverified",
+    'workspace.regionFile.recorded': "Report from {date} · Slow from {ms} ms",
+    'workspace.regionFile.invalid': "Choose a consistent region-report/1 JSON file up to 256 KiB.",
+    'workspace.personal.grantLink': "Use a device grant for this port",
+    'workspace.personal.grantSelect': "Choose a device grant",
+    'workspace.personal.grantScope': "Every client on this port shares the grant and its traffic limit.",
+    'workspace.personal.grantUnavailable': "No usable grant. Check the selected access, expiry and measured traffic policy.",
+    'workspace.personal.grantActive': "Device metering is on",
+    'workspace.personal.grantStopped': "Device access ended. This port is closed. Stop the gateway to save usage.",
+    'workspace.personal.linkField': "IP change link for row {n}",
+    'workspace.personal.linkPrivacy': "Optional HTTPS links stay in this tab and the downloaded file. They may grant access. Workbench never opens them.",
+    'workspace.personal.linkInvalid': "Use an HTTPS link without a login or fragment, or leave the field empty.",
+    'workspace.assetCache.hits': 'Cache hits',
+    'workspace.assetCache.misses': 'Cache misses',
+    'workspace.assetCache.files': 'Cached files',
+    'workspace.assetCache.bytes': 'Cache size',
+    'workspace.vpn.restoreTitle': 'Interrupted subscriptions',
+    'workspace.vpn.restoreReview': 'Review interrupted subscriptions',
+    'workspace.vpn.restoreScope': 'Previous links stay revoked. Choose the entries you trust again. Nothing starts automatically.',
+    'workspace.vpn.restoreChoose': 'Select entries for a new local subscription',
+    'workspace.vpn.restoreIssue': 'Create replacement link',
+    'workspace.vpn.restoreIssued': 'New link created. Replace the old link in your local client.',
+    'workspace.vpn.restoreExpired': 'The review expired or the connection changed. Review the selection again.',
+    'workspace.vpn.restoreForget': 'Forget this setup',
+    'workspace.vpn.restoreConfirmForget': 'Forget this interrupted setup? Your saved entries will remain.',
+    'workspace.vpn.restoreOffline': 'Wait for the connection to return or finish signing in to the network. Then refresh.',
+    'workspace.vpn.restoreUnlock': 'Unlock the original store, then refresh.',
+    'workspace.vpn.restoreCheck': 'Recheck the original entries and their limits in My proxies, then refresh.',
+    'workspace.vpn.restoreUnavailable': 'This setup can no longer be restored. Create a subscription from a fresh selection.',
+    'workspace.vpn.restoreClock': 'Check the system clock before continuing.',
+    'workspace.vpn.restoreLimit': 'Review active subscriptions and revoke unused links before continuing.',
+    'workspace.vpn.restoreNone': 'No interrupted subscriptions remain.',
+    'workspace.vpn.restorePartial': 'Only currently eligible entries can be selected. Unavailable entries will not be included.',
+    'workspace.vpn.restoreSecret': 'Include readable credentials in the new profile? Anyone with access to the link can read them.',
+    'workspace.traffic.refresh': "Refresh",
+    'workspace.traffic.gatewayTraffic': "Gateway traffic",
+    'workspace.traffic.couldNotLoadGatewayStatistics': "Could not load gateway statistics.",
+    'workspace.traffic.bothGatewaysAreOff': "Both gateways are off.",
+    'workspace.traffic.updated': "Updated",
+    'workspace.traffic.upTo200RecentRequestsWithout': "· Up to 200 recent requests without destination addresses. Counters reset on restart.",
+    'workspace.notice.available': "Version {version} available",
+    'workspace.notice.seeTheReleasePageForDetails': "See the release page for details.",
+    'workspace.notice.downloadOnGithub': "Download on GitHub ↗",
+    'workspace.notice.skipThisVersion': "Skip this version",
+    'workspace.notice.checkGithubDaily': "Check GitHub daily",
+    'workspace.notice.githubReceivesARequestForThe': "GitHub receives a request for the latest release. No files are installed.",
+    'workspace.notice.checkNow': "Check now",
+    'workspace.notice.checking': "Checking…",
+    'workspace.notice.versionNotifications': "Version notifications",
+    'workspace.notice.checkFailedTryAgainLater': "Check failed. Try again later.",
+    'workspace.notice.versionSkipped': "Version skipped.",
+    'workspace.notice.youHaveTheLatestVersion': "You have the latest version.",
+    'workspace.notice.couldNotCompleteTheRequestTry': "Could not complete the request. Try again.",
+    'workspace.clients.copyPython': "Copy Python",
+    'workspace.clients.selectAndCopyTheCodeManually': "Select and copy the code manually.",
+    'workspace.clients.pythonAndTheLocalGateway': "Python and the local gateway",
+    'workspace.clients.usePython311WithThis': "Use Python 3.11+ with this checkout installed. These examples connect to 127.0.0.1 on port 8899. Set PROXY_WORKBENCH_GATEWAY_PORT for a different port. Keep the gateway password in PROXY_WORKBENCH_GATEWAY_TOKEN. Never enter an API key here.",
+    'workspace.clients.checkTheLocalPool': "Check the local pool",
+    'workspace.clients.startTheGatewayInProxyWorkbench': "Start the gateway in Proxy Workbench.",
+    'workspace.clients.checkItsPortAndPasswordSettings': "Check its port and password settings.",
+    'workspace.clients.runTheSnippetInPython': "Run the snippet in Python.",
+    'workspace.clients.youShouldSeeAPositiveNumber': "You should see a positive number of available proxies.",
+    'workspace.clients.ifThePoolIsEmptyRun': "If the pool is empty, run a scan and check the gateway filters.",
+    'workspace.clients.createARequestsSession': "Create a Requests session",
+    'workspace.clients.installRequestsInYourPythonEnvironment': "Install requests in your Python environment.",
+    'workspace.clients.checkThePoolUsingTheFirst': "Check the pool using the first example.",
+    'workspace.clients.runThisCodeAndUseSession': "Run this code and use session inside the with block.",
+    'workspace.clients.theSessionPrintsTheLocalGateway': "The session prints the local gateway address.",
+    'workspace.clients.ifTheImportFailsCheckWhich': "If the import fails, check which Python environment runs the script.",
+    'workspace.clients.createAnHttpxClient': "Create an HTTPX client",
+    'workspace.clients.activateTheProjectEnvironment': "Activate the project environment.",
+    'workspace.clients.checkTheLocalPool2': "Check the local pool.",
+    'workspace.clients.runThisCodeAndUseClient': "Run this code and use client inside the with block.",
+    'workspace.clients.httpxReadyConfirmsClientCreationNo': "HTTPX ready confirms client creation. No website is queried.",
+    'workspace.clients.forAnAuthenticationErrorCheckThe': "For an authentication error, check the gateway password in the client environment.",
+    'workspace.clients.launchChromiumWithPlaywright': "Launch Chromium with Playwright",
+    'workspace.clients.installPlaywrightAndItsChromiumBrowser': "Install playwright and its Chromium browser.",
+    'workspace.clients.runTheExampleInASynchronous': "Run the example in a synchronous Python script.",
+    'workspace.clients.chromiumStartsInTheBackgroundPrints': "Chromium starts in the background, prints its version and closes.",
+    'workspace.clients.ifChromiumIsMissingRunPython': "If Chromium is missing, run python -m playwright install chromium.",
+    'workspace.clients.connectAScrapyProject': "Connect a Scrapy project",
+    'workspace.clients.checkThePoolInTheScrapy': "Check the pool in the Scrapy environment.",
+    'workspace.clients.appendTheSnippetToYourProject': "Append the snippet to your project settings.py.",
+    'workspace.clients.runYourExistingSpiderAgainstA': "Run your existing spider against a site you may access.",
+    'workspace.clients.requestsUseTheLocalGatewayAutomatic': "Requests use the local gateway. Automatic request retries are disabled.",
+    'workspace.clients.checkForAnotherMiddlewareThatChanges': "Check for another middleware that changes the proxy. Do not log request headers.",
+    'workspace.alerts.title': "Local alerts",
+    'workspace.alerts.enable': "Enable alerts",
+    'workspace.alerts.done': "Check completed",
+    'workspace.alerts.failed': "Check failed",
+    'workspace.alerts.services': "Pool minimums and missed schedules",
+    'workspace.alerts.servicesHelp': "Set Minimum on each pool. Zero turns off alerts for that pool. Get one alert when service drops below the minimum and one when it recovers. Two missed or failed runs in a row trigger a schedule alert. Each type is limited to once an hour per pool or schedule.",
+    'workspace.alerts.poolLow': "Pool below minimum. In service {n}, minimum {min}.",
+    'workspace.alerts.poolRecovered': "Pool recovered. In service {n}, minimum {min}.",
+    'workspace.alerts.scheduleMissed': "Schedule missed or failed at least {n} runs in a row.",
+    'workspace.alerts.limits': "Below minimum and recovery",
+    'workspace.alerts.minimum': "Minimum matching results",
+    'workspace.alerts.minRate': "Minimum match rate (%)",
+    'workspace.alerts.metric': "Measure",
+    'workspace.alerts.count': "Match count",
+    'workspace.alerts.rate': "Match rate (%)",
+    'workspace.alerts.invalidRate': "Enter a whole number from 1 to 100.",
+    'workspace.alerts.help': "Alerts work only while Workbench is open. The threshold uses matches before the export limit. The percentage is the share of all checked candidates that matched. Only full checks qualify. Recovery requires comparable checks with the same threshold.",
+    'workspace.alerts.system': "Enable system notifications",
+    'workspace.alerts.disable': "Turn off system notifications",
+    'workspace.alerts.denied': "System notifications are blocked in browser settings. In-app alerts still work.",
+    'workspace.alerts.unsupported': "System notifications are unavailable here. You can use in-app alerts.",
+    'workspace.alerts.memory': "Browser storage is unavailable. Changes last only in this tab.",
+    'workspace.alerts.invalid': "Enter a whole number from 1 to 999,999.",
+    'workspace.alerts.send': "Test alert",
+    'workspace.alerts.test': "Test alert received.",
+    'workspace.alerts.history': "Recent alerts",
+    'workspace.alerts.clear': "Clear history",
+    'workspace.alerts.empty': "No alerts yet.",
+    'workspace.alerts.match': "Check complete. Matching results: {n}.",
+    'workspace.alerts.unknown': "Check ended. No confirmed total.",
+    'workspace.alerts.low': "Below minimum. {n} matches, minimum {min}.",
+    'workspace.alerts.recovered': "Minimum reached again. {n} matches, minimum {min}.",
+    'workspace.alerts.matchRate': "Check complete. {n} of {checked} matched ({rate}%).",
+    'workspace.alerts.lowRate': "Below minimum. {n} of {checked} matched ({rate}%), minimum {min}%.",
+    'workspace.alerts.recoveredRate': "Minimum reached again. {n} of {checked} matched ({rate}%), minimum {min}%.",
+    'workspace.issue.title': "Report a problem",
+    'workspace.issue.editor': "Review and edit your report",
+    'workspace.issue.steps': "Steps to reproduce",
+    'workspace.issue.expected': "Expected result",
+    'workspace.issue.actual': "Actual result",
+    'workspace.issue.note': "Remove private details before copying. Your edits are copied exactly as written. GitHub opens a blank form. Paste the report there and review it before posting publicly.",
+    'workspace.issue.copy': "Copy report",
+    'workspace.issue.github': "Open blank GitHub issue ↗",
+    'workspace.issue.failed': "Could not load diagnostics. You can still describe the problem.",
+    'workspace.issue.manual': "Select and copy the report manually.",
+    'workspace.glossary.anonymity': "The judge compares what it sees through the proxy with a direct request. This rating does not prove privacy.",
+    'workspace.glossary.judge': "A judge is a service that echoes the IP address and headers it receives. Enable it only if you trust the operator.",
+    'workspace.glossary.dnsbl': "A DNS blocklist lookup sends the address being checked to a DNS provider. A missing entry does not prove the address is safe.",
+    'workspace.glossary.session': "A sticky session keeps the same proxy for related connections while it is available. The session can expire.",
+    'workspace.glossary.pac': "A PAC file tells a browser which proxy to use. Check the rules before enabling it.",
+    'workspace.glossary.more': "Open the local guide",
+    'workspace.glossary.hint': "Explain this setting",
+    'workspace.gatewayRecovery.occupied': "Port {port} is in use. The gateway did not start.",
+    'workspace.gatewayRecovery.failed': "Could not start the gateway on port {port}.",
+    'workspace.gatewayRecovery.stalled': "The gateway on port {port} is not responding. Waiting for a safe restart.",
+    'workspace.gatewayRecovery.wake': "Gateway restarted on port {port} after waking.",
+    'workspace.gatewayRecovery.network': "Gateway restarted on port {port} after a network change.",
+    'workspace.gatewayRecovery.failure': "Gateway recovered on port {port}.",
+    'workspace.gatewayRecovery.free': "Choose an available port",
+    'workspace.personal.exportTemplate': "Export template",
+    'workspace.personal.templateExample': "Example with fictional data",
+    'workspace.personal.templateSave': "Save template",
+    'workspace.personal.templateLoad': "Load template",
+    'workspace.personal.templateInvalid': "Use each field once. Separate fields with spaces or : / @ , ; |",
+    'workspace.personal.templateCredentials': "Select Include passwords to export logins or passwords.",
+    'workspace.personal.templateEncoding': "Special characters in logins, passwords and notes use percent encoding.",
+    'workspace.personal.mixedImportHint': "Paste one proxy per line, a labeled provider message, or CSV/TSV with column names.",
+    'workspace.personal.ambiguousColumns': "Which column is the login? Add a header or select the column order and paste again.",
+    'workspace.personal.columnOrder': "Column order for the next paste or file",
+    'workspace.personal.autoDetect': "Detect automatically",
+    'workspace.personal.invalidTable': "Check the column names, separators and number of fields.",
+    'workspace.comparison.matrix': "Compare by sample size",
+    'workspace.comparison.matrixHint': "Select 2–5 providers and 1–10 profiles. Each pair uses up to N of its latest saved checks in 7 days.",
+    'workspace.comparison.matrixEmpty': "Checks for at least two named providers are needed in the last 7 days.",
+    'workspace.comparison.sample': "Checks per pair, N (1–500)",
+    'workspace.comparison.build': "Build report",
+    'workspace.comparison.badRate': "Enter a rate of 0 or between 0.0000005 and 100000 USD per GB.",
+    'workspace.comparison.complete': "All pairs reached N checks.",
+    'workspace.comparison.incomplete': "Unequal samples possible. Pairs below N",
+    'workspace.comparison.totals': "All selected profiles",
+    'workspace.comparison.observations': "Saved checks / target",
+    'workspace.comparison.shortfall': "Missing checks",
+    'workspace.comparison.median': "Median latency, ms",
+    'workspace.comparison.p95': "P95 latency, ms",
+    'workspace.comparison.proxyErrors': "Proxy errors",
+    'workspace.comparison.siteErrors': "Site errors",
+    'workspace.comparison.networkErrors': "Network errors",
+    'workspace.comparison.otherErrors': "Other failures",
+    'workspace.comparison.totalCost': "Est. cost, USD",
+    'workspace.comparison.sampleHelp': "Success rate excludes inconclusive checks. Latency uses timed successes only. Costs use recorded response bodies only. A dash means no data.",
+    'workspace.comparison.matrixConfirm': "The HTML file includes provider names, sites, profile IDs and any rates entered. Save it?",
+    'workspace.personal.templateLibrary': "Saved templates",
+    'workspace.personal.templateChoose': "Choose a template",
+    'workspace.personal.templateAdd': "Add to library",
+    'workspace.personal.templateRemove': "Remove from library",
+    'workspace.personal.templateShare': "Download template as JSON",
+    'workspace.personal.templateStorageError': "Cannot access saved templates. You can still load and download files.",
+    'workspace.personal.templateLibraryFull': "32 templates saved. Remove one to add another.",
+    'workspace.personal.templateFileError': "Choose a valid TXT pattern or a version 1 JSON template.",
+    'workspace.provider.cheapHint': "Read active proxies from api.proxy-cheap.com. The API key and secret stay in the selected store after confirmation.",
+    'workspace.provider.secret': "API secret",
+    'workspace.provider.fewer': "The provider returned fewer active entries. Review the changes before removing saved proxies.",
+    'workspace.provider.review': "Review changes",
+    'workspace.provider.apply': "Apply changes",
+    'workspace.stability.title': 'Proxy stability',
+    'workspace.stability.day': 'Passed / measured in 24 hours',
+    'workspace.stability.week': 'Passed / measured in 7 days',
+    'workspace.stability.last': 'Last confirmed success',
+    'workspace.stability.score': 'Score out of 100',
+    'workspace.stability.hint': 'The score is the success percentage for up to 10 latest confirmed checks. Site errors, network problems and unclear outcomes are excluded.',
+    'workspace.stability.empty': 'No confirmed proxy checks in the available history.',
+    'workspace.stability.partial': 'Only part of the saved history was read. Counts and scores may be incomplete.',
+    'workspace.vpn.open': "VPN setup",
+    'workspace.vpn.title': "VPN setup · preview",
+    'workspace.vpn.off': "Device VPN is off. This check does not change routing, DNS or the firewall.",
+    'workspace.vpn.trust': "Select up to 30 personal proxies you trust. Only successful checks from the last 15 minutes are shown.",
+    'workspace.vpn.core': "External core",
+    'workspace.vpn.notInstalled': "No verified core. Install the pinned version with the vpn command before checking the configuration.",
+    'workspace.vpn.check': "Check configuration",
+    'workspace.vpn.exitQualityScope': "Network types and local list matches describe the last observed exit. It may change. A missing match does not establish safety.",
+    'workspace.vpn.noEntries': "Check your proxies in My proxies first.",
+    'workspace.vpn.allow': "I trust these personal proxies for this operation.",
+    'workspace.vpn.checked': "The core accepted the configuration. Device traffic has not been tested.",
+    'workspace.vpn.failed': "Check the installation and refresh the list of eligible proxies.",
+    'workspace.vpn.download': "Save device profile",
+    'workspace.vpn.note': "The file includes server addresses. Protect it. A profile alone does not confirm that your device routes traffic through it.",
+    'workspace.vpn.passwordWarning': "Save readable logins and passwords in this file? Anyone with access to it can use them.",
+    'workspace.vpn.format': "Device profile format",
+    'workspace.vpn.links': "Personal proxy links",
+    'workspace.vpn.use': "Uses mihomo (GPL-3.0) as a separate process. Proxy Workbench is independent of its authors.",
+    'workspace.comparison.saveJson': "Save report as JSON",
+    'workspace.comparison.jsonConfirm': "This file includes provider names, site origins, profile IDs and rates for the local audit. Save it?",
+    'workspace.provider.limits': "Provider limits",
+    'workspace.provider.limitHint': "Simultaneous checks per provider for this session. Leave blank for the shared limit of 8.",
+    'workspace.provider.limitEmpty': "Set provider names in My proxies before choosing limits.",
+    'workspace.provider.active': "In progress",
+    'workspace.provider.queued': "Waiting",
+    'workspace.provider.limitSave': "Save limits",
+    'workspace.provider.limitReset': "Reset limits",
+    'workspace.provider.limitSaved': "Limits saved for this session.",
+    'workspace.vpn.devices': "Device access",
+    'workspace.vpn.localNote': "Only clients on this computer can open this link. It cannot be used directly on a phone. Keep the link private.",
+    'workspace.vpn.issue': "Create local subscription",
+    'workspace.vpn.duration': "Lifetime in minutes",
+    'workspace.vpn.revoke': "Revoke",
+    'workspace.vpn.revokeConfirm': "Revoke access to future downloads? This cannot erase previously downloaded files.",
+    'workspace.vpn.grantWarning': "This link gives access to the selected profile until expiry or revocation. Create it?",
+    'workspace.vpn.issued': "Copy this link now. It will not be shown again.",
+    'workspace.vpn.expires': "Expires",
+    'workspace.vpn.noDevices': "No active subscriptions.",
+    'workspace.vpn.revokeAll': "Revoke all subscriptions",
+    'workspace.evidence.title': "Review leak and route evidence",
+    'workspace.evidence.description': "Select saved files for local analysis. No network test runs. A report may come from another device or another connection.",
+    'workspace.evidence.leaks': "Leak observations · JSON, up to 64 KiB",
+    'workspace.evidence.conflicts': "Route export · up to 512 KiB",
+    'workspace.evidence.read': "Analyze selected files",
+    'workspace.evidence.invalid': "Select a supported file within the size limit.",
+    'workspace.evidence.unknown': "Insufficient evidence",
+    'workspace.evidence.failure': "Leak signal",
+    'workspace.evidence.success': "No leak observed in this sample",
+    'workspace.evidence.conflict': "Route conflict detected",
+    'workspace.evidence.consistent': "No conflict observed in this snapshot",
+    'workspace.evidence.noTunnel': "These observations cannot authorize a system VPN or prove leak protection.",
+    'workspace.evidence.demo': "Synthetic observations only",
+    'workspace.evidence.download': "Download redacted checks",
+    'workspace.provider.limitPersistentHint': "Save limits in the unlocked encrypted file. If you also set a session limit, the lower one applies.",
+    'workspace.provider.limitStored': "Limits saved in the encrypted file.",
+    'workspace.provider.limitDamaged': "Saved limits are unreadable. Reset them to remove the damaged settings.",
+    'workspace.provider.limitEffective': "Effective limit",
+    'workspace.provider.limitResetFile': "Reset limits in the encrypted file",
+    'workspace.provider.limitSaveFile': "Save limits in the encrypted file",
+    'workspace.purchase.includeTimeline': "Include the UTC time and status of each saved check in the JSON report",
+    'workspace.purchase.acceptReview': 'Assess the batch using saved checks',
+    'workspace.purchase.acceptFresh': 'Maximum age of a check, hours',
+    'workspace.purchase.acceptTitle': 'Batch assessment',
+    'workspace.purchase.acceptScope': 'No new requests are sent. Entry addresses and local lists cannot prove what happened at the exit.',
+    'workspace.purchase.acceptSufficient': 'Enough evidence',
+    'workspace.purchase.acceptDisputed': 'Conflicting results',
+    'workspace.purchase.acceptStale': 'Outdated results',
+    'workspace.purchase.acceptMissing': 'Insufficient evidence',
+    'workspace.purchase.acceptMismatch': 'Order mismatch',
+    'workspace.purchase.acceptRecheck': 'Entries to check again',
+    'workspace.purchase.acceptNone': 'No repeat checks needed',
+    'workspace.purchase.acceptBlocked': 'Do not repeat checks. The refund period has ended or the traffic allowance is exhausted.',
+    'workspace.purchase.acceptCaution': 'Confirm the refund deadline and remaining traffic before repeating checks.',
+    'workspace.purchase.acceptReady': 'Review these entries again before the refund deadline.',
+    'workspace.purchase.acceptReason': 'Assessment',
+    'workspace.purchase.acceptAvailability': 'Service availability',
+    'workspace.purchase.acceptRequested': 'Needs another check',
+    'workspace.purchase.renewalDays': "Review expirations for this many days, including today",
+    'workspace.purchase.renewalHint': "You can leave the refund deadline blank. The renewal review uses saved expiration dates in UTC and checks from the last 24 hours, independently of the refund period. Confirm automatic renewal and billing dates with your provider.",
+    'workspace.purchase.renewalTitle': "Before renewal",
+    'workspace.purchase.due': "Accesses expiring in this period",
+    'workspace.purchase.dueFailed': "Of these, repeated access failures in the last 24 hours",
+    'workspace.purchase.dueWorking': "Latest check passed in the last 24 hours",
+    'workspace.purchase.dueStale': "Last conclusive check over 24 hours ago",
+    'workspace.purchase.dueUnchecked': "No saved checks for this login",
+    'workspace.purchase.dueInconclusive': "Insufficient evidence or conflicting results",
+    'workspace.purchase.dueIncomplete': "Incomplete history for the last 24 hours",
+    'workspace.purchase.unknownExpiry': "Batch entries without a usable expiration date",
+    'workspace.purchase.acceptance': "Purchase report for the selected check period",
+    'workspace.purchase.title': "Review a purchase",
+    'workspace.purchase.hint': "Use the times when entries were added to My proxies. All dates are in UTC. Only saved checks are used. Select up to 500 entries within 366 days.",
+    'workspace.purchase.from': "Added from (UTC)",
+    'workspace.purchase.until': "Added through (UTC)",
+    'workspace.purchase.checksFrom': "Checks from (UTC)",
+    'workspace.purchase.checksUntil': "Checks through (UTC)",
+    'workspace.purchase.deadline': "Refund deadline (UTC)",
+    'workspace.purchase.country': "Expected country code, optional",
+    'workspace.purchase.empty': "No saved entries match this provider and time range.",
+    'workspace.purchase.invalid': "Check the provider, dates, country code and traffic limit. The check period must end by the refund deadline and cannot be in the future.",
+    'workspace.purchase.fault_confirmed': "Repeated access failures",
+    'workspace.purchase.unconfirmed': "Unconfirmed failure",
+    'workspace.purchase.intermittent': "Intermittent access",
+    'workspace.purchase.working': "Working",
+    'workspace.purchase.not_attributable': "Only site errors or inconclusive checks",
+    'workspace.purchase.unchecked': "No checks",
+    'workspace.purchase.mismatch': "Observed country mismatch",
+    'workspace.purchase.traffic': "Recorded traffic, bytes",
+    'workspace.purchase.partial': "The saved history is incomplete. Traffic may be higher.",
+    'workspace.purchase.note': "The file includes dates and counters for numbered entries. Review it before sharing. Only your provider can confirm eligibility for a refund.",
+    'workspace.purchase.limit': "The recorded traffic exceeds the limit you entered.",
+    'workspace.purchase.expired': "The refund deadline you entered has passed.",
+    'workspace.purchase.tooMany': "Over 500 entries. Choose a narrower time range.",
+    'workspace.provider.sellerHint': "Read active entries from proxy-seller.com. Its API puts the key in the HTTPS path. The provider may record it in server logs. Only confirm if you trust this provider.",
+    'workspace.personal.history7': "Coverage over 7 days",
+    'workspace.personal.medianSeconds': "Median interval, s",
+    'workspace.personal.longestGap': "Longest gap between checks, s",
+    'workspace.personal.hourGaps': "Gaps longer than one hour",
+    'workspace.personal.lastCheckAt': "Latest check",
+    'workspace.personal.lastDefiniteAt': "Latest definite result",
+    'workspace.personal.failurePeriods': "Access failure series",
+    'workspace.personal.nextSuccess': "Next observed success",
+    'workspace.personal.failNote': "Up to five recent series. A gap over one hour or an inconclusive result breaks a series. Checks cannot establish exact downtime.",
+    'workspace.personal.unknownResults': "Inconclusive checks",
+    'workspace.vpn.activity': "Subscription activity",
+    'workspace.vpn.showActivity': "Read activity",
+    'workspace.vpn.activityNote': "This log counts profile downloads and refusals on this computer. It cannot confirm traffic through a VPN.",
+    'workspace.vpn.noActivity': "No recorded subscriptions.",
+    'workspace.vpn.downloads': "Successful downloads",
+    'workspace.vpn.lastDownload': "Last successful download",
+    'workspace.vpn.refusals': "Refused requests",
+    'workspace.vpn.lastRefusal': "Last refusal",
+    'workspace.vpn.otherRefusals': "Unrecognized links",
+    'workspace.vpn.logTruncated': "Earlier events may no longer be in the local log.",
+    'workspace.vpn.clockWarning': "The system clock moved backwards. Review the event times.",
+    'workspace.vpn.grant_active': "Active grant",
+    'workspace.vpn.grant_revoked': "Revoked",
+    'workspace.vpn.grant_expired': "Expired",
+    'workspace.vpn.grant_stale': "Needs approval again",
+    'workspace.vpn.grant_unavailable': "Unavailable",
+    'workspace.vpn.grant_access_changed': "Access changed",
+    'workspace.vpn.platformReview': "Review platform tests",
+    'workspace.vpn.platformHint': "Open a saved test report for Windows, Linux and macOS. This review cannot confirm protection or enable the VPN.",
+    'workspace.vpn.platformFile': "Platform evidence · JSON, up to 1 MiB",
+    'workspace.vpn.platformGaps': "Required observations are missing or incomplete.",
+    'workspace.vpn.platformProblem': "The report contains a failed check.",
+    'workspace.vpn.platformOK': "The submitted baseline observations are complete. Their origin was not verified.",
+    'workspace.vpn.missingTests': "Outstanding checks",
+    'workspace.vpn.testTotals': "Baseline checks with complete evidence",
+    'workspace.vpn.renew': "Change lifetime",
+    'workspace.vpn.renewMinutes': "Minutes from now",
+    'workspace.vpn.renewConsent': "Set the lifetime from now? This may shorten the remaining time. The link and the current permission to include credentials stay the same.",
+    'workspace.vpn.updated': "Lifetime updated. The original link still works.",
+    'workspace.vpn.interrupted': "Delivery was stopped after a sleep, network or vault change. Refresh the list and confirm the new selection.",
+    'workspace.vpn.sleeping': "Delivery is paused while this device is asleep.",
+    'workspace.vpn.sentCount': "Profiles sent",
+    'workspace.vpn.sentTime': "Last complete response",
+    'workspace.vpn.logNote': "The log counts complete responses written to a local connection. It cannot confirm receipt by the client or traffic through a VPN.",
+    'workspace.evidence.pair': "Compare two separate snapshots",
+    'workspace.evidence.before': "Before connection",
+    'workspace.evidence.after': "After connection",
+    'workspace.evidence.policy': "Expected addresses for this test",
+    'workspace.evidence.bound': "Choose three JSON files from the same device, test run and configuration. Maximum 64 KiB each.",
+    'workspace.comparison.wilson': "95% Wilson interval",
+    'workspace.comparison.cautions': "Sample limitations",
+    'workspace.comparison.precision': "Intervals assume independent checks. Repeated checks of one access can make the estimate look too precise.",
+    'workspace.comparison.no_checks': "No conclusive checks",
+    'workspace.comparison.few_checks': "Few checks",
+    'workspace.comparison.many_unknown': "Many unknown outcomes",
+    'workspace.comparison.single_access': "One access only",
+    'workspace.comparison.dominant_access': "Most checks used one access",
+    'workspace.comparison.short_span': "Short observation period",
+    'workspace.comparison.pooled_profiles': "Mixed check profiles",
+    'workspace.gallery.title': "Check profile gallery",
+    'workspace.gallery.hint': "Choose a bundled profile for the local API and CLI. Import saves a named profile without starting checks or changing the current scan.",
+    'workspace.gallery.browse': "Browse profiles",
+    'workspace.gallery.select': "Bundled profile",
+    'workspace.gallery.demo': "Example with test addresses. It cannot verify a live service.",
+    'workspace.gallery.targets': "Service identifiers",
+    'workspace.gallery.install': "Import profile",
+    'workspace.gallery.confirm': "Save this profile to the local database? Existing profiles will be kept.",
+    'workspace.gallery.created': "Profile saved",
+    'workspace.gallery.reused': "An identical profile is already installed",
+    'workspace.gallery.conflict': "That name is in use. No profile was replaced.",
+    'workspace.gallery.changed': "The profile changed since the preview. Reload the list and review it again.",
+    'workspace.gallery.unavailable': "Could not read the gallery or save the profile. Check the data folder and wait for active jobs to finish.",
+    'workspace.gallery.id': "Saved profile ID",
+    'workspace.vpn.deviceName': "Device name",
+    'workspace.vpn.nameHint': "Use a nickname up to 40 characters. Leave it empty to remove it. Only this installation stores it.",
+    'workspace.vpn.saveName': "Save name",
+    'workspace.vpn.invalidName': "Use letters, numbers, spaces, hyphens or parentheses. Avoid addresses and passwords.",
+    'workspace.vpn.nameSaved': "Device name saved.",
+    'workspace.vpn.reviewCore': "Check component files",
+    'workspace.vpn.activeVersion': "Selected version",
+    'workspace.vpn.previousVersion': "Previous version",
+    'workspace.vpn.verified': "Verified",
+    'workspace.vpn.repair': "Use vpn --repair with a matching local archive.",
+    'workspace.vpn.rollback': "Rollback is available with vpn --rollback.",
+    'workspace.vpn.storageProblem': "Review the local installation and its permissions before proceeding.",
+    'workspace.vpn.checkFormats': "Check export formats",
+    'workspace.vpn.socks5hLost': "This format changes SOCKS5h to SOCKS5. Choose links or Base64 to keep the scheme.",
+    'workspace.vpn.socks5hKept': "The SOCKS5h scheme is preserved.",
+    'workspace.vpn.transportUnknown': "This format check does not test DNS, TLS or HTTP CONNECT.",
+    'workspace.vpn.proxyHostnames': "Proxies with a hostname",
+    'workspace.vpn.udpBlocked': "This profile blocks UDP. Games and calls that need UDP may not work.",
+    'workspace.vpn.udpUnknown': "UDP support on the device is untested. Games and calls may not work.",
+    'workspace.vpn.udpUntested': "Exits without a UDP test",
+    'workspace.vpn.udpFailed': "Exits that failed the UDP test",
+    'workspace.vpn.udpPassed': "Exits that passed the UDP test",
+    'workspace.vpn.zoneExpected': "Expected time zone",
+    'workspace.vpn.zoneCheck': "Check this tab",
+    'workspace.vpn.zoneConsent': "Compare this tab’s time zone and UTC offset locally? A difference alone does not establish an IP leak.",
+    'workspace.vpn.zoneMatch': "Time zone and UTC offset match.",
+    'workspace.vpn.zoneMismatch': "Time zone or UTC offset differs. This alone does not establish an IP leak.",
+    'workspace.vpn.zoneInvalid': "Enter a known IANA time zone, for example Europe/Berlin.",
+    'workspace.vpn.domainLimit': "Limit this device to specific sites",
+    'workspace.vpn.domainInput': "Allowed sites",
+    'workspace.vpn.domainNote': "Enter one exact domain per line. Other sites and subdomains will be blocked.",
+    'workspace.vpn.domainFormats': "Rules require Clash or sing-box.",
+    'workspace.vpn.domainRestore': "Enter the same domains in the same order to restore this subscription.",
+    'workspace.vpn.domainInvalid': "Check the list of domains. Use one name per line without URLs or duplicates.",
+    'workspace.vpn.domainRestricted': "Limited to selected sites",
+    'workspace.vpn.domainMismatch': "The list differs from the original. Review the interrupted subscription again.",
+    'workspace.vpn.domainScope': "Workbench enforces these rules on the assigned local port. An exported profile can be edited.",
+    'workspace.vpn.countryRouting': "Assign sites by exit country",
+    'workspace.vpn.countryInput': "Country and site",
+    'workspace.vpn.countryNote': "Choose one verified exit per country. Enter a country code and an exact domain on each line. Other sites are blocked.",
+    'workspace.vpn.countryVerified': "Verified exit country",
+    'workspace.vpn.countryMismatch': "Check the countries and domains. Each selected exit needs a fresh country confirmed by both local databases.",
+    'workspace.vpn.countryRestore': "Enter the same country and domain pairs in the same order.",
+    'workspace.vpn.countrySaved': "Fixed country routes",
+    'workspace.group.labStreamStalls': "Intermittent stream delays",
+    'workspace.group.labStalls': "Simulated stalls",
+    'workspace.group.labJitter': "Added jitter",
+    'workspace.vpn.countryMinimum': "A subscription requires at least two countries. For one country, save a file.",
+    'workspace.vpn.rankLimit': "Number of exits to keep",
+    'workspace.vpn.rankApply': "Keep the best selected exits",
+    'workspace.vpn.rankNote': "Compare only exits last checked with the same profile. Success rate comes first, then response time. Review the selection before confirming.",
+    'workspace.vpn.rankUnavailable': "Select exits with a current result from the same check profile.",
+    'workspace.vpn.rankReview': "Selection updated. Confirm the remaining exits before using them.",
+    'workspace.vpn.inviteQR': "One-time invitation",
+    'workspace.vpn.inviteScan': "Scan on the device on your network. Keep the invitation private.",
+    'workspace.vpn.inviteExpiry': "Valid for (minutes)",
+    'workspace.vpn.inviteCopy': "Copy invitation",
+    'workspace.vpn.invitePrint': "Print invitation",
+    'workspace.vpn.inviteClose': "Close invitation",
+    'workspace.vpn.inviteInvalid': "Cannot display this invitation. Create a new one.",
+    'workspace.vpn.inviteFailed': "Action failed. Try again manually.",
+    'workspace.vpn.inviteCreate': "Invite a device via HTTPS",
+    'workspace.vpn.inviteConfirm': "Allow one device on the configured network to claim this subscription? The invitation expires in 10 minutes or when the subscription ends.",
+    'workspace.vpn.inviteReady': "HTTPS invitations are configured. Only issue a link to a device you trust.",
+    'workspace.vpn.inviteUnavailable': "HTTPS invitations need a private address, client network and trusted certificate.",
+    'workspace.vpn.invitePending': "Waiting for activation",
+    'workspace.vpn.inviteClaimed': "Invitation activated",
+    'workspace.vpn.quietDevice': "No successful download for at least 3 days",
+    'workspace.vpn.appList': "Allowed applications",
+    'workspace.vpn.appNote': "Enter one executable name per line and select one trusted exit. The Clash profile blocks UDP and all other applications.",
+    'workspace.vpn.appSave': "Save application profile",
+    'workspace.vpn.appError': "Check the application names and select one personal exit.",
+    'workspace.provider.calendar': "Provider refresh calendar",
+    'workspace.provider.manual': "Manual refresh",
+    'workspace.provider.scheduled': "Scheduled refresh",
+    'workspace.provider.overdue': "Overdue",
+    'workspace.provider.unsavedPreview': "Unsaved preview",
+    'workspace.vpn.inviteShare': "Shared over HTTPS",
+    'workspace.vpn.inviteBudget': "Optional device limit in MB",
+    'workspace.vpn.inviteBudgetHint': "The limit applies only to traffic through a Workbench port assigned to this grant.",
+    'workspace.vpn.inviteInvalidConfig': "HTTPS settings are invalid or the listener cannot start.",
+    'workspace.vpn.inviteSize': "Select one personal exit to set a traffic limit.",
+    'workspace.vpn.formatNote': "These counts describe profile compatibility. They cannot confirm that a device can connect.",
+    'workspace.vpn.supported': "Compatible entries",
+    'workspace.vpn.skipped': "Skipped entries",
+    'workspace.comparison.title': "Compare my providers",
+    'workspace.comparison.load': "Load history",
+    'workspace.comparison.scope': "Only saved checks from the last 7 days. No new requests to sites.",
+    'workspace.comparison.choose': "Select 2 to 5 providers for one profile.",
+    'workspace.comparison.empty': "No profile has checks for two providers in the last 7 days.",
+    'workspace.comparison.failed': "Could not load comparison data.",
+    'workspace.comparison.profile': "Check profile",
+    'workspace.comparison.accesses': "Proxy entries",
+    'workspace.comparison.passed': "Passed / checks",
+    'workspace.comparison.rate': "Success rate",
+    'workspace.comparison.latency': "Mean latency, ms",
+    'workspace.comparison.traffic': "Response bodies, bytes",
+    'workspace.comparison.countries': "Exit countries",
+    'workspace.comparison.save': "Save HTML",
+    'workspace.comparison.confirm': "The HTML file includes provider names, the site origin, profile ID and any rates entered. Save it?",
+    'workspace.comparison.unknown': "A dash means no data. Sample sizes may differ.",
+    'workspace.comparison.partial': "The saved history is incomplete.",
+    'workspace.comparison.inconclusive': "Inconclusive",
+    'workspace.comparison.metrics': "Success rate excludes inconclusive checks. Latency covers successful checks only. Bytes include recorded response bodies only.",
+    'workspace.comparison.tariff': "USD per GB (optional)",
+    'workspace.comparison.cost': "Est. USD per success",
+    'workspace.comparison.formula': "Estimated cost = recorded bytes × USD per GB / 1,000,000,000 / successful checks. Your actual bill may differ.",
+    'workspace.comparison.saveFailed': "Could not save the HTML file.",
+    'workspace.personal.stability': "Stability",
+    'workspace.personal.firstSeen': "First seen",
+    'workspace.personal.lastOk': "Last success",
+    'workspace.personal.recentScore': "Passed {passed} of {count} recent checks",
+    'workspace.personal.dayScore': "24 hours",
+    'workspace.personal.weekScore': "7 days",
+    'workspace.personal.quarantined': "Quarantined after repeated proxy errors. Check again manually.",
+    'workspace.personal.stableOnly': 'Stable only',
+    'workspace.personal.strictLimit': "Stop the gateway at the specified traffic limit",
+    'workspace.personal.connectionLimit': "Provider connection limit",
+    'workspace.personal.connectedClients': "Connected gateway clients",
+    'workspace.personal.sharedChecks': "Checks using the same limit",
+    'workspace.personal.waitingClients': "Gateway clients waiting",
+    'workspace.personal.clientTimeouts': "Gateway requests that timed out in the queue",
+    'workspace.personal.skippedQuota': "Checks skipped after waiting for a provider slot",
+    'workspace.personal.skippedExpiry': "Checks skipped because access expired while waiting",
+    'workspace.personal.budgetExceeded': "The traffic limit has been reached. Review the limit before restarting.",
+    'workspace.personal.targetRule': "Optional response text",
+    'workspace.personal.targetStatus': "Accepted HTTP code (blank for any 2xx)",
+    'workspace.personal.targetMinInterval': "Minimum interval per address, minutes",
+    'workspace.personal.waitForCheck': "This address was checked recently. Wait for the interval to expire.",
+    'workspace.personal.skipCount': "Skipped by interval or quarantine",
+    'workspace.personal.site': "Last successful site check",
+    'workspace.personal.stableHint': "At least 5 definite results in 7 days, 80% of the last 10 passed and a success in the last day.",
+    'workspace.personal.capHint': "Proxy traffic is counted in both directions. A hard limit ends active transfers. No traffic is rerouted.",
+    'workspace.personal.charged': "Traffic used",
+    'workspace.personal.specificSite': "Filter by a successful profile",
+    'workspace.personal.allSites': "All profiles",
+    'workspace.personal.acceptedStatuses': "Enter an HTTP code between 200 and 399.",
+    'workspace.personal.profileName': "Profile name",
+    'workspace.personal.siteFiles': "Download test files for my site",
+    'workspace.personal.siteFilesHelp': "Enter your site URL. Upload only the contents of public to your site. Choose a file below to fill in its URL. The check starts only when you request it.",
+    'workspace.personal.referenceFile': 'Trusted reference file (optional)',
+    'workspace.personal.referenceHelp': 'Choose a static text or JavaScript file from your service (up to 128 KiB). Only its SHA-256 hash and size go to the local app. A difference alone does not prove that the proxy changed the response.',
+    'workspace.personal.referenceRule': 'To compare files, enter the URL, disable exit lookup and leave the HTTP code blank or set it to 200.',
+    'workspace.personal.referenceError': 'Cannot read the reference. Choose a nonempty file up to 128 KiB or remove the reference.',
+    'workspace.personal.referenceClear': 'Remove reference',
+    'workspace.personal.referenceReset': 'The URL changed. Choose a new reference or remove it to continue.',
+    'workspace.personal.referenceReady': 'Comparing with reference',
+    'workspace.personal.referenceMatched': 'Matches reference',
+    'workspace.personal.referenceChanged': 'Differs from reference',
+    'workspace.personal.referenceUnverified': 'Comparison unavailable',
+    'workspace.personal.referenceSkipped': 'Comparisons skipped',
+    'workspace.personal.referenceProfile': 'Filter by profile and latest result',
+    'workspace.personal.httpsConnect': 'HTTPS via CONNECT confirmed',
+    'workspace.personal.profileSave': "Save check profile",
+    'workspace.personal.profileUse': "Load profile",
+    'workspace.personal.profileHelp': "Save a URL without query parameters and your success rule. Loading a profile sends no requests.",
+    'workspace.personal.profileDelete': "Delete this check profile? Past observations remain.",
+    'workspace.personal.profileLimit': "You can save up to 50 profiles in each store.",
+    'workspace.personal.echoHelp': "A single public IP or JSON field ip or origin is required. No extra requests.",
+    'workspace.personal.siteName': "Latest check per profile",
+    'workspace.personal.overview': "Checks and profiles",
+    'workspace.personal.freshOnly': "No records match these filters.",
+    'workspace.group.noFreshProxiesMatchThisGroupCheck': "No fresh proxies match this group. Check the export and filters.",
+    'workspace.group.anotherGroupAlreadyUsesThisPort': "Another group already uses this port.",
+    'workspace.group.cannotOpenThisPortChooseAnotherNumber': "Cannot open this port. Choose another number.",
+    'workspace.group.stopThePortFirst': "Stop the port first.",
+    'workspace.group.trafficLimitReached': "Traffic limit reached.",
+    'workspace.group.selectProxiesInResultsFirst': "Select proxies in Results first.",
+    'workspace.group.checkTheNamePortCountryCodeAnd': "Check the name, port, country code and limits.",
+    'workspace.group.couldNotSaveGroupSettingsCheckThe': "Could not save group settings. Check the data folder.",
+    'workspace.group.checkGroupPortsJsonInTheData': "Check group-ports.json in the data folder.",
+    'workspace.group.couldNotCompleteTheRequestRefreshThe': "Could not complete the request. Refresh the list.",
+    'workspace.group.any': "Any",
+    'workspace.group.currentExport': "Current export",
+    'workspace.group.keepSavedSelection': "Keep saved selection",
+    'workspace.group.allMatchingResults': "All matching results",
+    'workspace.group.selectedInResults': "Selected in Results",
+    'workspace.group.unlimited': "Unlimited",
+    'workspace.group.noReset': "No reset",
+    'workspace.group.dayUtc': "Day (UTC)",
+    'workspace.group.monthUtc': "Month (UTC)",
+    'workspace.group.saveGroup': "Save group",
+    'workspace.group.groupName': "Group name",
+    'workspace.group.localPort': "Local port",
+    'workspace.group.pool': "Pool",
+    'workspace.group.addresses': "Addresses",
+    'workspace.group.tag': "Tag",
+    'workspace.group.protocol': "Protocol",
+    'workspace.group.endpointCountry': "Endpoint country",
+    'workspace.group.maxLatencyMs': "Max latency (ms)",
+    'workspace.group.trafficLimitBytes': "Traffic limit (bytes)",
+    'workspace.group.limitPeriod': "Limit period",
+    'workspace.group.allFiltersApplyTogetherSavingLeavesThe': "All filters apply together. Saving leaves the port off.",
+    'workspace.group.cancel': "Cancel",
+    'workspace.group.stopPort': "Stop port",
+    'workspace.group.startPort': "Start port",
+    'workspace.group.edit': "Edit",
+    'workspace.group.delete': "Delete",
+    'workspace.group.deleteGroup': "Delete group",
+    'workspace.group.ms': "ms",
+    'workspace.group.selected': "Selected",
+    'workspace.group.on': "On",
+    'workspace.group.off': "Off",
+    'workspace.group.0NoMatches': "0 · No matches",
+    'workspace.group.group': "Group",
+    'workspace.group.address': "Address",
+    'workspace.group.port': "Port",
+    'workspace.group.filters': "Filters",
+    'workspace.group.available': "Available",
+    'workspace.group.traffic': "Traffic",
+    'workspace.group.actions': "Actions",
+    'workspace.group.noGroupsSavedYet': "No groups saved yet.",
+    'workspace.group.groupPorts': "Group ports",
+    'workspace.group.browserExport': 'Export for extension',
+    'workspace.group.browserHint': "Choose local ports. The JSON uses generic labels and omits exit IPs by default.",
+    'workspace.group.browserExit': "Include the last verified exit IP when known. It may have changed.",
+    'workspace.group.browserSave': 'Save JSON',
+    'workspace.group.browserNone': 'No local ports available for export.',
+    'workspace.group.lab': 'Unstable network test',
+    'workspace.group.labHint': 'Connect the test app to the separate local port. The regular port stays unchanged. Only TCP delays, speed limits and disconnects are simulated. No IP packet loss.',
+    'workspace.group.labNone': 'Start a local group with available proxies first.',
+    'workspace.group.labProfile': 'Network profile',
+    'workspace.group.labWifi': 'Weak Wi-Fi',
+    'workspace.group.labSlow': 'Slow response',
+    'workspace.group.labDrop': 'Mid-stream disconnect',
+    'workspace.group.labRecover': 'Recovery after failures',
+    'workspace.group.labOutage': 'Periodic outages',
+    'workspace.group.labStart': 'Start test',
+    'workspace.group.labSwitch': 'Switch test',
+    'workspace.group.labStop': 'Stop test',
+    'workspace.group.labStopped': 'Test stopped automatically. Check the group and refresh.',
+    'workspace.group.toolsStale': 'Data changed or unavailable. Refresh and check your selection.',
+    'workspace.group.addGroup': "Add group",
+    'workspace.group.refresh': "Refresh",
+    'workspace.group.onlyFreshExportedProxiesAreEligibleAny': "Only fresh exported proxies are eligible. Any program on this computer can use an enabled port without a password.",
+    'workspace.suggestion.suggestASource': "Suggest a source",
+    'workspace.suggestion.addThePublicListLinkManuallyOmit': "Add the public list link manually. Omit passwords, tokens, private addresses and query parameters.",
+    'workspace.suggestion.available': "Available",
+    'workspace.suggestion.emptyList': "Empty list",
+    'workspace.suggestion.readInPart': "Read in part",
+    'workspace.suggestion.previewLimitReached': "Preview limit reached",
+    'workspace.suggestion.rateLimited': "Rate limited",
+    'workspace.suggestion.timedOut': "Timed out",
+    'workspace.suggestion.invalidJson': "Invalid JSON",
+    'workspace.suggestion.htmlInsteadOfAList': "HTML instead of a list",
+    'workspace.suggestion.unavailable': "Unavailable",
+    'workspace.suggestion.publicListUrl': "Public list URL",
+    'workspace.suggestion.selectedFormat': "Selected format",
+    'workspace.suggestion.listPreview': "List preview",
+    'workspace.suggestion.duplicates': "Duplicates",
+    'workspace.suggestion.uniqueAddresses': "Unique addresses",
+    'workspace.suggestion.thePreviewCoversOnlyPartOfThe': "The preview covers only part of the list.",
+    'workspace.suggestion.theseCountsDescribeListEntriesTheProxies': "These counts describe list entries. The proxies were not tested.",
+    'workspace.suggestion.theCatalogLookupIsLocalPreviewContacts': "The catalog lookup is local. Preview contacts the public list above and counts records without testing any proxy.",
+    'workspace.suggestion.checkCatalog': "Check catalog",
+    'workspace.suggestion.previewAndDraftASuggestion': "Preview and draft a suggestion",
+    'workspace.suggestion.useAPublicHttpSUrlWithout': "Use a public HTTP(S) URL without login, query or fragment. Turn off local addresses.",
+    'workspace.suggestion.checking': "Checking…",
+    'workspace.suggestion.alreadyInTheCatalogSearchForThis': "Already in the catalog. Search for this ID",
+    'workspace.suggestion.noMatchingAddressInTheCatalog': "No matching address in the catalog.",
+    'workspace.suggestion.couldNotPrepareTheSuggestionCheckThe': "Could not prepare the suggestion. Check the address and format.",
+    'workspace.comparison.networks': "Network overlap",
+    'workspace.comparison.shared': "Shared networks",
+    'workspace.comparison.networkHint': "Each IPv4 /24 or IPv6 /64 counts once. A measured network succeeds if any check passed in seven days.",
+    'workspace.comparison.networkPartial': "Some provider, address, ASN or measurement data is missing or the report reached its limit.",
+    'workspace.personal.balanceHeld': "An interrupted session left its balance reserved.",
+    'error.unexpected': 'The operation could not be completed. Refresh the page and check the settings.',
+    'error.accessDenied': 'Access denied. Check your permissions and the requested address.',
+    'error.sourceRead': 'Could not read the source. Check the list address and format.',
+    'error.input': 'Check the input and try again.',
+    'error.storage': 'Cannot access local data. Check folder permissions and free space.',
+    'error.connection': 'The connection failed. Check your network and the service address.',
+    'error.limit': 'A limit was reached. Reduce the workload or review the limits.',
+    'error.logHidden': 'Unrecognized log entry hidden to protect private data.',
+    'error.retryAfter': 'Wait at least {seconds} seconds before trying again.',
+    'workspace.comparison.networkType': "Network type",
+    'workspace.comparison.mobile': 'Mobile',
+    'workspace.comparison.hosting': 'Hosting',
+    'workspace.comparison.isp': 'Internet provider',
+    'workspace.comparison.unspecified': 'Unknown',
+    'workspace.comparison.noFacts': "Local network facts are unavailable. An ISP does not imply a residential connection.",
+    'workspace.group.policy': "Access rules",
+    'workspace.group.policyFor': "Access rules for {name}",
+    'workspace.group.policyHint': "Rules apply in order. With a policy installed, unmatched destinations are blocked. The preview makes no connections.",
+    'workspace.group.policyInput': "JSON rules",
+    'workspace.group.policyImport': "Load a rules file",
+    'workspace.group.policyExport': "Save a rules file",
+    'workspace.group.policyMatch': "Domain or IP to check",
+    'workspace.group.policyTest': "Preview decision",
+    'workspace.group.policyBlock': "Blocked",
+    'workspace.group.policyAllow': "Allowed in this group",
+    'workspace.group.policyRule': "Rule {n}",
+    'workspace.group.policyDefault': "No matching rule",
+    'workspace.group.policyApply': "Apply access rules",
+    'workspace.group.policyClear': "Remove access rules",
+    'workspace.group.policyClearConfirm': "Remove this policy? The group will accept destinations without a matching rule.",
+    'workspace.group.policyInvalid': "Check the rules and destination.",
+    'workspace.group.policyNone': "No access rules",
   },
   ru: {
     'lang.currentName': 'Русский язык',
+    'error.session': 'Обновите страницу для повторного подключения.',
     'finder.open': 'Найти инструмент',
     'finder.title': 'Найти инструмент',
     'finder.placeholder': 'Поиск инструментов и разделов…',
@@ -2131,8 +3521,6 @@ const messages = {
     'sidebar.local': 'Работает на вашем устройстве',
     'sidebar.data': 'Данные и результаты хранятся<br>в локальной папке data.',
     'common.saveSettings': 'Сохранить настройки',
-    'common.close': 'Закрыть',
-    'common.cancel': 'Отмена',
     'common.delete': 'Удалить',
     'common.busy': 'Работаю…',
     'common.refresh': 'Обновить',
@@ -2189,8 +3577,6 @@ const messages = {
     'output.ranking': 'Ранжирование',
     'output.count': 'Количество прокси',
     'output.countHint': '0 — все подходящие. На объём проверки не влияет.',
-    'sort.quality': 'Качество: стабильность + скорость',
-    'sort.speed': 'Скорость: самые быстрые первыми',
     'monitor.eyebrow': 'ТЕКУЩАЯ ПРОВЕРКА',
     'monitor.speed': 'Прокси / сек',
     'monitor.eta': 'Осталось примерно',
@@ -2329,12 +3715,9 @@ const messages = {
     'monitor.recheckShort': 'Всю базу',
     'monitor.recheckPassingTitle': 'Перепроверить только адреса, прошедшие отбор',
     'monitor.recheckTitle': 'Перепроверить всю базу заново',
-    'sort.recommended': 'Рекомендуемые (качество + аптайм)',
     'sort.quality': 'Качество (скорость + отклик)',
     'sort.speed': 'Скорость (минимальный пинг)',
-    'sort.stability': 'Стабильность (мин. разброс)',
     'sort.uptime': 'Живучесть (проверенные)',
-    'sort.bandwidth': 'Пропускная способность (Mbit/s)',
     'results.byUptime': 'По живучести',
     'col.uptime': 'Живучесть',
     'col.uptimeHint': 'Пройдено перепроверок / всего проверок',
@@ -2409,6 +3792,24 @@ const messages = {
     'col.mbps': 'Мбит/с',
     'col.mbpsHint': 'Скорость загрузки по замеру',
     'speed.url': 'Файл для замера скорости (необязательно)',
+    'speed.byteCap': 'Лимит замера на адрес, байт',
+    'speed.timeCap': 'Общий таймаут замера, с (пусто — автоматически)',
+    'speed.deadline': 'Вся загрузка — до {seconds} с.',
+    'speed.off': 'Замер скорости выключен. Для включения укажите URL файла.',
+    'speed.capRange': 'Введите целое число от 10 000 до 200 000 000 байт.',
+    'speed.volume': 'За один проход каждый подходящий адрес скачает до {bytes} байт файла без учёта служебного трафика.',
+    'speed.collection': 'Если пройдут все {count} адресов текущей коллекции, понадобится до {mb} МБ.',
+    'speed.example': 'На 100 прошедших адресов понадобится до {mb} МБ.',
+    'speed.unknown': 'Размер очереди и число прошедших адресов пока неизвестны.',
+    'speed.pending': 'Число прошедших адресов пока неизвестно.',
+    'speed.readTimeout': 'Ожидание очередного блока до {seconds} с.',
+    'speed.tooSmall': 'Для замера скорости требуется минимум 1 048 576 байт.',
+    'speed.partial': 'Частично',
+    'speed.insufficient': 'Мало данных',
+    'speed.failed': 'Ошибка загрузки',
+    'speed.timeout': 'Истёк таймаут',
+    'speed.amount': 'Получено {bytes} байт',
+    'speed.limit': 'Лимит {bytes} байт',
     'speed.hint': 'Каждый прокси, прошедший ваши сервисы, один раз скачивает этот файл, и в таблице видна реальная скорость загрузки в Мбит/с. Оставьте пустым, чтобы не замерять; замер добавляет несколько секунд на каждый рабочий прокси.',
     'check.prefilter': 'Быстрая предпроверка, соединений',
     'check.prefilterHint': 'Отсеивает адреса, которые даже не принимают подключение, до полной проверки. 0 — выключено.',
@@ -2571,7 +3972,6 @@ const messages = {
     'svc.loading': 'Каталог загружается…',
     'svc.empty': 'По этим фильтрам сервисов нет.',
     'svc.selected': 'Выбрано сервисов: {count}',
-    'svc.cost': 'за проход: {requests} запросов, {bytes} на сервис, вес {weight}',
     'svc.applySelection': 'Проверять выбранное',
     'svc.applied': 'Набор {id} применён: проб {targets}, полей задано {fields}. Сохраните настройки или запустите проверку.',
     'svc.applyFailed': 'Набор не применён',
@@ -2803,6 +4203,16 @@ const messages = {
     'own.detect': 'Пробовать HTTP, SOCKS4 и SOCKS5 для адресов без протокола',
     'own.note': 'HTTP / CONNECT, SOCKS4 и SOCKS5. Только публичные IP без логина и пароля. База накапливается: отключение источников не удаляет ранее собранные адреса.',
     'own.collect': 'Только собрать адреса',
+    'collect.starting': 'Запускаем сбор адресов…',
+    'collect.live': 'Сбор: {done} / {total} источников. Адресов в базе: {count}.',
+    'collect.complete': 'Сбор завершён. Адресов в базе: {count}. Этот сбор не проверяет их работоспособность. Запустите «Найти и проверить» для проверки.',
+    'collect.stopped': 'Сбор остановлен. Адресов в базе: {count}. Этот сбор не проверяет их работоспособность.',
+    'collect.failed': 'Ошибка сбора: {reason}. Журнал доступен на вкладке «Проверка».',
+    'collect.workerError': 'код завершения процесса {code}',
+    'collect.disconnected': 'Статус сбора недоступен: {reason}. Ожидаем соединение…',
+    'collect.empty': 'Пригодных адресов не получено. Адресов в базе: {count}.',
+    'collect.sourceErrors': ' Источников с ошибками: {count}.',
+    'collect.report': 'Показать отчёт источников',
     'report.title': 'Отчёт по источникам',
     'report.none': 'Загрузки ещё не было',
     'report.denylistError': 'Ошибка чтения denylist — проверка будет неопределённой',
@@ -2860,7 +4270,6 @@ const messages = {
     'error.statusRange': 'HTTP-код должен быть от 100 до 599.',
     'error.headersJson': 'Заголовки сервиса должны быть корректным JSON.',
     'error.urlRequired': 'Введите URL каждого сервиса.',
-    'error.fileTooLarge': 'Максимум 20 МБ на файл.',
     'error.fileNotReady': 'Файл ещё не готов.',
     'toast.saved': 'Настройки сохранены.',
     'toast.exporting': 'Формируем файлы по выбранным фильтрам.',
@@ -3366,7 +4775,15 @@ const messages = {
     'toast.scopeChanged': 'Область изменилась, действие не выполнено',
     'monitor.gaugeTitle': 'ОБЩИЙ ПРОГРЕСС',
     'monitor.proxiesFound': 'Подходящих прокси',
-    'filter.all': 'Все живые',
+    'filter.all': 'Все',
+    'filter.blocked': 'Отказ 403, 429 или проверка',
+    'filter.transport_error': 'Ошибка соединения',
+    'filter.proxy_auth': 'Авторизация прокси',
+    'filter.rate_limit': 'Лимит запросов (429)',
+    'filter.http_5xx': 'HTTP 5xx',
+    'filter.hash_mismatch': 'Не совпал SHA-256',
+    'filter.publishedAttempts': 'Здесь только адреса из опубликованной выборки. Достаточно одной неудачной попытки по этому фильтру, даже если итоговая проверка прошла.',
+    'filter.localAttempts': 'В сохранённых результатах достаточно одной неудачной попытки по этому фильтру, даже если итоговая проверка прошла.',
     'filter.fast': '⚡ Быстрые (<300мс)',
     'filter.socks5': '🔒 SOCKS5',
     'filter.http': '🌐 HTTP/S',
@@ -3871,6 +5288,7 @@ const messages = {
     'maint.retentionLead': 'Проверьте, какие измерения и результаты подходят под заданные условия. Очистка также сокращает историю каждого источника по отдельным лимитам.',
     'maint.keepDays': 'Хранить измерения не старше, дней (0 = любой возраст)',
     'maint.keepNewest': 'Оставить N новейших строк (0 = без запаса)',
+    'maint.protectHistory': "Удалять только измерения без ссылок в общем архиве. Сохранить результаты и историю источников.",
     'maint.expiredOnly': 'Удалять результаты только после истечения срока действия',
     'maint.vacuum': 'Сжать файл базы после удаления',
     'maint.retentionRows': '{table}: строк — {rows}',
@@ -3988,6 +5406,7 @@ const messages = {
     'jobs.noMatchingEvents': 'Нет событий по этому фильтру.',
     'jobs.noEvents': 'Событий пока нет.',
     'jobs.action.pause': 'Пауза',
+    'jobs.cliResume': 'Для продолжения повторите исходную команду run в терминале.',
     'jobs.action.resume': 'Продолжить',
     'jobs.action.cancel': 'Отменить',
     'jobs.action.retry': 'Повторить',
@@ -4105,6 +5524,1367 @@ const messages = {
     'desk.powerUnknown': 'система ничего не сообщает, поэтому политика питания не применяется',
     'desk.network': 'Адреса сети',
     'desk.networkNone': 'не найдены',
+    'workspace.personal.provider': "Провайдер",
+    'workspace.personal.note': "Заметка",
+    'workspace.personal.paidUntil': "Оплачено до",
+    'workspace.personal.trafficLimitMb': "Лимит трафика (МБ)",
+    'workspace.personal.thisSessionOnly': "Только на время сеанса",
+    'workspace.personal.systemPasswordStore': "Системное хранилище паролей",
+    'workspace.personal.encryptedFile': "Зашифрованный файл",
+    'workspace.personal.useOnlyTrustedProxiesTheOperator': "Используйте только доверенные прокси. Оператор и наблюдатели в сети могут видеть логин и пароль при подключении по HTTP или SOCKS5 без шифрования.",
+    'workspace.personal.addMyProxies': "Добавить свои прокси",
+    'workspace.personal.myProxies': "Мои прокси",
+    'workspace.personal.close': "Закрыть",
+    'workspace.personal.working': "Выполняется…",
+    'workspace.personal.actionFailedCheckTheInputAnd': "Не удалось выполнить действие. Проверьте ввод и хранилище паролей, затем откройте панель заново.",
+    'workspace.personal.encryptedStorageRequiresThePackagedCryptography': "Для шифрования нужны библиотека cryptography и поддержка сериализации в SQLite.",
+    'workspace.personal.unlockedForThisAppUntilLocked': "Открыт для приложения до блокировки или выхода. При импорте выберите «Зашифрованный файл».",
+    'workspace.personal.lockFile': "Заблокировать файл",
+    'workspace.personal.personalPwvHoldsTheAddressesNotes': "В personal.pwv хранятся адреса, заметки и пароли. Используйте фразу от 12 символов. Восстановить забытую фразу нельзя.",
+    'workspace.personal.passphrase': "Парольная фраза",
+    'workspace.personal.repeatPassphrase': "Повторите фразу",
+    'workspace.personal.unlockFile': "Открыть файл",
+    'workspace.personal.createEncryptedFile': "Создать зашифрованный файл",
+    'workspace.personal.passphrasesDiffer': "Фразы не совпадают.",
+    'workspace.personal.pasteHereTheOriginalLinesStay': "Вставьте сюда список. Исходные строки не отображаются.",
+    'workspace.personal.pasteAList': "Вставить список",
+    'workspace.personal.orChooseATextFile': "Или выбрать текстовый файл",
+    'workspace.personal.valid': "Распознано",
+    'workspace.personal.withPassword': "С паролем",
+    'workspace.personal.duplicates': "Дубликаты",
+    'workspace.personal.rejected': "Отклонено",
+    'workspace.personal.invalidLine': "Некорректная строка",
+    'workspace.personal.line': "Строка",
+    'workspace.personal.reviewLines': "Разбор строк",
+    'workspace.personal.chooseStorage': "Выберите режим хранения",
+    'workspace.personal.systemPasswordStoreUnavailable': "Системное хранилище недоступно.",
+    'workspace.personal.toSaveInAnEncryptedFile': "Для сохранения в зашифрованный файл откройте его до вставки списка.",
+    'workspace.personal.importValidLines': "Добавить распознанные строки",
+    'workspace.personal.added': "Добавлено",
+    'workspace.personal.skipped': "· пропущено",
+    'workspace.personal.passwordStorage': "Хранение паролей",
+    'workspace.personal.sessionEntriesAndPasswordsAreLost': "После выхода записи и пароли сеанса будут потеряны.",
+    'workspace.personal.stopCheck': "Остановить проверку",
+    'workspace.personal.total': "Всего",
+    'workspace.personal.working2': "Работают",
+    'workspace.personal.errors': "Ошибки",
+    'workspace.personal.expiringIn3Days': "Истекают в ближайшие 3 дня",
+    'workspace.personal.checkingProxies': "Идёт проверка прокси…",
+    'workspace.personal.lastCheck': "Последняя проверка",
+    'workspace.personal.copied': "Скопировано",
+    'workspace.personal.privateGatewayRunningUntilStoppedOr': "Личный шлюз работает до остановки или выхода из приложения. Он доступен всем местным программам.",
+    'workspace.personal.stopPrivateGateway': "Остановить личный шлюз",
+    'workspace.personal.couldNotApplyChangesTo': "Не удалось изменить записей —",
+    'workspace.personal.passwordsChanged': "Паролей изменено",
+    'workspace.personal.yourListIsEmpty': "В списке пока нет прокси.",
+    'workspace.personal.all': "Все",
+    'workspace.personal.address': "Адрес",
+    'workspace.personal.exitCountry': "Страна выхода",
+    'workspace.personal.status': "Статус",
+    'workspace.personal.latency': "Задержка",
+    'workspace.personal.checked': "Проверен",
+    'workspace.personal.gatewayUsageLimitMb': "Через шлюз / лимит (МБ)",
+    'workspace.personal.mine': "Свой",
+    'workspace.personal.endpoint': "Адрес",
+    'workspace.personal.gateway': "Шлюз",
+    'workspace.personal.ms': "мс",
+    'workspace.personal.dueSoon': "Скоро истекает",
+    'workspace.personal.limitReached': "Лимит достигнут",
+    'workspace.personal.exitLookupRequiresAnHttpsEcho': "Для страны выхода нужен HTTPS-сервис, возвращающий IP.",
+    'workspace.personal.checkAllNow': "Проверить все сейчас",
+    'workspace.personal.checkSelected': "Проверить выбранные",
+    'workspace.personal.startPrivateGateway': "Запустить личный шлюз",
+    'workspace.personal.allowEveryAppOnThisComputer': "Разрешить всем программам на этом компьютере пользоваться прокси до остановки личного шлюза или выхода из Workbench?",
+    'workspace.personal.editDetails': "Изменить данные",
+    'workspace.personal.saveChanges': "Сохранить изменения",
+    'workspace.personal.replaceAllFourFieldsForEvery': "Заменить все четыре поля у выбранных прокси, включая пустые значения?",
+    'workspace.personal.changePassword': "Изменить пароль",
+    'workspace.personal.newPasswordForSelectedProxies': "Новый пароль для выбранных прокси",
+    'workspace.personal.savePassword': "Сохранить пароль",
+    'workspace.personal.delete': "Удалить",
+    'workspace.personal.deleteSelectedProxiesAndTheirStored': "Удалить выбранные прокси и их пароли из хранилища?",
+    'workspace.personal.export': "Экспорт",
+    'workspace.personal.anyoneWithThisFileCanRead': "Любой получатель файла сможет прочитать пароли.",
+    'workspace.personal.fileFormat': "Формат файла",
+    'workspace.personal.includePasswords': "Включить пароли",
+    'workspace.personal.downloadFile': "Скачать файл",
+    'workspace.personal.downloadAnyway': "Всё равно скачать?",
+    'workspace.personal.skipped2': "Пропущено",
+    'workspace.personal.selected': "Выбрано",
+    'workspace.personal.checksSkipTheActiveGatewayExpired': "Проверка пропускает активный шлюз, просроченные прокси и ожидающие удаления.",
+    'workspace.personal.forChromePlaywrightOrPacSelect': "Для Chrome, Playwright или PAC выберите один проверенный рабочий прокси с паролем.",
+    'workspace.personal.siteToCheck': "Сайт для проверки",
+    'workspace.personal.useThisHttpsTargetAsAn': "Определять страну выхода локально по IP из ответа этого HTTPS-сервиса",
+    'workspace.personal.acceptsASinglePublicAddressOr': "Нужен один публичный IP или поле ip либо origin в JSON. Дополнительных запросов нет. Счётчик учитывает только личный шлюз и не останавливает трафик.",
+    'workspace.personal.unchecked': "Не проверен",
+    'workspace.personal.working3': "Работает",
+    'workspace.personal.checkFailed': "Ошибка проверки",
+    'workspace.personal.wrongLoginOrPassword': "Неверный логин или пароль",
+    'workspace.personal.loginRequired': "Нужны логин и пароль",
+    'workspace.personal.domainNotResolved': "Домен не разрешается",
+    'workspace.personal.unavailable': "Недоступен",
+    'workspace.personal.blocked': "Заблокирован",
+    'workspace.personal.expired': "Срок истёк",
+    'workspace.personal.timedOut': "Время ожидания истекло",
+    'workspace.personal.targetUnavailable': "Сайт недоступен",
+    'workspace.personal.networkDown': "Нет сети",
+    'workspace.personal.passwordStoreLocked': "Хранилище паролей заблокировано",
+    'workspace.personal.passwordDeletionPending': "Пароль ещё не удалён",
+    'workspace.personal.localCountryDatabaseUnavailableExitCountry': "Локальная база стран недоступна. Страна выхода не определена.",
+    'workspace.personal.invalidAddress': "Некорректный адрес",
+    'workspace.personal.invalidLoginOrPasswordFormat': "Некорректный формат логина или пароля",
+    'workspace.personal.unsupportedProtocol': "Неподдерживаемый протокол",
+    'workspace.personal.duplicate': "Дубликат",
+    'workspace.personal.differentPasswordsForOneLogin': "У одного логина разные пароли",
+    'workspace.personal.lineTooLong': "Слишком длинная строка",
+    'workspace.personal.previewExpiredPasteTheListOr': "Срок предпросмотра истёк. Вставьте список или выберите файл заново.",
+    'workspace.personal.chooseAFileUpTo2': "Выберите файл до 2 МБ.",
+    'workspace.personal.importUpTo1000Lines': "Импортируйте до 1000 строк за раз.",
+    'workspace.personal.checkTheProviderAndNoteDo': "Проверьте провайдера и заметку. Не вводите адреса и пароли.",
+    'workspace.personal.enterAnHttpOrHttpsAddress': "Укажите адрес HTTP или HTTPS без логина, пароля и фрагмента.",
+    'workspace.personal.passwordStoreUnavailable': "Хранилище паролей недоступно.",
+    'workspace.personal.waitForTheCurrentCheckTo': "Дождитесь окончания текущей проверки.",
+    'workspace.personal.checkThisProxyFirst': "Сначала проверьте этот прокси.",
+    'workspace.personal.stopThePrivateGatewayFirst': "Сначала остановите личный шлюз.",
+    'workspace.personal.disconnectTheProviderBeforeChangingManaged': "Для смены пароля управляемой записи сначала отключите провайдера.",
+    'workspace.personal.use12To1024Characters': "Используйте от 12 до 1024 символов.",
+    'workspace.personal.wrongPassphraseOrDamagedFile': "Неверная парольная фраза или файл повреждён.",
+    'workspace.personal.theFileChangedOnDiskReopen': "Файл изменился на диске. Откройте его заново.",
+    'workspace.personal.unableToSaveCheckDiskSpace': "Не удалось сохранить. Проверьте место на диске и откройте файл заново.",
+    'workspace.personal.theEncryptedFileExceeds64Mb': "Файл превышает 64 МБ. Откройте его заново, чтобы вернуть предыдущий список.",
+    'workspace.personal.editEncryptedEntriesSeparately': "Изменяйте записи из зашифрованного файла отдельно.",
+    'workspace.provider.couldNotUpdateWebshareCheckThe': "Не удалось обновить Webshare. Проверьте соединение и хранилище.",
+    'workspace.provider.providersWebshare': "Провайдеры · Webshare",
+    'workspace.provider.thisSession': "Этот сеанс",
+    'workspace.provider.systemPasswordStore': "Системное хранилище",
+    'workspace.provider.storage': "Хранение",
+    'workspace.provider.syncReplacesOrRemovesProviderManaged': "При синхронизации записи провайдера заменяются или удаляются по его списку. Ручные записи сохраняются.",
+    'workspace.provider.new': "Новых",
+    'workspace.provider.changed': "· изменено",
+    'workspace.provider.unchanged': "· без изменений",
+    'workspace.provider.removed': "· удалено",
+    'workspace.provider.manualMatchesSkipped': "· совпадений с ручными записями пропущено",
+    'workspace.provider.loading': "Загрузка…",
+    'workspace.provider.unlockTheEncryptedFileFirst': "Сначала откройте зашифрованный файл.",
+    'workspace.provider.someCredentialsStillNeedDeletionUnlock': "Не все секреты удалены. Разблокируйте хранилище и повторите удаление.",
+    'workspace.provider.retryCleanup': "Повторить удаление",
+    'workspace.provider.systemVaultUnavailableSelectThisSession': "Хранилище недоступно. Выберите «Этот сеанс».",
+    'workspace.provider.refreshEveryHourWhileWorkbenchRuns': "Обновлять каждый час, пока Workbench запущен",
+    'workspace.provider.managedEntries': "Записей провайдера",
+    'workspace.provider.lastSuccessfulSync': "· Последнее обновление",
+    'workspace.provider.refreshWebshare': "Обновить Webshare",
+    'workspace.provider.disconnectAccount': "Отключить аккаунт",
+    'workspace.provider.removeTheApiKeyAndKeep': "Удалить ключ API и оставить текущие прокси как ручные записи?",
+    'workspace.provider.webshareApiKey': "Ключ API Webshare",
+    'workspace.provider.readTheDirectProxyListFrom': "Получить список прямых прокси с proxy.webshare.io. Ключ сохранится в выбранном хранилище только после подтверждения.",
+    'workspace.provider.previewList': "Посмотреть список",
+    'workspace.provider.connectAndImport': "Подключить и добавить",
+    'workspace.provider.checkYourApiKeyAndPlan': "Проверьте ключ API и права тарифного плана.",
+    'workspace.provider.theProviderSentAnIncompleteOr': "Список неполный или формат ответа изменился.",
+    'workspace.provider.theListExceedsTheTimeSize': "Превышено время, объём ответа или лимит 1000 записей.",
+    'workspace.provider.theProviderRequestedAPauseTry': "Провайдер ограничил частоту запросов. Подождите минимум час или дольше, если провайдер указал больший срок.",
+    'workspace.provider.noValidEntriesThePreviousList': "Нет действующих записей. Старый список сохранён.",
+    'workspace.provider.checkExistingAddressesOrDisconnectThe': "Проверьте совпадения с личными записями или отключите прежний аккаунт.",
+    'workspace.provider.unlockThePasswordStore': "Разблокируйте хранилище паролей.",
+    'workspace.provider.waitForTheCurrentOperationTo': "Дождитесь окончания текущей операции.",
+    'workspace.provider.stopThePrivateGatewayBeforeUpdating': "Перед обновлением активной записи остановите личный шлюз.",
+    'workspace.provider.theListChangedOrThePreview': "Список изменился или время вышло. Повторите предпросмотр.",
+    'workspace.lan.turnOffLanAccess': "Отключить доступ из сети",
+    'workspace.lan.allowAgain': "Разрешить снова",
+    'workspace.lan.allowLanAccess': "Доступ из сети",
+    'workspace.lan.passwordRequiredOnlyShareTheQr': "Для подключения нужен пароль. Показывайте QR-код только доверенным устройствам.",
+    'workspace.lan.theNetworkChangedLanAccessWas': "Сеть сменилась. Доступ закрыт. Разрешить доступ в новой сети?",
+    'workspace.lan.moveTheGatewayToAddressDevices': "Переключить шлюз на {address}? Устройства, которым доступен этот адрес, смогут подключиться с новым паролем. Текущие соединения закроются. Разрешайте доступ только в доверенной сети.",
+    'workspace.traffic.requests': "Запросы",
+    'workspace.traffic.sent': "Отправлено",
+    'workspace.traffic.received': "Получено",
+    'workspace.traffic.lastHour': "За час",
+    'workspace.traffic.last24Hours': "За сутки",
+    'workspace.traffic.bytes': "байт",
+    'workspace.traffic.totalTraffic': "Всего трафика",
+    'workspace.traffic.noEntriesYet': "Записей пока нет.",
+    'workspace.traffic.previous': "Назад",
+    'workspace.traffic.next': "Далее",
+    'workspace.traffic.period': "Период",
+    'workspace.traffic.minutes': "· по минутам",
+    'workspace.traffic.hours': "· по часам",
+    'workspace.traffic.localTime': "Местное время",
+    'workspace.traffic.attempts': "Попытки",
+    'workspace.traffic.traffic': "Трафик",
+    'workspace.traffic.otherProxies': "Остальные прокси",
+    'workspace.traffic.sinceStartupEachConnectionAttemptCounts': "С запуска шлюза. Каждая попытка соединения учитывается отдельно. На один запрос может приходиться несколько попыток.",
+    'workspace.traffic.highestFirst': "Сначала наибольшие значения",
+    'workspace.traffic.proxy': "Прокси",
+    'workspace.traffic.tunnel': "Туннель",
+    'workspace.traffic.completed': "Завершён",
+    'workspace.traffic.stopped': "Остановлен",
+    'workspace.traffic.empty': "Нет данных",
+    'workspace.traffic.error': "Ошибка",
+    'workspace.traffic.completedAt': "Время завершения",
+    'workspace.traffic.type': "Тип",
+    'workspace.traffic.outcome': "Итог",
+    'workspace.traffic.privateGateway': "Личный шлюз",
+    'workspace.traffic.poolGateway': "Шлюз общего пула",
+    'workspace.traffic.requestsAndErrors': "Запросы и ошибки",
+    'workspace.traffic.topProxies': "Топ прокси",
+    'workspace.traffic.recentRequests': "Последние запросы",
+    'workspace.traffic.sinceStartup': "С запуска",
+    'workspace.traffic.targetKind': "Как клиенты передали адрес при подключении с момента запуска",
+    'workspace.traffic.hostnames': "Имена хостов",
+    'workspace.traffic.clientDns': "Клиент передал готовый IP. Это само по себе не доказывает утечку DNS. Проверьте настройки DNS клиента. Для разрешения имён через SOCKS5 используйте socks5h.",
+    'workspace.traffic.filteredHttpRequests': "HTTP-запросы, из которых шлюз удалил данные входа с момента запуска",
+    'workspace.traffic.filteredHttpReason': "Шлюз удалил cookie или заголовки авторизации, поскольку прокси мог прочитать их в открытом HTTP-трафике. Для входа используйте HTTPS.",
+    'gateway.localPac': 'Скачать PAC локального шлюза',
+    'gateway.localClash': 'Скачать Clash локального шлюза',
+    'gateway.localProfileHint': 'В файлах указан текущий локальный шлюз без пароля. Если нужна авторизация, укажите в клиенте логин workbench и текущий пароль шлюза. После смены порта скачайте новый файл.',
+    'rowQueue.wait': 'Ожидаем завершения текущей проверки',
+    'rowQueue.queued': 'Добавлено в очередь перепроверки',
+    'rowQueue.cancel': 'Отменить ожидающие перепроверки',
+    'rowQueue.summary': 'Перепроверено: {done}. Пропущено: {skipped}.',
+    'rowQueue.hint': 'Новый результат, изменение профиля или остановка проверки могут отменить ожидающую перепроверку.',
+    'rowQueue.full': 'Очередь заполнена. Дождитесь завершения или отмените ожидающие проверки.',
+    'workspace.live.title': "Активные соединения",
+    'workspace.live.intro': "Покажите назначения работающего шлюза. При уходе с вкладки список очищается.",
+    'workspace.live.show': "Показать соединения",
+    'workspace.live.gateway': "Шлюз или группа",
+    'workspace.live.destination': "Назначение",
+    'workspace.live.rule': "Сработавшее правило",
+    'workspace.live.exact': "Точное совпадение",
+    'workspace.live.suffix': "Суффикс домена",
+    'workspace.live.cidr': "Подсеть",
+    'workspace.live.exit': "Выход",
+    'workspace.live.duration': "Длительность, с",
+    'workspace.live.end': "Закрыть соединение",
+    'workspace.live.confirm': "Закрыть это соединение? Текущая передача прервётся.",
+    'workspace.live.gone': "Соединение уже закрыто.",
+    'workspace.live.closed': "Соединение закрыто.",
+    'workspace.live.auto': "Обновлять каждые 5 секунд",
+    'workspace.live.failed': "Не удалось подтвердить состояние шлюза. Перед повтором обновите список.",
+    'workspace.live.empty': "На этом порту нет активных соединений.",
+    'workspace.live.emptyGroups': "Запущенные группы без доступных прокси",
+    'workspace.meter.title': "Сверить трафик провайдера",
+    'workspace.meter.provider': "Название провайдера при подключении",
+    'workspace.meter.from': "С (UTC, включительно)",
+    'workspace.meter.until': "До (UTC, не включительно)",
+    'workspace.meter.billed': "Байт по счёту, необязательно",
+    'workspace.meter.build': "Подсчитать трафик",
+    'workspace.meter.sessions': "Завершённые сеансы",
+    'workspace.meter.failedBytes': "Байт в неудачных запросах",
+    'workspace.meter.delta': "Байт по счёту за вычетом измеренного расхода",
+    'workspace.meter.note': "Введите название провайдера, в том числе прежнее, если оно изменилось. Выберите хранилище и период, совпадающие со счётом.",
+    'workspace.meter.complete': "Расход за выбранный период",
+    'workspace.meter.partial': "Данные неполные. Показаны только подтверждённые суммы. Сравнение со счётом недоступно.",
+    'workspace.meter.no_data': "За этот период расход не зафиксирован.",
+    'workspace.meter.no_sessions': "За этот период нет завершённых сеансов этого провайдера.",
+    'workspace.meter.history_start': "Период начинается раньше доступной истории.",
+    'workspace.meter.session_overlap': "Сеанс пересекает границу периода. Включите его целиком.",
+    'workspace.meter.unfinished_session': "Сеанс ещё идёт или завершился нештатно.",
+    'workspace.meter.unverified_session': "Не удалось подтвердить время или показания счётчиков.",
+    'workspace.meter.invalid': "Проверьте провайдера, даты и сумму по счёту. Конец периода не может быть в будущем.",
+    'workspace.meter.failed': "Не удалось прочитать историю расхода. Проверьте доступность выбранного хранилища.",
+    'workspace.meter.saveError': "Не удалось сохранить отчёт о трафике.",
+    'workspace.failures.title': "Ошибки локальных проверок",
+    'workspace.failures.hint': "Сохранённые попытки одного задания, включая строки, которые не попали в публикацию. Номера соответствуют позициям в задании. Новых проверок и экспорта нет.",
+    'workspace.failures.empty': "Нет заданий с сохранёнными проверками.",
+    'workspace.failures.job': "Задание проверки",
+    'workspace.failures.all': "Все проблемы",
+    'workspace.failures.item': "Строка задания",
+    'workspace.failures.unavailable': "Нет достоверного результата",
+    'workspace.failures.limited': "Сервис запросил паузу (HTTP 429). Проверка могла прерваться до записи результата.",
+    'workspace.failures.failed': "Не удалось прочитать выбранное задание. Обновите список.",
+    'workspace.meter.since': "Начало истории расхода (UTC)",
+    'workspace.comparison.residential': 'Домашняя',
+    'workspace.comparison.filterNoFacts': 'Нет локальных данных о сетях. Найти можно только адреса с неизвестным типом сети.',
+    'workspace.comparison.badFacts': 'Не удалось прочитать локальные данные о сетях. Проверьте файл.',
+    'workspace.comparison.endpointType': 'Сеть адреса прокси',
+    'workspace.attempt.pick': 'Попытка',
+    'workspace.attempt.ai.ask': 'Почему проверка не прошла?',
+    'workspace.attempt.ai.scope': 'Модель Apple на устройстве получает только код ошибки, категорию и язык. Объяснение может занять несколько секунд.',
+    'workspace.attempt.ai.wait': 'Готовится локальное объяснение…',
+    'workspace.attempt.ai.cause': 'Возможная причина',
+    'workspace.attempt.ai.hint': 'Что можно сделать',
+    'workspace.attempt.ai.warning': 'ИИ может ошибаться. Сверьтесь с сохранёнными результатами.',
+    'workspace.attempt.ai.unavailable': 'Локальная модель недоступна. Сведения о проверке остаются выше.',
+    'workspace.attempt.ai.language': 'Объяснение будет на русском языке.',
+    'workspace.attempt.ai.busy': 'Уже готовится другое объяснение. Дождитесь его завершения.',
+    'workspace.attempt.ai.retry': 'Получить объяснение ещё раз',
+    'workspace.attempt.open': 'Разобрать',
+    'workspace.attempt.title': 'Строка {row}, попытка {attempt}',
+    'workspace.attempt.gone': 'Сохранённая попытка больше недоступна. Обновите отчёт.',
+    'workspace.attempt.duration': 'Длительность',
+    'workspace.attempt.elapsed': 'Время от начала',
+    'workspace.attempt.origin': 'Вероятная причина',
+    'workspace.attempt.capped': 'Для каждой строки доступны до 32 сохранённых попыток. Время указано только при наличии замера.',
+    'workspace.attempt.verdict.positive': 'Проверка пройдена',
+    'workspace.attempt.verdict.negative': 'Проверка не пройдена',
+    'workspace.attempt.verdict.undetermined': 'Недостаточно данных',
+    'workspace.attempt.owner.proxy': 'Прокси',
+    'workspace.attempt.owner.network': 'Сеть',
+    'workspace.attempt.owner.site': 'Проверяемый сервис',
+    'workspace.attempt.owner.proxy_or_site': 'Прокси или проверяемый сервис',
+    'workspace.attempt.owner.local': 'Локальная проверка',
+    'workspace.attempt.owner.unknown': 'Неизвестно',
+    'workspace.attempt.stage.dns': 'Разрешение имён',
+    'workspace.attempt.stage.connect': 'TCP-подключение к прокси',
+    'workspace.attempt.stage.handshake': 'Согласование с прокси',
+    'workspace.attempt.stage.tls': 'TLS с проверяемым сервисом',
+    'workspace.attempt.stage.response': 'Ответ HTTP',
+    'workspace.attempt.stage.transfer': 'Передача тела ответа',
+    'workspace.attempt.stage.checks': 'Проверка ответа',
+    'workspace.attempt.state.passed': 'Пройден',
+    'workspace.attempt.state.failed': 'Ошибка',
+    'workspace.attempt.state.stopped': 'Остановлен',
+    'workspace.attempt.state.skipped': 'Не требуется',
+    'workspace.attempt.state.not_reached': 'Не начат',
+    'workspace.attempt.state.unknown': 'Нет данных',
+    'workspace.attempt.kind.proxy_auth': 'Прокси запросил авторизацию',
+    'workspace.attempt.kind.proxy_rejected': 'Прокси отклонил запрос',
+    'workspace.attempt.kind.rate_limit': 'Достигнут лимит запросов',
+    'workspace.attempt.kind.target_unavailable': 'Сервис недоступен',
+    'workspace.attempt.kind.latency': 'Превышено допустимое время ответа',
+    'workspace.attempt.kind.blocked': 'Доступ запрещён',
+    'workspace.attempt.kind.budget': 'Исчерпан лимит проверки',
+    'workspace.attempt.kind.size_rule': 'Размер ответа вне допустимых границ',
+    'workspace.attempt.kind.format': 'Неожиданный формат ответа',
+    'workspace.attempt.kind.http_status': 'Неожиданный код HTTP',
+    'workspace.attempt.kind.incomplete': 'Незавершённая проверка',
+    'workspace.attempt.kind.device_network': 'Сеть устройства недоступна',
+    'workspace.attempt.kind.dns': 'Не удалось определить адрес',
+    'workspace.attempt.kind.tcp': 'Ошибка подключения по TCP',
+    'workspace.attempt.kind.handshake': 'Согласование не удалось',
+    'workspace.attempt.kind.protocol': 'Ошибка протокола',
+    'workspace.attempt.kind.tls': 'Ошибка TLS',
+    'workspace.attempt.kind.timeout': 'Время ожидания истекло',
+    'workspace.attempt.kind.other': 'Другая ошибка',
+    'workspace.stability.first': 'Первая подтверждённая проверка',
+    'workspace.stability.averageDay': 'Средняя задержка за сутки',
+    'workspace.stability.averageWeek': 'Средняя задержка за неделю',
+    'workspace.stability.streak': 'Подтверждённые отказы прокси подряд',
+    'workspace.stability.measured': '{time} по успешным проверкам ({count})',
+    'workspace.attempt.integrity.matched': 'Ответ совпал с эталоном по SHA-256.',
+    'workspace.attempt.integrity.length_matched': 'Длина совпала. Содержимое не проверено.',
+    'workspace.attempt.integrity.hash_mismatch': 'Хеш SHA-256 отличается от эталона.',
+    'workspace.attempt.integrity.longer': 'Ответ длиннее ожидаемого.',
+    'workspace.attempt.integrity.shorter': 'Ответ короче ожидаемого.',
+    'workspace.attempt.integrity.unverified': 'Недостаточно данных для сверки ответа.',
+    'workspace.stability.criteria': 'Нужно не менее 5 подтверждённых проверок за неделю. Среди последних 10 должно быть не менее 80% успешных. Последняя подтверждённая проверка должна быть успешной и не старше суток.',
+    'workspace.stability.meetsFilter': 'Проходит фильтр стабильности',
+    'workspace.stability.belowFilter': 'Не проходит фильтр стабильности или недостаточно истории',
+    'workspace.stability.publishedOnly': 'Для отбора по истории сначала опубликуйте результаты проверки в локальном приложении.',
+    'workspace.pause.public': 'Прокси на паузе после повторных отказов',
+    'workspace.pause.unknown': 'Не удалось проверить историю отказов.',
+    'workspace.pause.skipped': 'Пропущено при последнем запуске из-за повторных отказов прокси',
+    'workspace.pause.earliest': 'Ближайшее время повтора',
+    'workspace.pause.note': 'После трёх подтверждённых отказов прокси за неделю включается пауза на 15 минут. Каждый следующий отказ удваивает её до 6 часов. Успешная проверка снимает паузу. Ошибки сайта и сети не учитываются.',
+    'workspace.group.target': 'Успешная проверка для',
+    'workspace.group.targetGone': 'Сохранённая проверка недоступна',
+    'workspace.group.targetInvalid': 'Профиль проверки изменился. Обновите список и выберите проверку заново.',
+    'workspace.group.targetHelp': 'Учитывается подтверждённый ответ из текущей публикации. При смене проверки группа останется пустой до выбора действующей проверки.',
+    'workspace.purchase.networkExpected': 'Ожидаемая сеть адреса прокси',
+    'workspace.purchase.notRequested': 'Не сравнивать',
+    'workspace.purchase.checkPublic': 'Сравнить с локальным публичным списком',
+    'workspace.purchase.addressHint': 'Сравнивается сохранённый адрес прокси с учётом протокола и порта. IP выхода может отличаться. Сетевых запросов нет.',
+    'workspace.purchase.publicTitle': 'Есть в публичном списке',
+    'workspace.trial.costAction': 'Рассчитать стоимость',
+    'workspace.trial.costBasis': 'Оценка учитывает только объём тел ответов этой пробы. Заголовки, установка соединения, округление и повторы могут увеличить счёт.',
+    'workspace.trial.uniqueExits': "Уникальные IP выхода",
+    'workspace.trial.repeatExits': "Повторы выхода",
+    'workspace.trial.exitObservations': "Замеры IP",
+    'workspace.trial.exportHtml': "Сохранить обезличенный HTML",
+    'workspace.trial.exitQuality': "Измеренные IP выхода",
+    'workspace.trial.exitListed': "Совпадения с локальным списком запретов",
+    'workspace.trial.exitScope': "Показаны уникальные выходы этой пробы. Отсутствие в локальном списке не подтверждает хорошую репутацию.",
+    'workspace.trial.exportJson': 'Экспорт обезличенного JSON',
+    'workspace.trial.exportTimedJson': "Экспорт JSON с началом и концом пробы (UTC)",
+    'workspace.trial.exportNote': 'В файле нет имён, идентификаторов профилей, адресов и секретов. Если ввести тарифы, они попадут в файл. Для следующих проб приложение их не сохраняет.',
+    'workspace.trial.stale': 'Эта серия устарела или изменилось хранилище. Откройте «Последняя серия».',
+    'workspace.purchase.checkDeny': 'Сверить входные IP с локальным списком запретов',
+    'workspace.purchase.denyScope': 'Проверяются только сохранённые входные IP по локальным правилам IP и CIDR. Отсутствие совпадения ничего не говорит о репутации выходного IP.',
+    'workspace.purchase.denyMatch': 'Входной IP в списке запретов',
+    'workspace.purchase.uniqueIps': 'Уникальные IP',
+    'workspace.purchase.denyEmpty': 'Нет локальных правил IP или CIDR.',
+    'workspace.purchase.denyInvalid': 'Не удалось прочитать список запретов или файл изменился. Результат неопределён.',
+    'workspace.purchase.denyUnknown': 'У записи нет сохранённого входного IP.',
+    'workspace.purchase.denyIncomplete': 'Неполные данные',
+    'workspace.purchase.denyTitle': 'Совпадения с локальными правилами IP и CIDR',
+    'workspace.purchase.notListed': 'Совпадений в этом списке нет',
+    'workspace.purchase.match': 'Соответствует заказу',
+    'workspace.purchase.mismatchType': 'Другой тип сети',
+    'workspace.purchase.noPublic': 'Публичный список недоступен. Результат сравнения неизвестен.',
+    'workspace.purchase.noNetwork': 'Не удалось получить локальные данные о сети. Тип адреса неизвестен.',
+    'workspace.purchase.itemNumber': 'Номер записи',
+    'workspace.jobs.skippedPause': 'Пропущено из-за подтверждённых отказов прокси',
+    'workspace.jobs.emptyQueue': 'Подходящих записей не осталось. Предыдущая публикация сохранена.',
+    'workspace.vpn.localRoutes': 'Проверить маршруты устройства',
+    'workspace.vpn.localRoutesConfirm': 'Один раз прочитать таблицу маршрутов этого компьютера? Проверка ничего не меняет. В панели появятся только счётчики и выводы.',
+    'workspace.vpn.localRoutesScope': 'Проверка не учитывает план туннеля и системный прокси. Защита VPN не подтверждена.',
+    'workspace.vpn.localRoutesFailed': 'Не удалось прочитать или разобрать маршруты устройства. Повторите проверку или выберите сохранённый снимок маршрутов.',
+    'workspace.vpn.localRoutesReview': 'Некоторые маршруты требуют проверки',
+    'workspace.live.routeHint': 'Проверка правил этой группы выполняется локально, без DNS, подключения и выбора прокси.',
+    'workspace.live.routeGroupsOnly': 'Правила назначения есть только у портов групп. Выберите работающую группу, чтобы проверить решение.',
+    'workspace.live.routeChanged': 'Порт группы остановлен или изменился. Обновите список и выберите порт заново.',
+    'workspace.allowance.title': 'Лимит трафика провайдера',
+    'workspace.allowance.scope': 'Действует в личном шлюзе для всех доступов с таким названием провайдера в выбранном хранилище. Настройки сеанса сбрасываются при выходе.',
+    'workspace.allowance.limit': 'Лимит в ГБ',
+    'workspace.allowance.period': 'Расчётный период',
+    'workspace.allowance.save': 'Сохранить лимит трафика',
+    'workspace.allowance.remove': 'Отключить лимит трафика',
+    'workspace.allowance.disabled': 'Общий лимит не задан',
+    'workspace.allowance.used': 'Израсходовано',
+    'workspace.allowance.remaining': 'Осталось',
+    'workspace.allowance.resets': 'Следующий сброс',
+    'workspace.allowance.confirm': 'Применить лимит ко всем доступам с этим названием провайдера в выбранном хранилище?',
+    'workspace.allowance.confirmRemove': 'Отключить общий лимит? Индивидуальные лимиты доступов сохранятся.',
+    'workspace.allowance.hint': '1 ГБ равен 1 000 000 000 байт. Нулевой лимит запрещает передачу. Учитывается трафик шлюза после включения. Показания провайдера могут отличаться.',
+    'workspace.allowance.unknown': 'В этом хранилище нет такого провайдера. Обновите список.',
+    'workspace.allowance.invalid': 'Введите неотрицательное число гигабайтов с точностью до 9 знаков после запятой.',
+    'workspace.allowance.failed': 'Не удалось прочитать или сохранить лимит трафика. Проверьте хранилище и обновите данные.',
+    'workspace.media.save': 'Экономить трафик на время сеанса',
+    'workspace.media.explain': 'Для обычного HTTP блокируются распространённые расширения изображений, видео и шрифтов. Для HTTPS и SOCKS блокируются только перечисленные домены. Трафик не расшифровывается.',
+    'workspace.media.domains': 'Домены с медиа для блокировки во всех протоколах (необязательно)',
+    'workspace.media.format': 'До 100 разных доменных имён в ASCII или Punycode, по одному в строке. Без ссылок, портов, IP-адресов и масок. Список сбрасывается при остановке шлюза.',
+    'workspace.media.count': 'Заблокировано запросов',
+    'workspace.media.active': 'Экономия трафика включена',
+    'workspace.media.hosts': 'Доменов в списке блокировки',
+    'filter.reference_matched': 'Совпадает с эталоном',
+    'filter.reference_changed': 'Отличается от эталона',
+    'workspace.verify.uncertain': 'Сверка с эталоном не завершена',
+    'workspace.verify.info': 'Сохранённый ответ сравнивается с известным хешем SHA-256 или точной длиной. Различие само по себе не доказывает, кто изменил содержимое.',
+    'workspace.purchase.crosscheck': 'Тип сети по двум базам',
+    'workspace.purchase.agreed': 'Базы согласны',
+    'workspace.purchase.disputed': 'Базы расходятся',
+    'workspace.purchase.noConsensus': 'Недостаточно данных',
+    'workspace.purchase.duplicateSource': 'В обеих базах одинаковые данные. Вторая копия не даёт независимого подтверждения.',
+    'workspace.purchase.crosscheckUnavailable': 'Не удалось сравнить две локальные базы. Проверьте файлы и заново соберите отчёт.',
+    'workspace.purchase.crosscheckScope': 'Сравнивается тип сети адреса входа. Согласие баз не подтверждает адрес выхода или соответствие заказу.',
+    'workspace.blocklist.review': 'Проверить список блокировки доменов',
+    'workspace.blocklist.disabled': 'Укажите в PROXY_WORKBENCH_GATEWAY_BLOCKLIST абсолютный путь к подготовленному списку и перезапустите Workbench.',
+    'workspace.blocklist.failed': 'Список не прошёл проверку. Проверьте файл и повторите попытку.',
+    'workspace.blocklist.changed': 'Список изменился или недоступен. Шлюз не запущен. Проверьте список заново.',
+    'workspace.blocklist.rules': 'Правил блокировки',
+    'workspace.blocklist.exceptions': 'Исключений',
+    'workspace.blocklist.use': 'Использовать список до остановки личного шлюза',
+    'workspace.blocklist.scope': 'Правила действуют для доменных имён в HTTP, CONNECT и SOCKS5. На IP-адреса они не распространяются. Набор правил фиксируется до перезапуска шлюза.',
+    'workspace.blocklist.blocked': 'Запросов отклонено по списку доменов',
+    'workspace.blocklist.active': 'Включена блокировка доменов',
+    'workspace.mergeViews.title': 'Импорт из зашифрованного файла',
+    'workspace.mergeViews.hint': 'Выберите файл .pwsettings с представлениями. Текущие представления и настройки останутся без изменений.',
+    'workspace.mergeViews.file': 'Файл с зашифрованными представлениями',
+    'workspace.mergeViews.password': 'Пароль (12–1024 символа)',
+    'workspace.mergeViews.preview': 'Предпросмотр выбранных',
+    'workspace.mergeViews.apply': 'Импортировать выбранные представления',
+    'workspace.mergeViews.all': 'Выбрать все представления',
+    'workspace.mergeViews.skip': 'Уже сохранено',
+    'workspace.mergeViews.add': 'Будет добавлено',
+    'workspace.mergeViews.rename': 'Будет добавлено под именем «{name}»',
+    'workspace.mergeViews.summary': 'К добавлению: {added}. Уже сохранено: {skipped}.',
+    'workspace.mergeViews.choose': 'Выберите хотя бы одно представление.',
+    'workspace.mergeViews.changed': 'Выбор изменился. Перед импортом повторите предпросмотр.',
+    'workspace.mergeViews.invalidFile': 'Выберите непустой файл .pwsettings размером до 8 МиБ + 56 байт.',
+    'workspace.mergeViews.invalid': 'Не удалось открыть представления. Проверьте файл и пароль.',
+    'workspace.mergeViews.failed': 'Не удалось подтвердить импорт. Обновите список представлений и повторите предпросмотр.',
+    'workspace.mergeViews.success': 'Добавлено: {added}. Пропущено: {skipped}.',
+    'workspace.comparison.matched': 'Равные выборки за общий период',
+    'workspace.comparison.matchedHelp': 'Для каждого профиля берём только проверки с вердиктом за последние 7 дней в общем для всех провайдеров периоде. От каждого провайдера берём одинаковое число проверок, не больше N.',
+    'workspace.comparison.matchedBelow': 'Профилей с выборкой меньше N',
+    'workspace.comparison.matchedSize': 'Проверок на провайдера',
+    'workspace.comparison.matchedPeriod': 'Общий период (UTC)',
+    'workspace.comparison.matchedShort': 'За общий период не набралось N проверок.',
+    'workspace.comparison.matchedUnavailable': 'Нет сопоставимых данных.',
+    'workspace.comparison.matchedNoChecks': 'Хотя бы у одного провайдера нет проверок с вердиктом.',
+    'workspace.comparison.matchedDisjoint': 'Периоды проверок провайдеров не пересекаются.',
+    'workspace.comparison.matchedEmptyOverlap': 'У одного или нескольких провайдеров нет проверок с вердиктом в общем периоде.',
+    'workspace.comparison.matchedConflict': 'В сохранённых проверках этого профиля указаны разные сайты.',
+    'workspace.comparison.matchedAvailable': 'Проверок с вердиктом за общий период',
+    'workspace.comparison.matchedConclusive': 'Проверок с вердиктом за 7 дней',
+    'workspace.comparison.matchedExcluded': 'Исключено проверок без вердикта за 7 дней',
+    'workspace.comparison.sampleMode': 'Отбор проверок',
+    'workspace.comparison.latest': 'Последние проверки провайдера',
+    'workspace.trial.title': 'Проверка моих провайдеров',
+    'workspace.trial.open': 'Подготовить сравнение',
+    'workspace.trial.help': 'Выберите 2–5 провайдеров из одного хранилища и сохранённый профиль проверки HTTPS. При расчёте запросы на сайт не отправляются.',
+    'workspace.trial.empty': 'В разделе «Мои прокси» сохраните в одном хранилище профиль проверки HTTPS и доступы хотя бы двух провайдеров с указанными именами.',
+    'workspace.trial.storage': 'Хранилище',
+    'workspace.trial.profile': 'Сохранённый профиль HTTPS',
+    'workspace.trial.choose': 'Выберите профиль',
+    'workspace.trial.sample': 'Разных доступов на провайдера',
+    'workspace.trial.preview': 'Рассчитать проверки',
+    'workspace.trial.requests': 'Запланировано запросов',
+    'workspace.trial.bytes': 'Максимальный объём тел ответов, байт',
+    'workspace.trial.expires': 'Расчёт действует до',
+    'workspace.trial.start': 'Начать сравнение',
+    'workspace.trial.confirm': 'Отправить эти запросы через сохранённые прокси? Возможен расход платного трафика.',
+    'workspace.trial.cancel': 'Отменить расчёт',
+    'workspace.trial.running': 'Идёт проверка',
+    'workspace.trial.stopping': 'Остановка проверок…',
+    'workspace.trial.finished': 'Проверки завершены',
+    'workspace.trial.partial': 'Проверки завершились досрочно. Учитываются только сохранённые результаты.',
+    'workspace.trial.expired': 'Срок расчёта истёк или выбор изменился. Повторите расчёт.',
+    'workspace.trial.insufficient': 'Недостаточно подходящих доступов. Уменьшите выборку или выберите других провайдеров.',
+    'workspace.trial.failed': 'Не удалось выполнить операцию. Обновите список и проверьте выбор.',
+    'workspace.trial.matched': 'Сравнить сохранённые проверки за общий период',
+    'workspace.trial.history': 'Для сравнения берутся последние 7 дней по всем открытым хранилищам. В выборку могут попасть более ранние проверки тех же провайдеров с тем же профилем.',
+    'workspace.trial.latest': 'Последнее сравнение',
+    'workspace.trial.idle': 'В этом сеансе ещё не запускали сравнение.',
+    'workspace.trial.stopped': 'Проверки остановлены',
+    'workspace.trial.background': 'После закрытия панели проверки продолжатся. Вернуться можно через «Последнее сравнение».',
+    'workspace.trial.cap': 'Лимит тел ответов в байтах, необязательно',
+    'workspace.trial.maxSample': 'Максимальная равная выборка',
+    'workspace.trial.eligible': 'Подходит / всего',
+    'workspace.trial.skipped': 'Исключённые доступы',
+    'workspace.trial.unusable': 'Недоступно',
+    'workspace.trial.quarantined': 'На карантине',
+    'workspace.trial.busy': 'Занято',
+    'workspace.trial.cooldown': 'Ожидают следующей проверки',
+    'workspace.trial.budget': 'Сверх лимита',
+    'workspace.trial.denied': 'Исключено местными правилами',
+    'workspace.trial.profileHint': 'Перед подтверждением сверьте ID профиля в разделе «Мои прокси».',
+    'workspace.trial.result': 'Только эта серия',
+    'workspace.trial.unknown': 'Перед повторным запуском откройте «Последнее сравнение». Предыдущая проверка могла начаться.',
+    'workspace.comparison.networkOutcomes': 'Результаты проверок за 7 дней',
+    'workspace.comparison.networkObservations': 'Наблюдения',
+    'workspace.comparison.networkMissingAsn': 'Записи без ASN',
+    'workspace.comparison.networkFailed': 'Неудачные проверки',
+    'workspace.comparison.networkExcluded': 'Исключено нейтральных исходов',
+    'workspace.comparison.networkOutcomeHint': 'Наблюдения включают нейтральные исходы. Доля успехов учитывает только подтверждённые успехи и ошибки. Прочерк означает отсутствие данных.',
+    'workspace.comparison.networkFamily': 'Семейство адресов',
+    'workspace.comparison.networkPair': 'Сравнение двух провайдеров',
+    'workspace.comparison.networkSharedAsns': 'Общие ASN',
+    'workspace.comparison.networkDifference': 'Разница в доле успехов, первый минус второй (п. п.)',
+    'workspace.comparison.networkGaps': 'Исключённые истории и записи',
+    'workspace.comparison.networkStale': 'Устаревшие записи или истории',
+    'workspace.comparison.networkRevision': 'Несовпадение версий',
+    'workspace.comparison.networkDuplicates': 'Повторяющиеся истории',
+    'workspace.comparison.networkInvalid': 'Некорректные или противоречивые истории',
+    'workspace.comparison.networkSubnets': 'Подсети только с успехами, со смешанными исходами и только с ошибками',
+    'workspace.redirectReview.title': 'Сравнение редиректов по регионам (HAR)',
+    'workspace.redirectReview.intro': 'Сравните 2–12 сохранённых HAR 1.2 файлов своего сайта офлайн в памяти. Запросы не отправляются; URL, пути, query, заголовки, cookies и имена хостов не попадают в отчёт.',
+    'workspace.redirectReview.domainsLabel': 'Разрешённые домены вашего сайта',
+    'workspace.redirectReview.domainsHint': 'Укажите 1–16 доменных имён через запятую или пробел (например: example.test, shop.example.test). Поддомены включаются автоматически.',
+    'workspace.redirectReview.domainsPlaceholder': 'example.test',
+    'workspace.redirectReview.regionsTitle': 'Региональные HAR-файлы (2–12)',
+    'workspace.redirectReview.regionsHint': 'Выберите сохранённые .har файлы и задайте метки регионов (1–40 символов: буквы, цифры, _, ., :, -). Имена файлов не передаются и не сохраняются.',
+    'workspace.redirectReview.regionLabel': 'Регион {n}',
+    'workspace.redirectReview.regionPlaceholder': 'de',
+    'workspace.redirectReview.fileLabel': 'Сохранённый файл HAR 1.2',
+    'workspace.redirectReview.removeRegion': 'Удалить',
+    'workspace.redirectReview.addRegion': 'Добавить регион',
+    'workspace.redirectReview.baselineLabel': 'Эталонный регион',
+    'workspace.redirectReview.baselineAuto': 'Первый регион',
+    'workspace.redirectReview.maxStepsLabel': 'Максимум шагов редиректа',
+    'workspace.redirectReview.compare': 'Сравнить редиректы',
+    'workspace.redirectReview.clear': 'Очистить',
+    'workspace.redirectReview.working': 'Анализ HAR-файлов в памяти…',
+    'workspace.redirectReview.cleared': 'Все поля, файлы и результаты очищены.',
+    'workspace.redirectReview.verdictClean': 'Все регионы совпадают, разрывов цепочек нет',
+    'workspace.redirectReview.verdictProblems': 'Найдены расхождения или проблемы редиректов',
+    'workspace.redirectReview.summaryLine': 'Регионов: {regions} · Стартов: {starts} · Эталон: {baseline} · Доменов: {domains} · Лимит шагов: {maxSteps}',
+    'workspace.redirectReview.countsLine': 'Совпадают: {same} · Отличаются: {different} · Неполные: {incomplete} · Неоднозначные: {ambiguous} · С разрывами: {broken} · Смены хоста: {hostChanges} · С замечаниями: {issues}',
+    'workspace.redirectReview.privacyNote': 'Обработка в памяти без временных файлов. Старты (sN), хосты (hN) и конечные страницы (tN) обезличены.',
+    'workspace.redirectReview.downloadJson': 'Скачать приватный JSON',
+    'workspace.redirectReview.downloadFailed': 'Не удалось сохранить JSON-отчёт.',
+    'workspace.redirectReview.regionSummaryTitle': 'Сводка по регионам',
+    'workspace.redirectReview.colRegion': 'Регион',
+    'workspace.redirectReview.colEntries': 'Записи',
+    'workspace.redirectReview.colInScope': 'В области',
+    'workspace.redirectReview.colOutOfScope': 'Вне домена',
+    'workspace.redirectReview.colNotHttp': 'Не HTTP',
+    'workspace.redirectReview.colMalformed': 'Битые',
+    'workspace.redirectReview.colChains': 'Цепочки',
+    'workspace.redirectReview.colBroken': 'Разрывы',
+    'workspace.redirectReview.baselineTag': 'эталон',
+    'workspace.redirectReview.diffTitle': 'Расхождения редиректов по стартам',
+    'workspace.redirectReview.filterLabel': 'Фильтр',
+    'workspace.redirectReview.filterAll': 'Все старты',
+    'workspace.redirectReview.filterProblems': 'Расхождения и проблемы',
+    'workspace.redirectReview.filterDifferent': 'Отличаются',
+    'workspace.redirectReview.filterBroken': 'С разрывами',
+    'workspace.redirectReview.filterIssues': 'С замечаниями',
+    'workspace.redirectReview.filterIncomplete': 'Неполные',
+    'workspace.redirectReview.filterAmbiguous': 'Неоднозначные',
+    'workspace.redirectReview.filterSame': 'Совпадают',
+    'workspace.redirectReview.showingStarts': 'Показано {shown} из {total}',
+    'workspace.redirectReview.noStarts': 'Для указанных доменов цепочки редиректов не найдены.',
+    'workspace.redirectReview.noInScope': 'Для указанных доменов HTTP-записи не найдены.',
+    'workspace.redirectReview.noFilteredStarts': 'Нет стартов для выбранного фильтра.',
+    'workspace.redirectReview.colStart': 'Старт',
+    'workspace.redirectReview.colResult': 'Итог',
+    'workspace.redirectReview.colDifferences': 'Расхождения и порядок шагов',
+    'workspace.redirectReview.referenceLabel': 'Эталон: {region}',
+    'workspace.redirectReview.fromStep': 'с шага {step}',
+    'workspace.redirectReview.notRecordedIn': 'Не записано в: {regions}',
+    'workspace.redirectReview.ambiguousIn': 'Неоднозначно в: {regions}',
+    'workspace.redirectReview.noDifferences': 'Совпадает с эталоном во всех записанных регионах.',
+    'workspace.redirectReview.stepDetailsToggle': 'Порядок шагов и переходы ({count})',
+    'workspace.redirectReview.colStep': 'Шаг',
+    'workspace.redirectReview.colMatch': 'Статус',
+    'workspace.redirectReview.stepNumber': 'Шаг {n}',
+    'workspace.redirectReview.stepFinal': 'Финал',
+    'workspace.redirectReview.matchYes': 'Совпадает',
+    'workspace.redirectReview.matchNo': 'Отличается',
+    'workspace.redirectReview.hopTraceTitle': 'Порядок шагов по регионам',
+    'workspace.redirectReview.directResponse': 'Прямой ответ (без редиректа)',
+    'workspace.redirectReview.occurrences': '×{count}',
+    'workspace.redirectReview.variantLabel': 'Вариант {n}',
+    'workspace.redirectReview.hostInfo': 'Хост {id} ({relation})',
+    'workspace.redirectReview.resourceInfo': 'Страница {id}',
+    'workspace.redirectReview.result_same': 'Совпадает',
+    'workspace.redirectReview.result_different': 'Отличается',
+    'workspace.redirectReview.result_incomplete': 'Неполный',
+    'workspace.redirectReview.result_ambiguous': 'Неоднозначный',
+    'workspace.redirectReview.state_not_recorded': 'Не записано',
+    'workspace.redirectReview.state_ambiguous': 'Неоднозначно',
+    'workspace.redirectReview.outcome_final': 'Конечный ответ',
+    'workspace.redirectReview.outcome_left_domain': 'Уход с домена',
+    'workspace.redirectReview.outcome_loop': 'Цикл редиректов',
+    'workspace.redirectReview.outcome_step_limit': 'Лимит шагов',
+    'workspace.redirectReview.outcome_missing_location': 'Нет Location',
+    'workspace.redirectReview.outcome_invalid_location': 'Некорректный Location',
+    'workspace.redirectReview.outcome_target_not_observed': 'Цель не найдена',
+    'workspace.redirectReview.outcome_no_response': 'Нет ответа',
+    'workspace.redirectReview.issue_https_downgrade': 'Понижение до HTTP',
+    'workspace.redirectReview.issue_method_not_preserved': 'Смена метода',
+    'workspace.redirectReview.issue_final_error_status': 'Финальный код 4xx/5xx',
+    'workspace.redirectReview.field_steps': 'число шагов',
+    'workspace.redirectReview.field_hop_status': 'коды редиректа',
+    'workspace.redirectReview.field_hop_route': 'маршрут шагов',
+    'workspace.redirectReview.field_outcome': 'исход',
+    'workspace.redirectReview.field_final_status': 'финальный код',
+    'workspace.redirectReview.field_final_host': 'конечный хост',
+    'workspace.redirectReview.field_final_resource': 'конечная страница',
+    'workspace.redirectReview.field_issues': 'замечания',
+    'workspace.redirectReview.loc_relative': 'относительный',
+    'workspace.redirectReview.loc_scheme_relative': 'без схемы',
+    'workspace.redirectReview.loc_absolute': 'абсолютный',
+    'workspace.redirectReview.host_same': 'тот же хост',
+    'workspace.redirectReview.host_start_host': 'стартовый хост',
+    'workspace.redirectReview.host_allowed_other': 'другой разрешённый хост',
+    'workspace.redirectReview.host_outside': 'внешний домен',
+    'workspace.redirectReview.scheme_same': 'та же схема',
+    'workspace.redirectReview.scheme_upgrade': 'переход на HTTPS',
+    'workspace.redirectReview.scheme_downgrade': 'понижение до HTTP',
+    'workspace.redirectReview.error_invalid_request': 'Некорректный запрос сравнения.',
+    'workspace.redirectReview.error_invalid_domain': 'Укажите 1–16 корректных доменных имён (без схемы, порта, пути, маски и IP).',
+    'workspace.redirectReview.error_invalid_region_count': 'Укажите от 2 до 12 региональных HAR-файлов.',
+    'workspace.redirectReview.error_invalid_region_label': 'Метка региона: 1–40 символов (буквы, цифры, _, ., :, -), начиная с буквы или цифры.',
+    'workspace.redirectReview.error_duplicate_region_label': 'Метки регионов не должны повторяться (без учёта регистра).',
+    'workspace.redirectReview.error_duplicate_har_content': 'Два региона содержат одинаковые записи HAR. Сохраните каждый регион отдельно.',
+    'workspace.redirectReview.error_invalid_baseline': 'Эталонный регион должен совпадать с одной из указанных меток.',
+    'workspace.redirectReview.error_invalid_max_steps': 'Лимит шагов должен быть целым числом от 1 до 50.',
+    'workspace.redirectReview.error_har_too_large': 'Превышен лимит размера или числа записей HAR (до 4 МиБ и 20 000 записей на файл, 12 МиБ и 60 000 суммарно).',
+    'workspace.redirectReview.error_invalid_har': 'Один из файлов не является корректным непустым UTF-8 JSON-файлом HAR 1.2.',
+    'workspace.redirectReview.error_too_many_starts': 'Слишком много уникальных стартов редиректов (максимум 1000). Разделите записи.',
+    'workspace.redirectReview.error_failed': 'Не удалось выполнить сравнение HAR-файлов.',
+    'details.regionTitle': 'Регион выхода',
+    'details.regionLocale': 'Вероятный язык',
+    'details.regionDefault': 'Справочные данные по стране. В разных регионах время и язык могут отличаться.',
+    'details.regionCity': 'Часовой пояс определён по сохранённому городу выхода. Язык указан по стране.',
+    'details.regionUnknown': 'Страна выхода неизвестна. Часовой пояс и язык не определены.',
+    'workspace.assetCache.enable': 'Кэшировать общедоступные HTTP-файлы для этого подключения',
+    'workspace.assetCache.origins': 'Мои HTTP-сайты, по одному адресу в строке',
+    'workspace.assetCache.format': 'Укажите от 1 до 8 разных HTTP-адресов, например http://static.example.invalid или http://assets.example.invalid:8080. Не указывайте пути, пароли и косую черту в конце.',
+    'workspace.assetCache.note': 'В памяти хранятся только общедоступные статические файлы, для которых разрешено кэширование. Срок ограничен временем жизни файла и подключения. HTTPS и запросы с cookies или авторизацией исключены.',
+    'workspace.assetCache.confirm': 'Разрешить кэширование в памяти для этих HTTP-сайтов на время подключения?',
+    'workspace.live.showApps': "Показать локальные приложения",
+    'workspace.live.application': "Приложение",
+    'workspace.assetCache.replay': "Повторить без сети",
+    'workspace.assetCache.replayConfirm': "Отдавать только свежие файлы из кэша? До остановки шлюза остальные запросы будут отклоняться.",
+    'workspace.assetCache.offline': "Включён повтор без сети. Для выхода остановите шлюз.",
+    'workspace.assetCache.offlineMisses': "Нет в кэше",
+    'workspace.assetCache.notReady': "Закройте активные соединения. В кэше нужен хотя бы один свежий файл.",
+    'workspace.personal.subnets': "Подсети и ASN",
+    'workspace.personal.subnetCap': "Лимит на подсеть",
+    'workspace.personal.subnetHint': "По IP подключения, IPv4 /24 и IPv6 /64. Ноль показывает все записи. При лимите видны первые подходящие записи, неизвестные подсети скрыты.",
+    'workspace.personal.subnetShown': "Показано {shown} из {total}",
+    'workspace.personal.subnetWarning': "У разных провайдеров есть общая подсеть.",
+    'workspace.personal.subnetRate': "Успешность подсети за 7 дней",
+    'workspace.regionFile.title': "Доступность сайта по странам",
+    'workspace.regionFile.help': "Откройте JSON из region-run или region-report. Вкладка покажет сохранённые результаты без обращения к сайту.",
+    'workspace.regionFile.file': "Отчёт по странам",
+    'workspace.regionFile.open': "Страница готова",
+    'workspace.regionFile.marker': "Нет метки страницы",
+    'workspace.regionFile.country': "Страна не подтверждена",
+    'workspace.regionFile.recorded': "Отчёт от {date} · Медленно от {ms} мс",
+    'workspace.regionFile.invalid': "Выберите корректный JSON в формате region-report/1 до 256 КиБ.",
+    'workspace.personal.grantLink': "Привязать порт к разрешению устройства",
+    'workspace.personal.grantSelect': "Выберите разрешение устройства",
+    'workspace.personal.grantScope': "Все клиенты этого порта используют общее разрешение и лимит трафика.",
+    'workspace.personal.grantUnavailable': "Нет подходящего разрешения. Проверьте подключение, срок и учёт трафика по замерам.",
+    'workspace.personal.grantActive': "Включён учёт по устройству",
+    'workspace.personal.grantStopped': "Доступ устройства прекращён. Порт закрыт. Остановите шлюз для записи расхода.",
+    'workspace.personal.linkField': "Ссылка смены IP для строки {n}",
+    'workspace.personal.linkPrivacy': "Ссылки HTTPS необязательны. Они остаются только во вкладке и скачанном файле и могут давать доступ. Программа не открывает их.",
+    'workspace.personal.linkInvalid': "Укажите ссылку HTTPS без логина и фрагмента или оставьте поле пустым.",
+    'workspace.assetCache.hits': 'Ответы из кэша',
+    'workspace.assetCache.misses': 'Промахи кэша',
+    'workspace.assetCache.files': 'Файлов в кэше',
+    'workspace.assetCache.bytes': 'Размер кэша',
+    'workspace.vpn.restoreTitle': 'Прерванные подписки',
+    'workspace.vpn.restoreReview': 'Проверить прерванные подписки',
+    'workspace.vpn.restoreScope': 'Прежние ссылки отозваны. Заново выберите записи, которым доверяете. Автоматического запуска нет.',
+    'workspace.vpn.restoreChoose': 'Выберите записи для новой локальной подписки',
+    'workspace.vpn.restoreIssue': 'Создать ссылку взамен старой',
+    'workspace.vpn.restoreIssued': 'Новая ссылка создана. Замените прежнюю ссылку в локальном клиенте.',
+    'workspace.vpn.restoreExpired': 'Срок подтверждения истёк или подключение изменилось. Проверьте выбор заново.',
+    'workspace.vpn.restoreForget': 'Забыть эту настройку',
+    'workspace.vpn.restoreConfirmForget': 'Забыть эту прерванную настройку? Сохранённые записи останутся на месте.',
+    'workspace.vpn.restoreOffline': 'Дождитесь подключения к сети или завершите вход в неё. Затем обновите список.',
+    'workspace.vpn.restoreUnlock': 'Разблокируйте исходное хранилище и обновите список.',
+    'workspace.vpn.restoreCheck': 'Проверьте исходные записи и их лимиты в разделе «Мои прокси», затем обновите список.',
+    'workspace.vpn.restoreUnavailable': 'Эту настройку уже не восстановить. Выберите записи для новой подписки.',
+    'workspace.vpn.restoreClock': 'Проверьте системные часы перед продолжением.',
+    'workspace.vpn.restoreLimit': 'Проверьте активные подписки и отзовите неиспользуемые ссылки.',
+    'workspace.vpn.restoreNone': 'Прерванных подписок больше нет.',
+    'workspace.vpn.restorePartial': 'Выбрать можно только доступные сейчас записи. Остальные не попадут в подписку.',
+    'workspace.vpn.restoreSecret': 'Добавить в новый профиль логины и пароли в открытом виде? Любой человек со ссылкой сможет их прочитать.',
+    'workspace.traffic.refresh': "Обновить",
+    'workspace.traffic.gatewayTraffic': "Трафик шлюза",
+    'workspace.traffic.couldNotLoadGatewayStatistics': "Не удалось получить статистику шлюза.",
+    'workspace.traffic.bothGatewaysAreOff': "Оба шлюза выключены.",
+    'workspace.traffic.updated': "Обновлено",
+    'workspace.traffic.upTo200RecentRequestsWithout': "· До 200 последних запросов без адресов назначения. При перезапуске шлюза счётчики обнуляются.",
+    'workspace.notice.available': "Доступна версия {version}",
+    'workspace.notice.seeTheReleasePageForDetails': "Подробности на странице релиза.",
+    'workspace.notice.downloadOnGithub': "Скачать на GitHub ↗",
+    'workspace.notice.skipThisVersion': "Пропустить эту версию",
+    'workspace.notice.checkGithubDaily': "Проверять GitHub раз в сутки",
+    'workspace.notice.githubReceivesARequestForThe': "GitHub получит запрос о последнем релизе. Установка только вручную.",
+    'workspace.notice.checkNow': "Проверить сейчас",
+    'workspace.notice.checking': "Проверяем…",
+    'workspace.notice.versionNotifications': "Уведомления о версиях",
+    'workspace.notice.checkFailedTryAgainLater': "Проверка не удалась. Попробуйте позже.",
+    'workspace.notice.versionSkipped': "Версия пропущена.",
+    'workspace.notice.youHaveTheLatestVersion': "У вас последняя версия.",
+    'workspace.notice.couldNotCompleteTheRequestTry': "Запрос не выполнен. Повторите попытку.",
+    'workspace.clients.copyPython': "Скопировать код",
+    'workspace.clients.selectAndCopyTheCodeManually': "Выделите и скопируйте код вручную.",
+    'workspace.clients.pythonAndTheLocalGateway': "Python и локальный шлюз",
+    'workspace.clients.usePython311WithThis': "Используйте Python 3.11 или новее с установленной копией этого проекта. Примеры подключаются к 127.0.0.1 на порту 8899. Для другого порта задайте PROXY_WORKBENCH_GATEWAY_PORT. Пароль шлюза храните в PROXY_WORKBENCH_GATEWAY_TOKEN. Ключ API сюда вводить нельзя.",
+    'workspace.clients.checkTheLocalPool': "Проверить локальный пул",
+    'workspace.clients.startTheGatewayInProxyWorkbench': "Запустите шлюз в Proxy Workbench.",
+    'workspace.clients.checkItsPortAndPasswordSettings': "Проверьте порт и настройки пароля.",
+    'workspace.clients.runTheSnippetInPython': "Выполните пример в Python.",
+    'workspace.clients.youShouldSeeAPositiveNumber': "Вы увидите количество доступных прокси больше нуля.",
+    'workspace.clients.ifThePoolIsEmptyRun': "Если пул пуст, запустите проверку и проверьте фильтры шлюза.",
+    'workspace.clients.createARequestsSession': "Создать сеанс Requests",
+    'workspace.clients.installRequestsInYourPythonEnvironment': "Установите requests в окружение Python.",
+    'workspace.clients.checkThePoolUsingTheFirst': "Проверьте пул по первому примеру.",
+    'workspace.clients.runThisCodeAndUseSession': "Запустите код и используйте session внутри блока with.",
+    'workspace.clients.theSessionPrintsTheLocalGateway': "Сеанс выведет локальный адрес шлюза.",
+    'workspace.clients.ifTheImportFailsCheckWhich': "При ошибке импорта проверьте, какое окружение Python запускает скрипт.",
+    'workspace.clients.createAnHttpxClient': "Создать клиент HTTPX",
+    'workspace.clients.activateTheProjectEnvironment': "Активируйте окружение проекта.",
+    'workspace.clients.checkTheLocalPool2': "Проверьте локальный пул.",
+    'workspace.clients.runThisCodeAndUseClient': "Запустите код и используйте client внутри блока with.",
+    'workspace.clients.httpxReadyConfirmsClientCreationNo': "HTTPX ready означает, что клиент создан. Запросов к сайтам нет.",
+    'workspace.clients.forAnAuthenticationErrorCheckThe': "При ошибке входа проверьте пароль шлюза в окружении клиента.",
+    'workspace.clients.launchChromiumWithPlaywright': "Запустить Chromium через Playwright",
+    'workspace.clients.installPlaywrightAndItsChromiumBrowser': "Установите playwright и его браузер Chromium.",
+    'workspace.clients.runTheExampleInASynchronous': "Запустите пример в синхронном скрипте Python.",
+    'workspace.clients.chromiumStartsInTheBackgroundPrints': "Chromium запустится в фоне, выведет версию и закроется.",
+    'workspace.clients.ifChromiumIsMissingRunPython': "Если Chromium отсутствует, выполните python -m playwright install chromium.",
+    'workspace.clients.connectAScrapyProject': "Подключить проект Scrapy",
+    'workspace.clients.checkThePoolInTheScrapy': "Проверьте пул в окружении Scrapy.",
+    'workspace.clients.appendTheSnippetToYourProject': "Добавьте пример в конец settings.py проекта.",
+    'workspace.clients.runYourExistingSpiderAgainstA': "Запустите своего паука для сайта, к которому у вас есть разрешение на доступ.",
+    'workspace.clients.requestsUseTheLocalGatewayAutomatic': "Запросы пойдут через локальный шлюз. Автоматические повторы запросов отключены.",
+    'workspace.clients.checkForAnotherMiddlewareThatChanges': "Проверьте, не меняет ли прокси другой обработчик. Не записывайте заголовки запросов в журнал.",
+    'workspace.alerts.title': "Локальные оповещения",
+    'workspace.alerts.enable': "Включить оповещения",
+    'workspace.alerts.done': "Проверка завершена",
+    'workspace.alerts.failed': "Ошибка проверки",
+    'workspace.alerts.services': "Минимум пула и пропуски расписания",
+    'workspace.alerts.servicesHelp': "Задайте минимум для каждого пула. Ноль отключает оповещения для этого пула. Сообщим о снижении ниже минимума и о восстановлении. Для расписания сообщим о двух пропусках или сбоях подряд. Каждое сообщение приходит не чаще раза в час для каждого пула или расписания.",
+    'workspace.alerts.poolLow': "Пул ниже минимума. В работе {n}, минимум {min}.",
+    'workspace.alerts.poolRecovered': "Пул восстановлен. В работе {n}, минимум {min}.",
+    'workspace.alerts.scheduleMissed': "Пропущено или не выполнено подряд не менее {n} запусков по расписанию.",
+    'workspace.alerts.limits': "Снижение ниже порога и восстановление",
+    'workspace.alerts.minimum': "Минимум подходящих результатов",
+    'workspace.alerts.minRate': "Минимальная доля (%)",
+    'workspace.alerts.metric': "Показатель",
+    'workspace.alerts.count': "Количество подходящих",
+    'workspace.alerts.rate': "Доля подходящих (%)",
+    'workspace.alerts.invalidRate': "Введите целое число от 1 до 100.",
+    'workspace.alerts.help': "Оповещения работают, пока открыт Workbench. Порог действует только для полной проверки до ограничения экспорта. Доля показывает, сколько процентов всех проверенных кандидатов подошло. Для восстановления нужны сопоставимые проверки с одним и тем же порогом.",
+    'workspace.alerts.system': "Включить системные уведомления",
+    'workspace.alerts.disable': "Отключить системные уведомления",
+    'workspace.alerts.denied': "Браузер блокирует системные уведомления. Оповещения в приложении доступны.",
+    'workspace.alerts.unsupported': "Системные уведомления недоступны. Можно получать оповещения в приложении.",
+    'workspace.alerts.memory': "Хранилище браузера недоступно. Изменения сохранятся только в этой вкладке.",
+    'workspace.alerts.invalid': "Введите целое число от 1 до 999 999.",
+    'workspace.alerts.send': "Проверить оповещение",
+    'workspace.alerts.test': "Тестовое оповещение получено.",
+    'workspace.alerts.history': "Последние оповещения",
+    'workspace.alerts.clear': "Очистить историю",
+    'workspace.alerts.empty': "Оповещений пока нет.",
+    'workspace.alerts.match': "Проверка завершена. Подходят {n}.",
+    'workspace.alerts.unknown': "Проверка завершилась. Итоговое количество не подтверждено.",
+    'workspace.alerts.low': "Результатов меньше порога. Подходят {n} при минимуме {min}.",
+    'workspace.alerts.recovered': "Порог снова достигнут. Подходят {n} при минимуме {min}.",
+    'workspace.alerts.matchRate': "Проверка завершена. Подходят {n} из {checked} ({rate}%).",
+    'workspace.alerts.lowRate': "Доля ниже порога. Подходят {n} из {checked} ({rate}%) при минимуме {min}%.",
+    'workspace.alerts.recoveredRate': "Порог снова достигнут. Подходят {n} из {checked} ({rate}%) при минимуме {min}%.",
+    'workspace.issue.title': "Сообщить о проблеме",
+    'workspace.issue.editor': "Проверьте и отредактируйте отчёт",
+    'workspace.issue.steps': "Как повторить проблему",
+    'workspace.issue.expected': "Что ожидалось",
+    'workspace.issue.actual': "Что произошло",
+    'workspace.issue.note': "Перед копированием удалите личные данные. Ваши правки копируются без изменений. На GitHub откроется пустая форма. Вставьте отчёт и проверьте его перед публикацией.",
+    'workspace.issue.copy': "Скопировать отчёт",
+    'workspace.issue.github': "Открыть пустую форму GitHub ↗",
+    'workspace.issue.failed': "Не удалось прочитать диагностику. Вы можете описать проблему вручную.",
+    'workspace.issue.manual': "Выделите и скопируйте отчёт вручную.",
+    'workspace.glossary.anonymity': "Сервис сравнивает запрос через прокси с прямым запросом. Оценка не гарантирует конфиденциальность.",
+    'workspace.glossary.judge': "Сервис проверки возвращает IP и заголовки запроса. Включайте его, только если доверяете владельцу.",
+    'workspace.glossary.dnsbl': "Проверка по спискам DNSBL передаёт проверяемый адрес DNS-провайдеру. Отсутствие записи не гарантирует безопасность.",
+    'workspace.glossary.session': "Закреплённая сессия сохраняет один доступный прокси для связанных подключений. У сессии есть срок действия.",
+    'workspace.glossary.pac': "В файле PAC указано, какой прокси использовать браузеру. Проверьте правила перед включением.",
+    'workspace.glossary.more': "Открыть локальную справку",
+    'workspace.glossary.hint': "Объяснить настройку",
+    'workspace.gatewayRecovery.occupied': "Порт {port} занят. Шлюз не запущен.",
+    'workspace.gatewayRecovery.failed': "Не удалось запустить шлюз на порту {port}.",
+    'workspace.gatewayRecovery.stalled': "Шлюз на порту {port} не отвечает. Ожидаю безопасного перезапуска.",
+    'workspace.gatewayRecovery.wake': "После сна шлюз перезапущен на порту {port}.",
+    'workspace.gatewayRecovery.network': "После смены сети шлюз перезапущен на порту {port}.",
+    'workspace.gatewayRecovery.failure': "После сбоя шлюз перезапущен на порту {port}.",
+    'workspace.gatewayRecovery.free': "Выбрать свободный порт",
+    'workspace.personal.exportTemplate': "Шаблон экспорта",
+    'workspace.personal.templateExample': "Пример на вымышленных данных",
+    'workspace.personal.templateSave': "Сохранить шаблон",
+    'workspace.personal.templateLoad': "Загрузить шаблон",
+    'workspace.personal.templateInvalid': "Используйте каждое поле не более одного раза. Разделяйте поля пробелами или знаками : / @ , ; |",
+    'workspace.personal.templateCredentials': "Чтобы выгрузить логины или пароли, отметьте «Включить пароли».",
+    'workspace.personal.templateEncoding': "Спецсимволы в логинах, паролях и заметках заменяются кодами со знаком %.",
+    'workspace.personal.mixedImportHint': "Вставьте по одному прокси в строке, сообщение провайдера с подписями полей или CSV/TSV с названиями столбцов.",
+    'workspace.personal.ambiguousColumns': "Где логин? Добавьте заголовок или выберите порядок столбцов и вставьте список заново.",
+    'workspace.personal.columnOrder': "Порядок столбцов для следующей вставки или файла",
+    'workspace.personal.autoDetect': "Определять автоматически",
+    'workspace.personal.invalidTable': "Проверьте названия столбцов, разделители и число полей.",
+    'workspace.comparison.matrix': "Сравнить по выборке",
+    'workspace.comparison.matrixHint': "Выберите 2–5 провайдеров и 1–10 профилей. Для каждой пары берём до N последних сохранённых проверок за 7 дней.",
+    'workspace.comparison.matrixEmpty': "За последние 7 дней нужны проверки хотя бы двух провайдеров с указанными именами.",
+    'workspace.comparison.sample': "Проверок на пару, N (1–500)",
+    'workspace.comparison.build': "Составить отчёт",
+    'workspace.comparison.badRate': "Укажите 0 или тариф от 0,0000005 до 100000 USD за ГБ.",
+    'workspace.comparison.complete': "Для каждой пары набралось N проверок.",
+    'workspace.comparison.incomplete': "Выборки могут различаться. Пар с числом проверок меньше N",
+    'workspace.comparison.totals': "Все выбранные профили",
+    'workspace.comparison.observations': "Сохранено проверок / цель",
+    'workspace.comparison.shortfall': "Не хватает проверок",
+    'workspace.comparison.median': "Медианная задержка, мс",
+    'workspace.comparison.p95': "Задержка p95, мс",
+    'workspace.comparison.proxyErrors': "Ошибки прокси",
+    'workspace.comparison.siteErrors': "Ошибки сайта",
+    'workspace.comparison.networkErrors': "Ошибки сети",
+    'workspace.comparison.otherErrors': "Прочие сбои",
+    'workspace.comparison.totalCost': "Оценка стоимости, USD",
+    'workspace.comparison.sampleHelp': "Доля успеха не учитывает проверки без вердикта. Задержка рассчитана по успешным проверкам с замером времени, стоимость по учтённым телам ответов. Прочерк означает отсутствие данных.",
+    'workspace.comparison.matrixConfirm': "В HTML попадут имена провайдеров, сайты, ID профилей и указанные тарифы. Сохранить файл?",
+    'workspace.personal.templateLibrary': "Сохранённые шаблоны",
+    'workspace.personal.templateChoose': "Выберите шаблон",
+    'workspace.personal.templateAdd': "Добавить в библиотеку",
+    'workspace.personal.templateRemove': "Убрать из библиотеки",
+    'workspace.personal.templateShare': "Скачать шаблон в JSON",
+    'workspace.personal.templateStorageError': "Сохранённые шаблоны недоступны. Загрузка и скачивание файлов по-прежнему работают.",
+    'workspace.personal.templateLibraryFull': "Сохранено 32 шаблона. Уберите один, чтобы добавить новый.",
+    'workspace.personal.templateFileError': "Выберите корректный шаблон TXT или шаблон JSON версии 1.",
+    'workspace.provider.cheapHint': "Загрузить активные прокси с api.proxy-cheap.com. После подтверждения ключ и секрет API сохранятся в выбранном хранилище.",
+    'workspace.provider.secret': "Секрет API",
+    'workspace.provider.fewer': "Провайдер вернул меньше активных записей. Проверьте изменения перед удалением сохранённых прокси.",
+    'workspace.provider.review': "Проверить изменения",
+    'workspace.provider.apply': "Применить изменения",
+    'workspace.stability.title': 'Стабильность прокси',
+    'workspace.stability.day': 'Успешно / измерено за 24 часа',
+    'workspace.stability.week': 'Успешно / измерено за 7 дней',
+    'workspace.stability.last': 'Последняя подтверждённая успешная проверка',
+    'workspace.stability.score': 'Оценка из 100',
+    'workspace.stability.hint': 'Оценка равна доле успехов в процентах по последним подтверждённым проверкам, максимум 10. Ошибки сайтов, сбои сети и неясные результаты не учитываются.',
+    'workspace.stability.empty': 'В доступной истории нет подтверждённых проверок прокси.',
+    'workspace.stability.partial': 'Прочитана только часть сохранённой истории. Количество проверок и оценка могут быть неполными.',
+    'workspace.vpn.open': "Настройка VPN",
+    'workspace.vpn.title': "Настройка VPN · предварительная версия",
+    'workspace.vpn.off': "VPN устройства выключен. Проверка не меняет маршруты, DNS и файрвол.",
+    'workspace.vpn.trust': "Выберите до 30 своих прокси, которым вы доверяете. Показаны успешные проверки за последние 15 минут.",
+    'workspace.vpn.core': "Внешнее ядро",
+    'workspace.vpn.notInstalled': "Нет проверенного ядра. Перед проверкой конфигурации установите закреплённую версию командой vpn.",
+    'workspace.vpn.check': "Проверить конфигурацию",
+    'workspace.vpn.exitQualityScope': "Тип сети и совпадения с локальным списком относятся к последнему измеренному выходу. Он может смениться. Отсутствие совпадений не гарантирует безопасность.",
+    'workspace.vpn.noEntries': "Сначала выполните проверку в разделе «Мои прокси».",
+    'workspace.vpn.allow': "Я доверяю этим личным прокси для выбранного действия.",
+    'workspace.vpn.checked': "Ядро приняло конфигурацию. Передача трафика устройства не проверялась.",
+    'workspace.vpn.failed': "Проверьте установку и обновите список доступных прокси.",
+    'workspace.vpn.download': "Сохранить профиль устройства",
+    'workspace.vpn.note': "Файл содержит адреса серверов. Храните его в закрытом месте. Сам профиль не подтверждает, что трафик устройства проходит через него.",
+    'workspace.vpn.passwordWarning': "Записать в файл логины и пароли открытым текстом? Любой, кто получит файл, сможет их использовать.",
+    'workspace.vpn.format': "Формат профиля устройства",
+    'workspace.vpn.links': "Ссылки на личные прокси",
+    'workspace.vpn.use': "Работает на отдельном ядре mihomo (GPL-3.0). Proxy Workbench не связан с авторами ядра.",
+    'workspace.comparison.saveJson': "Сохранить отчёт в JSON",
+    'workspace.comparison.jsonConfirm': "Файл для локальной сверки содержит имена провайдеров, сайты, ID профилей и тарифы. Сохранить его?",
+    'workspace.provider.limits': "Лимиты провайдеров",
+    'workspace.provider.limitHint': "Число одновременных проверок на провайдера в этом сеансе. Оставьте поле пустым для общего лимита 8.",
+    'workspace.provider.limitEmpty': "Сначала укажите имена провайдеров в разделе «Мои прокси».",
+    'workspace.provider.active': "В работе",
+    'workspace.provider.queued': "В очереди",
+    'workspace.provider.limitSave': "Сохранить лимиты",
+    'workspace.provider.limitReset': "Сбросить лимиты",
+    'workspace.provider.limitSaved': "Лимиты сохранены на этот сеанс.",
+    'workspace.vpn.devices': "Доступ устройств",
+    'workspace.vpn.localNote': "Ссылка доступна только программам на этом компьютере. Напрямую с телефона она не работает. Не передавайте ссылку другим.",
+    'workspace.vpn.issue': "Создать локальную подписку",
+    'workspace.vpn.duration': "Срок действия в минутах",
+    'workspace.vpn.revoke': "Отозвать",
+    'workspace.vpn.revokeConfirm': "Отозвать доступ к дальнейшим загрузкам? Уже загруженные файлы останутся на устройстве.",
+    'workspace.vpn.grantWarning': "По ссылке можно получать выбранный профиль до окончания срока или отзыва. Создать ссылку?",
+    'workspace.vpn.issued': "Скопируйте ссылку сейчас. Повторно она не отобразится.",
+    'workspace.vpn.expires': "Действует до",
+    'workspace.vpn.noDevices': "Активных подписок нет.",
+    'workspace.vpn.revokeAll': "Отозвать все подписки",
+    'workspace.evidence.title': "Проверить данные об утечках и маршрутах",
+    'workspace.evidence.description': "Выберите сохранённые файлы для локального анализа. Запросов в сеть не будет. Отчёт может относиться к другому устройству или подключению.",
+    'workspace.evidence.leaks': "Наблюдения об утечках · JSON до 64 КиБ",
+    'workspace.evidence.conflicts': "Экспорт маршрутов · до 512 КиБ",
+    'workspace.evidence.read': "Проверить выбранные файлы",
+    'workspace.evidence.invalid': "Выберите поддерживаемый файл в пределах указанного размера.",
+    'workspace.evidence.unknown': "Недостаточно данных",
+    'workspace.evidence.failure': "Признаки утечки",
+    'workspace.evidence.success': "Утечек в этой выборке не обнаружено",
+    'workspace.evidence.conflict': "Обнаружен конфликт маршрутов",
+    'workspace.evidence.consistent': "В этом снимке конфликтов не обнаружено",
+    'workspace.evidence.noTunnel': "По этим наблюдениям нельзя разрешить запуск системного VPN или подтвердить защиту от утечек.",
+    'workspace.evidence.demo': "Только синтетические наблюдения",
+    'workspace.evidence.download': "Скачать обезличенную сводку",
+    'workspace.provider.limitPersistentHint': "Сохраните лимиты в открытом зашифрованном файле. Если для сеанса задан другой лимит, действует меньший из двух.",
+    'workspace.provider.limitStored': "Лимиты сохранены в зашифрованном файле.",
+    'workspace.provider.limitDamaged': "Не удалось прочитать сохранённые лимиты. Сбросьте их, чтобы убрать повреждённые настройки.",
+    'workspace.provider.limitEffective': "Действующий лимит",
+    'workspace.provider.limitResetFile': "Сбросить лимиты в зашифрованном файле",
+    'workspace.provider.limitSaveFile': "Сохранить лимиты в зашифрованном файле",
+    'workspace.purchase.includeTimeline': "Включить в JSON время (UTC) и результат каждой сохранённой проверки",
+    'workspace.purchase.acceptReview': 'Оценить партию по сохранённым проверкам',
+    'workspace.purchase.acceptFresh': 'Максимальный возраст проверки в часах',
+    'workspace.purchase.acceptTitle': 'Оценка партии',
+    'workspace.purchase.acceptScope': 'Новых запросов нет. По входным адресам и локальным спискам нельзя судить о фактическом выходе.',
+    'workspace.purchase.acceptSufficient': 'Достаточно данных',
+    'workspace.purchase.acceptDisputed': 'Противоречивые результаты',
+    'workspace.purchase.acceptStale': 'Устаревшие результаты',
+    'workspace.purchase.acceptMissing': 'Недостаточно данных',
+    'workspace.purchase.acceptMismatch': 'Несоответствие заказу',
+    'workspace.purchase.acceptRecheck': 'Записи для повторной проверки',
+    'workspace.purchase.acceptNone': 'Повторные проверки не нужны',
+    'workspace.purchase.acceptBlocked': 'Не повторяйте проверки. Срок возврата истёк или трафик исчерпан.',
+    'workspace.purchase.acceptCaution': 'Перед повторной проверкой уточните срок возврата и остаток трафика.',
+    'workspace.purchase.acceptReady': 'Проверьте эти записи повторно до окончания срока возврата.',
+    'workspace.purchase.acceptReason': 'Оценка',
+    'workspace.purchase.acceptAvailability': 'Доступность сервиса',
+    'workspace.purchase.acceptRequested': 'Нужна повторная проверка',
+    'workspace.purchase.renewalDays': "За сколько дней показать истекающие доступы, включая сегодня",
+    'workspace.purchase.renewalHint': "Срок возврата можно оставить пустым. Для сводки перед продлением берём сохранённые даты окончания по UTC и проверки за последние сутки независимо от периода возврата. Уточните у провайдера, включено ли автопродление и когда спишутся деньги.",
+    'workspace.purchase.renewalTitle': "Перед продлением",
+    'workspace.purchase.due': "За этот период истекает доступов",
+    'workspace.purchase.dueFailed': "Из них с повторными ошибками доступа за сутки",
+    'workspace.purchase.dueWorking': "Последняя проверка за сутки успешна",
+    'workspace.purchase.dueStale': "Последняя однозначная проверка была более суток назад",
+    'workspace.purchase.dueUnchecked': "Нет сохранённых проверок текущего доступа",
+    'workspace.purchase.dueInconclusive': "Недостаточно данных или результаты противоречат друг другу",
+    'workspace.purchase.dueIncomplete': "История за сутки неполная",
+    'workspace.purchase.unknownExpiry': "В партии без достоверной даты окончания",
+    'workspace.purchase.acceptance': "Приёмка покупки за выбранный период проверок",
+    'workspace.purchase.title': "Проверить покупку",
+    'workspace.purchase.hint': "Укажите, когда записи были добавлены в «Мои прокси». Всё время указано в UTC. Используем только сохранённые проверки. Выберите до 500 записей за период не более 366 дней.",
+    'workspace.purchase.from': "Добавлены с (UTC)",
+    'workspace.purchase.until': "Добавлены по (UTC)",
+    'workspace.purchase.checksFrom': "Проверки с (UTC)",
+    'workspace.purchase.checksUntil': "Проверки по (UTC)",
+    'workspace.purchase.deadline': "Срок возврата (UTC)",
+    'workspace.purchase.country': "Ожидаемый код страны, необязательно",
+    'workspace.purchase.empty': "Нет записей этого провайдера за выбранное время.",
+    'workspace.purchase.invalid': "Проверьте провайдера, даты, код страны и лимит трафика. Период проверок должен завершиться до срока возврата и не может заканчиваться в будущем.",
+    'workspace.purchase.fault_confirmed': "Повторные ошибки доступа",
+    'workspace.purchase.unconfirmed': "Неподтверждённый сбой",
+    'workspace.purchase.intermittent': "Нестабильный доступ",
+    'workspace.purchase.working': "Работают",
+    'workspace.purchase.not_attributable': "Только ошибки сайта или неопределённые результаты",
+    'workspace.purchase.unchecked': "Без проверок",
+    'workspace.purchase.mismatch': "Расхождение страны выхода",
+    'workspace.purchase.traffic': "Учтённый трафик, байт",
+    'workspace.purchase.partial': "История неполная. Реальный трафик может быть больше.",
+    'workspace.purchase.note': "В файл попадут даты и счётчики пронумерованных записей. Проверьте его перед отправкой. Решение о возврате принимает провайдер.",
+    'workspace.purchase.limit': "Учтённый трафик превышает указанный лимит.",
+    'workspace.purchase.expired': "Указанный срок возврата истёк.",
+    'workspace.purchase.tooMany': "Более 500 записей. Сократите период.",
+    'workspace.provider.sellerHint': "Загрузить активные записи с proxy-seller.com. API передаёт ключ в пути HTTPS-запроса. Провайдер может записать его в журнал сервера. Подтверждайте только при доверии к провайдеру.",
+    'workspace.personal.history7': "Полнота проверок за 7 дней",
+    'workspace.personal.medianSeconds': "Медианный интервал, с",
+    'workspace.personal.longestGap': "Самый длинный перерыв между проверками, с",
+    'workspace.personal.hourGaps': "Перерывы дольше часа",
+    'workspace.personal.lastCheckAt': "Последняя проверка",
+    'workspace.personal.lastDefiniteAt': "Последний определённый результат",
+    'workspace.personal.failurePeriods': "Серии отказов доступа",
+    'workspace.personal.nextSuccess': "Следующая успешная проверка",
+    'workspace.personal.failNote': "Показано до пяти последних серий. Перерыв дольше часа или неопределённый результат прерывает серию. По проверкам нельзя определить точное время простоя.",
+    'workspace.personal.unknownResults': "Проверки без определённого результата",
+    'workspace.vpn.activity': "История подписок",
+    'workspace.vpn.showActivity': "Показать историю",
+    'workspace.vpn.activityNote': "Журнал учитывает загрузки профилей и отказы на этом компьютере. По нему нельзя подтвердить передачу трафика через VPN.",
+    'workspace.vpn.noActivity': "Записей о подписках пока нет.",
+    'workspace.vpn.downloads': "Успешные загрузки",
+    'workspace.vpn.lastDownload': "Последняя успешная загрузка",
+    'workspace.vpn.refusals': "Запросы с отказом",
+    'workspace.vpn.lastRefusal': "Последний отказ",
+    'workspace.vpn.otherRefusals': "Нераспознанные ссылки",
+    'workspace.vpn.logTruncated': "Часть ранних событий могла не сохраниться в журнале.",
+    'workspace.vpn.clockWarning': "Системное время переведено назад. Проверьте даты событий.",
+    'workspace.vpn.grant_active': "Доступ действует",
+    'workspace.vpn.grant_revoked': "Доступ отозван",
+    'workspace.vpn.grant_expired': "Срок истёк",
+    'workspace.vpn.grant_stale': "Нужно повторное подтверждение",
+    'workspace.vpn.grant_unavailable': "Недоступно",
+    'workspace.vpn.grant_access_changed': "Данные доступа изменились",
+    'workspace.vpn.platformReview': "Проверить испытания по ОС",
+    'workspace.vpn.platformHint': "Откройте сохранённый отчёт испытаний Windows, Linux и macOS. Этот разбор не подтверждает защиту и не включает VPN.",
+    'workspace.vpn.platformFile': "Результаты испытаний по ОС · JSON до 1 МиБ",
+    'workspace.vpn.platformGaps': "Обязательные наблюдения отсутствуют или неполны.",
+    'workspace.vpn.platformProblem': "В отчёте есть неудачная проверка.",
+    'workspace.vpn.platformOK': "Представлены все базовые наблюдения. Их происхождение не проверено.",
+    'workspace.vpn.missingTests': "Незакрытые проверки",
+    'workspace.vpn.testTotals': "Базовые проверки с полными данными",
+    'workspace.vpn.renew': "Изменить срок",
+    'workspace.vpn.renewMinutes': "Минут с текущего момента",
+    'workspace.vpn.renewConsent': "Отсчитать срок заново? Оставшееся время может сократиться. Ссылка и прежнее разрешение на передачу учётных данных сохранятся.",
+    'workspace.vpn.updated': "Срок обновлён. Прежняя ссылка продолжает действовать.",
+    'workspace.vpn.interrupted': "Выдача остановлена после сна, смены сети или блокировки хранилища. Обновите список и подтвердите выбор заново.",
+    'workspace.vpn.sleeping': "Выдача приостановлена на время сна устройства.",
+    'workspace.vpn.sentCount': "Профилей отправлено",
+    'workspace.vpn.sentTime': "Последний полный ответ",
+    'workspace.vpn.logNote': "Учитываются полностью отправленные локальные ответы. Журнал не подтверждает получение профиля клиентом или передачу трафика через VPN.",
+    'workspace.evidence.pair': "Сравнить два отдельных снимка",
+    'workspace.evidence.before': "До подключения",
+    'workspace.evidence.after': "После подключения",
+    'workspace.evidence.policy': "Ожидаемые адреса для этой проверки",
+    'workspace.evidence.bound': "Выберите три файла JSON для одного устройства, запуска и версии настроек. До 64 КиБ на файл.",
+    'workspace.comparison.wilson': "95%-й интервал Уилсона",
+    'workspace.comparison.cautions': "Ограничения выборки",
+    'workspace.comparison.precision': "Интервалы предполагают независимость проверок. Повторные проверки одного доступа могут завысить точность оценки.",
+    'workspace.comparison.no_checks': "Нет определённых результатов",
+    'workspace.comparison.few_checks': "Мало проверок",
+    'workspace.comparison.many_unknown': "Много неопределённых результатов",
+    'workspace.comparison.single_access': "Только один доступ",
+    'workspace.comparison.dominant_access': "Большинство проверок одного доступа",
+    'workspace.comparison.short_span': "Короткий период наблюдений",
+    'workspace.comparison.pooled_profiles': "Объединены разные профили",
+    'workspace.gallery.title': "Галерея профилей проверки",
+    'workspace.gallery.hint': "Выберите встроенный профиль для локального API и командной строки. Импорт сохранит профиль под его именем. Проверки не запустятся, параметры текущего поиска не изменятся.",
+    'workspace.gallery.browse': "Посмотреть профили",
+    'workspace.gallery.select': "Встроенный профиль",
+    'workspace.gallery.demo': "Пример с тестовыми адресами. Он не проверяет действующий сервис.",
+    'workspace.gallery.targets': "Идентификаторы сервисов",
+    'workspace.gallery.install': "Импортировать профиль",
+    'workspace.gallery.confirm': "Сохранить этот профиль в локальную базу? Имеющиеся профили сохранятся.",
+    'workspace.gallery.created': "Профиль сохранён",
+    'workspace.gallery.reused': "Такой профиль уже установлен",
+    'workspace.gallery.conflict': "Имя уже занято. Профиль не заменён.",
+    'workspace.gallery.changed': "После просмотра профиль изменился. Обновите список и проверьте его снова.",
+    'workspace.gallery.unavailable': "Не удалось прочитать галерею или сохранить профиль. Проверьте папку данных и дождитесь завершения активных заданий.",
+    'workspace.gallery.id': "ID сохранённого профиля",
+    'workspace.vpn.deviceName': "Имя устройства",
+    'workspace.vpn.nameHint': "Введите псевдоним до 40 символов. Чтобы убрать его, оставьте поле пустым. Имя хранится только в этой установке.",
+    'workspace.vpn.saveName': "Сохранить имя",
+    'workspace.vpn.invalidName': "Используйте буквы, цифры, пробелы, дефисы или скобки. Не указывайте адреса и пароли.",
+    'workspace.vpn.nameSaved': "Имя устройства сохранено.",
+    'workspace.vpn.reviewCore': "Проверить файлы ядра",
+    'workspace.vpn.activeVersion': "Выбранная версия",
+    'workspace.vpn.previousVersion': "Предыдущая версия",
+    'workspace.vpn.verified': "Проверено",
+    'workspace.vpn.repair': "Используйте vpn --repair с подходящим локальным архивом.",
+    'workspace.vpn.rollback': "Доступен откат командой vpn --rollback.",
+    'workspace.vpn.storageProblem': "Проверьте локальную установку и права доступа к ней.",
+    'workspace.vpn.checkFormats': "Проверить форматы экспорта",
+    'workspace.vpn.socks5hLost': "Формат заменяет SOCKS5h на SOCKS5. Чтобы сохранить схему, выберите список ссылок или Base64.",
+    'workspace.vpn.socks5hKept': "Схема SOCKS5h сохранена.",
+    'workspace.vpn.transportUnknown': "Проверка формата не проверяет DNS, TLS или HTTP CONNECT.",
+    'workspace.vpn.proxyHostnames': "Прокси с именем хоста",
+    'workspace.vpn.udpBlocked': "Этот профиль блокирует UDP. Игры и звонки, которым нужен UDP, могут не работать.",
+    'workspace.vpn.udpUnknown': "Поддержка UDP на устройстве не проверена. Игры и звонки могут не работать.",
+    'workspace.vpn.udpUntested': "Выходы без проверки UDP",
+    'workspace.vpn.udpFailed': "Выходы, не прошедшие проверку UDP",
+    'workspace.vpn.udpPassed': "Выходы, прошедшие проверку UDP",
+    'workspace.vpn.zoneExpected': "Ожидаемый часовой пояс",
+    'workspace.vpn.zoneCheck': "Проверить вкладку",
+    'workspace.vpn.zoneConsent': "Локально сравнить часовой пояс и смещение от UTC этой вкладки? Само расхождение не доказывает утечку IP.",
+    'workspace.vpn.zoneMatch': "Часовой пояс и смещение от UTC совпадают.",
+    'workspace.vpn.zoneMismatch': "Часовой пояс или смещение от UTC отличаются. Само расхождение не доказывает утечку IP.",
+    'workspace.vpn.zoneInvalid': "Введите часовой пояс IANA, например Europe/Berlin.",
+    'workspace.vpn.domainLimit': "Ограничить это устройство определёнными сайтами",
+    'workspace.vpn.domainInput': "Разрешённые сайты",
+    'workspace.vpn.domainNote': "Укажите один точный домен в каждой строке. Остальные сайты и поддомены будут заблокированы.",
+    'workspace.vpn.domainFormats': "Для правил требуется Clash или sing-box.",
+    'workspace.vpn.domainRestore': "Чтобы восстановить эту подписку, введите те же домены в том же порядке.",
+    'workspace.vpn.domainInvalid': "Проверьте список доменов. Указывайте по одному имени в строке, без URL и повторов.",
+    'workspace.vpn.domainRestricted': "Доступ ограничен выбранными сайтами",
+    'workspace.vpn.domainMismatch': "Список отличается от исходного. Снова откройте прерванную подписку.",
+    'workspace.vpn.domainScope': "Workbench применяет эти правила к назначенному локальному порту. Экспортированный профиль можно изменить.",
+    'workspace.vpn.countryRouting': "Назначать сайты по стране выхода",
+    'workspace.vpn.countryInput': "Страна и сайт",
+    'workspace.vpn.countryNote': "Выберите по одному проверенному выходу для каждой страны. В каждой строке укажите код страны и точный домен. Остальные сайты будут заблокированы.",
+    'workspace.vpn.countryVerified': "Проверенная страна выхода",
+    'workspace.vpn.countryMismatch': "Проверьте страны и домены. Для каждого выбранного выхода обе локальные базы должны подтвердить страну заново.",
+    'workspace.vpn.countryRestore': "Укажите те же пары стран и доменов в том же порядке.",
+    'workspace.vpn.countrySaved': "Фиксированные маршруты по странам",
+    'workspace.group.labStreamStalls': "Периодические задержки потока",
+    'workspace.group.labStalls': "Имитируемые остановки",
+    'workspace.group.labJitter': "Добавленный джиттер",
+    'workspace.vpn.countryMinimum': "Для подписки нужно не менее двух стран. Для одной страны сохраните файл.",
+    'workspace.vpn.rankLimit': "Сколько выходов оставить",
+    'workspace.vpn.rankApply': "Оставить лучшие выбранные выходы",
+    'workspace.vpn.rankNote': "Сравнивайте только выходы, недавно проверенные с одним профилем. Сначала учитывается доля успешных подключений, затем время отклика. Перед подтверждением проверьте выбор.",
+    'workspace.vpn.rankUnavailable': "Выберите выходы с актуальными результатами проверки в одном профиле.",
+    'workspace.vpn.rankReview': "Список обновлён. Перед использованием подтвердите оставшиеся выходы.",
+    'workspace.vpn.inviteQR': "Разовое приглашение",
+    'workspace.vpn.inviteScan': "Отсканируйте на устройстве в вашей сети. Не передавайте приглашение другим.",
+    'workspace.vpn.inviteExpiry': "Действует (минут)",
+    'workspace.vpn.inviteCopy': "Скопировать приглашение",
+    'workspace.vpn.invitePrint': "Распечатать приглашение",
+    'workspace.vpn.inviteClose': "Закрыть приглашение",
+    'workspace.vpn.inviteInvalid': "Не удалось показать приглашение. Создайте новое.",
+    'workspace.vpn.inviteFailed': "Не удалось выполнить действие. Повторите вручную.",
+    'workspace.vpn.inviteCreate': "Пригласить устройство по HTTPS",
+    'workspace.vpn.inviteConfirm': "Разрешить одному устройству в настроенной сети подключить эту подписку? Приглашение истечёт через 10 минут или после окончания подписки.",
+    'workspace.vpn.inviteReady': "Приглашения по HTTPS настроены. Отправляйте ссылку только доверенному устройству.",
+    'workspace.vpn.inviteUnavailable': "Для приглашений по HTTPS нужны частный адрес, сеть клиента и доверенный сертификат.",
+    'workspace.vpn.invitePending': "Ожидание активации",
+    'workspace.vpn.inviteClaimed': "Приглашение активировано",
+    'workspace.vpn.quietDevice': "Не было успешной загрузки не менее 3 дней",
+    'workspace.vpn.appList': "Разрешённые приложения",
+    'workspace.vpn.appNote': "Введите имя исполняемого файла в каждой строке и выберите один доверенный выход. Профиль Clash блокирует UDP и все остальные приложения.",
+    'workspace.vpn.appSave': "Сохранить профиль приложений",
+    'workspace.vpn.appError': "Проверьте имена приложений и выберите один личный выход.",
+    'workspace.provider.calendar': "Расписание обновления провайдера",
+    'workspace.provider.manual': "Обновить вручную",
+    'workspace.provider.scheduled': "Обновление по расписанию",
+    'workspace.provider.overdue': "Просрочено",
+    'workspace.provider.unsavedPreview': "Предпросмотр не сохранён",
+    'workspace.vpn.inviteShare': "Передано по HTTPS",
+    'workspace.vpn.inviteBudget': "Лимит трафика устройства, МБ (необязательно)",
+    'workspace.vpn.inviteBudgetHint': "Лимит действует только для трафика через порт Workbench, назначенный этому доступу.",
+    'workspace.vpn.inviteInvalidConfig': "Настройки HTTPS неверны или не удалось запустить слушатель.",
+    'workspace.vpn.inviteSize': "Выберите один личный выход, чтобы задать лимит трафика.",
+    'workspace.vpn.formatNote': "Счётчики показывают совместимость форматов профиля. Они не подтверждают, что устройство сможет подключиться.",
+    'workspace.vpn.supported': "Совместимые записи",
+    'workspace.vpn.skipped': "Пропущенные записи",
+    'workspace.comparison.title': "Сравнить моих провайдеров",
+    'workspace.comparison.load': "Загрузить историю",
+    'workspace.comparison.scope': "Только сохранённые проверки за 7 дней. Новых запросов к сайтам не будет.",
+    'workspace.comparison.choose': "Выберите от 2 до 5 провайдеров для одного профиля.",
+    'workspace.comparison.empty': "За 7 дней нет профиля с проверками хотя бы двух провайдеров.",
+    'workspace.comparison.failed': "Не удалось загрузить данные для сравнения.",
+    'workspace.comparison.profile': "Профиль проверки",
+    'workspace.comparison.accesses': "Записи прокси",
+    'workspace.comparison.passed': "Успешно / проверок",
+    'workspace.comparison.rate': "Доля успеха",
+    'workspace.comparison.latency': "Средняя задержка, мс",
+    'workspace.comparison.traffic': "Тела ответов, байт",
+    'workspace.comparison.countries': "Страны выхода",
+    'workspace.comparison.save': "Сохранить HTML",
+    'workspace.comparison.confirm': "В HTML попадут имена провайдеров, адрес сайта без пути, ID профиля и указанные тарифы. Сохранить файл?",
+    'workspace.comparison.unknown': "Прочерк означает отсутствие данных. Число проверок может различаться.",
+    'workspace.comparison.partial': "История сохранена не полностью.",
+    'workspace.comparison.inconclusive': "Без вердикта",
+    'workspace.comparison.metrics': "Доля успеха не учитывает проверки без вердикта. Задержка усреднена по успешным проверкам. Объём учитывает только тела ответов.",
+    'workspace.comparison.tariff': "USD за ГБ (необязательно)",
+    'workspace.comparison.cost': "Оценка, USD за успех",
+    'workspace.comparison.formula': "Оценка за успех = учтённые байты × USD за ГБ / 1 000 000 000 / успешные проверки. Реальный счёт может отличаться.",
+    'workspace.comparison.saveFailed': "Не удалось сохранить HTML-файл.",
+    'workspace.personal.stability': "Стабильность",
+    'workspace.personal.firstSeen': "Первое появление",
+    'workspace.personal.lastOk': "Последний успех",
+    'workspace.personal.recentScore': "Успешно {passed} из {count} последних проверок",
+    'workspace.personal.dayScore': "24 часа",
+    'workspace.personal.weekScore': "7 дней",
+    'workspace.personal.quarantined': "Карантин после повторных ошибок прокси. Повторите проверку вручную.",
+    'workspace.personal.stableOnly': 'Только стабильные',
+    'workspace.personal.strictLimit': "Останавливать передачу через шлюз при достижении лимита",
+    'workspace.personal.connectionLimit': "Лимит соединений провайдера",
+    'workspace.personal.connectedClients': "Подключённые клиенты шлюза",
+    'workspace.personal.sharedChecks': "Проверки в этом же лимите",
+    'workspace.personal.waitingClients': "Клиенты шлюза в очереди",
+    'workspace.personal.clientTimeouts': "Запросы к шлюзу, не дождавшиеся места",
+    'workspace.personal.skippedQuota': "Пропущено проверок из-за ожидания места у провайдера",
+    'workspace.personal.skippedExpiry': "Пропущено проверок из-за истечения срока доступа в очереди",
+    'workspace.personal.budgetExceeded': "Лимит трафика исчерпан. Проверьте лимит перед повторным запуском.",
+    'workspace.personal.targetRule': "Текст в ответе (необязательно)",
+    'workspace.personal.targetStatus': "Допустимый код HTTP (пусто для любого 2xx)",
+    'workspace.personal.targetMinInterval': "Минимальный интервал на адрес, минут",
+    'workspace.personal.waitForCheck': "Недавно проверено. Дождитесь окончания интервала.",
+    'workspace.personal.skipCount': "Пропущено по интервалу или из-за карантина",
+    'workspace.personal.site': "Последний успешный замер по сайту",
+    'workspace.personal.stableHint': "Не менее 5 определённых результатов за неделю, 80% успешных из последних 10 и успех за сутки.",
+    'workspace.personal.capHint': "Трафик учитывается в обе стороны. Жёсткий лимит прерывает активную передачу без перехода на другой маршрут.",
+    'workspace.personal.charged': "Израсходовано трафика",
+    'workspace.personal.specificSite': "Профиль с успешной проверкой",
+    'workspace.personal.allSites': "Все профили",
+    'workspace.personal.acceptedStatuses': "Укажите код HTTP от 200 до 399.",
+    'workspace.personal.profileName': "Имя профиля",
+    'workspace.personal.siteFiles': "Скачать файлы проверки для своего сайта",
+    'workspace.personal.siteFilesHelp': "Введите адрес своего сайта. Загрузите на сайт только содержимое папки public. Выберите файл ниже, чтобы подставить его адрес. Проверка запускается отдельно.",
+    'workspace.personal.referenceFile': 'Доверенный файл для сравнения (необязательно)',
+    'workspace.personal.referenceHelp': 'Выберите статичный текстовый файл или JavaScript своего сервиса до 128 КиБ. В локальное приложение передаются только SHA-256 и размер. Расхождение само по себе не доказывает, что ответ изменил прокси.',
+    'workspace.personal.referenceRule': 'Для сравнения укажите URL, отключите проверку выходного IP и оставьте код HTTP пустым или укажите 200.',
+    'workspace.personal.referenceError': 'Не удалось прочитать эталон. Выберите непустой файл до 128 КиБ или уберите эталон.',
+    'workspace.personal.referenceClear': 'Убрать эталон',
+    'workspace.personal.referenceReset': 'URL изменился. Для продолжения выберите новый эталон или уберите его.',
+    'workspace.personal.referenceReady': 'Сравнение с эталоном',
+    'workspace.personal.referenceMatched': 'Совпадает с эталоном',
+    'workspace.personal.referenceChanged': 'Отличается от эталона',
+    'workspace.personal.referenceUnverified': 'Сравнить не удалось',
+    'workspace.personal.referenceSkipped': 'Пропущено сравнений',
+    'workspace.personal.referenceProfile': 'Фильтр по профилю и последнему результату',
+    'workspace.personal.httpsConnect': 'HTTPS через CONNECT подтверждён',
+    'workspace.personal.profileSave': "Сохранить профиль проверки",
+    'workspace.personal.profileUse': "Открыть профиль",
+    'workspace.personal.profileHelp': "Сохраняются URL без параметров запроса и условие успеха. Выбор профиля не отправляет запросов.",
+    'workspace.personal.profileDelete': "Удалить профиль проверки? Предыдущие замеры сохранятся.",
+    'workspace.personal.profileLimit': "В каждом хранилище можно сохранить до 50 профилей.",
+    'workspace.personal.echoHelp': "Нужен один публичный IP или поле ip либо origin в JSON. Дополнительных запросов нет.",
+    'workspace.personal.siteName': "Последняя проверка по каждому профилю",
+    'workspace.personal.overview': "Проверки и профили",
+    'workspace.personal.freshOnly': "Нет записей с такими фильтрами.",
+    'workspace.group.noFreshProxiesMatchThisGroupCheck': "Нет свежих прокси для группы. Проверьте экспорт и фильтры.",
+    'workspace.group.anotherGroupAlreadyUsesThisPort': "Этот порт уже задан для другой группы.",
+    'workspace.group.cannotOpenThisPortChooseAnotherNumber': "Не удалось открыть порт. Выберите другой номер.",
+    'workspace.group.stopThePortFirst': "Сначала остановите порт.",
+    'workspace.group.trafficLimitReached': "Лимит трафика исчерпан.",
+    'workspace.group.selectProxiesInResultsFirst': "Сначала выберите прокси в результатах.",
+    'workspace.group.checkTheNamePortCountryCodeAnd': "Проверьте название, порт, код страны и лимиты.",
+    'workspace.group.couldNotSaveGroupSettingsCheckThe': "Не удалось сохранить настройки группы. Проверьте папку данных.",
+    'workspace.group.checkGroupPortsJsonInTheData': "Проверьте group-ports.json в папке данных.",
+    'workspace.group.couldNotCompleteTheRequestRefreshThe': "Не удалось выполнить запрос. Обновите список.",
+    'workspace.group.any': "Любой",
+    'workspace.group.currentExport': "Текущий экспорт",
+    'workspace.group.keepSavedSelection': "Оставить сохранённый выбор",
+    'workspace.group.allMatchingResults': "Все подходящие результаты",
+    'workspace.group.selectedInResults': "Выбрано в результатах",
+    'workspace.group.unlimited': "Без лимита",
+    'workspace.group.noReset': "Без сброса",
+    'workspace.group.dayUtc': "Сутки (UTC)",
+    'workspace.group.monthUtc': "Месяц (UTC)",
+    'workspace.group.saveGroup': "Сохранить группу",
+    'workspace.group.groupName': "Название группы",
+    'workspace.group.localPort': "Локальный порт",
+    'workspace.group.pool': "Пул",
+    'workspace.group.addresses': "Адреса",
+    'workspace.group.tag': "Метка",
+    'workspace.group.protocol': "Протокол",
+    'workspace.group.endpointCountry': "Страна адреса",
+    'workspace.group.maxLatencyMs': "Макс. задержка (мс)",
+    'workspace.group.trafficLimitBytes': "Лимит трафика (байт)",
+    'workspace.group.limitPeriod': "Период лимита",
+    'workspace.group.allFiltersApplyTogetherSavingLeavesThe': "Все фильтры действуют одновременно. При сохранении порт остаётся выключенным.",
+    'workspace.group.cancel': "Отмена",
+    'workspace.group.stopPort': "Остановить порт",
+    'workspace.group.startPort': "Включить порт",
+    'workspace.group.edit': "Изменить",
+    'workspace.group.delete': "Удалить",
+    'workspace.group.deleteGroup': "Удалить группу",
+    'workspace.group.ms': "мс",
+    'workspace.group.selected': "Выбрано",
+    'workspace.group.on': "Включён",
+    'workspace.group.off': "Выключен",
+    'workspace.group.0NoMatches': "0 · Нет подходящих",
+    'workspace.group.group': "Группа",
+    'workspace.group.address': "Адрес",
+    'workspace.group.port': "Порт",
+    'workspace.group.filters': "Фильтры",
+    'workspace.group.available': "Доступно",
+    'workspace.group.traffic': "Трафик",
+    'workspace.group.actions': "Действия",
+    'workspace.group.noGroupsSavedYet': "Сохранённых групп пока нет.",
+    'workspace.group.groupPorts': "Порты групп",
+    'workspace.group.browserExport': 'Экспорт для расширения',
+    'workspace.group.browserHint': "Выберите локальные порты. В JSON попадут нейтральные метки. По умолчанию IP выхода не включён.",
+    'workspace.group.browserExit': "Добавить последний подтверждённый IP выхода, если он известен. Он мог измениться.",
+    'workspace.group.browserSave': 'Сохранить JSON',
+    'workspace.group.browserNone': 'Нет доступных локальных портов для экспорта.',
+    'workspace.group.lab': 'Тест нестабильной сети',
+    'workspace.group.labHint': 'Подключите тестовое приложение к отдельному локальному порту. Обычный порт работает как раньше. Тест имитирует задержки, ограничения скорости и обрывы TCP без потери IP-пакетов.',
+    'workspace.group.labNone': 'Сначала запустите локальную группу с доступными прокси.',
+    'workspace.group.labProfile': 'Профиль сети',
+    'workspace.group.labWifi': 'Слабый Wi-Fi',
+    'workspace.group.labSlow': 'Медленный ответ',
+    'workspace.group.labDrop': 'Обрыв при передаче',
+    'workspace.group.labRecover': 'Восстановление после сбоев',
+    'workspace.group.labOutage': 'Периодические сбои',
+    'workspace.group.labStart': 'Запустить тест',
+    'workspace.group.labSwitch': 'Переключить тест',
+    'workspace.group.labStop': 'Отключить тест',
+    'workspace.group.labStopped': 'Тест остановлен автоматически. Проверьте группу и обновите данные.',
+    'workspace.group.toolsStale': 'Данные изменились или недоступны. Обновите их и проверьте выбор.',
+    'workspace.group.addGroup': "Добавить группу",
+    'workspace.group.refresh': "Обновить",
+    'workspace.group.onlyFreshExportedProxiesAreEligibleAny': "Доступны только свежие прокси из экспорта. Любая программа на этом компьютере может пользоваться включённым портом без пароля.",
+    'workspace.suggestion.suggestASource': "Предложить источник",
+    'workspace.suggestion.addThePublicListLinkManuallyOmit': "Впишите публичную ссылку на список вручную. Не указывайте пароли, токены, частные адреса и параметры запроса.",
+    'workspace.suggestion.available': "Доступен",
+    'workspace.suggestion.emptyList': "Пустой список",
+    'workspace.suggestion.readInPart': "Прочитан частично",
+    'workspace.suggestion.previewLimitReached': "Достигнут лимит предпросмотра",
+    'workspace.suggestion.rateLimited': "Ограничение частоты запросов",
+    'workspace.suggestion.timedOut': "Время ожидания истекло",
+    'workspace.suggestion.invalidJson': "Некорректный JSON",
+    'workspace.suggestion.htmlInsteadOfAList': "Вместо списка получен HTML",
+    'workspace.suggestion.unavailable': "Недоступен",
+    'workspace.suggestion.publicListUrl': "Публичная ссылка на список",
+    'workspace.suggestion.selectedFormat': "Выбранный формат",
+    'workspace.suggestion.listPreview': "Предпросмотр списка",
+    'workspace.suggestion.duplicates': "Дубликаты",
+    'workspace.suggestion.uniqueAddresses': "Уникальные адреса",
+    'workspace.suggestion.thePreviewCoversOnlyPartOfThe': "Предпросмотр охватывает только часть списка.",
+    'workspace.suggestion.theseCountsDescribeListEntriesTheProxies': "Это количество записей в списке. Работоспособность прокси не проверялась.",
+    'workspace.suggestion.theCatalogLookupIsLocalPreviewContacts': "Сверка с каталогом выполняется локально. Предпросмотр обращается к указанному выше публичному списку и считает записи без проверки прокси.",
+    'workspace.suggestion.checkCatalog': "Сверить с каталогом",
+    'workspace.suggestion.previewAndDraftASuggestion': "Проверить список и подготовить заявку",
+    'workspace.suggestion.useAPublicHttpSUrlWithout': "Укажите публичный HTTP(S) адрес без логина, параметров и фрагмента. Отключите разрешение локальных адресов.",
+    'workspace.suggestion.checking': "Проверяем…",
+    'workspace.suggestion.alreadyInTheCatalogSearchForThis': "Уже есть в каталоге. Найдите по ID",
+    'workspace.suggestion.noMatchingAddressInTheCatalog': "В каталоге нет такого адреса.",
+    'workspace.suggestion.couldNotPrepareTheSuggestionCheckThe': "Не удалось подготовить заявку. Проверьте адрес и формат.",
+    'workspace.comparison.networks': "Пересечения сетей",
+    'workspace.comparison.shared': "Общие подсети",
+    'workspace.comparison.networkHint': "Каждая подсеть IPv4 /24 или IPv6 /64 учитывается один раз. Подсеть успешна, если за семь дней прошла хотя бы одна проверка.",
+    'workspace.comparison.networkPartial': "Для части записей неизвестен провайдер, IP или ASN, нет измерений или достигнут предел отчёта.",
+    'workspace.personal.balanceHeld': "Сеанс прервался. Остаток лимита зарезервирован.",
+    'error.unexpected': 'Не удалось выполнить операцию. Обновите страницу и проверьте настройки.',
+    'error.accessDenied': 'Доступ запрещён. Проверьте права доступа и адрес запроса.',
+    'error.sourceRead': 'Не удалось прочитать источник. Проверьте адрес списка и формат.',
+    'error.input': 'Проверьте введённые данные и повторите попытку.',
+    'error.storage': 'Нет доступа к локальным данным. Проверьте права на папку и свободное место.',
+    'error.connection': 'Соединение не установлено. Проверьте сеть и адрес сервиса.',
+    'error.limit': 'Достигнут лимит. Уменьшите объём работы или проверьте ограничения.',
+    'error.logHidden': 'Нераспознанная строка журнала скрыта для защиты личных данных.',
+    'error.retryAfter': 'Повторите попытку не раньше чем через {seconds} с.',
+    'workspace.comparison.networkType': "Тип сети",
+    'workspace.comparison.mobile': 'Мобильная',
+    'workspace.comparison.hosting': 'Хостинг',
+    'workspace.comparison.isp': 'Интернет-провайдер',
+    'workspace.comparison.unspecified': 'Неизвестно',
+    'workspace.comparison.noFacts': "Локальные данные о типах сети недоступны. Метка провайдера не подтверждает домашнее подключение.",
+    'workspace.group.policy': "Правила доступа",
+    'workspace.group.policyFor': "Правила доступа для группы {name}",
+    'workspace.group.policyHint': "Правила действуют по порядку. Если правила включены, адреса без совпадений блокируются. Предпросмотр не создаёт соединений.",
+    'workspace.group.policyInput': "Правила JSON",
+    'workspace.group.policyImport': "Загрузить файл правил",
+    'workspace.group.policyExport': "Сохранить файл правил",
+    'workspace.group.policyMatch': "Домен или IP для проверки",
+    'workspace.group.policyTest': "Проверить решение",
+    'workspace.group.policyBlock': "Запрещено",
+    'workspace.group.policyAllow': "Разрешено в этой группе",
+    'workspace.group.policyRule': "Правило {n}",
+    'workspace.group.policyDefault': "Нет совпадающего правила",
+    'workspace.group.policyApply': "Применить правила доступа",
+    'workspace.group.policyClear': "Удалить правила доступа",
+    'workspace.group.policyClearConfirm': "Удалить правила? Группа будет принимать адреса без совпадающего правила.",
+    'workspace.group.policyInvalid': "Проверьте правила и адрес.",
+    'workspace.group.policyNone': "Правил доступа нет",
   }
 };
 
@@ -4212,6 +6992,7 @@ function buildLangMenu() {
     btn.className = 'lang-menu-item' + (item.code === lang ? ' active' : '');
     btn.setAttribute('role', 'menuitemradio');
     btn.setAttribute('aria-checked', String(item.code === lang));
+    btn.tabIndex = item.code === lang ? 0 : -1;
     btn.dataset.code = item.code;
     const name = document.createElement('span');
     name.className = 'lang-menu-name';
@@ -4225,9 +7006,12 @@ function buildLangMenu() {
   }
 }
 
+let languageOpener;
 function openLangMenu(anchor) {
   const menu = $('lang-menu');
   if (!menu) return;
+  languageOpener = anchor;
+  anchor.setAttribute('aria-expanded', 'true');
   buildLangMenu();
   menu.classList.remove('hidden');
   const rect = anchor.getBoundingClientRect();
@@ -4242,7 +7026,12 @@ function openLangMenu(anchor) {
 
 function closeLangMenu() {
   const menu = $('lang-menu');
-  if (menu) menu.classList.add('hidden');
+  if (!menu || menu.classList.contains('hidden')) return;
+  const restore = menu.contains(document.activeElement);
+  menu.classList.add('hidden');
+  languageOpener?.setAttribute('aria-expanded', 'false');
+  if (restore) languageOpener?.focus();
+  languageOpener = null;
 }
 
 function bindLangMenu() {
@@ -4265,8 +7054,22 @@ function bindLangMenu() {
         event.target === side || (side && side.contains(event.target)))) return;
     closeLangMenu();
   });
-  document.addEventListener('keydown', event => {
-    if (event.key === 'Escape') closeLangMenu();
+  $('lang-menu')?.addEventListener('keydown', event => {
+    if (event.key === 'Escape' || event.key === 'Tab') {
+      if (event.key === 'Escape') event.preventDefault();
+      closeLangMenu();
+      return;
+    }
+    if (!['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(event.key)) return;
+    const items = [...event.currentTarget.querySelectorAll('.lang-menu-item')];
+    const current = items.indexOf(document.activeElement);
+    if (current < 0) return;
+    event.preventDefault();
+    const next = event.key === 'Home' ? 0 : event.key === 'End' ? items.length - 1
+      : (current + (event.key === 'ArrowDown' ? 1 : -1) + items.length) % items.length;
+    items[current].tabIndex = -1;
+    items[next].tabIndex = 0;
+    items[next].focus();
   });
 }
 
@@ -4280,6 +7083,10 @@ function t(key, values={}) {
   const text = dict[key] ?? fallback[key] ?? String(key);
   if (typeof text !== 'string') return String(text ?? key ?? '');
   return text.replace(/\{(\w+)\}/g, (match, name) => name in values ? String(values[name]) : match);
+}
+
+function uiLabel(key, values) {
+  return t('workspace.' + key, values);
 }
 
 const maintenanceErrorKeys = {
@@ -4361,6 +7168,7 @@ const serverMessagesEn = {
   'speedtest.url: ожидается http(s) URL': 'speedtest.url: an http(s) URL is expected',
   'speedtest.url: нужен http(s) URL без userinfo': 'speedtest.url: an http(s) URL without userinfo is required',
   'speedtest.max_bytes: от 10000 до 200000000': 'speedtest.max_bytes: from 10000 to 200000000',
+  'E_VALIDATION_FIELD: speedtest.timeout_s: от 0.1 до 600': 'Speed test timeout must be between 0.1 and 600 seconds.',
   'Уровень анонимности: any, anonymous или elite.': 'Anonymity level: any, anonymous or elite.',
   'Остановлено. Завершённые проверки сохранены; scan продолжит проход.': 'Stopped. Finished checks are saved; scan will resume the pass.',
   'Эта папка data уже используется другим запуском.': 'This data folder is already used by another run.',
@@ -4375,42 +7183,214 @@ const serverMessagesEn = {
   'слишком длинный hostname': 'hostname is too long',
   'Не удалось получить список источников с GitHub.': 'Could not get the source list from GitHub.'
 };
-const serverPatternsEn = [
-  [/^Недопустимое значение: (.+)\.$/, 'Invalid value: $1.'],
-  [/^Источник: (.+)\.$/, match => `Source: ${serverText(match[1])}.`],
-  [/^Источник (\d+): строк (\d+), заблокировано (\d+), страниц (\d+), ошибка нет$/, 'Source $1: $2 lines, $3 blocked, $4 pages, no errors'],
-  [/^Источник (\d+): строк (\d+), заблокировано (\d+), страниц (\d+), ошибка (.+)$/, 'Source $1: $2 lines, $3 blocked, $4 pages, error $5'],
-  [/^Проверено (\d+)\/(\d+); ([\d.]+) прокси\/с; осталось ~([\d.]+) мин$/, 'Checked $1/$2; $3 proxies/s; ~$4 min left'],
-  [/^Проверено (\d+)\/(\d+); подходят (\d+); сохранено (\d+)$/, 'Checked $1/$2; matching $3; saved $4'],
-  [/^Уникальных кандидатов в базе: (\d+)$/, 'Unique candidates in database: $1'],
-  [/^Воркеров: (\d+); полный обход; профиль (.+)$/, 'Workers: $1; full sweep; profile $2'],
-  [/^Ошибка: (\w+): проверьте файлы и параметры\.$/, 'Error: $1: check files and parameters.'],
-  [/^Ошибка экспорта: (\w+): проверьте data\/ и denylist\.$/, 'Export error: $1: check data/ and the denylist.'],
-  [/^Удалено: (.+)$/, 'Deleted: $1'],
-  [/^Проверка анонимности: judge (.+)$/, 'Anonymity check: judge $1'],
-  [/^Сохранено (\d+)\. Следующая перепроверка рабочих прокси через (\S+) мин\.$/, 'Saved $1. Next re-check of working proxies in $2 min.'],
-  [/^Не удалось скачать базу стран: (.+)$/, 'Could not download the country database: $1'],
-  [/^База стран обновлена: DB-IP (\S+)\. (.+)$/, 'Country database updated: DB-IP $1. $2'],
-  [/^Не удалось определить внешний IP через judge URL: judge URL не показал внешний IP этого устройства$/, 'Could not detect the external IP via the judge URL: the judge did not show this device’s public IP'],
-  [/^Не удалось определить внешний IP через judge URL: (.+)$/, 'Could not detect the external IP via the judge URL: $1']
-];
+// Only known codes and typed counters may contribute text to an error.
+// The original code stays available to dialogs that handle their own recovery.
+const serverErrorKeys = {
+  session_required: 'error.session', invalid_request: 'error.input', invalid_plan: 'plan.incomplete',
+  invalid_source: 'error.sourceRead', invalid_address: 'workspace.personal.invalidAddress',
+  invalid_target: 'workspace.personal.enterAnHttpOrHttpsAddress', invalid_selection: 'error.input',
+  selection_changed: 'pickedList.stale', collection_changed: 'pickedList.changed',
+  measurement_changed: 'measure.changed', marks_changed: 'batchMarks.conflict',
+  view_changed: 'viewEdit.changed', unsafe_view: 'views.checkCredentials',
+  scope_changed: 'toast.scopeChanged', snapshot_unavailable: 'viewPair.noSnapshot',
+  collection_missing: 'viewPair.noCollection', name_conflict: 'restoreList.nameConflict',
+  preview_expired: 'fix.expired', no_transfer: 'targetHealth.noTransfer',
+  busy: 'results.exportRunning', E_CONFLICT_BUSY: 'results.exportRunning',
+  E_CONFLICT_REVISION: 'toast.scopeChanged', E_CONFLICT_ACCESS_REVISION: 'measure.revisionMismatch',
+  E_VALIDATION_FIELD: 'error.input', E_IMPORT_REVISION: 'fix.expired',
+  E_IMPORT_SIZE: 'error.limit', E_IMPORT_NO_COLLECTION: 'pickedList.changed',
+  E_IMPORT_FORMAT: 'imp.mappingHint', E_IMPORT_ENCODING: 'error.input', E_IMPORT_EMPTY: 'imp.needFile',
+  E_STATE_SNAPSHOT_STALE: 'results.exportStale', E_TIME_TTL_EXPIRED: 'results.exportStale',
+  E_STATE_NO_SNAPSHOT: 'results.noneYet', E_STATE_NO_OBSERVATION: 'measure.unavailable',
+  E_STATE_POOL_EMPTY: 'workspace.clients.ifThePoolIsEmptyRun',
+  E_SECRET_VAULT_LOCKED: 'workspace.provider.unlockThePasswordStore',
+  vault_locked: 'workspace.provider.unlockThePasswordStore', vault_unavailable: 'workspace.personal.passwordStoreUnavailable',
+  E_SECRET_NOT_PROVIDED: 'targetHealth.tip.proxy_auth',
+  E_DATA_WRITE: 'error.storage', E_DATA_READ: 'error.storage', E_AUTH_FORBIDDEN: 'error.accessDenied',
+  E_DATA_BACKUP_FAILED: 'error.storage', E_STATE_JOB_RUNNING: 'results.exportRunning',
+  E_AUTH_MISSING: 'error.accessDenied', E_AUTH_INVALID: 'error.accessDenied',
+  E_AUTH_EXPIRED: 'error.accessDenied', E_AUTH_REVOKED: 'error.accessDenied',
+  E_AUTH_PERMISSION: 'error.accessDenied', E_AUTH_SCOPE: 'error.accessDenied',
+  E_AUTH_REQUIRED: 'error.accessDenied', E_AUTH_RATE_LIMITED: 'targetHealth.tip.rate_limit',
+  E_VALIDATION_SCHEMA: 'error.input', E_VALIDATION_UNKNOWN_FIELD: 'error.input',
+  E_LIMIT_BODY: 'error.limit', E_LIMIT_QUEUE: 'error.limit', E_GATEWAY_SLOT_UNAVAILABLE: 'error.limit',
+  E_GATEWAY_NO_UPSTREAM: 'workspace.clients.ifThePoolIsEmptyRun',
+  E_STATE_NO_PROXIES: 'workspace.clients.ifThePoolIsEmptyRun',
+  E_LIMIT_BUDGET: 'error.limit', E_LIMIT_CONCURRENCY: 'error.limit', BUDGET_EXHAUSTED: 'error.limit',
+  LOCAL_NETWORK_UNAVAILABLE: 'error.connection', DEVICE_NETWORK_DOWN: 'error.connection',
+  TARGET_UNAVAILABLE: 'targetHealth.tip.http_5xx', TARGET_OUTAGE: 'targetHealth.tip.http_5xx',
+  NO_SOURCES: 'error.sourceRead', SOURCE_UNAVAILABLE: 'error.sourceRead',
+  SOURCE_URL_INVALID: 'error.sourceRead', SOURCE_PRIVATE_DESTINATION: 'error.sourceRead',
+  SOURCE_EMPTY: 'error.sourceRead', SOURCE_INVALID_JSON: 'error.sourceRead',
+  SOURCE_INVALID_UTF8: 'error.sourceRead', SOURCE_HTTP_ERROR: 'error.sourceRead',
+  SOURCE_TOO_LARGE: 'error.limit', SOURCE_LINE_TOO_LARGE: 'error.limit',
+  SOURCE_CANDIDATE_LIMIT: 'error.limit', SOURCE_RECORD_LIMIT: 'error.limit',
+  SOURCE_PAGE_LIMIT: 'error.limit', SOURCE_TRUNCATED: 'error.limit',
+  SOURCE_RATE_LIMITED: 'targetHealth.tip.rate_limit', RATE_LIMITED: 'targetHealth.tip.rate_limit',
+  NO_PROXIES: 'workspace.clients.ifThePoolIsEmptyRun',
+};
 
-function serverText(text) {
-  if (typeof text !== 'string') return text;
-  const trimmed = text.trim();
+function serverCodeText(code) {
+  if (typeof code !== 'string' || code.length > 64) return '';
+  if (Object.hasOwn(serverErrorKeys, code)) return t(serverErrorKeys[code]);
+  const advice = (reason, tip = reason) => t('targetHealth.' + reason) + ' · ' + t('targetHealth.tip.' + tip);
+  if (/^HTTP_[345]\d\d$/.test(code)) {
+    if (code === 'HTTP_429') return advice('rate_limit');
+    if (code === 'HTTP_407') return advice('proxy_auth');
+    const tip = code === 'HTTP_403' || code === 'HTTP_401' ? 'error.accessDenied'
+      : code[5] === '5' ? 'targetHealth.tip.http_5xx' : 'targetHealth.tip.status';
+    return 'HTTP ' + code.slice(5) + ' · ' + t(tip);
+  }
+  switch (code) {
+    case 'HTTP_3XX': return advice('http_3xx', 'status');
+    case 'HTTP_4XX': return advice('http_4xx', 'status');
+    case 'HTTP_5XX': return advice('http_5xx');
+    case 'DNS_ERROR': case 'DNS_TIMEOUT': case 'SOURCE_DNS_ERROR': case 'DEVICE_DNS_FAILURE':
+      return advice('dns');
+    case 'TLS_ERROR': case 'TLS_CERT_INVALID': case 'SOURCE_TLS_ERROR':
+      return advice('tls');
+    case 'TIMEOUT': case 'SOURCE_TIMEOUT': case 'TCP_TIMEOUT': case 'ReadTimeout': case 'ConnectTimeout':
+    case 'TimeoutError': case 'E_GATEWAY_DEADLINE':
+      return t('targetHealth.timeout') + ' · ' + t('error.connection');
+    case 'UNREACHABLE': case 'TCP_REFUSED': case 'TCP_RESET': case 'HANDSHAKE_ERROR': case 'ConnectError':
+      return t('error.connection');
+    case 'AUTH_FAILED': case 'E_SECRET_UPSTREAM_AUTH_FAILED': case 'E_SECRET_UPSTREAM_AUTH_REQUIRED':
+      return t('diag.stage.auth') + ' · ' + t('targetHealth.tip.proxy_auth');
+    case 'PermissionError': case 'FileNotFoundError': case 'OperationalError':
+      return t('error.storage');
+    case 'BODY_TOO_LARGE': return advice('response_limit');
+    case 'HASH_MISMATCH': case 'CONTENT_MISMATCH': case 'JSON_ASSERT': case 'CONTENT_TYPE':
+      return advice('assertion');
+    default: return '';
+  }
+}
+
+// Old endpoints report fixed sentences rather than codes. Match them exactly
+// and translate only trusted constants, never interpolated exception details.
+const legacyServerKeys = {
+  'job changed since preview': 'jobs.changed',
+  'Проверка уже идёт. Сначала остановите её.': 'results.exportRunning',
+  'Сначала остановите текущую операцию.': 'results.exportRunning',
+  'Данные уже используются другим процессом.': 'results.exportRunning',
+  'Эта папка data уже используется другим запуском.': 'results.exportRunning',
+  'Сначала запустите проверку.': 'results.noneYet',
+  'Активный профиль не найден. Сначала запустите проверку.': 'results.noneYet',
+  'Нет опубликованного снимка экспорта.': 'results.noneYet',
+  'Снимок экспорта устарел; выполните перепроверку.': 'results.exportStale',
+  'Файл снимка недоступен; выполните проверку заново.': 'freshFile.failed',
+  'Снимок экспорта завершился ошибкой.': 'freshFile.failed',
+  'Обновите страницу приложения.': 'error.session',
+  'Запрос с другого сайта отклонён.': 'error.accessDenied',
+  'Неверный адрес приложения.': 'error.accessDenied',
+  'Проверьте поля настроек.': 'error.input',
+  'Не удалось записать настройки. Проверьте доступ к папке data.': 'error.storage',
+  'Не удалось прочитать данные. Повторите после завершения операции.': 'results.exportRunning',
+  'Слишком большой запрос.': 'error.limit',
+  'Проверьте формат файла и сопоставление колонок.': 'imp.mappingHint',
+  'Некорректный адрес прокси.': 'workspace.personal.invalidAddress',
+  'Не удалось прочитать локальный denylist; обновите список.': 'report.denylistError',
+  'Не удалось получить список источников с GitHub.': 'error.sourceRead',
+  'Система сообщает об отключении сети. Незавершённые проверки отложены.': 'error.connection',
+  'The operating system reports the network is down. Unfinished checks were deferred.': 'error.connection',
+};
+
+const legacyRussian = new Map(Object.entries(serverMessagesEn).map(([ru, en]) => [en, ru]));
+
+function diagnosticPrefix(line) {
+  const code = line.match(/^(?:(?:Ошибка(?: экспорта)?|Error|Export error|Warning|Предупреждение):\s*)?([a-zA-Z0-9_]{1,64})(?:[ :].*)?$/)?.[1];
+  const advice = serverCodeText(code);
+  return advice ? code + ' · ' + advice : '';
+}
+
+function serverText(text, context = {}) {
+  const coded = serverCodeText(context.code);
+  if (coded) return coded;
+  const raw = typeof text === 'string' ? text.trim() : '';
+  const trimmed = legacyRussian.get(raw) || raw;
+  const direct = serverCodeText(trimmed);
+  if (direct) return direct;
+  const prefix = diagnosticPrefix(trimmed);
+  if (prefix) return prefix;
   if (Object.hasOwn(maintenanceErrorKeys, trimmed)) return t(maintenanceErrorKeys[trimmed]);
-  const backupFailure = trimmed.match(/^Не удалось создать резервную копию: ([\s\S]+)$/);
-  if (backupFailure) return t('maint.backupCreateFailed', {error: backupFailure[1]});
-  if (lang !== 'en') return text;
-  if (Object.hasOwn(serverMessagesEn, trimmed)) return serverMessagesEn[trimmed];
-  for (const [pattern, replacement] of serverPatternsEn) {
-    const match = trimmed.match(pattern);
-    if (match) return typeof replacement === 'function' ? replacement(match) : trimmed.replace(pattern, replacement);
+  if (Object.hasOwn(legacyServerKeys, trimmed)) return t(legacyServerKeys[trimmed]);
+  if (trimmed.startsWith('Не удалось создать резервную копию:')) {
+    return t('maint.backupCreateFailed', {error:t('error.storage')});
+  }
+  if (/^(?:База данных занята другой операцией|Данные уже используются другим процессом)/.test(trimmed)) {
+    return t('results.exportRunning');
+  }
+  if (/^(?:Источник:|Source:|Не удалось скачать базу|Could not download the)/.test(trimmed)) return t('error.sourceRead');
+  if (Object.hasOwn(serverMessagesEn, trimmed)) {
+    if (lang === 'en') return serverMessagesEn[trimmed];
+    if (lang === 'ru') return trimmed;
+    if (/^(?:Список|Превышен)/.test(trimmed)) return t('error.limit');
+    if (/^Страны:/.test(trimmed)) return t('geo.countriesHint');
+    if (/^База стран/.test(trimmed)) return t('geo.missing') + ' · ' + t('geo.hint');
+    if (/^Включите источники/.test(trimmed)) return t('error.sourceRead');
+    return t('error.input');
+  }
+  if (context.api) {
+    if (context.status === 401 || context.status === 403) return t('error.accessDenied');
+    if (context.status === 413) return t('error.limit');
+    if (context.status === 429) return t('targetHealth.tip.rate_limit');
+    if (context.status === 408 || context.status === 504) return t('error.timeout');
+    return t('error.unexpected');
+  }
+  // Existing local guidance (for example a diagnostic action or a desktop
+  // layout description) also uses serverText. Do not erase such guidance.
+  if (/^(?:Ошибка(?: экспорта)?|Error|Export error|Warning|Предупреждение):/i.test(trimmed)) {
+    return t('error.unexpected');
+  }
+  if (typeof text !== 'string' || /(?:[a-z][\w+.-]*:\/\/|\b(?:token|secret|password|authorization|api[_-]?key)\s*[:=]|(?:^|\s)(?:\/Users\/|\/home\/|[a-z]:[\\/])|^E_[A-Z_]+)/i.test(trimmed)) {
+    return t('error.unexpected');
   }
   return text;
 }
 
-const serverLog = text => lang === 'en' ? String(text).split('\n').map(serverText).join('\n') : text;
+function serverLogLine(raw) {
+  const line = raw.trim();
+  if (!line) return '';
+  const source = line.match(/^(?:Источник (\d+): строк (\d+), заблокировано (\d+), страниц (\d+), ошибка |Source (\d+): rows (\d+), blocked (\d+), pages (\d+), error )(.+)$/);
+  if (source) {
+    const [number, rows, blocked, pages] = source.slice(source[1] ? 1 : 5);
+    const code = source[9];
+    const reason = serverCodeText(code);
+    const outcome = code === 'нет' || code === 'none' ? t('report.statusDone')
+      : reason ? code + ' · ' + reason : t('error.sourceRead');
+    return [t('report.source', {number}), rows + ' ' + t('sources.lines'), t('col.blocked') + ' ' + blocked,
+      t('cat.pages') + ' ' + pages, outcome].join(' · ');
+  }
+  const pause = line.match(/^(?:Цель|Target) (\d+|\?) (?:вернула|returned) HTTP ([45]\d\d)\. (?:Незавершённые проверки отложены|Unfinished checks were deferred)\.(?: (?:Повторите не раньше чем через |Wait at least )(\d+)(?: с\.| seconds before retrying\.))?$/);
+  if (pause) {
+    const result = t('details.targetService', {number:pause[1]}) + ' · ' + serverCodeText('HTTP_' + pause[2]);
+    return pause[3] ? result + ' ' + t('error.retryAfter', {seconds:pause[3]}) : result;
+  }
+  const checked = line.match(/^(?:Проверено|Checked) (\d+)\/(\d+); (?:подходят|matching) (\d+); (?:сохранено|saved) (\d+)$/);
+  if (checked) return t('results.compareChecked') + ' ' + checked[1] + '/' + checked[2] + ' · '
+    + t('results.comparePassed') + ' ' + checked[3] + ' · ' + t('results.compareExported') + ' ' + checked[4];
+  const progress = line.match(/^(?:Проверено|Checked) (\d+)\/(\d+); (\d+(?:\.\d+)?) (?:прокси|proxies)\/(?:с|s); (?:осталось )?~(\d+(?:\.\d+)?) (?:мин|min left)$/);
+  if (progress) return t('results.compareChecked') + ' ' + progress[1] + '/' + progress[2] + ' · '
+    + t('monitor.speed') + ' ' + progress[3] + ' · ' + t('monitor.eta') + ' ' + t('duration.minutes', {count:progress[4]});
+  const collection = line.match(/^(?:В выбранной коллекции|Selected collection has) (\d+) (?:адресов, добавлено |addresses, )(\d+)(?: added)?\.$/);
+  if (collection) return t('pool.unit.endpoint') + ' ' + collection[1] + ' · ' + t('svc.state.added') + ' ' + collection[2];
+  const job = line.match(/^(?:Задание|job): (job-[a-f0-9]{16})$/);
+  if (job) return t('monitor.job') + ' · ' + job[1];
+  const workers = line.match(/^(?:Воркеров|Workers): (\d+); (?:полный обход; профиль|full pass; profile) ([0-9a-f]{20})$/);
+  if (workers) return t('check.workers') + ' ' + workers[1] + t('job.profile', {profile:workers[2]});
+  const waiting = line.match(/^(?:Сохранено|Saved) (\d+)\. (?:Следующая перепроверка рабочих прокси через|Next re-check of working proxies in) (\d+(?:\.\d+)?) (?:мин|min)\.$/);
+  if (waiting) return t('results.compareExported') + ' ' + waiting[1] + ' · ' + t('watch.label') + ' ' + t('duration.minutes', {count:waiting[2]});
+  if (/^(?:Проверка анонимности: judge|Anonymity check: judge) /.test(line)) return t('plan.judge');
+  if (/^(?:Не удалось определить внешний IP|Could not detect the external IP)/.test(line)) return t('plan.judge') + ' · ' + t('error.connection');
+  if (/^(?:Остановлено\. Завершённые проверки сохранены|Stopped\. Finished checks are saved)/.test(line)) return t('phase.stopped') + ' · ' + t('monitor.callout');
+  const prefix = diagnosticPrefix(line);
+  if (prefix) return prefix;
+  if (/^(?:Ошибка|Error|Export error|Предупреждение|Warning|Не удалось|Could not|E_)/.test(line)
+      || Object.hasOwn(serverMessagesEn, line) || legacyRussian.has(line) || Object.hasOwn(legacyServerKeys, line)
+      || Object.hasOwn(maintenanceErrorKeys, line)) return serverText(line, {api:true});
+  return t('error.logHidden');
+}
+
+const serverLog = text => String(text).split('\n').slice(-600).map(serverLogLine).join('\n');
 
 function applyI18n(root=document) {
   root.querySelectorAll('[data-i18n]').forEach(node => {
@@ -4548,7 +7528,7 @@ function toast(message, error=false) {
   node.classList.remove('toast-hiding');
   node.className = error ? 'error' : '';
   node.style.pointerEvents = 'none'; // Never block clicks
-  node.innerHTML = `<span class="toast-icon">${error ? '✕' : '✓'}</span><span class="toast-msg">${esc(text)}</span><span class="toast-progress" style="animation-duration:${error ? 8000 : 3500}ms"></span>`;
+  node.innerHTML = `<span class="toast-icon">${error ? '✕' : '✓'}</span><span class="toast-msg">${esc(text)}</span><span class="toast-progress"></span>`;
   node.hidden = false;
 
   // Restart CSS animation for smooth slide down + fade
@@ -4569,6 +7549,33 @@ function toast(message, error=false) {
 
 const UNCHANGED = Symbol('unchanged'); // a 304 from a conditional request: the answer is the one already on screen
 
+// The browser supplies Origin and Fetch Metadata. Keep the grant in this
+// closure only, never on a URL, in the DOM, in storage or in a cookie.
+const guiFetch = (() => {
+  const local = {mode: 'same-origin', credentials: 'omit', redirect: 'error'};
+  const marker = {'X-Workbench-Request': 'gui'};
+  let session;
+
+  async function openSession() {
+    const response = await fetch('/api/session', {
+      ...local, method: 'POST', headers: marker, signal: AbortSignal.timeout(10000)
+    });
+    const data = response.ok && await response.json();
+    if (!data.session) throw Object.assign(new Error(t('error.session')), {code: 'session_required'});
+    return data.session;
+  }
+
+  return async (path, options = {}) => {
+    session ??= openSession().catch(error => {
+      session = null;
+      throw error;
+    });
+    const pass = await session;
+    const headers = {...options.headers, ...marker, 'X-Workbench-Session': pass};
+    return fetch(path, {...options, ...local, headers});
+  };
+})();
+
 const SETTINGS_FORM_WRITES = {
   '/api/settings': 'form',
   '/api/settings/import': 'import',
@@ -4582,7 +7589,7 @@ const SETTINGS_FORM_WRITES = {
 let settingsWritesInFlight = 0;
 
 async function api(path, body, opts) {
-  const startsScan = path === '/api/start' && body && body.action !== 'export';
+  const startsScan = path === '/api/start' && body && body.action !== 'export' && body.quick_start !== true;
   const write = body === undefined ? null : startsScan ? 'form' : SETTINGS_FORM_WRITES[path];
   if (!write) return requestApi(path, body, opts);
   settingsWritesInFlight += 1;
@@ -4601,11 +7608,11 @@ async function api(path, body, opts) {
 async function requestApi(path, body, opts) {
   const timeoutMs = opts && opts.timeoutMs ? opts.timeoutMs : 30000;
   const wantsEtag = Boolean(opts && 'etag' in opts); // first poll has no tag yet: null means "capture it"
-  const headers = {'X-Workbench-Token': token, 'Content-Type': 'application/json'};
+  const headers = {'Content-Type': 'application/json'};
   if (wantsEtag && opts.etag) headers['If-None-Match'] = opts.etag;
   let response;
   try {
-    response = await fetch(path, {
+    response = await guiFetch(path, {
       method: body === undefined ? 'GET' : 'POST',
       headers,
       body: body === undefined ? undefined : JSON.stringify(body),
@@ -4614,19 +7621,31 @@ async function requestApi(path, body, opts) {
   } catch (error) {
     if (error && (error.name === 'TimeoutError' || error.name === 'AbortError')) throw new Error(t('error.timeout'));
     if (error instanceof TypeError) throw new Error(t('error.network'));
-    throw error;
+    if (error?.code === 'session_required') throw Object.assign(new Error(t('error.session')), {code:'session_required'});
+    throw new Error(t('error.unexpected'));
   }
   if (opts?.download) return response;
   if (wantsEtag && response.status === 304) return UNCHANGED;
   let value = null;
   try { value = await response.json(); } catch (error) { value = null; }
   if (!response.ok) {
-    const error = new Error(value && value.error ? serverText(value.error) : t('error.app'));
+    const rawCode = value?.code ?? value?.error?.code;
+    const code = typeof rawCode === 'string' && /^[A-Za-z][A-Za-z0-9_]{0,63}$/.test(rawCode) ? rawCode : '';
+    const message = code === 'session_required' ? t('error.session')
+      : serverText(value?.error, {api:true, code, status:response.status});
+    const line = path === '/api/import/preview' && Number.isSafeInteger(value?.line) && value.line > 0 && value.line <= 1000000
+      ? t('fix.first', {line:value.line}) + ' · ' : '';
+    const error = new Error(line + message);
     error.status = response.status;
-    if (typeof value?.code === 'string') error.code = value.code;
+    if (code) error.code = code;
+    if (code === 'provider_rate' && Number.isFinite(value?.retry_at) && value.retry_at > 0 && value.retry_at <= 253402300799) {
+      error.retryAt = value.retry_at;
+    }
     if (error.code === 'invalid_plan') {
-      error.target = value.target;
-      error.field = value.field;
+      const fields = ['targets','attempts','timeout','connect_timeout','max_bytes','min_success','fail_fast',
+        'min_anonymity','anonymity','request_profile','url','method','statuses','headers','contains','sha256','name'];
+      error.target = Number.isInteger(value.target) && value.target >= 0 && value.target < 20 ? value.target : null;
+      error.field = fields.includes(value.field) ? value.field : null;
     }
     throw error;
   }
@@ -4634,10 +7653,18 @@ async function requestApi(path, body, opts) {
 }
 
 function showTab(name) {
+  const fromKeyboard = document.activeElement?.matches?.(':focus-visible');
   // Record the departure before switching pages so the browser can restore scroll.
   if (tabFromLocation() !== name) history.pushState(null, '', '#' + name);
   else if (window.location.hash !== '#' + name) history.replaceState(null, '', '#' + name);
   renderTab(name);
+  if (fromKeyboard) {
+    const title = $('page-' + name)?.querySelector('h1');
+    if (title) {
+      title.tabIndex = -1;
+      title.focus({preventScroll: true});
+    }
+  }
   window.scrollTo({top: 0, behavior: 'instant'});
 }
 
@@ -4714,7 +7741,8 @@ function findToolDestinations() {
     const tab = nav.dataset.tab;
     const page = t('nav.' + tab);
     for (const target of $('page-' + tab).querySelectorAll('h1, h2, h3, summary, [data-tool-destination]')) {
-      if (target.closest('[hidden], .hidden, [data-tool-exclude]')) continue;
+      const hidden = target.closest('[hidden], .hidden, [data-tool-exclude]');
+      if (hidden && !hidden.hasAttribute('data-mode-hidden')) continue;
       const key = target.dataset.i18n || target.dataset.i18nAriaLabel || target.querySelector('[data-i18n]')?.dataset.i18n;
       if (!key) continue;
       const aliases = (target.dataset.toolAliases || '').split(/\s+/).filter(Boolean).map(key => t(key));
@@ -4735,6 +7763,7 @@ function setupToolFinder() {
   let returnFocus;
 
   function openDestination(entry) {
+    if (!document.dispatchEvent(new CustomEvent('pwb:tool', {detail: entry, cancelable: true}))) return;
     returnFocus = null;
     dialog.close();
     showTab(entry.tab);
@@ -5109,18 +8138,6 @@ class SmartCountryCombobox {
           }
         }
       };
-      this.comboboxBox.onkeydown = (e) => {
-        // Keyboard path: Enter/ArrowDown opens and moves focus into the search field.
-        if ((e.key === 'Enter' || e.key === 'ArrowDown') && document.activeElement === this.comboboxBox) {
-          e.preventDefault();
-          if (!this.isOpen) {
-            this.open();
-            if (this.typeaheadInput) this.typeaheadInput.focus();
-          }
-        } else if (e.key === 'Escape' && this.isOpen) {
-          this.close();
-        }
-      };
     }
 
     if (this.toggleBtn) {
@@ -5153,10 +8170,6 @@ class SmartCountryCombobox {
     }
 
     if (this.typeaheadInput) {
-      this.typeaheadInput.onfocus = () => {
-        if (!this.isOpen) this.open();
-      };
-
       this.typeaheadInput.oninput = () => {
         const val = this.typeaheadInput.value;
         if (val.includes(',') || val.includes(';') || (val.length === 2 && /^[A-Za-z]{2}$/.test(val) && val.includes(' '))) {
@@ -5262,10 +8275,11 @@ class SmartCountryCombobox {
       }
     });
 
-    document.addEventListener('keydown', (e) => {
-      if (e.key === 'Escape' && this.isOpen) {
-        this.close();
-      }
+    this.root.addEventListener('focusout', event => {
+      if (event.relatedTarget && !this.root.contains(event.relatedTarget)) this.close();
+    });
+    this.root.addEventListener('keydown', event => {
+      if (event.key === 'Escape' && this.isOpen) this.close();
     });
 
     if (this.targetInput) {
@@ -5355,29 +8369,29 @@ class SmartCountryCombobox {
     SmartCountryCombobox.instances.forEach(inst => { if (inst !== this) inst.close(); });
     this.isOpen = true;
     if (this.dropdown) this.dropdown.classList.remove('hidden');
-    if (this.comboboxBox) {
-      this.comboboxBox.classList.add('focused');
-      this.comboboxBox.setAttribute('aria-expanded', 'true');
-    }
+    this.comboboxBox?.classList.add('focused');
+    this.typeaheadInput?.setAttribute('aria-expanded', 'true');
+    this.toggleBtn?.setAttribute('aria-expanded', 'true');
     this.renderList();
-    setTimeout(() => {
-      if (this.searchInput && this.isOpen) this.searchInput.focus();
-    }, 50);
   }
 
   close() {
     if (!this.isOpen) return;
     this.isOpen = false;
+    const restore = this.dropdown?.contains(document.activeElement);
     if (this.dropdown) this.dropdown.classList.add('hidden');
-    if (this.comboboxBox) {
-      this.comboboxBox.classList.remove('focused');
-      this.comboboxBox.setAttribute('aria-expanded', 'false');
-    }
+    this.comboboxBox?.classList.remove('focused');
+    this.typeaheadInput?.setAttribute('aria-expanded', 'false');
+    this.toggleBtn?.setAttribute('aria-expanded', 'false');
+    if (restore) this.typeaheadInput?.focus();
   }
 
   toggle() {
     if (this.isOpen) this.close();
-    else this.open();
+    else {
+      this.open();
+      this.searchInput?.focus();
+    }
   }
 
   update(triggerEvent = true) {
@@ -5473,6 +8487,8 @@ class SmartCountryCombobox {
 
   renderList() {
     if (!this.listScroll) return;
+    const focused = this.listScroll.contains(document.activeElement)
+      ? [...this.listScroll.querySelectorAll('.country-item')].indexOf(document.activeElement) : -1;
     this.listScroll.setAttribute('role', 'listbox');
     this.listScroll.setAttribute('aria-multiselectable', 'true');
     this.listScroll.setAttribute('aria-label', t('geo.selectTitle'));
@@ -5516,6 +8532,13 @@ class SmartCountryCombobox {
     } else {
       filtered.forEach(c => this.listScroll.appendChild(this.createCountryRow(c)));
     }
+    // Keep a single tab stop in the multiselect, even with hundreds of options.
+    const options = this.listScroll.querySelectorAll('.country-item');
+    const active = options[focused] || this.listScroll.querySelector('[aria-selected="true"]') || options[0];
+    if (active) {
+      active.tabIndex = 0;
+      if (focused >= 0) active.focus({preventScroll:true});
+    }
   }
 
   createCountryRow(c) {
@@ -5540,12 +8563,25 @@ class SmartCountryCombobox {
 
     row.setAttribute('role', 'option');
     row.setAttribute('aria-selected', String(isSelected));
-    row.tabIndex = 0;
+    row.tabIndex = -1;
     row.onclick = (e) => {
       e.stopPropagation();
       this.toggleCode(c.code);
     };
     row.onkeydown = (e) => {
+      if (['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(e.key)) {
+        e.preventDefault();
+        const options = [...this.listScroll.querySelectorAll('.country-item')];
+        const index = options.indexOf(row);
+        const next = e.key === 'Home' ? options[0] : e.key === 'End' ? options.at(-1)
+          : options[index + (e.key === 'ArrowDown' ? 1 : -1)];
+        if (next) {
+          row.tabIndex = -1;
+          next.tabIndex = 0;
+          next.focus();
+        }
+        return;
+      }
       if (e.key === 'Enter' || e.key === ' ') {
         e.preventDefault();
         e.stopPropagation();
@@ -5695,7 +8731,7 @@ function addTarget(target={}) {
           <option value="https://"${proto === 'https://' ? ' selected' : ''}>https://</option>
           <option value="http://"${proto === 'http://' ? ' selected' : ''}>http://</option>
         </select>
-        <input data-field="url" class="mono-input target-url-input" type="text" placeholder="domain.com/path" value="${esc(cleanUrl)}">
+        <input data-field="url" ${attr('aria-label', 'target.url')} class="mono-input target-url-input" type="text" placeholder="domain.com/path" value="${esc(cleanUrl)}">
       </div>
 
       <div class="target-col-method" title="${esc(t('target.method'))}">
@@ -5707,11 +8743,11 @@ function addTarget(target={}) {
 
       <div class="target-col-status" title="${esc(t('target.statuses'))}">
         <span class="target-status-label">HTTP</span>
-        <input data-field="statuses" type="text" class="mono-input target-status-input" ${attr('placeholder', 'target.statusesPlaceholder')} value="${esc(target.statuses ? (target.statuses.length === 100 && target.statuses.every((code,i) => code === 200+i) ? '200-299' : target.statuses.join(', ')) : '200')}">
+        <input data-field="statuses" ${attr('aria-label', 'target.statuses')} type="text" class="mono-input target-status-input" ${attr('placeholder', 'target.statusesPlaceholder')} value="${esc(target.statuses ? (target.statuses.length === 100 && target.statuses.every((code,i) => code === 200+i) ? '200-299' : target.statuses.join(', ')) : '200')}">
       </div>
 
       <div class="target-col-actions">
-        <button type="button" class="target-btn-advanced" data-toggle-advanced title="${esc(t('target.advanced'))}">
+        <button type="button" class="target-btn-advanced" data-toggle-advanced aria-expanded="false" ${attr('aria-label', 'target.advanced')} ${attr('title', 'target.advanced')}>
           <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
         </button>
         <button type="button" data-remove class="target-remove-btn" ${attr('title', 'target.remove')} ${attr('aria-label', 'target.remove')}>
@@ -5751,6 +8787,7 @@ function addTarget(target={}) {
     advBtn.onclick = () => {
       drawer.classList.toggle('hidden');
       advBtn.classList.toggle('active', !drawer.classList.contains('hidden'));
+      advBtn.setAttribute('aria-expanded', String(!drawer.classList.contains('hidden')));
     };
     // Keep target card compact by default!
     const hasCustomRules = Boolean(target.contains || target.sha256 || (target.headers && Object.keys(target.headers).length));
@@ -5824,7 +8861,35 @@ function zones() {
   return el ? el.value.split(/[\s,]+/).map(value => value.trim()).filter(Boolean) : [];
 }
 
-function getSettings() {
+function speedBudgetText(bytes, members, mayGrow, enabled, timeout, deadline) {
+  if (!Number.isSafeInteger(bytes) || bytes < 10000 || bytes > 200000000) return t('speed.capRange');
+  const known = Number.isSafeInteger(members) && members > 0;
+  const lines = enabled ? [] : [t('speed.off')];
+  lines.push(t('speed.volume', {bytes:fmt(bytes)}));
+  // Neither the stop goal nor the previous run's candidate count is a queue
+  // limit. Quote the current collection as a scenario, not a prediction.
+  const count = known ? members : 100;
+  const mb = Math.ceil(count * bytes / 1000) / 1000;
+  lines.push(t(known ? 'speed.collection' : 'speed.example', {count:fmt(count), mb:fmt(mb)}));
+  lines.push(t(known && !mayGrow ? 'speed.pending' : 'speed.unknown'));
+  if (Number.isFinite(timeout) && timeout > 0) lines.push(t('speed.readTimeout', {seconds:fmt(timeout)}));
+  if (Number.isFinite(deadline) && deadline > 0) lines.push(t('speed.deadline', {seconds:fmt(deadline)}));
+  if (bytes < 1048576) lines.push(t('speed.tooSmall'));
+  return lines.join(' ');
+}
+
+function updateSpeedBudget() {
+  const note = $('speedtest-budget');
+  if (!note) return;
+  const selected = $('collection-scope')?.value;
+  const item = collectionsState.items.find(entry => selected ? entry.id === selected : entry.kind === 'public');
+  const mayGrow = $('use_sources')?.checked || Boolean($('proxies')?.value.trim());
+  note.textContent = speedBudgetText(Number($('speedtest-bytes').value), item?.members, mayGrow,
+                                    Boolean($('speedtest-url').value.trim()), Number($('timeout')?.value),
+                                    Number($('speedtest-timeout')?.value));
+}
+
+function getSettings({collectOnly=false}={}) {
   const copy = {...settings};
   const val = (id, fallback='') => {
     const el = $(id);
@@ -5849,7 +8914,10 @@ function getSettings() {
   copy.denylist = val('denylist');
   copy.request_profile = val('request-profile', 'workbench');
   copy.anonymity = {judge_url: val('judge-url').trim()};
-  copy.speedtest = {url: val('speedtest-url').trim(), max_bytes: (settings.speedtest && settings.speedtest.max_bytes) || 5000000};
+  copy.speedtest = {url: val('speedtest-url').trim(),
+    max_bytes: Number(val('speedtest-bytes', settings.speedtest?.max_bytes ?? 5000000))};
+  const speedTimeout = val('speedtest-timeout', settings.speedtest?.timeout_s ?? '');
+  if (speedTimeout !== '') copy.speedtest.timeout_s = Number(speedTimeout);
   copy.min_anonymity = val('min_anonymity', 'any');
   copy.protocol = val('protocol', 'all');
   copy.countries = val('countries');
@@ -5865,7 +8933,7 @@ function getSettings() {
     strict: checked('strict-clean')
   };
   const targetsWrap = $('targets');
-  copy.targets = targetsWrap ? [...targetsWrap.children].map(node => {
+  copy.targets = collectOnly ? (settings.targets || []) : targetsWrap ? [...targetsWrap.children].map(node => {
     return readFormTarget(node);
   }) : [];
   return copy;
@@ -6107,11 +9175,14 @@ function fill(value, saved = true) {
   if ($('strict-clean')) $('strict-clean').checked = !!reputation.strict;
   if ($('judge-url')) $('judge-url').value = (value.anonymity && value.anonymity.judge_url) || '';
   if ($('speedtest-url')) $('speedtest-url').value = (value.speedtest && value.speedtest.url) || '';
+  if ($('speedtest-bytes')) $('speedtest-bytes').value = value.speedtest?.max_bytes ?? 5000000;
+  if ($('speedtest-timeout')) $('speedtest-timeout').value = value.speedtest?.timeout_s ?? '';
   if ($('min_anonymity')) $('min_anonymity').value = value.min_anonymity || 'any';
   if ($('protocol')) $('protocol').value = value.protocol || 'all';
   if ($('countries')) $('countries').value = value.countries || '';
   if ($('fail_fast')) $('fail_fast').checked = value.fail_fast !== false;
   renderCollectionScope(value.collection || '');
+  updateSpeedBudget();
   if ($('targets')) {
     $('targets').replaceChildren();
     if (Array.isArray(value.targets)) value.targets.forEach(addTarget);
@@ -6183,12 +9254,73 @@ function activeResultChip() {
 
 function activeQuickFilter() {
   const value = activeResultChip();
-  return ['clean', 'speed', 'http'].includes(value) ? value : '';
+  return ['clean', 'speed', 'http'].includes(value) || isAttemptFilter(value) ? value : '';
+}
+
+function isAttemptFilter(value) {
+  return ['blocked', 'transport_error', 'proxy_auth', 'rate_limit', 'http_5xx', 'hash_mismatch',
+    'reference_matched', 'reference_changed'].includes(value);
+}
+
+const collectFeedback = {pending: false, jobId: null, status: null, ignoreState: false};
+
+function renderCollectStatus(value=null, error=null) {
+  const node = $('collect-status');
+  if (!node) return;
+  if (error) {
+    collectFeedback.ignoreState = true;
+    collectFeedback.status = {key: 'collect.failed', values: {reason: error.message}, error: true};
+  } else if (collectFeedback.pending && value) {
+    collectFeedback.status = {key: 'collect.starting'};
+  } else if (value && !collectFeedback.ignoreState) {
+    const job = value.job || {};
+    // A poll started before POST /start may still carry the previous job.
+    if (job.action === 'collect' && (!collectFeedback.jobId || collectFeedback.jobId === job.id)) {
+      collectFeedback.jobId = job.id;
+      const progress = value.progress || {};
+      const candidateCount = progress.candidates ?? (value.sources || {}).unique ?? 0;
+      const count = fmt(candidateCount);
+      const failed = progress.phase === 'error' || (job.exit_code != null && ![0, 130].includes(job.exit_code));
+      if (failed) {
+        collectFeedback.status = {key: 'collect.failed', values: {reason: serverText(progress.error || t('collect.workerError', {code: job.exit_code ?? progress.exit_code ?? '?'}))}, error: true};
+      } else if (value.running) {
+        collectFeedback.status = progress.phase === 'starting'
+          ? {key: 'collect.starting'}
+          : {key: 'collect.live', values: {done: fmt(progress.sources_done || 0), total: fmt(progress.sources_total || 0), count}};
+      } else if (['complete', 'stopped', 'interrupted'].includes(progress.phase) || job.finished_at) {
+        const report = value.sources || {};
+        const rows = progress.sources || report.sources || [];
+        const failures = rows.filter(row => row.error || row.complete === false).length;
+        const empty = rows.length ? rows.every(row => (row.accepted ?? ((row.rows || 0) - (row.invalid || 0) - (row.blocked || 0))) <= 0) : candidateCount === 0;
+        const stopped = progress.phase === 'stopped' || progress.phase === 'interrupted' || job.exit_code === 130;
+        collectFeedback.status = {key: stopped ? 'collect.stopped' : empty ? 'collect.empty' : 'collect.complete', values: {count}, failures, error: failures > 0 || Boolean(report.denylist_error)};
+      }
+    }
+  }
+  const status = collectFeedback.status;
+  node.hidden = !status;
+  node.textContent = status ? t(status.key, status.values || {}) + (status.failures ? t('collect.sourceErrors', {count: fmt(status.failures)}) : '') : '';
+  node.classList.toggle('collect-status-error', Boolean(status && status.error));
+  if ($('collect-report')) $('collect-report').hidden = !status || status.key === 'collect.starting';
+}
+
+function collectPollFailed(error) {
+  if (collectFeedback.pending || (collectFeedback.jobId && !collectFeedback.status?.key?.match(/collect\.(complete|empty|stopped|failed)$/))) {
+    collectFeedback.status = {key: 'collect.disconnected', values: {reason: error.message}, error: true};
+    renderCollectStatus();
+  }
 }
 
 async function start(action, selection=null) {
+  if (action === 'collect') {
+    collectFeedback.pending = true;
+    collectFeedback.jobId = null;
+    collectFeedback.ignoreState = false;
+    collectFeedback.status = {key: 'collect.starting'};
+    renderCollectStatus();
+  }
   try {
-    let value = getSettings();
+    let value = getSettings({collectOnly: action === 'collect'});
     const request = {action, settings:value};
     if (action === 'export') {
       value.sort = $('result-sort') ? $('result-sort').value : 'recommended';
@@ -6203,7 +9335,8 @@ async function start(action, selection=null) {
       request.quick = activeQuickFilter();
       request.hosting = resultHostingFilter();
       if (selection !== null) request.selection = selection;
-      else if (Object.keys(personalResultFilters()).length) {
+      else if (Object.keys(personalResultFilters()).length || $('result-network-type')?.value ||
+          $('result-stable-only')?.value || isAttemptFilter(request.quick)) {
         if (resultState.loading || !resultState.digest) { toast(t('toast.scopeChanged'), true); return; }
         request.result_query = resultQuery();
         request.scope_digest = resultState.digest;
@@ -6212,12 +9345,22 @@ async function start(action, selection=null) {
       syncResultControls();
     }
     setBusy(true);
-    await api('/api/start', request);
+    const startedJob = await api('/api/start', request);
+    if (action === 'collect') {
+      collectFeedback.jobId = startedJob.id;
+      collectFeedback.pending = false;
+      // The state stream can deliver even a finished job before the POST response.
+      if (state.job?.id === startedJob.id) renderCollectStatus(state);
+    }
     if (action !== 'export') settings = value;
     toast(action === 'export' ? t('toast.exporting') : t('toast.started'));
     if (action === 'collect') showTab('sources');
     await poll();
   } catch (error) {
+    if (action === 'collect') {
+      collectFeedback.pending = false;
+      renderCollectStatus(null, error);
+    }
     toast(error.message, true);
     setBusy(Boolean(state.running));
   }
@@ -6272,6 +9415,14 @@ function anonymityDetails(row) {
   const label = messages.en['anon.' + judged.level] ? t('anon.' + judged.level) : judged.level;
   const signals = (judged.signals || []).map(signal => signal === 'real_ip' ? t('anon.realIp') : signal).join(', ');
   return ` · <strong>${esc(t('anon.details'))}</strong> ${esc(label)}${signals ? ' (' + esc(t('anon.signals', {signals})) + ')' : ''}${judged.error ? ' · ' + esc(judged.error) : ''}`;
+}
+
+function referenceBadge(row) {
+  const state = row.reference_state;
+  if (!['matched', 'changed', 'unverified'].includes(state)) return '';
+  const label = state === 'matched' ? t('filter.reference_matched') :
+    state === 'changed' ? t('filter.reference_changed') : uiLabel('verify.uncertain');
+  return `<small class="reference-state" title="${esc(uiLabel('verify.info'))}">${esc(label)}</small>`;
 }
 
 function reputationBadge(row) {
@@ -6776,9 +9927,19 @@ function diagnosticNote(report, progress) {
   });
 }
 
+function publicPauseText(snapshot) {
+  const count = snapshot?.quarantined;
+  const labels = [];
+  if (Number.isSafeInteger(count) && count > 0) labels.push(t('workspace.pause.public') + ' ' + fmt(count));
+  if (snapshot?.quarantine_state === 'unavailable') labels.push(t('workspace.pause.unknown'));
+  return labels.join(' · ');
+}
+
 function renderState(value) {
   state = value;
   document.dispatchEvent?.(new Event('pwb:state'));
+  renderCollectStatus(value);
+  showPendingRechecks(value.pending_rechecks);
   const progress = value.progress || {};
   const job = value.job || {};
   const exportReport = value.export || {};
@@ -6791,7 +9952,8 @@ function renderState(value) {
   const currentPhase = snapshotPhase || progressPhase;
   const phaseEl = $('phase');
   if (phaseEl) {
-    phaseEl.textContent = currentPhase === 'stopping' ? t('phase.stopping') : phases.includes(currentPhase) ? t('phase.' + currentPhase) : t('phase.ready');
+    const message = currentPhase === 'stopping' ? t('phase.stopping') : phases.includes(currentPhase) ? t('phase.' + currentPhase) : t('phase.ready');
+    if (phaseEl.textContent !== message) phaseEl.textContent = message;
     phaseEl.dataset.phase = currentPhase;
   }
   const isScanning = value.running && (progress.phase === 'scanning' || progress.phase === 'starting' || progress.phase === 'collecting');
@@ -6921,7 +10083,13 @@ function renderState(value) {
       tgUrl += `&username=${encodeURIComponent(value.gateway.username)}&password=${encodeURIComponent(value.gateway.password || '')}`;
     }
     if ($('telegram-gateway')) $('telegram-gateway').href = tgUrl;
-    if ($('gateway-stats')) $('gateway-stats').innerHTML = `<span class="pool-dot"></span>${esc(t('gateway.stats', {proxies:fmt(value.gateway.proxies), connections:fmt(value.gateway.connections)}))}`;
+    const gatewayStats = $('gateway-stats');
+    if (gatewayStats) {
+      const pause = publicPauseText(value.gateway);
+      const summary = t('gateway.stats', {proxies:fmt(value.gateway.proxies), connections:fmt(value.gateway.connections)});
+      gatewayStats.innerHTML = `<span class="pool-dot"></span>${esc([summary, pause].filter(Boolean).join(' · '))}`;
+      gatewayStats.title = pause ? t('workspace.pause.note') : '';
+    }
 
     const gwPool = $('gw-pool-size');
     if (gwPool) animateNumber(gwPool, value.gateway.proxies || 0);
@@ -6940,10 +10108,10 @@ function renderState(value) {
         delete node.dataset.qrValue;
         node.classList.remove('has-qr');
         node.innerHTML = `
-          <div class="qr-placeholder-wrap" title="${esc(t('gateway.mobileUnavailable'))}">
+          <div class="qr-placeholder-wrap" title="${esc(t('connect.lanOptIn'))}">
             <div class="qr-placeholder-icon">📱</div>
             <div class="qr-placeholder-title">${esc(t('gateway.lanModeTitle'))}</div>
-            <div class="qr-placeholder-desc">${esc(t('gateway.mobileUnavailableShort'))}</div>
+            <div class="qr-placeholder-desc">${esc(t('connect.lanOptIn'))}</div>
           </div>
         `;
         return;
@@ -6986,7 +10154,10 @@ function renderState(value) {
         </div>
       `;
     });
-    if ($('gateway-stats')) $('gateway-stats').textContent = t('gateway.offline');
+    if ($('gateway-stats')) {
+      $('gateway-stats').textContent = t('gateway.offline');
+      $('gateway-stats').removeAttribute('title');
+    }
   }
   if ($('api-example')) $('api-example').textContent = value.api ? `${value.api}/random?protocol=socks5&format=txt` : '';
   const snapshotUnavailable = exportReport.reader_state === 'broken' ||
@@ -7001,7 +10172,9 @@ function renderState(value) {
   });
   if ($('copy-page')) $('copy-page').disabled = snapshotUnavailable || value.running;
   if ($('action-copy-selected')) $('action-copy-selected').disabled = snapshotUnavailable || value.running;
-  document.querySelectorAll('[data-copy-proxy]').forEach(node => { node.disabled = snapshotUnavailable; });
+  document.querySelectorAll('[data-copy-proxy]').forEach(node => {
+    node.disabled = snapshotUnavailable || node.dataset.fresh !== 'true' || node.getAttribute('aria-busy') === 'true';
+  });
   // A stale/error snapshot cannot be rebuilt into a useful export from the UI;
   // the user must re-check first. A partial snapshot remains explicitly labelled
   // and can still be exported as a partial result.
@@ -7026,7 +10199,7 @@ function markHistoryKey(entries) {
 function followPublishedResults(value, marksChanged = false) {
   const report = value.export || {};
   const finished = value.job?.id && !value.running ? value.job.id : null;
-  const completed = finished && finished !== lastFinished && value.job.action !== 'collect';
+  const completed = finished && finished !== lastFinished && (value.job.action !== 'collect' || value.pending_rechecks?.done > 0);
   if (finished) lastFinished = finished;
   // A forecast horizon may change without any rows expiring. Only refresh
   // the table for changes that actually affect its contents or status.
@@ -7052,6 +10225,11 @@ document.addEventListener('visibilitychange', () => {
 });
 
 const providerCell = row => row.provider ? `${esc(row.provider.org.length > 28 ? row.provider.org.slice(0, 27) + '…' : row.provider.org)}${row.provider.hosting ? ` <span class="badge subtle">${esc(t('provider.hosting'))}</span>` : ''}` : '—';
+function networkTypeCell(row) {
+  if (!row.network_type) return '—';
+  const key = row.network_type === 'unknown' ? 'unspecified' : row.network_type;
+  return esc(uiLabel('comparison.' + key));
+}
 // "DE → NL" when the proxy sends traffic out from another country than its own address.
 const countryLabel = row => row.exit_country && row.exit_country !== row.country ? `${row.country || '?'} → ${row.exit_country}` : (row.country || '—');
 
@@ -7191,42 +10369,37 @@ function renderSources(report, urls, keys=[], quality={}) {
   }).join('') : `<tr><td colspan="6" class="empty">${esc(t('report.empty'))}</td></tr>`;
 }
 
-let stateTag = null; // ETag of the last /api/state answer: an idle bench revalidates instead of resending
-
+let stateTag = null;
+let stateRevision = 0;
 let lastHiddenPoll = 0;
+
+function receiveState(value, etag) {
+  stateRevision++;
+  stateTag = etag || null;
+  try {
+    renderState(value);
+  } catch (error) {
+    // A broken panel must not be reported as the whole app being offline.
+    console.error(error);
+  }
+}
+
+// Explicit refresh after an action and fallback for browsers without streams.
 async function poll() {
   if (polling) return;
   if (document.hidden) {
-    // Background tabs are normally idle. An opted-in local alert can still arrive
-    // while the dashboard is out of sight, subject to browser timer throttling.
     if ($('local-alerts')?.dataset?.enabled !== 'true' || Date.now() - lastHiddenPoll < 15000) return;
     lastHiddenPoll = Date.now();
   }
   polling = true;
+  const revision = stateRevision;
   try {
     const answer = await api('/api/state', undefined, {etag: stateTag});
-    if (answer === UNCHANGED) return; // the server state is byte-identical: nothing to repaint
-    if (answer && answer.etag) stateTag = answer.etag;
-    const value = answer.value;
-    const gwBadge = document.querySelector('.gateway-status-badge');
-    const gwPulse = document.querySelector('.status-pulse-large');
-    const isOnline = Boolean(value.gateway && value.gateway.address);
-
-    if (gwBadge) {
-      gwBadge.textContent = isOnline ? t('gateway.online') : t('gateway.offline');
-      gwBadge.classList.toggle('online', isOnline);
-      gwBadge.classList.toggle('offline', !isOnline);
-    }
-    if (gwPulse) gwPulse.style.display = isOnline ? 'inline-block' : 'none';
-
-    try {
-      renderState(value);
-    } catch (error) {
-      // A broken panel must not be reported as the whole app being offline.
-      console.error(error);
-    }
-  }
-  catch {
+    if (answer !== UNCHANGED && revision === stateRevision) receiveState(answer.value, answer.etag);
+  } catch (error) {
+    if (revision !== stateRevision) return;
+    stateTag = null;
+    collectPollFailed(error);
     const gwBadge = document.querySelector('.gateway-status-badge');
     const gwPulse = document.querySelector('.status-pulse-large');
     if (gwBadge) {
@@ -7238,13 +10411,114 @@ async function poll() {
 
     const phaseEl = $('phase');
     if (phaseEl) {
-      phaseEl.textContent = t('phase.offline');
+      const message = t(error?.code === 'session_required' ? 'error.session' : 'phase.offline');
+      if (phaseEl.textContent !== message) phaseEl.textContent = message;
       phaseEl.dataset.phase = 'offline';
     }
     const monitorCard = document.querySelector('.monitor');
     if (monitorCard) monitorCard.dataset.phase = 'offline';
   }
   finally { polling = false; }
+}
+
+async function readStateStream(controller, onState) {
+  const {signal} = controller;
+  let timeout;
+  function heartbeat() {
+    clearTimeout(timeout);
+    timeout = setTimeout(() => controller.abort(), 25000);
+  }
+  heartbeat();
+  try {
+    const response = await guiFetch('/api/state/stream', {
+      signal, cache: 'no-store', headers: {Accept: 'text/event-stream'}
+    });
+    if (!response.ok || !response.body?.getReader ||
+        !response.headers.get('Content-Type')?.startsWith('text/event-stream')) return;
+    const reader = response.body.getReader();
+    const decoder = new TextDecoder();
+    let buffer = '';
+    while (!signal.aborted) {
+      const {value, done} = await reader.read();
+      if (done || signal.aborted) break;
+      heartbeat();
+      buffer += decoder.decode(value, {stream:true});
+      // This endpoint emits one JSON line per complete snapshot. Chunks can
+      // split anywhere, including inside a UTF-8 character or the separator.
+      let end;
+      while ((end = buffer.indexOf('\n\n')) >= 0) {
+        const frame = buffer.slice(0, end);
+        buffer = buffer.slice(end + 2);
+        if (frame.startsWith(':')) continue;
+        const match = /^event: state\nid: ([0-9a-f]{24})\ndata: ([\s\S]+)$/.exec(frame);
+        if (!match) return;
+        onState(JSON.parse(match[2]), '"' + match[1] + '"');
+      }
+    }
+  } finally {
+    clearTimeout(timeout);
+    controller.abort();
+  }
+}
+
+function startStateUpdates() {
+  const supported = typeof ReadableStream !== 'undefined' && typeof TextDecoder !== 'undefined'
+    && typeof AbortController !== 'undefined';
+  let generation = 0, stream, timer;
+  function stop() {
+    generation++;
+    clearTimeout(timer);
+    stream?.abort();
+  }
+
+  function start() {
+    stop();
+    const current = generation;
+    if (document.hidden) {
+      if ($('local-alerts')?.dataset?.enabled === 'true') {
+        // Preserve the explicit background alerts preference without keeping
+        // a streaming connection or an active scan timer open.
+        const check = () => {
+          poll();
+          timer = setTimeout(check, 15000);
+        };
+        timer = setTimeout(check, 15000);
+      }
+      return;
+    }
+    let retryAt = 0, wait = 1000, delay = 2000;
+    async function update() {
+      if (current !== generation) return;
+      if (supported && Date.now() >= retryAt) {
+        stream = new AbortController();
+        try {
+          await readStateStream(stream, (value, tag) => {
+            if (current !== generation) return;
+            wait = 1000;
+            if (tag !== stateTag) receiveState(value, tag);
+          });
+        } catch {
+          // Transport failure, timeout or malformed frame: fetch a full
+          // state, keep polling and retry the stream with capped backoff.
+        }
+        if (current !== generation) return;
+        retryAt = Date.now() + wait;
+        wait = Math.min(wait * 2, 30000);
+      }
+      const previous = stateTag;
+      await poll();
+      if (current !== generation) return;
+      delay = state.running || stateTag !== previous ? 2000 : Math.min(delay * 2, 15000);
+      const next = supported ? Math.min(delay, Math.max(0, retryAt - Date.now())) : delay;
+      timer = setTimeout(update, next);
+    }
+    update();
+  }
+
+  document.addEventListener('visibilitychange', start);
+  window.addEventListener('pagehide', stop);
+  window.addEventListener('pageshow', event => { if (event.persisted) start(); });
+  start();
 }
 
 const selectedProxies = new Set();
@@ -7676,7 +10950,7 @@ function renderResultsError(error) {
   updateRankingTools(null);
   const rowsContainer = $('result-rows');
   if (!rowsContainer) return;
-  rowsContainer.innerHTML = `<tr><td colspan="15" class="empty"><div class="empty-table-state">` +
+  rowsContainer.innerHTML = `<tr><td colspan="16" class="empty"><div class="empty-table-state">` +
     `<div class="empty-table-icon">⚠️</div>` +
     `<div class="empty-table-title">${esc(error && error.message ? error.message : t('error.app'))}</div>` +
     `<button type="button" class="button light chip" id="results-retry">${esc(t('results.retry'))}</button></div></td></tr>`;
@@ -7750,7 +11024,7 @@ function renderFreshFile(data, report) {
     renderFreshFile(data, state.export);
     try {
       const response = await api('/api/results/fresh-download',
-        {query, scope_digest:scope, format:fmtKey}, {download:true});
+        {query, scope_digest:scope, format:fmtKey, exit_region:fmtKey !== 'txt'}, {download:true});
       if (response.status === 409 || changed()) {
         if (revision === resultRevision) loadResults();
         toast(t('freshFile.changed'), true);
@@ -7775,13 +11049,13 @@ function renderFreshFile(data, report) {
 const resultFilterDefaults = {
   mark: '', tag: '', note_q: '',
   q: '', country: '', country_basis: '', country_unknown: '', quick: '', protocol: 'all', min_anonymity: 'any',
-  max_latency: 0, hosting: '', min_success: '0'
+  max_latency: 0, hosting: '', network_type: '', stable_only: '', min_success: '0'
 };
 const resultFilterFields = {
   mark:'result-mark', tag:'result-tag', note_q:'result-note-search',
   q: 'result-search', country: 'result-country', protocol: 'result-protocol',
   min_anonymity: 'result-anon', max_latency: 'result-max-latency',
-  hosting: 'result-hosting', min_success: 'result-min'
+  hosting: 'result-hosting', network_type: 'result-network-type', stable_only: 'result-stable-only', min_success: 'result-min'
 };
 let previousResultFilters = null;
 
@@ -7870,7 +11144,8 @@ function renderResultFilters(data) {
     country_basis:t('viewEdit.basis'), country_unknown:t('viewEdit.unknown'),
     q: t('recovery.search'), country: t('col.country'), protocol: t('recovery.protocol'),
     quick: t('recovery.quick'), max_latency: t('col.latency'), min_anonymity: t('col.anonymity'),
-    hosting: t('recovery.hosting'), min_success: t('col.success')
+    hosting: t('recovery.hosting'), network_type: t('workspace.comparison.endpointType'),
+    stable_only: t('workspace.stability.title'), min_success: t('col.success')
   };
   const labels = {
     mark: selected('result-mark'), tag: query.tag || '', note_q: t('personal.active'),
@@ -7878,7 +11153,9 @@ function renderResultFilters(data) {
     q: query.q.slice(0, 100), country: query.country, protocol: query.protocol.toUpperCase(),
     quick: query.quick && t('filter.' + (query.quick === 'speed' ? 'withSpeed' : query.quick)),
     max_latency: query.max_latency > 0 ? t('recovery.latency', {value:fmt(query.max_latency)}) : '',
-    min_anonymity: selected('result-anon'), hosting: selected('result-hosting'), min_success: selected('result-min')
+    min_anonymity: selected('result-anon'), hosting: selected('result-hosting'),
+    network_type: selected('result-network-type'), stable_only: selected('result-stable-only'),
+    min_success: selected('result-min')
   };
   const active = Object.keys(resultFilterDefaults).filter(key => key === 'min_success'
     ? Number(query[key]) > 0 : (query[key] ?? '') !== resultFilterDefaults[key]);
@@ -7901,6 +11178,13 @@ function renderResultFilters(data) {
   const stats = data?.filter_stats;
   const counts = data?.counts || {};
   const messages = [];
+  const byAttempt = query.quick && isAttemptFilter(query.quick);
+  if (usable && byAttempt && ['reference_matched','reference_changed'].includes(query.quick)) {
+    messages.push(esc(uiLabel('verify.info')));
+  } else if (usable && byAttempt) {
+    messages.push(esc(t(data.published ? 'filter.publishedAttempts' : 'filter.localAttempts')));
+    messages.push(button('diagnostics', t('diag.inspect')));
+  }
   if (data?.view === 'rejected' && data.total && stats) {
     const reasons = Object.entries(stats.rejected).filter(([, count]) => count > 0)
       .map(([key, count]) => (caption[key] || t('recovery.other')) + ' · ' + fmt(count));
@@ -7931,7 +11215,7 @@ function renderResultFilters(data) {
       }
     }
   }
-  if (usable && !data.total && !data.collection && data.view === 'fresh' && !counts.all &&
+  if (usable && !byAttempt && !data.total && !data.collection && data.view === 'fresh' && !counts.all &&
       !Object.values(stats?.hidden || {}).some(n => n > 0)) messages.push(button('diagnostics', t('diag.inspect')));
   help.innerHTML = messages.map(line => `<div>${line}</div>`).join('');
   help.hidden = !messages.length;
@@ -7960,11 +11244,15 @@ function renderCountryDistribution(data) {
   if (rows.length > segments.length) {
     segments.push({other: true, total: total - segments.reduce((sum, row) => sum + row.total, 0)});
   }
-  $('country-distribution-bar').innerHTML = segments.map((item, index) => {
+  const bar = $('country-distribution-bar');
+  bar.innerHTML = segments.map(item => {
     const name = item.other ? t('regions.other') : title(item.country);
-    const color = colors[index % colors.length];
-    return `<div class="country-bar-seg" style="flex:${item.total};background:${color}" title="${esc(name)} · ${fmt(item.total)} (${share(item.total)})"></div>`;
+    return `<div class="country-bar-seg" title="${esc(name)} · ${fmt(item.total)} (${share(item.total)})"></div>`;
   }).join('');
+  Array.from(bar.children).forEach((segment, index) => {
+    segment.style.flex = String(segments[index].total);
+    segment.style.background = colors[index % colors.length];
+  });
   $('country-bar-stats').innerHTML = rows.slice(0, 5).map(row =>
     `<span class="country-stat-item" title="${esc(title(row.country))}"><b>${esc(label(row.country))}</b> <em>${share(row.total)}</em></span>`
   ).join(' ');
@@ -8182,6 +11470,165 @@ function openRanking(data, index) {
   first.focus();
 }
 
+function speedReading(speed, detail=false) {
+  if (!speed || typeof speed !== 'object') return '—';
+  const partial = speed.partial === true || (speed.state === 'error' && speed.bytes > 0);
+  const confirmed = !partial && (!speed.state || speed.state === 'ok') && Number.isFinite(speed.mbps);
+  const parts = [];
+  if (confirmed) {
+    parts.push(speed.mbps.toFixed(1) + (detail ? ' ' + t('col.mbps') : ''));
+  } else if (partial) {
+    parts.push(t('speed.partial'));
+    if (Number.isFinite(speed.partial_mbps)) {
+      parts.push('≈' + speed.partial_mbps.toFixed(1) + (detail ? ' ' + t('col.mbps') : ''));
+    }
+  } else if (speed.state === 'insufficient') parts.push(t('speed.insufficient'));
+  else if (speed.state === 'error') parts.push(t('speed.failed'));
+  else return '—';
+  if (detail) {
+    if (Number.isSafeInteger(speed.bytes) && speed.bytes >= 0) parts.push(t('speed.amount', {bytes:fmt(speed.bytes)}));
+    if (Number.isSafeInteger(speed.max_bytes)) parts.push(t('speed.limit', {bytes:fmt(speed.max_bytes)}));
+    if (['TIMEOUT', 'READ_TIMEOUT', 'WHOLE_PROBE_TIMEOUT'].includes(speed.code)) parts.push(t('speed.timeout'));
+    if (typeof speed.code === 'string' && /^[A-Z0-9_]{1,48}$/.test(speed.code)) parts.push(speed.code);
+  }
+  return parts.join(' · ');
+}
+
+let rowCheckRunning = false;
+
+function showPendingRechecks(queue) {
+  const box = $('row-recheck-queue');
+  if (!box) return;
+  box.hidden = !queue;
+  if (!queue) return;
+  const status = $('row-recheck-status');
+  const cancel = $('row-recheck-cancel');
+  status.textContent = queue.active ? t('phase.scanning') : queue.waiting
+    ? t('rowQueue.wait') + ' · ' + fmt(queue.waiting)
+    : t('rowQueue.summary', {done:fmt(queue.done), skipped:fmt(queue.skipped)});
+  if (queue.waiting || queue.skipped) status.textContent += ' ' + t('rowQueue.hint');
+  cancel.hidden = !queue.waiting;
+  cancel.onclick = async () => {
+    cancel.disabled = true;
+    try {
+      await api('/api/results/recheck-queue', {op:'cancel', job:queue.job});
+      await poll();
+    } catch (error) {
+      toast(error.message || t('toast.scopeChanged'), true);
+    } finally { cancel.disabled = false; }
+  };
+}
+
+async function syncRowDenylist() {
+  const field = $('denylist');
+  if (!field || !savedSettingsForm) return;
+  const current = await currentSettingsPayload();
+  if (typeof current?.denylist !== 'string') return;
+  // Keep unsaved local edits when a row action or its undo changes the file.
+  const lines = text => String(text || '').split(/\r?\n/);
+  const before = new Set(lines(savedSettingsForm.denylist));
+  const after = new Set(lines(current.denylist));
+  const pending = lines(field.value).filter(line => !before.has(line) || after.has(line));
+  for (const line of after) if (line && !before.has(line) && !pending.includes(line)) pending.push(line);
+  field.value = field.value === savedSettingsForm.denylist ? current.denylist : pending.join('\n');
+  savedSettingsForm.denylist = current.denylist;
+  updateLineCounts();
+}
+
+// Only format the URI returned by the signed row action. Never use an
+// address or a client command supplied in a label or by the clipboard.
+function rowClientSettings(uri) {
+  const scheme = uri.split('://', 1)[0];
+  const value = JSON.stringify(uri);
+  const clients = {curl:'--proxy ' + value};
+  if (['http', 'https', 'socks4', 'socks5', 'socks5h'].includes(scheme)) {
+    clients.Requests = 'proxies={"http": ' + value + ', "https": ' + value + '}';
+  }
+  if (scheme === 'http' || scheme === 'socks5') {
+    clients.HTTPX = 'proxy=' + value;
+    clients.Playwright = 'proxy={"server": ' + value + '}';
+  }
+  if (scheme === 'http') clients.Scrapy = 'meta={"proxy": ' + value + '}';
+  return clients;
+}
+
+async function runRowAction(data, row, button) {
+  const current = () => !resultState.loading && data === resultData && data?.scope_digest &&
+    data.scope_digest === resultState.digest && row?.detail_token && data.rows.includes(row);
+  if (!current() || !/^(?:https?|socks4|socks5h?):\/\/(?:\[[a-f\d:.]+\]|[a-z\d.-]+):\d{1,5}$/i.test(row.proxy)) {
+    toast(t('toast.scopeChanged'), true);
+    return;
+  }
+  const op = button.dataset.rowAction;
+  const client = button.dataset.clientFormat;
+  const body = {op, scope:'selected', proxies:[row.proxy], detail_token:row.detail_token,
+    query:resultQuery(), scope_digest:data.scope_digest};
+  if (op === 'copy') {
+    if (row.freshness !== 'fresh' || state.export?.stale || state.export?.state === 'error') {
+      toast(t('phase.stale'), true);
+      return;
+    }
+    body.format = client ? 'uri' : button.dataset.copyProxy;
+  } else {
+    if (state.running && op === 'recheck' && state.job?.id && !state.job.stopping &&
+        !state.pending_rechecks?.active && ['run', 'scan', 'collect', 'recheck', 'recheck_passing'].includes(state.job.action)) {
+      button.disabled = true;
+      button.setAttribute('aria-busy', 'true');
+      try {
+        const queued = await api('/api/results/recheck-queue', {...body, job:state.job.id});
+        if (state.job?.id !== queued.job || !state.running) return;
+        toast(queued.full ? t('rowQueue.full') : t('rowQueue.queued'), Boolean(queued.full));
+        await poll();
+      } catch (error) {
+        toast(error.message || t('toast.scopeChanged'), true);
+      } finally {
+        button.disabled = false;
+        button.removeAttribute('aria-busy');
+      }
+      return;
+    }
+    if (state.running || rowCheckRunning) { toast(t('common.busy'), true); return; }
+    if (op === 'denylist' && !confirm(t('confirm.denylist', {count:1}) + '\n' + row.proxy)) return;
+  }
+  if (op === 'recheck') rowCheckRunning = true;
+  button.disabled = true;
+  button.setAttribute('aria-busy', 'true');
+  try {
+    const result = await api('/api/results/bulk', body, {timeoutMs:60000});
+    if (op === 'copy') {
+      const expected = body.format === 'uri' ? row.proxy : row.proxy.split('://')[1];
+      if (!current() || row.freshness !== 'fresh' || state.export?.stale || state.export?.state === 'error' ||
+          result.text !== expected || JSON.stringify(body.query) !== JSON.stringify(resultQuery())) {
+        toast(t('toast.scopeChanged'), true);
+        return;
+      }
+      try {
+        const settings = client ? rowClientSettings(result.text) : null;
+        if (client && !Object.hasOwn(settings, client)) throw new Error();
+        await navigator.clipboard.writeText(client ? settings[client] : result.text);
+        if (!client) markCopied(button, '✓');
+        toast(t('results.copied'));
+      } catch { toast(t('toast.copyFailed'), true); }
+      return;
+    }
+    if (result.history) pushHistory(result.history);
+    if (op === 'denylist') {
+      await syncRowDenylist();
+      toast(t('toast.banned', {count:fmt(result.count)}));
+    } else {
+      toast(t(!result.stored ? 'measure.unavailable' : result.passed ? 'toast.tested' : 'measure.failed'),
+        !result.stored || !result.passed);
+    }
+    loadResults();
+  } catch (error) {
+    toast(error.message || t('toast.scopeChanged'), true);
+  } finally {
+    if (op === 'recheck') rowCheckRunning = false;
+    button.disabled = false;
+    button.removeAttribute('aria-busy');
+  }
+}
+
 function renderResults(data) {
   const page = data ? data.rows : [];
   const start = data ? data.offset : 0;
@@ -8207,8 +11654,6 @@ function renderResults(data) {
     badge.textContent = fmt(curPage) + ' / ' + fmt(totalPages);
     badge.setAttribute('aria-label', t('results.pageStatus',{page:fmt(curPage),pages:fmt(totalPages),total:fmt(total)}));
   }
-  const copyTitle = esc(t('results.copyProxy') || 'Copy proxy address');
-
   updateRankingTools(data);
   renderFreshFile(data, state.export);
   renderResultFilters(data);
@@ -8232,7 +11677,20 @@ function renderResults(data) {
       proto = 'http';
     }
     const protoBadge = `<span class="proto-tag proto-${esc(proto)}">${esc(proto.toUpperCase())}</span>`;
-    const proxyCell = `<div class="proxy-cell">${protoBadge}<span class="proxy-text">${esc(addrText)}</span><button class="copy-proxy-btn" data-copy-proxy="${esc(rawProxy)}" title="${copyTitle}" aria-label="${copyTitle}"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg></button></div>`;
+    const copies = ['uri', 'hostport'].map(format => {
+      const text = format === 'uri' ? 'URI' : 'host:port';
+      const label = esc(t('results.copyProxy') + ' · ' + text);
+      return `<button type="button" class="button text chip" data-row-action="copy" data-copy-proxy="${format}"
+        data-fresh="${row.freshness === 'fresh'}" title="${label}" aria-label="${label} · ${esc(rawProxy)}"
+        ${row.freshness === 'fresh' ? '' : 'disabled'}>${text}</button>`;
+    }).join('');
+    const formats = Object.keys(rowClientSettings(rawProxy)).map(client =>
+      `<option value="${client}">${client}</option>`).join('');
+    const chooser = `<select class="compact-select" data-row-action="copy" data-copy-proxy="client"
+      data-client-select data-fresh="${row.freshness === 'fresh'}"
+      aria-label="${esc(t('results.copyProxy') + ' · ' + rawProxy)}" ${row.freshness === 'fresh' ? '' : 'disabled'}>
+      <option value="">${esc(t('results.copyProxy'))}…</option>${formats}</select>`;
+    const proxyCell = `<div class="proxy-cell">${protoBadge}<span class="proxy-text">${esc(addrText)}</span>${copies}${chooser}</div>`;
     const detailsBtn = `<button class="button chip details-btn" data-details="${index}"><span class="details-icon">↗</span> <span>${esc(t('results.details'))}</span></button>`;
     const isChecked = selectedProxies.has(row.proxy) ? 'checked' : '';
     const flag = getCountryFlag(row.country);
@@ -8250,24 +11708,29 @@ function renderResults(data) {
       <td data-col="col-score"><span class="score ${scoreClass}">${Number.isFinite(scoreVal) ? scoreVal.toFixed(1) : '—'}</span>${rankingScoreButton(row,index)}${renderFreshnessBadge(row)}</td>
       <td data-col="col-latency">${latencyBadge(row.latency_ms)}</td>
       <td data-col="col-jitter">${latencyBadge(row.jitter_ms)}</td>
-      <td data-col="col-speed">${row.speed && row.speed.mbps != null ? esc(Number(row.speed.mbps).toFixed(1)) : '—'}</td>
+      <td data-col="col-speed" title="${esc(speedReading(row.speed, true))}">${esc(speedReading(row.speed))}</td>
       <td data-col="col-success">${(Number(row.min_target_reliability) * 100).toFixed(0)}%</td>
       <td data-col="col-uptime">${esc(checkRatio(row.history))}</td>
-      <td data-col="col-cleanliness">${reputationBadge(row)}</td>
+      <td data-col="col-cleanliness">${reputationBadge(row)}${referenceBadge(row)}</td>
       <td data-col="col-anonymity">${anonymityBadge(row)}</td>
       <td class="country" data-col="col-country" title="${esc(row.anonymity && row.anonymity.exit_ip ? t('results.exitIp', {ip:row.anonymity.exit_ip}) : '')}"><span class="country-flag">${flag}</span> ${esc(countryLabel(row))}${countryMatchLabel(row)}</td>
       <td class="provider" data-col="col-provider" title="${esc(row.provider ? `AS${row.provider.asn} ${row.provider.org}` : '')}">${providerCell(row)}</td>
+      <td data-col="col-network_type">${networkTypeCell(row)}</td>
       <td class="td-age" data-col="col-age">${ageCell(row)}</td>
       <td class="td-actions" data-col="col-actions">
         <div class="row-actions-group">
           ${favBtn}
           ${testBtn}
+          <button type="button" class="button chip" data-row-action="recheck" data-recheck-proxy
+            title="${esc(t('quick.recheckFull'))}" aria-label="${esc(t('quick.recheckFull'))} · ${esc(rawProxy)}">⟳</button>
+          <button type="button" class="button chip" data-row-action="denylist"
+            title="${esc(t('results.banSelected'))}" aria-label="${esc(t('results.banSelected'))} · ${esc(rawProxy)}">⊘</button>
           ${tgBtn}
           ${detailsBtn}
         </div>
       </td>
     </tr>`;
-  }).join('') : `<tr><td colspan="15" class="empty"><div class="empty-table-state"><div class="empty-table-icon">🔍</div><div class="empty-table-title">${esc(t(unreadableResultsOnly(data) ? 'recovery.unreadable' : data ? 'results.noneMatching' : 'results.noneYet'))}</div></div></td></tr>`;
+  }).join('') : `<tr><td colspan="16" class="empty"><div class="empty-table-state"><div class="empty-table-icon">🔍</div><div class="empty-table-title">${esc(t(unreadableResultsOnly(data) ? 'recovery.unreadable' : data ? 'results.noneMatching' : 'results.noneYet'))}</div></div></td></tr>`;
 
   $('result-rows').querySelectorAll('[data-ranking]').forEach(node => {
     node.onclick = () => openRanking(data, node.dataset.ranking);
@@ -8314,6 +11777,8 @@ function renderResults(data) {
   $('result-rows').querySelectorAll('.quick-test-btn').forEach(btn => {
     btn.onclick = async e => {
       e.stopPropagation();
+      if (rowCheckRunning || state.running) { toast(t('common.busy'), true); return; }
+      rowCheckRunning = true;
       const proxy = btn.dataset.testProxy;
       btn.disabled = true;
       btn.innerHTML = '⏳';
@@ -8341,6 +11806,7 @@ function renderResults(data) {
         btn.innerHTML = '✕';
         toast(err.message, true);
       } finally {
+        rowCheckRunning = false;
         setTimeout(() => {
           btn.disabled = false;
           if (!btn.classList.contains('pass') && !btn.classList.contains('fail')) {
@@ -8353,38 +11819,23 @@ function renderResults(data) {
 
   updateSelectionUI();
 
-  if (!$('result-rows')._copyDelegated) {
-    $('result-rows')._copyDelegated = true;
-    $('result-rows').addEventListener('click', async event => {
-      const btn = event.target.closest('[data-copy-proxy]');
-      if (!btn) return;
+  rowsContainer.querySelectorAll('[data-row-action]').forEach(button => {
+    const index = button.closest('tr').querySelector('[data-details]').dataset.details;
+    if (button.hasAttribute('data-client-select')) {
+      button.onclick = event => event.stopPropagation();
+      button.onchange = () => {
+        if (!button.value) return;
+        button.dataset.clientFormat = button.value;
+        button.value = '';
+        return runRowAction(data, page[Number(index)], button);
+      };
+      return;
+    }
+    button.onclick = event => {
       event.stopPropagation();
-      if (state.export && (state.export.stale || state.export.state === 'error')) {
-        toast(t('phase.stale'), true);
-        return;
-      }
-      const proxy = btn.dataset.copyProxy;
-      try {
-        await navigator.clipboard.writeText(proxy);
-        markCopied(btn, '✓');
-        toast(proxy + ' · ' + (t('results.copied') || 'Скопировано!'));
-      } catch {
-        toast(t('toast.copyFailed'), true);
-      }
-    });
-  }
-
-  // One delegated handler for the re-check chips, because the chips are created
-  // after the row is rendered and a re-render replaces the rows.
-  if (!$('result-rows')._recheckDelegated) {
-    $('result-rows')._recheckDelegated = true;
-    $('result-rows').addEventListener('click', async event => {
-      const btn = event.target.closest('[data-recheck-proxy]');
-      if (!btn) return;
-      event.stopPropagation();
-      await bulkAction('recheck', {scope: 'selected', proxies: [btn.dataset.recheckProxy], button: btn});
-    });
-  }
+      return runRowAction(data, page[Number(index)], button);
+    };
+  });
 
   // The rows were just rebuilt, so the hidden columns have to be hidden in the
   // new cells too; otherwise the cells slide under the wrong headers.
@@ -8857,6 +12308,19 @@ async function loadResults({pageChange = false} = {}) {
     resultTargets = data.targets || [];
     const wrapper = $('result-table')?.parentElement;
     if (wrapper && resultData?.offset !== offset) wrapper.scrollTop = 0;
+    const stableNotice = $('result-stability-notice');
+    if (stableNotice) {
+      stableNotice.hidden = !params.stable_only;
+      stableNotice.textContent = !params.stable_only ? '' :
+        t(data.published ? 'workspace.stability.criteria' : 'workspace.stability.publishedOnly');
+    }
+    const networkNotice = $('network-type-notice');
+    if (networkNotice) {
+      const state = data.network_facts?.state;
+      networkNotice.hidden = !params.network_type || state === 'ready';
+      networkNotice.textContent = networkNotice.hidden ? '' :
+        uiLabel(state === 'error' ? 'comparison.badFacts' : 'comparison.filterNoFacts');
+    }
     resultData = {...data, offset};
     resultState.digest = data.scope_digest || '';
     syncSelectionScope(resultState.digest);
@@ -8870,7 +12334,7 @@ async function loadResults({pageChange = false} = {}) {
     resultTargets = [];
     resultState.digest = '';
     renderCountryDistribution(null);
-    for (const id of ['result-filter-summary','result-filter-help','fresh-file']) {
+    for (const id of ['result-filter-summary','result-filter-help','fresh-file','network-type-notice','result-stability-notice']) {
       if ($(id)) $(id).hidden = true;
     }
     for (const id of ['result-total', 'page-number', 'result-context', 'matrix-note']) {
@@ -8897,6 +12361,31 @@ function renderCheckHistory(row) {
   const last = row.history?.last_ok ?? passed[0]?.checked_at;
   const stat = (label, value) => `<div class="rep-stat-col">
     <span class="rep-stat-label">${esc(t(label))}</span><strong>${esc(value)}</strong></div>`;
+  const stability = row.stability;
+  const measured = (passed, checks) => Number.isSafeInteger(checks) && checks > 0 &&
+    Number.isSafeInteger(passed) && passed >= 0 && passed <= checks ? fmt(passed) + ' / ' + fmt(checks) : '—';
+  const average = (value, count) => Number.isFinite(value) && value >= 0 && Number.isSafeInteger(count) && count > 0
+    ? t('workspace.stability.measured', {time:t('unit.ms', {value:fmt(value)}), count:fmt(count)}) : '—';
+  const score = stability?.score;
+  const confirmed = Number.isInteger(score) && score >= 0 && score <= 100;
+  const summary = row.stability === undefined ? '' : `
+    <h3>${esc(t('workspace.stability.title'))}</h3>
+    ${confirmed ? `<div class="reputation-card-grid">
+      ${stat('workspace.stability.day', measured(stability.passed_24h, stability.checks_24h))}
+      ${stat('workspace.stability.week', measured(stability.passed_7d, stability.checks_7d))}
+      ${stat('workspace.stability.averageDay', average(stability.avg_latency_ms_24h, stability.latency_samples_24h))}
+      ${stat('workspace.stability.averageWeek', average(stability.avg_latency_ms_7d, stability.latency_samples_7d))}
+      ${stat('workspace.personal.firstSeen', time(row.first_seen_in_collection))}
+      ${stat('workspace.stability.first', time(stability.first_seen))}
+      ${stat('workspace.stability.last', time(stability.last_ok))}
+      ${stat('workspace.stability.streak', Number.isSafeInteger(stability.failure_streak) && stability.failure_streak >= 0
+        ? fmt(stability.failure_streak) : '—')}
+      ${stat('workspace.stability.score', fmt(score) + ' (' + measured(stability.recent_passed, stability.recent_checks) + ')')}
+    </div>` : ''}
+    <p class="hint">${esc(t(confirmed ? 'workspace.stability.hint' : 'workspace.stability.empty'))}</p>
+    ${typeof stability?.stable === 'boolean' ? `<p class="hint">${esc(t(stability.stable
+      ? 'workspace.stability.meetsFilter' : 'workspace.stability.belowFilter'))}</p>` : ''}
+    ${stability?.limited ? `<p class="hint">${esc(t('workspace.stability.partial'))}</p>` : ''}`;
   const ratio = t('details.passedRatio', {passed:fmt(passed.length), total:fmt(recent.length)});
   const timeline = recent.slice().reverse().map(check =>
     `<span class="${check.passed ? 'is-pass' : 'is-fail'}">${check.passed ? '✓' : '×'}</span>`).join('');
@@ -8910,6 +12399,7 @@ function renderCheckHistory(row) {
       ${stat('col.uptime', checkRatio(row.history))}
       ${stat('details.lastPass', time(last))}
     </div>
+    ${summary}
     ${row.detail_token ? `<button type="button" class="button light chip" id="check-log-open">${esc(t('trend.open'))}</button>` : ''}
     ${recent.length ? `<details>
       <summary>${esc(t('details.recent'))} · ${esc(ratio)}
@@ -9078,7 +12568,15 @@ function renderDetails(row) {
     return `<span class="${cls}"><span class="dnsbl-zone">${esc(item.zone)}</span> <span class="dnsbl-status">${esc(label)}</span></span>`;
   }).join(' ') : `<span class="detail-val-dim">${esc(t('dnsbl.notChecked'))}</span>`;
 
+  const region = row.exit_timezone && row.exit_language
+    ? `<strong>${esc(row.exit_country)}</strong> · <code>${esc(row.exit_timezone)}</code> · ${esc(t('details.regionLocale'))} <code>${esc(row.exit_language)}</code>
+       <p class="hint">${esc(t(row.exit_timezone_basis === 'city' ? 'details.regionCity' : 'details.regionDefault'))}</p>`
+    : esc(t('details.regionUnknown'));
   let html = measurementHeader(row) + `<div class="detail-reputation-card">
+    <div class="rep-stat-col" data-exit-region>
+      <span class="rep-stat-label">${esc(t('details.regionTitle'))}</span>
+      <div>${region}</div>
+    </div>
     <div class="reputation-card-grid">
       <div class="rep-stat-col">
         <span class="rep-stat-label">${esc(t('details.cleanliness'))}</span>
@@ -9089,6 +12587,8 @@ function renderDetails(row) {
         <div class="dnsbl-pill-group">${dnsblBadges}</div>
       </div>
       ${verdict.local_rule ? `<div class="rep-stat-col"><span class="rep-stat-label">${esc(t('details.localRule'))}</span><code class="local-rule-code">${esc(verdict.local_rule)}</code></div>` : ''}
+      ${row.speed ? `<div class="rep-stat-col"><span class="rep-stat-label">${esc(t('sort.bandwidth'))}</span>
+        <div class="rep-stat-val">${esc(speedReading(row.speed, true))}</div></div>` : ''}
       <div class="rep-stat-col">
         <span class="rep-stat-label">${esc(t('col.anonymity'))}</span>
         <div class="rep-stat-val">${anonymityBadge(row)}${row.anonymity && row.anonymity.exit_ip ? ` <span class="exit-ip-badge">IP: ${esc(row.anonymity.exit_ip)}</span>` : ''}</div>
@@ -9446,6 +12946,7 @@ if ($('resume')) $('resume').onclick = () => start('scan');
 if ($('recheck')) $('recheck').onclick = () => start('recheck');
 if ($('recheck-passing')) $('recheck-passing').onclick = () => start('recheck_passing');
 if ($('collect')) $('collect').onclick = () => start('collect');
+if ($('collect-report')) $('collect-report').onclick = () => $('source-report')?.scrollIntoView({behavior: 'smooth', block: 'start'});
 if ($('export')) $('export').onclick = () => start('export');
 if ($('stop')) {
   $('stop').onclick = async () => {
@@ -9549,11 +13050,13 @@ function retentionPolicy() {
   const days = $('retention-days');
   const keep = $('retention-keep');
   if (!days.reportValidity() || !keep.reportValidity()) return null;
+  const protect = $('retention-protect').checked;
   return {
-    include: ['observations', 'results'],
+    include: protect ? ['observations'] : ['observations', 'results'],
+    protect_history: protect,
     max_age_seconds: days.valueAsNumber > 0 ? days.valueAsNumber * 86400 : null,
     keep_newest: keep.valueAsNumber,
-    expired_only: $('retention-expired').checked,
+    expired_only: protect || $('retention-expired').checked,
     vacuum: $('retention-vacuum').checked
   };
 }
@@ -9572,9 +13075,11 @@ function setupRetention() {
     box.hidden = true;
     applyButton.disabled = true;
   }
-  for (const id of ['retention-days', 'retention-keep', 'retention-expired', 'retention-vacuum']) {
+  const updateProtection = () => { $('retention-expired').disabled = $('retention-protect').checked; };
+  updateProtection();
+  for (const id of ['retention-days', 'retention-keep', 'retention-protect', 'retention-expired', 'retention-vacuum']) {
     $(id).addEventListener('input', invalidate);
-    $(id).addEventListener('change', invalidate);
+    $(id).addEventListener('change', () => { updateProtection(); invalidate(); });
   }
 
   previewButton.onclick = async () => {
@@ -9587,6 +13092,7 @@ function setupRetention() {
     try {
       const preview = await api('/api/maintenance/retention-preview', request);
       if (request !== policy) return;
+      if (request.protect_history && preview.protect_history !== true) throw new Error(t('error.unexpected'));
       const history = preview.source_history || {};
       const items = [
         ...preview.targets,
@@ -9904,7 +13410,7 @@ $('report-compare-before')?.addEventListener('change', loadReportComparison);
 $('report-compare-after')?.addEventListener('change', loadReportComparison);
 
 // Results controls are view/export filters only; they never mutate the next scan.
-['result-sort', 'result-min', 'result-anon', 'result-protocol', 'result-max-latency', 'result-hosting', 'result-top'].forEach(id => {
+['result-sort', 'result-min', 'result-anon', 'result-protocol', 'result-max-latency', 'result-hosting', 'result-network-type', 'result-stable-only', 'result-top'].forEach(id => {
   const el = $(id);
   if (el) el.onchange = () => {
     offset = 0;
@@ -10317,6 +13823,7 @@ const SETTINGS_IMPORT_FIELDS = {
   'anonymity.judge_url': 'anon.judge',
   'speedtest.url': 'speed.url',
   'speedtest.max_bytes': 'settings.importFieldSpeedBytes',
+  'speedtest.timeout_s': 'speed.timeCap',
 };
 
 function settingsImportField(field) {
@@ -10331,6 +13838,7 @@ function settingsImportField(field) {
 
 function settingsImportValue(field, kind, value) {
   const redacted = () => t('settings.importPreviewRedacted');
+  if (field === 'speedtest.timeout_s' && value === null) return t('settings.importPreviewUnset');
   if (kind === 'count') {
     return Number.isInteger(value) ? t('settings.importPreviewCount', {count: value.toLocaleString(lang)}) : redacted();
   }
@@ -10341,7 +13849,7 @@ function settingsImportValue(field, kind, value) {
     const options = {maximumFractionDigits: 12};
     if (field === 'min_success') options.style = 'percent';
     const label = value.toLocaleString(lang, options);
-    if (['timeout', 'connect_timeout'].includes(field)) return `${label} ${t('unit.sec')}`;
+    if (['timeout', 'connect_timeout', 'speedtest.timeout_s'].includes(field)) return `${label} ${t('unit.sec')}`;
     if (field === 'watch') return `${label} ${t('unit.min')}`;
     return label;
   }
@@ -10766,7 +14274,7 @@ async function downloadFile(name, node) {
     node.dataset.downloadBusy = '1';
   }
   try {
-    const response = await fetch('/api/download/' + name, {headers:{'X-Workbench-Token':token}});
+    const response = await guiFetch('/api/download/' + name);
     if (!response.ok) {
       let detail = '';
       try { const err = await response.json(); if (err && err.error) detail = serverText(err.error); } catch {}
@@ -10820,7 +14328,7 @@ const COLUMN_LABELS = {
   check: 'col.check', num: 'col.num', proxy: 'col.proxy', score: 'col.quality', latency: 'col.latency',
   jitter: 'col.jitter', speed: 'col.mbps', success: 'col.success', uptime: 'col.uptime',
   cleanliness: 'col.cleanliness', anonymity: 'col.anonymity', country: 'col.country',
-  provider: 'col.provider', age: 'col.age', actions: 'col.actions'
+  provider: 'col.provider', network_type: 'workspace.comparison.endpointType', age: 'col.age', actions: 'col.actions'
 };
 const COLUMNS_KEY = 'proxy-workbench-columns';
 const resultState = {view: 'fresh', scope: 'page', digest: '', columns: null, views: [], selectionScope: ''};
@@ -10876,6 +14384,8 @@ function resultQuery() {
   return {
     ...resultState.countryRules,
     ...personalResultFilters(),
+    ...($('result-stable-only')?.value ? {stable_only:'1'} : {}),
+    ...($('result-network-type')?.value ? {network_type:$('result-network-type').value} : {}),
     sort: $('result-sort') ? $('result-sort').value : 'recommended',
     min_success: $('result-min') ? $('result-min').value : '1',
     min_anonymity: $('result-anon') ? $('result-anon').value : 'any',
@@ -11121,10 +14631,53 @@ async function reviewBulkMarks(body) {
   return preview();
 }
 
+async function recheckResults(scope, query, button) {
+  const page = resultData;
+  if (state.running || rowCheckRunning) { toast(t('common.busy'), true); return; }
+  if (!page || resultState.loading || !page.scope_digest || page.scope_digest !== resultState.digest) {
+    toast(t('toast.scopeChanged'), true);
+    return;
+  }
+  const selected = scope === 'selected';
+  const all = scope === 'all_matching';
+  const count = selected ? selectedProxies.size : all ? page.total : page.rows.length;
+  const label = t('results.bulkRecheck');
+  const limits = '≤ ' + fmt(resultPageSize) + ' ' + t('pool.unit.endpoint') + ' · ≤ 45 ' + t('unit.sec');
+  if (count > resultPageSize) { toast(label + ' · ' + limits, true); return; }
+  const rows = selected ? Array.from(selectedProxies, selectedMeasurement) : page.rows;
+  if (!count || count !== rows.length || (selected && resultState.selectionScope !== page.scope_digest)
+      || rows.some(row => !row?.detail_token || !row.proxy || row.proxy.includes('@'))
+      || new Set(rows.map(row => row.proxy)).size !== count) {
+    toast(t('picked.changed'), true);
+    return;
+  }
+  const where = t(all ? 'scope.allMatching' : 'scope.' + scope);
+  if (!confirm(label + ' · ' + where + ' · ' + fmt(count) + '\n' + limits)) return;
+  const body = {op:'recheck', scope, query, scope_digest:page.scope_digest,
+    proxies:rows.map(row => row.proxy), detail_tokens:rows.map(row => row.detail_token)};
+  rowCheckRunning = true;
+  if (button) button.disabled = true;
+  try {
+    // The scan's 45-second deadline leaves time to settle the job and reply.
+    const result = await api('/api/results/bulk', body, {timeoutMs:90000});
+    const completed = fmt(result.checked) + ' / ' + fmt(result.count);
+    const suffix = result.stored ? '' : ' · ' + t('cat.partial');
+    toast(t('results.bulkDone', {op:label, count:completed}) + suffix, !result.stored);
+    if (result.history) pushHistory(result.history);
+    loadResults();
+  } catch (error) {
+    toast(error.message || t('toast.scopeChanged'), true);
+  } finally {
+    rowCheckRunning = false;
+    if (button) button.disabled = false;
+  }
+}
+
 async function bulkAction(op, extra={}) {
   if (resultState.loading || !resultState.digest) return;
   const query = resultQuery();
   const scope = extra.scope || resultState.scope;
+  if (op === 'recheck' && !extra.proxies) return recheckResults(scope, query, extra.button);
   const body = {op, scope, query};
   // The server's bulk export reads these at the top level (export flags).
   if (op === 'export' || op === 'recheck') {
@@ -11355,6 +14908,7 @@ async function confirmHistoryUndo() {
   try {
     const result = await api('/api/history/undo', {id:item.id, preview_token:token});
     if (result.undone !== item.id) throw new Error();
+    if (result.kind === 'denylist') await syncRowDenylist();
     recentActions = recentActions.map(entry => entry.id === item.id ? {...entry, undone:true} : entry);
     const message = t('results.undone', {summary:actionInfo(item).title});
     loadResults();
@@ -11896,6 +15450,8 @@ function applySavedView(view) {
     'result-max-latency': value('max_latency', 0),
     'result-country': value('country'),
     'result-hosting': ['hide', 'exclude'].includes(value('hosting')) ? 'exclude' : 'keep',
+    'result-network-type': value('network_type'),
+    'result-stable-only': value('stable_only'),
     'result-collection': collection,
     'result-mark': value('mark'), 'result-tag': value('tag'), 'result-note-search': '',
     'result-search': value('q')
@@ -11963,6 +15519,8 @@ function savedViewRows(view) {
     ['filter.protocol', q.protocol && q.protocol !== 'all' ? q.protocol.toUpperCase() : ''],
     ['filter.maxLatency', Number(q.max_latency) > 0 ? fmt(q.max_latency) : ''],
     ['col.anonymity', q.min_anonymity && q.min_anonymity !== 'any' ? option('result-anon', q.min_anonymity) : ''],
+    ['workspace.stability.title', q.stable_only === '1' ? t('workspace.personal.stableOnly') : ''],
+    ['workspace.comparison.endpointType', q.network_type ? option('result-network-type', q.network_type) : ''],
     ['recovery.hosting', ['hide','exclude'].includes(q.hosting) ? t('filter.excludeHostingAction') : ''],
     ['imp.historyCollection', collection && collection !== q.collection ? collection + ' · ' + q.collection : q.collection],
     ['personal.mark', mark], ['personal.tag', q.tag], ['recovery.search', q.q],
@@ -12194,6 +15752,7 @@ function setupViewManager() {
     browse();
     range.textContent = t('activity.loading');
     $('view-compare').disabled = search.disabled = $('view-refresh').disabled = true;
+    if ($('view-merge')) $('view-merge').disabled = true;
     try {
       const data = await api('/api/views/manage');
       if (!dialog.open || request !== seq) return;
@@ -12214,6 +15773,7 @@ function setupViewManager() {
     } finally {
       if (request === seq) {
         search.disabled = $('view-refresh').disabled = false;
+        if ($('view-merge')) $('view-merge').disabled = false;
         if (dialog.open && !current) search.focus();
       }
     }
@@ -12357,6 +15917,7 @@ function setupViewManager() {
     search.value = input.value = list.innerHTML = $('view-preview').innerHTML = '';
     $('view-name').textContent = message.textContent = '';
     search.disabled = $('view-refresh').disabled = false;
+    if ($('view-merge')) $('view-merge').disabled = false;
   });
 }
 
@@ -12379,7 +15940,7 @@ function splitGatewayAddress(address) {
 // another port, and it is copied verbatim into a terminal.  Both recipes and
 // their copy buttons are built from the live listener instead.
 function renderGatewayRecipes(parts) {
-  const placeholder = '127.0.0.1:8899';
+  const placeholder = '127.0.0.1';
   const host = parts ? (parts.host.includes(':') ? `[${parts.host}]` : parts.host) : placeholder;
   const port = parts ? parts.port : '8899';
   const endpoint = `${host}:${port}`;
@@ -12444,6 +16005,27 @@ function renderConnectPath(value) {
   const browserProtocol = $('gw-browser-protocol');
   if (browserProtocol) browserProtocol.textContent = online ? t('connect.protocols') : '—';
   renderGatewayRecipes(online ? parts : null);
+  for (const kind of ['pac', 'clash']) {
+    const button = $('gw-local-' + kind);
+    if (!button) continue;
+    const available = online && !gateway.lan && gateway.listen_host === '127.0.0.1' &&
+      parts.host === '127.0.0.1' && Number(parts.port) > 0;
+    button.disabled = !available;
+    button.onclick = !available ? null : async () => {
+      const expected = gateway.address;
+      try {
+        const profile = await api('/api/gateway/profile', {kind, port:Number(parts.port)});
+        if (state.gateway?.address !== expected || state.gateway.lan ||
+            typeof profile.text !== 'string') throw new Error();
+        const pac = kind === 'pac';
+        await saveAsFallback(new Blob([profile.text], {
+          type:pac ? 'application/x-ns-proxy-autoconfig' : 'application/yaml'
+        }), pac ? 'gateway.pac' : 'gateway.yaml');
+      } catch {
+        toast(t('error.fileNotReady'), true);
+      }
+    };
+  }
   const generation = $('connect-generation');
   if (generation) {
     const shown = [];
@@ -12603,7 +16185,7 @@ function renderTheme() {
   const themeBtn = $('theme-toggle');
   if (themeBtn) {
     themeBtn.textContent = dark ? t('theme.light') : t('theme.dark');
-    themeBtn.setAttribute('aria-label', dark ? t('theme.toLight') : t('theme.toDark'));
+    themeBtn.title = dark ? t('theme.toLight') : t('theme.toDark');
   }
 }
 const themeBtn = $('theme-toggle');
@@ -12630,8 +16212,8 @@ function renderLang() {
   const langBtn = $('lang-toggle');
   if (langBtn) {
     langBtn.textContent = String(lang).toUpperCase();
-    langBtn.setAttribute('aria-label', t('lang.label'));
-    langBtn.title = t('lang.label');
+    langBtn.setAttribute('aria-label', langBtn.textContent + ' · ' + t('lang.currentName'));
+    langBtn.title = t('lang.currentName');
   }
   const sidebarLabel = $('sidebar-lang-label');
   if (sidebarLabel) {
@@ -12736,6 +16318,14 @@ function resetScenarioFields() {
 }
 
 function setupEnhancedListeners() {
+  if ($('speedtest-budget')) {
+    for (const id of ['speedtest-url', 'speedtest-bytes', 'speedtest-timeout', 'use_sources', 'proxies', 'collection-scope', 'timeout']) {
+      $(id)?.addEventListener('input', updateSpeedBudget);
+    }
+    document.addEventListener('pwb:language', updateSpeedBudget);
+    document.addEventListener('pwb:collection', updateSpeedBudget);
+    updateSpeedBudget();
+  }
   // Select All Proxies
   const selectAll = $('select-all-proxies');
   if (selectAll) selectAll.onchange = () => selectMeasurements(resultData,selectAll.checked);
@@ -12806,7 +16396,9 @@ function setupEnhancedListeners() {
       document.querySelectorAll('#results-filter-chips .filter-chip').forEach(c => c.classList.remove('active'));
       chip.classList.add('active');
       const f = chip.dataset.filter;
-      if (f === 'all') {
+      if (isAttemptFilter(f)) {
+        resultState.view = 'all';
+      } else if (f === 'all') {
         if ($('result-protocol')) $('result-protocol').value = 'all';
         if ($('result-anon')) $('result-anon').value = 'any';
         if ($('result-max-latency')) $('result-max-latency').value = 0;
@@ -12896,6 +16488,7 @@ function setupEnhancedListeners() {
         }
       }
       highlightChangedInputs(changed);
+      updateSpeedBudget();
       syncScanToResults();
       syncAllPresetChips();
       updateIdentity();
@@ -12949,7 +16542,7 @@ function setupEnhancedListeners() {
   // Mobile Hub config copy
   async function copyConfigDownload(filename, button) {
     try {
-      const res = await fetch('/api/download/' + filename, {headers: {'X-Workbench-Token': token}});
+      const res = await guiFetch('/api/download/' + filename);
       if (res.ok) {
         const text = await res.text();
         await navigator.clipboard.writeText(text);
@@ -13837,6 +17430,7 @@ function useCollection(id) {
   select.value = id;
   collectionsState.selected = id;
   updateCollectionNote();
+  if (typeof updateSpeedBudget === 'function') updateSpeedBudget();
   const item = collectionsState.items.find(entry => entry.id === id);
   toast(t('col.scopeSet', {name: item ? item.name : id}));
 }
@@ -15257,6 +18851,7 @@ function poolPhases(row) {
 }
 
 function renderPools(view) {
+  document.dispatchEvent?.(new Event('pwb:pools-updated'));
   poolsState.pools = view.pools || [];
   poolsState.collections = view.collections || [];
   poolsState.profiles = view.profiles || [];
@@ -15426,6 +19021,7 @@ function setupPoolsListeners() {
         id: (($('pool-name') || {}).value || '').trim(),
         collection_id: (($('pool-collection') || {}).value || '') || undefined,
         desired: Number(($('pool-desired') || {}).value || 1),
+        minimum: Number(($('pool-minimum') || {}).value || 0),
         reserve: Number(($('pool-reserve') || {}).value || 0)
       });
       const note = $('pool-note');
@@ -15442,6 +19038,7 @@ function setupPoolsListeners() {
 }
 
 function renderSchedules(view) {
+  document.dispatchEvent?.(new Event('pwb:pools-updated'));
   const list = $('sched-list');
   const rows = view.schedules || [];
   if (list) {
@@ -15497,6 +19094,19 @@ function schedCounters(row) {
     .filter(key => typeof counters[key] === 'number' && counters[key])
     .map(key => `${key} ${fmt(counters[key])}`);
   parts.push(`${t('sched.overdue')} ${fmt(row.overdue || 0)}`);
+  const latest = row.recent?.[0]?.counters_json;
+  if (typeof latest === 'string') {
+    // Older, damaged and non-check run records need no history label.
+    let saved;
+    try { saved = JSON.parse(latest); } catch {}
+    if (Number.isSafeInteger(saved?.quarantine_skipped) && saved.quarantine_skipped > 0) {
+      parts.push(t('workspace.pause.skipped') + ' ' + fmt(saved.quarantine_skipped));
+      const until = saved.quarantine_until;
+      if (Number.isFinite(until) && until > Date.now() / 1000 && until < 8640000000000) {
+        parts.push(t('workspace.pause.earliest') + ' ' + new Date(until * 1000).toLocaleString(lang));
+      }
+    }
+  }
   if (row.pause_reason) parts.push(`${t('sched.pauseReason')}: ${row.pause_reason}`);
   return parts.join(' · ');
 }
@@ -15579,6 +19189,19 @@ function jobStateBadge(state) {
   return `<span class="badge ${cls}">${esc(state || '—')}</span>`;
 }
 
+function applyProgressWidths(root) {
+  root.querySelectorAll('[data-percent]').forEach(bar => {
+    bar.style.width = Number(bar.dataset.percent) + '%';
+  });
+}
+
+function jobDeferral(progress) {
+  if (Number.isSafeInteger(progress.quarantine_skipped) && progress.quarantine_skipped > 0) {
+    return t('workspace.jobs.skippedPause') + ' ' + fmt(progress.quarantine_skipped);
+  }
+  return progress.stop_reason === 'E_STATE_NO_OBSERVATION' ? t('workspace.jobs.emptyQueue') : '';
+}
+
 function jobProgressBar(progress) {
   if (!progress || !progress.total) return '';
   const done = progress.finished || 0;
@@ -15587,15 +19210,17 @@ function jobProgressBar(progress) {
   // accessible name says what is being counted.
   return `<div class="job-progress" role="progressbar" aria-valuemin="0" aria-valuemax="${esc(progress.total)}"
     aria-valuenow="${esc(done)}" aria-label="${esc(t('jobs.progressLabel'))}">
-    <div class="job-progress-fill" style="width:${pct.toFixed(1)}%"></div></div>`;
+    <div class="job-progress-fill" data-percent="${pct.toFixed(1)}"></div></div>`;
 }
 
 function jobActionButtons(row) {
   return Object.entries(JOB_ACTIONS).map(([action, rule]) => {
-    const legal = rule.from.includes(row.state) &&
+    const cli = row.cli_owned && (action === 'resume' || action === 'retry');
+    const legal = !cli && rule.from.includes(row.state) &&
       (action !== 'resume' || Number.isInteger(row.progress?.last_seq)) &&
       (action !== 'retry' || (row.progress && row.progress.total > (row.progress.by_state?.done || 0)));
-    const title = legal ? t(`jobs.action.${action}`) : t('jobs.actionBlocked', {state: row.state});
+    const title = cli ? t('jobs.cliResume') :
+      legal ? t(`jobs.action.${action}`) : t('jobs.actionBlocked', {state: row.state});
     return `<button class="button chip" data-job-action="${action}" data-job-id="${esc(row.id)}"${
       legal ? '' : ' disabled'} title="${esc(title)}">${esc(t(`jobs.action.${action}`))}</button>`;
   }).join('');
@@ -15624,6 +19249,7 @@ function renderJobs(view) {
           <div class="text-muted">${esc(fmt(progress.finished || 0))} / ${esc(fmt(progress.total || 0))}</div>
           ${jobProgressBar(progress)}
           <div>${byState}</div>
+          ${jobDeferral(progress) ? `<div class="catalog-id">${esc(jobDeferral(progress))}</div>` : ''}
         </div>
         <div class="catalog-cell catalog-cell-choice">
           <div class="catalog-actions">
@@ -15633,6 +19259,7 @@ function renderJobs(view) {
         </div>
       </div>`;
     }).join('') : `<p class="hint">${esc(t(jobsState.onlyPaused ? 'jobs.noPaused' : 'jobs.empty'))}</p>`;
+    applyProgressWidths(list);
     list.querySelectorAll('[data-job-select]').forEach(button => {
       button.onclick = () => selectJob(button.dataset.jobSelect);
     });
@@ -15668,12 +19295,22 @@ function renderJobDetail(view) {
         [t('jobs.slept'), duration(progress.slept_s || 0)],
         [t('jobs.lastSeq'), fmt(progress.last_seq || 0)]
       ];
+      if (progress.quarantine_skipped > 0) {
+        parts.push([t('workspace.jobs.skippedPause'), fmt(progress.quarantine_skipped)]);
+        const retry = progress.quarantine_until;
+        if (Number.isFinite(retry) && retry > Date.now() / 1000 && retry < 8640000000000) {
+          parts.push([t('workspace.pause.earliest'), new Date(retry * 1000).toLocaleString(lang)]);
+        }
+      } else if (progress.stop_reason === 'E_STATE_NO_OBSERVATION') {
+        parts.push([t('jobs.state'), t('workspace.jobs.emptyQueue')]);
+      }
       // A `label` around a read-only value announces nothing useful, so this
       // is a description list instead: the term is the counter's name and the
       // value is what it currently reads.
       box.innerHTML = `<dl class="job-progress-grid">${parts.map(([label, value]) => `
         <div><dt>${esc(label)}</dt><dd class="mono">${esc(value)}</dd></div>`).join('')}</dl>`
         + jobProgressBar(progress);
+      applyProgressWidths(box);
     }
   }
   renderJobEvents(view?.timeline);
@@ -15840,6 +19477,7 @@ async function loadJobs() {
 async function runJobAction(jobId, action, button) {
   const row = jobsState.view?.jobs.find(job => job.id === jobId);
   if (!row || !JOB_ACTIONS[action]?.from.includes(row.state)) return;
+  if (row.cli_owned && (action === 'resume' || action === 'retry')) return;
   if (action === 'cancel' && !confirm(t('jobs.confirmCancel', {id: jobId}))) return;
   const command = {id: jobId, action};
   if (action === 'resume') {
@@ -16443,7 +20081,7 @@ function renderFunnel(view) {
         </div>
         <div class="catalog-cell catalog-cell-state" role="cell">
           ${known ? `<div class="funnel-bar" role="img" aria-label="${esc(t('diag.keptOf', {kept: fmt(kept), entered: fmt(item.entered)}))}">
-            <div class="funnel-bar-fill" style="width:${pct.toFixed(1)}%"></div></div>` : ''}
+            <div class="funnel-bar-fill" data-percent="${pct.toFixed(1)}"></div></div>` : ''}
         </div>
         <div class="catalog-cell catalog-cell-choice" role="cell">
           ${Object.entries(item.reasons || {}).slice(0, 3).map(([code, count]) =>
@@ -16451,6 +20089,7 @@ function renderFunnel(view) {
         </div>
       </div>`;
     }).join('') : `<p class="hint">${esc(t(view.diagnostic_scope === 'none' ? 'diag.noRun' : 'diag.noRows'))}</p>`;
+    applyProgressWidths(list);
   }
 
   const zeroBox = $('diag-zero');
@@ -16705,8 +20344,7 @@ if (initToast) {
   } catch (error) {
     console.error(error);
   }
-  await poll();
-  setInterval(poll, 2000);
+  startStateUpdates();
   // The terminal prints `{url}#keys` so a user who launched the application with
   // no arguments lands on the page where the first key is issued.  The other
   // deep links work the same way.

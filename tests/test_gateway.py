@@ -214,15 +214,21 @@ class GatewayTests(unittest.IsolatedAsyncioTestCase):
             self.assertEqual(await fetch('country-de', 'socks5'), 200)
         self.assertEqual(self.seen, ['NL', 'DE'] * 3)
         self.seen.clear()
-        for _ in range(4):
-            await fetch('session-alpha')
+        for _ in range(10):
+            self.assertEqual(await fetch('session-alpha'), 200)
+        self.assertEqual(len(self.seen), 10)
         self.assertEqual(len(set(self.seen)), 1)  # a session keeps its proxy
+        self.seen.clear()
+        for scheme in ('http', 'socks5'):
+            self.assertEqual(await fetch('country-DE-session-cart', scheme), 200)
+        self.assertEqual(self.seen, ['DE', 'DE'])
         self.assertEqual(await fetch('country-us'), 502)  # nothing matches
+        self.assertEqual(self.seen, ['DE', 'DE'])
         self.assertEqual(await fetch('protocol-ftp'), 400)
         async with httpx.AsyncClient(trust_env=False) as client:
             status = (await client.get(f'http://{address}/status')).json()
-        self.assertEqual((status['proxies'], status['sessions']), (2, 1))
-        self.assertGreaterEqual(sum(item['ok'] for item in status['top']), 10)
+        self.assertEqual((status['proxies'], status['sessions']), (2, 2))
+        self.assertGreaterEqual(sum(item['ok'] for item in status['top']), 18)
         self.assertEqual(status['active'], 0)
 
     def test_pool_drops_expired_generation_rows_and_missing_file(self):

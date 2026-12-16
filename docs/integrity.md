@@ -1,0 +1,268 @@
+# Check the integrity of your site
+
+## Get ready-to-host text and JavaScript files
+
+Open **Sources → My proxies → Checks and profiles**. Enter a URL on a
+domain you control, then choose **Download test files for my site**.
+Only the origin goes to the local package builder. The builder makes no
+request to your site. The same ZIP is available from the terminal.
+
+~~~sh
+python -m proxy_workbench integrity site-files --origin https://owned.example --out controls.zip
+~~~
+
+1. Extract the archive. Keep `checks.json` local. Upload the **contents**
+   of `public` to the site, including the hidden `.well-known` directory.
+   Serve files as-is with HTTP 200. Disable transformations at your CDN.
+2. Select one of the two URL buttons to fill in the target. This selects
+   HTTP 200 and resets the keyword, exit lookup and manual file reference.
+   Start the check separately. You can also use `checks.json` as the
+   configuration for both files in the CLI.
+3. Look for **Matches reference** or **Differs from reference** and
+   filter by the last check for that profile. A difference alone cannot
+   identify the party responsible. A proxy could also recognize a public
+   control file. For an independent check choose your own trusted file.
+
+The two exact paths are `/.well-known/proxy-workbench/v1/check.txt` and
+`/.well-known/proxy-workbench/v1/check.js`. Workbench compares the bytes
+during the original GET, without executing scripts or sending a second
+request. The built-in comparison applies to the plain check of either
+path and to the generated config. The private check records an independent
+comparison. Explicit file references take precedence. Other paths,
+custom rules and URL queries do not opt into this fixture.
+
+The site kit also accepts an explicit HTTP origin for testing the
+unencrypted path with these public files. HTTP carries no proof of
+authenticity. Keep credentials and personal information out of this check.
+The browser downloads a ZIP. It does not publish files or change the server.
+The separate `rule` and `bundle` commands below still require HTTPS.
+
+## Check a list against one hosted control
+
+After publishing the site files, select one exact control URL on your
+own server. The standard `test` command recognizes it without a hash,
+extra configuration or a separate download.
+
+~~~sh
+python -m proxy_workbench test --input my-list.txt \
+  --url http://owned.example/.well-known/proxy-workbench/v1/check.js --json
+~~~
+
+Each measured address and target with a reference has a `reference_state`
+in the JSON report. The regular terminal output shows the same conclusion.
+
+- `matched` means the complete decoded response matched the reference.
+- `changed` means a confirmed difference, including an inserted line.
+- `unverified` means the comparison could not be completed. For example,
+  a range response cannot prove that the entire file changed. The chosen
+  URL still has its ordinary HTTP status requirements.
+
+Without a reference, these labels are absent. Selecting an unrelated URL
+does not cause a background request to another host. The address-only
+output of `--passed-only` remains suitable for scripts.
+
+Run `python -B -m tests.test_integrity_run` in the checkout to measure
+the cost on two loopback listeners. It alternates 20 pairs of warmed-up
+CLI runs, serving the same 49-byte JavaScript file with and without a
+query string. The plain URL triggers verification. Both runs must use
+six GETs and 294 response bytes with the default three attempts. The
+benchmark reports median elapsed times in milliseconds. Use the paired
+difference to assess local noise. Run
+`python -B -m unittest tests.test_integrity_run` for the separate
+insertion test. The default failure threshold stops the altered response
+after two failed attempts, while the unchanged one completes all three.
+
+## Compare a private check with a local file
+
+In **Sources → My proxies**, enter the URL of a static file you control.
+Choose **Trusted reference file** and select a known good copy of that file.
+Use separate profiles for a text file and a JavaScript file. A reference
+must be nonempty and no larger than 128 KiB. Turn off exit lookup and use
+HTTP 200. If you change the URL, choose the reference again or remove it.
+
+The browser computes the size and SHA-256 locally. The desktop receives
+only that pair for the reference. It does not receive the file name,
+path or contents. Save a profile in the current session or the unlocked
+encrypted file to reuse the comparison in later checks. Older clients
+ignore the reference profiles and can still read ordinary profiles.
+
+A check compares the body during the existing GET. It makes no extra
+request. The result is independent of the usual status and keyword rule.
+Only a complete HTTP 200 response with a known end can be compared.
+A single complete gzip member or zlib-wrapped deflate stream is compared after decoding. Raw deflate is unsupported. A byte cap,
+ambiguous length, range or unsupported encoding leaves the result
+unverified. A service refusal or temporary outage is not proof of a
+content change. The HTTPS CONNECT indication requires a response through
+an HTTP or HTTPS proxy.
+
+Review the latest measurement for the specific profile. The matching
+filter requires both a matching file and a passed check. The changed
+filter also includes a different body which failed the keyword rule.
+Exports repeat those checks in the desktop process. The comparison
+cannot identify which party changed a response. Check whether your
+service deployed a new version before blaming the proxy.
+
+## Build and inspect offline rules
+
+`python -m proxy_workbench.integrity` turns local reference files into a standard check rule or multi-file bundle config and explains saved results. It makes no network requests, opens no database and never prints response bodies, file names or proxy addresses — only sizes, offsets, SHA256 digests and counters. JSON inputs are parsed with `json`; nothing is evaluated or executed.
+
+Use it only for an HTTPS service you run yourself. The tool cannot verify ownership; you name the URL explicitly.
+
+When using `report` with a multi-target config, choose the zero-based
+`--target-index` for the supplied reference. This selects the same target
+in both `--config` and `--results`. An index outside the config is rejected.
+Without a selection, each configured hash is compared to the same reference.
+
+## Build a rule
+
+```sh
+python -m proxy_workbench.integrity rule --reference health.txt \
+    --url https://status.example.org/health.txt --out service.json
+./run.sh test --input my-list.txt --config service.json --json > saved.json
+```
+
+The file is read up to `--max-bytes` (default 1 MiB, at most 8 MiB, the checker's per-target body cap). A larger or empty file is refused: no rule is built from part of a file. The output is a `--config` accepted by the existing `target_config` loader:
+
+```json
+{"targets": [{"name": "integrity 4a1e67f2fe1d", "url": "https://status.example.org/health.txt",
+  "method": "GET", "statuses": [200], "sha256": "4a1e…0f92",
+  "min_body_bytes": 12, "max_body_bytes": 12}]}
+```
+
+- `sha256` hashes the bytes delivered by the built-in HTTP client after HTTP content decoding. No character set conversion or newline normalization is applied to those bytes.
+- `min_body_bytes` = `max_body_bytes` is the known length. An oversized response reaches the body limit (`response_limit`). A shorter response fails the minimum size rule. In both cases the digest stays `unverified`. The checker records confirmed length differences separately. `--no-exact-length` leaves only the hash. If the length exceeds 1 MiB, run the check with `--max-bytes` at least that large (the tool prints the value).
+- `--bom keep|strip` and `--newlines keep|lf|crlf` normalize the reference before hashing. Use them when the copy on disk differs from what the service serves only by a UTF-8 BOM or line endings (for example, a Windows checkout). Newlines in UTF-16/32 files are refused rather than corrupted.
+- `--status` (repeatable) replaces the expected status list `[200]`.
+- Refused URLs: anything but `https://`, user info, a `#fragment` (never sent to the server), and query parameters named like secrets (`token`, `key`, `api_key`, `sig`, `session`, …) — the config file must not store them.
+- `--out` writes a new file and never overwrites; `--json` prints the config together with source/rule facts (length, BOM, newline style).
+
+## Build a multi-file bundle
+
+```sh
+python -m proxy_workbench.integrity bundle \
+    --pair https://status.example.org/health.txt health.txt \
+    --pair https://status.example.org/app.js app.js \
+    --out service-bundle.json
+./run.sh test --input my-list.txt --config service-bundle.json --json > saved.json
+```
+
+`bundle` (also available via `python -m proxy_workbench integrity bundle ...`) combines up to 8 local reference files (for example, a text document and a JS file) with explicitly chosen `https://` URLs into one `--config` for the standard checker.
+
+- Repeatable `--pair URL FILE` binds each explicit HTTPS URL to a local regular file. No reference is downloaded automatically, and file contents are hashed as bytes without execution or evaluation.
+- Only local regular files are accepted: symbolic links, directories, FIFOs/special files, empty files, URLs or UNC paths (`\\server\share\...`, `//server/share/...`), and files modified while being read are refused.
+- `--max-bytes` caps each file (default 1 MiB, up to 8 MiB); `--max-total-bytes` caps the combined volume (default 8 MiB, up to 64 MiB).
+- Every target receives an unambiguous `sha256` and exact known length (`min_body_bytes` = `max_body_bytes`). Duplicate or equivalent HTTPS URLs (such as case differences, trailing dot, explicit `:443`, dot-segments like `/./` or `/a/../b`, equivalent percent-encoding, or empty `?`) are refused.
+- Config and `--json` output keep only protected target fields (`name`, `url`, `method`, `statuses`, `sha256`, `min_body_bytes`, `max_body_bytes`) and byte/digest facts; local file names, paths, secrets and raw contents never appear in config or error messages.
+- `--out` never overwrites an existing file or symlink and writes nothing if reading or validating any file in the bundle fails (no partial file on disk).
+- Inspect per-target results in saved checks with `python -m proxy_workbench.integrity report --reference app.js --results saved.json --target-index 1`.
+
+## Read the length and digest separately
+
+The default GUI target checks for a phrase. Outside the hosted control paths, a page that still contains the phrase can pass after a line was added unless you configure a reference rule.
+
+With an exact-length SHA-256 rule, inspect the row and its target in the JSON output of `test`. An added line can produce both fields below.
+
+```json
+{"reference_length_checks": {"longer": 1}, "reference_checks": {"unverified": 1}}
+```
+
+The checker counts `longer` or `shorter` only for an unencoded HTTP 200 GET whose received byte count agrees with a single Content-Length. For an oversized response, the last chunk already delivered by the client must contain the rest of the response. The checker makes no extra read, retains no excess bytes and keeps the existing byte cap. A same-length replacement instead gives `reference_checks.mismatch` when the digest differs.
+
+The length counters are absent when no difference could be confirmed. A header alone, a reduced run budget, a partial transfer, content or transfer encoding, a range response or a transport failure cannot establish a length difference. The counters describe the response. The cause might be a service update, a different representation or a change along the path. The offline `report` command below explains these counters next to the digest checks (see [Confirmed length differences](#confirmed-length-differences)).
+
+## Filter saved checks
+
+In **Results**, select **Matches reference** or **Differs from reference**.
+The first filter requires at least one confirmed digest match and no
+unresolved or conflicting comparisons. The second includes a confirmed
+SHA-256 mismatch or a verified change in the exact response length.
+An equal length alone leaves the content unverified. An address with
+no reference check has no badge. A difference may originate at the
+service itself. It cannot identify who changed the response.
+
+The local results API accepts `quick=reference_matched` and
+`quick=reference_changed`. A returned row can have `reference_state`
+set to `matched`, `changed` or `unverified`. The table derives this
+field from saved evidence. Supplying a display label alone has no effect.
+These filters also work with saved views and bulk actions. The fresh
+download and export still enforce admission and freshness. A failed
+verification never gains permission to enter the publication.
+
+For example, filter an existing local export with
+`python -m proxy_workbench export --export-quick reference_matched`.
+This rebuilds the selection from saved results. No reference is downloaded
+when you change a filter. Set up a rule first to check your own service.
+
+## Explain the evidence
+
+```sh
+python -m proxy_workbench.integrity report --reference health.txt \
+    --sample saved-response.txt --results saved.json --config service.json \
+    --expected-bytes 12 --target-index 0 [--json]
+```
+
+All inputs are local files you already have:
+
+| Option | What is compared |
+| --- | --- |
+| `--expected-bytes` | Reference length against the known length; sample length too. |
+| `--sample` | A response body you saved earlier. Explained as `identical`, `bom_only`, `newlines_only`, `bom_and_newlines`, `truncated`, `extended`, `prefixed`, `same_length_changed`, `changed` or `empty_sample`, with the first differing offset and byte counts. Without a content coding, a sample above `--max-bytes` is read partially and reported as such. |
+| `--sample-encoding` | Explicitly decode a single saved `gzip` or `deflate` stream before comparison. Requires `--sample`. |
+| `--results` | Saved check output (`test --json`, a list of rows, or JSONL). Counters come from `reference_checks`, or from `samples[].reference` in raw rows: `matched`, `mismatch`, `unverified`. `--target-index` selects one target of a multi-target config. |
+| `--config` | Whether each selected target's `sha256` equals the reference as is, only after BOM/newline normalization, or not at all; and whether its exact length agrees. The config is validated by the application's own loader first. |
+
+### Compressed response samples
+
+Use this option only if you saved the compressed HTTP body itself. For example, when the response had `Content-Encoding: gzip` and your capture kept that encoding, run the following command.
+
+```sh
+python -m proxy_workbench.integrity report --reference health.txt \
+    --sample response.bin --sample-encoding gzip --json
+```
+
+For HTTP `deflate`, use `--sample-encoding deflate` with a zlib-wrapped stream. If the client already decoded the body, omit the flag. The default compares the bytes exactly as saved, regardless of the file extension. The reference always stays uncompressed.
+
+- The report accepts one complete stream and checks its checksum. It refuses raw DEFLATE without a zlib wrapper, stacked encodings, concatenated streams, trailing bytes, damaged checksums and truncated streams. A refused input exits with code 2 and produces no comparison.
+- In this mode, the reference and sample must be local regular files that remain unchanged during reading. A symbolic link at either file path is refused. The compressed input limit is 8 MiB plus 64 KiB for overhead. The reference and decoded body each have the ordinary `--max-bytes` limit. A decoded body over the limit never produces a partial verdict.
+- In JSON, `sample.encoding` identifies the coding and `sample.encoded_bytes` gives the saved size. `sample.sample_bytes`, offsets, newline and BOM checks, and `--expected-bytes` refer to the decoded body. The `sample_decoded` finding reports both sizes. No decoded file is written.
+
+A saved checker result can remain `unverified` even when the complete local sample matches. If decoded bytes fill the checker's body allowance exactly, a compressed response's `Content-Length` cannot establish that the decoded body ended there. The offline report preserves the original counters.
+
+### Reading saved results
+
+- `unverified` means the digest comparison was inconclusive. Confirmed length evidence for those attempts is reported separately (below).
+- No `reference_checks` at all, or only `unverified` without a confirmed length difference, gives *insufficient facts*.
+- Matches only: consistent.
+- Mismatches only through several addresses: independent paths agree, so the reference is probably stale or the service changed. Through one address: a service change and a path change cannot be told apart. With a changed local sample: the service changed. With an identical local sample: the sample may predate a change, or the response depends on the client or path.
+- Matches and mismatches: the service served the reference to some checks; the mismatching addresses are worth a recheck. This is not proof of tampering — responses can vary by time, region or CDN node.
+
+Saved results do not carry the rule hash, by design. The report reminds you to make sure the checks used the same reference.
+
+### Confirmed length differences
+
+`--results` also reads the checker's length evidence: `reference_length_checks` (`longer`, `shorter`) next to `reference_checks` in `test --json` rows and targets, or `samples[].reference_length` in raw rows. One source is used per row, the same one as for the digest counters, so an attempt is never counted twice. These attempts stay in `reference_checks.unverified` and are never added to `mismatch`.
+
+```json
+"results": {"reference_checks": {"matched": 1, "mismatch": 0, "unverified": 2},
+  "reference_length_checks": {"longer": 1, "shorter": 1},
+  "rows_by_length": {"longer_only": 1, "shorter_only": 1, "both": 0},
+  "unverified_without_length": 0, "length_inconsistent_rows": 0}
+```
+
+- `results_length_differs` (*difference*, exit code 1) gives the `longer`/`shorter` counts and the number of addresses. A confirmed length differs from the reference even though SHA-256 could not be checked.
+- `shorter` is a complete smaller response, not proven truncation: the checker keeps no body. Save the response and compare it with `--sample` to see whether it is a prefix (`truncated`).
+- `results_unverified` splits the unverified attempts into those with a confirmed length (`length_changed`) and the rest (`unproven`). A cut-off or partial transfer proves nothing, including truncation.
+- The report never infers tampering from a length difference. It adds context: another check received the reference (recheck these addresses); several addresses agree, or the local sample also differs (the service changed or the reference is stale); one address (no way to tell the service from the path).
+- With length differences, `results_matched` and `results_unverified_only` are replaced by `results_length_differs`, because "no differences" or "no conclusion" would be false. Results without length counters give the same findings and exit codes as before.
+- Counters that contradict the digest states are ignored and reported as `results_length_inconsistent`. Examples are more length changes than unverified attempts, an unknown key, a negative value, or a length on a matched or mismatched attempt.
+
+## Exit codes
+
+| Code | Meaning |
+| --- | --- |
+| 0 | Rule or bundle written, or no difference found |
+| 1 | A difference was found |
+| 2 | Refused input (unreadable, too large, invalid URL or config) |
+| 3 | Insufficient facts for a conclusion |
+
+Messages follow the terminal language (`PROXY_WORKBENCH_LANG=ru|en`); the `code` fields in `--json` are stable.

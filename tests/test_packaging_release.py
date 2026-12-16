@@ -141,24 +141,21 @@ class ManifestTests(unittest.TestCase):
         entry = release_manifest.artifact_entry(path, platform='linux')
         self.assertFalse(entry['signature']['signed'])
 
-    def test_a_signer_that_does_not_match_the_authority_is_refused(self):
-        path = workspace() / 'app.exe'
-        path.write_bytes(b'exe')
-        entry = dict(name=path.name, kind='windows-executable', bytes=1, sha256='0' * 64,
-                     signature=dict(signed=True, authority='Developer ID Application: Someone Else (T)',
-                                    kind='codesign', reason='verified'))
-        with self.assertRaises(release_manifest.ProvenanceError):
-            release_manifest.build_manifest([entry], version='2.2.1', signed_by='Proxy Workbench')
-
-    def test_the_matching_signer_is_accepted(self):
-        path = workspace() / 'app.exe'
-        path.write_bytes(b'exe')
-        entry = dict(name=path.name, kind='windows-executable', bytes=1, sha256='0' * 64,
-                     signature=dict(signed=True, authority='Developer ID Application: Proxy Workbench (T)',
-                                    kind='codesign', reason='verified'))
-        manifest = release_manifest.build_manifest([entry], version='2.2.1',
-                                                   signed_by='Proxy Workbench')
+    def test_a_signer_must_match_the_verified_publisher_exactly(self):
+        path = workspace() / 'app.dmg'
+        path.write_bytes(b'dmg')
+        identity = 'Developer ID Application: Proxy Workbench (T)'
+        options = dict(version='2.2.1', platform='darwin', finder=lambda name: name,
+                       runner=lambda command: done(stderr=f'Authority={identity}\n'))
+        for claimed in ('Proxy Workbench', 'Developer ID Application: Someone Else (T)'):
+            with self.assertRaises(release_manifest.ProvenanceError):
+                release_manifest.build_manifest([path], signed_by=claimed, **options)
+        manifest = release_manifest.build_manifest([path], signed_by=identity, **options)
         self.assertEqual(manifest['version'], '2.2.1')
+        with self.assertRaises(release_manifest.ProvenanceError):
+            release_manifest.build_manifest(manifest['artifacts'], **options)
+        with self.assertRaises(release_manifest.ProvenanceError):
+            release_manifest.build_manifest([path], version='2.2.1', platform='linux', signed_by=identity)
 
     def test_a_written_manifest_round_trips(self):
         path = workspace() / 'app.dmg'
@@ -217,7 +214,7 @@ class VerifyReleaseTests(unittest.TestCase):
         self.assertFalse(entry['signature']['signed'])
         self.assertEqual(entry['signature']['kind'], 'adhoc')
         manifest = release_manifest.build_manifest(
-            [entry], version='2.2.1', platform='darwin', runner=adhoc, finder=lambda name: f'/usr/bin/{name}')
+            [self.artifact], version='2.2.1', platform='darwin', runner=adhoc, finder=lambda name: f'/usr/bin/{name}')
         self.assertFalse(manifest['artifacts'][0]['signature']['signed'])
 
 
@@ -316,6 +313,29 @@ class BuildScriptTests(unittest.TestCase):
                 mock.patch('builtins.print'):
             code = build_windows.main(['--sign', '--dist', str(workspace())])
         self.assertEqual(code, 3)
+
+    def test_explicit_windows_signing_also_covers_the_installer_and_rechecks_it(self):
+        import build_windows as build
+        home = self.enterContext(tempfile.TemporaryDirectory())
+        gui, cli, portable, setup = [Path(home) / name for name in ('gui.exe', 'cli.exe', 'app.zip', 'setup.exe')]
+        for path in (gui, cli, portable, setup):
+            path.write_bytes(b'fixture')
+        self.enterContext(mock.patch.dict('os.environ', {build.THUMBPRINT_ENV: 'fixture'}))
+        self.enterContext(mock.patch('builtins.print'))
+        self.enterContext(mock.patch.object(desktop, 'signing_status',
+                                           return_value=desktop.SigningStatus('win32', 'signtool', True)))
+        self.enterContext(mock.patch.object(build, 'require_windows'))
+        self.enterContext(mock.patch.object(build, 'build_executable', side_effect=[gui, cli]))
+        self.enterContext(mock.patch.object(build, 'check_subsystems', return_value={}))
+        self.enterContext(mock.patch.object(build, 'make_portable_zip', return_value=portable))
+        self.enterContext(mock.patch.object(build, 'build_installer', return_value=(setup, None)))
+        signed = desktop.SignatureInfo(True, kind='authenticode')
+        sign = self.enterContext(mock.patch.object(build, 'sign', return_value=signed))
+        self.enterContext(mock.patch.object(desktop, 'signature_of', side_effect=[
+            signed, signed, desktop.SignatureInfo(False), desktop.SignatureInfo(False)]))
+        self.assertEqual(build.main(['--dist', home, '--no-verify', '--installer', '--sign']), 2)
+        self.assertEqual([call.args[1] for call in sign.call_args_list], [gui, cli, setup])
+        self.assertFalse(list(Path(home).glob('*.manifest.json')))
 
     def test_a_build_script_never_creates_a_credential(self):
         for name in ('build_macos.py', 'build_windows.py'):

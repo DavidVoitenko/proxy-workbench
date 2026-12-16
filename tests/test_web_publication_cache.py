@@ -43,6 +43,14 @@ class PublicationCacheTests(unittest.TestCase):
             self.assertEqual(self.app.export_status(now=now + 900)['available'], 0)
             self.assertEqual(read.call_count, 3)
 
+    def test_retained_index_is_limited_by_both_row_count_and_address_size(self):
+        for limit in ('MAX_INDEXED_RESULTS', 'MAX_INDEXED_ADDRESS_CHARS'):
+            with self.subTest(limit=limit), patch.object(gui, limit, 0), \
+                    patch.object(gui, 'read_snapshot', wraps=gui.read_snapshot) as read:
+                for _ in range(2):
+                    self.assertEqual(self.app.export_status(now=self.now)['available'], 1)
+                self.assertEqual(read.call_count, 2)
+
     def test_explicit_snapshots_do_not_share_or_replace_the_active_generation(self):
         default = self.app.export_status(now=self.now)
         snap = self.app.snapshot()

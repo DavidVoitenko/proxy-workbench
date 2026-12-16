@@ -1,0 +1,1016 @@
+(() => {
+  'use strict';
+  const anchor = document.getElementById('personal-providers');
+  if (!anchor) return;
+  const root = document.createElement('section');
+  root.id = 'vpn-preview';
+  root.className = 'card';
+  anchor.after(root);
+  const title = key => uiLabel('vpn.' + key);
+  const post = data => api('/api/personal/vpn-preview', data, {timeoutMs:30000});
+  function node(tag, name, ...children) {
+    const element = document.createElement(tag);
+    if (name) element.className = name;
+    element.append(...children);
+    return element;
+  }
+  function button(label, fn) {
+    const control = node('button', 'button light', label);
+    control.type = 'button';
+    control.addEventListener('click', fn);
+    return control;
+  }
+  function checkbox(text) {
+    const input = node('input');
+    input.type = 'checkbox';
+    input.autocomplete = 'off';
+    return {input, label:node('label', 'check-label', input, node('span', '', text))};
+  }
+  const hint = text => node('p', 'hint', text);
+  const evidence = key => uiLabel('evidence.' + key);
+  async function read(input, maximum) {
+    const selected = input.files[0];
+    if (!selected) return null;
+    if (selected.size === 0 || selected.size > maximum) throw new RangeError();
+    const data = new Uint8Array(await selected.arrayBuffer());
+    let raw = '';
+    for (let i=0; i<data.length; i+=8192) raw += String.fromCharCode(...data.subarray(i,i+8192));
+    return btoa(raw);
+  }
+  function platformPanel(owner) {
+    const input = node('input'), output = node('div');
+    input.type = 'file';
+    input.accept = '.json';
+    output.setAttribute('role','status');
+    let revision = 0;
+    const analyze = button(evidence('read'), async () => {
+      const ticket = ++revision;
+      const current = () => owner === generation && ticket === revision;
+      analyze.disabled = true;
+      output.replaceChildren(hint(uiLabel('personal.working')));
+      try {
+        const document = await read(input, 1024 * 1024);
+        if (!current()) return;
+        const report = await post({action:'platform-evidence', document});
+        if (!current()) return;
+        if (report.verdict === 'invalid_input') {
+          output.replaceChildren(hint(evidence('invalid')));
+          return;
+        }
+        const result = {failure_signal:'platformProblem', baseline_closed:'platformOK', gaps:'platformGaps'};
+        output.replaceChildren(node('strong','',title(result[report.verdict])), hint(title('testTotals')));
+        for (const [platform, name] of [['windows','Windows'],['macos','macOS'],['linux','Linux']]) {
+          const row = report.baseline[platform];
+          output.append(hint(name + ' · ' + row.closed + ' / ' + row.total));
+        }
+        if (report.gaps.length) {
+          const gaps = node('details', '', node('summary', '', title('missingTests') + ' · ' + report.gaps.length));
+          for (const row of report.gaps) gaps.append(hint(row.os + ' · ' + row.condition + ' · ' + row.reason));
+          output.append(gaps);
+        }
+        output.append(hint(evidence('noTunnel')), button(evidence('download'), async () => {
+          if (!current()) return;
+          try {
+            const file = new Blob([JSON.stringify(report, null, 2)], {type:'application/json'});
+            await saveAsFallback(file, 'vpn-platform-checks.json');
+          } catch {
+            if (current()) output.append(hint(uiLabel('comparison.saveFailed')));
+          }
+        }));
+      } catch {
+        if (current()) output.replaceChildren(hint(evidence('invalid')));
+      } finally {
+        if (current()) analyze.disabled = false;
+      }
+    });
+    analyze.disabled = true;
+    input.addEventListener('change', () => {
+      revision++;
+      output.replaceChildren();
+      analyze.disabled = !input.files.length;
+    });
+    return node('details', 'advanced-accordion', node('summary','',title('platformReview')),
+      hint(title('platformHint')), node('label','',node('span','',title('platformFile')), input), analyze, output);
+  }
+  function activityPanel(owner) {
+    const output = node('div');
+    output.setAttribute('role','status');
+    const time = stamp => stamp === null ? '—' : new Date(1000 * stamp).toLocaleString(lang);
+    const show = button(title('showActivity'), async () => {
+      show.disabled = true;
+      output.replaceChildren(hint(uiLabel('personal.working')));
+      try {
+        const data = await post({action:'activity'});
+        if (owner !== generation || !output.isConnected) return;
+        output.replaceChildren();
+        if (data.clock_rollback) output.append(hint(title('clockWarning')));
+        if (data.truncated) output.append(hint(title('logTruncated')));
+        if (data.unknown_denials) output.append(hint(title('otherRefusals') + ' · ' + data.unknown_denials));
+        if (!data.entries.length) output.append(hint(title('noActivity')));
+        for (const item of data.entries) {
+          const state = title('grant_' + item.state);
+          const row = node('details', '', node('summary','',item.label + ' · ' + state +
+            ' · ' + title('sentCount') + ' ' + item.sent + ' · ' + title('refusals') + ' ' + item.denied));
+          row.append(hint(title('sentTime') + ' · ' + time(item.last_sent_at)));
+          if (item.last_denial) row.append(hint(title('lastRefusal') + ' · ' +
+            time(item.last_denied_at) + ' · ' + title('grant_' + item.last_denial)));
+          if (!item.history_complete && !data.truncated) row.append(hint(title('logTruncated')));
+          output.append(row);
+        }
+      } catch {
+        if (owner === generation) output.replaceChildren(hint(title('failed')));
+      } finally {
+        show.disabled = false;
+      }
+    });
+    return node('details', 'advanced-accordion', node('summary','',title('activity')),
+      hint(title('logNote')), show, output);
+  }
+  function localRoutesPanel(owner) {
+    const output = node('div');
+    output.setAttribute('role', 'status');
+    const check = button(title('localRoutes'), async () => {
+      if (owner !== generation || check.disabled || !confirm(title('localRoutesConfirm'))) return;
+      check.disabled = true;
+      output.replaceChildren(hint(uiLabel('personal.working')));
+      try {
+        const report = await post({action:'local-routes', confirm:true});
+        if (owner !== generation) return;
+        const status = {conflict_signal:evidence('conflict'), review_needed:title('localRoutesReview'),
+          incomplete:evidence('unknown')};
+        if (report.version !== 1 || report.can_enable_tunnel !== false || report.complete !== false ||
+            !Object.hasOwn(status, report.verdict)) {
+          output.replaceChildren(hint(title('localRoutesFailed')));
+          return;
+        }
+        const counts = report.counts;
+        output.replaceChildren(node('strong', '', status[report.verdict]),
+          hint('IPv4 · ' + fmt(counts.ipv4_routes) + ' · IPv6 · ' + fmt(counts.ipv6_routes)));
+        for (const finding of report.findings) {
+          const info = finding.help?.[lang] || finding.help.en;
+          const steps = node('ol');
+          for (const step of info.steps) steps.append(node('li', '', step));
+          const suffix = finding.count == null ? '' : ' × ' + fmt(finding.count);
+          output.append(node('details', '', node('summary', '', info.title + suffix), hint(info.cause), steps));
+        }
+      } catch {
+        if (owner === generation) output.replaceChildren(hint(title('localRoutesFailed')));
+      } finally {
+        check.disabled = false;
+      }
+    });
+    check.id = 'vpn-local-routes';
+    return node('div', '', check, hint(title('localRoutesScope')), output);
+  }
+  function zoneVerdict(report) {
+    if (report?.verdict === 'match') return title('zoneMatch');
+    if (report?.verdict === 'mismatch') return title('zoneMismatch');
+    if (report?.reason === 'invalid_expected') return title('zoneInvalid');
+    return evidence('unknown');
+  }
+  function timeZonePanel(owner) {
+    const expected = node('input');
+    expected.type = 'text';
+    expected.autocomplete = 'off';
+    expected.spellcheck = false;
+    expected.placeholder = 'Europe/Berlin';
+    expected.maxLength = 128;
+    const message = hint('');
+    message.setAttribute('role','status');
+    let revision = 0;
+    expected.addEventListener('input', () => {
+      revision++;
+      message.textContent = '';
+    });
+    const check = button(title('zoneCheck'), async () => {
+      if (owner !== generation || check.disabled) return;
+      const name = expected.value.trim();
+      message.textContent = '';
+      if (!name) {
+        message.textContent = title('zoneInvalid');
+        return;
+      }
+      if (!confirm(title('zoneConsent'))) return;
+      const seq = ++revision;
+      check.disabled = true;
+      try {
+        const date = new Date();
+        const reading = {
+          consent:true, expected:name, observed:Intl.DateTimeFormat().resolvedOptions().timeZone,
+          captured_at:Math.floor(date.getTime()/1000), offset_minutes:-date.getTimezoneOffset()
+        };
+        const report = await post({action:'timezone', reading});
+        if (owner === generation && seq === revision) message.textContent = zoneVerdict(report);
+      } catch {
+        if (owner === generation && seq === revision) message.textContent = evidence('unknown');
+      } finally { check.disabled = false; }
+    });
+    const section = node('div', 'vpn-timezone', node('label', '', title('zoneExpected'), expected), check, message);
+    return section;
+  }
+  function evidencePanel(owner, paired = false) {
+    const box = node('details', 'advanced-accordion', node('summary', '', evidence(paired ? 'pair' : 'title')),
+      hint(evidence(paired ? 'bound' : 'description')));
+    const output = node('div');
+    output.setAttribute('role','status');
+    const messages = {incomplete:'unknown', review_needed:'unknown', not_supplied:'unknown',
+      invalid_input:'invalid', no_leak_observed:'success', leak_signal:'failure',
+      conflict_signal:'conflict', no_conflict_observed:'consistent'};
+    let revision = 0;
+    function file(key, accept) {
+      const input = node('input');
+      input.type = 'file';
+      input.accept = accept;
+      input.addEventListener('change', () => {
+        revision++;
+        output.replaceChildren();
+        analyze.disabled = paired ? !parts.every(part => part.files.length) :
+          !(leaks.files.length || conflicts.files.length);
+      });
+      box.append(node('label', '', node('span', '', evidence(key)), input));
+      return input;
+    }
+    const parts = paired ? ['before','after','policy'].map(key => file(key,'.json')) : [];
+    const leaks = paired ? null : file('leaks', '.json');
+    const conflicts = paired ? null : file('conflicts', '.txt,.json,.log');
+    const analyze = button(evidence('read'), async () => {
+      const ticket = ++revision;
+      analyze.disabled = true;
+      output.replaceChildren(hint(uiLabel('personal.working')));
+      try {
+        const [left,right,policy] = await Promise.all(paired ? parts.map(part => read(part,65536)) :
+          [read(leaks,65536),read(conflicts,524288)]);
+        if (owner !== generation || ticket !== revision) return;
+        const report = await post(paired ? {action:'paired-evidence',before:left,after:right,policy} :
+          {action:'evidence',leaks:left,conflicts:right});
+        if (ticket !== revision || owner !== generation) return;
+        const checks = report.checks;
+        output.replaceChildren();
+        for (const [key, supplied] of [['leaks', left], ['conflicts', !paired && right]]) {
+          if (!supplied) continue;
+          const item = checks[key];
+          output.append(node('strong','',evidence(key)));
+          if (item.address_kind === 'documentation_only') output.append(hint(evidence('demo')));
+          output.append(hint(evidence(messages[item.code] || 'unknown')));
+          if (item.reason) output.append(hint(item.reason));
+          if (item.timezone) output.append(hint(zoneVerdict(item.timezone)));
+          for (const [name, check] of Object.entries(item.channels || {})) {
+            const label = {ipv4:'IPv4',ipv6:'IPv6',dns:'DNS',webrtc:'WebRTC'}[name];
+            const state = {passed:'success',failed:'failure',unknown:'unknown'}[check.state];
+            output.append(hint(label + ' · ' + evidence(state) + ' · ' + check.code));
+          }
+          for (const finding of item.findings || []) {
+            const info = finding.help?.[lang];
+            const count = finding.code + ' × ' + finding.count;
+            if (!info) {
+              output.append(hint(count));
+              continue;
+            }
+            const steps = node('ol');
+            for (const step of info.steps) steps.append(node('li','',step));
+            output.append(node('details','',node('summary','',info.title + ' · ' + count),hint(info.cause),steps));
+          }
+        }
+        output.append(hint(evidence('noTunnel')),button(evidence('download'), async () => {
+          if (owner !== generation || ticket !== revision) return;
+          try {
+            const file = new Blob([JSON.stringify(report,null,2)],{type:'application/json'});
+            await saveAsFallback(file,'vpn-evidence.json');
+          } catch { output.append(hint(uiLabel('comparison.saveFailed'))); }
+        }));
+      } catch {
+        if (owner === generation && ticket === revision) output.replaceChildren(hint(evidence('invalid')));
+      } finally {
+        if (ticket === revision) analyze.disabled = false;
+      }
+    });
+    analyze.disabled = true;
+    box.append(analyze,output);
+    return box;
+  }
+  function candidateLabel({id, country, provider, latency_ms, exit_quality:quality, verified_country:verified}) {
+    const parts = [provider, country, id.slice(-10),
+      Number.isFinite(latency_ms) ? Math.round(latency_ms) + ' ' + t('unit.ms') : ''];
+    if (verified) parts.push(title('countryVerified') + ' · ' + verified);
+    if (quality) {
+      const kind = ['mobile', 'hosting', 'residential', 'isp'].includes(quality.network)
+        ? quality.network : 'unspecified';
+      parts.push(uiLabel('comparison.networkType') + ' · ' + uiLabel('comparison.' + kind));
+      parts.push(quality.denylist === 'listed' ? uiLabel('trial.exitListed') :
+        quality.denylist === 'not_listed' ? uiLabel('purchase.notListed') :
+          uiLabel('purchase.denyTitle') + ' · ' + uiLabel('comparison.unspecified'));
+    }
+    return parts.filter(Boolean).join(' · ');
+  }
+  function candidateFor(status, {id, revision, storage}) {
+    return status.candidates.find(item => item.id === id && item.revision === revision && item.storage === storage);
+  }
+  function losesSocks5h(format, snapshot, selection) {
+    return (format === 'sing-box' || format === 'clash') &&
+      selection.some(key => candidateFor(snapshot, key)?.scheme === 'socks5h');
+  }
+  function udpWarning(format, snapshot, transport) {
+    const policy = transport?.udp_policy?.[format] ?? snapshot.udp_policy?.[format];
+    return title(policy === 'blocked' ? 'udpBlocked' : 'udpUnknown');
+  }
+  function siteList(restoring, changed, byCountry = false) {
+    const field = node('textarea');
+    field.rows = 3;
+    field.maxLength = 65536;
+    field.autocomplete = 'off';
+    field.spellcheck = false;
+    field.placeholder = byCountry ? 'DE shop.example.test\nNL news.example.test' : 'service.example.test';
+    const feedback = hint('');
+    feedback.setAttribute('role','status');
+    const note = byCountry ? (restoring ? 'countryRestore' : 'countryNote') :
+      (restoring ? 'domainRestore' : 'domainNote');
+    const box = node('div', 'vpn-sites', node('label', '',
+      node('span', '', title(byCountry ? 'countryInput' : 'domainInput')), field),
+      hint(title(note)), feedback);
+    if (!byCountry) box.append(hint(title('domainScope')));
+    field.addEventListener('input', () => {
+      feedback.textContent = '';
+      changed();
+    });
+    function policy() {
+      const rows = field.value.split(/\r?\n/).map(x => x.trim()).filter(Boolean);
+      const codes = [];
+      const names = rows.map(row => {
+        if (byCountry) {
+          const pair = /^([a-zA-Z]{2})\s+([^\s]+)$/.exec(row);
+          if (!pair) return '';
+          codes.push(pair[1].toUpperCase());
+          row = pair[2];
+        }
+        return row.toLowerCase().replace(/\.$/, '');
+      });
+      const label = /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/;
+      if (!names.length || names.length > 256 || new Set(names).size !== names.length ||
+          names.some(name => name.length > 253 || !name.includes('.') ||
+            !name.split('.').every(part => label.test(part)) || /\.(?:[0-9]+|0x[\da-f]+)$/.test(name))) {
+        feedback.textContent = title(byCountry ? 'countryMismatch' : 'domainInvalid');
+        field.focus();
+        return null;
+      }
+      if (byCountry) return names.map((domain, i) => ({domain, country:codes[i]}));
+      return {schema:1, rules:names.map(match => ({match, action:'allow'}))};
+    }
+    return {box, field, policy};
+  }
+  function restoreHint(code) {
+    switch (code) {
+      case 'country_unverified': case 'country_minimum': return title('countryMismatch');
+      case 'invalid_policy': return title('domainMismatch');
+      case 'sleeping': return title('sleeping');
+      case 'network_offline': case 'captive_portal': case 'network_unsettled': return title('restoreOffline');
+      case 'vault_locked': case 'vault_unavailable': return title('restoreUnlock');
+      case 'clock_rollback': case 'clock_unavailable': return title('restoreClock');
+      case 'too_many_grants': return title('restoreLimit');
+      case 'preview_expired': case 'confirmation_stale': case 'busy': return title('restoreExpired');
+      case 'owner_changed': case 'record_expired': case 'unknown_restore': case 'format_incompatible':
+        return title('restoreUnavailable');
+      case 'store_unavailable': return title('storageProblem');
+      case 'not_checked': return uiLabel('personal.unchecked');
+      case 'check_failed': return uiLabel('personal.checkFailed');
+      case 'access_expired': case 'check_expired': return uiLabel('personal.expired');
+      case 'quarantined': return uiLabel('personal.quarantined');
+      case 'over_limit': return uiLabel('personal.limitReached');
+      case 'denylisted': return uiLabel('personal.blocked');
+      case 'access_missing': case 'deleting': return uiLabel('personal.unavailable');
+      default: return title('restoreCheck');
+    }
+  }
+
+  let generation = 0;
+  let activeLink, disposeInvite;
+  function clearLink() {
+    disposeInvite?.();
+    disposeInvite = null;
+    if (!activeLink) return;
+    clearTimeout(activeLink.timer);
+    activeLink.field.value = '';
+    activeLink.container.replaceChildren();
+    activeLink = null;
+  }
+  function reset() {
+    clearLink();
+    generation++;
+    root.replaceChildren(button(title('open'), load));
+  }
+  async function load() {
+    clearLink();
+    const current = ++generation;
+    const message = hint(uiLabel('provider.loading'));
+    message.setAttribute('role', 'status');
+    const details = node('div');
+    root.replaceChildren(node('div', 'card-title', node('h2', '', title('title')),
+      node('div', 'button-row', button(uiLabel('traffic.refresh'), load),
+        button(uiLabel('personal.close'), reset))), hint(title('off')), hint(title('use')), details, message);
+    let status;
+    try {
+      status = await post({action:'status'});
+    } catch {
+      message.textContent = title('failed');
+      return;
+    }
+    if (current !== generation) return;
+    message.textContent = '';
+    if (status.delivery?.reason) {
+      details.append(hint(title(status.delivery.sleeping ? 'sleeping' : 'interrupted')));
+    }
+    function confirmed(body) {
+      if (status.delivery?.revision) body.delivery_revision = status.delivery.revision;
+      return body;
+    }
+    details.append(hint(title('core') + ' · ' + (status.core.ok ? status.core.version : title('notInstalled'))));
+    const inventory = node('div');
+    inventory.setAttribute('role','status');
+    const review = button(title('reviewCore'), async () => {
+      review.disabled = true;
+      inventory.replaceChildren(hint(uiLabel('personal.working')));
+      try {
+        const report = await post({action:'inventory'});
+        if (current !== generation) return;
+        inventory.replaceChildren();
+        for (const [label, item] of [['activeVersion',report.active], ['previousVersion',report.previous]]) {
+          inventory.append(hint(title(label) + ' · ' + (item.version || '—') + ' · ' +
+            (item.verified ? title('verified') : item.code)));
+        }
+        if (report.repair_available) inventory.append(hint(title('repair')));
+        if (report.rollback_available) inventory.append(hint(title('rollback')));
+        if (!report.ok && !report.repair_available && !report.rollback_available) {
+          inventory.append(hint(title(report.code === 'not_installed' ? 'notInstalled' : 'storageProblem')));
+        }
+      } catch {
+        if (current === generation) inventory.replaceChildren(hint(title('storageProblem')));
+      } finally {
+        review.disabled = false;
+      }
+    });
+    details.append(review, inventory, localRoutesPanel(current));
+    const devices = node('div'), secretLink = node('div'), restores = node('div');
+    let removing = false;
+    async function revoke(id) {
+      if (removing || current !== generation || !confirm(title('revokeConfirm'))) return;
+      removing = true;
+      clearLink();
+      try {
+        const remaining = await post(id ? {action:'revoke',id,confirm:true} : {action:'revoke-all',confirm:true});
+        if (current === generation) drawDevices(remaining);
+      } catch {
+        message.textContent = title('failed');
+      } finally {
+        removing = false;
+      }
+    }
+    async function renew(grant, field) {
+      if (removing || current !== generation || !field.reportValidity() ||
+          !Number.isInteger(field.valueAsNumber) || !confirm(title('renewConsent'))) return;
+      removing = true;
+      message.textContent = uiLabel('personal.working');
+      try {
+        const remaining = await post(confirmed({action:'renew', id:grant.id,
+          minutes:field.valueAsNumber, confirm:true}));
+        if (current !== generation) return;
+        drawDevices(remaining);
+        message.textContent = title('updated');
+      } catch (error) {
+        if (current === generation) {
+          clearLink();
+          message.textContent = title(error?.code === 'preview_expired' ? 'interrupted' : 'failed');
+        }
+      } finally {
+        removing = false;
+      }
+    }
+    async function rename(grant, field) {
+      if (removing || current !== generation || !field.reportValidity()) return;
+      removing = true;
+      message.textContent = uiLabel('personal.working');
+      try {
+        const remaining = await post(confirmed({action:'label', id:grant.id, name:field.value.trim(), confirm:true}));
+        if (current !== generation) return;
+        drawDevices(remaining);
+        message.textContent = title('nameSaved');
+      } catch (error) {
+        if (current === generation) message.textContent =
+          title(error?.code === 'invalid_label' ? 'invalidName' : error?.code === 'preview_expired' ? 'interrupted' : 'failed');
+      } finally {
+        removing = false;
+      }
+    }
+    function drawDevices(data) {
+      devices.replaceChildren(node('h3', '', title('devices')), hint(title('localNote')));
+      const active = data.served.filter(item => item.grant.state === 'active');
+      if (!active.length) devices.append(hint(title('noDevices')));
+      if (active.length) devices.append(hint(title('nameHint')));
+      for (const {grant, kind, device_name, invitation, needs_attention} of active) {
+        const expires = new Date(grant.expires_at * 1000).toLocaleString(lang);
+        const cut = grant.id.slice(-8);
+        const ttl = node('input');
+        Object.assign(ttl, {type:'number', min:'1', max:'1440', step:'1', required:true});
+        ttl.value = String(Math.max(1, Math.min(1440, Math.ceil((grant.expires_at-Date.now()/1000)/60))));
+        ttl.setAttribute('aria-label', title('renewMinutes') + ' · ' + cut);
+        const name = node('input');
+        name.maxLength = 40;
+        name.autocomplete = 'off';
+        name.value = device_name || '';
+        name.setAttribute('aria-label', title('deviceName') + ' · ' + cut);
+        devices.append(node('div', 'button-row', node('code', '', cut),
+          node('label', '', node('span', '', title('deviceName')), name),
+          button(title('saveName') + ' · ' + cut, () => rename(grant, name)),
+          hint(kind + ' · ' + title('expires') + ' ' + expires +
+            (invitation ? ' · ' + title('inviteShare') + ' · ' +
+              title(invitation === 'claimed' ? 'inviteClaimed' : 'invitePending') : '') +
+            (needs_attention ? ' · ' + title('quietDevice') : '') +
+            (grant.country_routed ? ' · ' + title('countrySaved') :
+              grant.destination_restricted ? ' · ' + title('domainRestricted') : '')),
+          node('label', '', node('span', '', title('renewMinutes')), ttl),
+          button(title('renew') + ' · ' + cut, () => renew(grant, ttl)),
+          button(title('revoke') + ' · ' + cut, () => revoke(grant.id))));
+      }
+      if (data.listening) devices.append(button(title('revokeAll'), () => revoke(null)));
+      devices.append(activityPanel(current));
+    }
+    function showLink(url) {
+      clearLink();
+      const field = node('input');
+      field.readOnly = true;
+      field.autocomplete = 'off';
+      field.spellcheck = false;
+      field.type = 'password';
+      field.value = url;
+      activeLink = {field, container:secretLink, timer:setTimeout(clearLink, 60000)};
+      const copy = button(t('api.copy'), async () => {
+        if (activeLink?.field !== field) return;
+        try {
+          await navigator.clipboard.writeText(field.value);
+          if (activeLink?.field === field) message.textContent = uiLabel('personal.copied');
+        } catch {
+          field.focus();
+          field.select();
+        }
+      });
+      secretLink.append(node('label', '', node('span', '', title('issued')), field), copy);
+    }
+
+    // A grant can be issued while a tab, vault or delivery revision is changing.
+    // Check it again before revealing its URL, including after the status request.
+    async function publish(result, body) {
+      let shown = false;
+      try {
+        if (current !== generation) return;
+        const state = await post({action:'status'});
+        if (current !== generation) return;
+        const live = state.devices.served.find(item => item.grant.id === result.grant.id);
+        if ((state.delivery?.revision ?? null) !== (body.delivery_revision ?? null) || state.delivery?.sleeping ||
+            live?.grant.state !== 'active' || !body.selection.every(key => candidateFor(state, key)) ||
+            Boolean(live.grant.destination_restricted) !== Boolean(body.destination_policy || body.country_routes) ||
+            Boolean(live.grant.country_routed) !== Boolean(body.country_routes) ||
+            (body.entry_id && (result.restored_from !== body.entry_id || result.reused_token !== false ||
+              live.credentials !== body.include_credentials || live.kind !== body.format))) {
+          throw {code:'preview_expired'};
+        }
+        drawDevices(state.devices);
+        drawRestore(state.restore);
+        if (body.action === 'invite') {
+          if (live.invitation !== 'pending' || live.kind !== body.format ||
+              live.credentials !== body.include_credentials || !result.invitation) throw new Error();
+          clearLink();
+          disposeInvite = window.pwbDeviceInvite(secretLink, result.invitation, result.minutes);
+        } else showLink(result.url);
+        shown = true;
+        message.textContent = body.entry_id ? title('restoreIssued') : '';
+      } finally {
+        if (!shown) await post({action:'revoke', id:result.grant.id, confirm:true}).catch(() => {});
+      }
+    }
+
+    function drawRestore(summary) {
+      restores.replaceChildren();
+      if (!summary?.has_pending) return;
+      const panel = node('div'), output = node('div');
+      panel.id = 'vpn-restore';
+      const review = button(title('restoreReview'), () => run({action:'restore-status'}));
+      panel.append(node('h3', '', title('restoreTitle') + ' · ' + summary.pending_count),
+        hint(title('restoreScope')), review, output);
+      restores.append(panel);
+
+      async function run(body) {
+        if (current !== generation || !panel.isConnected || details.inert || restores.inert || removing) return;
+        details.inert = true;
+        output.replaceChildren();
+        clearLink();
+        message.textContent = uiLabel('personal.working');
+        try {
+          const snapshot = body.action === 'restore-status' ? await post({action:'status'}) : null;
+          if (current !== generation) return;
+          const result = await post(body);
+          if (body.action === 'restore-issue') {
+            await publish(result, body);
+            return;
+          }
+          if (current !== generation) return;
+          message.textContent = '';
+          if (!result.pending_count) {
+            restores.replaceChildren();
+            message.textContent = title('restoreNone');
+          } else if (body.action === 'restore-discard') {
+            drawRestore({has_pending:true, pending_count:result.pending_count});
+          } else if (!result.delivery?.revision || result.delivery.revision !== snapshot.delivery?.revision) {
+            output.append(hint(title('restoreExpired')));
+          } else {
+            for (const entry of result.entries) output.append(setup(entry, result, snapshot));
+          }
+        } catch (error) {
+          if (current !== generation) return;
+          message.textContent = '';
+          output.replaceChildren(hint(restoreHint(error?.code)));
+        } finally {
+          details.inert = false;
+        }
+      }
+
+      function setup(entry, report, snapshot) {
+        const {entry_id, format, minutes, restore_revision} = entry;
+        const discard = button(title('restoreForget'), () => {
+          if (confirm(title('restoreConfirmForget'))) run({action:'restore-discard', entry_id, confirm:true});
+        });
+        const row = node('div', '', node('strong', '', [entry.device_name, entry.grant_label].filter(Boolean).join(' · ')),
+          hint(title('format') + ' · ' + format + ' · ' + title('duration') + ' · ' + minutes +
+            ' · ' + title('expires') + ' ' + new Date(entry.expires_at * 1000).toLocaleString(lang)));
+        const blockers = new Set([...report.blockers, ...entry.blockers].map(restoreHint));
+        const missing = [...entry.missing];
+        const available = [];
+        for (const key of entry.resumable_selection) {
+          const candidate = candidateFor(snapshot, key);
+          if (candidate) available.push(candidate);
+          else missing.push({...key, reason:'selection_changed'});
+        }
+        for (const reason of blockers) row.append(hint(reason));
+        if (missing.length) {
+          row.append(hint(title('restorePartial')));
+          for (const item of missing) row.append(hint(item.id.slice(-10) + ' · ' + restoreHint(item.reason)));
+        }
+        if (!entry.can_resume || blockers.size || !restore_revision || !available.length) {
+          if (!blockers.size) row.append(hint(title('restoreCheck')));
+          row.append(discard);
+          return row;
+        }
+        const info = entry.format_info;
+        if (info?.skipped) row.append(hint(title('supported') + ' ' + info.included +
+          ' · ' + title('skipped') + ' ' + info.skipped));
+        const trust = checkbox(title('allow'));
+        const include = entry.include_credentials === true && entry.requires.includes('confirm_credentials')
+          ? checkbox(uiLabel('personal.includePasswords')) : null;
+        const choices = node('div', 'imp-counters');
+        const options = available.map(candidate => {
+          const {id, revision, storage} = candidate;
+          const box = checkbox(candidateLabel(candidate));
+          choices.append(box.label);
+          box.input.addEventListener('change', () => {
+            trust.input.checked = false;
+            if (include) include.input.checked = false;
+            update();
+          });
+          return {input:box.input, key:{id, revision, storage}};
+        });
+        const sites = entry.destination_restricted ? siteList(true, () => {
+          trust.input.checked = false;
+          if (include) include.input.checked = false;
+          update();
+        }, Boolean(entry.country_routed)) : null;
+        const issue = button(title('restoreIssue'), () => {
+          const policy = sites?.policy();
+          if (sites && !policy) return;
+          const selection = options.filter(item => item.input.checked).map(item => item.key);
+          const notice = losesSocks5h(format, snapshot, selection) ? title('socks5hLost') + '\n\n' : '';
+          if (!trust.input.checked || !selection.length ||
+              !confirm(notice + udpWarning(format, snapshot) + '\n\n' + title('grantWarning'))) return;
+          const credentials = include?.input.checked === true;
+          if (credentials && !confirm(title('restoreSecret'))) return;
+          run({action:'restore-issue', entry_id, format, minutes, restore_revision,
+            ...(entry.country_routed ? {country_routes:policy} : policy ? {destination_policy:policy} : {}),
+            delivery_revision:report.delivery.revision, selection, confirm:true,
+            include_credentials:credentials, confirm_credentials:credentials});
+        });
+        function update() {
+          issue.disabled = !trust.input.checked || !options.some(item => item.input.checked) ||
+            (entry.country_routed && (missing.length > 0 || !options.every(item => item.input.checked)));
+        }
+        trust.input.addEventListener('change', update);
+        update();
+        row.append(hint(title('restoreChoose')), choices, hint(udpWarning(format, snapshot)));
+        if (sites) row.append(sites.box);
+        row.append(trust.label);
+        if (include) row.append(include.label);
+        row.append(node('div', 'button-row', issue, discard));
+        return row;
+      }
+    }
+
+    drawDevices(status.devices);
+    drawRestore(status.restore);
+    details.append(restores, timeZonePanel(current), evidencePanel(current), evidencePanel(current, true), platformPanel(current), devices, secretLink);
+    if (status.delivery?.sleeping) return;
+    if (!status.candidates.length) {
+      details.append(hint(title('noEntries')));
+      return;
+    }
+    const selected = new Map(), trust = checkbox(title('allow')), include = checkbox(uiLabel('personal.includePasswords'));
+    const output = node('select'), count = hint(''), controls = node('div');
+    output.append(new Option('sing-box JSON', 'sing-box'), new Option('Clash YAML', 'clash'),
+      new Option(title('links'), 'links'), new Option(title('links') + ' · Base64', 'base64'));
+    const check = button(title('check'), () => submit('check'));
+    const download = button(title('download'), () => submit('export'));
+    const formats = button(title('checkFormats'), () => submit('formats'));
+    const report = node('div'), transportReport = node('div', 'vpn-transport');
+    report.setAttribute('role','status');
+    transportReport.setAttribute('role','status');
+    const udpReport = node('div', 'vpn-udp');
+    udpReport.setAttribute('role','status');
+    let transport;
+    function showUdp() {
+      udpReport.replaceChildren();
+      if (!selected.size) return;
+      const tests = transport?.udp_checks;
+      const results = Array.isArray(tests) && tests.length === selected.size &&
+        tests.every(value => ['passed', 'failed', 'untested'].includes(value))
+        ? tests : Array(selected.size).fill('untested');
+      const counts = [];
+      for (const [result, key] of [['untested','udpUntested'], ['failed','udpFailed'], ['passed','udpPassed']]) {
+        const n = results.filter(value => value === result).length;
+        if (n) counts.push(title(key) + ' · ' + n);
+      }
+      udpReport.append(node('strong', '', udpWarning(output.value, status, transport)), hint(counts.join(' · ')));
+    }
+    function dropsScheme() {
+      return transport?.socks5h_marker?.[output.value] === 'not_encoded' ||
+        losesSocks5h(output.value, status, [...selected.values()]);
+    }
+    function showTransport(summary) {
+      transport = summary;
+      showUdp();
+      transportReport.replaceChildren();
+      const lost = dropsScheme();
+      if (lost || transport?.socks5h_marker?.[output.value] === 'retained') {
+        transportReport.append(node('strong', '', output.selectedOptions[0].textContent + ' · ' +
+          title(lost ? 'socks5hLost' : 'socks5hKept')));
+      }
+      if (!transport) return;
+      if (transport.proxy_hostnames?.length) {
+        transportReport.append(hint(title('proxyHostnames') + ' · ' + transport.proxy_hostnames.length));
+      }
+      transportReport.append(hint(title('transportUnknown')));
+    }
+    const issue = button(title('issue'), () => submit('issue'));
+    const invite = button(title('inviteCreate'), () => submit('invite'));
+    const budget = node('input');
+    Object.assign(budget, {type:'number', min:'1', max:'1000000', step:'1', autocomplete:'off'});
+    const appNames = node('textarea');
+    Object.assign(appNames, {placeholder:'firefox\nexample-client', rows:3, maxLength:8256, spellcheck:false, autocomplete:'off'});
+    const exportApps = button(title('appSave'), () => submit('app-export'));
+    const minutes = node('input');
+    minutes.type = 'number';
+    minutes.min = '1';
+    minutes.max = '1440';
+    minutes.value = '15';
+    minutes.step = '1';
+    const restrict = checkbox(title('domainLimit')), byCountry = checkbox(title('countryRouting'));
+    const ruleArea = node('div'), modeNote = hint('');
+    const sites = siteList(false, policyChanged), routes = siteList(false, policyChanged, true);
+    const portableRules = () => output.value === 'clash' || output.value === 'sing-box';
+    function policyChanged() {
+      clearLink();
+      showTransport(null);
+      trust.input.checked = include.input.checked = false;
+      message.textContent = '';
+      report.replaceChildren();
+      update();
+    }
+    function chooseRules(current, other, editor) {
+      current.input.addEventListener('change', () => {
+        other.input.checked = false;
+        sites.field.value = routes.field.value = '';
+        ruleArea.replaceChildren();
+        if (current.input.checked) ruleArea.append(editor.box);
+        policyChanged();
+      });
+    }
+    appNames.addEventListener('input', policyChanged);
+    budget.addEventListener('input', policyChanged);
+    chooseRules(restrict, byCountry, sites);
+    chooseRules(byCountry, restrict, routes);
+    const choices = node('div','imp-counters');
+    const keep = node('input');
+    Object.assign(keep, {type:'number', min:'1', max:'30', step:'1', required:true, value:'1'});
+    const rank = button(title('rankApply'), async () => {
+      if (current !== generation || controls.inert || rank.disabled || !keep.reportValidity()) return;
+      const selection = [...selected.values()], limit = keep.valueAsNumber;
+      controls.inert = restores.inert = true;
+      policyChanged();
+      try {
+        const result = await post({action:'rank', selection, limit});
+        if (current !== generation) return;
+        const chosen = result.selection.map(key => candidateFor(status, key));
+        if (chosen.length !== Math.min(limit, selection.length) || new Set(chosen).size !== chosen.length ||
+            !chosen.every(item => selected.has(item))) throw new Error();
+        selected.clear();
+        for (const item of chosen) {
+          const {id, revision, storage} = item;
+          selected.set(item,{id, revision, storage});
+        }
+        boxes.forEach((box, i) => {
+          box.checked = selected.has(status.candidates[i]);
+          box.disabled = selected.size >= 30 && !box.checked;
+        });
+        policyChanged();
+        message.textContent = title('rankReview');
+      } catch {
+        if (current === generation) message.textContent = title('rankUnavailable');
+      } finally {
+        controls.inert = restores.inert = false;
+      }
+    });
+    if (status.candidates.some(item => item.exit_quality)) details.append(hint(title('exitQualityScope')));
+    function update() {
+      const confirmed = trust.input.checked && selected.size && selected.size <= 30;
+      const incompatible = (restrict.input.checked || byCountry.input.checked) && !portableRules();
+      const single = byCountry.input.checked && selected.size < 2;
+      rank.disabled = keep.disabled = byCountry.input.checked || selected.size < 2;
+      modeNote.textContent = incompatible ? title('domainFormats') : single ? title('countryMinimum') : '';
+      download.disabled = !confirmed || incompatible;
+      issue.disabled = download.disabled || single;
+      invite.disabled = status.share !== 'ready' || issue.disabled;
+      exportApps.disabled = !confirmed || selected.size !== 1 || restrict.input.checked || byCountry.input.checked ||
+        output.value !== 'clash' || !appNames.value.trim();
+      formats.disabled = !confirmed;
+      check.disabled = !confirmed || !status.core.ok;
+      count.textContent = uiLabel('personal.selected') + ' ' + selected.size + ' / 30';
+    }
+    const boxes = [];
+    for (const candidate of status.candidates) {
+      const {id, revision, storage} = candidate;
+      const entry = checkbox(candidateLabel(candidate));
+      entry.input.addEventListener('change', () => {
+        report.replaceChildren();
+        if (entry.input.checked) selected.set(candidate, {id, revision, storage});
+        else selected.delete(candidate);
+        showTransport(null);
+        trust.input.checked = include.input.checked = false;
+        for (const box of boxes) box.disabled = selected.size >= 30 && !box.checked;
+        message.textContent = '';
+        update();
+      });
+      boxes.push(entry.input);
+      choices.append(entry.label);
+    }
+    trust.input.addEventListener('change', update);
+    include.input.addEventListener('change', () => report.replaceChildren());
+    output.addEventListener('change', () => {
+      include.input.checked = false;
+      report.replaceChildren();
+      showTransport(transport);
+      if (restrict.input.checked || byCountry.input.checked) policyChanged();
+    });
+    async function submit(action) {
+      if (current !== generation || controls.inert || !trust.input.checked || !selected.size || selected.size > 30) return;
+      const body = {action, selection:[...selected.values()], confirm:true};
+      if (action === 'app-export') {
+        if (exportApps.disabled) return;
+        const apps = appNames.value.split(/\r?\n/).map(x => x.trim()).filter(Boolean);
+        if (!apps.length || apps.length > 64 || new Set(apps.map(x => x.toLowerCase())).size !== apps.length) {
+          message.textContent = title('appError');
+          return;
+        }
+        if (!confirm(title('appNote'))) return;
+        const credentials = include.input.checked;
+        if (credentials && !confirm(title('passwordWarning'))) return;
+        Object.assign(body, {apps, include_credentials:credentials, confirm_credentials:credentials});
+      }
+      if (byCountry.input.checked && action !== 'check') {
+        if (action !== 'formats' && !portableRules()) return;
+        const rules = routes.policy();
+        if (!rules) return;
+        const countries = new Set(rules.map(row => row.country));
+        const codes = new Set([...selected.keys()].map(row => row.verified_country));
+        if (codes.size !== selected.size || countries.size !== codes.size ||
+            [...countries].some(code => !codes.has(code))) {
+          message.textContent = title('countryMismatch');
+          return;
+        }
+        body.country_routes = rules;
+        if (action === 'export') body.action = 'country-export';
+      }
+      if (action === 'formats') {
+        if (restrict.input.checked) {
+          const policy = sites.policy();
+          if (!policy) return;
+          body.destination_policy = policy;
+        }
+        const credentials = include.input.checked;
+        if (credentials && !confirm(title('passwordWarning'))) return;
+        Object.assign(body, {include_credentials:credentials, confirm_credentials:credentials});
+      }
+      if (action === 'export' || action === 'issue' || action === 'invite') {
+        if (action === 'invite') {
+          if (invite.disabled || !budget.reportValidity()) return;
+          if (budget.value !== '') {
+            if (selected.size !== 1) {
+              message.textContent = title('inviteSize');
+              return;
+            }
+            body.device_limit_mb = budget.valueAsNumber;
+          }
+          body.confirm_share = true;
+        }
+        if (restrict.input.checked) {
+          if (!portableRules()) return;
+          const policy = sites.policy();
+          if (!policy) return;
+          body.destination_policy = policy;
+        }
+        if (action === 'issue' || action === 'invite') {
+          if (!minutes.reportValidity() || !Number.isInteger(minutes.valueAsNumber)) return;
+          body.minutes = minutes.valueAsNumber;
+        }
+        const notice = dropsScheme() ? title('socks5hLost') + '\n\n' : '';
+        if (!confirm(notice + udpWarning(output.value, status, transport) + '\n\n' +
+                     title(action === 'invite' ? 'inviteConfirm' : action === 'issue' ? 'grantWarning' : 'note'))) return;
+        const credentials = include.input.checked;
+        if (credentials && !confirm(title('passwordWarning'))) return;
+        Object.assign(body, {format:output.value, include_credentials:credentials, confirm_credentials:credentials});
+      }
+      controls.inert = restores.inert = true;
+      if (action !== 'formats') clearLink();
+      else showTransport(null);
+      report.replaceChildren();
+      message.textContent = uiLabel('personal.working');
+      try {
+        const result = await post(confirmed(body));
+        if (current !== generation) {
+          if (action === 'issue' || action === 'invite') post({action:'revoke',id:result.grant.id,confirm:true}).catch(() => {});
+          return;
+        }
+        if (action === 'formats') {
+          showTransport(result.transport);
+          report.append(hint(title('formatNote')));
+          for (const option of output.options) {
+            const info = result.formats[option.value];
+            if (info.refusal === 'unsupported_policy') {
+              report.append(node('strong','',option.textContent), hint(title('domainFormats')));
+              continue;
+            }
+            report.append(node('strong','',option.textContent), hint(title('supported') + ' ' + info.included +
+              ' · ' + title('skipped') + ' ' + info.skipped + (info.refusal ? ' · ' + info.refusal : '')));
+            if (info.credentials_omitted) report.append(hint(uiLabel('personal.includePasswords') +
+              ' · ' + info.credentials_omitted + ' (credentials_omitted)'));
+            for (const [reason,n] of Object.entries(info.reasons)) report.append(hint(reason + ' × ' + n));
+          }
+          message.textContent = '';
+        } else if (action === 'check') {
+          message.textContent = result.ok ? title('checked') : title('failed') + ' · ' + result.code;
+        } else if (action === 'issue' || action === 'invite') {
+          await publish(result, body);
+        } else {
+          await saveAsFallback(new Blob([result.content], {type:'application/octet-stream'}), result.filename);
+          message.textContent = '';
+        }
+      } catch (error) {
+        message.textContent = title(error?.code === 'preview_expired' ? 'interrupted' :
+          action === 'app-export' ? 'appError' :
+          ['invalid_share_settings', 'share_unavailable'].includes(error?.code) ? 'inviteInvalidConfig' :
+          error?.code === 'country_unverified' ? 'countryMismatch' :
+          error?.code === 'country_minimum' ? 'countryMinimum' :
+          error?.code === 'invalid_policy' ? 'domainInvalid' : 'failed');
+      } finally {
+        controls.inert = restores.inert = false;
+        trust.input.checked = include.input.checked = false;
+        update();
+      }
+    }
+    const ranking = node('div', 'vpn-rank', hint(title('rankNote')),
+      node('label', '', title('rankLimit'), keep), rank);
+    controls.append(hint(title('trust')), choices, count, ranking, trust.label, check, hint(title('note')),
+      node('label', '', node('span', '', title('format')), output), udpReport, restrict.label, byCountry.label,
+      ruleArea, modeNote, include.label, formats, transportReport, report, download,
+      node('label', '', node('span', '', title('duration')), minutes), issue);
+    controls.append(node('details', 'advanced-accordion',
+      node('summary', '', title('appList')), hint(title('appNote')),
+      node('label', '', title('appList'), appNames), exportApps));
+    if (status.share === 'ready') {
+      controls.append(hint(title('inviteReady')), node('label', '', title('inviteBudget'), budget),
+        hint(title('inviteBudgetHint')), invite);
+    } else {
+      controls.append(hint(title(status.share === 'invalid' ? 'inviteInvalidConfig' : 'inviteUnavailable')));
+    }
+    details.append(controls);
+    update();
+  }
+  for (const event of ['pwb:language', 'pwb:vault-change', 'pwb:provider-change', 'pwb:personal-change']) {
+    document.addEventListener(event, reset);
+  }
+  document.addEventListener('pwb:tab', () => { if (currentTab !== 'sources') reset(); });
+  window.addEventListener('pagehide', reset);
+  reset();
+})();

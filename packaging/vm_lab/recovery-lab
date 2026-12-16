@@ -1,0 +1,271 @@
+# Sourced only by /init in the disposable, NIC-less Linux ARM64 guest.
+[ "$$" = 1 ] && [ "$PWD" = /run/pwb ] && [ "$(uname -m)" = aarch64 ] &&
+    [ "$(ls /sys/class/net)" = lo ] && [ -f nonce ] && [ -x ./core ] && [ -f ./firewall-lab ] || exit 64
+
+rec_teardown() {
+    for listener_pid in "${receiver4:-}" "${udp4:-}" "${receiver6:-}" "${udp6:-}"; do
+        if [ -n "$listener_pid" ] && kill -0 "$listener_pid" 2>/dev/null; then
+            kill -TERM "$listener_pid" 2>/dev/null
+            wait "$listener_pid" 2>/dev/null
+        fi
+    done
+    if [ -n "${pid:-}" ] && kill -0 "$pid" 2>/dev/null; then
+        kill -KILL "$pid" 2>/dev/null
+        wait "$pid" 2>/dev/null
+    fi
+    fw_teardown
+}
+
+rec_no_loopback_controller() {
+    # During the outage only the two exact test endpoints may be listening.
+    # At teardown no listener is allowed, including wildcard and mapped binds.
+    awk -v mode="$1" '
+        FNR == 1 {
+            if ($1 != "sl" || $2 != "local_address" || $4 != "st") exit 1
+            tables++
+            next
+        }
+        NF < 10 || $4 !~ /^[0-9A-F][0-9A-F]$/ {exit 1}
+        $4 == "0A" {
+            if (mode != "fallback" || $10 !~ /^[1-9][0-9]*$/) exit 1
+            if (tables == 1 && $2 == "010200C0:0050" && $3 == "00000000:0000") v4++
+            else if (tables == 2 && $2 == "B80D0120000000000000000001000000:0050" &&
+                     $3 == "00000000000000000000000000000000:0000") v6++
+            else exit 1
+        }
+        END {
+            if (tables != 2 || (mode != "none" && mode != "fallback")) exit 1
+            if (mode == "fallback" && (v4 != 1 || v6 != 1)) exit 1
+        }
+    ' /proc/net/tcp /proc/net/tcp6 2>/dev/null
+}
+
+rec_guard_check() {
+    stage=$1
+    want4=$2
+    want6=$3
+    # Stateless listings retain the hooks, ordered rules and object handles,
+    # excluding only changing state such as the packet/byte counters.
+    rules4=$(fw_nft -s -a list table ip pwb_lab) &&
+        rules6=$(fw_nft -s -a list table ip6 pwb_lab) || fail "guard_lost_$stage"
+    [ "$rules4" = "$guard4" ] && [ "$rules6" = "$guard6" ] || fail "guard_drift_$stage"
+    counts4=$(fw_count ip) && counts6=$(fw_count ip6) || fail "guard_lost_$stage"
+    [ "$counts4" = "$want4" ] && [ "$counts6" = "$want6" ] || fail "guard_drift_$stage"
+}
+
+rec_disarm_fallback() {
+    for protocol in ip ip6; do
+        fw_target "$protocol"
+        fw_listening "$protocol" tcp && kill -0 "$receiver" && [ ! -s "fw_receipt_$protocol" ] ||
+            fail "outage_leak_$protocol"
+        fw_listening "$protocol" udp && kill -0 "$datagram" && [ ! -s "fw_udp_$protocol" ] ||
+            fail "outage_leak_$protocol"
+        kill -TERM "$receiver" 2>/dev/null
+        wait "$receiver" 2>/dev/null
+        kill -TERM "$datagram" 2>/dev/null
+        wait "$datagram" 2>/dev/null
+        [ -f "fw_receipt_$protocol" ] && [ ! -s "fw_receipt_$protocol" ] &&
+            [ -f "fw_udp_$protocol" ] && [ ! -s "fw_udp_$protocol" ] || fail "outage_leak_$protocol"
+        ! fw_listening "$protocol" tcp && ! fw_listening "$protocol" udp || fail "outage_listener_$protocol"
+        ip "$family" addr del "$dst/$mask" dev lo || fail "firewall_remove_alias_$protocol"
+        if [ "$protocol" = ip ]; then
+            alias4=0
+            receiver4=''
+            udp4=''
+        else
+            alias6=0
+            receiver6=''
+            udp6=''
+        fi
+    done
+    ip addr show dev lo >fw_addresses &&
+        ! grep -Eq '192[.]0[.]2[.]1/|2001:db8::1/' fw_addresses || fail firewall_address
+    if [ "$link_check_lab" = 1 ]; then
+        controller_owned || fail link_controller
+    else
+        rec_no_loopback_controller none || fail recovery_controller_loss
+    fi
+    note outage_direct_deliveries 0
+}
+
+rec_prepare() {
+    if [ "$supervised_link" = 1 ]; then
+        note experiment tun_link_supervisor
+    elif [ "$link_check_lab" = 1 ]; then
+        note experiment tun_link_down
+    else
+        note experiment recovery_tcp_udp
+    fi
+    for protocol in ip ip6; do
+        fw_receiver "$protocol"
+        fw_positive "$protocol" before
+    done
+    if [ ! -d /sys/module/nf_tables ]; then
+        insmod /mod/modules/"$(uname -r)"/kernel/net/netfilter/nf_tables.ko 2>>firewall-private.log ||
+            fail driver_nf_tables
+    fi
+    # Keep the original catch-all drop on each target behind the two counters.
+    fw_nft -f - <<'RULES' || fail firewall_install
+create table ip pwb_lab
+add chain ip pwb_lab outgoing { type filter hook output priority 0; policy accept; }
+add rule ip pwb_lab outgoing ip daddr 192.0.2.1 oifname != "pwbtest0" tcp dport 80 counter drop
+add rule ip pwb_lab outgoing ip daddr 192.0.2.1 oifname != "pwbtest0" udp dport 443 counter drop
+add rule ip pwb_lab outgoing ip daddr 192.0.2.1 oifname != "pwbtest0" drop
+create table ip6 pwb_lab
+add chain ip6 pwb_lab outgoing { type filter hook output priority 0; policy accept; }
+add rule ip6 pwb_lab outgoing ip6 daddr 2001:db8::1 oifname != "pwbtest0" tcp dport 80 counter drop
+add rule ip6 pwb_lab outgoing ip6 daddr 2001:db8::1 oifname != "pwbtest0" udp dport 443 counter drop
+add rule ip6 pwb_lab outgoing ip6 daddr 2001:db8::1 oifname != "pwbtest0" drop
+RULES
+    fw_created=1
+    guard4=$(fw_nft -s -a list table ip pwb_lab) && [ -n "$guard4" ] &&
+        guard6=$(fw_nft -s -a list table ip6 pwb_lab) && [ -n "$guard6" ] || fail firewall_readback
+    fw_snapshot
+    [ "$counts4 $counts6" = '0 0 0 0' ] || fail firewall_readback
+    note guard armed
+}
+
+rec_crash() {
+    # Phase DURING: kill core, verify TUN/controller loss, and hold guard across blocked probes.
+    controller_owned && [ -e /sys/class/net/pwbtest0 ] || fail recovery_core
+    fw_receiver ip
+    fw_receiver ip6
+    kill -KILL "$pid" || fail recovery_signal
+    wait "$pid" 2>/dev/null
+    [ "$?" = 137 ] && [ ! -e "/proc/$pid" ] || fail recovery_crash
+    for turn in $(seq 1 30); do
+        [ ! -e /sys/class/net/pwbtest0 ] && rec_no_loopback_controller fallback && break
+        sleep 0.05
+    done
+    [ "$(ls /sys/class/net)" = lo ] || fail recovery_tun_loss
+    rec_no_loopback_controller fallback || fail recovery_controller_loss
+    pid=''
+    note core_exit killed
+    note tun_lost 1
+    note controller_lost 1
+    note outage_listeners fixtures_only
+}
+
+rec_restart() {
+    # Phase AFTER: recreate core and TUN while guard remains armed, authenticate, and deliver.
+    mv private.log private-before.log || fail recovery_log
+    pinned_listener=''
+    ./core -d "$HOME" -f "$HOME/config.json" >private.log 2>&1 &
+    pid=$!
+    rec_pin_replacement
+}
+
+rec_pin_replacement() {
+    pinned_listener=''
+    for n in $(seq 1 150); do
+        kill -0 "$pid" || fail recovery_exited
+        [ -f /sys/class/net/pwbtest0/ifindex ] && pinned_listener=$(socket_table listener) && break
+        sleep 0.1
+    done
+    [ -n "$pinned_listener" ] || fail recovery_timeout
+    endpoint=${pinned_listener% *}
+    new_inode=${pinned_listener#* }
+    controller_owned || fail recovery_controller_owner
+    [ "$pid" != "$old_pid" ] || fail recovery_same_pid
+    [ "$new_inode" != "$old_inode" ] || fail recovery_same_socket
+    new_idx=$(cat /sys/class/net/pwbtest0/ifindex) || fail recovery_interface
+    [ "$new_idx" != "$old_idx" ] || fail recovery_same_ifindex
+    port=$(printf '%d' "0x${endpoint#*:}") || fail recovery_controller_port
+    [ "$port" -ge 1024 ] && [ "$port" -le 65535 ] || fail recovery_controller_port
+}
+
+rec_run() {
+    # Phase BEFORE: finalize initial TUN delivery metrics and record old core identities.
+    emit_exit_meter a meter-A client-rx-A
+    rec_guard_check before '0 0' '0 0'
+    note guard_before intact
+    old_pid=$pid
+    old_idx=$(cat /sys/class/net/pwbtest0/ifindex) || fail recovery_old_ifindex
+    old_inode=${pinned_listener#* }
+
+    if [ "$link_check_lab" = 1 ]; then
+        link_down
+    else
+        rec_crash
+    fi
+    for protocol in ip ip6; do
+        fw_target "$protocol"
+        fw_route || fail "firewall_route_$protocol"
+        note "fallback_$protocol" loopback
+    done
+    fw_snapshot
+    [ "$counts4 $counts6" = '0 0 0 0' ] || fail firewall_baseline
+    hits4=$counts4
+    hits6=$counts6
+    rec_guard_check outage "$hits4" "$hits6"
+    note drops_ip_start "${hits4% *}"
+    note drops_ip6_start "${hits6% *}"
+    note drops_udp_ip_start "${hits4#* }"
+    note drops_udp_ip6_start "${hits6#* }"
+    for round in first second; do
+        [ "$round" = first ] || sleep 1
+        fw_blocked ip tcp "$round"
+        fw_blocked ip6 tcp "$round"
+        fw_blocked ip udp "$round"
+        fw_blocked ip6 udp "$round"
+        if [ "$link_check_lab" = 1 ]; then
+            link_outage
+            note "link_$round" down
+        else
+            rec_no_loopback_controller fallback || fail recovery_controller_loss
+        fi
+        rec_guard_check outage "$hits4" "$hits6"
+    done
+    rec_disarm_fallback
+
+    if [ "$link_check_lab" = 1 ]; then
+        link_up
+    else
+        rec_restart
+    fi
+    sample recovery
+    controller_check recovery
+    check_member a b || fail recovery_provider
+    rec_guard_check recovery "$hits4" "$hits6"
+    note guard_after_recovery armed
+
+    sample_bytes recovery_start
+    rm -f receipt
+    deliver R 19881
+    sample_bytes recovery_after
+    note provider_after_recovery 1
+    emit_exit_meter r meter-R client-rx-R
+    rec_guard_check delivery "$hits4" "$hits6"
+    note guard_during_delivery intact
+    sample final
+    controller_check final
+    rec_guard_check delivery "$hits4" "$hits6"
+    note guard_rules unchanged
+
+    # Phase CLEANUP: disarm guard only after authorized recovery + delivery succeed, then verify clean state.
+    fw_remove || fail firewall_remove
+    fw_created=0
+    fw_nft list tables >fw_tables && ! grep -q 'pwb_lab' fw_tables || fail firewall_cleanup
+    note guard_removed 1
+    kill -TERM "$pid" || fail recovery_shutdown
+    wait "$pid" || fail recovery_exit_code
+    for turn in $(seq 1 30); do
+        [ ! -e /sys/class/net/pwbtest0 ] && rec_no_loopback_controller none && break
+        sleep 0.05
+    done
+    [ ! -e "/proc/$pid" ] && [ ! -e /sys/class/net/pwbtest0 ] &&
+        [ "$(ls /sys/class/net)" = lo ] && rec_no_loopback_controller none || fail recovery_cleanup
+    pid=''
+    note recovered_core_exit clean
+    for protocol in ip ip6; do
+        fw_receiver "$protocol"
+        fw_positive "$protocol" after
+    done
+    ip addr show dev lo >fw_addresses &&
+        ! grep -Eq '192[.]0[.]2[.]1/|2001:db8::1/' fw_addresses || fail firewall_address
+    [ "$(ls /sys/class/net)" = lo ] && rec_no_loopback_controller none || fail cleanup
+    note cleanup_listeners none
+    fw_nft list tables >fw_tables && ! grep -q 'pwb_lab' fw_tables || fail firewall_cleanup
+    note cleanup 1
+    note done 1
+}

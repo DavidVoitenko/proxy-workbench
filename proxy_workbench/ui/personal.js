@@ -1,0 +1,1452 @@
+(() => {
+  'use strict';
+  const root = document.getElementById('personal-proxies');
+  if (!root) return;
+
+  const post = (action, body) => api('/api/personal/' + action, body, {timeoutMs:120000});
+  const statuses = {
+    unchecked: 'personal.unchecked', passed: 'personal.working3',
+    failed: 'personal.checkFailed', auth_failed: 'personal.wrongLoginOrPassword',
+    content_mismatch: 'personal.checkFailed', hash_mismatch: 'personal.checkFailed',
+    auth_required: 'personal.loginRequired', dns_error: 'personal.domainNotResolved',
+    unavailable: 'personal.unavailable', blocked: 'personal.blocked',
+    expired: 'personal.expired', timeout: 'personal.timedOut',
+    target_unavailable: 'personal.targetUnavailable', network_down: 'personal.networkDown',
+    vault_locked: 'personal.passwordStoreLocked',
+    delete_pending: 'personal.passwordDeletionPending',
+    geo_unavailable: 'personal.localCountryDatabaseUnavailableExitCountry',
+  };
+  const reasons = {
+    ambiguous_columns: 'personal.ambiguousColumns', invalid_table: 'personal.invalidTable',
+    invalid_address: 'personal.invalidAddress',
+    invalid_credentials: 'personal.invalidLoginOrPasswordFormat',
+    unsupported_scheme: 'personal.unsupportedProtocol',
+    duplicate: 'personal.duplicate', conflicting_password: 'personal.differentPasswordsForOneLogin',
+    too_long: 'personal.lineTooLong',
+  };
+  const errors = {
+    provider_format: 'provider.theProviderSentAnIncompleteOr',
+    provider_empty: 'provider.noValidEntriesThePreviousList',
+    provider_limit: 'provider.theListExceedsTheTimeSize',
+    interval_active: 'personal.waitForCheck',
+    blocklist_changed: 'blocklist.changed',
+    budget_exhausted: 'personal.budgetExceeded',
+    device_denied: 'personal.grantUnavailable',
+    profile_limit: 'personal.profileLimit',
+    preview_expired: 'personal.previewExpiredPasteTheListOr',
+    invalid_size: 'personal.chooseAFileUpTo2',
+    too_many_rows: 'personal.importUpTo1000Lines',
+    invalid_metadata: 'personal.checkTheProviderAndNoteDo',
+    invalid_credentials: reasons.invalid_credentials,
+    invalid_target: 'personal.enterAnHttpOrHttpsAddress',
+    vault_unavailable: 'personal.passwordStoreUnavailable',
+    busy: 'personal.waitForTheCurrentCheckTo',
+    check_first: 'personal.checkThisProxyFirst',
+    disconnect_first: 'personal.stopThePrivateGatewayFirst',
+    provider_conflict: 'personal.disconnectTheProviderBeforeChangingManaged',
+    vault_password: 'personal.use12To1024Characters',
+    vault_unauthorized: 'personal.wrongPassphraseOrDamagedFile',
+    vault_changed: 'personal.theFileChangedOnDiskReopen',
+    vault_write: 'personal.unableToSaveCheckDiskSpace',
+    vault_size: 'personal.theEncryptedFileExceeds64Mb',
+    mixed_storage: 'personal.editEncryptedEntriesSeparately',
+  };
+
+  function node(tag, className = '', ...children) {
+    const element = document.createElement(tag);
+    if (className) element.className = className;
+    element.append(...children);
+    return element;
+  }
+  function button(label, action, kind = 'light') {
+    const b = node('button', 'button ' + kind, label);
+    b.type = 'button';
+    b.addEventListener('click', action);
+    return b;
+  }
+  function input(type) {
+    const field = node('input');
+    field.type = type;
+    field.autocomplete = type === 'password' ? 'new-password' : 'off';
+    return field;
+  }
+  const label = (title, field) => field.type === 'checkbox'
+    ? node('label', 'check-label', field, node('span', '', title))
+    : node('label', '', node('span', '', title), field);
+  const hint = text => node('p', 'hint', text);
+  const counter = (name, count) => node('span', 'imp-counter', name, node('b', '', String(count)));
+  const providerTitle = () => uiLabel('personal.provider');
+  const noteTitle = () => uiLabel('personal.note');
+  const expiryTitle = () => uiLabel('personal.paidUntil');
+  const limitTitle = () => uiLabel('personal.trafficLimitMb');
+  const sessionTitle = () => uiLabel('personal.thisSessionOnly');
+  const systemTitle = () => uiLabel('personal.systemPasswordStore');
+  const fileTitle = () => uiLabel('personal.encryptedFile');
+  const warning = () => uiLabel('personal.useOnlyTrustedProxiesTheOperator');
+
+  function metadata(initial = {}) {
+    const provider = input('text'), note = input('text'), expires = input('date'), limit = input('number');
+    provider.value = initial.provider || '';
+    provider.maxLength = 80;
+    note.value = initial.note || '';
+    note.maxLength = 500;
+    expires.value = initial.expires || '';
+    limit.min = '0';
+    limit.max = '1000000000000';
+    limit.step = '1';
+    limit.value = initial.limit_mb || '';
+    const fields = node('div', 'field-grid two', label(providerTitle(), provider), label(noteTitle(), note),
+      label(expiryTitle(), expires), label(limitTitle(), limit));
+    return {fields, values() {
+      if (!expires.reportValidity() || !limit.reportValidity()) return null;
+      return {provider:provider.value.trim(), note:note.value.trim(), expires:expires.value, limit_mb:Number(limit.value)};
+    }};
+  }
+
+  // A new panel owns each visit. Late responses cannot repopulate a closed view.
+  let panel, timer, ticket, usageTimer;
+  function discard(token) {
+    if (token) post('discard', {ticket:token}).catch(() => {});
+  }
+  function reset() {
+    clearTimeout(usageTimer);
+    clearTimeout(timer);
+    discard(ticket);
+    ticket = null;
+    panel = null;
+    root.replaceChildren(node('div', 'button-row',
+      button(uiLabel('personal.addMyProxies'), () => openPanel(add), 'primary'),
+      button(uiLabel('personal.myProxies'), () => openPanel(list)),
+      button(fileTitle(), () => openPanel(vault))));
+  }
+  function openPanel(build) {
+    reset();
+    const area = node('div'), status = node('p', 'hint');
+    status.setAttribute('role', 'status');
+    panel = area;
+    root.append(node('div', 'card-title',
+      node('h2', '', build === vault ? fileTitle() :
+        build === add ? uiLabel('personal.addMyProxies') : uiLabel('personal.myProxies')),
+      button(uiLabel('personal.close'), reset)), status, area);
+    const active = () => panel === area;
+    async function run(task, done) {
+      if (!active() || area.inert) return;
+      area.inert = true;
+      status.textContent = uiLabel('personal.working');
+      try {
+        const data = await task();
+        if (!active()) {
+          if (build === add) discard(data?.ticket);
+          return;
+        }
+        status.textContent = '';
+        done(data);
+        if (data?.added !== undefined || data?.changed || data?.failed || data?.started) {
+          document.dispatchEvent?.(new Event('pwb:personal-change'));
+        }
+      } catch (error) {
+        if (active()) status.textContent = Object.hasOwn(errors, error?.code) ? uiLabel(errors[error.code]) : uiLabel('personal.actionFailedCheckTheInputAnd');
+      } finally {
+        area.inert = false;
+      }
+    }
+    build(area, status, run, active);
+  }
+
+  function vault(area, status, run) {
+    function render(data) {
+      area.replaceChildren();
+      if (!data.supported) {
+        area.append(hint(uiLabel('personal.encryptedStorageRequiresThePackagedCryptography')));
+        return;
+      }
+      if (data.unlocked) {
+        area.append(hint(uiLabel('personal.unlockedForThisAppUntilLocked')),
+          button(uiLabel('personal.lockFile'), () => run(() => post('vault-lock', {}), done)));
+        return;
+      }
+      const password = input('password'), repeat = input('password');
+      password.required = true;
+      password.minLength = 12;
+      password.maxLength = repeat.maxLength = 1024;
+      area.append(hint(uiLabel('personal.personalPwvHoldsTheAddressesNotes')),
+        label(uiLabel('personal.passphrase'), password));
+      if (!data.exists) area.append(label(uiLabel('personal.repeatPassphrase'), repeat));
+      area.append(button(data.exists ? uiLabel('personal.unlockFile') : uiLabel('personal.createEncryptedFile'), () => {
+        if (!password.reportValidity()) return;
+        if (!data.exists && password.value !== repeat.value) {
+          status.textContent = uiLabel('personal.passphrasesDiffer');
+          repeat.value = '';
+          return;
+        }
+        const value = password.value;
+        password.value = repeat.value = '';
+        run(() => post(data.exists ? 'vault-unlock' : 'vault-create', {password:value, confirm:true}), done);
+      }, 'primary'));
+      password.focus();
+    }
+    function done(data) {
+      document.dispatchEvent(new CustomEvent('pwb:vault-change'));
+      render(data);
+    }
+    run(() => post('vault-status', {}), render);
+  }
+
+  function add(area, status, run, active) {
+    const file = input('file'), preview = node('div'), paste = node('textarea', 'mono-textarea');
+    file.accept = '.txt,.list,.csv,.tsv,.json,text/plain,text/csv,text/tab-separated-values,application/json';
+    let order;
+    paste.rows = 2;
+    paste.autocomplete = 'off';
+    paste.spellcheck = false;
+    paste.addEventListener('beforeinput', event => event.preventDefault());
+    paste.addEventListener('drop', event => event.preventDefault());
+    paste.addEventListener('input', () => { paste.value = ''; });
+    paste.placeholder = uiLabel('personal.pasteHereTheOriginalLinesStay');
+    const details = metadata();
+    area.append(hint(warning()), hint(uiLabel('personal.mixedImportHint') + ' · JSON (Proxy-Seller, Proxy-Cheap)'), label(uiLabel('personal.pasteAList'), paste),
+      label(uiLabel('personal.orChooseATextFile'), file), preview);
+    function inspect(read, providerJson = false) {
+      if (area.inert) return;
+      const selectedOrder = order?.value;
+      order = null;
+      preview.replaceChildren();
+      discard(ticket);
+      ticket = null;
+      run(async () => {
+        const text = await read();
+        if (active() && text.trim()) return post('preview', providerJson ? {text, format:'provider-json'} :
+          selectedOrder ? {text, order:selectedOrder} : {text});
+        throw new Error();
+      }, showPreview);
+    }
+    paste.addEventListener('paste', event => {
+      event.preventDefault();
+      const text = event.clipboardData.getData('text/plain');
+      inspect(() => text);
+    });
+    file.addEventListener('change', () => {
+      const chosen = file.files[0];
+      file.value = '';
+      if (!chosen) return;
+      if (chosen.size > 2 * 1024 * 1024) {
+        order = null;
+        preview.replaceChildren();
+        discard(ticket);
+        ticket = null;
+        status.textContent = uiLabel(errors.invalid_size);
+      } else inspect(() => chosen.text(), /\.json$/i.test(chosen.name));
+    });
+    function showPreview(plan) {
+      ticket = plan.ticket;
+      if (plan.provider) {
+        preview.append(hint(uiLabel('personal.provider') + ' · ' + plan.provider));
+      }
+      preview.append(node('div', 'imp-counters',
+        counter(uiLabel('personal.valid'), plan.valid), counter(uiLabel('personal.withPassword'), plan.authenticated),
+        counter(uiLabel('personal.duplicates'), plan.duplicates), counter(uiLabel('personal.rejected'), plan.rejected)));
+      if (plan.issues.length) {
+        const problems = node('ul');
+        for (const {line, code} of plan.issues) {
+          const message = Object.hasOwn(reasons, code) ? uiLabel(reasons[code]) : uiLabel('personal.invalidLine');
+          problems.append(node('li', '', (uiLabel('personal.line') + ' ') + Number(line) + ' — ' + message));
+        }
+        const issues = node('details', 'advanced-accordion',
+          node('summary', '', node('span', 'badge warn', uiLabel('personal.reviewLines') + ' (' + plan.issues.length + ')')), problems);
+        issues.open = true;
+        preview.append(issues);
+      }
+      if (plan.ambiguous) {
+        order = node('select');
+        order.append(new Option(uiLabel('personal.autoDetect'), ''));
+        for (const columns of ['host,port,user,password', 'host,port,password,user',
+          'user,password,host,port', 'password,user,host,port', 'host,user,password', 'host,password,user']) {
+          order.append(new Option(columns.replace('host,', columns.includes('port') ? 'host,' : 'host:port,'), columns));
+        }
+        preview.append(hint(uiLabel('personal.ambiguousColumns')), label(uiLabel('personal.columnOrder'), order));
+      }
+      if (!plan.valid || !plan.ticket) return;
+      const storage = node('select');
+      if (plan.system_available) storage.append(new Option(systemTitle(), 'system'));
+      else {
+        storage.append(new Option(uiLabel('personal.chooseStorage'), ''));
+        preview.append(hint(uiLabel('personal.systemPasswordStoreUnavailable')));
+      }
+      storage.append(new Option(sessionTitle(), 'session'));
+      if (plan.file_unlocked) storage.append(new Option(fileTitle(), 'file'));
+      else preview.append(hint(uiLabel('personal.toSaveInAnEncryptedFile')));
+      const save = button(uiLabel('personal.importValidLines'), () => {
+        const fields = details.values();
+        if (!fields || !storage.value) return;
+        if (!fields.provider && plan.provider) fields.provider = plan.provider;
+        run(() => post('import', {ticket:plan.ticket, storage:storage.value, ...fields}), result => {
+          ticket = null;
+          preview.replaceChildren();
+          status.textContent = (uiLabel('personal.added') + ' ') + result.added + (' ' + uiLabel('personal.skipped') + ' ') + result.skipped;
+        });
+      }, 'primary');
+      save.disabled = !storage.value;
+      storage.addEventListener('change', () => { save.disabled = !storage.value; });
+      preview.append(label(uiLabel('personal.passwordStorage'), storage),
+        hint(uiLabel('personal.sessionEntriesAndPasswordsAreLost')),
+        details.fields, save);
+    }
+    paste.focus();
+  }
+
+  const comparisons = {
+    matched:'personal.referenceMatched', changed:'personal.referenceChanged', unverified:'personal.referenceUnverified',
+  };
+  function evidence(site) {
+    const labels = [];
+    if (Object.hasOwn(comparisons, site.reference_status)) labels.push(uiLabel(comparisons[site.reference_status]));
+    if (site.https_connect === true) labels.push(uiLabel('personal.httpsConnect'));
+    return labels.join(' · ');
+  }
+  function scoreCell(h, profile) {
+    const score = node('details');
+    const stamp = at => at ? new Date(at * 1000).toLocaleString(lang) : '—';
+    const ratio = (ok, total) => total ? ok + ' / ' + total : '—';
+    score.append(node('summary', '', Number.isFinite(h?.score) ? h.score + ' / 100' : '—'));
+    if (!h) return score;
+    score.append(hint(uiLabel('personal.recentScore', {passed:h.recent_passed, count:h.recent_checks})),
+      hint(uiLabel('personal.dayScore') + ' · ' + ratio(h.passed_24h, h.checks_24h)),
+      hint(uiLabel('personal.weekScore') + ' · ' + ratio(h.passed_7d, h.checks_7d)),
+      hint(uiLabel('comparison.latency') + ' · ' + (Number.isFinite(h.avg_latency_ms) ? Math.round(h.avg_latency_ms) : '—')),
+      hint(uiLabel('personal.firstSeen') + ' · ' + stamp(h.first_seen)),
+      hint(uiLabel('personal.lastOk') + ' · ' + stamp(h.last_ok)));
+    if (h.truncated) score.append(hint(uiLabel('comparison.partial')));
+    const week = h.stability_7d;
+    if (week) {
+      const seconds = value => Number.isFinite(value) ? Math.round(value).toLocaleString(lang) : '—';
+      const line = (label, value) => score.append(hint(uiLabel(label) + ' · ' + value));
+      score.append(node('strong', '', uiLabel('personal.history7')));
+      line('personal.lastCheckAt', stamp(week.last_check_at));
+      line('personal.lastDefiniteAt', stamp(week.last_definite_at));
+      line('comparison.proxyErrors', week.access_failures);
+      line('comparison.siteErrors', week.site_failures);
+      line('personal.unknownResults', week.inconclusive);
+      line('personal.medianSeconds', seconds(week.median_interval_s));
+      line('personal.longestGap', seconds(week.max_gap_s));
+      line('personal.hourGaps', week.gaps_over_1h);
+      line('personal.failurePeriods', week.failure_period_count);
+      if (week.failure_period_count) score.append(hint(uiLabel('personal.failNote')));
+      for (const period of week.failure_periods) {
+        const range = stamp(period.first_at) +
+          (period.last_at === period.first_at ? '' : ' – ' + stamp(period.last_at));
+        score.append(hint(range + ' · ' + uiLabel('comparison.proxyErrors') + ' ' + period.failures +
+          ' · ' + uiLabel('personal.nextSuccess') + ' ' + stamp(period.next_success_at)));
+      }
+    }
+    for (const site of h.sites || []) {
+      if (profile && site.profile_id !== profile) continue;
+      const observed = evidence(site);
+      if (observed) score.append(hint(site.origin + ' · ' + site.profile_id.slice(0,8) + ' · ' +
+        stamp(site.checked_at) + ' · ' + observed));
+      if (site.last_ok) score.append(hint(site.origin + ' · ' + site.profile_id.slice(0,8) + ' · ' +
+        uiLabel('personal.lastOk') + ' ' + stamp(site.last_ok)));
+    }
+    return score;
+  }
+
+  function list(area, status, run, active) {
+    const selected = new Set(), target = input('url'), echo = input('checkbox');
+    const expected = input('number'), contains = input('text'), interval = input('number');
+    const hardLimit = input('checkbox'), name = input('text');
+    name.maxLength = 80;
+    name.required = true;
+    hardLimit.checked = true;
+    expected.min = 200;
+    expected.max = 399;
+    contains.maxLength = 256;
+    interval.min = 0;
+    interval.max = 10080;
+    let onlyStable = false, profile = '', comparison = '', family = null;
+    let networks = false, subnetCap = 0, observedRunning = false;
+    const file = input('file'), notice = hint(''), fileNotice = hint('');
+    file.accept = '.txt,.js,.mjs,text/plain,text/javascript,application/javascript';
+    fileNotice.setAttribute('aria-live', 'polite');
+    const clear = button(uiLabel('personal.referenceClear'), () => setReference());
+    const referenceRow = node('div', 'button-row', notice, clear);
+    let reference = null, syncChecks;
+    function setReference(data = null, message = '') {
+      reference = data || message ? {url:target.value, data, message} : null;
+      syncChecks();
+    }
+    function referenceIssue() {
+      if (!reference) return '';
+      if (reference.url !== target.value) return 'personal.referenceReset';
+      if (reference.message) return reference.message;
+      return echo.checked || (expected.value && Number(expected.value) !== 200) ? 'personal.referenceRule' : '';
+    }
+    target.addEventListener('input', () => {
+      if (reference && reference.url !== target.value) setReference(null, 'personal.referenceReset');
+      else syncChecks();
+    });
+    expected.addEventListener('input', () => syncChecks());
+    echo.addEventListener('change', () => syncChecks());
+    file.addEventListener('change', async () => {
+      const chosen = file.files[0];
+      file.value = '';
+      if (!chosen) return;
+      if (!target.value) return setReference(null, 'personal.referenceRule');
+      if (!chosen.size || chosen.size > 131072) return setReference(null, 'personal.referenceError');
+      // Replacing a file, changing the URL or loading a profile invalidates even a pending read.
+      setReference(null, 'personal.working');
+      const pending = reference;
+      try {
+        const bytes = await chosen.arrayBuffer();
+        if (bytes.byteLength !== chosen.size) throw new Error();
+        const digest = await crypto.subtle.digest('SHA-256', bytes);
+        if (!active() || pending !== reference) return;
+        if (target.value !== pending.url) return setReference(null, 'personal.referenceReset');
+        const sha256 = Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, '0')).join('');
+        setReference({sha256, bytes:bytes.byteLength});
+      } catch {
+        if (active() && pending === reference) setReference(null, 'personal.referenceError');
+      }
+    });
+    function checkSpec() {
+      if (referenceIssue() || !target.reportValidity() || !expected.reportValidity() || !interval.reportValidity()) return null;
+      const request = {target:target.value};
+      if (reference) request.reference = reference.data;
+      if (echo.checked) request.exit_lookup = true;
+      if (expected.value) request.expected_status = Number(expected.value);
+      if (contains.value.trim()) request.contains = contains.value.trim();
+      if (interval.value) request.interval_min = Number(interval.value);
+      return request;
+    }
+
+    function siteFiles() {
+      const paths = node('div', 'button-row');
+      const download = button(uiLabel('personal.siteFiles'), async () => {
+        let origin;
+        try {
+          const url = new URL(target.value);
+          if (!['http:', 'https:'].includes(url.protocol) || url.username || url.password) throw new Error();
+          origin = url.origin;
+        } catch {
+          status.textContent = uiLabel(errors.invalid_target);
+          return;
+        }
+        paths.replaceChildren();
+        download.disabled = true;
+        try {
+          const data = await post('integrity-site', {origin});
+          if (!active() || !download.isConnected) return;
+          if (!Array.isArray(data.paths) || data.paths.length !== 2 ||
+              !data.paths.every(path => /^\/\.well-known\/proxy-workbench\/v1\/check\.(txt|js)$/.test(path)) ||
+              typeof data.archive !== 'string' || data.archive.length > 16384) throw new Error();
+          const bytes = Uint8Array.from(atob(data.archive), c => c.charCodeAt(0));
+          await saveAsFallback(new Blob([bytes], {type:'application/zip'}), 'workbench-integrity.zip');
+          if (!active() || !download.isConnected) return;
+          for (const path of data.paths) {
+            const url = origin + path;
+            paths.append(button(url, () => {
+              if (target.disabled) return;
+              target.value = url;
+              expected.value = '200';
+              contains.value = '';
+              echo.checked = false;
+              setReference();
+              target.focus();
+            }));
+          }
+          status.textContent = '';
+        } catch {
+          if (active()) status.textContent = uiLabel('personal.actionFailedCheckTheInputAnd');
+        } finally { download.disabled = false; }
+      });
+      return node('div', '', download, hint(uiLabel('personal.siteFilesHelp')), paths);
+    }
+
+    function profileControls(data) {
+      const box = node('details', 'advanced-accordion', node('summary', '', uiLabel('personal.overview')));
+      const storage = node('select');
+      storage.append(new Option(sessionTitle(), 'session'));
+      storage.value = 'session';
+      if (data.file_unlocked) storage.append(new Option(fileTitle(), 'file'));
+      const save = button(uiLabel('personal.profileSave'), () => {
+        if (!name.reportValidity()) return;
+        const fields = checkSpec();
+        if (!fields) return;
+        run(() => post('profile-save', {...fields, name:name.value, storage:storage.value}), result => {
+          render(result);
+          status.textContent = uiLabel('personal.profileSave') + ' ✓';
+        });
+      });
+      box.append(node('div', 'field-grid', label(uiLabel('personal.targetStatus'), expected),
+        label(uiLabel('personal.targetRule'), contains), label(uiLabel('personal.targetMinInterval'), interval)),
+        siteFiles(), label(uiLabel('personal.referenceFile'), file), fileNotice, hint(uiLabel('personal.referenceHelp')),
+        hint(uiLabel('personal.referenceRule')), hint(uiLabel('personal.profileHelp')),
+        node('div', 'field-grid', label(uiLabel('personal.profileName'), name),
+          label(uiLabel('personal.passwordStorage'), storage)), save);
+      for (const entry of data.profiles || []) {
+        const load = button(uiLabel('personal.profileUse'), () => {
+          const spec = entry.spec;
+          name.value = entry.name;
+          storage.value = entry.storage;
+          target.value = spec.target;
+          echo.checked = !!spec.exit_lookup;
+          interval.value = spec.interval_min || '';
+          expected.value = spec.expected_status || '';
+          contains.value = spec.contains || '';
+          setReference(spec.reference);
+          target.focus();
+        });
+        const remove = button(uiLabel('personal.delete'), () => {
+          if (!confirm(uiLabel('personal.profileDelete'))) return;
+          run(() => post('profile-delete', {id:entry.id, storage:entry.storage, confirm:true}), render);
+        });
+        box.append(node('div', 'button-row', node('b', '', entry.name), node('code', '', entry.id.slice(0,8)),
+          node('span', 'hint', entry.storage === 'file' ? fileTitle() : sessionTitle()), load, remove));
+      }
+      box.inert = !!data.running;
+      return {box, save};
+    }
+    target.required = true;
+    target.placeholder = 'https://example.org/';
+    const refresh = () => run(() => post(networks ? 'network-inventory' : 'list', {}), render);
+    const stop = button(uiLabel('personal.stopCheck'), () => {
+      clearTimeout(timer);
+      run(() => post('stop', {}), () => { timer = setTimeout(refresh, 500); });
+    });
+    function schedules(data) {
+      const box = node('details', 'advanced-accordion', node('summary', '', t('sched.title')));
+      const minutes = input('number'), plans = node('div');
+      minutes.min = '15';
+      minutes.max = '10080';
+      minutes.step = '1';
+      minutes.value = '60';
+      const show = result => {
+        plans.replaceChildren();
+        if (!result.plans.length) plans.append(hint(t('sched.empty')));
+        for (const plan of result.plans) {
+          const entry = data.profiles.find(p => p.storage === plan.storage && p.id === plan.profile_id);
+          const next = Math.max(plan.next_at || 0, plan.backoff_until || 0);
+          const when = plan.state === 'paused' ? t('sched.paused') : plan.running ? uiLabel('personal.working') : next ?
+            new Date(next * 1000).toLocaleString(lang) : t('sched.noNext');
+          const remove = button(t('sched.remove'), () => {
+            run(() => post('schedule', {action:'delete', id:plan.id}), show);
+          });
+          plans.append(node('div', 'button-row', node('b', '', entry?.name || plan.id),
+            node('span', '', uiLabel('personal.selected') + ' ' + plan.count + ' · ' + t('pool.nextAttempt') + ' ' + when), remove));
+          const last = plan.last;
+          if (last?.at) {
+            const details = [t('sched.last') + ' ' + new Date(last.at * 1000).toLocaleString(lang)];
+            if (Number.isInteger(last.checked)) {
+              details.push(uiLabel('personal.checked') + ' ' + last.checked,
+                uiLabel('personal.working2') + ' ' + last.passed,
+                uiLabel('personal.errors') + ' ' + last.failed, t('sched.skipped') + ' ' + last.skipped);
+            }
+            plans.append(hint(details.join(' · ')));
+          }
+          const reason = plan.reason || last?.error || last?.outcome;
+          if (reason) {
+            const message = Object.hasOwn(statuses, reason) ? uiLabel(statuses[reason]) :
+              Object.hasOwn(errors, reason) ? uiLabel(errors[reason]) :
+              ['profile_changed', 'revision_changed', 'selection_changed'].includes(reason) ?
+                t('pickedList.stale') : uiLabel('personal.unavailable');
+            plans.append(hint(t('sched.reason') + ' · ' + message));
+          }
+        }
+      };
+      box.addEventListener('toggle', () => {
+        if (box.open) run(() => post('schedule', {action:'list'}), show);
+      });
+      box.append(hint(uiLabel('personal.thisSessionOnly') + ' · ' + t('sched.interval') + ' 15–10080'),
+        label(t('sched.interval'), minutes), plans);
+      for (const profile of data.profiles) {
+        const title = profile.name + ' · ' + (profile.storage === 'file' ? fileTitle() : sessionTitle());
+        const schedule = button(t('sched.create'), () => {
+          const period = Number(minutes.value);
+          if (!Number.isInteger(period) || period < 15 || period > 10080 ||
+            period < (profile.spec.interval_min || 0) || !selected.size || selected.size > 200 ||
+            data.items.some(x => selected.has(x.id) && x.storage !== profile.storage)) {
+            status.textContent = t('error.input') + ' · ' + t('sched.interval') + ' 15–10080 · ' + uiLabel('personal.selected') + ' 1–200';
+            return;
+          }
+          const prompt = [title, profile.spec.target, uiLabel('personal.selected') + ' ' + selected.size,
+            t('sched.interval') + ' ' + period, uiLabel('personal.thisSessionOnly')].join('\n');
+          if (confirm(prompt)) run(() => post('schedule', {action:'create', confirm:true, ids:[...selected],
+            storage:profile.storage, profile_id:profile.id, interval_min:period}), show);
+        });
+        box.append(node('div', 'button-row', node('strong', '', title), schedule));
+      }
+      return box;
+    }
+    function render(data) {
+      clearTimeout(usageTimer);
+      const {summary, running, progress} = data;
+      if (observedRunning && !running) document.dispatchEvent?.(new Event('pwb:check-settled'));
+      observedRunning = Boolean(running);
+      const tasks = new Map(), compared = new Set();
+      for (const item of data.items) {
+        for (const site of item.history?.sites || []) {
+          tasks.set(site.profile_id, site.origin);
+          if (Object.hasOwn(comparisons, site.reference_status)) compared.add(site.profile_id);
+        }
+      }
+      if (profile && !tasks.has(profile)) {
+        profile = comparison = '';
+        selected.clear();
+      }
+      if (comparison) compared.add(profile);
+      const siteFor = item => item.history?.sites?.find(site => site.profile_id === profile);
+      function matches(item) {
+        if (!profile) return true;
+        const site = siteFor(item);
+        return !!site && (comparison === 'changed' || site.status === 'passed') &&
+          (!comparison || site.reference_status === comparison);
+      }
+      // A mutation may return a regular list. Never apply the previous
+      // inventory's metadata to a replacement or silently widen a selection.
+      if (networks && !data.network_inventory) {
+        area.replaceChildren();
+        selected.clear();
+        clearTimeout(timer);
+        timer = setTimeout(refresh, 0);
+        return;
+      }
+      const candidates = data.items.filter(item => (!onlyStable || item.history?.stable) &&
+        (!family || item.history?.exit_family === family) && matches(item));
+      const perSubnet = new Map();
+      const items = !subnetCap ? candidates : candidates.filter(item => {
+        const prefix = item.network?.prefix;
+        if (!prefix) return false;
+        const count = perSubnet.get(prefix) || 0;
+        if (count >= subnetCap) return false;
+        perSubnet.set(prefix, count + 1);
+        return true;
+      });
+      const ids = items.map(item => item.id);
+      const visibleIds = new Set(ids);
+      const activeId = data.listener?.id;
+      const checkable = items.filter(item => item.id !== activeId && !['expired', 'delete_pending'].includes(item.status)).map(item => item.id);
+      for (const id of selected) if (!visibleIds.has(id)) selected.delete(id);
+      area.replaceChildren(node('div', 'imp-counters',
+        counter(uiLabel('personal.total'), summary.total), counter(uiLabel('personal.working2'), summary.passed),
+        counter(uiLabel('personal.errors'), summary.errors),
+        counter(uiLabel('personal.expiringIn3Days'), summary.expiring)));
+      const filters = node('div', 'button-row');
+      const stable = button(uiLabel('personal.stableOnly'), () => {
+        onlyStable = !onlyStable;
+        selected.clear();
+        render(data);
+      }, onlyStable ? 'primary' : 'light');
+      stable.setAttribute('aria-pressed', String(onlyStable));
+      stable.title = uiLabel('personal.stableHint');
+      stable.disabled = Boolean(running);
+      filters.append(stable);
+      const networkButton = button(uiLabel('personal.subnets'), () => {
+        if (networks) {
+          networks = false;
+          subnetCap = 0;
+          selected.clear();
+          render(data);
+          return;
+        }
+        run(() => post('network-inventory', {}), latest => {
+          if (!latest.network_inventory) throw new Error();
+          networks = true;
+          selected.clear();
+          render(latest);
+        });
+      }, networks ? 'primary' : 'light');
+      networkButton.disabled = Boolean(running);
+      networkButton.setAttribute('aria-pressed', String(networks));
+      filters.append(networkButton);
+      if (networks) {
+        const limit = input('number');
+        limit.min = '0';
+        limit.max = '10000';
+        limit.step = '1';
+        limit.required = true;
+        limit.value = String(subnetCap);
+        const apply = button(t('viewEdit.apply'), () => {
+          if (!limit.reportValidity()) return;
+          subnetCap = limit.valueAsNumber;
+          selected.clear();
+          render(data);
+        });
+        limit.addEventListener('keydown', event => {
+          if (event.key === 'Enter') { event.preventDefault(); apply.click(); }
+        });
+        filters.append(label(uiLabel('personal.subnetCap'), limit), apply);
+      }
+      if (family || data.items.some(row => row.history?.exit_family)) {
+        for (const version of [4, 6]) {
+          const toggle = button('IPv' + version, () => {
+            family = family === version ? null : version;
+            selected.clear();
+            render(data);
+          }, family === version ? 'primary' : 'light');
+          toggle.setAttribute('aria-pressed', String(family === version));
+          toggle.disabled = Boolean(running);
+          filters.append(toggle);
+        }
+      }
+      if (tasks.size) {
+        const bySite = node('select');
+        bySite.append(new Option(uiLabel('personal.allSites'), ''));
+        for (const [id, origin] of tasks) {
+          const title = origin + ' · ' + id.slice(0,8);
+          const passed = title + ' · ' + uiLabel(statuses.passed);
+          bySite.append(new Option(compared.size ? passed : title, id));
+          if (compared.has(id)) {
+            bySite.append(new Option(passed + ' · ' + uiLabel(comparisons.matched), id + ':matched'),
+              new Option(title + ' · ' + uiLabel(comparisons.changed), id + ':changed'));
+          }
+        }
+        bySite.value = comparison ? profile + ':' + comparison : profile;
+        bySite.disabled = Boolean(running);
+        bySite.addEventListener('change', () => {
+          [profile, comparison = ''] = bySite.value.split(':');
+          selected.clear();
+          render(data);
+        });
+        filters.append(label(uiLabel(compared.size ? 'personal.referenceProfile' : 'personal.specificSite'), bySite));
+      }
+      area.append(filters);
+      if (networks) {
+        area.append(hint(uiLabel('personal.subnetHint')));
+        if (subnetCap) area.append(hint(uiLabel('personal.subnetShown', {shown:items.length, total:candidates.length})));
+        if (candidates.some(item => item.network.shared)) area.append(hint(uiLabel('personal.subnetWarning')));
+      }
+      if (Array.isArray(data.profiles)) area.append(schedules(data));
+      if (running) {
+        status.textContent = uiLabel('personal.checkingProxies');
+        timer = setTimeout(refresh, 1500);
+      }
+      if (progress?.total || progress?.skipped || progress?.reference_skipped) {
+        area.append(counter(uiLabel('personal.lastCheck'), progress.checked + ' / ' + progress.total));
+        if (progress.reference_skipped) area.append(counter(uiLabel('personal.referenceSkipped'), progress.reference_skipped));
+        if (progress.skipped) area.append(counter(uiLabel('personal.skipCount'), progress.skipped));
+        if (progress.gateway_wait_skipped) area.append(counter(uiLabel('personal.skippedQuota'), progress.gateway_wait_skipped));
+        if (progress.expired_skipped) area.append(counter(uiLabel('personal.skippedExpiry'), progress.expired_skipped));
+        if (Object.hasOwn(statuses, progress.error)) area.append(hint(uiLabel(statuses[progress.error])));
+      }
+      if (data.listener?.device_revoked) {
+        area.append(hint(uiLabel('personal.grantStopped')),
+          button(uiLabel('personal.stopPrivateGateway'), () => run(() => post('disconnect', {}), render), 'danger'));
+      } else if (data.listener && /^http:\/\/127\.0\.0\.1:\d{1,5}$/.test(data.listener.url)) {
+        const url = data.listener.url;
+        const queue = data.listener.provider_queue;
+        const autoUsage = data.listener.provider_budget || data.listener.blocklist_active ||
+          data.listener.asset_cache || data.listener.device_metered;
+        if (queue?.limit != null || data.listener.save_traffic || autoUsage) {
+          const usage = node('div', 'imp-counters');
+          const notice = hint('');
+          notice.setAttribute('role', 'status');
+          const replayBinding = data.listener.asset_replay?.binding;
+          const replay = button(uiLabel('assetCache.replay'), async () => {
+            if (!visible() || replay.disabled || !confirm(uiLabel('assetCache.replayConfirm'))) return;
+            clearTimeout(usageTimer);
+            const id = ++sequence;
+            replay.disabled = update.disabled = true;
+            try {
+              const result = await api('/api/personal/asset-replay',
+                {binding:replayBinding, confirm:true}, {timeoutMs:5000});
+              if (!visible() || sequence !== id) return;
+              if (result.listener?.asset_replay?.binding !== replayBinding) return refresh();
+              showUsage(result.listener);
+              if (!result.listener.asset_replay.active) notice.textContent = uiLabel('assetCache.notReady');
+            } catch {
+              if (visible() && id === sequence) {
+                notice.textContent = uiLabel('allowance.failed');
+                readUsage(true);
+              }
+            } finally {
+              if (visible()) {
+                update.disabled = Boolean(running);
+                if (id === sequence && !running) usageTimer = setTimeout(() => readUsage(false), 2500);
+              }
+            }
+          });
+          function showUsage(listener) {
+            const value = listener.provider_queue, cap = listener.provider_budget;
+            usage.replaceChildren();
+            if (value?.limit != null) {
+              usage.append(counter(uiLabel('personal.connectionLimit'), value.limit),
+                counter(uiLabel('personal.connectedClients'), value.active),
+                counter(uiLabel('personal.sharedChecks'), value.checks),
+                counter(uiLabel('personal.waitingClients'), value.queued),
+                counter(uiLabel('personal.clientTimeouts'), value.timed_out));
+            }
+            if (listener.blocklist_active) {
+              usage.append(hint(uiLabel('blocklist.active')), counter(uiLabel('blocklist.blocked'), listener.blocklist_blocked));
+            }
+            if (listener.device_metered) {
+              usage.append(hint(uiLabel('personal.grantActive')));
+              if (listener.device_budget) usage.append(
+                counter(uiLabel('allowance.remaining'), humanBytes(listener.device_budget.remaining_bytes)));
+            }
+            if (listener.asset_cache) {
+              const cache = listener.asset_cache;
+              usage.append(counter(uiLabel('assetCache.hits'), cache.hits),
+                counter(uiLabel('assetCache.misses'), cache.misses),
+                counter(uiLabel('assetCache.files'), cache.entries),
+                counter(uiLabel('assetCache.bytes'), humanBytes(cache.bytes)));
+              const mode = listener.asset_replay;
+              replay.hidden = !mode || mode.active;
+              replay.disabled = Boolean(running || !cache.entries || replay.hidden);
+              if (mode?.active) usage.append(hint(uiLabel('assetCache.offline')),
+                counter(uiLabel('assetCache.offlineMisses'), mode.misses));
+            }
+            if (listener.save_traffic) {
+              usage.append(hint(uiLabel('media.active')), counter(uiLabel('media.hosts'), listener.media_domain_count),
+                counter(uiLabel('media.count'), listener.media_blocked));
+            }
+            if (cap) {
+              usage.append(hint(uiLabel('allowance.title')), counter(uiLabel('allowance.remaining'), humanBytes(cap.remaining_bytes)));
+            }
+            const message = (cap?.exhausted || listener.budget?.exhausted) ? uiLabel('personal.budgetExceeded') : '';
+            if (notice.textContent !== message) notice.textContent = message;
+          }
+          showUsage(data.listener);
+          // Read the active listener only. Avoid loading the account list and
+          // its history on every tick, and discard replies after a restart.
+          const visible = () => panel === area && area.contains(usage);
+          let sequence = 0;
+          async function readUsage(manual) {
+            clearTimeout(usageTimer);
+            const id = ++sequence;
+            try {
+              if (!visible() || (!manual && (document.hidden || area.inert))) return;
+              const latest = await api('/api/personal/listener-status', {}, {timeoutMs:5000});
+              if (!visible() || sequence !== id || area.inert) return;
+              if (latest.listener?.id !== activeId || latest.listener.url !== url ||
+                  latest.listener.asset_replay?.binding !== replayBinding) {
+                refresh();
+                return;
+              }
+              if (latest.listener.device_revoked) {
+                render({...data, listener:latest.listener});
+                return;
+              }
+              showUsage(latest.listener);
+            } catch {
+              if (visible() && sequence === id) notice.textContent = uiLabel('allowance.failed');
+            } finally {
+              if (visible() && sequence === id && !running && autoUsage)
+                usageTimer = setTimeout(() => readUsage(false), 2500);
+            }
+          }
+          const update = button(uiLabel('traffic.refresh'), () => readUsage(true));
+          update.disabled = Boolean(running);
+          area.append(usage, notice, update);
+          if (replayBinding) area.append(replay);
+          if (!running && autoUsage) usageTimer = setTimeout(() => readUsage(false), 2500);
+        } else if (data.listener.budget?.exhausted) area.append(hint(uiLabel('personal.budgetExceeded')));
+        const copy = (title, text) => button(title, async () => {
+          try {
+            await navigator.clipboard.writeText(text);
+            status.textContent = uiLabel('personal.copied');
+          } catch { status.textContent = text; }
+        });
+        area.append(hint(uiLabel('personal.privateGatewayRunningUntilStoppedOr')),
+          node('div', 'button-row', node('code', '', url),
+            copy('Chrome', '--proxy-server=' + url),
+            copy('Playwright', 'proxy={"server": "' + url + '"}'),
+            copy('PAC', 'function FindProxyForURL(url, host) { return "PROXY ' + url.slice(7) + '"; }'),
+            button(uiLabel('personal.stopPrivateGateway'),
+              () => run(() => post('disconnect', {}), render), 'danger')));
+      }
+      if (data.failed?.length) {
+        selected.clear();
+        for (const id of data.failed) selected.add(id);
+        status.textContent = (uiLabel('personal.couldNotApplyChangesTo') + ' ') + data.failed.length;
+      } else if (data.changed) {
+        status.textContent = (uiLabel('personal.passwordsChanged') + ' ') + data.changed.length;
+      }
+      if (!items.length) {
+        if (!subnetCap || !candidates.length)
+          area.append(hint(uiLabel(data.items.length ? 'personal.freshOnly' : 'personal.yourListIsEmpty')));
+        return;
+      }
+      const all = input('checkbox'), rows = node('tbody'), boxes = [];
+      const head = node('tr', '', node('th', '', label(uiLabel('personal.all'), all)));
+      for (const title of [uiLabel('personal.address'), providerTitle(), uiLabel('personal.exitCountry'), uiLabel('personal.status'),
+        uiLabel('personal.stability'), uiLabel('personal.latency'), uiLabel('personal.checked'), expiryTitle(),
+        uiLabel('personal.gatewayUsageLimitMb'), noteTitle()]) {
+        head.append(node('th', '', title));
+      }
+      if (networks) {
+        head.append(node('th', '', uiLabel('live.cidr')), node('th', '', 'ASN'),
+          node('th', '', uiLabel('personal.subnetRate')));
+      }
+      items.forEach((item, index) => {
+        const box = input('checkbox');
+        boxes.push(box);
+        box.checked = selected.has(item.id);
+        box.addEventListener('change', () => {
+          if (box.checked) selected.add(item.id);
+          else selected.delete(item.id);
+          sync();
+        });
+        const row = node('tr', '', node('td', '', label(String(index + 1), box)));
+        const canonical = /^(?:https?|socks5h?):\/\/(?:[a-z0-9.-]+|\[[a-f0-9:]+\]):\d+$/i.test(item.proxy);
+        const address = node('td', 'mono', canonical ? item.proxy : '—', ' ', node('span', 'badge subtle', uiLabel('personal.mine')));
+        if (item.auth) address.append(node('div', 'hint', '•••• · ',
+          item.storage === 'file' ? fileTitle() : item.storage === 'session' ? sessionTitle() : systemTitle()));
+        if (item.managed) address.append(node('div', 'hint', item.managed_by ? item.managed_by + ' · ' : '', uiLabel('personal.endpoint'), ' ', item.provider_country || '—'));
+        if (item.id === activeId) address.append(data.listener.device_revoked
+          ? node('span', 'badge warn', uiLabel('vpn.grant_revoked'))
+          : node('span', 'badge pass', uiLabel('personal.gateway')));
+        const site = profile ? siteFor(item) : null;
+        const result = site || item;
+        const current = item.status === 'expired' || item.status === 'delete_pending' ? item.status : result.status;
+        const state = Object.hasOwn(statuses, current) ? current : 'unavailable';
+        const badge = state === 'passed' ? 'pass' : state === 'unchecked' ? 'subtle' : 'fail';
+        const date = result.checked_at ? new Date(result.checked_at * 1000).toLocaleString(lang) : '—';
+        const delay = result.checked_at === item.checked_at && Number.isFinite(item.latency_ms)
+          ? Math.round(item.latency_ms) + (' ' + uiLabel('personal.ms')) : '—';
+        const verdict = node('td', '', node('span', 'badge ' + badge, uiLabel(statuses[state])));
+        const observed = site || item.history?.sites?.find(s => s.checked_at === item.checked_at &&
+          s.reference_status === item.history.reference_status && s.https_connect === item.history.https_connect);
+        const facts = observed && evidence(observed);
+        if (facts) verdict.append(hint(observed.profile_id.slice(0,8) + ' · ' + facts));
+        const expiry = node('td', '', item.expires || '—');
+        if (item.expiring) expiry.append(node('span', 'badge warn', uiLabel('personal.dueSoon')));
+        const usage = node('td', '', ((item.traffic_bytes || 0) / 1000000).toLocaleString(lang,
+          {maximumFractionDigits:3}) + ' / ' + String(item.limit_mb || '—'));
+        if (item.reserved_bytes) usage.append(node('span', 'badge warn', uiLabel('personal.balanceHeld')));
+        else if (item.over_limit) usage.append(node('span', 'badge warn', uiLabel('personal.limitReached')));
+        if (item.history?.quarantined) address.append(node('div', 'badge warn', uiLabel('personal.quarantined')));
+        const exit = [item.country, item.history?.exit_family && ('IPv' + item.history.exit_family)].filter(Boolean);
+        const countryCell = node('td', '', exit.join(' · ') || '—');
+        const geo = item.history?.country_evidence;
+        if (geo && geo.status !== 'single') {
+          const label = geo.status === 'confirmed' ? 'agreed' : geo.status === 'conflict' ? 'disputed' :
+            geo.status === 'error' ? 'crosscheckUnavailable' : 'noConsensus';
+          const code = value => typeof value === 'string' && /^[A-Z]{2}$/.test(value) ? value : '—';
+          const pair = geo.status === 'confirmed' ? '' : ' · ' + code(geo.primary) + ' / ' + code(geo.secondary);
+          countryCell.append(node('div', geo.status === 'confirmed' ? 'badge pass' : 'badge warn',
+            uiLabel('purchase.' + label) + pair));
+        }
+        const quality = item.history?.exit_quality;
+        if (quality && (!site || site.checked_at === item.checked_at)) {
+          const type = ['mobile', 'hosting', 'residential', 'isp'].includes(quality.network)
+            ? quality.network : 'unspecified';
+          countryCell.append(node('div', 'hint', uiLabel('comparison.networkType') + ' · ' + uiLabel('comparison.' + type)));
+          const listed = quality.denylist === 'listed';
+          const verdict = listed ? 'trial.exitListed' : quality.denylist === 'not_listed'
+            ? 'purchase.notListed' : 'comparison.unspecified';
+          const badge = node('div', listed ? 'badge warn' : 'hint',
+            (quality.denylist === 'unknown' ? uiLabel('purchase.denyTitle') + ' · ' : '') + uiLabel(verdict));
+          badge.title = uiLabel('trial.exitScope');
+          countryCell.append(badge);
+        }
+        row.append(address, node('td', '', item.provider || '—'), countryCell,
+          verdict, node('td', '', scoreCell(item.history, profile)), node('td', '', delay),
+          node('td', '', date), expiry, usage, node('td', '', item.note || '—'));
+        if (networks) {
+          const net = item.network;
+          const prefix = node('td', 'mono', net.prefix || '—');
+          if (net.shared) prefix.append(node('div', 'badge warn', uiLabel('comparison.shared')));
+          const rate = net.checks > 0
+            ? (net.passed / net.checks).toLocaleString(lang, {style:'percent', maximumFractionDigits:1}) +
+              ' (' + net.passed + '/' + net.checks + ')' : '—';
+          row.append(prefix, node('td', '', net.asn ? 'AS' + net.asn : '—'), node('td', '', rate));
+        }
+        rows.append(row);
+      });
+      all.addEventListener('change', () => {
+        selected.clear();
+        if (all.checked) for (const id of ids) selected.add(id);
+        for (const box of boxes) box.checked = all.checked;
+        sync();
+      });
+      const edit = node('div'), count = node('p', 'hint');
+      const check = (chosen, manual = false) => {
+        const fields = checkSpec();
+        if (!fields) return;
+        const url = new URL(target.value);
+        if (!['http:', 'https:'].includes(url.protocol) || url.username || url.password || url.hash) {
+          status.textContent = uiLabel(errors.invalid_target);
+          target.value = '';
+          syncChecks();
+          return;
+        }
+        if (echo.checked && url.protocol !== 'https:') {
+          status.textContent = uiLabel('personal.exitLookupRequiresAnHttpsEcho');
+          return;
+        }
+        const request = {ids:chosen, ...fields};
+        if (manual && items.some(item => selected.has(item.id) && item.history?.quarantined)) {
+          request.retry_quarantined = true;
+        }
+        run(() => post('check', request), result => {
+          if (!result.started) throw new Error();
+          observedRunning = true;
+          status.textContent = uiLabel('personal.checkingProxies');
+          timer = setTimeout(refresh, 500);
+          renderBusy();
+        });
+      };
+      const checkAll = button(uiLabel('personal.checkAllNow'), () => check(checkable));
+      const checkChosen = button(uiLabel('personal.checkSelected'),
+        () => check(checkable.filter(id => selected.has(id)), true), 'primary');
+      const controls = profileControls(data);
+      // These controls survive a polling refresh. Release them when the worker finishes.
+      for (const control of [target, echo, expected, contains, interval, hardLimit]) control.disabled = !!running;
+      referenceRow.inert = !!running;
+      syncChecks = () => {
+        const issue = referenceIssue();
+        file.disabled = running || !target.value;
+        referenceRow.hidden = fileNotice.hidden = !reference;
+        notice.textContent = fileNotice.textContent = !reference ? '' : issue ? uiLabel(issue) :
+          uiLabel('personal.referenceReady') + ' · SHA-256 ' + reference.data.sha256.slice(0,16) + '…';
+        controls.save.disabled = running || !!issue;
+        checkAll.disabled = running || !!issue || !checkable.length;
+        checkChosen.disabled = running || !!issue || !checkable.some(id => selected.has(id));
+      };
+      const save = (action, fields) => run(() => post(action, {ids:[...selected], ...fields}), render);
+      const saver = input('checkbox'), domains = node('textarea');
+      domains.rows = 3;
+      domains.autocomplete = 'off';
+      domains.spellcheck = false;
+      domains.maxLength = 25600;
+      const media = node('div', '', hint(uiLabel('media.explain')), label(uiLabel('media.domains'), domains),
+        hint(uiLabel('media.format')));
+      media.hidden = true;
+      saver.onchange = () => {
+        media.hidden = !saver.checked;
+        if (!saver.checked) domains.value = '';
+      };
+      const useCache = input('checkbox'), origins = node('textarea');
+      origins.rows = 2;
+      origins.maxLength = 2200;
+      origins.spellcheck = false;
+      origins.autocomplete = 'off';
+      const cacheOptions = node('div', '', label(uiLabel('assetCache.origins'), origins),
+        hint(uiLabel('assetCache.format')), hint(uiLabel('assetCache.note')));
+      cacheOptions.hidden = true;
+      useCache.onchange = () => {
+        cacheOptions.hidden = !useCache.checked;
+        if (!useCache.checked) origins.value = '';
+      };
+      const listInfo = node('div'), applyList = input('checkbox');
+      let reviewed = '';
+      const review = button(uiLabel('blocklist.review'), () => {
+        // Keep the user's choice if a review fails. A new snapshot is
+        // confirmed explicitly with its fingerprint at connection time.
+        reviewed = '';
+        listInfo.replaceChildren();
+        if (applyList.checked) listInfo.append(label(uiLabel('blocklist.use'), applyList));
+        run(() => post('blocklist-review', {}), data => {
+          if (data?.state !== 'ready' || !/^[a-f0-9]{64}$/.test(data.digest) ||
+              !Number.isSafeInteger(data.blocked) || data.blocked < 0 ||
+              !Number.isSafeInteger(data.exceptions) || data.exceptions < 0) {
+            status.textContent = uiLabel(data?.state === 'disabled' ? 'blocklist.disabled' : 'blocklist.failed');
+            return;
+          }
+          reviewed = data.digest;
+          listInfo.replaceChildren(node('div', 'imp-counters', counter(uiLabel('blocklist.rules'), data.blocked),
+            counter(uiLabel('blocklist.exceptions'), data.exceptions)),
+            node('code', '', 'SHA-256 · ' + reviewed.slice(0, 16)), hint(uiLabel('blocklist.scope')),
+            label(uiLabel('blocklist.use'), applyList));
+        });
+      });
+      const metered = input('checkbox'), grant = node('select');
+      grant.setAttribute('aria-label', uiLabel('personal.grantSelect'));
+      const grantBox = node('div', 'button-row', label(uiLabel('personal.grantSelect'), grant),
+        hint(uiLabel('personal.grantScope')));
+      grantBox.hidden = true;
+      let eligibleId = '';
+      function updateMeter() {
+        const one = selected.size === 1 ? items.find(row => selected.has(row.id)) : null;
+        const id = one?.status === 'passed' && one.auth && !one.history?.quarantined ? one.id : '';
+        if (id !== eligibleId) {
+          eligibleId = id;
+          metered.checked = false;
+          grant.replaceChildren();
+          grantBox.hidden = true;
+        }
+        metered.disabled = running || !id;
+        grantBox.hidden = !metered.checked;
+        if (metered.checked) hardLimit.checked = true;
+        hardLimit.disabled = running || metered.checked;
+        connect.disabled = !!activeId || metered.disabled || (metered.checked && !grant.value);
+      }
+      grant.onchange = updateMeter;
+      metered.onchange = () => {
+        grant.replaceChildren();
+        updateMeter();
+        if (!metered.checked) return;
+        const selectedRow = items.find(row => row.id === eligibleId);
+        if (!selectedRow) return;
+        const {id, storage, revision} = selectedRow;
+        run(() => post('device-options', {id, storage, revision}), data => {
+          if (eligibleId !== id || !metered.checked) return;
+          grant.append(new Option(uiLabel('personal.grantSelect'), ''));
+          for (const entry of data.grants) {
+            if (/^grt_[a-f0-9]{24}$/.test(entry.id) && Number.isFinite(entry.expires_at)) {
+              grant.append(new Option(entry.id.slice(-8) + ' · ' +
+                new Date(entry.expires_at * 1000).toLocaleString(lang), entry.id));
+            }
+          }
+          if (grant.options.length === 1) status.textContent = uiLabel('personal.grantUnavailable');
+          updateMeter();
+        });
+      };
+      const connect = button(uiLabel('personal.startPrivateGateway'), () => {
+        const item = items.find(row => selected.has(row.id));
+        const options = {confirm:true, ...(item?.limit_mb ? {hard_limit:hardLimit.checked} : {})};
+        if (saver.checked) {
+          const names = domains.value.split(/\r?\n/).map(line => line.trim()).filter(Boolean);
+          const normalized = names.map(name => name.toLowerCase().replace(/\.$/, ''));
+          if (names.length > 100 || new Set(normalized).size !== names.length ||
+              names.some(name => /[^a-zA-Z0-9.-]/.test(name)) ||
+              normalized.some(host => host.length > 253 || !host.includes('.') || /^[0-9.]+$/.test(host) ||
+                host.split('.').some(part => !/^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/.test(part)))) {
+            status.textContent = uiLabel('media.format');
+            domains.focus();
+            return;
+          }
+          options.save_traffic = true;
+          options.media_domains = normalized;
+        }
+        let confirmation = uiLabel('personal.allowEveryAppOnThisComputer');
+        if (metered.checked) {
+          if (!eligibleId || item?.id !== eligibleId || !/^grt_[a-f0-9]{24}$/.test(grant.value)) return;
+          options.device_id = grant.value;
+          options.hard_limit = true;
+          confirmation += '\n' + uiLabel('personal.grantScope') + '\n' + grant.selectedOptions[0].textContent;
+        }
+        if (applyList.checked) {
+          if (!reviewed) {
+            status.textContent = uiLabel('blocklist.failed');
+            review.focus();
+            return;
+          }
+          options.blocklist_digest = reviewed;
+          confirmation += '\n' + uiLabel('blocklist.use') + ' · SHA-256 ' + reviewed.slice(0, 16);
+        }
+        if (useCache.checked) {
+          const sites = origins.value.split(/\r?\n/).map(line => line.trim()).filter(Boolean);
+          const normalized = new Set();
+          try {
+            if (!sites.length || sites.length > 8) throw new Error();
+            for (const site of sites) {
+              if (!/^http:\/\/[!-~]+$/i.test(site) || /[\/?#@*\\%]/.test(site.slice(7))) throw new Error();
+              const parsed = new URL(site);
+              if (!parsed.hostname || parsed.port === '0' || site.endsWith(':')) throw new Error();
+              normalized.add(parsed.origin);
+            }
+            if (normalized.size !== sites.length) throw new Error();
+          } catch {
+            status.textContent = uiLabel('assetCache.format');
+            origins.focus();
+            return;
+          }
+          options.asset_cache_origins = [...normalized];
+          confirmation += '\n' + uiLabel('assetCache.confirm') + '\n' + options.asset_cache_origins.join('\n');
+        }
+        if (confirm(confirmation)) save('connect', options);
+      });
+      const change = button(uiLabel('personal.editDetails'), () => {
+        const details = metadata(selected.size === 1 ? items.find(row => selected.has(row.id)) : {});
+        edit.replaceChildren(details.fields, button(uiLabel('personal.saveChanges'), () => {
+          const fields = details.values();
+          if (!fields || (selected.size > 1 && !confirm(uiLabel('personal.replaceAllFourFieldsForEvery')))) return;
+          save('update', fields);
+        }, 'primary'));
+      });
+      const rotate = button(uiLabel('personal.changePassword'), () => {
+        const password = input('password');
+        password.required = true;
+        edit.replaceChildren(label(uiLabel('personal.newPasswordForSelectedProxies'), password),
+          button(uiLabel('personal.savePassword'), () => {
+            if (!password.reportValidity()) return;
+            const value = password.value;
+            password.value = '';
+            save('rotate', {password:value});
+          }, 'primary'));
+        password.focus();
+      });
+      const remove = button(uiLabel('personal.delete'), () => {
+        if (confirm(uiLabel('personal.deleteSelectedProxiesAndTheirStored'))) {
+          save('delete', {});
+        }
+      }, 'danger');
+      const download = button(uiLabel('personal.export'), () => {
+        const format = node('select'), include = input('checkbox');
+        const title = uiLabel('personal.exportTemplate');
+        for (const [name, value] of [['TXT', 'txt'], ['Clash', 'clash'], ['sing-box', 'sing-box'], [title, 'template']]) {
+          format.append(new Option(name, value));
+        }
+        function saveText(content, filename) {
+          const link = node('a');
+          link.href = URL.createObjectURL(new Blob([content], {type:'application/octet-stream'}));
+          link.download = filename;
+          try { link.click(); } finally { setTimeout(() => URL.revokeObjectURL(link.href), 1000); }
+        }
+
+        // Match export_templates.py. Neither preview nor template file handling uses a selected record.
+        const sample = {'{scheme}':'https', '{host}':'proxy.example', '{port}':'8443',
+          '{username}':'demo', '{password}':'demo@123', '{country}':'DE', '{note}':'test note',
+          '{change_url}':'https://provider.invalid/example'};
+        function example(source) {
+          if (typeof source !== 'string' || source.length > 128) return '';
+          const parts = source.split(/([ :/@,;|]+)/);
+          const fields = parts.filter((_, i) => i % 2 === 0);
+          if (!fields.every(key => Object.hasOwn(sample, key)) || new Set(fields).size !== fields.length) return '';
+          return parts.map((part, i) => i % 2 ? part : encodeURIComponent(sample[part])).join('');
+        }
+        function readPattern(source, json) {
+          if (!json && example(source)) return source;  // Legacy TXT.
+          try {
+            const data = JSON.parse(source);
+            if (data?.version !== 1 || !Object.hasOwn(data, 'version') || !Object.hasOwn(data, 'template') ||
+                Object.keys(data).length !== 2 || !example(data.template)) return '';
+            // V1 needs no escapes. Require literal JSON tokens, including both keys
+            // exactly once (JSON.parse by itself silently discards duplicate keys).
+            const compact = source.replace(/"[^"]*"|[ \t\r\n]+/g, token => token.startsWith('"') ? token : '');
+            return compact === JSON.stringify(data) ? data.template : '';
+          } catch { return ''; }
+        }
+        const pattern = input('text'), file = input('file'), preview = node('code');
+        pattern.value = '{scheme}://{host}:{port}';
+        pattern.spellcheck = false;
+        file.accept = '.txt,.json';
+        preview.setAttribute('aria-live', 'polite');
+        const fields = node('div', 'button-row');
+        for (const key of Object.keys(sample)) {
+          fields.append(button(key, () => {
+            const prefix = pattern.value.slice(0, pattern.selectionStart).endsWith('}') ? ':' : '';
+            pattern.setRangeText(prefix + key, pattern.selectionStart, pattern.selectionEnd, 'end');
+            pattern.focus();
+            refresh();
+          }));
+        }
+        const saveTemplate = button(uiLabel('personal.templateSave'), () => {
+          if (example(pattern.value)) saveText(pattern.value, 'proxy-template.txt');
+        });
+        const share = button(uiLabel('personal.templateShare'), () => {
+          if (example(pattern.value)) {
+            saveText(JSON.stringify({version:1, template:pattern.value}), 'proxy-template.json');
+          }
+        });
+
+        // Use the pattern itself as the title. No free text, sample values or
+        // selected rows can enter the library, even when importing a file.
+        const library = node('select'), notice = hint(''), libraryLimit = 32;
+        notice.setAttribute('role', 'status');
+        const showLibrary = button(uiLabel('personal.templateLibrary'), () => updateLibrary());
+        const addPattern = button(uiLabel('personal.templateAdd'), () => updateLibrary('add'));
+        const removePattern = button(uiLabel('personal.templateRemove'), () => updateLibrary('remove'));
+        const picker = label(uiLabel('personal.templateChoose'), library);
+        picker.hidden = true;
+        let saved = [];
+        function updateLibrary(action) {
+          include.checked = false;
+          if (action && !example(pattern.value)) return;
+          const body = action ? {action, template:pattern.value} : {};
+          run(() => post('export-templates', body).catch(error => ({error:error?.code})), result => {
+            const entries = result?.templates;
+            if (result?.version !== 1 || !Array.isArray(entries) || entries.length > libraryLimit ||
+                !entries.every(example) || new Set(entries).size !== entries.length) {
+              notice.textContent = result?.error === 'template_limit'
+                ? uiLabel('personal.templateLibraryFull') : uiLabel('personal.templateStorageError');
+              return;
+            }
+            saved = entries;
+            library.replaceChildren(new Option(uiLabel('personal.templateChoose'), ''),
+              ...saved.map(value => new Option(value, value)));
+            picker.hidden = false;
+            library.disabled = !saved.length;
+            notice.textContent = saved.length === libraryLimit ? uiLabel('personal.templateLibraryFull')
+              : uiLabel('personal.templateLibrary') + ' · ' + saved.length;
+            refresh();
+          });
+        }
+        library.addEventListener('change', () => {
+          pattern.value = saved.includes(library.value) ? library.value : '';
+          refresh();
+        });
+        // Values are per-export and never enter a request or a saved
+        // pattern. Use the record revision, not the position in the file.
+        const linkInputs = new Map(), links = node('div');
+        function configureLinks(needed) {
+          links.hidden = !needed;
+          if (!needed) {
+            for (const {field} of linkInputs.values()) field.value = '';
+            linkInputs.clear();
+            links.replaceChildren();
+            return;
+          }
+          if (linkInputs.size) return;
+          links.append(hint(uiLabel('personal.linkPrivacy')));
+          for (const [index, item] of items.entries()) {
+            if (!selected.has(item.id) || ['expired', 'delete_pending'].includes(item.status)) continue;
+            const field = input('password');
+            field.maxLength = 4096;
+            field.spellcheck = false;
+            field.addEventListener('paste', event => {
+              if (/[\r\n]/.test(event.clipboardData?.getData('text/plain') || '')) {
+                event.preventDefault();
+                field.value = '';
+                status.textContent = uiLabel('personal.linkInvalid');
+              }
+            });
+            links.append(label(uiLabel('personal.linkField', {n:index + 1}) + ' · ' + item.proxy, field));
+            linkInputs.set(item.id, {field, item});
+          }
+        }
+        function currentLinks() {
+          const values = new Map();
+          for (const [id, {field, item}] of linkInputs) {
+            const value = field.value;
+            try {
+              if (value) {
+                if (value.length > 4096 || !/^https:\/\/[^/?#@]+(?:[/?]|$)/i.test(value) ||
+                    /[\s\\#\u0000-\u001f\u007f-\u009f\u200b-\u200f\u202a-\u202e\u2066-\u2069]/u.test(value))
+                  throw new Error();
+                const url = new URL(value);
+                if (url.protocol !== 'https:' || !url.hostname || url.username || url.password || url.port === '0')
+                  throw new Error();
+              }
+              values.set(id, {item, encoded:encodeURIComponent(value).replace(/[!'()*]/g,
+                char => '%' + char.charCodeAt(0).toString(16).toUpperCase())});
+            } catch {
+              status.textContent = uiLabel('personal.linkInvalid');
+              field.focus();
+              return null;
+            }
+          }
+          return values;
+        }
+        function joinLocalLinks(result, values) {
+          if (!Array.isArray(result.fragments) || result.fragments.length + result.skipped !== selected.size)
+            throw new Error();
+          return result.fragments.map(row => {
+            const entry = values.get(row.id);
+            if (!entry || !selected.has(row.id) || entry.item.storage !== row.storage ||
+                entry.item.revision !== row.revision || typeof row.before !== 'string' ||
+                typeof row.after !== 'string' || /[\r\n]/.test(row.before + row.after)) throw new Error();
+            values.delete(row.id);
+            return row.before + entry.encoded + row.after + '\n';
+          }).join('');
+        }
+        const credentials = hint(uiLabel('personal.templateCredentials'));
+        const builder = node('div', '', showLibrary, notice, picker,
+          label(title, pattern), fields, hint(uiLabel('personal.templateExample')), preview,
+          hint(uiLabel('personal.templateEncoding')), credentials, links,
+          node('div', 'button-row', addPattern, removePattern, saveTemplate, share),
+          label(uiLabel('personal.templateLoad'), file));
+        function refresh() {
+          include.checked = false;
+          builder.hidden = format.value !== 'template';
+          const text = example(pattern.value);
+          configureLinks(!builder.hidden && !!text && pattern.value.includes('{change_url}'));
+          preview.textContent = text || uiLabel('personal.templateInvalid');
+          const exists = saved.includes(pattern.value);
+          library.value = exists ? pattern.value : '';
+          addPattern.disabled = !text || exists || saved.length === libraryLimit;
+          removePattern.disabled = !exists;
+          saveTemplate.disabled = share.disabled = !text;
+          credentials.hidden = !text || !/\{(?:username|password)\}/.test(pattern.value);
+          include.disabled = !builder.hidden && credentials.hidden;
+        }
+        format.addEventListener('change', refresh);
+        pattern.addEventListener('input', refresh);
+        pattern.addEventListener('paste', event => {
+          // A single-line input would silently strip line breaks before validation.
+          if (/[\r\n]/.test(event.clipboardData?.getData('text/plain') || '')) {
+            event.preventDefault();
+            pattern.value = '';
+            refresh();
+          }
+        });
+        file.addEventListener('change', () => {
+          const chosen = file.files[0];
+          file.value = '';
+          if (!chosen) return;
+          pattern.value = '';
+          refresh();
+          if (chosen.size > 1024) {
+            preview.textContent = uiLabel('personal.templateFileError');
+            return;
+          }
+          run(() => chosen.text(), source => {
+            pattern.value = readPattern(source, /\.json$/i.test(chosen.name));
+            refresh();
+            if (!pattern.value) preview.textContent = uiLabel('personal.templateFileError');
+          });
+        });
+        refresh();
+
+        const warn = uiLabel('personal.anyoneWithThisFileCanRead');
+        edit.replaceChildren(label(uiLabel('personal.fileFormat'), format), builder,
+          label(uiLabel('personal.includePasswords'), include), hint(warn),
+          button(uiLabel('personal.downloadFile'), () => {
+            const secrets = include.checked && !include.disabled;
+            include.checked = false;
+            const body = {ids:[...selected], format:format.value, include_credentials:secrets, confirm:secrets};
+            if (onlyStable) body.stable_only = true;
+            if (family) body.exit_family = family;
+            if (profile) body.profile_id = profile;
+            if (comparison) body.reference_status = comparison;
+            if (format.value === 'template') {
+              if (!example(pattern.value)) { refresh(); return; }
+              if (!credentials.hidden && !secrets) { include.focus(); return; }
+              body.template = pattern.value;
+            }
+            let localLinks;
+            if (body.template?.includes('{change_url}')) {
+              localLinks = currentLinks();
+              if (!localLinks) return;
+              body.local_change_urls = body.confirm = true;
+            }
+            if ((secrets || localLinks) && !confirm((localLinks ? uiLabel('personal.linkPrivacy') + '\n' : '') +
+                warn + ' ' + uiLabel('personal.downloadAnyway'))) return;
+            if (localLinks) for (const {field} of linkInputs.values()) field.value = '';
+            run(() => post('export', body), result => {
+              saveText(localLinks ? joinLocalLinks(result, localLinks) : result.content, result.filename);
+              status.textContent = (uiLabel('personal.skipped2') + ' ') + result.skipped;
+            });
+          }, 'primary'));
+      });
+      function sync() {
+        edit.replaceChildren();
+        count.textContent = (uiLabel('personal.selected') + ' ') + selected.size;
+        all.checked = selected.size === items.length;
+        all.indeterminate = !!selected.size && !all.checked;
+        for (const b of [change, remove, download, rotate]) b.disabled = !selected.size;
+        syncChecks();
+        rotate.disabled ||= items.some(item => selected.has(item.id) && (!item.auth || item.managed || item.status === 'delete_pending'));
+        updateMeter();
+        if (activeId && selected.has(activeId)) change.disabled = remove.disabled = rotate.disabled = true;
+      }
+      function renderBusy() {
+        edit.replaceChildren(stop);
+        controls.box.inert = true;
+        referenceRow.inert = true;
+        filters.inert = true;
+        for (const control of [all, ...boxes, target, echo, expected, contains, interval, hardLimit, checkAll,
+          checkChosen, change, rotate, download, remove, saver, domains, review, applyList, useCache, origins, metered, grant, connect]) control.disabled = true;
+      }
+      if (ids.length !== checkable.length) area.append(hint(uiLabel('personal.checksSkipTheActiveGatewayExpired')));
+      if (!data.listener) area.append(hint(uiLabel('personal.forChromePlaywrightOrPacSelect')),
+        label(uiLabel('media.save'), saver), media, review, listInfo,
+        label(uiLabel('assetCache.enable'), useCache), cacheOptions,
+        label(uiLabel('personal.grantLink'), metered), grantBox, connect);
+      area.append(hint(warning()), label(uiLabel('personal.siteToCheck'), target), referenceRow,
+        node('div', 'button-row', checkAll, checkChosen), count, node('div', 'imp-counters', change, rotate, download, remove),
+        edit, node('div', 'table-wrap', node('table', 'imp-table', node('thead', '', head), rows)),
+        label(uiLabel('personal.useThisHttpsTargetAsAn'), echo),
+        hint(uiLabel('personal.echoHelp')), controls.box,
+        label(uiLabel('personal.strictLimit'), hardLimit), hint(uiLabel('personal.capHint')));
+      sync();
+      if (running) renderBusy();
+    }
+    refresh();
+  }
+
+  document.addEventListener('pwb:language', reset);
+  document.addEventListener('pwb:provider-change', () => { if (panel) openPanel(list); });
+  document.addEventListener('pwb:tab', () => { if (currentTab !== 'sources') reset(); });
+  window.addEventListener('pagehide', reset);
+  reset();
+})();

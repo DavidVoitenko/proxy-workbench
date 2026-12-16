@@ -1,0 +1,596 @@
+"""Install a manifest-pinned external core in private storage. Never execute it."""
+from __future__ import annotations
+
+import argparse
+from contextlib import contextmanager, closing
+from dataclasses import dataclass
+import gzip
+import hashlib
+from http.client import HTTPException, HTTPSConnection
+import io
+import json
+import os
+from pathlib import Path
+import platform
+import re
+import stat
+import sys
+import tempfile
+from urllib.parse import urlsplit
+import zipfile
+import zlib
+
+from .maintenance import exclusive_lock
+from .vpn_exits import VpnError
+
+
+_MANIFEST = Path(__file__).with_name('vpn-cores.json')
+_CHUNK = 256 * 1024
+_VERSION = re.compile(r'v[0-9]{1,8}\.[0-9]{1,8}\.[0-9]{1,8}')
+_ASSET_HOSTS = ('release-assets.githubusercontent.com', 'objects.githubusercontent.com')
+
+
+@dataclass(frozen=True, repr=False)
+class _Pin:
+    target: str
+    version: str
+    archive: str
+    archive_size: int
+    archive_sha256: str
+    member: str | None
+    size: int
+    sha256: str
+
+    @property
+    def filename(self):
+        return f'mihomo-{self.target}-{self.version}' + ('.exe' if self.member else '')
+
+
+def _target():
+    system = {'linux': 'linux', 'darwin': 'darwin', 'win32': 'windows'}.get(sys.platform)
+    arch = {'arm64': 'arm64', 'aarch64': 'arm64', 'x86_64': 'amd64', 'amd64': 'amd64'}.get(
+        platform.machine().lower())
+    if not system or not arch:
+        raise VpnError('unsupported_platform')
+    return f'{system}-{arch}'
+
+
+def _unique(pairs):
+    result = {}
+    for key, value in pairs:
+        if key in result:
+            raise ValueError
+        result[key] = value
+    return result
+
+
+def _pins(target):
+    def pin(entry):
+        version = entry['version']
+        if not _VERSION.fullmatch(version):
+            raise ValueError
+        win = target.startswith('windows-')
+        record = _Pin(target=target, version=version, **entry['targets'][target])
+        if (record.archive != f'mihomo-{target}-{version}.' + ('zip' if win else 'gz')
+                or record.member != (f'mihomo-{target}.exe' if win else None)
+                or type(record.archive_size) is not int or not 0 < record.archive_size <= 64 * 1024**2
+                or type(record.size) is not int or not 0 < record.size <= 256 * 1024**2
+                or not all(re.fullmatch('[a-f0-9]{64}', h) for h in (record.sha256, record.archive_sha256))):
+            raise ValueError
+        return record
+
+    try:
+        with _read(_MANIFEST, private=False) as (stream, _):
+            raw = stream.read(65537)
+        if len(raw) > 65536:
+            raise ValueError
+        manifest = json.loads(raw, object_pairs_hook=_unique)
+        current = pin(manifest)
+        previous = pin(manifest['previous']) if manifest.get('previous') is not None else None
+        if previous and _number(previous) >= _number(current):
+            raise ValueError
+        return {p.version: p for p in (current, previous) if p}
+    except (OSError, ValueError, TypeError, KeyError, RecursionError):
+        raise VpnError('invalid_manifest') from None
+
+
+def _number(pin):
+    return tuple(map(int, pin.version[1:].split('.')))
+
+
+def _local(path):
+    path = Path(path)
+    if str(path).startswith(('//', '\\\\')) or '..' in path.parts:
+        raise VpnError('unsafe_path')
+    path = path.absolute()
+    # macOS places temporary files under the system aliases /var and /tmp.
+    if sys.platform == 'darwin' and path.parts[1:2] in (('var',), ('tmp',)):
+        path = Path('/private', *path.parts[1:])
+    # Refuse each link before looking through it, including Windows junctions.
+    for parent in (*reversed(path.parents), path):
+        try:
+            info = parent.lstat()
+        except FileNotFoundError:
+            break
+        if stat.S_ISLNK(info.st_mode) or getattr(info, 'st_file_attributes', 0) & stat.FILE_ATTRIBUTE_REPARSE_POINT:
+            raise VpnError('unsafe_path')
+    return path
+
+
+def _safe(info, *, directory=False, private=True):
+    kind = stat.S_ISDIR if directory else stat.S_ISREG
+    if (not kind(info.st_mode) or getattr(info, 'st_file_attributes', 0) & stat.FILE_ATTRIBUTE_REPARSE_POINT
+            or (not directory and info.st_nlink != 1)):
+        raise VpnError('unsafe_path')
+    if private and os.name == 'posix' and (info.st_uid != os.geteuid() or info.st_mode & 0o7077):
+        raise VpnError('unsafe_permissions')
+
+
+def _root(data, *, create=False):
+    data = _local(data)
+    if os.name == 'nt' and sys.version_info < (3, 13):
+        raise VpnError('private_storage_unavailable')
+    root = data / 'vpn-core'
+    if create:
+        data.mkdir(mode=0o700, parents=True, exist_ok=True)
+    info = data.lstat()
+    _safe(info, directory=True, private=False)
+    if os.name == 'posix' and (info.st_uid != os.geteuid() or info.st_mode & 0o022):
+        raise VpnError('unsafe_permissions')
+    if create:
+        root.mkdir(mode=0o700, exist_ok=True)
+    _safe(root.lstat(), directory=True)
+    return root
+
+
+@contextmanager
+def _read(path, *, private=True):
+    before = path.lstat()
+    _safe(before, private=private)
+    flags = os.O_RDONLY | getattr(os, 'O_BINARY', 0) | getattr(os, 'O_NONBLOCK', 0) | getattr(os, 'O_NOFOLLOW', 0)
+    with os.fdopen(os.open(path, flags), 'rb') as stream:
+        info = os.fstat(stream.fileno())
+        _safe(info, private=private)
+        if not os.path.samestat(info, before):
+            raise VpnError('changed_file')
+        yield stream, info
+        after = path.lstat()
+        if (not os.path.samestat(info, after) or info.st_size != after.st_size
+                or info.st_mtime_ns != after.st_mtime_ns or info.st_ctime_ns != after.st_ctime_ns):
+            raise VpnError('changed_file')
+
+
+def _verify(stream, size, digest, code, output=None):
+    computed = hashlib.sha256()
+    remaining = size
+    while remaining:
+        block = stream.read(min(_CHUNK, remaining))
+        if not block:
+            raise VpnError(code)
+        remaining -= len(block)
+        computed.update(block)
+        if output is not None:
+            output.write(block)
+    if stream.read(1) or computed.hexdigest() != digest:
+        raise VpnError(code)
+
+
+def _archive_bytes(stream, pin):
+    # Decompress the verified snapshot only, never reopen a caller's path.
+    result = io.BytesIO()
+    _verify(stream, pin.archive_size, pin.archive_sha256, 'archive_mismatch', result)
+    result.seek(0)
+    return result
+
+
+def _local_archive(archive, pin):
+    try:
+        with _read(_local(archive), private=False) as (stream, info):
+            if info.st_size != pin.archive_size:
+                raise VpnError('archive_mismatch')
+            return _archive_bytes(stream, pin)
+    except FileNotFoundError:
+        raise VpnError('archive_unavailable') from None
+
+
+def _download(pin):
+    host = 'github.com'
+    path = f'/MetaCubeX/mihomo/releases/download/{pin.version}/{pin.archive}'
+    try:
+        for attempt in range(2):
+            with closing(HTTPSConnection(host, timeout=20)) as connection:
+                connection.request('GET', path, headers={'Accept-Encoding': 'identity', 'User-Agent': 'ProxyWorkbench'})
+                with connection.getresponse() as response:
+                    if response.status == 200:
+                        size = response.getheader('Content-Length')
+                        if (size is not None and size != str(pin.archive_size)
+                                or response.getheader('Content-Encoding', 'identity').lower() != 'identity'):
+                            raise VpnError('archive_mismatch')
+                        return _archive_bytes(response, pin)
+                    if attempt or response.status not in (301, 302, 303, 307, 308):
+                        raise VpnError('download_failed')
+                    # Only GitHub's HTTPS release-asset redirect is accepted.
+                    url = urlsplit(response.getheader('Location', ''))
+                    if (url.scheme != 'https' or url.netloc not in _ASSET_HOSTS or url.fragment
+                            or not url.path.startswith('/github-production-release-asset/')):
+                        raise VpnError('download_refused')
+                    host = url.netloc
+                    path = url.path + ('?' + url.query if url.query else '')
+    except VpnError:
+        raise
+    except (OSError, HTTPException, ValueError):
+        raise VpnError('download_failed') from None
+
+
+def _unpack(archive, pin, output):
+    try:
+        if pin.member is None:
+            with gzip.GzipFile(fileobj=archive, mode='rb') as source:
+                _verify(source, pin.size, pin.sha256, 'binary_mismatch', output)
+        else:
+            with zipfile.ZipFile(archive) as package:
+                entry, = package.infolist()
+                if (entry.orig_filename != pin.member or entry.filename != pin.member
+                        or entry.file_size != pin.size or entry.flag_bits & 1
+                        or stat.S_IFMT(entry.external_attr >> 16) not in (0, stat.S_IFREG)):
+                    raise VpnError('invalid_archive')
+                with package.open(entry) as source:
+                    _verify(source, pin.size, pin.sha256, 'binary_mismatch', output)
+    except VpnError:
+        raise
+    except (gzip.BadGzipFile, zipfile.BadZipFile, ValueError, EOFError, RuntimeError, zlib.error):
+        raise VpnError('invalid_archive') from None
+
+
+def _binary(root, pin):
+    path = root / pin.filename
+    with _read(path) as (stream, info):
+        if info.st_size != pin.size or (os.name == 'posix' and stat.S_IMODE(info.st_mode) != 0o500):
+            raise VpnError('binary_mismatch')
+        _verify(stream, pin.size, pin.sha256, 'binary_mismatch')
+    return path
+
+
+def _selection(root, pins, *, strict=False):
+    try:
+        with _read(root / 'active.json') as (stream, info):
+            if info.st_size > 1024:
+                raise ValueError
+            state = json.loads(stream.read(1025), object_pairs_hook=_unique)
+        active = pins[state['version']]
+        prior = state['previous']
+        if strict:
+            if set(state) != {'platform', 'version', 'previous'} or not isinstance(state['platform'], str):
+                raise ValueError
+            if state['platform'] != active.target:
+                raise VpnError('platform_mismatch')
+            if prior is not None and (not _VERSION.fullmatch(prior)
+                                      or tuple(map(int, prior[1:].split('.'))) >= _number(active)):
+                raise ValueError
+        # A newer package may have retired an old rollback pin. Its absence
+        # must not disable the still-pinned active release.
+        previous = pins.get(prior)
+        if state['platform'] != active.target or (previous and _number(previous) >= _number(active)):
+            raise ValueError
+        return active, prior
+    except FileNotFoundError:
+        return None, None
+    except VpnError:
+        raise
+    except (KeyError, ValueError, TypeError, RecursionError):
+        raise VpnError('untrusted_version') from None
+
+
+def _state(root, pins):
+    active, prior = _selection(root, pins)
+    return active, pins.get(prior)
+
+
+@contextmanager
+def _writer(root):
+    path = root / '.lock'
+    try:
+        os.close(os.open(path, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600))
+    except FileExistsError:
+        pass
+    before = path.lstat()
+    _safe(before)
+    with exclusive_lock(path) as handle:
+        if not os.path.samestat(os.fstat(handle.fileno()), before):
+            raise VpnError('changed_file')
+        yield
+
+
+def _destination(path):
+    try:
+        info = path.lstat()
+    except FileNotFoundError:
+        return None
+    _safe(info)
+    return info.st_dev, info.st_ino, info.st_size, info.st_mtime_ns, info.st_ctime_ns
+
+
+@contextmanager
+def _publish(path, *, pin=None, selection=None):
+    root = path.parent
+    original = root.lstat()
+    before = _destination(path)
+    fd, temp = tempfile.mkstemp(dir=path.parent, prefix='.stage-')
+    staged = os.fstat(fd)
+    try:
+        with os.fdopen(fd, 'w+b') as stream:
+            yield stream
+            stream.flush()
+            if pin and os.name == 'posix':
+                os.fchmod(fd, 0o500)
+            os.fsync(fd)
+            if pin:
+                # Verify what was written before replacing any installed file.
+                stream.seek(0)
+                _verify(stream, pin.size, pin.sha256, 'binary_mismatch')
+                if _pins(pin.target).get(pin.version) != pin:
+                    raise VpnError('invalid_manifest')
+        if not os.path.samestat(original, _root(root.parent).lstat()) or before != _destination(path):
+            raise VpnError('changed_file')
+        if selection is not None and selection != _destination(root / 'active.json'):
+            raise VpnError('changed_file')
+        ready = os.lstat(temp)
+        _safe(ready)
+        if not os.path.samestat(staged, ready):
+            raise VpnError('changed_file')
+        os.replace(temp, path)
+    finally:
+        try:
+            if os.path.samestat(original, root.lstat()) and os.path.samestat(staged, os.lstat(temp)):
+                Path(temp).unlink()
+        except FileNotFoundError:
+            pass
+
+
+def _select(root, current, previous):
+    state = dict(platform=current.target, version=current.version, previous=previous.version if previous else None)
+    with _publish(root / 'active.json') as stream:
+        stream.write(json.dumps(state).encode('ascii'))
+
+
+@contextmanager
+def _errors():
+    try:
+        yield
+    except VpnError:
+        raise
+    except FileNotFoundError:
+        raise VpnError('not_installed') from None
+    except (OSError, ValueError, TypeError, RuntimeError):
+        raise VpnError('storage_error') from None
+
+
+def resolve_pinned(data: Path) -> tuple[Path, str, str]:
+    """Private integration result: path, trusted executable SHA-256, release tag."""
+    with _errors():
+        pins = _pins(_target())
+        root = _root(data)
+        active, _ = _state(root, pins)
+        if active is None:
+            raise VpnError('not_installed')
+        return _binary(root, active), active.sha256, active.version
+
+
+def resolve(data: Path) -> Path:
+    return resolve_pinned(data)[0]
+
+
+def status(data: Path) -> dict:
+    target = version = previous = None
+    code = 'ok'
+    try:
+        with _errors():
+            target = _target()
+            pins = _pins(target)
+            root = _root(data)
+            active, prior = _state(root, pins)
+            if active is None:
+                raise VpnError('not_installed')
+            if prior:
+                try:
+                    _binary(root, prior)
+                    previous = prior.version
+                except (OSError, VpnError):
+                    pass
+            _binary(root, active)
+            version = active.version
+    except VpnError as exc:
+        code = exc.code
+    return dict(ok=code == 'ok', code=code, platform=target, version=version, previous=previous,
+                rollback_available=previous is not None)
+
+
+def _inventory_entry(code, pin=None, recommendation=None):
+    if recommendation is None:
+        recommendation = {
+            'not_installed': 'install_archive',
+            'unsupported_platform': 'check_platform',
+            'platform_mismatch': 'check_platform',
+            'invalid_manifest': 'review_package',
+            'untrusted_version': 'review_selection',
+            'changed_file': 'retry',
+            'no_previous': 'none',
+            'retired_version': 'none',
+            'not_checked': 'none',
+        }.get(code, 'review_storage')
+    return dict(version=pin.version if pin else None, verified=code == 'ok', code=code,
+                recommendation=recommendation)
+
+
+def _inspect_binary(root, pin, snapshots, recommendation):
+    path = root / pin.filename
+    try:
+        snapshots[path] = _destination(path)
+        if snapshots[path] is None:
+            return _inventory_entry('binary_missing', pin)
+        _binary(root, pin)
+    except FileNotFoundError:
+        raise VpnError('changed_file') from None
+    except VpnError as exc:
+        return _inventory_entry(exc.code, pin)
+    except OSError:
+        return _inventory_entry('storage_error', pin)
+    return _inventory_entry('ok', pin, recommendation)
+
+
+def inventory(data: Path) -> dict:
+    """Diagnose both selected files without locking, installing or running them."""
+    target = pinned = None
+    repair_available = rollback_available = False
+    try:
+        with _errors():
+            target = _target()
+            pins = _pins(target)
+            pinned = next(iter(pins))
+            root = _root(data)
+            original = root.lstat()
+            snapshots = {path: _destination(path) for path in (root / 'active.json', root / '.lock')}
+            selected, prior = _selection(root, pins, strict=True)
+            if selected is None:
+                raise VpnError('not_installed' if snapshots[root / 'active.json'] is None else 'changed_file')
+            active = _inspect_binary(root, selected, snapshots,
+                                     'keep' if selected.version == pinned else 'update_optional')
+            if prior in pins:
+                previous = _inspect_binary(root, pins[prior], snapshots, 'rollback')
+            else:
+                previous = _inventory_entry('retired_version' if prior else 'no_previous')
+
+            # Discard both verdicts if they no longer describe one selection.
+            try:
+                unchanged = os.path.samestat(original, _root(data).lstat())
+            except FileNotFoundError:
+                unchanged = False
+            if (not unchanged or any(_destination(path) != stamp for path, stamp in snapshots.items())
+                    or _pins(target) != pins):
+                raise VpnError('changed_file')
+
+            code = active['code']
+            if previous['code'] not in ('ok', 'binary_missing', 'binary_mismatch', 'no_previous', 'retired_version'):
+                code = previous['code']
+                active['recommendation'] = 'none'
+            elif code in ('ok', 'binary_missing', 'binary_mismatch'):
+                rollback_available = previous['verified']
+                repair_available = not active['verified']
+                if repair_available:
+                    active['recommendation'] = 'repair_archive'
+            elif previous['verified']:
+                previous['recommendation'] = 'none'
+    except VpnError as exc:
+        code = exc.code
+        active = _inventory_entry(code)
+        previous = _inventory_entry('not_checked')
+    return dict(ok=code == 'ok', code=code, platform=target, pinned_version=pinned,
+                active=active, previous=previous, repair_available=repair_available,
+                rollback_available=rollback_available)
+
+
+def install(data: Path, *, archive: Path | None = None, download: bool = False) -> dict:
+    if type(download) is not bool or (archive is None) != download:
+        raise VpnError('choose_archive_or_download')
+    with _errors():
+        pins = _pins(_target())
+        pin = next(iter(pins.values()))
+        root = _root(data, create=True)
+        original = root.lstat()
+        verified = _download(pin) if download else _local_archive(archive, pin)
+        # A download can take minutes. Recheck the directory before writing
+        # anything, including the lock file, if it changed while we waited.
+        if not os.path.samestat(original, _root(data).lstat()):
+            raise VpnError('changed_file')
+        with _writer(root):
+            active, previous = _state(root, pins)
+            if active and active != pin:
+                _binary(root, active)
+                previous = active
+            with _publish(root / pin.filename, pin=pin) as output:
+                _unpack(verified, pin, output)
+            _binary(root, pin)
+            _select(root, pin, previous)
+        return status(data)
+
+
+def repair(data: Path, *, archive: Path) -> dict:
+    """Restore only the selected release, leaving the rollback record untouched."""
+    with _errors():
+        pins = _pins(_target())
+        root = _root(data)
+        original = root.lstat()
+        with _writer(root):
+            selection = _destination(root / 'active.json')
+            active, _ = _state(root, pins)
+            if selection is None or active is None:
+                raise VpnError('not_installed')
+            verified = _local_archive(archive, active)
+            if not os.path.samestat(original, _root(data).lstat()):
+                raise VpnError('changed_file')
+            try:
+                _binary(root, active)
+            except FileNotFoundError:
+                pass
+            except VpnError as exc:
+                if exc.code != 'binary_mismatch':
+                    raise
+            else:
+                # A retry after a successful atomic replacement is a no-op.
+                return status(data)
+            with _publish(root / active.filename, pin=active, selection=selection) as output:
+                _unpack(verified, active, output)
+            return status(data)
+
+
+def rollback(data: Path) -> dict:
+    with _errors():
+        pins = _pins(_target())
+        root = _root(data)
+        with _writer(root):
+            _, previous = _state(root, pins)
+            if previous is None:
+                raise VpnError('rollback_unavailable')
+            _binary(root, previous)
+            _select(root, previous, None)
+        return status(data)
+
+
+class _Parser(argparse.ArgumentParser):
+    def error(self, message):
+        # argparse's default diagnostics can echo a private command line.
+        self.exit(2, '{"ok":false,"code":"invalid_arguments"}\n')
+
+
+def main(argv=None):
+    parser = _Parser(description=__doc__, allow_abbrev=False)
+    parser.add_argument('--data', required=True, type=Path)
+    action = parser.add_mutually_exclusive_group(required=True)
+    action.add_argument('--archive', type=Path)
+    action.add_argument('--repair', type=Path, metavar='ARCHIVE',
+                        help='restore the selected release from a local archive without switching versions')
+    action.add_argument('--download', action='store_true')
+    action.add_argument('--status', action='store_true')
+    action.add_argument('--inventory', action='store_true',
+                        help='check the selected and rollback files and report offline recovery options')
+    action.add_argument('--rollback', action='store_true')
+    args = parser.parse_args(argv)
+    try:
+        if args.status:
+            result = status(args.data)
+        elif args.inventory:
+            result = inventory(args.data)
+        elif args.rollback:
+            result = rollback(args.data)
+        elif args.repair is not None:
+            result = repair(args.data, archive=args.repair)
+        else:
+            result = install(args.data, archive=args.archive, download=args.download)
+    except VpnError as exc:
+        result = dict(ok=False, code=exc.code)
+    print(json.dumps(result, sort_keys=True))
+    return 0 if result['ok'] else 1
+
+
+if __name__ == '__main__':
+    raise SystemExit(main())

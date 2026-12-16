@@ -3,47 +3,39 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="workbench-token" content="__TOKEN__">
   <title>Proxy Workbench</title>
-  <script>try{document.documentElement.dataset.theme=localStorage.getItem("proxy-workbench-theme")||"dark"}catch{}</script>
+  <script src="/bootstrap.js"></script>
   <link rel="stylesheet" href="/style.css?v=__STYLE_V__">
   <script src="/app.js?v=__JS_V__" defer></script>
   <script src="/thresholds.js" defer></script>
   <script src="/check-plan.js" defer></script>
   <script src="/start-guide.js" defer></script>
+  <script src="/quick-start.js" defer></script>
+  <script src="/personal.js" defer></script>
+  <script src="/providers.js" defer></script>
+  <script src="/profile-gallery.js" defer></script>
+  <script src="/gateway-traffic.js" defer></script>
+  <script src="/gateway-connections.js" defer></script>
+  <script src="/local-failures.js" defer></script>
+  <script src="/gateway-lan.js" defer></script>
+  <script src="/version-notice.js" defer></script>
+  <script src="/issue-report.js" defer></script>
+  <script src="/client-examples.js" defer></script>
+  <script src="/glossary.js" defer></script>
+  <script src="/group-ports.js" defer></script>
+  <script src="/provider-comparison.js" defer></script>
+  <script src="/provider-trial.js" defer></script>
+  <script src="/region-report.js" defer></script>
+  <script src="/redirect-review.js" defer></script>
+  <script src="/eco.js" defer></script>
   <script src="/quality-report.js" defer></script>
   <script src="/share-report.js" defer></script>
   <script src="/quality-changes.js" defer></script>
   <script src="/quality.js" defer></script>
   <script src="/selection.js" defer></script>
   <script src="/compare.js" defer></script>
+  <script src="/encrypted-views.js" defer></script>
   <script src="/alerts.js" defer></script>
-
-
-  <script>
-    // Terminal height controller
-    document.addEventListener('DOMContentLoaded', function() {
-      document.querySelectorAll('.term-height-btn').forEach(function(btn) {
-        btn.addEventListener('click', function(e) {
-          e.preventDefault();
-          document.querySelectorAll('.term-height-btn').forEach(function(b) { b.classList.remove('active'); });
-          btn.classList.add('active');
-          var term = document.querySelector('.mac-terminal');
-          if (!term) return;
-          term.classList.remove('compact', 'expanded');
-          if (btn.dataset.height === '120') term.classList.add('compact');
-          else if (btn.dataset.height === '450') term.classList.add('expanded');
-        });
-      });
-      var zoomDot = document.querySelector('.mac-dot-zoom');
-      if (zoomDot) {
-        zoomDot.addEventListener('click', function() {
-          var term = document.querySelector('.mac-terminal');
-          if (term) term.classList.toggle('expanded');
-        });
-      }
-    });
-  </script>
 </head>
 <body>
   <aside class="sidebar">
@@ -58,7 +50,7 @@
 
     <div class="nav-label" data-i18n="nav.workspace">WORKSPACE</div>
     <nav>
-      <button class="nav active" data-tab="scan" aria-current="page">
+      <button class="nav active" data-tab="scan" aria-controls="page-scan" aria-current="page">
         <span>
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <circle cx="12" cy="12" r="10"/>
@@ -72,7 +64,7 @@
         <span data-i18n="nav.scan">Scan</span>
       </button>
 
-      <button class="nav" data-tab="results">
+      <button class="nav" data-tab="results" aria-controls="page-results">
         <span>
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <path d="M3 3v18h18"/>
@@ -83,7 +75,7 @@
         <small id="nav-count">0</small>
       </button>
 
-      <button class="nav" data-tab="gateway">
+      <button class="nav" data-tab="gateway" aria-controls="page-gateway">
         <span>
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <rect x="2" y="2" width="20" height="8" rx="2" ry="2"/>
@@ -93,9 +85,10 @@
           </svg>
         </span>
         <span data-i18n="nav.gateway">Rotating Gateway</span>
+        <small id="gateway-lan-badge" hidden>LAN</small>
       </button>
 
-      <button class="nav" data-tab="mobile">
+      <button class="nav" data-tab="mobile" aria-controls="page-mobile">
         <span>
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <rect x="5" y="2" width="14" height="20" rx="2" ry="2"/>
@@ -105,7 +98,7 @@
         <span data-i18n="nav.mobile">Mobile &amp; Clients</span>
       </button>
 
-      <button class="nav" data-tab="sources">
+      <button class="nav" data-tab="sources" aria-controls="page-sources">
         <span>
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <ellipse cx="12" cy="5" rx="9" ry="3"/>
@@ -116,7 +109,7 @@
         <span data-i18n="nav.sources">Sources</span>
       </button>
 
-      <button class="nav" data-tab="pools">
+      <button class="nav" data-tab="pools" aria-controls="page-pools">
         <span>
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <circle cx="12" cy="12" r="3"/>
@@ -129,7 +122,7 @@
         <small id="nav-pool-count">0</small>
       </button>
 
-      <button class="nav" data-tab="keys">
+      <button class="nav" data-tab="keys" aria-controls="page-keys">
         <span>
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <circle cx="7.5" cy="15.5" r="4.5"/>
@@ -142,7 +135,7 @@
         <small id="nav-key-count">0</small>
       </button>
 
-      <button class="nav" data-tab="help">
+      <button class="nav" data-tab="help" aria-controls="page-help">
         <span>
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <circle cx="12" cy="12" r="10"/>
@@ -161,8 +154,8 @@
       </div>
       <p data-i18n-html="sidebar.data">Data and results are stored<br>in the local data folder.</p>
       <div class="sidebar-lang-box">
-        <button type="button" class="sidebar-lang-btn" id="sidebar-lang-toggle" aria-label="Switch interface language">
-          <span class="sidebar-lang-globe">🌐</span>
+        <button type="button" class="sidebar-lang-btn" id="sidebar-lang-toggle" aria-haspopup="menu" aria-controls="lang-menu" aria-expanded="false" aria-labelledby="sidebar-lang-label">
+          <span class="sidebar-lang-globe" aria-hidden="true">🌐</span>
           <span id="sidebar-lang-label" data-i18n="lang.currentName">Russian</span>
         </button>
       </div>
@@ -178,14 +171,16 @@
       </div>
       <div class="header-actions">
         <span id="alerts-indicator"></span>
+        <span id="version-notice" hidden></span>
+        <button type="button" class="button light" id="workspace-mode" aria-pressed="false" hidden>Advanced mode</button>
         <button type="button" class="button light" id="open-tool-finder" aria-haspopup="dialog" aria-controls="tool-finder"
-                aria-keyshortcuts="Control+K Meta+K" data-i18n-aria-label="finder.open" aria-label="Find a tool">
+                aria-keyshortcuts="Control+K Meta+K" aria-labelledby="tool-finder-label tool-finder-shortcut">
           <span aria-hidden="true">🔍</span>
-          <span class="tool-finder-label" data-i18n="finder.open">Find a tool</span>
-          <kbd class="tool-finder-label text-muted" id="tool-finder-shortcut" aria-hidden="true">Ctrl+K</kbd>
+          <span id="tool-finder-label" class="tool-finder-label" data-i18n="finder.open">Find a tool</span>
+          <kbd class="tool-finder-label text-muted" id="tool-finder-shortcut">Ctrl+K</kbd>
         </button>
-        <button class="button light" id="theme-toggle" aria-label="Switch to light theme">☀ Light theme</button>
-        <button class="button light" id="lang-toggle" aria-label="Switch interface to Russian">RU</button>
+        <button class="button light" id="theme-toggle">☀ Light theme</button>
+        <button class="button light" id="lang-toggle" aria-haspopup="menu" aria-controls="lang-menu" aria-expanded="false">RU</button>
         <div class="local-badge"><span class="dot"></span> <span data-i18n="header.localBadge">LOCAL APP</span></div>
       </div>
     </header>
@@ -209,6 +204,50 @@
           <span data-i18n="common.saveSettings">Save settings</span>
         </button>
       </div>
+
+      <div id="eco-mode"></div>
+      <details class="advanced-accordion" id="quick-start" hidden>
+        <summary id="quick-heading">Quick start</summary>
+        <form id="quick-form">
+          <div class="field-grid">
+            <label><span id="quick-purpose">What do you need?</span>
+              <select id="quick-goal" aria-describedby="quick-hint" required>
+                <option value="">—</option>
+                <option value="telegram" data-i18n="scenario.telegram">Telegram web page</option>
+                <option value="youtube">YouTube</option>
+                <option value="extract" id="quick-extract">Web scraping</option>
+                <option value="site" id="quick-site">My website</option>
+                <option value="custom" data-i18n="target.url">URL to check</option>
+              </select>
+            </label>
+            <label><span data-i18n="geo.countries">Countries</span>
+              <input id="quick-countries" type="text" maxlength="1000" placeholder="DE, NL" autocomplete="off">
+            </label>
+            <label><span data-i18n="want.label">Stop after</span>
+              <input id="quick-count" type="number" min="1" max="1000" value="20" required>
+            </label>
+          </div>
+          <label id="quick-address" hidden><span data-i18n="target.url">URL to check</span>
+            <input id="quick-url" aria-describedby="quick-hint" type="url" autocomplete="off" spellcheck="false" maxlength="2048">
+          </label>
+          <p class="hint" id="quick-hint"></p>
+          <label class="check-label"><input type="checkbox" id="quick-all"><span id="quick-all-label">Use all enabled sources</span></label>
+          <div class="button-row">
+            <button type="submit" class="button primary" id="quick-run" aria-controls="quick-output" data-i18n="monitor.start" disabled>Find and check</button>
+            <button type="button" class="button light" id="quick-customize">Configure in Scan</button>
+            <button type="button" class="button danger" id="quick-stop" data-i18n="monitor.stop" hidden>Stop</button>
+          </div>
+        </form>
+        <p id="quick-status" class="hint" role="status" aria-atomic="true" tabindex="-1"></p>
+        <div id="quick-output" hidden>
+          <textarea id="quick-list" rows="5" readonly spellcheck="false" aria-labelledby="quick-status"></textarea>
+          <div class="button-row">
+            <button type="button" class="button light" id="quick-copy" aria-describedby="quick-status" data-i18n="api.copy">Copy</button>
+            <button type="button" class="button light" id="quick-connect">Clash</button>
+            <button type="button" class="button light" id="quick-results" data-i18n="nav.results">Results</button>
+          </div>
+        </div>
+      </details>
 
       <!-- Scenarios Bar: Compact 1-line horizontal quick selector -->
       <section class="scenarios-container compact-scenarios-bar">
@@ -274,7 +313,7 @@
               </h2>
               <div class="targets-header-actions">
                 <span class="badge condition-badge" data-i18n="targets.badge">Condition: all services</span>
-                <select id="target-preset" class="preset-select" aria-label="Add popular service">
+                <select id="target-preset" data-i18n-aria-label="presets.choose" class="preset-select" aria-label="Add popular service">
                   <option value="" data-i18n="presets.choose">Add popular service…</option>
                 </select>
                 <button type="button" class="button primary chip add-target-btn" id="add-target">
@@ -461,30 +500,30 @@
               </label>
 
               <div class="country-field-wrapper">
-                <div class="field-label-with-count" style="margin-bottom: 4px;">
-                  <span style="font-size: 11.5px; font-weight: 600; color: var(--ink);" data-i18n="geo.countries">Countries</span>
+                <div class="field-label-with-count scan-country-heading">
+                  <span class="scan-field-caption" data-i18n="geo.countries">Countries</span>
                   <span class="country-badge-count hidden" id="countries-count-badge"></span>
                 </div>
                 <div class="smart-country-combobox" id="countries-combobox-wrap" data-target="countries">
-                  <input id="countries" class="country-native-input" type="text" spellcheck="false" autocomplete="off" placeholder="DE, NL, US">
-                  <div class="country-input-box" id="countries-box" tabindex="0" role="combobox" aria-haspopup="dialog" aria-expanded="false" style="height: 32px; min-height: 32px; font-size: 12px;">
+                  <input id="countries" class="country-native-input" type="hidden" spellcheck="false" autocomplete="off" placeholder="DE, NL, US">
+                  <div class="country-input-box scan-country-input" id="countries-box">
                     <div class="country-chips-list" id="countries-chips"></div>
-                    <input type="text" class="country-typeahead-input" id="countries-typeahead" placeholder="DE, NL, US or select…" autocomplete="off" spellcheck="false" data-i18n-placeholder="geo.inputPlaceholder">
+                    <input type="text" class="country-typeahead-input" id="countries-typeahead" role="combobox" aria-haspopup="dialog" aria-expanded="false" aria-controls="countries-dropdown" aria-label="Countries" data-i18n-aria-label="geo.countries" placeholder="DE, NL, US or select…" autocomplete="off" spellcheck="false" data-i18n-placeholder="geo.inputPlaceholder">
                     <div class="country-input-actions">
-                      <button type="button" class="country-clear-btn hidden" id="countries-clear-btn" title="Clear all" aria-label="Clear all" data-i18n-title="geo.clearAll">✕</button>
-                      <button type="button" class="country-toggle-btn" id="countries-toggle-btn" title="Open country list" aria-label="Open country list" data-i18n-title="geo.openDropdown">
+                      <button type="button" class="country-clear-btn hidden" id="countries-clear-btn" data-i18n-aria-label="geo.clearAll" title="Clear all" aria-label="Clear all" data-i18n-title="geo.clearAll">✕</button>
+                      <button type="button" class="country-toggle-btn" id="countries-toggle-btn" aria-controls="countries-dropdown" aria-expanded="false" aria-haspopup="dialog" data-i18n-aria-label="geo.openDropdown" title="Open country list" aria-label="Open country list" data-i18n-title="geo.openDropdown">
                         <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
                       </button>
                     </div>
                   </div>
 
                   <!-- Floating Dropdown Popover Menu -->
-                  <div class="country-dropdown hidden" id="countries-dropdown" role="dialog" aria-modal="false">
+                  <div class="country-dropdown hidden" id="countries-dropdown" aria-label="Select or type countries" data-i18n-aria-label="geo.selectTitle" role="dialog" aria-modal="false">
                     <div class="country-dropdown-header">
                       <div class="country-search-field">
                         <span class="country-search-icon">🔍</span>
-                        <input type="search" class="country-search-input" id="countries-search" placeholder="Search country by name or ISO code…" autocomplete="off" spellcheck="false" data-i18n-placeholder="geo.searchPlaceholder">
-                        <button type="button" class="country-search-clear hidden" id="countries-search-clear">✕</button>
+                        <input type="search" class="country-search-input" id="countries-search" aria-label="Search country by name or ISO code" data-i18n-aria-label="geo.searchPlaceholder" placeholder="Search country by name or ISO code…" autocomplete="off" spellcheck="false" data-i18n-placeholder="geo.searchPlaceholder">
+                        <button type="button" class="country-search-clear hidden" id="countries-search-clear" aria-label="Clear" data-i18n-aria-label="chip.clear">✕</button>
                       </div>
                       <div class="country-dropdown-stats">
                         <span class="country-count-label" id="countries-stat-label">0</span>
@@ -511,16 +550,16 @@
             </div>
 
             <!-- Compact Advanced Accordion for Secondary Limits & URLs -->
-            <details class="advanced-accordion" id="check-advanced-accordion" style="margin-top: 10px;">
-              <summary class="advanced-accordion-summary" style="padding: 6px 8px; font-size: 11.5px;">
+            <details class="advanced-accordion scan-advanced" id="check-advanced-accordion">
+              <summary class="advanced-accordion-summary scan-advanced-summary">
                 <div class="summary-title-wrap">
                   <span class="summary-badge-icon">⚙</span>
                   <span class="summary-heading" data-i18n="check.advanced">Advanced network, limits &amp; speeds</span>
                 </div>
                 <span class="accordion-arrow" aria-hidden="true"></span>
               </summary>
-              <div class="accordion-content" style="padding-top: 8px;">
-                <div class="clean-field-grid" style="margin-bottom: 8px;">
+              <div class="accordion-content scan-advanced-fields">
+                <div class="clean-field-grid scan-clean-grid">
                   <label>
                     <span data-i18n="check.prefilter">Quick pre-check conns</span>
                     <div class="input-unit-wrap">
@@ -564,18 +603,27 @@
                     </div>
                   </label>
                 </div>
-                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 8px;">
+                <div class="scan-timeouts">
                   <label>
                     <span data-i18n="anon.judge">Anonymity judge URL</span>
                     <input id="judge-url" type="url" spellcheck="false" placeholder="https://api.ipify.org?format=json">
                   </label>
                   <label>
                     <span data-i18n="speed.url">Speed test URL (Mbit/s)</span>
-                    <input id="speedtest-url" type="url" spellcheck="false" placeholder="https://speed.cloudflare.com/__down?bytes=5000000">
+                    <input id="speedtest-url" type="url" spellcheck="false" aria-describedby="speedtest-budget" placeholder="https://speed.cloudflare.com/__down?bytes=5000000">
+                  </label>
+                  <label>
+                    <span data-i18n="speed.byteCap">Speed test limit per address, bytes</span>
+                    <input id="speedtest-bytes" type="number" min="10000" max="200000000" step="1" value="5000000" aria-describedby="speedtest-budget">
+                  </label>
+                  <label>
+                    <span data-i18n="speed.timeCap">Total speed test timeout, seconds (blank = automatic)</span>
+                    <input id="speedtest-timeout" type="number" min="0.1" max="600" step="any" aria-describedby="speedtest-budget">
                   </label>
                 </div>
-                <div style="display: flex; align-items: center; justify-content: space-between; gap: 12px;">
-                  <label class="toggle-switch-card fast-fail-banner" style="margin: 0; padding: 6px 10px;">
+                <p class="hint" id="speedtest-budget" role="status" aria-live="polite"></p>
+                <div class="scan-fail-options">
+                  <label class="toggle-switch-card fast-fail-banner scan-fast-fail">
                     <div class="toggle-switch-wrap">
                       <input type="checkbox" id="fail_fast" checked class="toggle-switch-input">
                       <span class="toggle-switch-slider"></span>
@@ -585,8 +633,8 @@
                     </div>
                   </label>
                   <div class="hstack-8">
-                    <span id="request-profile-label" style="font-size: 11.5px; font-weight: 600; color: var(--ink);" data-i18n="identity.profile">Profile:</span>
-                    <select id="request-profile" aria-labelledby="request-profile-label" style="height: 28px; font-size: 11px;">
+                    <span id="request-profile-label" class="scan-field-caption" data-i18n="identity.profile">Profile:</span>
+                    <select id="request-profile" aria-labelledby="request-profile-label" class="scan-profile-picker">
                       <option value="workbench" data-i18n="profile.workbench">Workbench profile</option>
                       <option value="standard" data-i18n="profile.standard">Standard</option>
                       <option value="minimal" data-i18n="profile.minimal">Minimal</option>
@@ -628,7 +676,7 @@
                   <span class="line-count-badge" id="dnsbl-lines-count">0 lines</span>
                 </div>
                 <div id="dnsbl-fields" class="dnsbl-fields-wrap">
-                  <textarea id="dnsbl-zones" class="mono-textarea" rows="2" spellcheck="false" placeholder="zen.spamhaus.org&#10;bl.spamcop.net"></textarea>
+                  <textarea id="dnsbl-zones" aria-label="DNSBL zones" data-i18n-aria-label="identity.zones" class="mono-textarea" rows="2" spellcheck="false" placeholder="zen.spamhaus.org&#10;bl.spamcop.net"></textarea>
                   <div class="clean-sub-controls">
                     <label class="dnsbl-timeout-label">
                       <span data-i18n="identity.dnsblTimeout">Timeout:</span>
@@ -653,8 +701,8 @@
                   <span class="line-count-badge" id="denylist-lines-count">0 lines</span>
                 </div>
                 <div class="denylist-fields-wrap">
-                  <textarea id="denylist" class="mono-textarea" rows="2" spellcheck="false" placeholder="192.0.2.1&#10;198.51.100.0/24"></textarea>
-                  <small class="denylist-hint-text" data-i18n="identity.localHint">IPs or CIDR blocks permanently excluded from tests and exports.</small>
+                  <textarea id="denylist" aria-label="Local denylist" data-i18n-aria-label="identity.local" aria-describedby="denylist-hint" class="mono-textarea" rows="2" spellcheck="false" placeholder="192.0.2.1&#10;198.51.100.0/24"></textarea>
+                  <small class="denylist-hint-text" id="denylist-hint" data-i18n="identity.localHint">IPs or CIDR blocks permanently excluded from tests and exports.</small>
                 </div>
               </div>
             </div>
@@ -670,7 +718,7 @@
                 <span class="radar-dot" aria-hidden="true"></span>
                 <span class="eyebrow" data-i18n="monitor.eyebrow">MISSION CONTROL</span>
               </div>
-              <span id="phase" class="phase" data-phase="ready">Ready to start</span>
+              <span id="phase" role="status" class="phase" data-phase="ready">Ready to start</span>
             </div>
 
             <!-- Radial Speedometer Gauge -->
@@ -808,7 +856,7 @@
           <p id="result-context">Matching addresses will appear here after a check.</p>
         </div>
         <div class="results-compact-actions">
-          <div class="view-tabs" id="results-view-tabs" role="tablist" data-i18n-aria-label="view.label" aria-label="View">
+          <div class="view-tabs" id="results-view-tabs" role="group" data-i18n-aria-label="view.label" aria-label="View">
             <button type="button" class="view-tab active" data-view="fresh" aria-pressed="true"><span data-i18n="view.fresh">Fresh</span> <span class="view-count">0</span></button>
             <button type="button" class="view-tab" data-view="stale" aria-pressed="false"><span data-i18n="view.stale">Expired</span> <span class="view-count">0</span></button>
             <button type="button" class="view-tab" data-view="failed" aria-pressed="false"><span data-i18n="view.failed">Failed</span> <span class="view-count">0</span></button>
@@ -824,6 +872,7 @@
               <button type="button" class="button light chip" id="columns-toggle" data-tool-destination aria-controls="columns-menu" aria-expanded="false" data-i18n="results.columns">Columns</button>
               <div class="columns-menu hidden" id="columns-menu" role="group" data-i18n-aria-label="results.columns" aria-label="Columns"></div>
             </div>
+            <button type="button" class="button light chip" id="open-local-failures" data-tool-destination data-i18n="workspace.failures.title" aria-haspopup="dialog" aria-controls="local-failures-dialog" hidden>Local check failures</button>
             <button type="button" class="button light chip" id="open-target-health" data-tool-destination data-i18n="targetHealth.title">Service diagnostics</button>
             <button type="button" class="button light chip" id="open-matrix" data-tool-destination data-i18n="results.matrix">Targets matrix</button>
             <button class="button light compact" id="refresh-results">
@@ -841,12 +890,20 @@
           <!-- Search box -->
           <div class="results-tb-search">
             <span class="search-icon">🔍</span>
-            <input type="search" id="result-search" data-i18n-placeholder="filter.searchPlaceholder" placeholder="Search address or port…" spellcheck="false">
+            <input type="search" id="result-search" aria-label="Search by address or port" data-i18n-aria-label="filter.searchPlaceholder" data-i18n-placeholder="filter.searchPlaceholder" placeholder="Search address or port…" spellcheck="false">
           </div>
 
           <!-- Quick Filter Chips -->
           <div class="results-tb-filter-chips" id="results-filter-chips">
-            <button type="button" class="filter-chip active" data-filter="all" data-i18n="filter.all">All Alive</button>
+            <button type="button" class="filter-chip active" data-filter="all" data-i18n="filter.all">All</button>
+            <button type="button" class="filter-chip" data-filter="blocked" data-i18n="filter.blocked">403, 429 or verification</button>
+            <button type="button" class="filter-chip" data-filter="transport_error" data-i18n="filter.transport_error">Connection failure</button>
+            <button type="button" class="filter-chip" data-filter="proxy_auth" data-i18n="filter.proxy_auth">Proxy authentication</button>
+            <button type="button" class="filter-chip" data-filter="rate_limit" data-i18n="filter.rate_limit">Rate limit (429)</button>
+            <button type="button" class="filter-chip" data-filter="http_5xx" data-i18n="filter.http_5xx">HTTP 5xx</button>
+            <button type="button" class="filter-chip" data-filter="reference_matched" data-i18n="filter.reference_matched">Matches reference</button>
+            <button type="button" class="filter-chip" data-filter="reference_changed" data-i18n="filter.reference_changed">Differs from reference</button>
+            <button type="button" class="filter-chip" data-filter="hash_mismatch" data-i18n="filter.hash_mismatch">SHA-256 mismatch</button>
             <button type="button" class="filter-chip" data-filter="socks5" data-i18n="filter.socks5">🔒 SOCKS5</button>
             <button type="button" class="filter-chip" data-filter="http" data-i18n="filter.http">🌐 HTTP/S</button>
             <button type="button" class="filter-chip" data-filter="fast" data-i18n="filter.fast">⚡ &lt;300ms</button>
@@ -859,25 +916,25 @@
           <div class="results-tb-country">
             <span class="country-badge-count hidden" id="result-countries-count-badge"></span>
             <div class="smart-country-combobox" id="result-country-combobox-wrap" data-target="result-country">
-              <input id="result-country" class="country-native-input" type="text" spellcheck="false" autocomplete="off" placeholder="Country">
-              <div class="country-input-box" id="result-country-box" tabindex="0" role="combobox" aria-haspopup="dialog" aria-expanded="false">
+              <input id="result-country" class="country-native-input" type="hidden" spellcheck="false" autocomplete="off" placeholder="Country">
+              <div class="country-input-box" id="result-country-box">
                 <div class="country-chips-list" id="result-country-chips"></div>
-                <input type="text" class="country-typeahead-input" id="result-country-typeahead" placeholder="Countries…" autocomplete="off" spellcheck="false" data-i18n-placeholder="geo.inputPlaceholder">
+                <input type="text" class="country-typeahead-input" id="result-country-typeahead" role="combobox" aria-haspopup="dialog" aria-expanded="false" aria-controls="result-country-dropdown" aria-label="Countries" data-i18n-aria-label="geo.countries" placeholder="Countries…" autocomplete="off" spellcheck="false" data-i18n-placeholder="geo.inputPlaceholder">
                 <div class="country-input-actions">
-                  <button type="button" class="country-clear-btn hidden" id="result-country-clear-btn" title="Clear all" aria-label="Clear all">✕</button>
-                  <button type="button" class="country-toggle-btn" id="result-country-toggle-btn" title="Open country list" aria-label="Open country list">
+                  <button type="button" class="country-clear-btn hidden" id="result-country-clear-btn" data-i18n-aria-label="geo.clearAll" title="Clear all" aria-label="Clear all">✕</button>
+                  <button type="button" class="country-toggle-btn" id="result-country-toggle-btn" aria-controls="result-country-dropdown" aria-expanded="false" aria-haspopup="dialog" data-i18n-aria-label="geo.openDropdown" title="Open country list" aria-label="Open country list">
                     <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="6 9 12 15 18 9"/></svg>
                   </button>
                 </div>
               </div>
 
               <!-- Country Popover -->
-              <div class="country-dropdown hidden" id="result-country-dropdown" role="dialog" aria-modal="false">
+              <div class="country-dropdown hidden" id="result-country-dropdown" aria-label="Select or type countries" data-i18n-aria-label="geo.selectTitle" role="dialog" aria-modal="false">
                 <div class="country-dropdown-header">
                   <div class="country-search-field">
                     <span class="country-search-icon">🔍</span>
-                    <input type="search" class="country-search-input" id="result-country-search" placeholder="Search country…" autocomplete="off" spellcheck="false">
-                    <button type="button" class="country-search-clear hidden" id="result-country-search-clear">✕</button>
+                    <input type="search" class="country-search-input" id="result-country-search" aria-label="Search country by name or ISO code" data-i18n-aria-label="geo.searchPlaceholder" placeholder="Search country…" autocomplete="off" spellcheck="false">
+                    <button type="button" class="country-search-clear hidden" id="result-country-search-clear" aria-label="Clear" data-i18n-aria-label="chip.clear">✕</button>
                   </div>
                   <div class="country-dropdown-stats">
                     <span class="country-count-label" id="result-country-stat-label">0</span>
@@ -983,13 +1040,34 @@
           </label>
 
           <label class="tb-mini-field">
+            <span data-i18n="workspace.stability.title">Proxy stability</span>
+            <select id="result-stable-only" aria-describedby="result-stability-notice" data-i18n-title="workspace.stability.criteria">
+              <option value="" data-i18n="filter.all">All</option>
+              <option value="1" data-i18n="workspace.personal.stableOnly">Stable only</option>
+            </select>
+          </label>
+
+          <label class="tb-mini-field">
+            <span data-i18n="workspace.comparison.endpointType">Proxy address network</span>
+            <select id="result-network-type" aria-describedby="network-type-notice">
+              <option value="" data-i18n="filter.all">All</option>
+              <option value="mobile" data-i18n="workspace.comparison.mobile">Mobile</option>
+              <option value="hosting" data-i18n="workspace.comparison.hosting">Hosting</option>
+              <option value="residential" data-i18n="workspace.comparison.residential">Residential</option>
+              <option value="isp" data-i18n="workspace.comparison.isp">Internet provider</option>
+              <option value="unknown" data-i18n="workspace.comparison.unspecified">Unknown</option>
+            </select>
+          </label>
+          <span id="network-type-notice" class="hint" role="status" hidden></span>
+
+          <label class="tb-mini-field">
             <span data-i18n="tb.collection">Collection:</span>
             <select id="result-collection" data-i18n-aria-label="col.scope" aria-label="Collection scope">
               <option value="" data-i18n="col.allCollections">All collections</option>
             </select>
           </label>
 
-          <div style="margin-left: auto; display: flex; align-items: center; gap: 8px;">
+          <div class="result-actions-end">
             <button class="button light chip tb-copy-btn" id="copy-page">
               <span class="btn-icon">📋</span>
               <span data-i18n="tb.copyPage">Copy page</span>
@@ -1080,14 +1158,34 @@
       </div>
       <div id="result-filter-summary" class="button-row" hidden></div>
       <div id="result-filter-help" class="hint" role="status" hidden></div>
+      <div id="result-stability-notice" class="hint" role="status" hidden></div>
 
       <!-- Export status feedback note -->
-      <div id="export-note" class="export-note" style="margin-bottom: 6px; font-size: 11px;"></div>
+      <div id="export-note" class="export-note result-export-caption"></div>
       <div class="breakdown hidden" id="breakdown"></div>
 
       <div id="publication-expiry" hidden></div>
       <div id="quality-dashboard"></div>
       <div id="share-report"></div>
+      <details class="advanced-accordion" id="region-report-panel">
+        <summary data-i18n="workspace.regionFile.title">Site availability by country</summary>
+        <section class="card">
+          <p class="hint" data-i18n="workspace.regionFile.help">Open a saved region-report JSON file. The file stays in this tab.</p>
+          <div class="button-row">
+            <label><span data-i18n="workspace.regionFile.file">Country report</span>
+              <input type="file" accept=".json,application/json">
+            </label>
+            <button type="button" class="button light" data-i18n="chip.clear">Clear</button>
+          </div>
+          <p class="hint" role="status"></p>
+          <div class="table-wrap"></div>
+        </section>
+      </details>
+      <details class="advanced-accordion" id="redirect-review-panel">
+        <summary data-i18n="workspace.redirectReview.title">Regional redirect review (HAR)</summary>
+        <section class="card" id="redirect-review"></section>
+      </details>
+
       <details class="advanced-accordion" id="report-comparison">
         <summary data-i18n="results.compareTitle">Compare export reports</summary>
         <div class="accordion-content">
@@ -1183,7 +1281,7 @@
       <!-- Main Results Table (Sticky thead, 38px compact rows) -->
       <section class="card results-card table-focus-card">
         <div class="table-wrap">
-          <table class="results-table" id="result-table">
+          <table class="results-table" id="result-table" data-i18n-aria-label="results.title" aria-label="Proxy ranking">
             <thead>
               <tr>
                 <th class="th-check" data-col="col-check"><input type="checkbox" id="select-all-proxies" title="Select all proxies on this page" data-i18n-title="results.selectAll" aria-label="Select all proxies on this page" data-i18n-aria-label="results.selectAll"></th>
@@ -1199,8 +1297,9 @@
                 <th class="th-anon" data-col="col-anonymity" data-i18n="col.anonymity">Anonymity</th>
                 <th class="th-country" data-col="col-country" data-i18n="col.country">Country</th>
                 <th class="th-provider" data-col="col-provider" data-i18n="col.provider">Provider</th>
+                <th class="th-provider" data-col="col-network_type" data-i18n="workspace.comparison.endpointType">Proxy address network</th>
                 <th class="th-age" data-col="col-age" data-i18n="col.age">Age</th>
-                <th class="th-actions" data-col="col-actions"></th>
+                <th class="th-actions" data-col="col-actions" data-i18n="col.actions">Actions</th>
               </tr>
             </thead>
             <tbody id="result-rows">
@@ -1214,6 +1313,11 @@
               </tr>
             </tbody>
           </table>
+        </div>
+
+        <div id="row-recheck-queue" hidden>
+          <span id="row-recheck-status" class="hint" role="status" aria-live="polite"></span>
+          <button type="button" class="button light chip" id="row-recheck-cancel" data-i18n="rowQueue.cancel">Cancel pending rechecks</button>
         </div>
 
         <!-- Compact Pagination Footer -->
@@ -1288,14 +1392,14 @@
       <!-- Unified Command Center Hero Card -->
       <div class="gateway-unified-card">
         <div class="gateway-top-bar">
-          <div style="display: flex; align-items: center; gap: 14px; flex-wrap: wrap;">
+          <div class="gateway-heading-row">
             <div class="gw-live-status-pill">
-              <span class="status-pulse-large" style="width: 10px; height: 10px; display: none;"></span>
+              <span class="status-pulse-large gateway-status-dot"></span>
               <span class="gateway-status-badge offline" data-i18n="gateway.offline">Offline</span>
             </div>
             <div class="gw-endpoint-box">
               <code id="gateway-address">—</code>
-              <button type="button" class="button light chip copy-action-btn" id="copy-gateway-hero" title="Copy endpoint" disabled>
+              <button type="button" class="button light chip copy-action-btn" id="copy-gateway-hero" title="Copy endpoint" disabled aria-label="Copy gateway address" data-i18n-aria-label="gateway.copy" data-i18n-title="gateway.copy">
                 <span class="btn-icon">📋</span>
                 <span class="btn-text" data-i18n="api.copy">Copy</span>
               </button>
@@ -1315,7 +1419,7 @@
         </div>
 
         <!-- Gateway Stats Banner (Active when gateway has connections) -->
-        <div class="api-line hidden" id="gateway-line" style="margin-top: 12px;">
+        <div class="api-line hidden gateway-address-line" id="gateway-line">
           <span data-i18n="gateway.label">Rotating proxy:</span>
           <a class="button chip" id="telegram-gateway" aria-disabled="true" data-i18n="gateway.telegram">Telegram</a>
           <span class="gateway-stats" id="gateway-stats"></span>
@@ -1326,6 +1430,11 @@
         <div class="connect-head">
           <strong data-tool-destination data-i18n="connect.title">Connection path</strong>
           <span class="connect-lan" id="connect-lan"></span>
+        </div>
+        <div class="button-row">
+          <button type="button" class="button light" id="gateway-lan-toggle" role="switch"
+                  aria-checked="false" aria-describedby="gateway-lan-status" disabled>LAN</button>
+          <span class="hint" id="gateway-lan-status" role="status"></span>
         </div>
         <ol class="connect-steps">
           <li class="connect-step">
@@ -1359,11 +1468,14 @@
       </div>
 
       <p class="hint" id="gateway-archive-warning" role="status" hidden></p>
+      <section class="card" id="gateway-traffic"></section>
+      <section class="card" id="gateway-connections"></section>
+      <section class="card" id="group-ports"></section>
       <!-- Split View: Config Tabs + Mobile QR Box -->
         <div class="gw-center-split">
           <!-- Left: Quick Client Config Switchers -->
           <div class="gateway-tabs-wrap">
-            <div class="gateway-tabs-nav" style="margin-bottom: 12px;">
+            <div class="gateway-tabs-nav gateway-tabs-spaced">
               <button type="button" class="gw-tab-btn active" data-gw-tab="tg" data-i18n="gateway.tabTelegram">Telegram</button>
               <button type="button" class="gw-tab-btn" data-gw-tab="singbox">sing-box</button>
               <button type="button" class="gw-tab-btn" data-gw-tab="clash">Clash</button>
@@ -1401,6 +1513,11 @@
             <!-- Tab: Clash -->
             <div class="gw-tab-content" id="gw-tab-clash">
               <div class="vstack-10">
+                <p data-i18n="gateway.localProfileHint">These files use the local gateway without embedding a password.</p>
+                <div class="hstack-8">
+                  <button type="button" class="button light" id="gw-local-pac" data-i18n="gateway.localPac" disabled>Save local gateway PAC</button>
+                  <button type="button" class="button light" id="gw-local-clash" data-i18n="gateway.localClash" disabled>Save local gateway Clash</button>
+                </div>
                 <p data-i18n="mobile.clashDesc">Fail-closed URLTest group with fastest-latency selection.</p>
                 <div class="hstack-8">
                   <button class="button primary" id="btn-copy-clash" data-i18n="mobile.copyConfig">Copy Config</button>
@@ -1450,7 +1567,7 @@ with httpx.Client(proxy="socks5://127.0.0.1:8899") as client:
           <div class="gw-qr-sidebar">
             <span class="qr-label" data-i18n="gateway.qrHint">Telegram Mobile QR:</span>
             <div class="qr-container" id="gw-tg-qr"></div>
-            <small style="font-size: 11px; color: var(--muted);">Scan in Telegram Mobile</small>
+            <small class="telegram-qr-caption">Scan in Telegram Mobile</small>
           </div>
         </div>
       </div>
@@ -1597,6 +1714,14 @@ with httpx.Client(proxy="socks5://127.0.0.1:8899") as client:
         </div>
         <button class="button light" id="save-sources" data-i18n="common.saveSettings">Save settings</button>
       </div>
+      <section class="card" id="renewal-alerts" hidden></section>
+      <section class="card" id="personal-proxies"></section>
+      <section class="card" id="personal-providers"></section>
+      <section class="card" id="provider-comparison" data-tool-destination
+               data-i18n-aria-label="workspace.comparison.title" aria-label="Compare my providers"
+               data-tool-aliases="workspace.comparison.matrix workspace.comparison.networks workspace.comparison.load"></section>
+      <section class="card" id="provider-trial"></section>
+      <section class="card" id="profile-gallery"></section>
 
       <div class="two-columns">
         <!-- Public Lists -->
@@ -1610,13 +1735,13 @@ with httpx.Client(proxy="socks5://127.0.0.1:8899") as client:
             <div class="code-editor-header">
               <div class="code-editor-title-wrap">
                 <span class="code-editor-badge">SOURCES</span>
-                <span class="code-editor-title" data-i18n="sources.list">Sources: URL or protocol + URL, one per line</span>
+                <span class="code-editor-title" id="sources-label" data-i18n="sources.list">Sources: URL or protocol + URL, one per line</span>
               </div>
               <span class="code-editor-meta" id="sources-line-count">0 lines</span>
             </div>
             <div class="code-editor-body">
               <div class="code-editor-gutter" id="sources-gutter" aria-hidden="true">1</div>
-              <textarea id="sources" rows="14" spellcheck="false" placeholder="https://example.org/proxies.txt" class="code-editor-input"></textarea>
+              <textarea id="sources" aria-labelledby="sources-label" rows="14" spellcheck="false" placeholder="https://example.org/proxies.txt" class="code-editor-input"></textarea>
             </div>
           </div>
           <div class="field-grid">
@@ -1653,13 +1778,13 @@ with httpx.Client(proxy="socks5://127.0.0.1:8899") as client:
             <div class="code-editor-header">
               <div class="code-editor-title-wrap">
                 <span class="code-editor-badge">PROXIES</span>
-                <span class="code-editor-title" data-i18n="own.list">One proxy per line</span>
+                <span class="code-editor-title" id="proxies-label" data-i18n="own.list">One proxy per line</span>
               </div>
               <span class="code-editor-meta" id="proxies-line-count">0 lines</span>
             </div>
             <div class="code-editor-body">
               <div class="code-editor-gutter" id="proxies-gutter" aria-hidden="true">1</div>
-              <textarea id="proxies" rows="12" spellcheck="false" placeholder="192.0.2.10:8080&#10;socks5://198.51.100.20:1080" class="code-editor-input"></textarea>
+              <textarea id="proxies" aria-labelledby="proxies-label" rows="12" spellcheck="false" placeholder="192.0.2.10:8080&#10;socks5://198.51.100.20:1080" class="code-editor-input"></textarea>
             </div>
           </div>
           <label class="check-label">
@@ -1672,6 +1797,8 @@ with httpx.Client(proxy="socks5://127.0.0.1:8899") as client:
           </label>
           <p class="hint" data-i18n="own.note">HTTP / CONNECT, SOCKS4 and SOCKS5. Public IPs only, without login or password. The database accumulates: disabling sources does not remove previously collected addresses.</p>
           <button class="button primary" id="collect" data-i18n="own.collect">Collect addresses only</button>
+          <p class="hint collect-status" id="collect-status" role="status" aria-live="polite" aria-atomic="true" hidden></p>
+          <button type="button" class="button text" id="collect-report" data-i18n="collect.report" hidden>Show source report</button>
         </section>
       </div>
 
@@ -1725,8 +1852,8 @@ with httpx.Client(proxy="socks5://127.0.0.1:8899") as client:
         </div>
 
         <details class="advanced-accordion" id="import-paste-box">
-          <summary data-i18n="imp.pasteTitle">Or paste the text</summary>
-          <textarea id="import-text" rows="6" spellcheck="false" class="mono-textarea" placeholder="198.51.100.7:8080&#10;socks5://198.51.100.8:1080"></textarea>
+          <summary id="import-text-label" data-i18n="imp.pasteTitle">Or paste the text</summary>
+          <textarea id="import-text" aria-labelledby="import-text-label" rows="6" spellcheck="false" class="mono-textarea" placeholder="198.51.100.7:8080&#10;socks5://198.51.100.8:1080"></textarea>
         </details>
 
         <div class="button-row">
@@ -1976,7 +2103,7 @@ with httpx.Client(proxy="socks5://127.0.0.1:8899") as client:
             <div class="field-grid">
               <label>
                 <span data-i18n="cat.addUrl">Address of the list</span>
-                <input id="catalog-add-url" type="url" placeholder="https://example.org/list.txt" spellcheck="false">
+                <input id="catalog-add-url" type="url" placeholder="https://example.org/list.txt" spellcheck="false" autocomplete="off">
               </label>
               <label>
                 <span data-i18n="cat.addKind">Data format</span>
@@ -1993,6 +2120,7 @@ with httpx.Client(proxy="socks5://127.0.0.1:8899") as client:
             </div>
             <p class="hint" data-i18n="cat.previewNote">Availability and format only.</p>
             <div class="catalog-preview" id="catalog-add-result"></div>
+            <section class="maint-block" id="source-proposal"></section>
           </div>
         </div>
       </section>
@@ -2029,7 +2157,7 @@ with httpx.Client(proxy="socks5://127.0.0.1:8899") as client:
       </section>
 
       <!-- Source Report -->
-      <section class="card">
+      <section class="card" id="source-report">
         <div class="card-title">
           <h2 data-i18n="report.title">Source report</h2>
           <span id="sources-status" class="badge subtle">No downloads yet</span>
@@ -2094,6 +2222,10 @@ with httpx.Client(proxy="socks5://127.0.0.1:8899") as client:
           <label>
             <span data-i18n="pool.reserve">Reserve</span>
             <input id="pool-reserve" type="number" value="2" min="0" max="1000">
+          </label>
+          <label>
+            <span data-i18n="pool.minimum">Minimum</span>
+            <input id="pool-minimum" type="number" value="0" min="0" max="1000">
           </label>
         </div>
         <div class="button-row">
@@ -2173,7 +2305,7 @@ with httpx.Client(proxy="socks5://127.0.0.1:8899") as client:
           <button type="button" class="button light chip" id="jobs-next" data-i18n="jobs.older" disabled>Older</button>
           <span id="jobs-list-status" class="hint" role="status"></span>
         </div>
-        <div class="catalog-list" id="jobs-list" aria-live="polite"></div>
+        <div class="catalog-list" id="jobs-list"></div>
 
         <details class="advanced-accordion" id="jobs-detail-box">
           <summary data-i18n="jobs.detailTitle">Progress and events of the selected job</summary>
@@ -2270,7 +2402,7 @@ with httpx.Client(proxy="socks5://127.0.0.1:8899") as client:
       <section class="card" id="keys-secret-card" data-tool-exclude hidden>
         <div class="card-title">
           <div class="geo-title-wrap">
-            <span class="code-editor-badge" style="background:rgba(220,80,80,.16);color:#e35d5d;">SECRET</span>
+            <span class="code-editor-badge key-secret-badge">SECRET</span>
             <h2 data-i18n="keys.secretTitle">Copy the secret now — it is not shown again</h2>
           </div>
           <div class="catalog-head-meta">
@@ -2282,7 +2414,7 @@ with httpx.Client(proxy="socks5://127.0.0.1:8899") as client:
         <div class="code-editor-frame">
           <div class="code-editor-body">
             <div class="code-editor-input-wrap">
-              <code id="keys-secret-value" class="mono-textarea" style="display:block;padding:12px;word-break:break-all;"></code>
+              <code id="keys-secret-value" class="mono-textarea key-secret-text"></code>
             </div>
           </div>
         </div>
@@ -2380,6 +2512,11 @@ with httpx.Client(proxy="socks5://127.0.0.1:8899") as client:
           </div>
         </div>
       </div>
+
+      <section class="card" id="version-settings"></section>
+      <section class="card" id="issue-report" data-tool-destination
+               data-i18n-aria-label="workspace.issue.title" aria-label="Report a problem"></section>
+      <section class="card" id="client-examples"></section>
 
       <!-- Interactive 4-Step Pipeline -->
       <div class="help-pipeline-card card">
@@ -2631,7 +2768,7 @@ with httpx.Client(proxy="socks5://127.0.0.1:8899") as client:
                     data-i18n="settings.import" data-i18n-title="settings.importHint"
                     data-tool-aliases="settings.importHint settings.importPreviewApply views.importPreviewApply"
                     title="Review changes before importing settings or saved views from a JSON file.">Import settings or views</button>
-            <input type="file" id="import-settings" data-action="import-settings" accept=".json,application/json" hidden>
+            <input type="file" id="import-settings" aria-labelledby="open-settings-import" data-action="import-settings" accept=".json,application/json" hidden>
           </div>
           <div class="maint-block" id="marks-transfer">
             <h3 data-i18n="marksFile.title">Back up personal marks</h3>
@@ -2643,7 +2780,7 @@ with httpx.Client(proxy="socks5://127.0.0.1:8899") as client:
             <div class="button-row storage-btn-row">
               <button type="button" class="button light" id="marks-export" data-tool-destination data-i18n="marksFile.export">Save marks to JSON</button>
               <button type="button" class="button light" id="marks-open" data-tool-destination data-i18n="marksFile.open">Restore marks</button>
-              <input type="file" id="marks-file" accept=".json,application/json" hidden>
+              <input type="file" id="marks-file" aria-labelledby="marks-open" accept=".json,application/json" hidden>
             </div>
             <p class="hint" role="status" id="marks-message"></p>
           </div>
@@ -2694,6 +2831,10 @@ with httpx.Client(proxy="socks5://127.0.0.1:8899") as client:
           <label>
             <span data-i18n="maint.keepNewest">Keep the newest N rows (0 = no reserve)</span>
             <input id="retention-keep" type="number" required value="0" min="0" max="1000000">
+          </label>
+          <label class="check-label">
+            <input type="checkbox" id="retention-protect">
+            <span data-i18n="maint.protectHistory">Only remove unreferenced measurements from the public archive. Keep results and source history.</span>
           </label>
           <label class="check-label">
             <input type="checkbox" id="retention-expired" checked>
@@ -2755,7 +2896,7 @@ with httpx.Client(proxy="socks5://127.0.0.1:8899") as client:
           <p class="hint" id="restore-preview-note"></p>
         </div>
 
-        <div class="card-title" style="margin-top:20px;">
+        <div class="card-title section-heading-spaced">
           <div class="geo-title-wrap">
             <span class="code-editor-badge">DATA FOLDER</span>
             <h3 data-i18n="maint.moveTitle">Move the data folder</h3>
@@ -2792,7 +2933,7 @@ with httpx.Client(proxy="socks5://127.0.0.1:8899") as client:
         <p id="diag-coverage" role="status" hidden></p>
 
         <div id="diag-zero" class="diag-zero" hidden>
-          <div class="card-title" style="margin:0;">
+          <div class="card-title section-heading-flat">
             <div class="geo-title-wrap">
               <span class="code-editor-badge">ZERO RESULT</span>
               <strong id="diag-zero-code">—</strong>
@@ -2803,8 +2944,7 @@ with httpx.Client(proxy="socks5://127.0.0.1:8899") as client:
         </div>
 
         <div class="catalog-list" id="diag-funnel" role="table"
-             aria-label="Funnel: how many addresses entered each stage and what was lost"
-             aria-live="polite">
+             aria-label="Funnel: how many addresses entered each stage and what was lost">
           <p class="hint" data-i18n="diag.loading">Reading the last run…</p>
         </div>
 
@@ -2818,7 +2958,7 @@ with httpx.Client(proxy="socks5://127.0.0.1:8899") as client:
           <div class="maint-list" id="diag-health"></div>
         </details>
 
-        <div class="card-title" style="margin-top:20px;">
+        <div class="card-title section-heading-spaced">
           <div class="geo-title-wrap">
             <span class="code-editor-badge">BUNDLE</span>
             <h3 data-i18n="diag.bundleTitle">Diagnostic package for a bug report</h3>
@@ -3175,6 +3315,8 @@ with httpx.Client(proxy="socks5://127.0.0.1:8899") as client:
     <div id="target-issues-entries" class="maint-list"></div>
   </dialog>
 
+  <dialog id="local-failures-dialog" aria-labelledby="open-local-failures"></dialog>
+
   <dialog id="target-health-dialog" aria-labelledby="target-health-title">
     <div class="dialog-heading">
       <h2 id="target-health-title" data-i18n="targetHealth.title">Service diagnostics</h2>
@@ -3280,6 +3422,8 @@ with httpx.Client(proxy="socks5://127.0.0.1:8899") as client:
       </label>
       <div class="button-row">
         <button type="button" class="button primary chip" id="view-compare" data-i18n="viewPair.open" disabled>Compare views</button>
+        <button type="button" class="button light chip" id="view-merge" aria-haspopup="dialog"
+                aria-controls="merge-views" data-i18n="workspace.mergeViews.title">Import from encrypted file</button>
         <button type="button" class="button light chip" id="view-refresh" data-i18n="common.refresh">Refresh</button>
         <button type="button" class="button light chip" id="view-prev" data-i18n="col.prev">Previous</button>
         <span class="hint" id="view-range" role="status"></span>
@@ -3313,6 +3457,36 @@ with httpx.Client(proxy="socks5://127.0.0.1:8899") as client:
     </div>
     <p class="hint" id="view-message" role="status"></p>
     <button type="button" class="button light" id="view-reload" data-i18n="viewEdit.reload" hidden>Load latest version</button>
+  </dialog>
+
+  <dialog id="merge-views" aria-labelledby="merge-title" aria-describedby="merge-hint">
+    <div class="dialog-heading">
+      <h2 id="merge-title" data-i18n="workspace.mergeViews.title">Import from encrypted file</h2>
+      <button type="button" class="button light" id="merge-close" data-i18n="common.close">Close</button>
+    </div>
+    <div>
+      <p class="hint" id="merge-hint" data-i18n="workspace.mergeViews.hint">Choose a .pwsettings file containing saved views. Existing views and settings stay unchanged.</p>
+      <label>
+        <span data-i18n="workspace.mergeViews.file">Encrypted views file</span>
+        <input type="file" id="merge-file" accept=".pwsettings" autocomplete="off">
+      </label>
+      <label>
+        <span data-i18n="workspace.mergeViews.password">Passphrase (12–1024 characters)</span>
+        <input type="password" id="merge-password" autocomplete="off" spellcheck="false">
+      </label>
+      <div id="merge-choices" hidden>
+        <label class="check-label">
+          <input type="checkbox" id="merge-all">
+          <span data-i18n="workspace.mergeViews.all">Select all views</span>
+        </label>
+        <div class="country-list-scroll" id="merge-list"></div>
+      </div>
+      <p class="hint" id="merge-status" role="status"></p>
+      <div class="button-row">
+        <button type="button" class="button light" id="merge-preview" data-i18n="workspace.mergeViews.preview" disabled>Preview selection</button>
+        <button type="button" class="button primary" id="merge-apply" data-i18n="workspace.mergeViews.apply" disabled>Import selected views</button>
+      </div>
+    </div>
   </dialog>
 
   <dialog id="restore-list" aria-labelledby="restore-list-title">
@@ -3499,7 +3673,7 @@ with httpx.Client(proxy="socks5://127.0.0.1:8899") as client:
   </dialog>
 
   <!-- Modal Dialog: Source scope exclusions -->
-  <dialog id="scope-dialog">
+  <dialog id="scope-dialog" aria-labelledby="scope-title">
     <div class="dialog-heading">
       <h2 id="scope-title"></h2>
       <button class="button light" id="close-scope" aria-label="Close" data-i18n-aria-label="common.close">✕</button>

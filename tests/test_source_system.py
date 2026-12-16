@@ -1,5 +1,6 @@
 import asyncio
 import contextlib
+import gzip
 import json
 from pathlib import Path
 import sys
@@ -19,17 +20,14 @@ from proxy_workbench import source_catalog
 from proxy_workbench import source_management
 
 
-RESEARCH = Path(__file__).resolve().parents[1] / 'data/research-archive/proxy-sources-research-2026-09-25'
-if not RESEARCH.is_dir():
-    RESEARCH = Path(__file__).resolve().parents[2] / 'proxy-sources-research-2026-09-25'
-SAMPLES = RESEARCH / 'samples'
+SAMPLES = Path(__file__).resolve().parent / 'fixtures' / 'source_samples'
 
 
 def sample(name):
-    path = SAMPLES / f'{name}.bin'
+    path = SAMPLES / f'{name}.bin.gz'
     if not path.is_file():
         raise unittest.SkipTest(f'образец исследования не найден: {name}')
-    return path.read_bytes()
+    return gzip.decompress(path.read_bytes())
 
 
 def line_plan(url, source_id='local-line'):
@@ -264,7 +262,9 @@ class ResilienceTests(unittest.IsolatedAsyncioTestCase):
         self.db.close(); self.temp.cleanup()
 
     async def test_retry_after_and_local_backoff_defer_network_until_due(self):
-        for status, retry_header, delay in ((429, '120', 120), (503, '120', 120), (503, None, 60)):
+        for status, retry_header, delay in (
+                (429, '120', 120), (502, '120', 120), (503, '120', 120), (504, '120', 120),
+                (502, None, 60), (503, None, 60), (504, None, 60)):
             with self.subTest(status=status, retry_after=retry_header):
                 clock = [1000.0]
                 hits = []

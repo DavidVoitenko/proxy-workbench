@@ -1,0 +1,82 @@
+{
+  "services": {
+    "app-clean": {
+      "image": "alpine:3.20",
+      "pull_policy": "never",
+      "read_only": true,
+      "cap_drop": [
+        "ALL"
+      ],
+      "security_opt": [
+        "no-new-privileges:true"
+      ],
+      "command": [
+        "sh",
+        "-c",
+        "echo ok"
+      ],
+      "environment": {
+        "APP_MODE": "demo"
+      }
+    },
+    "app-optout": {
+      "image": "alpine:3.20",
+      "pull_policy": "never",
+      "read_only": true,
+      "cap_drop": [
+        "ALL"
+      ],
+      "security_opt": [
+        "no-new-privileges:true"
+      ],
+      "command": [
+        "sh",
+        "-c",
+        "echo optout"
+      ],
+      "labels": {
+        "proxy-workbench.local/workload-proxy": "disabled"
+      }
+    },
+    "app-already-set": {
+      "image": "alpine:3.20",
+      "pull_policy": "never",
+      "read_only": true,
+      "cap_drop": [
+        "ALL"
+      ],
+      "security_opt": [
+        "no-new-privileges:true"
+      ],
+      "command": [
+        "sh",
+        "-c",
+        "echo custom"
+      ],
+      "environment": {
+        "HTTP_PROXY": "http://custom-proxy:3128",
+        "HTTPS_PROXY": "http://custom-proxy:3128",
+        "NO_PROXY": "localhost,127.0.0.1,custom-proxy"
+      }
+    },
+    "worker-partial": {
+      "image": "alpine:3.20",
+      "pull_policy": "never",
+      "read_only": true,
+      "cap_drop": [
+        "ALL"
+      ],
+      "security_opt": [
+        "no-new-privileges:true"
+      ],
+      "command": [
+        "sh",
+        "-c",
+        "echo partial"
+      ],
+      "environment": {
+        "HTTP_PROXY": "http://custom-http:3128"
+      }
+    }
+  }
+}

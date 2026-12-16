@@ -6,7 +6,7 @@ Thanks for helping. Bug reports, new public proxy sources, translations, documen
 
 - **Report a bug:** open an [issue](https://github.com/DavidVoitenko/proxy-workbench/issues) with your OS, the app version and what you expected to happen. The diagnostics in **How it works** help a lot.
 - **Suggest a source:** add it to [issue #6](https://github.com/DavidVoitenko/proxy-workbench/issues/6) with the URL and the format it serves.
-- **Improve a translation:** the interface has 12 languages; corrections from native speakers are very welcome.
+- **Improve a translation.** Follow the [one-page translation guide](docs/translating.md). Run `python packaging/locale_coverage.py --summary` to see which of the 12 UI dictionaries need help.
 - **Pick up a task:** look for issues labelled [`good first issue`](https://github.com/DavidVoitenko/proxy-workbench/labels/good%20first%20issue) or [`help wanted`](https://github.com/DavidVoitenko/proxy-workbench/labels/help%20wanted), or an item on the [roadmap](https://github.com/DavidVoitenko/proxy-workbench/issues/17).
 
 ## Development setup
@@ -32,6 +32,10 @@ Run the same local tests as CI from the repository root. Tests use synthetic inp
 python packaging/run_tests.py
 node --check proxy_workbench/ui/app.js
 ```
+
+The runner limits Python socket and DNS calls to loopback during discovery and tests. An external attempt fails the run even when the application catches the exception. Python children that inherit the runner's environment and load `sitecustomize` use the same guard. Other executables, including Node, need their own local fixtures. Use OS network isolation when verifying the entire process tree offline.
+
+The regular gateway tests supply a simulated interface and check the requested bind address while the listener serves loopback. To check a real private LAN interface on a trusted network, run `python -m unittest tests.live_lan.LiveLanRecipeTests` separately. It briefly opens an authenticated listener on the selected interface and reports a skip if no private interface is available.
 
 For changes to the control API, update the corresponding routes and the packaged [OpenAPI document](proxy_workbench/openapi.json) together. Verify the API with `python -m unittest tests.test_apiv1_service tests.test_api_combined_run`. The optional API soak test runs on macOS and Linux with `python -m tests.soak_api --seconds 900`.
 

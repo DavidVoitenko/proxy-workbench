@@ -209,7 +209,7 @@ const previewQualityHistory = (() => {
       current.exported === 0 ? c.zero : '', data.stale ? c.stale : ''].filter(Boolean).join(' · ');
     return `<!doctype html>
 <html lang="${code}"><head><meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'sha256-Jm1Nu6sVV8la13RwIdnw1sHMKlV6KEq8le9o9qxv+q0='; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${c.title}</title>
 <style>
@@ -252,7 +252,7 @@ ${group(c.reputation, data.reputation, c.basis)}
   </div>
   <p class="hint" id="share-report-status" role="status"></p>
   <iframe id="share-report-frame" sandbox="allow-same-origin allow-modals" referrerpolicy="no-referrer"
-    style="width:100%;height:55vh;flex:none;border:0;border-radius:var(--radius-sm)" hidden></iframe>`;
+    hidden></iframe>`;
 
   const preview = $('share-report-preview');
   const save = $('share-report-save');

@@ -26,6 +26,7 @@ from __future__ import annotations
 import contextlib
 import hashlib
 import json
+import math
 import re
 import secrets
 import sqlite3
@@ -35,6 +36,8 @@ from dataclasses import dataclass, field
 from itertools import islice
 from types import MappingProxyType
 from typing import Any, Iterable, Mapping, Sequence
+
+from .feed_cursor import CompletedFeeds
 
 #: Migration number that owns the four tables below.
 MIGRATION = 6
@@ -55,9 +58,23 @@ SCHEMA = (
     'job_id TEXT, name TEXT, at REAL, state_json TEXT, PRIMARY KEY(job_id, name))',
 )
 
+#: Optional ordering indexes for job lists. Without them every jobs page sorts
+#: the whole table on each poll; with them a page reads only its own rows. They
+#: are additive: no column, no data migration and no ``user_version`` change.
+#: A file without them stays valid and returns the same rows, only slower, so
+#: they are created only on paths that already write (schema install, creating
+#: a job), never by a read.
+LIST_INDEXES = (
+    'CREATE INDEX IF NOT EXISTS job_created ON job(created_at, id)',
+    'CREATE INDEX IF NOT EXISTS job_collection_created ON job(collection_id, created_at, id)',
+    'CREATE INDEX IF NOT EXISTS job_state_created ON job(state, created_at, id)',
+)
+
 _JOB_COLUMNS = ('id', 'kind', 'state', 'scope_json', 'input_digest', 'profile_id',
                 'profile_revision', 'collection_id', 'idempotency_key', 'created_at',
                 'started_at', 'finished_at')
+_SUMMARY_COLUMNS = ('id', 'kind', 'state', 'profile_id', 'profile_revision', 'collection_id',
+                    'created_at', 'started_at', 'finished_at')
 _ITEM_COLUMNS = ('job_id', 'item_id', 'endpoint_id', 'access_id', 'access_revision',
                  'state', 'observation_id', 'error_code')
 _EVENT_COLUMNS = ('job_id', 'seq', 'at', 'type', 'code', 'data_json')
@@ -76,6 +93,10 @@ UNFINISHED_ITEM_STATES = tuple(state for state in ITEM_STATES if state not in TE
 # count that contiguous range. This avoids grouping every queue row and
 # still discovers states written by another version of the workbench.
 # The final NULL also counts legacy rows with no state through SQL IS.
+# If the two index seeks find no other job, SQLite can count the whole
+# B-tree by page. Derive a common state from that exact total. A bounded
+# probe avoids spending the shortcut on a nearly empty pending range when
+# a running job is finishing. The threshold affects cost only.
 _INDEXED_PROGRESS = """
     WITH RECURSIVE states(value) AS (
         SELECT (SELECT state FROM job_item
@@ -84,9 +105,19 @@ _INDEXED_PROGRESS = """
         SELECT (SELECT state FROM job_item
                 WHERE job_id=?1 AND state>states.value ORDER BY state LIMIT 1)
         FROM states WHERE value IS NOT NULL
+    ), queue(skipped) AS (
+        SELECT CASE WHEN NOT EXISTS (SELECT 1 FROM job_item WHERE job_id<?1)
+                     AND NOT EXISTS (SELECT 1 FROM job_item WHERE job_id>?1)
+                    THEN (SELECT value FROM states
+                          WHERE EXISTS (SELECT 1 FROM job_item
+                                        WHERE job_id=?1 AND state=states.value LIMIT 1 OFFSET 31)
+                          ORDER BY value=?2 DESC LIMIT 1) END
     )
-    SELECT value, (SELECT count(*) FROM job_item WHERE job_id=?1 AND state IS states.value)
-    FROM states"""
+    SELECT value, CASE WHEN value=skipped THEN NULL
+                       ELSE (SELECT count(*) FROM job_item WHERE job_id=?1 AND state IS states.value) END,
+           CASE WHEN value=skipped THEN (SELECT count(*) FROM job_item) END,
+           (SELECT max(seq) FROM job_event WHERE job_id=?1)
+    FROM states CROSS JOIN queue"""
 
 #: Job state machine of the shared contract.
 JOB_TRANSITIONS = {
@@ -130,7 +161,7 @@ CODE_OK = 'OK'
 CODE_INTERRUPTED = 'E_STATE_JOB_INTERRUPTED'
 
 #: Checkpoint rows the store writes itself; callers may not overwrite them.
-RESERVED_CHECKPOINTS = ('heartbeat', 'suspend', 'interrupt')
+RESERVED_CHECKPOINTS = ('heartbeat', 'suspend', 'interrupt', 'run_counts')
 
 DEFAULT_MAX_QUEUE_ITEMS = 1_000_000
 DEFAULT_HEARTBEAT_TIMEOUT_S = 300.0
@@ -174,6 +205,16 @@ class Conflict(JobError):
     code = 'E_CONFLICT_REVISION'
 
 
+class RetryDeferred(Conflict):
+    """The target requested a wait that has not expired yet."""
+
+    def __init__(self, until, now, status):
+        super().__init__('wait for the target retry window before retrying this job')
+        self.next_attempt_at = until
+        self.retry_after = max(1, math.ceil(until - now))
+        self.target_status = status
+
+
 class IdempotencyConflict(Conflict):
     code = 'E_CONFLICT_IDEMPOTENCY'
 
@@ -192,6 +233,10 @@ class QueueLimit(JobError):
 
 def _plain(value: Any) -> Any:
     """Materialise frozen containers so ``json`` can serialise them."""
+    if type(value) is str:
+        return value
+    if type(value) is CompletedFeeds:
+        return list(value)
     if isinstance(value, Mapping):
         return {str(key): _plain(item) for key, item in value.items()}
     if isinstance(value, (list, tuple)):
@@ -228,6 +273,10 @@ def _check_public_payload(value: Any, path: str = 'data') -> None:
     responsibility — a diagnostic string must be a message of `diagnostics.py`,
     never a copy of an exception or a response body.
     """
+    # Both literals are mandatory in _USERINFO_RE. Most values are
+    # hashes or event codes, for which a regex scan is unnecessary.
+    if type(value) is str and ('://' not in value or '@' not in value):
+        return
     if isinstance(value, Mapping):
         for key, item in value.items():
             if str(key).lower() in FORBIDDEN_PAYLOAD_KEYS:
@@ -393,6 +442,11 @@ class Job:
     def active(self) -> bool:
         return self.state in ACTIVE_JOB_STATES
 
+    @property
+    def cli_owned(self) -> bool:
+        """Only the CLI can reconstruct the collection cursor and batch budgets."""
+        return 'cli_run' in self.scope.filters
+
     def to_json(self) -> dict:
         return {
             'id': self.id, 'kind': self.kind, 'state': self.state, 'stream': stream_id(self.id),
@@ -401,6 +455,33 @@ class Job:
             'collection_id': self.collection_id, 'created_at': self.created_at,
             'started_at': self.started_at, 'finished_at': self.finished_at,
         }
+
+
+def schedule_deferrals(job: Job, execution=None) -> dict:
+    """Safe public counts from one occurrence, never the addresses or the checkpoint."""
+    flags = job.scope.filters
+    if (job.kind not in ('check', 'recheck', 'pool_recheck')
+            or not flags.get('schedule_run_id') or not flags.get('schedule_id')
+            or 'quarantine_skipped' not in flags):
+        return {}
+    original = flags['quarantine_skipped']
+    if type(original) is not int or not 0 <= original < 2**53:
+        return {}
+    saved = execution if isinstance(execution, dict) else {}
+    skipped = saved.get('quarantine_skipped', original)
+    if type(skipped) is not int or not original <= skipped < 2**53:
+        return {}
+    until = saved.get('quarantine_until', flags.get('quarantine_until'))
+    if type(until) not in (int, float) or not 0 < until < 8640000000000 or not skipped:
+        until = None
+    info = dict(quarantine_skipped=skipped, quarantine_until=until,
+                quarantine_before_queue=original, quarantine_in_queue=skipped - original)
+    if job.state == 'partial':
+        reason = saved.get('stop_reason')
+        if ((reason == 'E_PUBLIC_QUARANTINE' and skipped) or
+                (reason == 'E_STATE_NO_OBSERVATION' and not skipped)):
+            info['stop_reason'] = reason
+    return info
 
 
 @dataclass(frozen=True)
@@ -442,10 +523,14 @@ class JobEvent:
     item_id: str | None = None
 
     def to_json(self) -> dict:
+        # Replay detection uses the stored payload. Subscribers need the
+        # action and sequence, never a writer's client-supplied key.
+        data = json.loads(_canonical(self.data))
+        data.pop('idempotency_key', None)
         return {
             'stream': stream_id(self.job_id), 'seq': self.seq, 'at': self.at, 'type': self.type,
             'job_id': self.job_id, 'item_id': self.item_id, 'code': self.code,
-            'data': json.loads(_canonical(self.data)),
+            'data': data,
         }
 
 
@@ -501,17 +586,36 @@ def install_schema(conn: sqlite3.Connection) -> None:
     """Create the four job tables of migration 6; idempotent and additive.
 
     `db.py` calls this from migration 6 so there is exactly one DDL statement
-    set for these tables.  It writes nothing else and never migrates a column.
+    set for these tables.  Besides them it only adds the optional
+    :data:`LIST_INDEXES`; it never migrates a column or data.
     """
     conn.execute('BEGIN IMMEDIATE')
     try:
         for statement in SCHEMA:
             conn.execute(statement)
+        install_list_indexes(conn)
     except BaseException:
         with contextlib.suppress(sqlite3.Error):
             conn.execute('ROLLBACK')
         raise
     conn.execute('COMMIT')
+
+
+def install_list_indexes(conn: sqlite3.Connection) -> None:
+    """Add the optional job list indexes inside the caller's write transaction.
+
+    A historical ``job`` table that cannot take an index (for example one that
+    lacks a column) keeps working without it: the failed statement is undone on
+    its own and the surrounding transaction continues.
+    """
+    for statement in LIST_INDEXES:
+        try:
+            conn.execute(statement)
+        except sqlite3.OperationalError as exc:
+            # Only tolerate a known legacy schema. A failed write (notably
+            # SQLITE_FULL) can roll back the entire enclosing transaction.
+            if not conn.in_transaction or not str(exc).startswith('no such column:'):
+                raise
 
 
 class WriterGate:
@@ -583,6 +687,7 @@ class JobStore:
         self._conn = conn
         self._clock = clock
         self.max_queue_items = int(max_queue_items)
+        self._last_job = None
 
     # -- plumbing ---------------------------------------------------------
 
@@ -650,7 +755,22 @@ class JobStore:
             f'SELECT {", ".join(_JOB_COLUMNS)} FROM job WHERE id=?', (job_id,)).fetchone()
         if row is None:
             raise JobNotFound(job_id)
-        return self._job_from_row(row)
+        # Each batch still reads the current transaction's row. Only reuse
+        # the frozen Job and its nested Scope while every column matches.
+        values = tuple(row)
+        previous = self._last_job
+        if previous is not None and previous[0] == values:
+            return previous[1]
+        job = self._job_from_row(values)
+        self._last_job = values, job
+        return job
+
+    @staticmethod
+    def _require_job(conn: sqlite3.Connection, job_id: str) -> None:
+        """Check existence in this transaction without loading the input filters."""
+        _text(job_id, 'job_id', max_length=256)
+        if conn.execute('SELECT 1 FROM job WHERE id=?', (job_id,)).fetchone() is None:
+            raise JobNotFound(job_id)
 
     def _item(self, conn: sqlite3.Connection, job_id: str, item_id: str) -> JobItem:
         row = conn.execute(
@@ -678,8 +798,17 @@ class JobStore:
 
     def _put_checkpoint(self, conn: sqlite3.Connection, job_id: str, name: str,
                         state: Mapping[str, Any], at: float | None = None) -> dict:
-        _check_public_payload(state, f'checkpoint.{name}')
         stamp = self._now(at)
+        if name in ('execution', 'collection') and 'completed_feeds' in state:
+            feeds = state['completed_feeds']
+            if type(feeds) is CompletedFeeds:
+                counters = dict(state)
+                del counters['completed_feeds']
+                _check_public_payload(counters, f'checkpoint.{name}')
+                if feeds.store(conn, job_id, name, stamp, _canonical(counters)):
+                    return {'name': name, 'at': stamp, 'state': dict(counters, completed_feeds=list(feeds))}
+                state = dict(counters, completed_feeds=sorted(feeds))
+        _check_public_payload(state, f'checkpoint.{name}')
         conn.execute(
             'INSERT INTO checkpoint (job_id, name, at, state_json) VALUES (?,?,?,?)'
             ' ON CONFLICT(job_id, name) DO UPDATE SET at=excluded.at, state_json=excluded.state_json',
@@ -800,6 +929,10 @@ class JobStore:
             job_id = job_id or new_job_id()
             if conn.execute('SELECT 1 FROM job WHERE id=?', (job_id,)).fetchone() is not None:
                 raise Conflict(f'job {job_id} already exists')
+            # Files migrated by db.py never ran install_schema: the first job
+            # written brings the list indexes along (a no-op once they exist,
+            # and undone together with the job if this transaction fails).
+            install_list_indexes(conn)
             stamp = self._now()
             conn.execute(
                 'INSERT INTO job (id, kind, state, scope_json, input_digest, profile_id,'
@@ -840,6 +973,117 @@ class JobStore:
             count = self._insert_items(conn, job_id, items)
             self._emit(conn, job_id, 'job.progress', CODE_OK, {'queued': count})
             return count
+
+    def _run_batch_scope(self, conn, job_id):
+        job = self._job(conn, job_id)
+        if (job.kind != 'run' or job.state != 'running' or job.cli_owned
+                or job.scope.filters.get('check_as_collected') is not True):
+            raise StateConflict('only a running incremental API run can append items')
+        if not conn.execute('SELECT 1 FROM collections WHERE id=? AND archived_at IS NULL',
+                            (job.collection_id,)).fetchone():
+            raise Validation('collection is unavailable')
+        # Resolve the pinned named revision first, then legacy profile IDs.
+        named = f'{job.profile_id}@{job.profile_revision}'
+        profile = conn.execute('SELECT revision, archived_at FROM profiles WHERE id IN (?,?) '
+                               'ORDER BY id=? DESC LIMIT 1', (named, job.profile_id, named)).fetchone()
+        if not profile or profile[1] is not None or (profile[0] or 1) != job.profile_revision:
+            raise Validation('profile is unavailable')
+        saved = self._get_checkpoint(conn, job_id, 'collection')
+        sealed = bool(saved and saved['state'].get('queue_ready'))
+        limit = job.scope.budgets.get('max_items')
+        if limit is not None and (type(limit) is not int or limit < 0):
+            raise Validation('max_items must be a non-negative integer')
+        return job, saved, sealed, limit
+
+    def seed_run_queue(self, job_id):
+        """Copy an initial unfiltered collection to an empty journal in address order."""
+        from .db import PUBLIC_ACCESS_ID
+
+        with self._write() as conn:
+            job, _, sealed, limit = self._run_batch_scope(conn, job_id)
+            if (sealed or limit is not None or job.scope.filters.get('protocol', 'all') != 'all'
+                    or conn.execute('SELECT 1 FROM job_item WHERE job_id=? LIMIT 1', (job_id,)).fetchone()):
+                raise StateConflict('direct admission requires an empty, open, unfiltered queue')
+            # Membership is unique per collection. Validate its keys with the
+            # same rule as QueueItem before copying them under the same lock.
+            total = 0
+            for key, in conn.execute('SELECT endpoint_id FROM membership WHERE collection_id=?', (job.collection_id,)):
+                _validate_queue_identity(key, key, 1)
+                total += 1
+                if total > self.max_queue_items:
+                    raise QueueLimit(f'run exceeds max_queue_items={self.max_queue_items}')
+            if not total:
+                return 0
+            inserted = conn.execute(
+                'INSERT INTO job_item(job_id, item_id, endpoint_id, access_id, access_revision, state) '
+                "SELECT ?,m.endpoint_id,m.endpoint_id,?,1,'pending' FROM membership m "
+                'CROSS JOIN endpoints e ON e.id=m.endpoint_id WHERE m.collection_id=? ORDER BY e.canonical',
+                (job_id, PUBLIC_ACCESS_ID, job.collection_id))
+            if inserted.rowcount != total:
+                raise StateConflict('incomplete run queue batch')
+            self._emit(conn, job_id, 'job.progress', CODE_OK, {'queued': total})
+            return total
+
+    def append_run_batch(self, job_id: str, items: Iterable[QueueItem], *, seal: bool = False) -> list[QueueItem]:
+        """Admit public members once while an opted-in API run is collecting.
+
+        The original request digest stays fixed. The worker selects protocols,
+        and this transaction checks membership and seals the final queue.
+        """
+        from .db import PUBLIC_ACCESS_ID
+
+        if type(seal) is not bool or not isinstance(items, Iterable) or isinstance(items, (str, bytes, Mapping)):
+            raise Validation('expected a batch of queue items and a boolean seal')
+        with self._write() as conn:
+            job, saved, sealed, limit = self._run_batch_scope(conn, job_id)
+            # Count on the covering index once. Probe only the incoming keys
+            # for membership and duplicates, including already finished items.
+            total = conn.execute('SELECT count(*) FROM job_item WHERE job_id=?', (job_id,)).fetchone()[0]
+            size = max(1, min(2048, conn.getlimit(sqlite3.SQLITE_LIMIT_VARIABLE_NUMBER) - 2))
+            source = iter(items)
+            added = []
+            while sealed or limit is None or total < limit:
+                batch = {}
+                for item in islice(source, size):
+                    if (not isinstance(item, QueueItem) or item.item_id != item.endpoint_id
+                            or item.access_id != PUBLIC_ACCESS_ID or item.access_revision != 1):
+                        raise Validation('expected a public endpoint with its default access')
+                    batch.setdefault(item.item_id, item)
+                if not batch:
+                    break
+                marks = ','.join('?' * len(batch))
+                members = dict(conn.execute(
+                    'SELECT m.endpoint_id, j.item_id FROM membership m '
+                    'LEFT JOIN job_item j ON j.job_id=? AND j.item_id=m.endpoint_id '
+                    f'WHERE m.collection_id=? AND m.endpoint_id IN ({marks})',
+                    (job_id, job.collection_id, *batch)))
+                if len(members) != len(batch):
+                    raise Validation('endpoint is outside the collection')
+                fresh = [key for key in batch if members[key] is None]
+                if not fresh:
+                    continue
+                if sealed:
+                    raise StateConflict('the run queue is sealed')
+                if limit is not None:
+                    fresh = fresh[:limit - total]
+                if total + len(fresh) > self.max_queue_items:
+                    raise QueueLimit(f'run exceeds max_queue_items={self.max_queue_items}')
+                values = ','.join(['(?)'] * len(fresh))
+                inserted = conn.execute(
+                    'INSERT INTO job_item(job_id, item_id, endpoint_id, access_id, access_revision, state) '
+                    f"SELECT ?,column1,column1,?,1,'pending' FROM (VALUES {values})",
+                    (job_id, PUBLIC_ACCESS_ID, *fresh))
+                if inserted.rowcount != len(fresh):
+                    raise StateConflict('incomplete run queue batch')
+                added.extend(batch[key] for key in fresh)
+                total += len(fresh)
+            if seal and not sealed:
+                state = saved['state'] if saved else dict(requests=0, bytes=0, seconds=0, added=0)
+                self._put_checkpoint(conn, job_id, 'collection', dict(state, queue_ready=True))
+                self._emit(conn, job_id, 'job.progress', CODE_OK, {'queued': len(added), 'phase': 'check'})
+            elif added:
+                self._emit(conn, job_id, 'job.progress', CODE_OK, {'queued': len(added)})
+            return added
 
     def freeze_run_queue(self, job_id: str, collection: Mapping[str, Any], select_items) -> dict | None:
         """Snapshot a run's check phase once, including an empty selection.
@@ -1047,6 +1291,17 @@ class JobStore:
                     return existing, details.get('excluded_blocked', 0)
             if scope is not None and scope.canonical() != job.scope.canonical():
                 raise Conflict('a changed scope is a new job, not a retry of this one')
+            # Replay an existing successful retry above. A new retry must
+            # honor a persisted service deadline even after an API restart.
+            # Refuse before scanning or copying the queue or binding a key.
+            if job.kind in ('check', 'scan', 'quick_test', 'recheck', 'pool_recheck', 'run'):
+                from .http_outcomes import service_stop
+                execution = self._get_checkpoint(conn, job_id, 'execution')
+                if execution:
+                    now = self._now()
+                    stop = service_stop(execution['state'], now=now, started=job.created_at)
+                    if stop.get('next_attempt_at') is not None:
+                        raise RetryDeferred(stop['next_attempt_at'], now, stop.get('target_status'))
             excluded = 0
             if items is None:
                 # The digest and the copy use the same order and the same
@@ -1376,6 +1631,20 @@ class JobStore:
                 if inserted.rowcount != len(chunk):
                     raise StateConflict('incomplete scan batch events')
 
+            if job.kind == 'run' and not job.cli_owned and job.scope.filters.get('reuse_fresh', True):
+                # A reused verdict can point at an earlier job's observation.
+                # Classify only this bounded batch, in the verdict transaction.
+                # A standalone lifecycle store may have no observation table.
+                if conn.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='observations'").fetchone():
+                    observations = tuple(values[1] for values in batch.values())
+                    new = conn.execute(f'SELECT count(*) FROM observations WHERE id IN ({marks}) AND job_id=?',
+                                       (*observations, job_id)).fetchone()[0]
+                    previous = (self._get_checkpoint(conn, job_id, 'run_counts') or {}).get('state', {})
+                    self._put_checkpoint(conn, job_id, 'run_counts', {
+                        'new_checks': previous.get('new_checks', 0) + new,
+                        'reused_checks': previous.get('reused_checks', 0) + len(batch) - new,
+                    })
+
     def _item_state(self, conn: sqlite3.Connection, item: JobItem, new_state: str, *,
                     error_code: str | None = None) -> JobItem:
         if new_state not in ITEM_TRANSITIONS.get(item.state, frozenset()):
@@ -1387,7 +1656,7 @@ class JobStore:
     def items(self, job_id: str, *, state: str | None = None, limit: int | None = None) -> list[JobItem]:
         if state is not None and state not in ITEM_STATES:
             raise Validation(f'unknown item state {state}')
-        self.job(job_id)
+        self._require_job(self._conn, job_id)
         sql = f'SELECT {", ".join(_ITEM_COLUMNS)} FROM job_item WHERE job_id=?'
         params = [job_id]
         if state is not None:
@@ -1404,7 +1673,7 @@ class JobStore:
         return self._item(self._conn, job_id, item_id)
 
     def unfinished(self, job_id: str) -> int:
-        self.job(job_id)
+        self._require_job(self._conn, job_id)
         placeholders = ','.join('?' * len(UNFINISHED_ITEM_STATES))
         return int(self._conn.execute(
             f'SELECT count(*) FROM job_item WHERE job_id=? AND state IN ({placeholders})',
@@ -1422,7 +1691,7 @@ class JobStore:
         if not isinstance(state, Mapping):
             raise Validation('checkpoint state must be a mapping')
         with self._write() as conn:
-            self._job(conn, job_id)
+            self._require_job(conn, job_id)
             saved = self._put_checkpoint(conn, job_id, name, state)
             if emit:
                 counters = {key: value for key, value in state.items()
@@ -1433,9 +1702,20 @@ class JobStore:
 
     def checkpoint(self, job_id: str, name: str | None = None) -> dict | None:
         """One checkpoint, or every checkpoint of the job when ``name`` is None."""
-        self.job(job_id)
         if name is not None:
-            return self._get_checkpoint(self._conn, job_id, name)
+            # A progress poll has already loaded the authorized job. Check
+            # existence by primary key without decoding its scope again.
+            _text(job_id, 'job_id', max_length=256)
+            row = self._conn.execute(
+                'SELECT c.name, c.at, c.state_json FROM job j '
+                'LEFT JOIN checkpoint c ON c.job_id=j.id AND c.name=? WHERE j.id=?',
+                (name, job_id)).fetchone()
+            if row is None:
+                raise JobNotFound(job_id)
+            if row[0] is None:
+                return None
+            return {'name': row[0], 'at': row[1], 'state': json.loads(row[2] or '{}')}
+        self._require_job(self._conn, job_id)
         found = {}
         for row in self._conn.execute(
                 f'SELECT {", ".join(_CHECKPOINT_COLUMNS)} FROM checkpoint WHERE job_id=? ORDER BY name',
@@ -1557,6 +1837,11 @@ class JobStore:
     def job(self, job_id: str) -> Job:
         return self._job(self._conn, job_id)
 
+    def active_counts(self) -> dict[str, int]:
+        """Count jobs occupying queue slots without loading individual jobs or items."""
+        return dict(self._conn.execute(
+            "SELECT state, count(*) FROM job WHERE state IN ('queued','running','paused') GROUP BY state"))
+
     def jobs(self, *, kind: str | None = None, state: str | None = None,
              collection_ids: Sequence[str] | None = None,
              limit: int | None = None, offset: int = 0, newest_first: bool = False) -> list[Job]:
@@ -1575,6 +1860,10 @@ class JobStore:
             clauses.append('state=?')
             params.append(state)
         sql = f'SELECT {", ".join(_JOB_COLUMNS)} FROM job'
+        if collection_ids is None and state is None and kind is not None:
+            # A kind-only filter has no matching ordering index. State polls
+            # can instead seek directly to the running or queued range.
+            sql += ' NOT INDEXED'
         if clauses:
             sql += ' WHERE ' + ' AND '.join(clauses)
         sql += ' ORDER BY created_at DESC, id DESC' if newest_first else ' ORDER BY created_at, id'
@@ -1587,6 +1876,21 @@ class JobStore:
             sql += ' OFFSET ?'
             params.append(max(0, int(offset)))
         return [self._job_from_row(row) for row in self._conn.execute(sql, params).fetchall()]
+
+    def job_summaries(self, *, collection_ids: Sequence[str] | None = None,
+                      limit: int | None = 50, offset: int = 0) -> list[dict]:
+        """Page operator-visible fields in the default jobs() order."""
+        sql = f'SELECT {", ".join(_SUMMARY_COLUMNS)} FROM job'
+        params = []
+        if collection_ids is not None:
+            if not collection_ids:
+                return []
+            sql += f' WHERE collection_id IN ({",".join("?" * len(collection_ids))})'
+            params.extend(collection_ids)
+        sql += ' ORDER BY created_at, id LIMIT ? OFFSET ?'
+        params.extend((-1 if limit is None else int(limit), max(0, int(offset))))
+        return [dict(zip(_SUMMARY_COLUMNS, row), stream=stream_id(row[0]))
+                for row in self._conn.execute(sql, params)]
 
     def count_jobs(self, *, collection_ids: Sequence[str] | None = None) -> int:
         if collection_ids is None:
@@ -1658,7 +1962,7 @@ class JobStore:
     def events(self, job_id: str, *, after_seq: int = 0, limit: int = 500,
                types: Sequence[str] | None = None) -> list[JobEvent]:
         """Events of a job with ``seq > after_seq`` (§5.7 resume rule)."""
-        self.job(job_id)
+        self._require_job(self._conn, job_id)
         params: list[Any] = [job_id, int(after_seq)]
         sql = f'SELECT {", ".join(_EVENT_COLUMNS)} FROM job_event WHERE job_id=? AND seq>?'
         if types:
@@ -1689,22 +1993,90 @@ class JobStore:
                                  (job_id,)).fetchone()
         return 0 if row is None or row[0] is None else int(row[0])
 
+    def pause_reason(self, job: Job) -> str | None:
+        """Expose a recognized pause transition, never its raw event or a stale interrupt."""
+        if job.state != 'paused':
+            return None
+        row = self._conn.execute(
+            "SELECT code, data_json FROM job_event WHERE job_id=? AND type='job.state' "
+            "ORDER BY seq DESC LIMIT 1", (job.id,)).fetchone()
+        if not row or row[0] not in ('paused_by_user', CODE_INTERRUPTED):
+            return None
+        try:
+            event = json.loads(row[1])
+            # A damaged or ambiguous record is not evidence for a pause reason.
+            if (not isinstance(event, dict) or event.get('to') != 'paused'
+                    or event.get('from') not in ('queued', 'running') or _canonical(event) != row[1]):
+                return None
+        except (ValueError, RecursionError, TypeError, OverflowError):
+            return None
+        if row[0] == 'paused_by_user' and event.get('action') == 'pause':
+            return 'paused_by_user'
+        if row[0] == CODE_INTERRUPTED and event.get('action') == 'recover':
+            return 'heartbeat_timeout'
+        return None
+
+    def run_eta(self, job_id: str) -> dict:
+        """Safe run forecast from one read snapshot without scanning the item journal."""
+        from .run_eta import estimate
+
+        conn = self._conn
+        own = not conn.in_transaction
+        if own:
+            conn.execute('BEGIN')
+        try:
+            job = self._job(conn, job_id)
+            if job.kind != 'run' or job.state not in JOB_STATES:
+                raise Validation('run_eta requires a run job with a known state')
+
+            def read(name):
+                return (self._get_checkpoint(conn, job_id, name) or {}).get('state') or {}
+
+            execution = read('execution')
+            seq = execution.get('queue_seq')
+            current = job.state != 'running' or (type(seq) is int and seq == self.last_seq(job_id))
+            return estimate(job, execution, read('collection'), read('run_counts'), current=current)
+        finally:
+            if own:
+                conn.rollback()
+
     def queue_progress(self, job: Job) -> dict:
         """Only queue counts and event position for an already loaded job."""
         conn = self._conn
         # A standalone lifecycle store can predate the covering index.
         # Keep the single table scan there instead of scanning per state.
         index = tuple(row[2] for row in conn.execute('PRAGMA index_info(job_item_state)'))
-        query = (_INDEXED_PROGRESS if index[:2] == ('job_id', 'state') else
-                 'SELECT state, count(*) FROM job_item WHERE job_id=? GROUP BY state')
+        # The choice only affects cost. A stale Job cannot affect counts.
+        common = 'done' if job.terminal else 'pending'
+        # The indexed statement always yields at least one row and also
+        # carries the event position, so counts and last_seq come from one
+        # statement (one read even in autocommit mode) without a second seek.
+        indexed = index[:2] == ('job_id', 'state')
+        if indexed:
+            rows = conn.execute(_INDEXED_PROGRESS, (job.id, common))
+        else:
+            rows = conn.execute('SELECT state, count(*), NULL, NULL FROM job_item WHERE job_id=? GROUP BY state',
+                                (job.id,))
         counts = {state: 0 for state in ITEM_STATES}
-        for state, count in conn.execute(query, (job.id,)):
-            if count:
+        single_total = None
+        last_seq = 0
+        for state, count, size, seq in rows:
+            if seq is not None:
+                last_seq = int(seq)
+            if count is None:
+                common = state
+                single_total = size
+            elif count:
                 counts[state] = int(count)
         total = sum(counts.values())
+        if single_total is not None:
+            counts[common] = single_total - total
+            total = single_total
         finished = sum(counts[state] for state in TERMINAL_ITEM_STATES)
+        if not indexed:
+            last_seq = self.last_seq(job.id)
         return dict(total=total, finished=finished, unfinished=total - finished,
-                    by_state=counts, last_seq=self.last_seq(job.id))
+                    by_state=counts, last_seq=last_seq)
 
     def progress(self, job_id: str, *, now: float | None = None) -> Progress:
         """Counters of a job in one snapshot, plus its budget position."""

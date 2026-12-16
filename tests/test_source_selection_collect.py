@@ -2,22 +2,19 @@ import argparse
 import asyncio
 from contextlib import asynccontextmanager
 import json
-import sys
 import tempfile
 import unittest
 from pathlib import Path
 from unittest import mock
 import httpx
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from proxy_workbench import proxytool as p
 from proxy_workbench import source_adapters
 from proxy_workbench import source_catalog
 from proxy_workbench import source_management
 from proxy_workbench import gui
 
-ROOT = Path(__file__).resolve().parents[1]
-BUNDLED = ROOT / 'proxy_workbench' / 'sources.json'
+BUNDLED = p.bundled_sources_path()
 
 
 def args_for(data, **overrides):

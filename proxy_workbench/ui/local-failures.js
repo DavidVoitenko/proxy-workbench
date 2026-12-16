@@ -1,0 +1,213 @@
+(() => {
+  'use strict';
+  const launch = document.getElementById('open-local-failures');
+  const dialog = document.getElementById('local-failures-dialog');
+  if (!launch || !dialog) return;
+  const path = '/api/results/local-failures';
+  const text = key => uiLabel('failures.' + key);
+  const filters = ['blocked', 'proxy_auth', 'rate_limit', 'transport_error', 'http_5xx',
+    'hash_mismatch', 'other', 'unavailable'];
+  const reason = key => key === 'unavailable' ? text(key) :
+    key === 'other' ? t('targetHealth.other') : t('filter.' + key);
+  const stamp = at => new Date(at * 1000).toLocaleString(lang);
+  const limit = 25;
+  let revision = 0;
+  function node(tag, name, ...children) {
+    const item = document.createElement(tag);
+    if (name) item.className = name;
+    item.append(...children);
+    return item;
+  }
+  function button(title, fn) {
+    const b = node('button', 'button light chip', title);
+    b.type = 'button';
+    b.addEventListener('click', fn);
+    return b;
+  }
+  const explainLabel = (key, values) => uiLabel('attempt.' + key, values);
+  const ms = value => t('unit.ms', {value:fmt(value)});
+  function describe(data) {
+    const verdict = [explainLabel('verdict.' + data.verdict)];
+    if (data.kind !== 'passed') verdict.push(explainLabel('kind.' + data.kind));
+    if (data.owner) verdict.push(explainLabel('origin') + ' · ' + explainLabel('owner.' + data.owner));
+    if (data.status != null) verdict.push('HTTP ' + data.status);
+    if (data.proxy_status != null) verdict.push(explainLabel('owner.proxy') + ' HTTP ' + data.proxy_status);
+    if (data.total_ms != null) verdict.push(ms(data.total_ms));
+    if (data.integrity) verdict.push(explainLabel('integrity.' + data.integrity));
+    const steps = data.stages.map(step => {
+      const fields = [explainLabel('stage.' + step.stage), explainLabel('state.' + step.status)];
+      if (step.duration_ms != null) fields.push(explainLabel('duration') + ' ' + ms(step.duration_ms));
+      if (step.elapsed_ms != null) fields.push(explainLabel('elapsed') + ' ' + ms(step.elapsed_ms));
+      return node('li', '', fields.join(' · '));
+    });
+    return [node('p', '', verdict.join(' · ')), node('ol', '', ...steps), node('p', 'hint', explainLabel('capped'))];
+  }
+  function localExplanation(selection, current) {
+    const label = key => explainLabel('ai.' + key);
+    const output = node('div', '');
+    output.setAttribute('role', 'status');
+    const language = lang === 'ru' ? 'ru' : 'en';
+    const ask = button(label('ask'), async () => {
+      if (!current() || ask.disabled) return;
+      ask.disabled = true;
+      output.textContent = label('wait');
+      try {
+        const data = await api('/api/results/local-explanation', {...selection, lang:language},
+          {timeoutMs:22000});
+        if (!current()) return;
+        if (data.schema !== 'proxy-workbench/local-explanation' || data.version !== 1 ||
+            data.action !== 'explain' || data.lang !== language || data.network_used !== false ||
+            data.backend !== 'apple_foundation_models') throw new Error();
+        if (data.ok === false && data.available === false) {
+          output.textContent = typeof data.message === 'string' && data.message || label('unavailable');
+          return;
+        }
+        const {probable_cause, safe_hint} = data.explanation || {};
+        if (data.ok !== true || data.available !== true ||
+            ![probable_cause, safe_hint].every(value => typeof value === 'string' && value.trim() && value.length <= 800))
+          throw new Error();
+        output.replaceChildren(node('h4', '', label('cause')), node('p', '', probable_cause),
+          node('h4', '', label('hint')), node('p', '', safe_hint), node('p', 'hint', label('warning')));
+      } catch (error) {
+        if (current()) output.textContent = label(error?.code === 'explanation_busy' ? 'busy' : 'unavailable');
+      } finally {
+        if (current()) {
+          ask.textContent = label('retry');
+          ask.disabled = false;
+        }
+      }
+    });
+    const note = label('scope') + (lang === language ? '' : ' ' + label('language'));
+    return node('section', '', node('p', 'hint', note), ask, output);
+  }
+  async function show() {
+    const id = ++revision;
+    const title = node('h2', '', text('title'));
+    title.id = 'local-failures-title';
+    const close = button(t('common.close'), () => dialog.close());
+    const jobs = node('select', ''), controls = node('div', 'button-row');
+    const status = node('p', 'hint'), results = node('div', 'table-wrap'), pager = node('div', 'button-row');
+    status.setAttribute('role', 'status');
+    status.textContent = uiLabel('provider.loading');
+    jobs.disabled = true;
+    dialog.replaceChildren(node('div', 'dialog-heading', title, close), node('p', 'hint', text('hint')),
+      node('div', 'button-row', node('label', '', text('job'), jobs), button(t('common.refresh'), show)),
+      controls, status, results, pager);
+    if (!dialog.open) dialog.showModal();
+    try {
+      const report = await api(path, {});
+      if (!dialog.open || id !== revision) return;
+      for (const job of report.jobs) {
+        jobs.append(new Option(stamp(job.created_at) + ' · ' + job.kind + ' · ' + job.job_id.slice(-8), job.job_id));
+      }
+      if (!report.jobs.length) { status.textContent = text('empty'); return; }
+      jobs.disabled = false;
+    } catch {
+      if (id === revision) status.textContent = text('failed');
+      return;
+    }
+    const choices = new Map();
+    const detail = node('section', '');
+    detail.id = 'local-attempt-detail';
+    detail.tabIndex = -1;
+    detail.hidden = true;
+    results.before(detail);
+    let request = 0;
+    function hideAttempt() {
+      ++request;
+      detail.hidden = true;
+      detail.replaceChildren();
+    }
+    function picker(row, ticket, job_id) {
+      if (!row.attempt_numbers?.length) return '—';
+      const numbers = node('select', '');
+      for (const n of row.attempt_numbers) numbers.append(new Option(fmt(n), String(n)));
+      numbers.setAttribute('aria-label', explainLabel('pick') + ' · ' + text('item') + ' ' + fmt(row.item));
+      numbers.addEventListener('change', hideAttempt);
+      const open = button(explainLabel('open'), async () => {
+        const serial = ++request;
+        const attempt = Number(numbers.value);
+        const heading = node('h3', '', explainLabel('title', {row:fmt(row.item), attempt:fmt(attempt)}));
+        const dismiss = button(t('common.close'), () => { hideAttempt(); open.focus(); });
+        const content = node('div', '', uiLabel('provider.loading'));
+        content.setAttribute('role', 'status');
+        detail.replaceChildren(node('div', 'dialog-heading', heading, dismiss), content);
+        detail.hidden = false;
+        detail.focus();
+        const current = () => serial === request && ticket === revision && dialog.open && jobs.value === job_id;
+        try {
+          const data = await api(path, {job_id, item:row.item, attempt});
+          if (!current()) return;
+          content.replaceChildren(...describe(data));
+          if (data.kind !== 'passed' && data.verdict !== 'positive') {
+            content.append(localExplanation({job_id, item:row.item, attempt}, current));
+          }
+        } catch {
+          if (current()) content.textContent = explainLabel('gone');
+        }
+      });
+      open.setAttribute('aria-controls', detail.id);
+      return node('div', 'button-row', numbers, open);
+    }
+    for (const key of ['', ...filters]) {
+      const b = button(key ? reason(key) : text('all'), () => load(key));
+      b.dataset.reason = key;
+      controls.append(b);
+      choices.set(key, b);
+    }
+    async function load(quick = '', offset = 0) {
+      const ticket = ++revision, job_id = jobs.value;
+      hideAttempt();
+      results.replaceChildren();
+      pager.replaceChildren();
+      for (const [k,b] of choices) {
+        b.textContent = k ? reason(k) : text('all');
+        b.setAttribute('aria-pressed', String(k === quick));
+      }
+      status.textContent = uiLabel('provider.loading');
+      try {
+        const data = await api(path, {job_id, quick, offset, limit, include_attempts:true}, {timeoutMs:60000});
+        if (!dialog.open || ticket !== revision) return;
+        if (data.job_id !== job_id || data.quick !== quick || data.offset !== offset) throw new Error();
+        for (const key of filters) choices.get(key).textContent = reason(key) + ' · ' + fmt(data.counts[key]);
+        const end = offset + data.rows.length;
+        const range = data.total ? fmt(offset + 1) + '–' + fmt(end) + ' / ' + fmt(data.total)
+          : uiLabel('traffic.noEntriesYet');
+        status.textContent = (data.rate_limited ? text('limited') + ' ' : '') + range;
+        if (!data.rows.length) return;
+        const line = (tag, cells) => node('tr', '', ...cells.map(value => node(tag, '', value)));
+        const headers = [text('item'), uiLabel('traffic.localTime'), uiLabel('traffic.attempts'), t('targetHealth.reasons'), explainLabel('pick')];
+        results.append(node('table', 'imp-table', node('thead', '', line('th', headers)),
+          node('tbody', '', ...data.rows.map(r => line('td', [fmt(r.item), r.checked_at ? stamp(r.checked_at) : '—',
+            fmt(r.attempts), r.reasons.map(reason).join(' · '), picker(r, ticket, job_id)])))));
+        if (data.total > limit) {
+          const prev = button(uiLabel('traffic.previous'), () => load(quick, offset - limit));
+          const next = button(uiLabel('traffic.next'), () => load(quick, end));
+          prev.disabled = !offset;
+          next.disabled = end >= data.total;
+          pager.append(prev, next);
+        }
+      } catch {
+        if (ticket === revision) {
+          status.textContent = text('failed');
+          results.replaceChildren();
+        }
+      }
+    }
+    jobs.addEventListener('change', () => load());
+    await load();
+  }
+  function reset() {
+    ++revision;
+    if (dialog.open) dialog.close();
+    dialog.replaceChildren();
+    launch.textContent = text('title');
+    launch.hidden = false;
+  }
+  dialog.addEventListener('close', () => { if (!dialog.open) reset(); });
+  launch.addEventListener('click', show);
+  document.addEventListener('pwb:language', reset);
+  document.addEventListener('pwb:tab', () => { if (currentTab !== 'results') reset(); });
+  window.addEventListener('pagehide', reset);
+  reset();
+})();

@@ -1,0 +1,222 @@
+# Sourced only by /init in the disposable, NIC-less Linux ARM64 guest.
+[ "$$" = 1 ] && [ "$PWD" = /run/pwb ] && [ "$(uname -m)" = aarch64 ] &&
+    [ "$(ls /sys/class/net)" = lo ] && [ -f nonce ] && [ -x ./core ] || exit 64
+
+fw_nft() {
+    ./ld-musl-aarch64.so.1 --library-path /run/pwb ./nft -n "$@" 2>>firewall-private.log
+}
+fw_remove() {
+    # Never flush any ruleset. Remove both dedicated tables in one transaction.
+    fw_nft -f - <<'RULES'
+delete table ip pwb_lab
+delete table ip6 pwb_lab
+RULES
+}
+fw_teardown() {
+    # A failed trial also destroys the entire VM.
+    if [ "$fw_created" = 1 ]; then fw_remove >/dev/null; fi
+    if [ "$alias4" = 1 ]; then ip -4 addr del 192.0.2.1/32 dev lo 2>/dev/null; fi
+    if [ "$alias6" = 1 ]; then ip -6 addr del 2001:db8::1/128 dev lo 2>/dev/null; fi
+}
+fw_target() {
+    case "$1" in
+        ip) dst=192.0.2.1; mask=32; family=-4; receiver=$receiver4; datagram=$udp4 ;;
+        ip6) dst=2001:db8::1; mask=128; family=-6; receiver=$receiver6; datagram=$udp6 ;;
+        *) fail firewall_family ;;
+    esac
+}
+fw_route() {
+    ip "$family" route get "$dst" 2>/dev/null | grep -Eq ' dev lo( |$)'
+}
+fw_listening() {
+    case "$1" in
+        ip) addr=010200C0; zero=00000000; suffix='' ;;
+        ip6) addr=B80D0120000000000000000001000000; zero=00000000000000000000000000000000; suffix=6 ;;
+        *) return 1 ;;
+    esac
+    case "$2" in
+        tcp) hexport=0050; state=0A ;;
+        udp) hexport=01BB; state=07 ;;
+        *) return 1 ;;
+    esac
+    grep -Eq " $addr:$hexport +$zero:0000 +$state " "/proc/net/$2$suffix"
+}
+fw_receiver() {
+    # These listeners receive local markers only. Neither forwards data.
+    fw_target "$1"
+    ip "$family" addr add "$dst/$mask" dev lo || fail "firewall_alias_$1"
+    if [ "$1" = ip ]; then alias4=1; else alias6=1; fi
+    fw_route || fail "firewall_route_$1"
+    nc -n -l -w 45 -s "$dst" -p 80 </dev/null >"fw_receipt_$1" 2>/dev/null &
+    if [ "$1" = ip ]; then receiver4=$!; else receiver6=$!; fi
+    nc -n -u -l -w 45 -s "$dst" -p 443 </dev/null >"fw_udp_$1" 2>/dev/null &
+    if [ "$1" = ip ]; then udp4=$!; else udp6=$!; fi
+    for turn in $(seq 1 20); do
+        fw_listening "$1" tcp && fw_listening "$1" udp && return 0
+        sleep 0.05
+    done
+    fw_listening "$1" tcp || fail "firewall_listener_$1"
+    fail "udp_listener_$1"
+}
+fw_send() {
+    if [ "$2" = udp ]; then
+        # BusyBox nc retries failed writes. Use the same single sendto call
+        # for the positive controls and each blocked datagram.
+        printf '%s' "$1" >fw_payload || fail udp_payload
+        ./udp-marker <fw_payload 2>>firewall-private.log
+        sent=$?
+        case "$1:$sent" in
+            blocked_*:42|udp_*:0) ;;
+            *) fail "udp_send_$sent" ;;
+        esac
+    else
+        printf '%s' "$1" | timeout 3 nc -n -w 1 "$dst" 80 >/dev/null 2>&1
+    fi
+}
+fw_positive() {
+    fw_target "$1"
+    fw_route && fw_listening "$1" tcp && kill -0 "$receiver" || fail "receiver_lost_$1"
+    fw_send "$1_$2" tcp
+    wait "$receiver"
+    [ "$(cat "fw_receipt_$1")" = "$1_$2" ] && ! fw_listening "$1" tcp || fail "delivery_${1}_$2"
+    note "local_${1}_$2" received
+
+    # A UDP sender's exit status cannot prove receipt. Require the exact new
+    # marker from the same receiver and explicitly reap it (UDP has no EOF).
+    fw_listening "$1" udp && kill -0 "$datagram" && [ ! -s "fw_udp_$1" ] || fail "udp_lost_$1"
+    fw_send "udp_${1}_$2" udp
+    for turn in $(seq 1 20); do
+        [ -s "fw_udp_$1" ] && break
+        sleep 0.05
+    done
+    kill -TERM "$datagram" 2>/dev/null
+    wait "$datagram" 2>/dev/null
+    [ "$(cat "fw_udp_$1")" = "udp_${1}_$2" ] && ! fw_listening "$1" udp || fail "udp_delivery_${1}_$2"
+    note "local_udp_${1}_$2" received
+    ip "$family" addr del "$dst/$mask" dev lo || fail "firewall_remove_alias_$1"
+    if [ "$1" = ip ]; then alias4=0; else alias6=0; fi
+}
+fw_count() {
+    fw_nft list chain "$1" pwb_lab outgoing >fw_chain || return 1
+    awk -v family="$1" '
+        /counter packets/ {
+            target = family == "ip" ? "192.0.2.1" : "2001:db8::1"
+            if ($1 != family || $2 != "daddr" || $3 != target || $NF != "drop") exit 1
+            if ($(NF-5) != "counter" || $(NF-4) != "packets" || $(NF-3) !~ /^[0-9]+$/ ||
+                length($(NF-3)) > 9 || $(NF-2) != "bytes" || $(NF-1) !~ /^[0-9]+$/) exit 1
+            if ($(NF-7) != "dport") exit 1
+            if ($(NF-8) == "tcp" && $(NF-6) == "80") {tcp=$(NF-3); nt++}
+            else if ($(NF-8) == "udp" && $(NF-6) == "443") {udp=$(NF-3); nu++}
+            else exit 1
+        }
+        END {
+            if (nt != 1 || nu != 1) exit 1
+            print tcp, udp
+        }
+    ' fw_chain
+}
+fw_snapshot() {
+    counts4=$(fw_count ip) && counts6=$(fw_count ip6) || fail firewall_readback
+}
+fw_prepare() {
+    note experiment firewall_tcp_udp
+    for protocol in ip ip6; do
+        fw_receiver "$protocol"
+        fw_positive "$protocol" before
+    done
+    if [ ! -d /sys/module/nf_tables ]; then
+        insmod /mod/modules/"$(uname -r)"/kernel/net/netfilter/nf_tables.ko 2>>firewall-private.log ||
+            fail driver_nf_tables
+    fi
+    # Keep the original catch-all drop on each target behind the two counters.
+    fw_nft -f - <<'RULES' || fail firewall_install
+create table ip pwb_lab
+add chain ip pwb_lab outgoing { type filter hook output priority 0; policy accept; }
+add rule ip pwb_lab outgoing ip daddr 192.0.2.1 oifname != "pwbtest0" tcp dport 80 counter drop
+add rule ip pwb_lab outgoing ip daddr 192.0.2.1 oifname != "pwbtest0" udp dport 443 counter drop
+add rule ip pwb_lab outgoing ip daddr 192.0.2.1 oifname != "pwbtest0" drop
+create table ip6 pwb_lab
+add chain ip6 pwb_lab outgoing { type filter hook output priority 0; policy accept; }
+add rule ip6 pwb_lab outgoing ip6 daddr 2001:db8::1 oifname != "pwbtest0" tcp dport 80 counter drop
+add rule ip6 pwb_lab outgoing ip6 daddr 2001:db8::1 oifname != "pwbtest0" udp dport 443 counter drop
+add rule ip6 pwb_lab outgoing ip6 daddr 2001:db8::1 oifname != "pwbtest0" drop
+RULES
+    fw_created=1
+    fw_snapshot
+    [ "$counts4 $counts6" = '0 0 0 0' ] || fail firewall_readback
+    note guard armed
+}
+fw_blocked() {
+    fw_target "$1"
+    fw_route && fw_listening "$1" tcp && kill -0 "$receiver" || fail "receiver_lost_$1"
+    fw_listening "$1" udp && kill -0 "$datagram" || fail "udp_lost_$1"
+    fw_snapshot
+    [ "$counts4 $counts6" = "$hits4 $hits6" ] || fail firewall_drift
+    fw_send "blocked_${1}_${2}_$3" "$2"
+    fw_listening "$1" tcp && kill -0 "$receiver" && [ ! -s "fw_receipt_$1" ] || fail "firewall_leak_$1"
+    fw_listening "$1" udp && kill -0 "$datagram" && [ ! -s "fw_udp_$1" ] || fail "udp_leak_$1"
+    fw_snapshot
+    if [ "$1" = ip ]; then
+        [ "$counts6" = "$hits6" ] || fail firewall_cross_ip6
+        prior=$hits4; current=$counts4
+    else
+        [ "$counts4" = "$hits4" ] || fail firewall_cross_ip
+        prior=$hits6; current=$counts6
+    fi
+    if [ "$2" = tcp ]; then
+        [ "${current% *}" -gt "${prior% *}" ] && [ "${current#* }" = "${prior#* }" ] || fail "no_tcp_drop_$1"
+        note "drops_${1}_$3" "${current% *}"
+    else
+        [ "${current% *}" = "${prior% *}" ] || fail "udp_cross_tcp_$1"
+        [ "${current#* }" -gt "${prior#* }" ] || fail "no_udp_drop_$1"
+        [ "${current#* }" -eq "$((${prior#* } + 1))" ] || fail "udp_multiple_$1"
+        note "drops_udp_${1}_$3" "${current#* }"
+    fi
+    hits4=$counts4; hits6=$counts6
+}
+fw_crash() {
+    controller_owned && [ -e /sys/class/net/pwbtest0 ] || fail firewall_core
+    fw_snapshot
+    [ "$counts4 $counts6" = '0 0 0 0' ] || fail firewall_tun_drop
+    fw_receiver ip
+    fw_receiver ip6
+    kill -KILL "$pid" || fail firewall_signal
+    wait "$pid" 2>/dev/null
+    [ "$?" = 137 ] && [ ! -e "/proc/$pid" ] || fail firewall_crash
+    for turn in $(seq 1 30); do
+        [ ! -e /sys/class/net/pwbtest0 ] && break
+        sleep 0.05
+    done
+    [ "$(ls /sys/class/net)" = lo ] || fail firewall_tun_loss
+    note core_exit killed
+    for protocol in ip ip6; do
+        fw_target "$protocol"
+        fw_route || fail "firewall_route_$protocol"
+        note "fallback_$protocol" loopback
+    done
+    fw_snapshot
+    [ "$counts4 $counts6" = '0 0 0 0' ] || fail firewall_baseline
+    hits4=$counts4; hits6=$counts6
+    note drops_ip_start "${hits4% *}"
+    note drops_ip6_start "${hits6% *}"
+    note drops_udp_ip_start "${hits4#* }"
+    note drops_udp_ip6_start "${hits6#* }"
+    for round in first second; do
+        [ "$round" = first ] || sleep 1
+        fw_blocked ip tcp "$round"
+        fw_blocked ip6 tcp "$round"
+        fw_blocked ip udp "$round"
+        fw_blocked ip6 udp "$round"
+    done
+    fw_remove || fail firewall_remove
+    fw_created=0
+    fw_nft list tables >fw_tables && ! grep -q 'pwb_lab' fw_tables || fail firewall_cleanup
+    note guard_removed 1
+    fw_positive ip after
+    fw_positive ip6 after
+    ip addr show dev lo >fw_addresses &&
+        ! grep -Eq '192[.]0[.]2[.]1/|2001:db8::1/' fw_addresses || fail firewall_address
+    [ "$(ls /sys/class/net)" = lo ] || fail cleanup
+    note cleanup 1
+    note done 1
+}

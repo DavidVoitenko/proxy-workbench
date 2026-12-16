@@ -309,13 +309,36 @@ class BackupTriggerTests(unittest.TestCase):
                 self.assertEqual(manifest["schema_version"], version)
                 self.assertEqual(len(manifest["sha256"]), 64)
 
-    def test_a_version_that_only_needs_additive_migrations_is_not_copied(self):
-        target = self.home / "v16" / db.DB_FILENAME
-        migrate_upto(target, FIRST_NEW_MIGRATION, app_version="old")
-        report = db.migrate(target, app_version="test")
-        self.assertIsNone(report.backup)
-        self.assertEqual([item[0] for item in report.applied], list(range(FIRST_NEW_MIGRATION, db.SCHEMA_VERSION + 1)))
-        self.assertEqual(db.list_backups(target.parent / db.BACKUP_DIRNAME), [])
+    def test_additive_upgrades_preserve_data_and_have_a_usable_rollback(self):
+        for version in range(FIRST_NEW_MIGRATION, db.SCHEMA_VERSION):
+            with self.subTest(version=version):
+                target = self.home / f"v{version}" / db.DB_FILENAME
+                migrate_upto(target, version, app_version="old")
+                conn = db.connect(target)
+                try:
+                    collection = db.create_collection(conn, "Personal", collection_id="mine")
+                    endpoint = db.upsert_endpoint(conn, "http://192.0.2.1:8080")
+                    db.add_member(conn, collection, endpoint)
+                    conn.execute("INSERT INTO schedules(id,interval_minutes,enabled) VALUES ('daily',1440,1)")
+                finally:
+                    conn.close()
+                conn, report = db.open_db(target)
+                conn.close()
+                self.assertEqual(report.backup.schema_version, version)
+                self.assertTrue(db.verify_backup(report.backup))
+                self.assertEqual(db.list_backups(target.parent / db.BACKUP_DIRNAME), [report.backup])
+                restored = target.parent / "restored"
+                self.assertTrue(db.rollback(report.backup, restored, apply=True).verified)
+                for path, expected in ((target, db.SCHEMA_VERSION), (restored, version)):
+                    conn = db.connect(path, read_only=True)
+                    try:
+                        self.assertEqual(db.read_header(conn)[0], expected)
+                        self.assertEqual(db.collection_members(conn, "mine")[0]["canonical"],
+                                         "http://192.0.2.1:8080")
+                        self.assertEqual(tuple(conn.execute("SELECT id,interval_minutes,enabled "
+                                                           "FROM schedules").fetchone()), ("daily", 1440, 1))
+                    finally:
+                        conn.close()
 
     def test_the_new_migrations_are_not_in_the_destructive_set(self):
         self.assertEqual(db.DESTRUCTIVE_MIGRATIONS & set(range(FIRST_NEW_MIGRATION,

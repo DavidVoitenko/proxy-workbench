@@ -1,0 +1,275 @@
+# Developer tools through a local gateway
+
+`proxy_workbench.dev_clients` routes trusted developer tools through your own
+passwordless gateway on `127.0.0.1` **for one terminal or one command**.
+The optional project profile stores separate settings. Existing `~/.gitconfig`, `.npmrc`, `pip.conf`, `~/.curlrc`, shell
+profiles and system proxy settings stay as they are. To route an arbitrary
+program, use [launch_local](launch-local.md) instead.
+
+## Plan, apply, restore
+
+```sh
+python -m proxy_workbench.dev_clients plan --port 8899 --tool git --tool npm
+python -m proxy_workbench.dev_clients plan --port 8899 --tool all --shell powershell
+python -m proxy_workbench.dev_clients restore --tool all
+```
+
+`plan` prints three things: an apply block for the current terminal, the
+restore command and a one-command `env ... PROGRAM` prefix (POSIX only).
+`--json` prints the same data for other programs.
+
+The apply block does nothing and prints a warning if any of its variables is
+already set. As a result, the restore command (`unset ...` or
+`Remove-Item Env:...`) brings the terminal back to exactly its previous state.
+Closing the terminal has the same effect.
+
+| Tool | What the plan sets | Why it wins over your files |
+| --- | --- | --- |
+| all | `HTTP_PROXY`, `HTTPS_PROXY`, `NO_PROXY=localhost,127.0.0.1,::1` and lowercase copies | curl reads only lowercase `http_proxy` |
+| curl | start commands with `curl -q` | `-q` (first argument) skips `~/.curlrc` |
+| git | `GIT_CONFIG_COUNT=1`, `GIT_CONFIG_KEY_0=http.proxy`, `GIT_CONFIG_VALUE_0=<gateway>` | command scope beats system, global and repository `http.proxy` |
+| pip | `PIP_PROXY` | pip environment variables beat `pip.conf` |
+| npm | `npm_config_proxy`, `npm_config_https_proxy`, `npm_config_noproxy` | environment beats project, user and global `.npmrc` |
+
+The one-command prefix replaces an inherited `NO_PROXY`, including `*`, for
+that command alone. The terminal apply block refuses to replace existing
+variables. Use the restore command only after a successful apply. TLS settings
+and CA variables stay unchanged.
+
+The pip plan uses `pip3` when available, matching the executable used by
+`check`. An explicit `PIP_PROXY` can override `NO_PROXY` even for a loopback
+index. Run local index commands outside the plan if they must stay direct.
+
+## Read-only check
+
+```sh
+python -m proxy_workbench.dev_clients check --port 8899 --tool all
+python -m proxy_workbench.dev_clients check --port 8899 --tool curl --tool git --url https://example.org/repo.git
+```
+
+First `GET /status` is sent once to the gateway. An offline, empty or
+password-protected gateway stops the check. Then fixed programs from `PATH`
+run with fixed arguments in an empty temporary directory, with an allowlisted
+environment plus the plan and without a shell:
+
+- without `--url`, only the effective setting is read: `curl -q --version`,
+  `git config --show-scope --get-urlmatch http.proxy`, `pip config list`
+  and `npm config get proxy https-proxy noproxy` (offline). For Git the result
+  names the winning scope (`command`, `global`, ...), never its value;
+- with `--url`, `curl` sends one GET without following redirects and reports
+  `%{proxy_used}`, `git ls-remote` lists refs, and `npm ping` pings that
+  registry with retries disabled. The network probes run with a temporary
+  home to keep user credentials such as Git's `.netrc` out of the request.
+  curl skips `~/.curlrc`, Git disables system and global configuration,
+  credential helpers and prompts, and npm uses empty user and global
+  `.npmrc` files. Both npm actions use a temporary cache. pip only checks
+  configuration, even when a URL is supplied.
+
+A curl probe fails on HTTP errors or an explicitly reported direct route.
+For curl versions without `%{proxy_used}`, the route is unknown even if the
+HTTP request succeeded.
+
+`--url` accepts only `http(s)://hostname[:port]/path` without user, query,
+percent escapes or special characters. Local names and IP addresses are refused
+because `NO_PROXY` sends them past the gateway. Output shows `OK`/`FAIL` per
+action. Raw tool output is not shown, and only the first redacted error line
+appears on failure. Exit status: 0 all OK, 1 failure, 2 invalid input.
+
+## Persistent project profiles on POSIX
+
+Choose a trusted project and a new directory outside it. Use real paths
+without symlinks. The parent of the profile directory must already exist.
+Each command requires `--confirm` and accepts `--json`.
+
+```sh
+project="$HOME/src/example"
+profile="$HOME/example-tool-profile"
+proxy-workbench dev-clients profile-create --project "$project" --directory "$profile" --port 8899 --confirm
+```
+
+The new private directory contains `gitconfig`, `pip.conf`, `npmrc` and
+`profile.json`. The last file binds it to the project path and directory
+identity. A second create refuses to overwrite an existing directory.
+
+From that project's root, run one command to load the settings. This works
+again after closing the terminal. Without a URL the client reads its proxy
+setting offline.
+
+```sh
+cd "$HOME/src/example" || exit 1
+proxy-workbench dev-clients profile-run --directory "$HOME/example-tool-profile" --tool git --confirm
+```
+
+For a live check, add `--url` for a service you control. Git runs
+`ls-remote`, npm runs `ping`, and pip runs `index versions` with an HTTPS
+index URL and a required `--package NAME`. A live check first checks the
+gateway. It reports success or failure without printing raw tool output.
+It installs no package. This interface supports only those fixed operations.
+
+Each client reads a verified copy of the saved settings from a private
+temporary home. The command leaves the terminal, the original project and
+user configuration unchanged. Other projects cannot select the profile.
+
+To remove the profile, use the same project and directory.
+
+```sh
+proxy-workbench dev-clients profile-rollback --project "$HOME/src/example" --directory "$HOME/example-tool-profile" --confirm
+```
+
+Before running or removing a profile, Workbench checks the complete file
+list, contents, owner, permissions and project identity. Missing, changed,
+linked or extra files stop the operation. Inspect any rejected directory
+manually. Removing the profile does not require the gateway to be online.
+
+## Separate Docker CLI profile on POSIX
+
+Use this profile only for new containers and build steps that share an
+isolated network with a reviewed, passwordless HTTP proxy service.
+`127.0.0.1` inside a container refers to that container. Workbench accepts
+only an approved Compose service name and its exposed TCP port. It never
+copies registry credentials or reads the default Docker client directory.
+
+Supply a JSON-compatible Compose file. This illustrative declaration assumes
+a local proxy image. It creates no route out of the internal network.
+
+```json
+{
+  "networks": {"isolated": {"internal": true, "driver": "bridge"}},
+  "services": {
+    "egress": {
+      "image": "example-proxy:local",
+      "networks": ["isolated"],
+      "expose": ["8899/tcp"],
+      "labels": {"proxy-workbench.local/docker-proxy": "enabled"}
+    }
+  }
+}
+```
+
+The proxy must have that approval label, attach only to the named internal
+bridge and publish no host ports. External or custom-named networks, network
+aliases, custom DNS, host mappings, includes and inheritance are refused.
+Use a new private directory outside the Compose project. Leave
+`DOCKER_CONFIG` unset for this directory.
+
+```sh
+project="$HOME/src/example"
+profile="$HOME/example-docker-client"
+proxy-workbench dev-clients docker-create --directory "$profile" --base-compose "$project/compose.json" --service egress --network isolated --port 8899 --confirm
+proxy-workbench dev-clients docker-check --directory "$profile" --base-compose "$project/compose.json" --json
+```
+
+`docker-check` reads `config.json` and reports the verified
+`proxies.default` settings as `effective`. It rechecks the Compose document
+against the approved snapshot. It needs no Docker process or daemon. A changed
+declaration requires a fresh review and profile.
+
+Select the directory per command with `docker --config "$profile" …`.
+These defaults supply proxy environment variables to new containers and
+proxy build arguments to builds. Explicit options can override them.
+The file cannot attach a container or builder to a network, verify DNS or
+guarantee connectivity. Make sure the intended workload can resolve the
+service before using it. Docker daemon image pulls, existing containers and
+the host keep their previous settings.
+
+```sh
+proxy-workbench dev-clients docker-rollback --directory "$profile" --project "$project" --confirm
+```
+
+Rollback removes only the unchanged profile. Workbench refuses existing
+output directories, changed or linked files, and additional files such as
+Docker login credentials. Inspect the directory manually if another program
+has written to it.
+
+## Gradle and apt project profiles on POSIX
+
+Choose an existing, trusted project and a **new** private directory outside
+the project. Use local paths without symlinks. Keep this directory separate
+from Gradle user homes, Docker settings and other Workbench profiles.
+
+```sh
+project="$HOME/src/example"
+profile="$HOME/example-build-tools"
+proxy-workbench dev-clients project-create --project "$project" --directory "$profile" --port 8899 --confirm
+proxy-workbench dev-clients project-check --project "$project" --directory "$profile" --json
+```
+
+The profile stores `apt.conf` with `Acquire::http::Proxy` and
+`Acquire::https::Proxy`, and `gradle.properties` with the matching JVM
+`systemProp` host and port settings. Both point to the passwordless gateway
+on `127.0.0.1`. The private marker binds the files to the two directory
+identities and a digest of their paths. It contains no credentials.
+Creation and checking leave project files, system settings and user caches
+untouched.
+
+Use the saved profile to prepare a command in a later session.
+
+```sh
+proxy-workbench dev-clients project --project "$project" --directory "$profile" --tool gradle --target build
+proxy-workbench dev-clients project --project "$project" --directory "$profile" --tool apt --target hello
+```
+
+Both previews check the complete profile and copy the verified settings into
+one-command options. The tools never need to write caches into the profile.
+`project-check` compares the files byte for byte and checks ownership,
+permissions, directory identities and links. It runs no client or build
+script and makes no network request. It cannot confirm which settings an
+installed client ultimately uses.
+
+To remove the three generated files and their directory, run the following
+command. Extra files, edits, replacement directories and links block removal.
+
+```sh
+proxy-workbench dev-clients project-rollback --project "$project" --directory "$profile" --confirm
+```
+
+## Gradle and apt project previews
+
+Use a separate, trusted project directory and a POSIX shell. These examples
+only print plans. Substitute an existing project path.
+
+```sh
+python -m proxy_workbench dev-clients project --tool gradle --project "./my project" --target build --port 8899
+python -m proxy_workbench dev-clients project --tool apt --project "./my project" --target hello --port 8899 --json
+```
+
+Review the printed command or the JSON `one_shot` field. Run that command
+yourself only when ready, as an ordinary user. The Gradle plan uses
+`--no-daemon`, a project-local Gradle user home and JVM HTTP and HTTPS proxy
+properties. The apt plan uses `apt-get download` with two `-o` proxy options.
+Running it requests the named package without installing it. A Gradle task
+can execute project code. Both commands can access the network.
+
+The subshell changes directory and supplies the project as the child HOME.
+The proxy options expire on exit, including failure. No shell restore command
+is needed. Build outputs, caches and downloaded packages may remain in the
+project. Existing client configuration may still affect routing. The preview
+does not check the gateway, inspect client settings or run either client.
+Offline tests use substitute executables to verify arguments and shell state.
+Actual Gradle and apt routing remains unverified.
+
+## Limits
+
+- Host tool plans require a passwordless loopback gateway. A nonempty
+  `PROXY_WORKBENCH_GATEWAY_TOKEN` stops `plan` and `check`.
+- A URL-specific `http.<url>.proxy` in your Git configuration still wins.
+  `check` shows its scope. Change it yourself if needed.
+- Use `https://` registries and remotes. Over plain `http://` the gateway sees
+  tokens that your tools send.
+- Programs started from the configured terminal inherit the variables.
+  Tools that ignore these variables are not covered.
+- Docker, Gradle and apt are separate from `--tool all`.
+
+## Offline routing test
+
+Run `python -m unittest tests.test_dev_clients_132` on POSIX. Each installed
+tool runs in a temporary home. Two loopback listeners serve fixed replies and
+forward nothing. The test removes only `127.0.0.1` from the generated bypass
+list so that the synthetic origin can stand in for a remote host.
+
+The test checks a curl GET, Git ref listing, pip index version lookup and npm
+ping. With the gateway up, only the gateway receives the prefixed request.
+After it closes, the same request must fail without reaching the origin.
+In both cases the next unprefixed command in the same shell must reach the
+origin directly. The pip fixture serves index metadata only. No package is
+downloaded or installed.

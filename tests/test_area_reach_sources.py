@@ -345,6 +345,7 @@ class PageReachesTheComparison(unittest.TestCase):
     def setUp(self):
         self.page = (REPO / 'proxy_workbench' / 'ui' / 'index.html').read_text(encoding='utf-8')
         self.served = gui.append_source_compare_script(gui.inject_source_compare(self.page))
+        self.driver = gui.UI_ASSETS['/source-compare.js'][0].read_text(encoding='utf-8')
 
     def test_the_sources_page_gains_the_section(self):
         self.assertNotIn('id="source-compare-card"', self.page)
@@ -367,15 +368,12 @@ class PageReachesTheComparison(unittest.TestCase):
                         'source-compare-detail'):
             self.assertIn(f'id="{element}"', self.served, element)
 
-    def test_the_driver_calls_the_endpoint_with_the_page_token(self):
-        self.assertIn('/api/sources/compare', self.served)
-        # The token is read from the page's own meta tag, which the server
-        # already substitutes; the section must not carry a second copy of it
-        # and must not invent one.
-        self.assertIn('meta[name="workbench-token"]', self.served)
+    def test_the_driver_uses_the_shared_api_without_page_credentials(self):
         self.assertEqual(self.served.count(gui.SOURCE_COMPARE_MARKER), 1)
-        script = self.served[self.served.index(gui.SOURCE_COMPARE_MARKER):]
-        self.assertNotIn('__TOKEN__', script)
+        script = self.driver
+        self.assertIn("api('/api/sources/compare?", script)
+        self.assertNotIn('workbench-token', self.served + script)
+        self.assertNotIn('__TOKEN__', self.served + script)
 
     def test_injection_is_idempotent_and_survives_a_reshuffled_page(self):
         again = gui.append_source_compare_script(gui.inject_source_compare(self.served))
@@ -391,9 +389,9 @@ class PageReachesTheComparison(unittest.TestCase):
     def test_the_section_shows_the_copy_verbatim_when_the_page_renders_it(self):
         # The same verdict strings the API returns, checked against the text the
         # page writes, so a report cannot change and the page keep the old words.
-        self.assertIn('одинаковые наборы — уникальный вклад второго равен нулю', self.served)
-        self.assertIn('Смещения, из-за которых число не вся правда', self.served)
-        self.assertIn('Выживание по окнам', self.served)
+        self.assertIn('одинаковые наборы — уникальный вклад второго равен нулю', self.driver)
+        self.assertIn('Смещения, из-за которых число не вся правда', self.driver)
+        self.assertIn('Выживание по окнам', self.driver)
 
     def test_the_endpoint_is_routed_on_the_same_server_that_serves_the_page(self):
         source = Path(gui.__file__).read_text(encoding='utf-8')

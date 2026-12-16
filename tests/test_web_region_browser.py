@@ -9,7 +9,7 @@ HARNESS = r"""
 const assert = require('node:assert/strict');
 const fields = {};
 const $ = key => fields[key] ??= {
-  value:'', textContent:'', innerHTML:'', setAttribute(name,val){this[name]=val;},
+  value:'', textContent:'', innerHTML:'', children:[], setAttribute(name,val){this[name]=val;},
   classList:{toggle(name, on){this[name]=on;},contains(name){return !!this[name];}}
 };
 const esc = s => String(s).replaceAll('<', '&lt;');
@@ -235,11 +235,12 @@ assert.equal($('region-clear').disabled,true);
     def test_bar_includes_remainder_and_closed_details_defer_large_table(self):
         self.run_js("""
 $('region-details').open=false;
+const segments = $('country-distribution-bar').children = Array.from({length:11}, () => ({style:{}}));
 renderCountryDistribution({regions:Array.from('ABCDEFGHIJKLM', c=>row('A'+c,1)), total:13});
 const html = $('country-distribution-bar').innerHTML;
 assert.equal((html.match(/country-bar-seg/g)||[]).length,11);
 assert.match(html,/regions.other/);
-assert.match(html,/flex:3;/);
+assert.equal(segments[10].style.flex,'3');
 assert.equal($('region-table').innerHTML,'');
 $('region-details').open=true;
 $('region-details').ontoggle();

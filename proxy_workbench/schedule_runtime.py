@@ -6,6 +6,7 @@ locks serialize calendar decisions with execution and preserve spent budgets.
 from __future__ import annotations
 
 import contextlib
+from dataclasses import replace
 import json
 from pathlib import Path
 import sqlite3
@@ -21,6 +22,9 @@ class ScheduleRuntime:
         self.db_path = Path(db_path).resolve() if db_path else self.data / db.DB_FILENAME
         self._lock = threading.Lock()
         self._wake = threading.Event()
+        # Set by the desktop interface of this process while its eco switch
+        # is on.  Headless runners never set it, and it is not persisted.
+        self.eco = False
 
     def tick(self, *, woke=False):
         """Submit due and manually requested runs, preserving wake while busy."""
@@ -50,9 +54,14 @@ class ScheduleRuntime:
         # Fresh state observes edits made by another interface or process.
         # Connections never cross threads; requested rows survive a restart.
         from .jobrunner import submit_schedule
+        eco = self.eco is True
         connection, _ = db.open_db(self.db_path)
         try:
-            engine = scheduler.Scheduler(scheduler.SqliteScheduleStore(connection))
+            # Use one power reading for the calendar and for dispatch of
+            # outstanding requests, including those from an interrupted host.
+            signal = scheduler.read_system_signal() if eco else None
+            engine = scheduler.Scheduler(scheduler.SqliteScheduleStore(connection), eco=eco,
+                                         power_reader=(lambda: signal) if eco else None)
             if woke:
                 engine.mark_wake()
             report = engine.tick()
@@ -60,6 +69,7 @@ class ScheduleRuntime:
                 "SELECT id, schedule_id, started_at, counters_json FROM schedule_run "
                 "WHERE state='requested' ORDER BY started_at, id LIMIT 64").fetchall()
             submitted, failed, skipped = [], [], []
+            advice = None
             for run_id, schedule_id, started_at, encoded in requested:
                 spec = engine.get(schedule_id)
                 if spec is None:
@@ -70,8 +80,9 @@ class ScheduleRuntime:
                     continue
                 # Requests left by an interrupted host obey the same
                 # catch-up policy as the calendar. An old slot cannot run
-                # after a newer slot has already replaced it.
-                if woke or not spec.catch_up:
+                # after a newer slot has already replaced it; eco mode never
+                # replays a backlog either.
+                if woke or eco or not spec.catch_up:
                     newer = connection.execute(
                         'SELECT id FROM schedule_run WHERE schedule_id=? AND started_at>? LIMIT 1',
                         (schedule_id, started_at)).fetchone()
@@ -97,6 +108,18 @@ class ScheduleRuntime:
                         budgets=scheduler.Budgets.from_dict(payload.get('budgets')),
                         action=payload.get('action') or spec.effective_action,
                         collection_id=payload.get('collection_id') or spec.collection_id)
+                    if eco and run.reason != scheduler.REASON_MANUAL:
+                        if signal.battery_supported and signal.on_battery is True:
+                            continue
+                        if run.action in ('check', 'recheck'):
+                            from .eco import check_limits, recommendation
+                            if advice is None:
+                                advice = recommendation(signal=signal)
+                            # A waiting request may predate a tighter owner limit.
+                            workers = min(run.budgets.concurrency or 128, spec.budgets.concurrency or 128)
+                            limits = check_limits(workers, 100, advice)
+                            run = replace(run, budgets=replace(run.budgets, concurrency=limits['workers']),
+                                          launch_rate=limits['rate'])
                     job = submit_schedule(self.data, run, db_path=self.db_path)
                     payload['job_id'] = job.id
                     connection.execute("UPDATE schedule_run SET state=?, counters_json=? "
@@ -112,7 +135,7 @@ class ScheduleRuntime:
                                        "WHERE id=? AND state='requested'", (report.at, code, run_id))
                     connection.commit()
                     failed.append(dict(run_id=run_id, code=code))
-            return dict(at=report.at, woke=bool(report.woke), schedules=len(report.decisions),
+            return dict(at=report.at, woke=bool(report.woke), eco=eco, schedules=len(report.decisions),
                         run_requests=len(report.run_requests), submitted=submitted,
                         failed=failed, skipped=skipped)
         finally:

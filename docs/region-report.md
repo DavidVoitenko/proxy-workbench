@@ -1,0 +1,296 @@
+# Compare your site's browser results by country
+
+Use `proxy-workbench region-run` for the
+built-in single-command check of your own HTTPS site across 2–20 explicitly
+named countries, or `proxy-workbench region-report` to compare already-saved
+local artifacts offline.
+
+## Built-in regional run (`region-run`)
+
+For a live run use the Python installation with [Playwright and Chrome or
+Chromium](browser-check.md). The desktop viewer and the offline command
+preview do not require Playwright. Confirm only a domain you control and
+supply your own echo service. Ownership confirmation alone is a declaration.
+Use an owner meta marker to check for a specific deployment.
+
+Declare your own HTTPS URL, bare domain, echo URL, post-JS readiness selector,
+optional limits, and fixed `127.0.0.1` group-port profile (2–20 unique country
+codes, up to 50 ports) in one local JSON file (`region-run-plan/1`) without
+secrets, file paths, or `confirm_owner`:
+
+~~~json
+{
+  "schema": "region-run-plan/1",
+  "url": "https://app.your-site.example/checkout",
+  "domain": "app.your-site.example",
+  "echo_url": "https://echo.your-site.example/ip",
+  "ready_selector": "#checkout-ready",
+  "ready_text": "Checkout Ready",
+  "ready_state": "visible",
+  "owner_meta": "site-owner-check-1",
+  "profile": {
+    "schema": 1,
+    "host": "127.0.0.1",
+    "ports": [
+      {"name": "de-edge", "port": 8901, "country": "DE"},
+      {"name": "us-edge", "port": 8902, "country": "US"}
+    ]
+  },
+  "limits": {
+    "samples": 1,
+    "echo_timeout_s": 10.0,
+    "timeout_s": 15.0,
+    "total_timeout_s": 180.0,
+    "max_requests": 40,
+    "delay_ms": 250,
+    "channel": "chrome",
+    "batch_size": 50,
+    "slow_ms": 3000,
+    "max_age_seconds": 3600,
+    "max_gap_seconds": 1800
+  }
+}
+~~~
+
+Without `--confirm-owner`, `region-run` performs an **offline preview** with
+zero network requests (`network_requests_made: 0`, `ready: false`), validating
+the plan, optional `--country-db`, `--data` (`group-ports.json`), and `--cafile`,
+and reporting fixed slots, limits, and worst-case request cost:
+
+~~~sh
+proxy-workbench region-run --plan plan.json \
+  --country-db "<data folder>/geoip/dbip-country-lite.csv.gz" \
+  --data "<data folder>"
+~~~
+
+Pass `--confirm-owner DOMAIN` (matching the plan's `domain` exactly) and
+`--country-db FILE` to run the live check. It verifies each fixed port via
+`region_qa.RegionVerifier`, opens the browser (`browser_check`) **only** for
+verified ports sequentially in a fresh isolated context per port, binds every
+batch in memory through `region_report.RunAdapter`, and returns the
+`region-report/1` summary. Nothing is written to disk unless you pass `--output`
+(which writes a new `0600` file):
+
+~~~sh
+proxy-workbench region-run --plan plan.json \
+  --country-db "<data folder>/geoip/dbip-country-lite.csv.gz" \
+  --confirm-owner app.your-site.example \
+  --data "<data folder>" --format json --output region-report.json
+~~~
+
+No automatic port/country substitution, refusal bypass, or user simulation is
+performed; errors, early stops, or zero verified countries never succeed.
+
+The [browser origin restriction](browser-check.md) also covers browser
+connectivity checks that can be triggered by an untrusted TLS certificate.
+Only the confirmed HTTPS host and port can reach the regional group during
+the browser step. The preceding echo check uses the explicitly named echo URL.
+
+## Inspect redirects and repeat a run
+
+To check a responsive layout, inspect the same-origin redirects and estimate
+traffic for two runs without sending requests, use the local preview.
+
+~~~sh
+proxy-workbench region-run --plan plan.json --viewport phone \
+  --trace-redirects --runs 2 --interval-minutes 30
+~~~
+
+For a live comparison of your own site, add `--confirm-owner` with its exact
+domain, `--country-db` with the local database and `--output site.json`.
+Each run verifies country evidence again. The CLI writes `site.json`, then
+waits 30 minutes after completion before saving `site-02.json`. The process
+must remain running. It creates no background service. Stop with Ctrl+C.
+Completed reports remain on disk. Existing files are never replaced.
+
+The limits are 2–24 runs and 15–1440 minutes between runs. Repeats require
+JSON. A changed declaration or file collision stops the sequence. A refusal,
+unconfirmed country, untrusted certificate or rejected cross-origin redirect
+also stops repetition. Each report has a separate run ID. The viewport is
+part of the binding, so a phone layout cannot silently join a desktop run.
+
+A [redirect trace](browser-check.md) contains selected relative paths. Do
+not publish the report before reviewing them. The viewer shows the chain
+and HTTP status for each region. It does not navigate to the paths.
+
+## Compare redirects across saved runs
+
+Supply 2–24 trusted `region-report/1` files in chronological order. This
+command works offline. It sends no requests and opens no browser.
+
+~~~sh
+proxy-workbench region-report --compare site.json site-02.json --format text
+proxy-workbench region-report --compare site.json site-02.json site-03.json --output changes.json
+~~~
+
+Use `--trace-redirects` when capturing the runs. In a single traced schedule
+the page identifier now uses one random key held in memory. Each run keeps
+a separate run ID. Independent schedules and older files can have different
+page IDs. Only add `--confirm-same-page` after independently checking that
+the reports used the same target and readiness checks. This declaration
+appears as `page_binding: operator_confirmed`. The viewport and slow threshold
+must match even with this flag. Reports must be linked, with distinct run IDs.
+
+Read `countries[].history` in input order. Each redirect records its HTTP
+status and two path aliases, such as `p1` and `p2`. The same path uses the
+same alias across countries within this comparison. The final row records
+the observed HTTP status, browser outcome, country verdict and the step
+where a failure occurred. The resource is the last redirect destination
+or `start` for a direct response. The comparison never prints paths,
+operator labels, file names or run IDs. Paths are compared as saved.
+Query strings and fragments are absent from the source trace, so differences
+limited to those components cannot be detected.
+
+`countries[].changes` compares each adjacent pair of runs. A change followed
+by a recovery remains visible. Check `first_different_step` and `steps`
+for added or removed hops, changed HTTP codes, changed routes and the
+final result. Conflicting traces within one country are `ambiguous`.
+Missing, unverified or stale observations are `incomplete`. Redacted paths
+cannot establish equality, but a visible status change still counts.
+The saved freshness flag describes conditions at capture time.
+
+Exit 0 means every observed chain remained the same and all countries
+were open throughout. Exit 1 indicates changes, missing evidence or a
+run that needs review. Exit 2 indicates invalid or incompatible inputs.
+Use `--output` to create a new private file. Existing files are preserved.
+
+## Review the report in the desktop app
+
+In **Results → Site availability by country**, open the JSON report
+saved by `region-run` or `region-report`. This viewer reads the file in
+the tab without uploading it or launching another test. It accepts a
+single `region-report/1` file of up to 256 KiB. It shows the report time,
+slow threshold, outcome, number of verified ports, HTTP statuses and
+latency for each country. The displayed times describe the saved run.
+For a country with several successful ports, latency is the slowest
+measured slot. Inconsistent totals and unlinked success claims are
+rejected. Only load reports you trust. Consistency does not prove origin.
+
+The plan file is limited to 64 KiB. The country database must be a regular
+CSV or CSV.GZ file up to 64 MiB with at most 256 MiB of decoded data,
+1 MiB per physical line and 2 million ranges. A preview sends no requests.
+A live run contacts the echo service and your site. The preview's time
+estimate excludes connection setup, local processing and browser startup.
+
+## Manual / multi-artifact workflow (`region-report`)
+
+Use `proxy-workbench region-report` to compare 2–20 countries from already-saved
+local runs of [regional verification](regional-qa.md) and a
+[browser readiness check](browser-check.md). The `region-report` command reads
+local files. It does not open a browser, make a request or switch ports.
+
+### Save a linked run in Python
+
+Capture geography first. Keep the same local group ports and the same browser
+configuration for the entire run. The profile, country database and echo service
+are described in [Regional QA](regional-qa.md). Use only your own HTTPS site,
+your own echo URL and explicitly selected ports. The Python example below
+**does make requests** when you call the function. It uses your installed
+Chrome and Playwright. Check the planned traffic before running it.
+
+~~~python
+import json
+from pathlib import Path
+from proxy_workbench import browser_check, geoip, region_qa, region_report
+from proxy_workbench.redirect_compare import write_new_file
+
+
+def save_run(folder, entries, country_db, echo_url, url, domain, selector):
+    folder = Path(folder)
+    folder.mkdir(mode=0o700, exist_ok=False)
+    adapter = region_report.RunAdapter()
+    results = region_qa.RegionVerifier(
+        entries, echo_url=echo_url, country_db=country_db
+    ).run()
+    geography, _ = adapter.bind_region_qa_results(results)
+    write_new_file(folder / 'geography.json', json.dumps(geography))
+    ports = [r.entry.port for r in results if r.verified]
+    if not ports:
+        return  # Read geography.json by itself to see what failed.
+    options = dict(url=url, domain=domain, confirm_owner=domain,
+                   ready_selector=selector, ports=ports)
+    config = browser_check.validate_config(**options)
+    measured = browser_check.run(**options)
+    adapter.bind_browser_config(measured, config)
+    write_new_file(folder / 'browser.json', json.dumps(measured))
+    region_report.write_link(folder / 'link.json', adapter.link_manifest())
+~~~
+
+For `entries`, use `region_qa.load_profile('qa-ports.json')`. For `country_db`,
+use `geoip.CountryDB.from_file('dbip-country-lite.csv.gz')` with your own local file.
+Choose a selector that becomes visible only after the page runs its JavaScript.
+The browser accepts up to 50 ports. A refusal can stop the run early.
+
+Bind the original browser result in memory before saving it. The adapter checks
+the actual configuration and report, including the port order. An ordinary
+browser JSON export has no trustworthy association between slot and country.
+You cannot reconstruct that association by assuming the same order later.
+
+Keep all three input files private. The geography file and link manifest contain
+local port information. The link binds the ordered slots to a specific page, run
+and set of measurements. This checks consistency, not the authorship of the files.
+A complete set supplied by another party is not independent proof of location.
+
+### Read the result (`region-report`)
+
+~~~sh
+proxy-workbench region-report --region-qa run/geography.json \
+  --browser-check run/browser.json --link run/link.json --format text
+~~~
+
+By default the command prints JSON. Use `--output` to create a new file.
+The output uses generated labels in place of input names and port numbers.
+Keep reports private if the list of countries or associated timings is sensitive.
+
+| Result | What it means |
+| --- | --- |
+| `open` | Geography verified, HTTPS response received, marker ready before the slow threshold. |
+| `slow` | The marker became ready at or past `--slow-ms`, which defaults to 3000. |
+| `marker_failed` | The page was reached, but its readiness marker or ownership check failed. |
+| `unavailable` | The port, transport, TLS or HTTP request failed, or the service refused the request. |
+| `country_unverified` | There is no reliable confirmation of the expected country. |
+| `indeterminate` | Signals are incomplete, unlinked, stale, inconsistent or too far apart in time. |
+
+Use `--max-age` and `--max-gap` to set the freshness and time-gap limits
+in seconds. The command also accepts a saved `--regional-projects` report.
+Exit code 0 requires all countries to be open, with fresh results and no early
+stop. Code 1 means at least one result needs review. Code 2 means the input
+was rejected, for example because the artifacts belong to different runs.
+
+## Кратко по-русски
+
+Штатная команда `proxy-workbench region-run` запускает проверку своего HTTPS-сайта
+по одному локальному JSON-плану (`--plan FILE`) для 2–20 явно заданных стран и
+фиксированных локальных портов групп (`127.0.0.1`). Без `--confirm-owner`
+выполняется только офлайн-предпросмотр без сетевых запросов (показывает
+готовность, слоты, ограничители и оценку числа запросов). С флагом
+`--confirm-owner DOMAIN` и базой стран `--country-db FILE` команда проверяет
+страну каждого порта, открывает страницу в браузере только по подтверждённым
+слотам, связывает батчи в памяти через `RunAdapter` и возвращает анонимную
+сводку `region-report/1` (на диск ничего не пишет, кроме явно указанного
+`--output`).
+
+Команда `proxy-workbench region-report` читает уже сохранённые артефакты
+офлайн. Обычные выгрузки браузера не содержат сведений о соответствии портов
+странам — связывайте их в памяти до сохранения.
+
+В разделе **Результаты → Доступность сайта по странам** выберите отчёт JSON
+из `region-run` или `region-report` размером до 256 КиБ. Вкладка разбирает его
+локально. На экране видны время отчёта, порог задержки, подтверждённые порты,
+HTTP-статусы и результат проверки страницы по каждой стране. Отсутствие метки
+указывает на отличие страницы от заданного условия. Причиной может быть
+и задержка при загрузке. Закрытие панели убирает результаты с экрана.
+
+Для проверки мобильной вёрстки укажите `--viewport phone`. Размер области
+содержимого составит 390 × 844. Флаг `--trace-redirects` добавляет к JSON
+цепочку переходов главной страницы в пределах подтверждённого сайта. Пути
+могут содержать личные данные. При `--runs 2 --interval-minutes 30` второй
+запуск начнётся через полчаса после завершения первого. Для запуска с сетью
+нужны подтверждение домена, база стран и новый файл результата.
+
+Сравните сохранённые повторы без сетевых запросов командой
+`proxy-workbench region-report --compare site.json site-02.json --format text`.
+В каждой стране видны изменения маршрута и кодов по шагам, итог и место
+обрыва. Вместо путей выводятся метки. Для старых отчётов с разными
+идентификаторами страниц используйте `--confirm-same-page` только после
+сверки исходного адреса и условий проверки.

@@ -4,6 +4,356 @@ The format follows Keep a Changelog and semantic versioning.
 
 ## [Unreleased]
 
+## [3.2.0b1] Preview
+
+### Device invitations, search forecasts and operator tools
+
+- Invite a device with a short-lived QR code and transfer an approved profile over an explicitly configured private HTTPS listener. Revoke a link, inspect missed deliveries and use the encrypted per-grant rendering cache.
+- Export a Clash profile restricted by application names. Verified process-name selection inside an isolated Linux guest. Workbench does not install a system VPN.
+- Add a provider refresh calendar, run estimates in the API and CLI, and comparisons across up to six previous source reports.
+- Add a read-only Home Assistant panel and validate an optional workspace runtime token reference without copying its value into the plan.
+- This pre-release ships Python code. The stable native installers and Docker release are unchanged.
+
+### Supervised personal pools and fixed country routes
+
+- Rank manually selected personal exits that share a recent check profile. Notify the supervisor directly after a committed private check and keep a timer for eligibility changes. Verify provider bytes and loaded members before activation. Stop on ambiguous failures.
+- Map exact sites to corroborated exit countries. Check the same assignment on export, subscription refresh, renewal and recovery. Reject missing or changed country evidence and refuse unlisted destinations.
+- Reduce work before the first result and on age-filtered API pages with restricted visibility. Add intermittent TCP delays to the local group lab and compare individual outcomes across direct checks.
+- Prepare project-local Gradle and apt settings. Build and verify a local, hash-locked Python wheel kit for the target interpreter.
+
+### Per-device destinations and bounded search batches
+
+- Set exact allowed hosts separately for each device. Verify restricted Clash and sing-box files, require the same rules for recovery and enforce them on a bound personal port. Revoke a new link if the recovery journal cannot record it.
+- Stop copying page items for successful conditional reads. Check each grant and its policy in a single transaction and avoid materializing addresses beyond the remaining run budget.
+- Keep source membership and refresh state in the same transaction. Recover a server pause after an interrupted state write when its observation was recorded.
+- Preserve individual attempts in direct JSON check reports and archive eligible completed rechecks with their related rows.
+- Verify migrated workspace schedules, create separate Docker client profiles, export an independently confirmed TLS root and prepare a Linux AppDir.
+
+### Result polling, private checks and recovery
+
+- Request `include_age=false` on a results page to keep its ETag stable while its contents remain unchanged. Validate access, freshness and page selection on every read.
+- Apply the requested item limit before materializing the initial queue and skip journaled members when resuming a filtered run. Share in-flight DNS lookups for logins on the same personal endpoint.
+- Validate batched imports before staging credentials and honor the longest valid retry deadline across source and provider responses.
+- Show paid expiry and measured traffic in local subscriptions. Warn when device exports block UDP. Compare a tab’s time zone locally after confirmation.
+- Compare saved redirect chains, verify a corporate TLS path with a supplied CA, explain individual tunnel refusals and monitor publication changes in n8n.
+- Check storage budgets against verified recovery points, verify a portable ZIP inside an offline delivery and save removable tool profiles for individual projects on POSIX.
+- Exercise recovery after TUN link loss in an isolated Linux guest. The experiment is separate from the desktop runtime.
+
+### Search recovery, private lists and signed requests
+
+- Skip already queued members before sorting on resume. Reduce repeated work in job parsing, result filtering and response redaction.
+- Stop new private checks on target overload or cancellation during lookup. Distinguish a refused CONNECT from an unavailable service. Report integrity outcomes for control files in the terminal.
+- Import private JSON arrays and wrapped lists. Show provider retry deadlines, measured exit quality and warnings when an export drops the SOCKS5h scheme.
+- Add a [signed local fetch route](docs/owner-fetch.md) for one configured HTTPS page and one active group. Include signed Scrapy and Playwright helpers.
+- Add protected retention for archived observations, country thresholds over MCP, matched DNS comparison rounds, delivery queue diagnostics and printable check comparisons.
+- Check authenticated SOCKS5h in the isolated Linux guest. Verify wheel resources and portable source archives and support the relocated data path.
+
+### Signed clients, verified exits and recovery
+
+- Add opt-in Ed25519 Web Bot Auth for bodyless HTTPS GET and HEAD in Requests, HTTPX and a dedicated CLI. Check signatures against a pinned public directory with a per-process replay window.
+- Show the last measured exit network and local denylist classification in the personal and VPN choosers. Report DNS destination counts separately for authenticated group ports.
+- Preserve source costs across shared commit failures and keep provider preview deadlines across changes of storage. Record export delivery attempts before the receiver can apply them.
+- Filter mixed publication scopes in one pass. Add an opt-in MCP event timeline, compressed cold archives and printable offline check reports.
+- Build a portable source folder and verify its contents before launching. Exercise HTTPS certificate rejection and recovery through the guest TUN.
+
+### Provider reports and recovery
+
+- Classify observed exits using local network and IP lists. Save an anonymous HTML file for a confirmed trial or for several profiles from saved checks.
+- Combine age and scope filters in indexed API reads when all fresh rows share the requested values and the caller can see the full publication.
+- Restore outstanding work after a service stops the last permitted request. Distinguish manual pauses from recovery in API progress and the optional MCP summary.
+- Revoke LAN access on a network change even if VPN preview shutdown fails. Check pinned DNS answers again during destination review.
+- Exercise pool changes in the diskless Linux guest. Verify 52 weeks of archive accounting and compare full restores on synthetic data.
+
+### Verification and provider comparisons
+
+- Create a static test kit for your own site with `integrity site-files` or in My proxies. Check the two standard paths during the original GET and distinguish inconclusive responses from changed files.
+- Compare distinct exits and repeated observations across private provider trials with exit lookup enabled. Keep the counts in cost previews and both JSON exports without retaining exit addresses.
+- Stop source readers when a streaming check reaches its goal or records a service stop. Skip redundant filtering of homogeneous publications only after checking caller scope.
+- Add an optional MCP job summary and an extended review for older public checks with current replacements. Only a separate, confirmed copy is changed.
+- Require profile-bound evidence for sensitive destinations and reject overlapping VPN pool refreshes. The system VPN stays disabled.
+- Move the full activity log and HAR comparison to advanced mode and keep them reachable from tool search.
+
+### Search, recovery and local tools
+
+- Load only the requested rows when paging through age-filtered results. Reduce repeated work in job event and queue progress reads. Bound memory when validating companion files in an export.
+- Keep the original Find N counters after resume and preserve collection limits across repeated pauses with incomplete checkpoints.
+- Respect longer provider retry delays and protect manual change reviews from scheduled refreshes.
+- Compare exit countries with a second local file. Optionally add check times and outcomes to purchase reports and track the refund deadline while a report is open.
+- Start a browser with a temporary profile through a local gateway. Show destination types for completed requests without logging the addresses.
+- Compare several loopback DNS servers under a shared query budget and verify a saved certificate chain against the Python TLS context.
+- Recheck VPN subscription grants before delivery and disallow reusing observations as a new platform check.
+- Add weekly archive reviews for stopped copies and a portable launcher for Linux source installations.
+
+### Renewal notices and regional diagnostics
+
+- Measure exit repetition, countries and sticky-session duration through a single local port and an owned HTTPS echo. Export a timeline without IP addresses.
+- Show expiring private accesses and repeated access failures in Sources without contacting providers.
+- Record optional main-document redirects for a confirmed HTTPS site and display them in the regional report. Test a phone-sized viewport and repeat a bounded foreground schedule.
+- Verify DNS delivery through TUN, an unavailable resolver, a wrong answer and recovery inside the diskless test guest.
+
+### Filtering, private exports and configuration
+
+- Speed up first pages of age-filtered API results by combining preparation of numeric filters and using stable column sorts.
+
+- Reuse up to 1 MiB of timestamps when paging through fresh results with an age limit.
+- Add a browser-only `{change_url}` field to private templates. Link values never enter the saved pattern.
+- List compact group metrics and badge URLs with `dashboard-widgets --format endpoints` on a local metrics server.
+- Use `workspace-plan check --yaml`, `plan --yaml` and `apply --yaml` for restricted block YAML. Old JSON plans keep their original interpretation.
+
+### Private inventory, device access and regional QA
+
+- Check your own HTTPS site with `region-run` and inspect the saved country report in Results. Preview the traffic plan offline before confirming the domain.
+- Show shared subnets, ASNs and week-long subnet success in My proxies. Limit the visible selection per IPv4 /24 or IPv6 /64.
+- Reject browser background requests to other destinations before they reach a selected local group during HTTPS checks.
+- Bind a private port to one active device grant from the desktop. Revocation interrupts active transfers even with the panel closed.
+
+### Gateway diagnostics and offline replay
+
+- Replay a private listener’s eligible public HTTP assets from RAM. An idle gateway can switch to replay once. A miss or expired file cannot start a new upstream request.
+- Show a local application name on request in the active connections panel on macOS and Linux. Private upstream addresses remain hidden.
+- Verify that the isolated Linux guest rejects a revoked test exit and delivers a second marker after access returns without restarting the TUN interface.
+
+### Provider comparisons and service failures
+
+- Limit provider previews to the chosen store and providers, check allowances in a single pass, and verify the selection again at launch.
+- Read the history of the selected accounts for small private checks. Keep cooldowns, traffic reservations and quarantine in effect.
+- Separate a CONNECT refusal from the target’s reply and treat contradictory saved evidence as inconclusive across reports and issue pages.
+
+### Comparing lists and paging through results
+
+- Compare two to five local lists with `source-assessment --compare-input FILE`. See overlaps and the passing endpoints unique to each list, using saved measurements.
+- Keep an explicit `--sources FILE` separate from the catalog selection when moving an interrupted run between installations.
+- Reuse numeric filters on bandwidth-only result pages. For descending throughput, find the page range by binary search when hosting is included.
+
+### Resume, checks and browser clients
+
+- Verify completed local files on resume without parsing or charging the same rows again.
+- Reuse two bounded numeric columns for combined latency, throughput and hosting filters on repeated API pages.
+- Compare a personal profile against a trusted text or JavaScript file during the original GET. Keep incomplete evidence separate.
+- Export selected group ports to an optional browser extension. Run controlled TCP interruptions and delays on an extra group listener.
+- Inspect a supported subset of corporate PAC offline. Generate opt-in workload configuration for Compose and Kyverno.
+- Verify repeated TUN starts, marker delivery, DNS and route restoration, and resource cleanup in an offline Linux guest.
+
+### Shared lists, limits and recovery
+
+- Issue scoped, read-only guest keys. Refuse guest operations when the approved selection changes.
+- Limit total bytes across concurrent clients of one device-bound personal listener. Keep previous usage and reject duplicate sessions.
+- Compare provider bills using an optional trial export with UTC timestamps.
+- Offer an on-device explanation of a failed check on supported Macs. No prompts or addresses are accepted from the browser.
+- Upgrade a stopped, managed workspace into a new directory with a reviewed plan. Restore complete archived jobs and their measurements from a versioned offline partition.
+- Avoid parsing repeated canonical addresses after a local input cache eviction. Per-row policy checks and accounting still run.
+
+### Saved checks and data retention
+
+- Assess a purchase from recent evidence and review a numbered recheck list before refund deadlines. Missing country readings and service failures are reported separately.
+- Compare linked browser and geography results for 2–20 countries. Invalid slot order and inconsistent success records cannot produce a positive verdict.
+- Verify a supplied certificate chain against explicitly chosen corporate CA files offline.
+- Reject ambiguous saved imports and measurements when selecting archive candidates. A gap longer than 30 days breaks a failure sequence.
+
+### Workspace setup and recovery
+
+- Start the combined run deadline before the first source. Keep completed checks and request costs when a resumed job has no time left.
+- Reuse the latest multi-country API selection and batch admission for large country selections.
+- Set up a stopped workspace from one file. Transfer settings, views, collection membership and sealed personal storage in an encrypted archive.
+- Review interrupted device subscriptions and explicitly issue new local links after checking the original permissions.
+- Check an owned page through selected local group ports using optional Chrome and Playwright. Explain the evidence behind individual saved attempts.
+- Verify intact, truncated and corrupted 256 KiB transfers and recovery in a disposable Linux guest.
+
+### Result speed, portable checks and recovery
+
+- Reduce repeated API filtering and speed up the first results page. Keep published scope, expiry and detail tokens consistent.
+- Show a reference time zone and language for a known exit country in the desktop and downloads.
+- Use source and check JSON bundles directly in a combined run without installing executable extensions.
+- Enable in-memory caching for explicitly public HTTP assets on selected sites using one private connection.
+- Simulate HTTP failures locally and test UDP transport in the isolated Linux guest.
+- Export dashboard examples and package a locally verified application alongside the separate core kit.
+
+### Country filtering, diagnostics and archive recovery
+
+- Reuse small country selections from the open results table. Reload changed data and recompute admission on every page.
+- Calculate response-body cost per successful provider check. Export just the completed or interrupted trial with anonymous supplier aliases.
+- Compare saved entry IPs with local IP and CIDR rules during purchase review.
+- Build a multi-target integrity config from up to eight local references. Apply the requested target index to both the config and saved checks.
+- Add an optional MCP queue monitor and report saved service cooldowns.
+- Partition old, unreferenced observations on a stopped copy and restore the original snapshot to a new file.
+- Review gallery submissions offline. Verify protected tunnel recovery in a disposable Linux guest.
+
+### Provider trials, regional reports and recovery
+
+- Report waiting, running and paused jobs separately and keep paused jobs in the queue limit. Reject queue requests if the existing database cannot be read.
+- Restore scrolling for wide and tall result tables on desktop.
+- Preview the request and byte limits before comparing two to five private providers on the same saved HTTPS profile. Stop a running trial by ID and keep its final counts.
+- Inspect seven days of confirmed successes and failures by subnet and ASN. Review saved regional HAR files in Results and download a report without raw URLs or headers.
+- Return the remaining service cooldown on an early API retry. Keep the original job and let callers reuse their idempotency key after the wait.
+- Create stopped groups with separately approved policies. Check and install a local gallery bundle in one transaction.
+- Compact an offline database into a new file without changing observation IDs or losing archive undo.
+- Compare local DNS transports against a saved baseline. Reject malformed reports before probing. Measure payload and protocol overhead per synthetic exit in the isolated Linux guest.
+
+### Service recovery, provider comparisons and private transfers
+
+- Honor retry delays on HTTP 502 and 504 in collection and checking. Stop a suspected outage only on consistent evidence. Preserve pending items when a pause coincides with a rejected response or a cleanup error.
+- Import quoted credentials from structured text. Compare providers using equally sized samples from their common measurement period.
+- Preview a selection of encrypted saved views. Recheck the selection and local state before merging.
+- Require separate confirmation of ordered destination policies in group plans. Read anonymized group metrics through an optional MCP tool.
+- Export a private row for every saved observation. Reproduce a fixed offline measurement series and verify the resulting files.
+- Prepare per-process CA settings after fingerprint confirmation. Test UDP and TCP isolation for both IP families after a core crash in a disposable guest.
+
+### Request timing, private gateway and live group metrics
+
+- Check for cancellations, service cooldowns and available budget after HTTP client preparation. Requests still in setup no longer spend the check allowance. Responses can overlap.
+- Review a local domain list and pin the approved snapshot when opening a private gateway. Block matches before a connection is leased or billed.
+- Serve a live, anonymized group dashboard and per-group badges over loopback. Expired readings and changed input files invalidate cached counts.
+- Test the firewall after an abrupt core stop for both IPv4 and IPv6 inside a disposable Linux guest.
+
+### Response comparisons and purchase review
+
+- Filter results by confirmed reference matches or differences. Keep the same scope in the saved view, copy action and export. Flag incomplete checks separately.
+- Compare network types in a purchase report against two local datasets. Distinguish conflicting classifications, identical copies and missing evidence.
+
+### Gateway limits and recovery after interruption
+
+- Share a daily or monthly byte limit across one provider’s logins in the same store. Show the remaining allowance and stop at the byte limit.
+- Block selected media hosts on a private gateway. Plain HTTP can also skip common media file types. HTTPS stays encrypted.
+- Keep the complete list of finished sources in one backward-compatible checkpoint while reducing writes during long collections.
+- Review, archive and restore eligible public entries on a stopped copy with `proxy-workbench orphans`.
+- Preview destination rules for a running group, compare four local DNS transports and reproduce UDP loss on loopback.
+- Verify the firewall after a core crash for one synthetic IPv4 destination in an isolated Linux guest.
+
+### Source recovery, purchase checks and group ports
+
+- Restrict a group to fresh addresses verified for a saved HTTP target. Retain the restriction across plan updates and verify it before publishing local counts.
+- Compare purchased addresses with an expected network type and the local public collection. Share a report containing numbered rows.
+- Separate source reuse, scheduled skips before submission and later holds in the API and read-only MCP monitor.
+- Add a direct HTTPS check to the installation doctor by explicit request. Preserve offline diagnostics when optional dependencies are missing.
+- Inspect route conflicts with a confirmed local check. Verify the controller listener, accepted socket and credentials at four checkpoints in the isolated Linux lab.
+
+### Stability and recovery
+
+- Filter public results by confirmed weekly history. Keep that selection when copying, exporting, saving views or rechecking.
+- Pause a public address in the gateway and scheduled checks after three confirmed failures. Show the number held back and the earliest retry time.
+- Restore a local gateway on its original port after a wake or worker failure. A manual stop takes priority over delayed restarts.
+- Preserve punctuation in multiline provider messages and keep incomplete records separate.
+- Reuse the requested protocol order and numeric latency column while paging through filtered API results. Ignore malformed collection IDs for restricted keys.
+- Model recurring connection outages and jitter on a loopback lab port. Check RX and TX byte counters at each stage of the isolated Linux TUN test.
+
+### Search results and diagnostics
+
+- Filter by the network type of the stored proxy address. The optional column, saved views and downloads use the same local dataset. Residential addresses require an explicit classification.
+- Review one saved attempt in the failure report. Seven stages show where a check stopped, with timings where available.
+- Use `research-report --measurements` to export private measurement rows. Keep this CSV separate from the public aggregate report.
+- Scrape OpenMetrics from each group port. The Grafana dashboard now includes observed setup times, active requests and recent success rates.
+- Reuse the parsed publication pointer between unchanged API reads and invalidate it on replacement.
+- Check keyboard navigation and both themes in Chrome CI. Test successful and rejected SOCKS5 authentication in the isolated Linux lab.
+
+- Show first confirmed check, consecutive failures and measured daily and weekly latency in the history card. Distinguish evidence about response length from a verified digest.
+- Recompute and verify an existing research dataset with `research-report --verify`. Compute group working counts from verified local snapshots with `group-metrics --working-from-publication`.
+
+### Gateway and check diagnostics
+
+- Inspect active connections on a local gateway or group port. Close a single relay and see which running groups have no usable addresses.
+- Compare a provider bill with the gateway meter. Separate failed transfers, flag incomplete periods and save an anonymous report.
+- Review failures by job, including observations absent from published results. Distinguish an interrupted 429 response from a saved failure.
+- Index the job list and worker queue when writing the next job. Existing read-only databases remain usable.
+
+### Added
+
+- Queue a result row while a desktop scan is running. Cancel pending rows separately and copy compatible client settings from a fresh result.
+- Save PAC and Clash profiles for the active local gateway. The files omit the gateway password and cannot be requested for an old port.
+- Show a count and explanation when the gateway removes sign-in headers from plain HTTP. Include built-in connection destinations and optional links in both privacy guides.
+- Exercise TCP and UDP DNS refusal, a UDP/443 datagram and an explicitly routed IPv6 denial in a disposable Linux guest.
+
+- Share the personal provider limit across checks and private gateway clients. Show queued connections, timeouts and skipped checks without marking waiting proxies as failed.
+- Review expiring accesses against the last 24 hours of saved checks. Reject mismatched renewal periods before display or download.
+- Save the active pool as a self-contained HTML report with `pool-report`. Verify the publication before calculating aggregate charts.
+- Test TUN traffic on a diskless Linux ARM64 guest before and after a provider change and controller reload. This fixture leaves host routing unchanged.
+
+- Install a bundled profile from Sources with a verified preview. Compare saved provider samples with confidence intervals and coverage warnings.
+- Name, renew and revoke local subscriptions. Check device formats and compare paired observations. Stop deliveries on sleep, network and vault transitions.
+- Inspect and repair the selected external core from a pinned local archive. Test expiry of one or all previously approved entries in the isolated lab.
+- Recheck quarantined private entries less often, preserve access and quota boundaries, and recover recently missed publication events.
+- Add local diagnostics for recovery, template transfer, grouped integrity checks, network faults, dashboard badges and portable archives.
+- Link a Proxy-Seller account for read-only active-list previews and confirmed refreshes. Inspect seven days of private check gaps and failure series.
+- Reuse possible country matches across result pages, recheck database changes and stream ranked CSV and JSON together. Count a single job queue with fewer SQLite operations.
+- Preserve collection and check spending across overlapping CLI commits. Retain the service retry deadline if closing its response was interrupted.
+- Show gateway failure counts over rolling windows, export delivery outcomes and activity per device grant. Review service and platform evidence from local files.
+- Rebuild restored SQLite files without discarded pages and verify their logical contents. Respect a manual stop when a gateway worker exits concurrently.
+- Request `GET /v1/jobs?compact=true` to skip loading the original filter document and digest on status pages. Read each job scope only once when polling its progress.
+- Stop starting new CLI feed downloads after a local batch has already met the goal or used the budget. Filter unrelated providers before decoding saved histories.
+- Inspect transferred archives with `offline-kit verify --details`. Compare saved file assessments with `--baseline` and check reports with `--compare`. Review usage trends with `group-metrics --history`.
+- Import additional Russian, Ukrainian, German and Spanish column labels. Refuse ambiguous headers. Separate CONNECT and target errors. Bound DNS retries and discard incomplete TCP timing samples.
+- Inspect the same SQLite snapshot before restoring a backup. Reject recognized subscription tokens, credential-bearing device lists and private WireGuard keys.
+- Save per-provider check limits inside an unlocked encrypted file. The lower of two limits applies if a session limit is also set.
+- Review route and leak observations from the desktop and export redacted results. Inspect a WireGuard profile or trusted network snapshot offline.
+- Filter a group plan export by name or tag. Supply public group and tag names to Bash, Zsh, Fish or PowerShell completion.
+- Review a purchase by entry, compare two saved audits and preview optional desktop pool notifications.
+- Generate per-group traffic metrics for Prometheus, import the Grafana dashboard definition and check local settings for curl, Git, pip and npm.
+- Review a gallery entry before installing the confirmed bytes. Reconcile invoice CSVs and export an aggregate SQLite dataset with latency histograms.
+- Open VPN setup with `PROXY_WORKBENCH_VPN_PREVIEW=1`. Validate a personal selection with a separately installed pinned core. Export sing-box, Clash, URI and Base64 profiles and revoke a subscription on the same machine. The preview does not install a system tunnel or firewall rules.
+- Measure DNS behavior on an isolated local fixture, review saved observations and diagnose conflicts from a route export. Check the readiness of each component separately.
+- Limit concurrent personal checks by provider, audit a saved purchase or exit history, and compare the estimated cost of plans. Explain a saved attempt in English or Russian.
+- Review local group plans, verify a profile gallery, compile saved blocklists and generate shell completions. Validate an offline transfer kit, export privacy-filtered research reports and write home monitoring metrics.
+- Report active run timings including collection once in either mode. Compare client-visible results using `packaging/benchmark_run_overlap.py`.
+
+- Keep client idempotency keys out of both event streams. Preserve the measured rate when a paused job ends at a saved service stop.
+- Look up installed profiles by name or ID. Keep purchase labels distinct and flag incomplete traffic history after a credential change.
+- Show coverage gaps in the saved exit history. Define optional byte and percentage thresholds for billing differences.
+- Preserve saved service cooldowns and budgets when pauses, worker termination and database rollbacks overlap.
+- Opt in to checking committed batches during collection through `POST /v1/checks/run` with `check_as_collected`. Batches share an ID and a deadline. Resuming preserves the completed checks and separate transfer budgets.
+- Review endpoint stability in the result history. Inspect a saved list against a closed database. Explain error codes and diagnose conflicting local port assignments with `doctor`.
+
+- Connect a Proxy-Cheap account alongside Webshare. Import saved Proxy-Seller and Proxy-Cheap JSON, Markdown tables and labelled provider records. Keep reusable export templates in the data folder.
+- Compare the latest saved checks across providers and profiles with sample counts, median and p95 latency, failure categories and estimated costs. Compare saved HAR files from multiple regions offline.
+- Read local counters with the n8n node, receive opt-in pool alerts and run a repeatable read API load test. Show startup advice in windowed builds for supported errors. Prepare signed update metadata offline.
+
+- Give each group its own loopback port and destination rules. Preview a decision offline. Configure a daily, monthly or cumulative traffic budget and review usage after restart.
+- Import private tables, define export templates and see history per login. Compare providers on a common check profile, including costs, subnet overlap and local network facts. Schedule explicitly selected accounts for the current session.
+- Check an installation with `doctor`. Enable optional Windows and Linux tray support, recover a local gateway and use eco mode to reduce parallel checks and defer scheduled work on battery.
+- Run regional QA with pytest and Playwright Test. Review saved HAR redirects and integrity reports offline. Inspect health with the optional read-only MCP server. Send aggregate export events to an explicitly selected local webhook.
+- Validate declarative source lists, move encrypted settings between devices, check local package downloads and prepare package-manager manifests.
+- Preview and sync Webshare direct lists manually or hourly. An invalid provider update preserves the previous list. A local country lookup can use the same HTTPS echo response without issuing a second request.
+- Connect through Python clients for HTTPX, Requests, Playwright and Scrapy. Review gateway traffic by hour or day and expose aggregate Prometheus metrics on the authenticated listener.
+- Recheck individual rows or confirmed groups of up to 50 public addresses without replacing the public export. Filter by HTTP outcomes and transport failures. Estimate transfer budgets and distinguish partial downloads.
+- Follow live progress over an authenticated event stream. Enable optional pool alerts, version checks and LAN sharing. Prepare a local issue report and copy it manually.
+- Import up to 1,000 private proxy lines at a time in **Sources**. Keep separate accounts per address, check selected entries, rotate passwords, monitor expiration and export TXT, Clash or sing-box files. Choose the OS password store, an encrypted local file or a temporary session.
+- Start an optional loopback gateway for one checked account. Chrome, Playwright and PAC examples contain only its local address.
+- Use a first-run wizard with a bounded search and a simple or advanced workspace. Open the English or Russian privacy guide offline.
+- Read HTTP response counts, distinct transport, authentication and service outcomes, and explicit SHA-256 comparison results in measurement reports.
+
+### Changed
+
+- Read indexed queue counts and the event position together for API polling.
+- Enforce eco limits for new background checks and preserve stricter owner limits. Retain the last charged traffic window through a restart and clock rollback.
+
+- Speed up backup checks on sparse databases by skipping empty cells and classifying numeric fields once per table. Text and binary data are still inspected regardless of the declared column type.
+
+- Preserve charges across traffic limit edits. Reserve a new calendar window only when it is used. Protect replacement listeners from delayed wake events, and keep private schedule pauses during clock changes.
+- Tighten account export, backup and package verification checks. Discard ambiguous network facts and avoid returning raw service exception text.
+
+- Resume the CLI collection from committed sources, including interleaved checks. Keep incomplete HTTP responses out of the complete-list cache. Recover SQLite checkpoint failures and prevent the background API worker from taking CLI budgets.
+- Preserve gateway usage during provider credential changes. Require confirmation for shrinking lists. Treat ambiguous network or target failures as inconclusive when assessing private proxy stability.
+- Keep a reader pinned to its chosen export while other versions are published. Reduce redundant work for country filtering and searches.
+
+- Speed up publication summaries and country filtering on large result sets. Configure an independent transfer-test deadline. Reuse an opted-in exit lookup for IPv4 or IPv6 evidence.
+- Preserve traffic reservations on interrupted shutdown. Protect manual checks from cancellation by a previous schedule. Restore keyboard focus after editing a group.
+- Move the long manuals into the documentation directory, audit 12 locale dictionaries in CI and improve keyboard navigation on the main screens.
+- Build and verify AMD64 and ARM64 container images. Add build provenance and a disabled-by-default PyPI publishing job. Local builds carry no GitHub attestation.
+- Keep the GUI control token out of public pages. Use a separate browser session and a stricter content security policy. Limit repeated failed remote API and gateway logins. Filter sensitive headers from plain HTTP through unauthenticated upstreams.
+- Require verified backups before existing database upgrades. Refuse recognized plaintext credentials in backups. Serialize concurrent migrations of a single database within a process.
+- Skip unnecessary attempt decoding for known endpoint country mismatches. Reuse a bounded publication index through 200,000 rows, subject to size and expiry limits.
+- Require verifiable macOS credentials when signing is requested. Add wheel and Windows manifest checksums. Run the Python suite with an offline socket guard.
+
+### Fixed
+
+- Display the actual managing provider separately from the editable account label. Show file verification steps before download links in both languages.
+
+- Resume overlapping collection and checks without marking a completed feed as over budget. Distinguish an exact final request from a cancelled reader with an empty check queue.
+
+- Reuse state stream slots after disconnection. Keep updates received while preparing a snapshot and release blocked writers on shutdown.
+- Tell HTTP clients when a gateway error closes a connection. Apply the idle timeout to stalled relay writes and bound client shutdown.
+- Report a verified length change separately from a missing digest. For saved results, `integrity report` now exits with 1 on confirmed length differences. An incomplete response without that evidence still gives no conclusion.
+
+- Address collection shows its progress, completion count and errors beside the collection button. Unfinished target URL or header edits no longer prevent address-only collection. Checks still validate those fields.
+
 ## [3.1.0] — 2026-12-15
 
 ### Added

@@ -165,11 +165,12 @@ class DiagnosticScopeTests(unittest.TestCase):
 @unittest.skipUnless(shutil.which('node'), 'node is required')
 class DiagnosticPanelTests(unittest.TestCase):
     def test_only_the_latest_report_is_shown_and_saving_uses_the_reviewed_text(self):
-        script = ws.js_slice('let diagState =', 'let deskState =')
+        script = (ws.js_slice('function applyProgressWidths(', 'function jobProgressBar(')
+                  + ws.js_slice('let diagState =', 'let deskState ='))
         ws.node_ok(r"""
 const assert = require('node:assert/strict');
 const fields={}, lang='en', fmt=String, calls=[], replies=[];
-const $=id=>fields[id]??={disabled:false,hidden:false,textContent:'',value:'',checked:false,innerHTML:''};
+const $=id=>fields[id]??={disabled:false,hidden:false,textContent:'',value:'',checked:false,innerHTML:'',querySelectorAll:()=>[]};
 const t=(key,data={})=>[key,...Object.values(data)].join(' ');
 const esc=value=>String(value).replaceAll('<','&lt;').replaceAll('"','&quot;');
 const toast=()=>{}, serverText=s=>s, api=async(url,payload)=>{calls.push({url,payload});return replies.shift()();};

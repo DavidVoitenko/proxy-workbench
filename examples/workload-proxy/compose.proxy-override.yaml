@@ -1,0 +1,17 @@
+{
+  "services": {
+    "app-clean": {
+      "environment": {
+        "HTTP_PROXY": "http://gateway:8899",
+        "HTTPS_PROXY": "http://gateway:8899",
+        "NO_PROXY": "localhost,127.0.0.1,::1,gateway"
+      }
+    },
+    "worker-partial": {
+      "environment": {
+        "HTTPS_PROXY": "http://gateway:8899",
+        "NO_PROXY": "localhost,127.0.0.1,::1,gateway"
+      }
+    }
+  }
+}

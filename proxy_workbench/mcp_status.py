@@ -1,0 +1,640 @@
+"""Opt-in, read-only MCP tools for local Workbench counters. No proxy or job issuance."""
+from __future__ import annotations
+
+import argparse
+from collections import deque
+from http.client import HTTPConnection, HTTPException
+import hmac
+import json
+import os
+import re
+import socket
+import sys
+import threading
+import time
+
+from .branding import PRODUCT_VERSION
+from .secrets import proxy_authorization, SecretError
+
+# Mirrors jobs.JOB_STATES; a test keeps them equal without importing the engine here.
+JOB_STATES = ('created', 'queued', 'running', 'paused', 'succeeded', 'partial',
+              'failed', 'cancelled', 'timed_out')
+_ISSUES = ('blocked', 'failed', 'partial', 'unreachable')
+_FINISHED = ('done', *_ISSUES)
+_ITEM_STATES = ('pending', 'prefiltered', 'probing', *_FINISHED)
+_CHECK_KINDS = ('check', 'recheck', 'quick_test', 'run', 'scan')
+_EVENT_CURSOR = re.compile(r'([1-9][0-9]{0,15})\.([a-z_]{1,16})\.[0-9a-f]{64}')
+# Only the API's closed stop codes. Never infer a reason from costs,
+# item states or a retry deadline left by an earlier execution.
+_PARTIAL_STOPS = (
+    'RATE_LIMITED', 'TARGET_UNAVAILABLE', 'LOCAL_NETWORK_UNAVAILABLE',
+    'E_LIMIT_BUDGET', 'E_LIMIT_BODY', 'DEADLINE_EXCEEDED', 'budget_exhausted', 'deadline_exceeded',
+    'E_PUBLIC_QUARANTINE', 'E_STATE_NO_OBSERVATION', 'E_DATA_WRITE', 'stopped', 'recheck_passing',
+)
+_SEARCH_STOPS = (
+    'complete', 'want_reached', 'want_short_endpoint', 'want_short_ip', 'want_short_exit',
+    'want_unreachable_endpoint', 'want_unreachable_ip', 'want_unreachable_exit',
+)
+_JOB_ID = re.compile(r'[A-Za-z0-9_-]{1,128}')
+_CURSOR = re.compile(r'[A-Za-z0-9_-]{1,512}')
+LIST_PAGE = 250
+LIST_PAGES = 4
+LIST_LIMIT = 50
+_INVALID = {'error': 'invalid_response'}
+_DASHBOARD_TIMEOUT = 3.0
+_DASHBOARD_FIELDS = ('state', 'assigned', 'working', 'working_age_seconds', 'period',
+                     'limited', 'reservation_open', 'limit_bytes', 'used_bytes',
+                     'used_bytes_lower_bound', 'remaining_bytes')
+
+
+def _abort(sock):
+    # A per-read timeout alone cannot bound a peer sending one byte at a time.
+    try:
+        sock.shutdown(socket.SHUT_RDWR)
+    except OSError:
+        pass
+
+
+def _count(value):
+    return type(value) is int and 0 <= value < 2**53
+
+
+def _dashboard(value, now):
+    """Validate schema 1 and project only pseudonyms, closed enums and counters."""
+    from . import group_metrics as gm
+    if (value.keys() != set(gm.DASHBOARD_KEYS) or type(value['schema']) is not int
+            or value['schema'] != gm.BADGE_SCHEMA or value['snapshot'] not in (gm.OK, gm.ABSENT)
+            or not _count(value['configured']) or not isinstance(value['groups'], dict)
+            or value['configured'] != len(value['groups']) or value['configured'] > 256
+            or value['snapshot'] == gm.ABSENT and value['configured'] != 0):
+        return dict(_INVALID)
+    generated = value['generated_at']
+    if not _count(generated):
+        return dict(_INVALID)
+    if not 0 <= now - generated <= 6:
+        return {'error': 'stale_response'}
+    source, age, dropped = value['working_source'], value['working_max_age_seconds'], value['working_dropped']
+    if source == 'none':
+        if age is not None or dropped is not None:
+            return dict(_INVALID)
+    elif (source not in ('file', 'publication') or not _count(age) or not 60 <= age <= 10**7
+          or not isinstance(dropped, dict) or dropped.keys() != set(gm.DROP_REASONS)
+          or not all(map(_count, dropped.values()))):
+        return dict(_INVALID)
+    groups = {}
+    for name, row in value['groups'].items():
+        if (not gm._PSEUDONYM.fullmatch(name) or not isinstance(row, dict) or row.keys() != set(gm.BADGE_KEYS)
+                or not gm._valid_entry({k: row[k] for k in gm.GROUP_KEYS})
+                or any(row[k] is not None and not _count(row[k]) for k in (
+                    'assigned', 'working', 'working_checked_at', 'working_age_seconds', *gm._NUMBER_KEYS))
+                or row['state'] != gm._badge_state(row)):
+            return dict(_INVALID)
+        limit, used, left = row['limit_bytes'], row['used_bytes'], row['remaining_bytes']
+        lower, reset = row['used_bytes_lower_bound'], row['reset_at']
+        if (row['limited'] != (limit is not None)
+                or (reset is not None) != (row['limited'] and row['period'] != 'total')
+                or limit is None and (used is not None or lower is not None or left is not None)
+                or limit is not None and used is None and (
+                    not row['reservation_open'] or lower is None or left is not None)
+                or limit is not None and used is not None and (
+                    lower is not None or left not in (0, max(0, limit - used))
+                    or row['reservation_open'] and (reset is None or used != 0))):
+            return dict(_INVALID)
+        if reset is not None and reset <= now:
+            return {'error': 'stale_response'}
+        public = {key: row[key] for key in _DASHBOARD_FIELDS}
+        count, checked = row['working'], row['working_checked_at']
+        if count is None:
+            if checked is not None or row['working_age_seconds'] is not None:
+                return dict(_INVALID)
+        elif (age is None or not checked or row['working_age_seconds'] != max(0, generated - checked)
+              or row['assigned'] is not None and count > row['assigned']):
+            return dict(_INVALID)
+        elif not 0 <= now - checked <= age:
+            public.update(working=None, working_age_seconds=None)
+            public['state'] = gm._badge_state(public)
+        else:
+            public['working_age_seconds'] = now - checked
+        groups[name] = public
+    return dict(snapshot=value['snapshot'], configured=len(groups), working_source=source, groups=groups)
+
+
+def _event_page(payload, job_id, after, state, limit):
+    """Validate the API's finite SSE page before publishing any aggregates."""
+    from .apiv1 import encode_cursor
+    from .jobs import JOB_TRANSITIONS
+    from .route_policy import unique_fields
+
+    stream = 'job:' + job_id
+    if not payload:
+        return ([], after, state) if after else None
+    if not payload.endswith(b'\n\n') or payload.count(b'\n\n') > limit:
+        return None
+    stages = []
+    for frame in payload[:-2].decode('utf-8').split('\n\n'):
+        after += 1
+        lines = frame.split('\n')
+        if (len(lines) != 3 or lines[0] != 'id: ' + encode_cursor(stream, after)
+                or not lines[2].startswith('data: ')):
+            return None
+        event = json.loads(lines[2][6:], object_pairs_hook=unique_fields)
+        if (not isinstance(event, dict) or event.get('stream') != stream or event.get('job_id') != job_id
+                or not _count(event.get('seq')) or event['seq'] != after):
+            return None
+        kind, data, at = event.get('type'), event.get('data'), event.get('at')
+        if (not isinstance(kind, str) or lines[1] != 'event: ' + kind or not isinstance(data, dict)
+                or type(at) not in (int, float) or not 0 < at < 253402300800):
+            return None
+        if after == 1 and (kind != 'job.state' or data.get('kind') not in _CHECK_KINDS):
+            return None
+        if kind == 'job.state':
+            target = data.get('to')
+            allowed = JOB_TRANSITIONS[state] if state else ('created',)
+            if ('from' not in data or data['from'] != state or target not in JOB_STATES or target not in allowed
+                    or data.get('action') not in (None, 'pause', 'resume', 'cancel', 'recover', 'retry')):
+                return None
+            state = target
+            stages.append(dict(at=int(at), state=state, counts={}))
+            continue
+        if kind == 'item.verdict':
+            counter = data.get('state')
+            if counter not in _FINISHED:
+                return None
+        elif kind == 'item.observation':
+            counter = 'observations'
+        elif kind == 'item.state' and event.get('code') == 'OBSOLETE_MEMBERSHIP':
+            counter = 'membership_changes'
+        elif kind == 'job.checkpoint':
+            counter = 'checkpoints'
+        elif kind == 'job.progress':
+            counter = 'progress'
+        else:
+            return None
+        if not stages:
+            stages.append(dict(at=int(at), state=state, counts={}))
+        counts = stages[-1]['counts']
+        counts[counter] = counts.get(counter, 0) + 1
+    return stages, after, state
+
+
+class Monitor:
+    """Bounded access to fixed loopback listeners. No URL or port is a tool argument."""
+
+    def __init__(self, *, api_port=8765, gateway_port=8899, group_metrics_port=None, queue_status=False,
+                 job_summary=False, job_events=False, country_status=False,
+                 per_minute=30, max_bytes=8_000_000, now=time.monotonic):
+        if (not all(type(n) is int and 1 <= n <= 65535 for n in (api_port, gateway_port))
+                or gateway_port == api_port or not 1 <= per_minute <= 600 or not 1 <= max_bytes <= 500_000_000):
+            raise ValueError('invalid monitor limits or ports')
+        self.api_port = api_port
+        self.gateway_port = gateway_port
+        if group_metrics_port is not None and (
+                type(group_metrics_port) is not int or not 1024 <= group_metrics_port <= 65535
+                or group_metrics_port in (api_port, gateway_port)):
+            raise ValueError('invalid group metrics port')
+        self.group_metrics_port = group_metrics_port
+        if type(queue_status) is not bool:
+            raise ValueError('invalid queue monitor setting')
+        self.queue_status = queue_status
+        if type(country_status) is not bool:
+            raise ValueError('invalid country monitor setting')
+        self.country_status = country_status
+        if type(job_summary) is not bool:
+            raise ValueError('invalid job summary setting')
+        self.job_summary = job_summary
+        if type(job_events) is not bool:
+            raise ValueError('invalid job events setting')
+        self.job_events = job_events
+        self._cursor_key = os.urandom(32) if job_events else None
+        self._now = now
+        self._minutes = deque()
+        self._rate = per_minute
+        self._remaining = max_bytes
+        self._lock = threading.Lock()
+
+    def _read(self, path, *, gateway=False, key=False, dashboard=False, strict=False, stream=None):
+        strict = strict or dashboard or path == '/v1/queue' or stream is not None
+        deadline = time.monotonic() + _DASHBOARD_TIMEOUT if strict else None
+        if not self._lock.acquire(timeout=_DASHBOARD_TIMEOUT if strict else -1):
+            return {'error': 'unavailable'}
+        try:
+            now = self._now()
+            while self._minutes and self._minutes[0] <= now - 60:
+                self._minutes.popleft()
+            if len(self._minutes) >= self._rate or self._remaining <= 0:
+                return {'error': 'monitor_limit'}
+            self._minutes.append(now)
+            port = self.gateway_port if gateway else self.api_port
+            if dashboard:
+                port = self.group_metrics_port
+            timeout = deadline - time.monotonic() if strict else 3
+            if timeout <= 0:
+                return {'error': 'unavailable'}
+            conn = HTTPConnection('127.0.0.1', port, timeout=timeout)
+            watchdog = None
+            try:
+                media = 'text/event-stream' if stream is not None else 'application/json'
+                headers = {'Accept': media, 'Accept-Encoding': 'identity'}
+                if key and not dashboard:
+                    token = os.environ.get('PROXY_WORKBENCH_MCP_KEY', '')
+                    if not re.fullmatch(r'[!-~]{1,4096}', token):
+                        return {'error': 'job_key_required'}
+                    headers['Authorization'] = 'Bearer ' + token
+                if strict:
+                    conn.connect()
+                    watchdog = threading.Timer(max(0, deadline - time.monotonic()), _abort, args=(conn.sock,))
+                    watchdog.daemon = True
+                    watchdog.start()
+                if gateway and not dashboard:
+                    secret = os.environ.get('PROXY_WORKBENCH_MCP_GATEWAY_TOKEN')
+                    if secret:
+                        headers['Proxy-Authorization'] = proxy_authorization('workbench', secret)
+                conn.request('GET', path, headers=headers)
+                with conn.getresponse() as response:
+                    if response.status in (401, 403, 407):
+                        return {'error': 'access_denied'}
+                    if response.status == 429:
+                        return {'error': 'service_limit'}
+                    if stream is not None and response.status == 409:
+                        return {'error': 'invalid_cursor'}
+                    if response.status != 200:
+                        return {'error': 'service_unavailable'}
+                    if strict and (response.headers.get_content_type() != media
+                                      or response.getheader('Transfer-Encoding') is not None
+                                      or response.getheader('Content-Encoding', 'identity').lower() != 'identity'):
+                        return dict(_INVALID)
+                    cap = min(self._remaining, 256 * 1024)
+                    length = response.getheader('Content-Length')
+                    if stream is not None:
+                        # The local API ends finite SSE pages by closing the connection.
+                        if (length is not None or not response.will_close
+                                or response.getheader('X-Workbench-Stream') != stream):
+                            return dict(_INVALID)
+                        self._remaining -= cap
+                        payload = response.read(cap)
+                        self._remaining += cap - len(payload)
+                        if time.monotonic() >= deadline:
+                            return {'error': 'unavailable'}
+                        if len(payload) == cap:
+                            return {'error': 'response_limit'}
+                        return payload
+                    if length is None or not length.isdecimal() or not 0 < int(length) <= cap:
+                        return {'error': 'response_limit'}
+                    self._remaining -= int(length)
+                    payload = response.read(int(length))
+                    if len(payload) != int(length):
+                        return {'error': 'invalid_response'}
+                    if strict:
+                        from .route_policy import unique_fields
+                        if time.monotonic() >= deadline:
+                            return {'error': 'unavailable'}
+                        try:
+                            value = json.loads(payload.decode('utf-8'), object_pairs_hook=unique_fields)
+                        except (ValueError, RecursionError):
+                            return dict(_INVALID)
+                        if not isinstance(value, dict) or 'error' in value:
+                            return dict(_INVALID)
+                    else:
+                        value = json.loads(payload)
+                    return value if isinstance(value, dict) else {'error': 'invalid_response'}
+            except (OSError, ValueError, RecursionError, HTTPException, SecretError):
+                return {'error': 'unavailable'}
+            finally:
+                if watchdog is not None:
+                    watchdog.cancel()
+                conn.close()
+        finally:
+            self._lock.release()
+
+    @staticmethod
+    def _project(value, fields):
+        if 'error' in value:
+            # Even a successful HTTP response can contain untrusted content.
+            code = value['error']
+            allowed = ('monitor_limit', 'access_denied', 'service_limit', 'service_unavailable',
+                       'response_limit', 'invalid_response', 'unavailable', 'job_key_required')
+            return {'error': code if code in allowed else 'invalid_response'}
+        return {k:value[k] for k in fields if type(value.get(k)) is int and 0 <= value[k] <= 2**63 - 1}
+
+    def pool(self):
+        value = self._read('/v1/health')
+        result = self._project(value, ('available',))
+        if 'error' not in result:
+            if value.get('state') not in ('ok', 'error') or 'available' not in result:
+                return {'error': 'invalid_response'}
+            result['state'] = value['state']
+        return result
+
+    def group_dashboard(self):
+        if self.group_metrics_port is None:
+            return {'error': 'disabled'}
+        value = self._read('/group-dashboard.json', dashboard=True)
+        if 'error' in value:
+            return self._project(value, ())
+        return _dashboard(value, int(time.time()))
+
+    def country(self, country, minimum=1):
+        """Check scoped fresh availability using the API's filtered total from one page."""
+        if not self.country_status:
+            return {'error': 'disabled'}
+        if not isinstance(country, str) or not re.fullmatch('[a-zA-Z]{2}', country):
+            return {'error': 'invalid_country'}
+        if not _count(minimum) or minimum == 0:
+            return {'error': 'invalid_minimum'}
+        code = country.upper()
+        value = self._read(f'/v1/results?country={code}&limit=1', key=True, strict=True)
+        if 'error' in value:
+            return self._project(value, ())
+        state = value.get('state')
+        if state in (None, 'error'):
+            return {'error': 'unavailable'}
+        items, total, cursor = value.get('items'), value.get('total'), value.get('next_cursor')
+        if (state not in ('complete', 'partial', 'empty', 'stale') or not _count(total)
+                or not isinstance(items, list) or len(items) != min(total, 1)
+                or (total and state in ('empty', 'stale'))
+                or (total > 1) != (cursor is not None)
+                or cursor is not None and (not isinstance(cursor, str) or not _CURSOR.fullmatch(cursor))):
+            return dict(_INVALID)
+        if items:
+            first = items[0]
+            if (not isinstance(first, dict) or first.get('freshness') != 'fresh'
+                    or first.get('country') != code):
+                return dict(_INVALID)
+        return dict(available=total, enough=total >= minimum, shortfall=max(0, minimum - total))
+
+    def queue(self):
+        if not self.queue_status:
+            return {'error': 'disabled'}
+        value = self._read('/v1/queue', key=True)
+        if 'error' in value:
+            return self._project(value, ())
+        depth, capacity = value.get('depth'), value.get('capacity')
+        if not _count(depth) or not _count(capacity) or capacity == 0:
+            return dict(_INVALID)
+        result = dict(depth=depth, capacity=capacity, full=depth >= capacity)
+        # Older services reported every occupied slot as "running".
+        # Never pass this number off as a measured worker count.
+        if 'queued' not in value and 'paused' not in value:
+            return dict(result, breakdown=False)
+        parts = {field: value.get(field) for field in ('queued', 'running', 'paused')}
+        if not all(map(_count, parts.values())) or sum(parts.values()) != depth:
+            return dict(_INVALID)
+        return dict(result, breakdown=True, **parts)
+
+    def gateway(self):
+        result = self._project(self._read('/status', gateway=True),
+                               ('connections', 'failed', 'retries', 'active', 'proxies', 'available', 'resting',
+                                'quarantined'))
+        return result if 'available' in result or 'error' in result else {'error': 'invalid_response'}
+
+    def job(self, job_id):
+        if not isinstance(job_id, str) or not _JOB_ID.fullmatch(job_id):
+            return {'error': 'invalid_job'}
+        value = self._read('/v1/jobs/' + job_id + '?progress=true', key=True)
+        source_fields = ('sources_total', 'sources_done', 'sources_reused')
+        counters = self._project(value, ('checked', 'pending', 'passed', 'requests', 'bytes', 'active_requests',
+                                         'quarantine_skipped', 'quarantine_before_queue', 'quarantine_in_queue',
+                                         *source_fields))
+        if 'error' not in counters:
+            state = value.get('state')
+            if state not in JOB_STATES:
+                return {'error': 'invalid_response'}
+            counters['state'] = state
+            if value.get('phase') in ('collect', 'check') and isinstance(value.get('collect'), dict):
+                phase = self._project(value['collect'], (*source_fields, 'requests', 'bytes', 'added'))
+                if 'error' not in phase:
+                    counters['phase'] = value['phase']
+                    counters['collect'] = phase
+            if value.get('stop_reason') in ('E_PUBLIC_QUARANTINE', 'E_STATE_NO_OBSERVATION'):
+                counters['stop_reason'] = value['stop_reason']
+            if state == 'partial' and value.get('stop_reason') in ('RATE_LIMITED', 'TARGET_UNAVAILABLE'):
+                from .http_outcomes import service_stop
+                stop = service_stop(value)
+                counters['stop_reason'] = stop['stop_reason']
+                if 'target_status' in stop:
+                    counters['target_status'] = stop['target_status']
+                if stop['next_attempt_at'] is not None:
+                    counters['next_attempt_at'] = stop['next_attempt_at']
+        return counters
+
+    def summary(self, job_id):
+        """Report one check queue from a single scoped snapshot, even without a checkpoint."""
+        if not self.job_summary:
+            return {'error': 'disabled'}
+        if not isinstance(job_id, str) or not _JOB_ID.fullmatch(job_id):
+            return {'error': 'invalid_job'}
+        value = self._read('/v1/jobs/' + job_id + '?progress=true', key=True, strict=True)
+        if 'error' in value:
+            return self._project(value, ())
+        state, progress = value.get('state'), value.get('progress')
+        if (value.get('id') != job_id or state not in JOB_STATES or not isinstance(progress, dict)
+                or value.get('kind') not in _CHECK_KINDS):
+            return dict(_INVALID)
+        counts = progress.get('by_state')
+        totals = {field: progress.get(field) for field in ('total', 'finished', 'unfinished')}
+        if (not isinstance(counts, dict) or counts.keys() != set(_ITEM_STATES)
+                or not all(map(_count, counts.values())) or not all(map(_count, totals.values()))
+                or sum(counts.values()) != totals['total']
+                or sum(counts[k] for k in _FINISHED) != totals['finished']
+                or totals['finished'] + totals['unfinished'] != totals['total']):
+            return dict(_INVALID)
+        issues = [dict(state=k, count=counts[k]) for k in _ISSUES if counts[k]]
+        issues.sort(key=lambda row: -row['count'])
+        result = dict(state=state, paused=state == 'paused', **totals, issues=issues)
+        if 'pause_reason' in value:
+            if state != 'paused' or value['pause_reason'] not in ('paused_by_user', 'heartbeat_timeout'):
+                return dict(_INVALID)
+            result['pause_reason'] = value['pause_reason']
+        reason = value.get('stop_reason')
+        if 'stop_reason' in value:
+            if not (state == 'partial' and reason in _PARTIAL_STOPS
+                    or state in ('partial', 'succeeded') and reason in _SEARCH_STOPS):
+                return dict(_INVALID)
+            result['stop_reason'] = reason
+        status = value.get('target_status')
+        if status is not None:
+            from .http_outcomes import TRANSIENT_TARGET_STATUSES
+            if type(status) is not int or not (
+                    reason == 'RATE_LIMITED' and status == 429
+                    or reason == 'TARGET_UNAVAILABLE' and status in TRANSIENT_TARGET_STATUSES):
+                return dict(_INVALID)
+            result['target_status'] = status
+        return result
+
+    def _event_cursor(self, job_id, seq, state):
+        # Bind the verified check kind and current state to this process and job.
+        position = f'{seq}.{state}'
+        tag = hmac.digest(self._cursor_key, f'{job_id}:{position}'.encode(), 'sha256')
+        return position + '.' + tag.hex()
+
+    def events(self, job_id, cursor=None, limit=25):
+        if not self.job_events:
+            return {'error': 'disabled'}
+        if not isinstance(job_id, str) or not _JOB_ID.fullmatch(job_id):
+            return {'error': 'invalid_job'}
+        if type(limit) is not int or not 1 <= limit <= 50:
+            return {'error': 'invalid_limit'}
+        after, state = 0, None
+        stream = 'job:' + job_id
+        path = f'/v1/jobs/{job_id}/events?limit={limit}'
+        if cursor is not None:
+            from .apiv1 import encode_cursor
+            match = isinstance(cursor, str) and _EVENT_CURSOR.fullmatch(cursor)
+            if not match:
+                return {'error': 'invalid_cursor'}
+            after, state = int(match[1]), match[2]
+            if not hmac.compare_digest(cursor, self._event_cursor(job_id, after, state)):
+                return {'error': 'invalid_cursor'}
+            path += '&cursor=' + encode_cursor(stream, after)
+        payload = self._read(path, key=True, stream=stream)
+        if isinstance(payload, dict):
+            return payload
+        try:
+            page = _event_page(payload, job_id, after, state, limit)
+        except (ValueError, RecursionError):
+            return dict(_INVALID)
+        if page is None:
+            return dict(_INVALID)
+        stages, seq, state = page
+        return dict(stages=stages, count=seq - after, next_cursor=self._event_cursor(job_id, seq, state))
+
+    def jobs(self, state=None, limit=20):
+        """Newest visible job IDs and states from the compact listing, with per-state counts.
+
+        The API lists oldest first and at most LIST_PAGES pages of LIST_PAGE rows are
+        read, so ``complete`` is false when newer rows were left unread. Every row is validated, and only
+        its ID and state are kept: kinds, profiles, collections, filters, times and
+        stream names are dropped. Filtering happens here because the API has none.
+        """
+        if state is not None and state not in JOB_STATES:
+            return {'error': 'invalid_state'}
+        if type(limit) is not int or not 1 <= limit <= LIST_LIMIT:
+            return {'error': 'invalid_limit'}
+        matched = deque(maxlen=limit)
+        counts = {}
+        seen = set()
+        cursor = total = None
+        for _ in range(LIST_PAGES):
+            path = f'/v1/jobs?compact=true&limit={LIST_PAGE}'
+            if cursor is not None:
+                path += '&cursor=' + cursor
+            value = self._read(path, key=True)
+            if 'error' in value:
+                return self._project(value, ())
+            items, total, cursor = value.get('items'), value.get('total'), value.get('next_cursor')
+            if (not isinstance(items, list) or len(items) > LIST_PAGE
+                    or type(total) is not int or not 0 <= total <= 2**63 - 1
+                    or not (cursor is None or isinstance(cursor, str) and _CURSOR.fullmatch(cursor))
+                    or (cursor is not None and not items)):
+                return dict(_INVALID)
+            for item in items:
+                if not isinstance(item, dict):
+                    return dict(_INVALID)
+                job_id, job_state = item.get('id'), item.get('state')
+                if (not isinstance(job_id, str) or not _JOB_ID.fullmatch(job_id)
+                        or job_state not in JOB_STATES or job_id in seen):
+                    return dict(_INVALID)
+                seen.add(job_id)
+                counts[job_state] = counts.get(job_state, 0) + 1
+                if state is None or state == job_state:
+                    matched.append({'id': job_id, 'state': job_state})
+            if cursor is None:
+                break
+        # The API lists oldest first; the newest matches come first here.
+        return {'items': list(reversed(matched)), 'total': total, 'scanned': len(seen),
+                'complete': cursor is None, 'states': counts}
+
+
+def build_server(monitor):
+    from mcp.server import MCPServer
+    from mcp.types import ToolAnnotations
+    server = MCPServer('Proxy Workbench status', version=PRODUCT_VERSION)
+    policy = ToolAnnotations(readOnlyHint=True, destructiveHint=False, openWorldHint=False)
+
+    @server.tool(annotations=policy)
+    def pool_status() -> dict:
+        """Return the number of available matches in the local publication."""
+        return monitor.pool()
+
+    @server.tool(annotations=policy)
+    def gateway_status() -> dict:
+        """Return aggregate local gateway counters without client or proxy addresses."""
+        return monitor.gateway()
+
+    @server.tool(annotations=policy)
+    def job_status(job_id: str) -> dict:
+        """Read counters for a known job using the operator's scoped jobs.read key."""
+        return monitor.job(job_id)
+
+    @server.tool(annotations=policy)
+    def job_list(state: str | None = None, limit: int = 20) -> dict:
+        """List up to 50 newest visible job IDs and states, optionally one state, with per-state counts.
+
+        Uses the operator's scoped jobs.read key. States: created, queued, running, paused,
+        succeeded, partial, failed, cancelled, timed_out. No job parameters are returned.
+        """
+        return monitor.jobs(state, limit)
+
+    if getattr(monitor, 'job_summary', False):
+        @server.tool(annotations=policy)
+        def job_summary(job_id: str) -> dict:
+            """Read one check queue's progress, ranked item issues and reported stop reason, when known."""
+            return monitor.summary(job_id)
+
+    if getattr(monitor, 'job_events', False):
+        @server.tool(annotations=policy)
+        def job_events(job_id: str, cursor: str | None = None, limit: int = 25) -> dict:
+            """Read up to 50 committed check events grouped by job state. Resume with next_cursor."""
+            return monitor.events(job_id, cursor, limit)
+
+    if getattr(monitor, 'country_status', False):
+        @server.tool(annotations=policy)
+        def country_status(country: str, minimum: int = 1) -> dict:
+            """Count fresh matches for one two-letter endpoint country and report any shortfall. No addresses."""
+            return monitor.country(country, minimum)
+
+    if getattr(monitor, 'queue_status', False):
+        @server.tool(annotations=policy)
+        def queue_status() -> dict:
+            """Read service-wide queue occupancy. Paused jobs occupy slots. No IDs are returned."""
+            return monitor.queue()
+
+    if getattr(monitor, 'group_metrics_port', None) is not None:
+        @server.tool(annotations=policy)
+        def group_dashboard() -> dict:
+            """Read pseudonymous group counts and byte budgets. Null readings are unknown."""
+            return monitor.group_dashboard()
+
+    return server
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--api-port', type=int, default=8765)
+    parser.add_argument('--gateway-port', type=int, default=8899)
+    parser.add_argument('--group-metrics-port', type=int, help='enable group_dashboard for this local metrics port')
+    parser.add_argument('--job-summary', action='store_true',
+                        help='enable job_summary for a scoped local API key with jobs.read')
+    parser.add_argument('--job-events', action='store_true',
+                        help='enable job_events for a scoped local API key with jobs.read')
+    parser.add_argument('--queue-status', action='store_true',
+                        help='enable queue_status for a local API key with read.status')
+    parser.add_argument('--country-status', action='store_true',
+                        help='enable country_status for a scoped local API key with read.results')
+    parser.add_argument('--per-minute', type=int, default=30)
+    parser.add_argument('--max-bytes', type=int, default=8_000_000)
+    try:
+        monitor = Monitor(**vars(parser.parse_args(argv)))
+    except ValueError as exc:
+        parser.error(str(exc))
+    try:
+        server = build_server(monitor)
+    except ImportError:
+        print('Install the optional proxy-workbench[mcp] dependencies first.', file=sys.stderr)
+        return 2
+    server.run(transport='stdio')
+    return 0
+
+
+if __name__ == '__main__':
+    raise SystemExit(main())

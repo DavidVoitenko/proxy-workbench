@@ -16,6 +16,7 @@ import time
 from types import SimpleNamespace
 
 from . import db, jobs, scheduler
+from .http_outcomes import service_stop
 from .maintenance import exclusive_lock
 
 
@@ -138,6 +139,16 @@ def queue_items(workbench, collection_id):
                                               (collection_id,))]
 
 
+def _schedule_pauses(workbench, collection, profile, revision, config):
+    """Only numeric deadlines and opaque endpoint IDs leave this read."""
+    from . import proxytool, public_quarantine
+    now = workbench.clock()
+    paused = public_quarantine.deferred_until(
+        workbench.conn, collection_id=collection, profile_id=profile, profile_revision=revision,
+        network_id=proxytool.snapshot_network(config), config=config, now=now)
+    return {db.endpoint_id(proxy): until for proxy, until in paused.items() if until > now}
+
+
 def submit_schedule(data, run, *, db_path=None):
     """Create exactly one durable job for a requested schedule occurrence."""
     from . import proxytool
@@ -153,7 +164,7 @@ def submit_schedule(data, run, *, db_path=None):
             pool = workbench.pools().require(run.pool_id)
             collection, profile_id, revision = pool.collection_id, pool.profile_id, pool.profile_revision
         if action not in ('source', 'refill'):
-            profile_id, revision, _ = resolve_profile(workbench, profile_id, revision)
+            profile_id, revision, raw = resolve_profile(workbench, profile_id, revision)
         kind = {'source': 'collect', 'refill': 'pool_refill'}.get(action, action)
         if kind == 'pool_refill' and not run.pool_id:
             raise jobs.Validation('refill requires a pool')
@@ -161,11 +172,65 @@ def submit_schedule(data, run, *, db_path=None):
                    'pool_id': run.pool_id, 'stages': list(run.stages)}
         budgets = {'max_requests': run.budgets.requests, 'max_bytes': run.budgets.bytes,
                    'max_seconds': run.budgets.seconds, 'workers': run.budgets.concurrency}
+        if run.launch_rate is not None:
+            budgets['rate'] = run.launch_rate
+        items = ()
+        if kind in ('check', 'recheck', 'pool_recheck'):
+            items = queue_items(workbench, collection)
+            if collection == db.PUBLIC_COLLECTION_ID and run.reason != scheduler.REASON_MANUAL:
+                # Exclude only from this occurrence. The next one reads live
+                # membership again, including addresses whose pause expired.
+                filters['quarantine_skipped'] = 0
+                if items:
+                    config, _, _ = _scan_config(workbench, raw)
+                    paused = _schedule_pauses(workbench, collection, profile_id, revision, config)
+                    if paused:
+                        skipped = [paused[item.endpoint_id] for item in items if item.endpoint_id in paused]
+                        filters.update(quarantine_skipped=len(skipped), quarantine_until=min(skipped, default=None))
+                        items = [item for item in items if item.endpoint_id not in paused]
         scope = jobs.Scope(collection_id=str(collection), profile_id=profile_id or 'unprofiled',
                            profile_revision=int(revision or 1), filters=filters, budgets=budgets)
-        items = queue_items(workbench, collection) if kind in ('check', 'recheck', 'pool_recheck') else ()
         workbench.conn.commit()
         return workbench.jobs().submit(kind, scope, items, idempotency_key=run.run_id)
+
+
+def _scheduled_queue(workbench, job, config, previous):
+    """Recheck a delayed or resumed submission without widening its frozen scope."""
+    filters = job.scope.filters
+    conn, store = workbench.conn, workbench.jobs()
+    count = filters['quarantine_skipped']
+    first = previous.get('quarantine_until', filters.get('quarantine_until'))
+    pending = """SELECT i.item_id, i.endpoint_id FROM job_item i JOIN membership m
+        ON m.endpoint_id=i.endpoint_id AND m.collection_id=?
+        WHERE i.job_id=? AND i.state IN ('pending','prefiltered')"""
+    params = (job.collection_id, job.id)
+    ready = conn.execute(pending + ' LIMIT 1', params).fetchone() is not None
+    if ready:
+        paused = _schedule_pauses(workbench, job.collection_id, job.profile_id, job.profile_revision, config)
+        if paused:
+            # A different queued job may just have recorded the third failure.
+            # The normal blocked state records a skip without a new observation.
+            skipped = [(item, paused[endpoint]) for item, endpoint in conn.execute(pending, params)
+                       if endpoint in paused]
+            if skipped:
+                with store._write():
+                    for item, deadline in skipped:
+                        store.finish_item(job.id, item, 'blocked', error_code='E_PUBLIC_QUARANTINE')
+                        first = _minimum(first, deadline)
+                ready = conn.execute(pending + ' LIMIT 1', params).fetchone() is not None
+    if not ready:
+        # A removed member must still reach the usual blocked state. A job
+        # interrupted after the last commit can still publish its real results.
+        if store.unfinished(job.id):
+            members = conn.execute("""SELECT i.endpoint_id FROM job_item i JOIN membership m
+                ON m.endpoint_id=i.endpoint_id AND m.collection_id=? WHERE i.job_id=?""", params)
+            store.sync_membership(job.id, (row[0] for row in members))
+        ready = conn.execute("""SELECT 1 FROM job_item i JOIN membership m
+            ON m.endpoint_id=i.endpoint_id AND m.collection_id=?
+            WHERE i.job_id=? AND i.state IN ('done','unreachable') LIMIT 1""", params).fetchone() is not None
+    count += conn.execute("""SELECT count(*) FROM job_item WHERE job_id=? AND state='blocked'
+                             AND error_code='E_PUBLIC_QUARANTINE'""", (job.id,)).fetchone()[0]
+    return ready, dict(quarantine_skipped=count, quarantine_until=first)
 
 
 def _minimum(*values):
@@ -240,6 +305,86 @@ def _account_segment(state, previous, started, limits=None, *, collecting=False)
     for field in ('workers', 'peak_inflight', 'peak_requests'):
         if type(previous.get(field)) is int:
             state[field] = max(state.get(field, 0), previous[field])
+
+
+class _LostCheckpoint(Exception):
+    def __init__(self, name, counters):
+        super().__init__('E_DATA_WRITE')
+        self.name = name
+        self.counters = counters
+        self.related = {}
+
+
+@contextlib.contextmanager
+def _batch_checkpoints(conn, store, job_id, name):
+    """Stop a failed batch from being saved again by engine cleanup."""
+    failed = None
+
+    def save(counters):
+        nonlocal failed
+        if failed is not None:
+            # Siblings may have spent more transport before cancellation.
+            failed = failed[0], counters
+            raise failed[0]
+        try:
+            store.save_checkpoint(job_id, name, counters, emit=False)
+        except BaseException as exc:
+            failed = exc, counters
+            raise
+
+    try:
+        yield save
+    except Exception:
+        if failed is None:
+            raise
+    finally:
+        if failed is not None:
+            # SQLite may have rolled back the entire batch, or only the
+            # checkpoint savepoint. Workbench.close commits any open writes.
+            conn.rollback()
+    # The control loop may have consumed the task error during a pause.
+    if failed is not None:
+        exc, counters = failed
+        if isinstance(exc, Exception):
+            raise _LostCheckpoint(name, counters) from exc
+        raise exc
+
+
+def _pause_lost_batch(conn, store, job, failure):
+    """Keep actual transport costs, but only committed members and verdicts."""
+    with conn:
+        conn.execute('BEGIN IMMEDIATE')
+        saved = (store.checkpoint(job.id, failure.name) or {}).get('state') or {}
+        for field in ('requests', 'bytes', 'seconds'):
+            saved[field] = failure.counters[field]
+        if failure.name == 'execution' and job.kind == 'run' and job.scope.filters.get('check_as_collected') is True:
+            # A rolled-back verdict is uncommitted. A received Retry-After
+            # remains binding even if it arrived during a manual pause.
+            saved.update(service_stop(failure.counters))
+        saved['active_requests'] = 0
+        balance = dict(failure.counters.get('budget_remaining') or {})
+        if 'items' in balance:
+            limits = job.scope.filters['collect_budget'] if failure.name == 'collection' else job.scope.budgets
+            balance['items'] = max(0, limits['max_items'] - saved.get('added', 0))
+        if balance:
+            saved['budget_remaining'] = balance
+        store.save_checkpoint(job.id, failure.name, saved, emit=False)
+        # A combined run writes both phases through the same transaction.
+        # Retain transport already spent but never resurrect rolled-back
+        # memberships, cursor positions or verdicts from in-memory counters.
+        for name, usage in failure.related.items():
+            other = (store.checkpoint(job.id, name) or {}).get('state') or {}
+            for field in ('requests', 'bytes', 'seconds'):
+                other[field] = max(other.get(field, 0), usage.get(field, 0))
+            other['active_requests'] = 0
+            for field in ('requests', 'bytes', 'seconds'):
+                if field in usage.get('budget_remaining', {}):
+                    other.setdefault('budget_remaining', {})[field] = usage['budget_remaining'][field]
+            store.save_checkpoint(job.id, name, other, emit=False)
+        current = store.job(job.id)
+        if current.state == 'running':
+            current = store.pause(job.id, reason_code='E_DATA_WRITE')
+        return current, saved
 
 
 class JobRunner:
@@ -372,20 +517,48 @@ class JobRunner:
                 await asyncio.gather(task, return_exceptions=True)
             control.close()
 
+    def _feeds_settled(self, completed):
+        """Every feed of the current plan is already in the saved resume cursor.
+
+        A restart after the last list was committed, but before the job was
+        finished or its run queue sealed, can find a balance spent exactly.
+        It then refuses nothing and must not be reported as a budget stop.
+        A changed plan or local rule needs a new read and stays unsettled.
+        """
+        from . import proxytool
+        if self.collect is not None or not completed or isinstance(completed, (str, bytes)):
+            return False
+        try:
+            options = SimpleNamespace(data=self.data, sources=None, no_sources=False, persist_selection=False)
+            plans = proxytool.resolve_collect_sources(options)
+            denylist = proxytool.load_local_denylist(self.data)
+            if getattr(denylist, 'error', None):
+                return False
+            digests = {proxytool._feed_digest(plan, denylist)
+                       for _, _, plan in proxytool._collection_specs(plans, None)}
+        except Exception:  # noqa: BLE001 - the normal path reports the problem
+            return False
+        return bool(digests) and digests <= {value for value in completed if isinstance(value, str)}
+
     def _collect_segment(self, workbench, job, store, state, limits, previous_cost, started, *, name, want):
+        return asyncio.run(self._collect_into(workbench, job, store, state, limits, previous_cost, started,
+                                              name=name, want=want))
+
+    async def _collect_into(self, workbench, job, store, state, limits, previous_cost, started, *, name, want,
+                            batches=None, save_batch=None):
         """Use the same collector and cumulative checkpoints for both job types."""
         from . import proxytool
-        completed_feeds = set()
-        if self.collect is None:
-            saved = previous_cost.get('completed_feeds')
-            if isinstance(saved, list):
-                completed_feeds.update(value for value in saved
-                                       if isinstance(value, str) and re.fullmatch('[0-9a-f]{64}', value))
+        from .feed_cursor import CompletedFeeds
+        saved = previous_cost.get('completed_feeds') if self.collect is None else None
+        completed_feeds = CompletedFeeds(saved if isinstance(saved, list) else ())
 
-        def with_feeds(counters):
-            # Keep the resume cursor in the same commit as the costs and
-            # memberships, but out of the result returned to the caller.
-            return dict(counters, completed_feeds=sorted(completed_feeds)) if completed_feeds else counters
+        def with_feeds(counters, *, live=False):
+            # Intermediate writes can append in completion order. The
+            # terminal record uses the same canonical order as before.
+            if not completed_feeds:
+                return counters
+            feeds = completed_feeds.checkpoint() if live else sorted(completed_feeds)
+            return dict(counters, completed_feeds=feeds)
 
         def save_cost(counters):
             # Keep the segment separately for normal completion or a
@@ -393,10 +566,12 @@ class JobRunner:
             state.update(counters)
             counters['queue_seq'] = store.last_seq(job.id)
             _account_segment(counters, previous_cost, started, limits, collecting=True)
-            store.save_checkpoint(job.id, name, with_feeds(counters), emit=False)
+            save_batch(with_feeds(counters, live=True))
 
         if _budget_spent(limits) or limits.get('max_items') == 0:
-            state.update(state='partial', stop_reason='E_LIMIT_BUDGET')
+            settled = self._feeds_settled(completed_feeds)
+            if not settled:
+                state.update(state='partial', stop_reason='E_LIMIT_BUDGET')
             size = workbench.conn.execute('SELECT count(*) FROM membership WHERE collection_id=?',
                                           (job.scope.collection_id,)).fetchone()[0]
             state.update(collection_size=size, collection_before=size)
@@ -407,6 +582,9 @@ class JobRunner:
                 state.update(requested=want, goal_met=size >= want)
                 if size >= want:
                     state.update(state='complete', stop_reason='want_reached')
+                elif settled:
+                    # Every list was read: the same outcome as without a restart.
+                    state.update(state='partial', stop_reason='want_short_endpoint')
         else:
             def sources():
                 plans = proxytool.resolve_collect_sources(SimpleNamespace(data=self.data, sources=None,
@@ -425,6 +603,8 @@ class JobRunner:
             if self.collect is None:
                 kwargs['on_checkpoint'] = save_cost
                 kwargs['_completed_feeds'] = completed_feeds
+                if batches is not None:
+                    kwargs['_batches'] = batches
             for key in ('max_requests', 'max_bytes', 'max_items'):
                 if limits.get(key) is not None:
                     kwargs[key] = int(limits[key])
@@ -441,7 +621,14 @@ class JobRunner:
                         raise
                     state.update(state='partial', stop_reason='DEADLINE_EXCEEDED')
                     return None
-            result = asyncio.run(self._controlled(workbench, job, collect_once()))
+            if batches is None:
+                with _batch_checkpoints(workbench.conn, store, job.id, name) as save_batch:
+                    result = await self._controlled(workbench, job, collect_once())
+            else:
+                try:
+                    result = await collect_once()
+                finally:
+                    batches.collect_cost = None
             if result is not None:
                 state.update({key: result[key] for key in ('raw_rows', 'blocked', 'sources_total',
                               'collection_before', 'collection_size', 'added', 'requested', 'goal_met')
@@ -466,6 +653,7 @@ class JobRunner:
 
     def _prepare_run(self, workbench, job, store, limits, started):
         """Collect under its own transport limits, sharing only the job deadline."""
+        import sqlite3
         from . import proxytool
         if not workbench.conn.execute('SELECT 1 FROM collections WHERE id=? AND archived_at IS NULL',
                                       (job.collection_id,)).fetchone():
@@ -489,12 +677,24 @@ class JobRunner:
                 return proxytool.collection_queue(workbench.conn, job.collection_id, limit=limits.get('max_items'),
                                                   protocol=job.scope.filters.get('protocol', 'all'))
 
-            if saved.get('stop_reason') == 'DEADLINE_EXCEEDED':
-                limits['max_seconds'] = 0
-            elif budget['max_seconds'] != 0:
-                saved = store.freeze_run_queue(job.id, saved, select_items) or saved
-            if not saved.get('queue_ready'):
-                store.save_checkpoint(job.id, 'collection', saved, emit=False)
+            handoff = time.monotonic()
+            try:
+                if saved.get('stop_reason') == 'DEADLINE_EXCEEDED':
+                    limits['max_seconds'] = 0
+                elif budget['max_seconds'] != 0:
+                    saved = store.freeze_run_queue(job.id, saved, select_items) or saved
+                if not saved.get('queue_ready'):
+                    store.save_checkpoint(job.id, 'collection', saved, emit=False)
+            except sqlite3.Error as exc:
+                # The queue and queue_ready share one transaction. Keep the
+                # earlier collection commits and charge time spent sealing it.
+                workbench.conn.rollback()
+                elapsed = time.monotonic() - handoff
+                saved['seconds'] += elapsed
+                balance = saved.get('budget_remaining', {})
+                if 'seconds' in balance:
+                    balance['seconds'] = max(0, balance['seconds'] - elapsed)
+                raise _LostCheckpoint('collection', saved) from exc
         if limits.get('max_seconds') is not None:
             limits['max_seconds'] = max(0, limits['max_seconds'] - saved.get('seconds', 0))
         return collection_summary(saved)
@@ -505,8 +705,32 @@ class JobRunner:
         if store.job(job.id).state != 'queued':
             return {'job_id': job.id, 'state': store.job(job.id).state}
         filters, limits = dict(job.scope.filters), dict(job.scope.budgets)
-        previous_cost = (store.checkpoint(job.id, 'execution') or {}).get('state') or {}
+        if job.cli_owned:
+            # Older clients could queue a CLI batch. The API execution
+            # checkpoint excludes costs recorded in the CLI run journal.
+            paused = store.pause(job.id, reason_code=jobs.CODE_INTERRUPTED)
+            return {'job_id': job.id, 'state': paused.state, 'reason': 'cli_run'}
+        if job.kind == 'recheck' and filters.get('interactive_recheck'):
+            # Signed GUI selections run synchronously under the writer lock.
+            # A recovered or retried job has no live proof of that selection.
+            stopped = store.cancel(job.id, reason_code='E_CONFLICT_REVISION')
+            return {'job_id': job.id, 'state': stopped.state}
+        execution = store.checkpoint(job.id, 'execution')
+        previous_cost = (execution or {}).get('state') or {}
+        interleaved = job.kind == 'run' and filters.get('check_as_collected') is True
+        if interleaved:
+            from .run_stream import restore_costs
+            # Both clocks start together. The producer may have saved a
+            # newer timestamp while the checker was waiting for candidates.
+            source_cost = (store.checkpoint(job.id, 'collection') or {}).get('state') or {}
+            previous_cost['seconds'] = max(previous_cost.get('seconds', 0), source_cost.get('seconds', 0))
         checking = job.kind in _CHECK_KINDS
+        # A pause can win the state transition after the server has already
+        # requested a delay. A fresh worker must honor it before collection,
+        # profile activation, queue submission or any transport work.
+        deferred = {}
+        if checking and not interleaved and previous_cost:
+            deferred = service_stop(previous_cost, now=workbench.clock(), started=job.created_at)
         collecting = job.kind in ('collect', 'source')
         if collecting and limits.get('max_items') is not None:
             limits['max_items'] = max(0, limits['max_items'] - previous_cost.get('added', 0))
@@ -523,13 +747,16 @@ class JobRunner:
         failure_detail = None
         checkpoint = None
         collected = None
+        quarantine = {}
+        ready = True
 
         def save_cost(counters):
+            counters.update(quarantine)
             if named is None:
                 counters['min_success'] = minimum
             counters['queue_seq'] = store.last_seq(job.id)
             _account_segment(counters, previous_cost, started, limits)
-            store.save_checkpoint(job.id, 'execution', counters, emit=False)
+            save_batch(counters)
 
         try:
             if not checking and job.kind not in ('collect', 'source', 'pool_refill', 'export'):
@@ -561,11 +788,15 @@ class JobRunner:
                 workbench.schedules().save_state(schedule_id, schedule_engine.state(schedule_id))
             store.start(job.id)
             store.heartbeat(job.id, runner='durable')
-            if checking and not _budget_spent(limits):
+            if checking and not deferred and not _budget_spent(limits):
                 profile, revision, raw = resolve_profile(workbench, job.scope.profile_id,
                                                          job.scope.profile_revision, active=job.kind == 'run')
                 config, named, groups = _scan_config(workbench, raw)
-                if job.kind == 'run':
+                if (schedule_id and 'quarantine_skipped' in filters and job.collection_id == db.PUBLIC_COLLECTION_ID
+                        and job.kind in ('check', 'recheck', 'pool_recheck')):
+                    ready, quarantine = _scheduled_queue(workbench, job, config, previous_cost)
+                    state.update(quarantine)
+                if job.kind == 'run' and not interleaved:
                     collected = self._prepare_run(workbench, job, store, limits, started)
                     current = store.job(job.id)
                     if current.state != 'running':
@@ -580,11 +811,31 @@ class JobRunner:
                         if cap is not None:
                             key = 'max_' + field
                             limits[key] = _minimum(limits.get(key), max(0, cap - previous_cost.get(field, 0)))
+                if interleaved and execution is not None:
+                    restore_costs(previous_cost, limits)
             if collecting:
                 checkpoint = self._collect_segment(workbench, job, store, state, limits, previous_cost, started,
                                                    name='execution', want=int(filters.get('want') or 0))
+            elif deferred:
+                # The queue can lose members while paused. Use the actual
+                # queue counts and keep the original charges exactly once.
+                progress = store.queue_progress(job)
+                state.update(previous_cost)
+                state.update(deferred, state='partial', checked=progress['finished'],
+                             pending=progress['unfinished'], scope_candidates=progress['total'])
+                checkpoint = state
+            elif not ready:
+                # No measurement, no export, and no new budget charge. Preserve
+                # any work already committed before a pause or interruption.
+                reason = 'E_PUBLIC_QUARANTINE' if quarantine['quarantine_skipped'] else 'E_STATE_NO_OBSERVATION'
+                state.update({key: previous_cost.get(key, 0) for key in
+                              ('checked', 'passed', 'requests', 'bytes', 'seconds')})
+                state.update(state='partial', stop_reason=reason, scope_candidates=state['checked'], pending=0)
+                checkpoint = state
             elif _budget_spent(limits):
                 state.update(state='partial', stop_reason='E_LIMIT_BUDGET')
+                if interleaved:
+                    state.update(service_stop(previous_cost, now=workbench.clock(), started=job.created_at))
                 if collected is not None and limits.get('max_seconds') == 0:
                     state['stop_reason'] = 'DEADLINE_EXCEEDED'
                 if checking:
@@ -596,6 +847,23 @@ class JobRunner:
                             state[field] = previous_cost[field]
                     if type(previous_cost.get('min_success')) in (int, float):
                         state['min_success'] = previous_cost['min_success']
+                    if interleaved and source_cost:
+                        # The last allowed check can be interrupted while
+                        # another list commits. Recover and seal the same
+                        # queue as a normal stop, without either transport.
+                        if not source_cost.get('queue_ready'):
+                            import sqlite3
+                            try:
+                                members = proxytool.collection_queue(
+                                    workbench.conn, job.collection_id, protocol=filters.get('protocol', 'all'))
+                                store.append_run_batch(job.id, members, seal=True)
+                            except sqlite3.Error as exc:
+                                usage = dict(requests=0, bytes=0, seconds=0)
+                                usage.update(previous_cost)
+                                raise _LostCheckpoint('execution', usage) from exc
+                        progress = store.queue_progress(job)
+                        state.update(checked=progress['finished'], pending=progress['unfinished'],
+                                     scope_candidates=progress['total'])
             elif job.kind == 'pool_refill':
                 pool_id = filters.get('pool_id')
                 if not pool_id:
@@ -662,6 +930,8 @@ class JobRunner:
                               progress=False, run_state=state)
                 if previous_cost:
                     kwargs['include_finished'] = True
+                if quarantine.get('quarantine_skipped'):
+                    kwargs['_scheduled_quarantine'] = True
                 if named is not None:
                     kwargs['service_limits'] = _service_limits(named, groups)
                 if 'rate' in limits:
@@ -677,7 +947,16 @@ class JobRunner:
                 if self.scan is None:
                     kwargs['on_checkpoint'] = save_cost
                     kwargs['provider_of'] = proxytool.local_provider_resolver(self.data)
-                asyncio.run(self._controlled(workbench, job, scanner(workbench.conn, config, **kwargs)))
+                if interleaved:
+                    from .run_stream import RunStream
+                    stream = RunStream(self, workbench, job, store, limits, started, scanner, config, kwargs)
+                    save_batch = stream.save_check
+                    collected = stream.execute()
+                    if store.job(job.id).state != 'running':
+                        return dict(job_id=job.id, state=store.job(job.id).state, result={'collect': collected})
+                else:
+                    with _batch_checkpoints(workbench.conn, store, job.id, 'execution') as save_batch:
+                        asyncio.run(self._controlled(workbench, job, scanner(workbench.conn, config, **kwargs)))
                 if named is None:
                     state['min_success'] = minimum
                 if (collected and collected.get('state') == 'partial'
@@ -696,6 +975,10 @@ class JobRunner:
                                      _sample_spans=self._sample_spans,
                                      run_state=state, diagnostic=state.get('state') != 'complete',
                                      active_profile_path=self.data / 'last-profile.txt')
+        except _LostCheckpoint as failure:
+            current, saved = _pause_lost_batch(workbench.conn, store, job, failure)
+            self._record_schedule(workbench, current, saved)
+            return {'job_id': job.id, 'state': current.state, 'result': {'error': 'E_DATA_WRITE'}}
         except jobs.Busy:
             raise
         except Exception as exc:
@@ -746,6 +1029,11 @@ class JobRunner:
             store.save_state(schedule_id, state)
         payload = {**previous, 'job_id': job.id, 'usage': {key: result.get(key, 0)
                                                          for key in ('requests', 'bytes', 'seconds')}}
+        if 'quarantine_skipped' in filters:
+            for key in ('quarantine_skipped', 'quarantine_until'):
+                payload[key] = result.get(key, filters.get(key))
+            if result.get('stop_reason') in ('E_PUBLIC_QUARANTINE', 'E_STATE_NO_OBSERVATION'):
+                payload['stop_reason'] = result['stop_reason']
         workbench.conn.execute('UPDATE schedule_run SET state=?, finished_at=?, counters_json=? WHERE id=?',
                                (job.state, workbench.clock() if job.terminal else None,
                                 json.dumps(payload, sort_keys=True), run_id))

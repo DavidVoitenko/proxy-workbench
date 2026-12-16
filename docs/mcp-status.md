@@ -1,0 +1,223 @@
+# Read-only status over MCP
+
+An optional local process lets an MCP client read aggregate health and progress from a running Proxy Workbench instance. Nothing starts with the desktop app. Installing this extra does not configure any assistant or operating system service.
+
+For a known job, `job_status` can return `sources_reused` and the
+numeric fields `quarantine_skipped`, `quarantine_before_queue` and
+`quarantine_in_queue`. A combined run can include `phase` and a small
+`collect` object with source, request, byte and membership counts.
+For a partial job, `RATE_LIMITED` and `TARGET_UNAVAILABLE` may include the
+HTTP `target_status` (429, 502, 503 or 504) and a saved `next_attempt_at`
+in Unix seconds. A missing deadline gives no recommendation about when to
+retry. The monitor also recognizes `E_PUBLIC_QUARANTINE` and
+`E_STATE_NO_OBSERVATION`. It never forwards target indices, URLs, source
+identities, the resume cursor or the raw checkpoint. See [job counters](api.md#source-reuse-and-scheduled-skips).
+
+## Start the server
+
+Install from this checkout in an isolated Python environment.
+
+```sh
+python -m pip install ".[mcp]"
+python -m proxy_workbench.mcp_status
+```
+
+For a client supporting [standard input and output](https://modelcontextprotocol.io/specification/latest/basic/transports), use the absolute path to this environment's Python interpreter as the command. An example command definition follows. Adapt the enclosing configuration to the client.
+
+```json
+{
+  "command": "/absolute/path/to/venv/bin/python",
+  "args": ["-m", "proxy_workbench.mcp_status", "--api-port", "8765", "--gateway-port", "8899"]
+}
+```
+
+The [Python SDK](https://github.com/modelcontextprotocol/python-sdk) handles the stdio transport. The server opens no listening socket. It only makes GET requests to distinct ports on `127.0.0.1`. Verify which programs own those ports before providing credentials.
+
+| Tool | Information returned | Authentication |
+| --- | --- | --- |
+| `pool_status()` | Health and number available | Local API health endpoint |
+| `gateway_status()` | Counts of available and resting proxies, connections, failures and retries, when available | Set `PROXY_WORKBENCH_MCP_GATEWAY_TOKEN` in the server process if the gateway requires a password |
+| `job_status(job_id)` | Job state and permitted progress counters for a known job | Supply a dedicated key with only `jobs.read` in `PROXY_WORKBENCH_MCP_KEY` |
+| `job_list(state=None, limit=20)` | Newest visible job IDs with their states, the total and counts per state | Same `jobs.read` key; the key's collection scope decides which jobs are visible |
+
+Keep keys out of command arguments, configuration files and prompts. Only set credentials for the endpoints you intend to use. The normal application API key is not inherited as a job key. Anyone controlling this client can query the configured counters. The server does not distinguish individual client users. Review what the client itself sends or logs.
+
+The defaults are 30 upstream requests per rolling minute and 8,000,000 bytes of response bodies per process. Adjust them with `--per-minute` and `--max-bytes`. Each JSON body needs a known length of at most 256 KiB. Redirects are refused. A missing job key returns `job_key_required`, denied credentials return `access_denied`, and unavailable services return a short error code.
+
+`job_list` reads `GET /v1/jobs?compact=true` in at most 4 pages of 250 rows, oldest first. Each page counts against the request and byte limits above. Up to `limit` (1 to 50) of the newest matching rows are returned, newest first, as `items` of `{"id", "state"}`. `state` keeps only one of `created`, `queued`, `running`, `paused`, `succeeded`, `partial`, `failed`, `cancelled` or `timed_out`. `total` is the number of visible jobs reported by the API, `scanned` the number read, and `states` the counts per state among them. When `complete` is `false`, newer jobs were not read, so `items` and `states` describe only the oldest 1000 jobs. Kinds, collections, profiles, filters, times and stream names are dropped. A malformed row, an unknown state, a duplicate ID or an unexpected cursor rejects the whole answer with `invalid_response`. Invalid arguments return `invalid_state` or `invalid_limit` without a request.
+
+## Optional summary for one check
+
+Start `python -m proxy_workbench.mcp_status --job-summary` to enable
+`job_summary(job_id)` for that process only. The operator supplies a
+collection-scoped `jobs.read` key in `PROXY_WORKBENCH_MCP_KEY`. Each call
+uses one `GET /v1/jobs/{id}?progress=true` on loopback with the shared
+request and byte limits and a three-second deadline. It needs no result
+or job-control permissions.
+
+For example, a paused check with two items still in its queue could return
+
+```json
+{
+  "state": "paused",
+  "paused": true,
+  "total": 11,
+  "finished": 9,
+  "unfinished": 2,
+  "issues": [{"state": "unreachable", "count": 3}, {"state": "blocked", "count": 1}]
+}
+```
+
+`finished` counts all terminal items, including blocked ones. It does
+not measure how many checks passed. `unfinished` includes pending,
+prefiltered and in-flight work. For a combined run the current queue can
+still grow. These counts come from the queue even when the worker has
+yet to save a checkpoint.
+
+`issues` ranks the nonzero counts of `blocked`, `failed`, `partial` and
+`unreachable` by frequency, breaking ties alphabetically. These are item
+outcomes. They cannot identify an underlying network cause. The tool
+omits identifiers, raw errors, addresses, filters and collection names.
+A mismatched job ID, an unsupported job kind, an unknown item state or
+inconsistent totals return `invalid_response`.
+
+### Why a check stopped
+
+`job_summary` also reports the job-level `stop_reason` when the same
+snapshot supplies a public code. The optional `target_status` belongs
+to the checked service. For example, a partial job can report
+`"stop_reason": "TARGET_UNAVAILABLE", "target_status": 503` even when
+all items remain pending and `issues` is empty.
+
+| Reported code | Meaning |
+| --- | --- |
+| `RATE_LIMITED` | The target limited requests. Its HTTP status, when recorded, is 429. |
+| `TARGET_UNAVAILABLE` | The target was temporarily unavailable. The recorded status can be 502, 503 or 504. |
+| `LOCAL_NETWORK_UNAVAILABLE` | The worker reported a local connectivity problem. |
+| `E_LIMIT_BUDGET`, `budget_exhausted`, `E_LIMIT_BODY` | A job budget or response body limit stopped the check. |
+| `DEADLINE_EXCEEDED`, `deadline_exceeded` | The time allowance ran out. |
+| `E_PUBLIC_QUARANTINE`, `E_STATE_NO_OBSERVATION`, `E_DATA_WRITE` | Quarantine, missing observations or a write failure interrupted the work. |
+| `stopped`, `recheck_passing` | The worker stopped or entered a recheck of passing candidates. |
+| `complete`, `want_reached`, `want_short_*`, `want_unreachable_*` | A search ended, reached its goal, found too few matches or found none. The suffix is `endpoint`, `ip` or `exit`. |
+
+A paused job reports `"paused": true`. The optional field `pause_reason`
+distinguishes an explicit pause (`paused_by_user`) from recovery after a
+missing heartbeat (`heartbeat_timeout`). It identifies no person. The
+summary never infers a cause from leftover budgets,
+item failures or retry times. A missing reason or HTTP status stays
+absent. An unknown code or inconsistent reason and status returns
+`invalid_response`. A `service_limit` error means the local API refused
+the monitor's request, independently of any target status.
+
+## Optional check timeline
+
+Start `python -m proxy_workbench.mcp_status --job-events` to enable
+`job_events(job_id, cursor=None, limit=25)` for that process. Use a
+collection-scoped `jobs.read` key. Each call reads one finite page from
+`GET /v1/jobs/{id}/events`. The limit counts events before grouping
+and accepts 1 through 50. This tool shares the other monitors' request
+and byte quotas. The event stream ends when the connection closes.
+Its body must stay below 256 KiB and below the remaining byte allowance.
+The read deadline is three seconds.
+
+The first page verifies the check's creation event. `count` is the
+number of events on this page. Each entry in `stages` has the current
+job `state`, the first event time `at` in whole Unix seconds and
+`counts` for activity in that stage. Each transition starts a new
+stage. A page may start midway through an existing stage. Counts cover
+observation records, verdicts by outcome, checkpoint saves, progress
+updates and membership changes. Several events can describe one item.
+Use `job_summary` for total finished and unfinished items.
+
+Pass `next_cursor` back as `cursor` for the same job and process.
+An empty page keeps the cursor for the next poll. Restart from the
+beginning if a cursor expires or the process restarts. Every page
+requires fresh API authorization. Unexpected event types, gaps, invalid
+transitions or malformed frames reject the whole page. The client
+receives no item identities, event payloads, notes or upstream cursors.
+
+## Optional country availability
+
+Start `python -m proxy_workbench.mcp_status --country-status` to enable
+`country_status(country, minimum=1)`. Supply a collection-scoped key with
+`read.results` through `PROXY_WORKBENCH_MCP_KEY`. This permission allows
+the local process to read results. The MCP client receives only the
+filtered total, whether it meets the minimum and the remaining shortfall.
+
+For example, calling `country_status` with `{"country":"DE","minimum":5}`
+when three fresh matches are visible returns
+
+```json
+{"available":3,"enough":false,"shortfall":2}
+```
+
+Use one two-letter endpoint country code, case insensitive, and a positive
+integer minimum below 2⁵³. Each call requests one page with
+`GET /v1/results?country=DE&limit=1` under the shared request and byte limits.
+The monitor checks the first row and discards it. It never follows a cursor
+or returns addresses, identifiers or credentials. The total covers all
+matching fresh rows in the key's scope. Country refers to the endpoint.
+No new check runs, so availability reflects the most recent saved measurements.
+An unavailable publication or malformed page produces an error.
+
+## Optional queue monitor
+
+Run `python -m proxy_workbench.mcp_status --queue-status` to expose
+`queue_status()`. Supply a key with `read.status` through
+`PROXY_WORKBENCH_MCP_KEY`. The queue is **service-wide**. It does not filter
+counts by the client's collections. The tool has no arguments, returns no
+job identifiers and does not start, resume or cancel anything. To list
+individual jobs the key must separately have `jobs.read`.
+
+Each call reads `GET /v1/queue` once. `depth` includes waiting, running
+and paused jobs. `capacity` is the service limit, and `full` is true when
+the occupied count reaches or exceeds it. A snapshot with `breakdown: true`
+has separate `queued`, `running` and `paused` counts. Older services provide
+only `depth` and `capacity` reliably, so the monitor returns
+`breakdown: false` and omits the individual counts. Inconsistent totals
+produce `invalid_response`. A busy or unavailable service can still decline
+work even when the last snapshot showed a free slot.
+
+## Optional group dashboard
+
+Start the [local group metrics server](group-metrics.md) separately. For
+example, use an available port and request counts from an existing publication.
+
+```sh
+python -m proxy_workbench group-metrics --data ./data --working-from-publication --serve-port 8910
+```
+
+In the MCP client's local process configuration, enable the extra tool
+with the same port.
+
+```sh
+python -m proxy_workbench.mcp_status --group-metrics-port 8910
+```
+
+Without any optional monitoring flags only the four default tools are available.
+Choose a port from 1024 through 65535 distinct from the API and gateway
+ports. If the metrics server chose a port automatically, use its reported
+number. The monitor never starts the metrics server or probes a proxy.
+
+`group_dashboard()` takes no arguments. It reads only
+`GET /group-dashboard.json` on that loopback port without credentials,
+environment proxies or redirects. The tool shares the request and byte
+budgets above. A read has a total three-second deadline and a maximum
+response size of 256 KiB. At most 256 groups are accepted.
+
+The answer includes `snapshot`, `configured`, `working_source` and `groups`.
+Group keys are pseudonyms. Each value contains the state, assigned and
+working counts, working age in seconds, budget period, limit and reservation
+flags, and the limit, usage, lower bound and remaining balance in bytes.
+An open reservation can leave only a lower bound. Unknown counts and
+expired readings are `null`. A measured zero stays zero. Published counts
+describe saved checks and do not establish that a group port is running.
+
+The monitor rejects inconsistent or malformed snapshots as `invalid_response`.
+It returns `stale_response` if the dashboard was generated more than six
+seconds ago, comes from the future or crosses a budget reset in transit.
+Names, network destinations, tokens, rules, identifiers and exact timestamps
+are excluded. Stable pseudonyms still let the client correlate groups
+over time. Keep the local server and MCP client under your control.
+
+There are no operations to return proxy addresses or credentials, start jobs, change a route or modify settings. To stop the service, close the stdio connection. For the SDK integration test use `PWB_TEST_MCP=1 python -m unittest tests.test_mcp_status tests.test_mcp_jobs tests.test_mcp_group_dashboard` in the environment with the optional extra installed.

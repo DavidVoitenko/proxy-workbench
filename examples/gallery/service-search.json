@@ -1,0 +1,62 @@
+{
+  "kind": "proxy-workbench/profile-gallery",
+  "version": 1,
+  "id": "service-search",
+  "class": "service",
+  "title": "Поисковые сервисы: главные страницы",
+  "summary": "Контрольный эндпоинт обязателен, из трёх главных страниц поисковиков должны открыться минимум две за 3 секунды.",
+  "maintainer": "Proxy Workbench contributors",
+  "profile": {
+    "name": "Поисковые сервисы",
+    "digest": "84ae34a3310d7152b764ce250156ff1c03113d2acbb2c42c733496ba7b360ab4",
+    "config": {
+      "version": 1,
+      "attempts": 1,
+      "description": "Поиск: обязательный контрольный эндпоинт и минимум две главные страницы из трёх.",
+      "optional_rule": {
+        "mode": "at_least",
+        "k": 2
+      },
+      "budget": {
+        "max_probes": null,
+        "max_duration_s": null
+      },
+      "targets": [
+        {
+          "id": "google-204",
+          "kind": "required",
+          "enabled": true,
+          "min_success": 1.0,
+          "max_latency_ms": null
+        },
+        {
+          "id": "bing-home",
+          "kind": "optional",
+          "enabled": true,
+          "min_success": 1.0,
+          "max_latency_ms": 3000.0
+        },
+        {
+          "id": "duckduckgo-home",
+          "kind": "optional",
+          "enabled": true,
+          "min_success": 1.0,
+          "max_latency_ms": 3000.0
+        },
+        {
+          "id": "wikipedia-home",
+          "kind": "optional",
+          "enabled": true,
+          "min_success": 1.0,
+          "max_latency_ms": 3000.0
+        }
+      ]
+    }
+  },
+  "presets": {
+    "bing-home": 1,
+    "duckduckgo-home": 1,
+    "google-204": 1,
+    "wikipedia-home": 1
+  }
+}

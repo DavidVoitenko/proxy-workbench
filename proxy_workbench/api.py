@@ -32,8 +32,12 @@ import threading
 import time
 from contextlib import contextmanager
 from http.server import BaseHTTPRequestHandler
-from itertools import compress
-from operator import itemgetter
+from array import array
+from bisect import bisect_right
+from collections.abc import Sequence
+from itertools import compress, islice
+import math
+from operator import and_, itemgetter
 from pathlib import Path
 from urllib.parse import parse_qs, urlsplit
 
@@ -155,7 +159,9 @@ def public_row(row, now=None, *, _timing=None):
         'score': row.get('score'),
         'checked_at': row.get('checked_at'),
         'valid_until': row.get('valid_until'),
-        'collection_id': row.get('collection_id'),
+        # Legacy ranked files can contain arbitrarily shaped JSON. Only
+        # a string can identify a collection or match a restricted key.
+        'collection_id': row.get('collection_id') if isinstance(row.get('collection_id'), str) else None,
         'profile_id': row.get('profile_id'),
         'profile_revision': row.get('profile_revision'),
         'age_seconds': timing['age'],
@@ -252,6 +258,24 @@ def freshness_of(row, now=None):
     return FRESHNESS_BY_STATE.get(time_state_of(row, now)['state'], 'unknown')
 
 
+# Country combinations overlap. Keep only the most recent order and limit
+# its row pointers to 1 MiB on a 64-bit build.
+_MAX_COUNTRY_UNION_ROWS = 131_072
+
+# Two double columns for just the last combined selection, up to 2 MiB.
+_MAX_MEASUREMENT_ROWS = 131_072
+
+# One double column of checked_at timestamps for the last selected order, up to 1 MiB.
+_MAX_CHECKED_AT_ROWS = 131_072
+
+_NUMERIC_TYPES = frozenset((int, float))
+_NUMERIC_OR_NONE = frozenset((int, float, type(None)))
+_STR_TYPES = frozenset((str,))
+# Temporary columns are useful only for medium-size and large snapshots.
+_MAX_SORT_ROWS = 131_072
+_MAX_COUNTRY_ALIASES = 512
+
+
 class _ExportView:
     """One generation between two freshness transitions. Borrow rows for reads only."""
 
@@ -264,7 +288,18 @@ class _ExportView:
         self._lock = threading.Lock()
         self._orders = {}
         self._countries = None
+        self._country_union = None
         self._by_name = None
+        self._collections = None
+        self._uniform = {}
+        # Not carried into the next window: a column is rebuilt from the
+        # retained row order at most once per window, never once per page.
+        self._latencies = {}
+        self._measurements = None
+        self._checked_at = None
+        # A token cannot alias a newer view, even when Python reuses a row id.
+        # Holding just the token in an ETag cache never retains the publication.
+        self.page_epoch = object()
 
     def retain_indexes(self, previous, removed):
         """Dropping rows cannot change the relative order of the survivors."""
@@ -286,6 +321,8 @@ class _ExportView:
                         self._countries[code] = keep(self._countries[code])
             # Positions refer to all rows in the generation, including expired ones.
             self._by_name = previous._by_name
+            # So do the collections: a removal only narrows the fresh subset.
+            self._collections = previous._collections
 
     def ordered(self, sort):
         # Only the finite set of supported sorts is cached. Never retain a
@@ -296,6 +333,451 @@ class _ExportView:
             if sort not in self._orders:
                 self._orders[sort] = tuple(sort_rows(self.fresh, sort))
             return self._orders[sort]
+
+    def by_protocol(self, sort, protocol):
+        """Fresh rows of one supported protocol, in exactly ``ordered(sort)`` order.
+
+        Keyed by the finite pair (supported sort, supported protocol), like
+        :meth:`ordered`: a cursor walk over a filtered list used to re-test every
+        published row's protocol on every page.  Nothing a caller chose beyond
+        those two closed sets is retained.
+        """
+        key = (sort if sort in _SORT_KEYS else None, protocol)
+        with self._lock:
+            cached = self._orders.get(key)
+            order = self._orders.get(sort)
+        if cached is None:
+            # For a validated publication, sort the selected protocol only
+            # unless a full order already exists. Legacy sort fields may be
+            # ill-formed, so preserve sort-before-filter in that case.
+            if order is None and sort in _SORT_KEYS and self.status.get('reader_state') == 'ok':
+                try:
+                    matching = [r for r in self.fresh if r['protocol'] == protocol]
+                except KeyError:
+                    matching = [r for r in self.fresh if r.get('protocol') == protocol]
+                cached = tuple(sort_rows(matching, sort))
+            else:
+                rows = order if order is not None else self.ordered(sort)
+                try:
+                    cached = tuple([row for row in rows if row['protocol'] == protocol])
+                except KeyError:
+                    cached = tuple(row for row in rows if row.get('protocol') == protocol)
+            with self._lock:
+                cached = self._orders.setdefault(key, cached)
+        return cached
+
+    def selection(self, sort, protocol, country=None):
+        """Only index fixed partitions of this window, never a request or a key's scope."""
+        if not country:
+            return self.by_protocol(sort, protocol) if protocol else self.ordered(sort)
+        # A single normalized country partitions the published rows. Across
+        # all countries a given order holds at most one reference per row.
+        key = (sort if sort in _SORT_KEYS else None, protocol, country)
+        with self._lock:
+            cached = self._orders.get(key)
+        if cached is None:
+            rows = self.by_country(self.fresh, (country,))
+            if not rows or (not protocol and sort not in _SORT_KEYS):
+                return rows
+            if protocol:
+                try:
+                    rows = [row for row in rows if row['protocol'] == protocol]
+                except KeyError:
+                    rows = [row for row in rows if row.get('protocol') == protocol]
+            # Sort just the survivors. The stable input order is still the
+            # publication order, including for ties.
+            cached = tuple(sort_rows(rows, sort) if sort in _SORT_KEYS else rows)
+            with self._lock:
+                cached = self._orders.setdefault(key, cached)
+        return cached
+
+    def latencies(self, rows, sort, protocol, country):
+        """``latency_ms`` of :meth:`selection` as one float column, or ``None``.
+
+        A missing latency sorts last at +inf for speed and is NaN for
+        other orders. Neither passes a finite bound. A non-numeric value
+        makes the column unavailable, so such a generation keeps the general
+        per-row path and its exact behaviour.
+        """
+        key = (sort if sort in _SORT_KEYS else None, protocol, country)
+        with self._lock:
+            if key in self._latencies:
+                return self._latencies[key]
+        column = self._build_latencies(rows, sort)
+        with self._lock:
+            return self._latencies.setdefault(key, column)
+
+    @staticmethod
+    def _build_latencies(rows, sort):
+        missing = math.inf if sort == 'speed' else math.nan
+        try:
+            raw = [row['latency_ms'] for row in rows] if len(rows) <= _MAX_MEASUREMENT_ROWS else None
+        except KeyError:
+            raw = None
+        if raw is not None:
+            types = set(map(type, raw))
+            if types <= _NUMERIC_OR_NONE:
+                try:
+                    if type(None) in types:
+                        if math.isnan(missing):
+                            present = [v for v in raw if v is not None]
+                            if present and math.isnan(sum(present, 0.0)) and any(map(math.isnan, present)):
+                                return None
+                        column = array('d', [missing if v is None else v for v in raw])
+                    else:
+                        column = array('d', raw)
+                    if (type(None) not in types or not math.isnan(missing)) and (
+                            math.isnan(sum(column)) and any(map(math.isnan, column))):
+                        return None
+                    return column
+                except OverflowError:
+                    return None
+        column = array('d')
+        try:
+            for row in rows:
+                value = row.get('latency_ms')
+                if value is None:
+                    column.append(missing)
+                    continue
+                value = float(value)
+                if value != value:
+                    raise ValueError('NaN latency')
+                column.append(value)
+        except (TypeError, ValueError, OverflowError):
+            return None
+        return column
+
+    def measurement_columns(self, rows, sort, protocol, countries, *, exclude_hosting):
+        """Latency and negated throughput in the selected order.
+
+        Like country_union, retain a single order, never thresholds, caller
+        permissions or matching rows. Missing latency sorts last at +inf.
+        Negation makes the descending bandwidth order searchable with the
+        same upper-bound operation. Missing or excluded measurements sort
+        as +inf. Excluding hosting can break the prefix, so scan that case.
+        """
+        if len(rows) > _MAX_MEASUREMENT_ROWS:
+            return None
+        key = (sort if sort in _SORT_KEYS else None, protocol, countries, exclude_hosting)
+        with self._lock:
+            cached = self._measurements
+        if cached is not None and cached[0] == key:
+            return cached[1]
+        columns = self._build_measurements(rows, exclude_hosting=exclude_hosting)
+        if columns is None:
+            return None
+        with self._lock:
+            self._measurements = key, columns
+        return columns
+
+    @staticmethod
+    def _build_measurements(rows, *, exclude_hosting):
+        n = len(rows)
+        inf = math.inf
+        lat_vals = [inf] * n
+        bw_vals = [inf] * n
+        fallback = False
+        try:
+            for i, row in enumerate(rows):
+                ms = row['latency_ms']
+                if ms is not None:
+                    if type(ms) not in _NUMERIC_TYPES:
+                        fallback = True
+                        break
+                    lat_vals[i] = ms
+                mb = row['mbps']
+                if mb is not None:
+                    if type(mb) not in _NUMERIC_TYPES:
+                        fallback = True
+                        break
+                    if exclude_hosting and row['hosting']:
+                        if type(mb) is float:
+                            if mb != mb:
+                                return None
+                        else:
+                            float(mb)
+                    else:
+                        bw_vals[i] = -mb
+        except (KeyError, OverflowError):
+            fallback = True
+        if not fallback:
+            try:
+                latency = array('d', lat_vals)
+                bandwidth = array('d', bw_vals)
+            except OverflowError:
+                return None
+            if (math.isnan(sum(latency)) and any(map(math.isnan, latency))) or (
+                    math.isnan(sum(bandwidth)) and any(map(math.isnan, bandwidth))):
+                return None
+            return latency, bandwidth
+        latency = array('d', [inf]) * n
+        bandwidth = array('d', [inf]) * n
+        try:
+            for i, row in enumerate(rows):
+                ms, mbps = row.get('latency_ms'), row.get('mbps')
+                if ms is not None:
+                    latency[i] = float(ms)
+                    if math.isnan(latency[i]):
+                        return None
+                if mbps is not None:
+                    mbps = float(mbps)
+                    if math.isnan(mbps):
+                        return None
+                    if not exclude_hosting or not row.get('hosting'):
+                        bandwidth[i] = -mbps
+        except (TypeError, ValueError, OverflowError):
+            return None
+        return latency, bandwidth
+
+    @staticmethod
+    def _build_checked_times(rows):
+        try:
+            raw = [row['checked_at'] for row in rows]
+        except KeyError:
+            return None
+        if set(map(type, raw)) <= _NUMERIC_TYPES:
+            try:
+                timestamps = array('d', raw)
+            except OverflowError:
+                return None
+            oldest = min(timestamps)
+            newest = max(timestamps)
+            if not (math.isfinite(oldest) and math.isfinite(newest)):
+                return None
+            if math.isnan(sum(timestamps)) and any(map(math.isnan, timestamps)):
+                return None
+            return timestamps, oldest, newest
+        timestamps = array('d', [0.0]) * len(rows)
+        oldest = math.inf
+        newest = -math.inf
+        try:
+            for i, row in enumerate(rows):
+                checked = row.get('checked_at')
+                if isinstance(checked, bool) or not isinstance(checked, (int, float)):
+                    return None
+                stamp = float(checked)
+                if not math.isfinite(stamp):
+                    return None
+                timestamps[i] = stamp
+                if stamp < oldest:
+                    oldest = stamp
+                if stamp > newest:
+                    newest = stamp
+        except (TypeError, ValueError, OverflowError):
+            return None
+        return timestamps, oldest, newest
+
+    def checked_times(self, rows, sort, protocol, countries):
+        """Measurement timestamps of one selected order, with min and max, or ``None``.
+
+        Keep only the most recent order, never request clocks, age cutoffs,
+        caller permissions, or filtered results.  Every fresh row carries a
+        finite ``checked_at``; any malformed value disables the column so the
+        general per-row path keeps its exact behaviour.
+        """
+        if not rows or len(rows) > _MAX_CHECKED_AT_ROWS:
+            return None
+        key = (sort if sort in _SORT_KEYS else None, protocol, countries)
+        with self._lock:
+            cached = self._checked_at
+        if cached is not None and cached[0] == key:
+            return cached[1]
+        entry = self._build_checked_times(rows)
+        if entry is None:
+            return None
+        with self._lock:
+            self._checked_at = key, entry
+        return entry
+
+    def _checked_and_measurements(self, rows, sort, protocol, countries, *, exclude_hosting, cutoff):
+        """Build checked_at and measurement columns in one pass when both caches are cold."""
+        n = len(rows)
+        if not n or n > _MAX_CHECKED_AT_ROWS or n > _MAX_MEASUREMENT_ROWS:
+            return None
+        norm_sort = sort if sort in _SORT_KEYS else None
+        age_key = (norm_sort, protocol, countries)
+        meas_key = (norm_sort, protocol, countries, exclude_hosting)
+        with self._lock:
+            age_cached = self._checked_at
+            meas_cached = self._measurements
+        age_hit = age_cached is not None and age_cached[0] == age_key
+        meas_hit = meas_cached is not None and meas_cached[0] == meas_key
+        if age_hit and meas_hit:
+            return age_cached[1], meas_cached[1]
+        if age_hit or meas_hit:
+            return None
+        inf = math.inf
+        ca_vals = [0.0] * n
+        lat_vals = [inf] * n
+        bw_vals = [inf] * n
+        try:
+            for i, row in enumerate(rows):
+                checked = row['checked_at']
+                if type(checked) not in _NUMERIC_TYPES:
+                    return None
+                ca_vals[i] = checked
+                ms = row['latency_ms']
+                if ms is not None:
+                    if type(ms) not in _NUMERIC_TYPES:
+                        return None
+                    lat_vals[i] = ms
+                mb = row['mbps']
+                if mb is not None:
+                    if type(mb) not in _NUMERIC_TYPES:
+                        return None
+                    if exclude_hosting and row['hosting']:
+                        if type(mb) is float:
+                            if mb != mb:
+                                return None
+                        else:
+                            float(mb)
+                    else:
+                        bw_vals[i] = -mb
+            timestamps = array('d', ca_vals)
+            latency = array('d', lat_vals)
+            bandwidth = array('d', bw_vals)
+        except (KeyError, TypeError, ValueError, OverflowError):
+            return None
+        oldest = min(timestamps)
+        newest = max(timestamps)
+        if not (math.isfinite(oldest) and math.isfinite(newest)):
+            return None
+        if math.isnan(sum(timestamps)) and any(map(math.isnan, timestamps)):
+            return None
+        if (math.isnan(sum(latency)) and any(map(math.isnan, latency))) or (
+                math.isnan(sum(bandwidth)) and any(map(math.isnan, bandwidth))):
+            return None
+        entry = timestamps, oldest, newest
+        columns = latency, bandwidth
+        with self._lock:
+            self._checked_at = age_key, entry
+            if cutoff <= newest:
+                self._measurements = meas_key, columns
+        return entry, columns
+
+    def _checked_and_latencies(self, rows, sort, protocol, countries, *, cutoff):
+        """Build checked_at and latency columns in one pass when both caches are cold."""
+        n = len(rows)
+        if not n or n > _MAX_CHECKED_AT_ROWS:
+            return None
+        norm_sort = sort if sort in _SORT_KEYS else None
+        age_key = (norm_sort, protocol, countries)
+        lat_key = (norm_sort, protocol, countries[0] if countries else None)
+        with self._lock:
+            age_cached = self._checked_at
+            lat_hit = lat_key in self._latencies
+            lat_cached = self._latencies[lat_key] if lat_hit else None
+        age_hit = age_cached is not None and age_cached[0] == age_key
+        if age_hit and lat_hit:
+            return (age_cached[1], lat_cached) if lat_cached is not None else None
+        if age_hit or lat_hit:
+            return None
+        missing = math.inf if sort == 'speed' else math.nan
+        missing_is_nan = math.isnan(missing)
+        ca_vals = [0.0] * n
+        lat_vals = [missing] * n
+        try:
+            for i, row in enumerate(rows):
+                checked = row['checked_at']
+                if type(checked) not in _NUMERIC_TYPES:
+                    return None
+                ca_vals[i] = checked
+                ms = row['latency_ms']
+                if ms is not None:
+                    if type(ms) not in _NUMERIC_TYPES:
+                        return None
+                    if missing_is_nan and ms != ms:
+                        return None
+                    lat_vals[i] = ms
+            timestamps = array('d', ca_vals)
+            lat_col = array('d', lat_vals)
+        except (KeyError, TypeError, ValueError, OverflowError):
+            return None
+        oldest = min(timestamps)
+        newest = max(timestamps)
+        if not (math.isfinite(oldest) and math.isfinite(newest)):
+            return None
+        if math.isnan(sum(timestamps)) and any(map(math.isnan, timestamps)):
+            return None
+        if not missing_is_nan and math.isnan(sum(lat_col)) and any(map(math.isnan, lat_col)):
+            return None
+        entry = timestamps, oldest, newest
+        with self._lock:
+            self._checked_at = age_key, entry
+            if cutoff <= newest:
+                lat_col = self._latencies.setdefault(lat_key, lat_col)
+        return entry, lat_col
+
+    def country_union(self, sort, protocol, countries):
+        """One shared order for a cursor walk, local to this exact freshness window."""
+        # parse_countries already sorted and deduplicated the two-letter codes.
+        # No caller identity, arbitrary threshold or authorization is retained.
+        key = (sort if sort in _SORT_KEYS else None, protocol, countries)
+        with self._lock:
+            cached = self._country_union
+        if cached is not None and cached[0] == key:
+            return cached[1]
+        # For a large publication reuse the usual order, so an oversized
+        # selection never triggers a full sort per page. Otherwise sort only
+        # the matching rows, preserving publication order for equal keys.
+        small = len(self.fresh) <= _MAX_COUNTRY_UNION_ROWS
+        source = self.fresh if small else self.ordered(sort)
+        if protocol:
+            if small:
+                try:
+                    source = [row for row in source if row['protocol'] == protocol]
+                except KeyError:
+                    source = [row for row in source if row.get('protocol') == protocol]
+            else:
+                source = (row for row in source if row.get('protocol') == protocol)
+        rows = self.by_country(source, countries)
+        if len(rows) > _MAX_COUNTRY_UNION_ROWS:
+            return rows
+        if small and sort in _SORT_KEYS:
+            rows = sort_rows(rows, sort)
+        selected = tuple(rows)
+        with self._lock:
+            self._country_union = key, selected
+        return selected
+
+    def _uniform_field(self, field):
+        """One boolean per requested schema field for this freshness window."""
+        with self._lock:
+            if field not in self._uniform:
+                first = self.fresh[0].get(field)
+                self._uniform[field] = (type(first) in (str, int, type(None))
+                                        and all(row.get(field) == first for row in self.fresh))
+            return self._uniform[field]
+
+    def uniform_scope_match(self, query):
+        """Return a single verdict only when the entire fresh order agrees.
+
+        Publication metadata alone does not prove that the rows share a
+        scope. The collection check here never replaces caller authorization.
+        """
+        for field in ('collection_id', 'profile_id', 'profile_revision', 'anonymity'):
+            value = query.get(field)
+            if value is None or (not value and field != 'profile_revision') or (field == 'anonymity' and value == 'any'):
+                continue
+            if not self._uniform_field(field):
+                return None
+            actual = self.fresh[0].get(field)
+            if field == 'anonymity':
+                rank = anonymity.LEVEL_RANK
+                return rank.get(actual or 'unknown', -1) >= rank.get(value, 0)
+            if actual != (int(value) if field == 'profile_revision' else value):
+                return False
+        return True
+
+    def collection_ids(self):
+        """Every ``collection_id`` the generation carries, fresh or not."""
+        with self._lock:
+            if self._collections is None:
+                try:
+                    self._collections = frozenset({row['collection_id'] for row in self.rows})
+                except KeyError:
+                    self._collections = frozenset(row.get('collection_id') for row in self.rows)
+            return self._collections
 
     def find(self, name):
         """The first published match for each public result identifier."""
@@ -336,7 +818,130 @@ class _ExportView:
                             groups.setdefault(code, []).append(row)
                     self._countries = {key: tuple(group) for key, group in groups.items()}
                 return self._countries.get(next(iter(criterion.include)), ())
-        return [row for row in rows if geo.normalize_code(row.get('country')) in criterion.include]
+        # Most claims are already normalized. Validate non-matches once per
+        # raw string so lower-case codes, whitespace and malformed legacy values
+        # retain their previous meaning without repeating regex work.
+        matched = set(criterion.include)
+        rejected = set()
+        kept = []
+        append = kept.append
+        for row in rows:
+            code = row.get('country')
+            if type(code) is str:
+                if code in matched:
+                    append(row)
+                elif code not in rejected:
+                    if geo.normalize_code(code) in criterion.include:
+                        if len(matched) < _MAX_COUNTRY_ALIASES:
+                            matched.add(code)
+                        append(row)
+                    elif len(rejected) < _MAX_COUNTRY_ALIASES:
+                        rejected.add(code)
+            elif code is not None and geo.normalize_code(code) in criterion.include:
+                append(row)
+        return kept
+
+
+#: A pointer whose timestamps are this recent is read again on every request.
+#: Two seconds covers the coarsest common file-system clock (FAT).
+POINTER_SETTLE_SECONDS = 2.0
+
+
+class _LatencyBound(Sequence):
+    """Rows with a numeric column at or below a bound, in indexed order.
+
+    Counting and slicing walk a float column and the row tuple in C; only the
+    rows of the requested page are touched.  The rows and the order are those
+    the per-row filter keeps from the same index.
+    """
+
+    def __init__(self, rows, latencies, bound, *, ordered=False):
+        self._rows, self._latencies, self._bound = rows, latencies, bound
+        # An ascending column gives a prefix of matching rows, so
+        # even a deep cursor needs neither a recount nor a scan to its offset.
+        self._ordered = ordered
+        self._length = bisect_right(latencies, bound) if ordered else None
+
+    def __iter__(self):
+        if self._ordered:
+            return islice(self._rows, self._length)
+        return compress(self._rows, map(self._bound.__ge__, self._latencies))
+
+    def __len__(self):
+        if self._length is None:
+            self._length = sum(map(self._bound.__ge__, self._latencies))
+        return self._length
+
+    def __getitem__(self, index):
+        if isinstance(index, slice):
+            start, stop, step = index.indices(len(self))
+            if step < 1:
+                return list(self)[index]
+            if self._ordered:
+                return list(self._rows[start:stop:step])
+            return list(islice(iter(self), start, max(start, stop), step))
+        size = len(self)
+        position = index + size if index < 0 else index
+        if not 0 <= position < size:
+            raise IndexError(index)
+        return self._rows[position] if self._ordered else next(islice(iter(self), position, None))
+
+
+class _AgeBound(Sequence):
+    """Scan only numeric columns. Fetch row objects when a page requests them.
+
+    Positions live for one request and fit in 32 bits under _MAX_CHECKED_AT_ROWS.
+    Each optional pair is a measurement column and its inclusive upper bound.
+    """
+
+    def __init__(self, rows, checked, cutoff, first=None, second=None):
+        self._rows = rows
+        if second is not None:
+            values, bound = first
+            other, maximum = second
+            indices = (i for i, stamp in enumerate(checked)
+                       if stamp >= cutoff and values[i] <= bound and other[i] <= maximum)
+        elif first is not None:
+            values, bound = first
+            indices = (i for i, stamp in enumerate(checked) if stamp >= cutoff and values[i] <= bound)
+        else:
+            indices = (i for i, stamp in enumerate(checked) if stamp >= cutoff)
+        self._positions = array('I', indices)
+
+    def __len__(self):
+        return len(self._positions)
+
+    def __iter__(self):
+        return map(self._rows.__getitem__, self._positions)
+
+    def __getitem__(self, index):
+        if isinstance(index, slice):
+            return [self._rows[i] for i in self._positions[index]]
+        return self._rows[self._positions[index]]
+
+
+def _age_cutoff(clock, max_age):
+    """Smallest float ``checked_at`` with ``clock - checked_at <= max_age``, or ``None``."""
+    try:
+        now = float(clock)
+        age = float(max_age)
+    except (TypeError, ValueError, OverflowError):
+        return None
+    if not (math.isfinite(now) and math.isfinite(age)):
+        return None
+    cutoff = now - age
+    if not math.isfinite(cutoff):
+        return None
+    if now - cutoff > age:
+        cutoff = math.nextafter(cutoff, math.inf)
+    else:
+        previous = math.nextafter(cutoff, -math.inf)
+        if now - previous <= age:
+            cutoff = previous
+    if not (math.isfinite(cutoff) and now - cutoff <= age
+            and now - math.nextafter(cutoff, -math.inf) > age):
+        return None
+    return cutoff
 
 
 def _copy_result(row, now):
@@ -348,6 +953,14 @@ def _copy_result(row, now):
     if isinstance(row.get('provider'), (dict, list)):
         result['provider'] = copy.deepcopy(row['provider'])
     return result
+
+
+def _copy_page_items(rows, now, with_age):
+    items = [_copy_result(row, now) for row in rows]
+    if not with_age:
+        for item in items:
+            del item['age_seconds']
+    return items
 
 
 class Exports:
@@ -374,6 +987,37 @@ class Exports:
         self._cached = None
         self._deadlines = []
         self._eligible = bytearray()
+        self._pointer = None
+
+    def _current_pointer(self):
+        """The parsed pointer and its manifest digest, decoded once per file version.
+
+        Every read used to open, parse and re-hash an unchanged ``current.json``
+        under ``self.lock``, so concurrent readers queued behind identical work.
+        A publication replaces the pointer atomically (a new inode), and an
+        in-place edit changes its size or timestamps.  The parse is reused only
+        while that stamp is unchanged and the file is older than
+        ``POINTER_SETTLE_SECONDS``, so a coarse file-system clock cannot hide a
+        quick same-size rewrite.  The generation's checksums are still verified
+        on every reload, exactly as before.
+        """
+        try:
+            info = (self.directory / exportsvc.POINTER_NAME).stat()
+        except OSError:
+            self._pointer = None
+            manifest = proxytool_export_manifest(self.directory)
+            return manifest, _manifest_digest(manifest)
+        stamp = (info.st_dev, info.st_ino, info.st_size, info.st_mtime_ns, info.st_ctime_ns)
+        cached = self._pointer
+        settled = time.time() - max(info.st_mtime, info.st_ctime) > POINTER_SETTLE_SECONDS
+        if cached is not None and cached[0] == stamp and settled:
+            return cached[1], cached[2]
+        # Stat before read: a replacement between the two leaves a stamp that
+        # cannot match the next stat, so the newer pointer is read again.
+        manifest = proxytool_export_manifest(self.directory)
+        digest = _manifest_digest(manifest)
+        self._pointer = (stamp, manifest, digest) if manifest is not None else None
+        return manifest, digest
 
     def _refuse(self, key, detail):
         if self.key != key or self._cached is None:
@@ -410,10 +1054,13 @@ class Exports:
     def _view(self):
         """Check the publication on every call, and the clock on every cache hit."""
         with self.lock:
-            manifest = proxytool_export_manifest(self.directory)
+            # A pinned reader verifies its own status.json manifest below.
+            # A different generation's pointer is not part of that snapshot:
+            # including it here forced a full reload on every publication.
+            manifest, digest = (None, None) if self.generation else self._current_pointer()
             generation = self.generation or (manifest or {}).get('generation')
             if generation:
-                key = (generation, _manifest_digest(manifest), _read_stamp(self.directory, generation))
+                key = (generation, digest, _read_stamp(self.directory, generation))
             elif (self.directory / 'generations').is_dir() or (self.directory / 'current.json').exists():
                 return self._refuse((None, 'pointer_unreadable'), 'E_STATE_NO_SNAPSHOT')
             else:
@@ -767,6 +1414,92 @@ _SORT_KEYS = {
     'bandwidth': lambda row: (row.get('mbps') is None, -_number(row.get('mbps'), 0.0),
                               -_number(row.get('score'), float('-inf')), row.get('proxy') or ''),
 }
+_DEFAULT_SORT_KEYS = dict(_SORT_KEYS)
+
+
+def _numeric_column(rows, field, missing):
+    """Homogeneous float list for one field, or ``(None, False)`` for legacy/NaN rows."""
+    values = [row[field] for row in rows]
+    types = set(map(type, values))
+    if not (types <= _NUMERIC_OR_NONE):
+        return None, False
+    has_none = type(None) in types
+    if int in types:
+        values = [missing if v is None else float(v) for v in values] if has_none else list(map(float, values))
+    elif has_none:
+        values = [missing if v is None else v for v in values]
+    if math.isnan(sum(values)):
+        return None, False
+    return values, has_none
+
+
+def _sort_order(rows, name):
+    """Permutation of ``rows`` matching ``_DEFAULT_SORT_KEYS[name]``, or ``None``."""
+    proxies = [row['proxy'] for row in rows]
+    if not (set(map(type, proxies)) <= _STR_TYPES):
+        return None
+    order = list(range(len(rows)))
+    if name == 'speed':
+        lats, _ = _numeric_column(rows, 'latency_ms', math.inf)
+        rels, _ = _numeric_column(rows, 'reliability', -math.inf)
+        if lats is None or rels is None:
+            return None
+        order.sort(key=proxies.__getitem__)
+        if len(set(rels)) > 1:
+            order.sort(key=rels.__getitem__, reverse=True)
+        order.sort(key=lats.__getitem__)
+        return order
+    if name == 'quality':
+        scores, _ = _numeric_column(rows, 'score', -math.inf)
+        lats, _ = _numeric_column(rows, 'latency_ms', math.inf)
+        if scores is None or lats is None:
+            return None
+        order.sort(key=proxies.__getitem__)
+        order.sort(key=lats.__getitem__)
+        order.sort(key=scores.__getitem__, reverse=True)
+        return order
+    if name == 'bandwidth':
+        raw_mbps = [row['mbps'] for row in rows]
+        types = set(map(type, raw_mbps))
+        if not (types <= _NUMERIC_OR_NONE):
+            return None
+        has_none = type(None) in types
+        if int in types:
+            mbps = [-math.inf if v is None else float(v) for v in raw_mbps] if has_none else list(map(float, raw_mbps))
+        elif has_none:
+            mbps = [-math.inf if v is None else v for v in raw_mbps]
+        else:
+            mbps = raw_mbps
+        scores, _ = _numeric_column(rows, 'score', -math.inf)
+        if math.isnan(sum(mbps)) or scores is None:
+            return None
+        order.sort(key=proxies.__getitem__)
+        order.sort(key=scores.__getitem__, reverse=True)
+        order.sort(key=mbps.__getitem__, reverse=True)
+        if has_none:
+            order = [i for i in order if raw_mbps[i] is not None] + [i for i in order if raw_mbps[i] is None]
+        return order
+    if name == 'stability':
+        jitters, _ = _numeric_column(rows, 'jitter_ms', math.inf)
+        lats, _ = _numeric_column(rows, 'latency_ms', math.inf)
+        if jitters is None or lats is None:
+            return None
+        order.sort(key=proxies.__getitem__)
+        order.sort(key=lats.__getitem__)
+        order.sort(key=jitters.__getitem__)
+        return order
+    if name == 'uptime':
+        uptimes, _ = _numeric_column(rows, 'uptime', -math.inf)
+        checks, _ = _numeric_column(rows, 'checks', -math.inf)
+        scores, _ = _numeric_column(rows, 'score', -math.inf)
+        if uptimes is None or checks is None or scores is None:
+            return None
+        order.sort(key=proxies.__getitem__)
+        order.sort(key=scores.__getitem__, reverse=True)
+        order.sort(key=checks.__getitem__, reverse=True)
+        order.sort(key=uptimes.__getitem__, reverse=True)
+        return order
+    return None
 
 
 def sort_rows(rows, sort):
@@ -776,8 +1509,22 @@ def sort_rows(rows, sort):
     the recommendation score is computed at export time and is not a field of
     the published row, so it cannot be recomputed here.
     """
-    key = _SORT_KEYS.get(str(sort or ''))
-    return sorted(rows, key=key) if key else list(rows)
+    name = str(sort or '')
+    key = _SORT_KEYS.get(name)
+    if not key:
+        return list(rows)
+    if key is _DEFAULT_SORT_KEYS.get(name):
+        items = rows if isinstance(rows, (list, tuple)) else list(rows)
+        if not 128 <= len(items) <= _MAX_SORT_ROWS:
+            return sorted(items, key=key)
+        try:
+            order = _sort_order(items, name)
+        except (KeyError, TypeError, ValueError, OverflowError):
+            order = None
+        if order is not None:
+            return list(map(items.__getitem__, order))
+        return sorted(items, key=key)
+    return sorted(rows, key=key)
 
 
 # ---------------------------------------------------------------------------
@@ -904,18 +1651,13 @@ class WorkbenchService(apiv1.Service):
         return body
 
     def queue_state(self):
-        running = 0
-        conn = self.connection()
-        if conn is not None:
-            try:
-                running = int(conn.execute(
-                    "SELECT count(*) FROM job WHERE state IN ('queued','running','paused')").fetchone()[0])
-            except sqlite3.Error:
-                running = 0
-            finally:
-                conn.close()
-        return {'depth': running, 'capacity': apiv1.ApiConfig().max_queue_depth,
-                'running': running}
+        # Admission includes paused jobs. A single query keeps the three
+        # counters on the same committed snapshot during worker transitions.
+        with self._job_reader() as store:
+            counts = store.active_counts() if store else {}
+        return dict(depth=sum(counts.values()), capacity=apiv1.ApiConfig().max_queue_depth,
+                    queued=counts.get('queued', 0), running=counts.get('running', 0),
+                    paused=counts.get('paused', 0))
 
     # -- dispatch ----------------------------------------------------------
 
@@ -923,6 +1665,9 @@ class WorkbenchService(apiv1.Service):
         handler = getattr(self, '_op_' + operation.replace('.', '_'), None)
         if handler is None:
             raise NotImplementedError(operation)
+        if getattr(getattr(call, 'principal', None), 'kind', None) == 'team_guest':
+            from . import team_reader
+            return team_reader.read(self, operation, call, handler)
         return handler(call)
 
     # -- service area ------------------------------------------------------
@@ -974,7 +1719,7 @@ class WorkbenchService(apiv1.Service):
 
     # -- results -----------------------------------------------------------
 
-    def _result_page(self, call, rows, status, *, now, limit=None):
+    def _result_page(self, call, rows, status, *, now, limit=None, epoch=None):
         limit = min(int(limit or call.query.get('limit') or 100), 1000)
         # The cursor is the only way a caller can ask for the next page; the
         # page used to be read from an ``offset`` no route declares, so
@@ -982,7 +1727,21 @@ class WorkbenchService(apiv1.Service):
         offset = self._offset(call)
         stream_id = f'generation:{status.get("generation") or "none"}'
         page = self.page(rows, stream_id, offset, limit)
-        page['items'] = [_copy_result(row, now) for row in page['items']]
+        with_age = call.query.get('include_age') is not False
+        if epoch is not None and status.get('reader_state') == 'ok' and call.path:
+            # Only the actual selected page qualifies. Moving age filters can
+            # change its rows or total even without a new publication.
+            version = (epoch, repr(now) if with_age and page['items'] else None, page['total'],
+                       tuple(map(id, page['items'])))
+            if type(call) is apiv1._ConditionalResultsCall:
+                # The validator keeps only version, never these borrowed rows.
+                # Preserve the JSON field order, including on an ETag miss.
+                selected, page['items'] = page['items'], None
+                page = apiv1.ResultPage(page, version, lambda: _copy_page_items(selected, now, with_age))
+            else:
+                page = apiv1.ResultPage(page, version)
+        if page['items'] is not None:
+            page['items'] = _copy_page_items(page['items'], now, with_age)
         page['generation'] = status.get('generation')
         page['state'] = status.get('state')
         page['state_detail'] = status.get('state_detail')
@@ -1030,45 +1789,215 @@ class WorkbenchService(apiv1.Service):
                                  action=tr('читайте опубликованное поколение',
                                            'read the published generation'))
         views = self._freshness_view(query)
-        if views == {'fresh'}:
+        protocol = query.get('protocol')
+        allowed = _scope_values(call.principal, 'collections')
+        # Every row of this generation inside the key's scope: the per-row
+        # collection check could not remove anything.
+        in_scope = allowed is None or view.collection_ids() <= allowed
+        countries = geoip.parse_countries(str(query['country'])) if query.get('country') else ()
+        # A legacy table can contain non-numeric or NaN sort keys. Keep
+        # its original sort-before-filter order even for a single country.
+        if views == {'fresh'} and (not countries or status.get('reader_state') == 'ok'):
+            # Same rows and order as filtering ``ordered(sort)`` by protocol,
+            # without one pass over the whole generation per page.
+            indexed = protocol if protocol in PROTOCOLS and protocol != 'all' else None
+            country = countries[0] if len(countries) == 1 else None
+            if len(countries) > 1:
+                rows = view.country_union(query.get('sort'), indexed, countries)
+            else:
+                rows = view.selection(query.get('sort'), indexed, country)
+            if indexed:
+                query = dict(query, protocol=None)
+            if rows and in_scope:
+                bounded = self._latency_bound(view, rows, query, indexed, countries, clock=clock)
+                if bounded is not None:
+                    return bounded, view, now
+            elif rows and status.get('reader_state') == 'ok' and query.get('max_age_seconds') is not None:
+                # The numeric index is always the full published order. Apply
+                # this request's scope to surviving positions before counting
+                # or slicing, even if none of the numeric bounds removed rows.
+                fields = ('collection_id', 'profile_id', 'profile_revision', 'anonymity')
+                numeric = {k: v for k, v in query.items() if k not in fields}
+                bounded = self._latency_bound(view, rows, numeric, indexed, countries, clock=clock)
+                if bounded is not None:
+                    scope = {field: query.get(field) for field in fields}
+                    rows = self._filter_rows(bounded, scope, now=clock, allowed_collections=allowed)
+                    return rows, view, now
+            countries = ()
+        elif views == {'fresh'}:
             rows = view.ordered(query.get('sort'))
         else:
             rows = sort_rows((row for row in view.rows if row['freshness'] in views), query.get('sort'))
+        if countries:
+            rows = view.by_country(rows, countries)
         if query.get('country'):
-            rows = view.by_country(rows, geoip.parse_countries(str(query['country'])))
             query = dict(query, country=None)
+        fresh_age = None
         if views == {'fresh'} and query.get('max_age_seconds') is not None:
-            # Fresh rows already have a valid numeric timestamp. The age
-            # cutoff still moves on every request, independently of the TTL.
-            age = float(query['max_age_seconds'])
-            rows = [row for row in rows if clock - row['checked_at'] <= age]
+            # Fresh rows already have numeric timestamps. Test the moving
+            # cutoff in the same pass as the remaining filters and scope.
+            fresh_age = float(query['max_age_seconds'])
             query = dict(query, max_age_seconds=None)
-        if (query.get('protocol') not in (None, '', 'all') or query.get('collection_id')
-                or query.get('profile_id') or query.get('profile_revision') is not None
-                or query.get('max_latency_ms') is not None or query.get('min_mbps')
-                or query.get('anonymity') not in (None, '', 'any') or _flag(query, 'exclude_hosting')
-                or query.get('max_age_seconds') is not None):
-            rows = self._filter_rows(rows, query, now=clock)
-        return self._guard_objects(rows, call, 'collection_id', 'collections'), status, now
+        other_filters = (query.get('protocol') not in (None, '', 'all')
+                         or query.get('max_latency_ms') is not None or query.get('min_mbps')
+                         or _flag(query, 'exclude_hosting') or query.get('max_age_seconds') is not None)
+        if (other_filters or query.get('collection_id') or query.get('profile_id')
+                or query.get('profile_revision') is not None or query.get('anonymity') not in (None, '', 'any')):
+            if not other_filters and fresh_age is None and rows and in_scope and views == {'fresh'}:
+                matches = view.uniform_scope_match(query)
+                if matches is not None:
+                    return (rows if matches else ()), view, now
+            rows = self._filter_rows(rows, query, now=clock, fresh_age=fresh_age,
+                                     allowed_collections=None if in_scope else allowed)
+            return rows, view, now
+        if fresh_age is not None:
+            rows = [row for row in rows if clock - row['checked_at'] <= fresh_age
+                    and (in_scope or row.get('collection_id') in allowed)]
+            return rows, view, now
+        if in_scope:
+            return rows, view, now
+        return self._guard_objects(rows, call, 'collection_id', 'collections'), view, now
+
+    @staticmethod
+    def _latency_bound(view, rows, query, protocol, countries, clock=None):
+        """Apply bounds to a fresh order. Callers must still enforce any remaining scope."""
+        bound = query.get('max_latency_ms')
+        minimum = query.get('min_mbps')
+        max_age = query.get('max_age_seconds')
+        if ((bound is None and not minimum and max_age is None)
+                or query.get('protocol') not in (None, '', 'all')):
+            return None
+        if (query.get('collection_id') or query.get('profile_id')
+                or query.get('profile_revision') is not None
+                or query.get('anonymity') not in (None, '', 'any')):
+            # An affirmative verdict on every fresh row also covers the
+            # selected countries and protocol. Never index a filtered subset
+            # under the key of the full order.
+            if (max_age is None or view.status.get('reader_state') != 'ok'
+                    or view.uniform_scope_match(query) is not True):
+                return None
+        if bound is not None:
+            bound = float(bound)
+            if not math.isfinite(bound):
+                return None
+        sort = query.get('sort')
+        exclude_hosting = _flag(query, 'exclude_hosting')
+        if not minimum and exclude_hosting:
+            return None
+        if minimum:
+            ceiling = -float(minimum)
+            if not math.isfinite(ceiling) or view.status.get('reader_state') != 'ok':
+                return None
+        elif bound is not None and len(countries) > 1 and (
+                max_age is None or view.status.get('reader_state') != 'ok'):
+            return None
+        checked = None
+        cutoff = None
+        columns = None
+        lat_column = None
+        if max_age is not None:
+            if clock is None:
+                return None
+            cutoff = _age_cutoff(clock, max_age)
+            if cutoff is None:
+                return None
+            if (minimum or (bound is not None and len(countries) > 1)) and len(rows) > _MAX_MEASUREMENT_ROWS:
+                return None
+            timestamps = None
+            if minimum or (bound is not None and len(countries) > 1):
+                fused = view._checked_and_measurements(
+                    rows, sort, protocol, countries,
+                    exclude_hosting=exclude_hosting if minimum else False,
+                    cutoff=cutoff,
+                )
+                if fused is not None:
+                    timestamps, columns = fused
+            elif bound is not None:
+                fused = view._checked_and_latencies(rows, sort, protocol, countries, cutoff=cutoff)
+                if fused is not None:
+                    timestamps, lat_column = fused
+            if timestamps is None:
+                timestamps = view.checked_times(rows, sort, protocol, countries)
+                if timestamps is None:
+                    return None
+            column, oldest, newest = timestamps
+            if cutoff > newest:
+                return ()
+            if cutoff > oldest:
+                checked = column
+            elif bound is None and not minimum:
+                return rows
+        if minimum:
+            if columns is None:
+                columns = view.measurement_columns(rows, sort, protocol, countries,
+                                                   exclude_hosting=exclude_hosting)
+            if columns is None:
+                return None
+            latency, bandwidth = columns
+            ordered = sort == 'bandwidth' and not exclude_hosting
+            if checked is None:
+                if bound is None and ordered:
+                    return _LatencyBound(rows, bandwidth, ceiling, ordered=True)
+                passing = map(ceiling.__ge__, bandwidth)
+                if bound is not None:
+                    if sort == 'speed':
+                        passing = islice(passing, bisect_right(latency, bound))
+                    elif ordered:
+                        passing = islice(map(bound.__ge__, latency), bisect_right(bandwidth, ceiling))
+                    else:
+                        passing = map(and_, passing, map(bound.__ge__, latency))
+                return list(compress(rows, passing))
+            latency_filter = (latency, bound) if bound is not None else None
+            if ordered:
+                return _AgeBound(rows, islice(checked, bisect_right(bandwidth, ceiling)), cutoff,
+                                 latency_filter)
+            if bound is not None and sort == 'speed':
+                return _AgeBound(rows, islice(checked, bisect_right(latency, bound)), cutoff,
+                                 (bandwidth, ceiling))
+            return _AgeBound(rows, checked, cutoff, (bandwidth, ceiling), latency_filter)
+        if bound is not None:
+            if len(countries) > 1:
+                if columns is None:
+                    columns = view.measurement_columns(rows, sort, protocol, countries, exclude_hosting=False)
+                if columns is None:
+                    return None
+                column = columns[0]
+            else:
+                if lat_column is not None:
+                    column = lat_column
+                else:
+                    country = countries[0] if countries else None
+                    column = view.latencies(rows, sort, protocol, country)
+                if column is None:
+                    return None
+            if checked is None:
+                return _LatencyBound(rows, column, bound, ordered=sort == 'speed')
+            if sort == 'speed':
+                return _AgeBound(rows, islice(checked, bisect_right(column, bound)), cutoff)
+            return _AgeBound(rows, checked, cutoff, (column, bound))
+        return _AgeBound(rows, checked, cutoff)
 
     def _op_results_list(self, call):
-        rows, status, now = self._selected_rows(call)
-        return self._result_page(call, rows, status, now=now)
+        rows, view, now = self._selected_rows(call)
+        return self._result_page(call, rows, view.status, now=now, epoch=view.page_epoch)
 
     def _op_results_random(self, call):
-        rows, status, now = self._selected_rows(call)
+        rows, view, now = self._selected_rows(call)
+        status = view.status
         # The route declares ``count`` (default 1); ``limit`` is not even a
         # parameter of this route, so reading it always gave one row.
         count = min(int(call.query.get('count') or 1), 100)
+        if isinstance(rows, _LatencyBound):
+            rows = list(rows)
         picked = random.sample(rows, min(len(rows), count)) if rows else []
         return {'items': [_copy_result(row, now) for row in picked],
                 'stream_id': f'generation:{status.get("generation") or "none"}',
                 'next_seq': None, 'generation': status.get('generation')}
 
     def _op_results_top(self, call):
-        rows, status, now = self._selected_rows(call)
+        rows, view, now = self._selected_rows(call)
         count = min(int(call.query.get('count') or 10), apiv1.MAX_PAGE_LIMIT)
-        return self._result_page(call, rows[:count], status, now=now, limit=count)
+        return self._result_page(call, rows[:count], view.status, now=now, limit=count)
 
     def _find_row(self, wanted, *, snapshot=None):
         """The published row a path segment names, or ``None``.
@@ -1135,7 +2064,7 @@ class WorkbenchService(apiv1.Service):
     def _matches(self, row, query):
         return bool(self._filter_rows([row], query))
 
-    def _filter_rows(self, rows, query, *, now=None):
+    def _filter_rows(self, rows, query, *, now=None, fresh_age=None, allowed_collections=None):
         """The rows a results query keeps, every declared filter applied.
 
         The country part is the one criterion ``select`` and the export use.
@@ -1144,40 +2073,60 @@ class WorkbenchService(apiv1.Service):
         so one ``?country=`` request opened as many connections as there were
         rows.  The whole list now goes through one criterion and one engine.
         """
-        rows = list(rows)
-        if not query:
-            return rows
+        if not query and fresh_age is None and allowed_collections is None:
+            return list(rows)
         now = self.clock() if now is None else now
         protocol = query.get('protocol')
+        if protocol == 'all':
+            protocol = None
         collection = query.get('collection_id')
         profile = query.get('profile_id')
         revision = query.get('profile_revision')
+        if revision is not None:
+            revision = int(revision)
         max_latency = query.get('max_latency_ms')
+        max_latency = None if max_latency is None else float(max_latency)
         min_mbps = query.get('min_mbps')
+        min_mbps = float(min_mbps) if min_mbps else None
         minimum = query.get('anonymity')
         max_age = query.get('max_age_seconds')
         rank = anonymity.LEVEL_RANK
+        required_rank = rank.get(minimum, 0) if minimum and minimum != 'any' else None
         exclude_hosting = _flag(query, 'exclude_hosting')
+        if (fresh_age is None and max_age is None and not protocol and max_latency is None
+                and min_mbps is None and not exclude_hosting and not query.get('country')):
+            # Resolve an explicit collection against the caller's scope once.
+            # Test membership before reading profiles from any excluded rows.
+            if collection:
+                if allowed_collections is not None and collection not in allowed_collections:
+                    return []
+                allowed_collections = (collection,)
+            return [row for row in rows
+                    if (allowed_collections is None or row.get('collection_id') in allowed_collections)
+                    and (not profile or row.get('profile_id') == profile)
+                    and (revision is None or row.get('profile_revision') == revision)
+                    and (required_rank is None or rank.get(row.get('anonymity') or 'unknown', -1) >= required_rank)]
         kept = []
         for row in rows:
-            if protocol and protocol != 'all' and row.get('protocol') != protocol:
+            if fresh_age is not None and not now - row['checked_at'] <= fresh_age:
+                continue
+            if protocol and row.get('protocol') != protocol:
                 continue
             if collection and row.get('collection_id') != collection:
                 continue
             if profile and row.get('profile_id') != profile:
                 continue
-            if revision is not None and row.get('profile_revision') != int(revision):
+            if revision is not None and row.get('profile_revision') != revision:
                 continue
             if max_latency is not None:
                 latency = row.get('latency_ms')
-                if latency is None or float(latency) > float(max_latency):
+                if latency is None or float(latency) > max_latency:
                     continue
-            if min_mbps:
+            if min_mbps is not None:
                 mbps = row.get('mbps')
-                if mbps is None or float(mbps) < float(min_mbps):
+                if mbps is None or float(mbps) < min_mbps:
                     continue
-            if minimum and minimum != 'any' and \
-                    rank.get(row.get('anonymity') or 'unknown', -1) < rank.get(minimum, 0):
+            if required_rank is not None and rank.get(row.get('anonymity') or 'unknown', -1) < required_rank:
                 continue
             if exclude_hosting and row.get('hosting'):
                 continue
@@ -1188,6 +2137,8 @@ class WorkbenchService(apiv1.Service):
                         continue
                 except (TypeError, ValueError):
                     continue
+            if allowed_collections is not None and row.get('collection_id') not in allowed_collections:
+                continue
             kept.append(row)
         if query.get('country') and kept:
             criterion = {'countries': geoip.parse_countries(str(query['country']))}
@@ -1749,6 +2700,8 @@ class WorkbenchService(apiv1.Service):
         conn = self.connection()
         try:
             if conn is None:
+                if self.db_path.is_file():
+                    raise apiv1.ApiError('E_STATE_SNAPSHOT_STATIC', status=503)
                 yield None
                 return
             conn.execute('BEGIN')
@@ -1778,6 +2731,11 @@ class WorkbenchService(apiv1.Service):
             scoped = sorted(allowed) if allowed is not None else None
             if store is None:
                 items, total = [], 0
+            elif call.query.get('compact') is True:
+                # Status dashboards can skip the original, potentially large
+                # filter document. Keep counts and rows on the same snapshot.
+                items = store.job_summaries(collection_ids=scoped, limit=limit, offset=offset)
+                total = store.count_jobs(collection_ids=scoped)
             else:
                 jobs = store.jobs(collection_ids=scoped, limit=limit, offset=offset)
                 items = [_job_dict(job) for job in jobs]
@@ -1787,20 +2745,42 @@ class WorkbenchService(apiv1.Service):
                 'cursor_seq': offset + len(items) if items else None,
                 'next_seq': offset + len(items) + 1 if offset + len(items) < total else None}
 
+    @staticmethod
+    def _reused_sources(answer, checkpoint):
+        # The saved fingerprints and input URLs are private. The count is
+        # part of sources_done, never an additional request or a queue item.
+        reused = checkpoint.get('sources_reused')
+        done, total = checkpoint.get('sources_done'), checkpoint.get('sources_total')
+        if all(type(n) is int for n in (reused, done, total)) and 0 < reused <= done <= total:
+            answer['sources_reused'] = reused
+
     def _op_jobs_get(self, call):
         with self._job_reader() as store:
             job = self._read_job(store, call, call.params.get('id'))
             answer = _job_dict(job)
+            if call.query.get('eta'):
+                if job.kind != 'run':
+                    raise apiv1.field_error('eta', 'run only')
+                answer['eta'] = store.run_eta(job.id)
             progress = store.queue_progress(job) if call.query.get('progress') else None
             if progress is not None:
                 answer['progress'] = progress
-            check = job.kind in ('check', 'recheck', 'quick_test', 'run')
+                if job.state == 'paused' and (reason := store.pause_reason(job)):
+                    answer['pause_reason'] = reason
+            from . import jobs as jobs_module
+            deferred = jobs_module.schedule_deferrals(job)
+            if job.state == 'queued':
+                answer.update(deferred)
+            check = job.kind in ('check', 'recheck', 'quick_test', 'run') or bool(deferred)
             collecting = job.kind in ('collect', 'source')
             if job.kind == 'run':
                 from . import jobrunner
                 saved = (store.checkpoint(job.id, 'collection') or {}).get('state') or {}
                 answer['phase'] = 'check' if saved.get('queue_ready') else 'collect'
                 answer['collect'] = jobrunner.collection_summary(saved)
+                self._reused_sources(answer, saved)
+                if job.scope.filters.get('check_as_collected'):
+                    answer['check_as_collected'] = True
             tracked = check or collecting
             target = job.scope.filters.get('want') if tracked else None
             searching = type(target) is int and target > 0
@@ -1821,6 +2801,8 @@ class WorkbenchService(apiv1.Service):
                     active = execution.get('active_requests')
                     if type(active) is int and active >= 0:
                         answer['active_requests'] = active
+                if deferred:
+                    answer.update(jobs_module.schedule_deferrals(job, execution))
                 if tracked:
                     # The checkpoint also contains internal details. Expose
                     # only scoped counts, never feed URLs or global totals.
@@ -1831,6 +2813,8 @@ class WorkbenchService(apiv1.Service):
                     for field in ('requests', 'bytes', *fields):
                         if type(execution.get(field)) is int and execution[field] >= 0:
                             answer[field] = execution[field]
+                    if collecting:
+                        self._reused_sources(answer, execution)
                     minimum = execution.get('min_success')
                     if check and type(minimum) in (int, float) and 0 <= minimum <= 1:
                         answer['min_success'] = minimum
@@ -1839,6 +2823,14 @@ class WorkbenchService(apiv1.Service):
                             value = execution.get(field)
                             if type(value) in (int, float) and 0 <= value < float('inf'):
                                 answer[field] = value
+                                # In sequential runs the scan clock begins at
+                                # handoff. The overlapping clock already counts
+                                # the wait for source batches. Do not add it twice.
+                                if job.kind == 'run' and not job.cli_owned:
+                                    offset = 0 if answer.get('check_as_collected') else saved.get('seconds')
+                                    if (type(offset) in (int, float) and 0 <= offset < float('inf')
+                                            and value + offset < float('inf')):
+                                        answer['run_' + field] = value + offset
                     remaining = execution.get('budget_remaining')
                     if isinstance(remaining, dict):
                         balance = {}
@@ -1874,7 +2866,7 @@ class WorkbenchService(apiv1.Service):
 
     def _op_jobs_results(self, call):
         """Read a bounded SSE window. Do not retain a SQLite snapshot while waiting."""
-        from . import proxytool
+        from . import db, proxytool
         job_id = str(call.params['id'])
         for permission in ('jobs.read', 'read.results'):
             apiv1.require_permission(call.principal, permission, self.clock())
@@ -1882,6 +2874,10 @@ class WorkbenchService(apiv1.Service):
             job = self._read_job(store, call, job_id)
             if job.kind not in ('check', 'recheck', 'quick_test', 'run'):
                 raise apiv1.field_error('id', 'expected a check job')
+            # After a server restart no in-memory history can reject a bad
+            # sequence. Validate it before sending the SSE headers.
+            if 'cursor_seq' in call.query and not 0 < call.query['cursor_seq'] < 2**63:
+                raise apiv1.field_error('cursor', 'expected a positive result sequence')
 
         def read():
             after = int(call.query.get('cursor_seq', 0))
@@ -1894,38 +2890,42 @@ class WorkbenchService(apiv1.Service):
                     job = self._read_job(store, call, job_id)
                     rows = store.result_events(job, after_seq=after, limit=size)
                     end = store.last_seq(job_id)
-                    hints = {}
-                    if call.query.get('history'):
-                        for seq, _, endpoint, _, _, _, raw in rows:
-                            try:
-                                verdict = json.loads(raw)
-                            except (ValueError, TypeError, RecursionError):
-                                continue
-                            if isinstance(verdict, dict) and verdict.get('collection_id') == job.collection_id:
-                                hints[seq] = store.recheck_hint(job, endpoint, verdict)
-                for seq, at, item, state, address, measured_in, raw in rows:
-                    after = seq
-                    if not address or proxytool.normalize_custom(address) != address:
-                        continue
-                    try:
-                        row = json.loads(raw)
-                    except (ValueError, TypeError, RecursionError):
-                        continue
-                    if not isinstance(row, dict) or row.get('collection_id') != job.collection_id:
-                        continue
-                    data = dict(proxy=address, state=state, reused=measured_in != job_id)
-                    if hints.get(seq):
-                        data['history'] = hints[seq]
-                    if measured_in == job_id and type(row.get('check_passed')) is bool:
-                        data['passed'] = row['check_passed']
-                    if type(row.get('confirmed')) is bool:
-                        data['confirmed'] = row['confirmed']
-                    for field in ('checked_at', 'valid_until', 'latency_ms', 'min_target_reliability'):
-                        value = row.get(field)
-                        if type(value) in (float, int) and 0 <= value < float('inf'):
-                            data[field] = value
-                    remaining -= 1
-                    yield dict(seq=seq, at=at, type='check.result', job_id=job_id, item_id=item, data=data)
+                    batch = []
+                    for seq, at, item, state, address, measured_in, raw in rows:
+                        after = seq
+                        if not address or proxytool.normalize_custom(address) != address:
+                            continue
+                        try:
+                            row = json.loads(raw)
+                        except (ValueError, TypeError, RecursionError):
+                            continue
+                        # A reused measurement may belong to a prior job. Its
+                        # own recorded identity must still match the journal.
+                        endpoint = db.endpoint_id(address)
+                        if (not isinstance(row, dict) or row.get('collection_id') != job.collection_id
+                                or row.get('job_id', measured_in) != measured_in
+                                or row.get('proxy', address) != address
+                                or row.get('profile_id', job.profile_id) != job.profile_id
+                                or row.get('profile_revision', job.profile_revision) != job.profile_revision
+                                or row.get('endpoint_id', endpoint) != endpoint):
+                            continue
+                        data = dict(proxy=address, state=state, reused=measured_in != job_id)
+                        if call.query.get('history'):
+                            hint = store.recheck_hint(job, endpoint, row)
+                            if hint:
+                                data['history'] = hint
+                        if measured_in == job_id and type(row.get('check_passed')) is bool:
+                            data['passed'] = row['check_passed']
+                        if type(row.get('confirmed')) is bool:
+                            data['confirmed'] = row['confirmed']
+                        for field in ('checked_at', 'valid_until', 'latency_ms', 'min_target_reliability'):
+                            value = row.get(field)
+                            if type(value) in (float, int) and 0 <= value < float('inf'):
+                                data[field] = value
+                        batch.append(dict(seq=seq, at=at, type='check.result', job_id=job_id, item_id=item, data=data))
+                # Release the read transaction before yielding to a slow client.
+                remaining -= len(batch)
+                yield from batch
                 if len(rows) == size:
                     continue
                 after = max(after, end)
@@ -2308,10 +3308,10 @@ class WorkbenchService(apiv1.Service):
 
     # -- jobs ---------------------------------------------------------------
 
-    def _job_store_of(self, workbench, call):
+    def _job_store_of(self, workbench, call, *, background=False):
         """Apply the same collection boundary to job control as to job reads."""
         from . import jobs as jobs_module
-        store = jobs_module.JobStore(workbench.conn)
+        store = jobs_module.JobStore(workbench.conn, clock=self.clock)
         allowed = _scope_values(call.principal, 'collections')
         if allowed is not None:
             try:
@@ -2320,6 +3320,10 @@ class WorkbenchService(apiv1.Service):
                 job = None
             if job is None or job.collection_id not in allowed:
                 raise apiv1.ApiError('E_STATE_NOT_FOUND', status=404)
+        if background and store.job(call.params.get('id')).cli_owned:
+            raise apiv1.ApiError('E_CONFLICT_REVISION', status=409,
+                                 action=tr('Для продолжения повторите исходную команду run в терминале.',
+                                           'To resume, repeat the original run command in the terminal.'))
         return store
 
     def _op_jobs_pause(self, call):
@@ -2329,7 +3333,8 @@ class WorkbenchService(apiv1.Service):
 
     def _op_jobs_resume(self, call):
         return self._with_workbench(lambda workbench: self._queued_job_dict(
-            self._job_store_of(workbench, call).resume(call.params.get('id'), idempotency_key=call.idempotency_key)))
+            self._job_store_of(workbench, call, background=True).resume(
+                call.params.get('id'), idempotency_key=call.idempotency_key)))
 
     def _queued_job_dict(self, job):
         from . import jobrunner
@@ -2345,9 +3350,21 @@ class WorkbenchService(apiv1.Service):
     def _op_jobs_retry(self, call):
         """Create a new queue from the original job's remaining eligible items."""
         def action(workbench):
-            store = self._job_store_of(workbench, call)
+            store = self._job_store_of(workbench, call, background=True)
             job_id = str(call.params.get('id'))
-            retried, excluded = store.retry_in_collection(job_id, idempotency_key=call.idempotency_key)
+            from .jobs import RetryDeferred
+            try:
+                retried, excluded = store.retry_in_collection(job_id, idempotency_key=call.idempotency_key)
+            except RetryDeferred as exc:
+                details = {'next_attempt_at': exc.next_attempt_at}
+                if exc.target_status is not None:
+                    details['target_status'] = exc.target_status
+                raise apiv1.ApiError(
+                    'E_CONFLICT_REVISION', status=409, retry_after=exc.retry_after, details=details,
+                    message=tr('Срок ожидания ответа сервиса ещё не истёк.',
+                               'The service retry window has not opened yet.'),
+                    action=tr('Повторите запрос после указанного срока.',
+                              'Retry after the indicated delay.')) from None
             if retried is None:
                 raise apiv1.ApiError(
                     'E_CONFLICT_REVISION', status=409,
@@ -2405,6 +3422,11 @@ class WorkbenchService(apiv1.Service):
                 data = json.loads(row['data_json'] or '{}')
             except (TypeError, ValueError):
                 data = {}
+            # The system stream reads the event table directly, without
+            # passing through JobEvent.to_json().
+            if not isinstance(data, dict):
+                data = {}
+            data.pop('idempotency_key', None)
             items.append({'seq': int(row['rid']), 'at': row['at'], 'type': row['type'],
                           'job_id': row['job_id'], 'item_id': data.get('item_id'),
                           'code': row['code'], 'data': dict(data, job_seq=row['seq'])})
@@ -2475,8 +3497,10 @@ class WorkbenchService(apiv1.Service):
             filters = {'protocol': protocol, 'want': int(body.get('want') or 0)}
             if kind == 'run':
                 filters['collect_budget'] = dict(body.get('collect_budget') or {})
-                if body.get('prioritize_sources'):
-                    filters['prioritize_sources'] = True
+                # An omitted or false opt-in must keep the original run digest.
+                for name in ('prioritize_sources', 'check_as_collected'):
+                    if body.get(name):
+                        filters[name] = True
             for name in ('max_per_host', 'min_host_interval_s', 'count_what', 'cancel_on_goal', 'reuse_fresh'):
                 if name in body:
                     filters[name] = body[name]
@@ -2502,6 +3526,7 @@ class WorkbenchService(apiv1.Service):
             return {'job_id': job.id, 'kind': job.kind, 'state': job.state,
                     'collection_id': collection, 'items': len(items),
                     **({'collect_budget': filters['collect_budget']} if kind == 'run' else {}),
+                    **({'check_as_collected': True} if filters.get('check_as_collected') else {}),
                     'budget': budgets}
         return self._with_workbench(action)
 
@@ -4841,6 +5866,9 @@ def make_api_server(data, host='127.0.0.1', port=DEFAULT_PORT, token=None, v1=Tr
                     'code': 'E_VALIDATION_SCHEMA',
                     'message': 'the Content-Length header is not a number'}})
             capped = min(length, control.config.max_body_bytes + 1)
+            if capped and (blocked := control.blocked_upload(self)):
+                self.close_connection = True
+                return self.send(blocked.status, blocked.body, blocked.content_type, tuple(blocked.headers))
             body = self.rfile.read(capped) if capped else b''
             if length > capped:
                 self.close_connection = True
@@ -4884,7 +5912,17 @@ def make_api_server(data, host='127.0.0.1', port=DEFAULT_PORT, token=None, v1=Tr
                 return self._control()
             if not self.trusted_host():
                 return self.send_json(403, {'error': 'host not allowed'})
-            allowed, notice = self.authorized(url.query)
+            peer = self.client_address[0]
+            with control.auth_backoff.verification(peer):
+                retry = control.auth_backoff.retry_after(peer)
+                if not retry:
+                    allowed, notice = self.authorized(url.query)
+                    if not allowed:
+                        control.auth_backoff.failed(peer)
+            if retry:
+                self.close_connection = True
+                return self.send_json(429, {'error': 'too many failed sign-in attempts'},
+                                      headers=(('Retry-After', str(retry)),))
             if not allowed:
                 return self.send_json(401, {'error': 'missing or wrong token'}, headers=notice)
             if self.command not in ('GET', 'HEAD'):

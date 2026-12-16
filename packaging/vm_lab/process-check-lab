@@ -1,0 +1,121 @@
+# Sourced only by /init in the NIC-less Linux ARM64 guest.
+[ "$$" = 1 ] && [ "$PWD" = /run/pwb ] && [ "$(uname -m)" = aarch64 ] &&
+    [ "$(ls /sys/class/net)" = lo ] && [ -f nonce ] && [ -x ./core ] || exit 64
+
+process_prepare() {
+    note experiment tun_process_check
+    auth_baseline
+    # Alpine Virt may ship socket diagnostics as modules. Only use the
+    # guest's pinned modloop, with no alternate source or external resolver.
+    for module in inet_diag tcp_diag; do
+        if [ ! -d "/sys/module/$module" ]; then
+            for file in /mod/modules/"$(uname -r)"/kernel/net/ipv4/"$module".ko*; do
+                [ -f "$file" ] || continue
+                insmod "$file" 2>>diag-private.log || fail "module_$module"
+            done
+        fi
+    done
+    sha256sum pwb-alpha pwb-beta >process-hashes || fail process_hash
+    awk 'NR==1 { a=$1 } END { if (NR!=2 || $1!=a) exit 1 }' process-hashes || fail client_mismatch
+    note client_code identical
+}
+
+process_identity() {
+    kill -0 "$alpha" && kill -0 "$beta" && [ "$alpha" != "$beta" ] &&
+        [ "$(readlink /proc/"$alpha"/exe)" = "$HOME/pwb-alpha" ] &&
+        [ "$(readlink /proc/"$beta"/exe)" = "$HOME/pwb-beta" ] &&
+        [ "$(cat /proc/"$alpha"/comm)" = pwb-alpha ] &&
+        [ "$(cat /proc/"$beta"/comm)" = pwb-beta ]
+}
+
+process_request() {
+    process_identity || fail client_identity
+    ip -4 route get 192.0.2.1 2>/dev/null | grep -Eq ' dev pwbtest0( |$)' || fail process_route
+    auth_no_direct_target || fail process_direct
+    first=$(awk 'END {print NR+1}' private.log) || fail process_log
+    sample_bytes "$1_start"
+    if [ "$2" = alpha ]; then printf G >&7; else printf G >&8; fi
+    for attempt in $(seq 1 200); do
+        [ "$(awk 'END {print NR}' "$2-result")" = "$3" ] && break
+        process_identity || fail client_exit
+        sleep 0.05
+    done
+    sample_bytes "$1_end"
+    process_identity || fail client_exit
+    [ "$(awk 'END {print NR}' "$2-result")" = "$3" ] || fail client_timeout
+    tail -1 "$2-result" >last-outcome
+    IFS=' ' read -r delivered source_port extra <last-outcome && [ -z "$extra" ] || fail client_result
+    case "$source_port" in ''|*[!0-9]*) fail client_port ;; esac
+    for attempt in $(seq 1 30); do
+        tail -n "+$first" private.log | grep -F '[TCP]' | grep -F -- '--> 192.0.2.1:80 match ' >verdict
+        [ -s verdict ] && break
+        sleep 0.05
+    done
+    [ -s verdict ] || fail process_no_verdict
+    [ "$(awk 'END {print NR}' verdict)" = 1 ] || fail process_ambiguous
+    grep -Eq ":${source_port}([^0-9]|$)" verdict || fail process_source
+    if [ "$4" = reject ]; then
+        [ "$delivered" = 0 ] && grep -Eiq 'match Match(\([^)]*\))? using REJECT' verdict || fail process_deny
+        grep -Eq ' 0100007F:4DA9 +00000000:0000 +0A ' /proc/net/tcp &&
+            kill -0 "$auth_fixture_pid" || fail process_provider_contact
+        note "$1" rejected
+    else
+        if [ "$delivered" != 1 ]; then
+            grep -qi 'process not found' private.log && fail owner_not_found
+            grep -qi 'using REJECT' verdict && fail owner_unmatched
+            fail process_delivery
+        fi
+        grep -Fiq "match ProcessName(pwb-$2) using $(cat exit-name)" verdict || fail process_rule
+        note "$1" delivered
+    fi
+}
+
+process_pair() {
+    rm -f response-P
+    respond P 19881 &
+    auth_fixture_pid=$!
+    for turn in $(seq 1 60); do
+        grep -Eq ' 0100007F:4DA9 +00000000:0000 +0A ' /proc/net/tcp && break
+        sleep 0.05
+    done
+    grep -Eq ' 0100007F:4DA9 +00000000:0000 +0A ' /proc/net/tcp || fail process_listener
+    process_request "deny_$2" "$2" "$1" reject
+    process_request "allow_$3" "$3" "$1" permit
+    wait "$auth_fixture_pid" || fail process_responder
+    auth_fixture_pid=''
+    read_exit_meter meter-P && [ "$m_hrx $m_htx $m_hbody" = '55 58 1' ] || fail process_meter
+    note "identity_$1" confirmed
+    sample "pair_$1"
+    controller_check "pair_$1"
+}
+
+process_run() {
+    mkfifo alpha-cmd beta-cmd || fail client_fifo
+    exec 7<>alpha-cmd 8<>beta-cmd
+    ./pwb-alpha <alpha-cmd >alpha-result 2>alpha-private &
+    alpha=$!
+    ./pwb-beta <beta-cmd >beta-result 2>beta-private &
+    beta=$!
+    for turn in $(seq 1 60); do
+        process_identity && break
+        sleep 0.05
+    done
+    process_identity || fail client_start
+    note alpha_pid "$alpha"
+    note beta_pid "$beta"
+    process_pair 1 beta alpha
+    api PUT /configs 204 '{"path":"/run/pwb/switched.json"}' || fail process_reload
+    process_identity || fail client_restart
+    note allowlist reversed
+    process_pair 2 alpha beta
+    process_identity || fail client_restart
+    note alpha_final "$alpha"
+    note beta_final "$beta"
+    printf Q >&7
+    printf Q >&8
+    exec 7>&- 8>&-
+    wait "$alpha" && wait "$beta" || fail client_stop
+    ! grep -Fq 'using DIRECT' private.log || fail process_direct
+    note direct_deliveries 0
+    auth_cleanup
+}

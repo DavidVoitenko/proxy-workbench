@@ -1,0 +1,190 @@
+"""The real owner routes and HTTPS recipient, using only two disposable loopback listeners."""
+import base64
+import hashlib
+import json
+import os
+import socket
+import ssl
+import unittest
+from unittest.mock import patch
+from urllib.parse import urlsplit
+
+from cryptography import x509
+from cryptography.hazmat.primitives import serialization
+import httpx
+
+from proxy_workbench import device_usage, version_notice, vpn_share_tls, vpn_wake
+from tests import test_vpn_preview as fixture, test_vpn_share_tls135 as certs
+
+
+class LoopbackSettings:
+    """Production configuration requires a private IP. Bind tests only to loopback."""
+    host = '127.0.0.1'
+
+    def __init__(self, path):
+        with socket.socket() as sock:
+            sock.bind((self.host, 0))
+            self.port = sock.getsockname()[1]
+        self.origin = f'https://{self.host}:{self.port}'
+        cert, key, self.client = certs._material(path, self.host)
+        self.server = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
+        self.server.minimum_version = ssl.TLSVersion.TLSv1_2
+        self.server.load_cert_chain(cert, key)
+        public = x509.load_pem_x509_certificate(cert.read_bytes()).public_key()
+        spki = public.public_bytes(serialization.Encoding.DER, serialization.PublicFormat.SubjectPublicKeyInfo)
+        self.pin = base64.b64encode(hashlib.sha256(spki).digest()).decode('ascii')
+
+    def allows(self, peer):
+        return peer == self.host
+
+    def context(self):
+        return self.server
+
+
+class InvitationFlow(unittest.TestCase):
+    start = fixture.DesktopPreview.start
+    grant = fixture.DesktopPreview.grant
+
+    def setUp(self):
+        fixture.DesktopPreview.setUp(self)
+        self.enterContext(patch.object(version_notice.VersionNotice, 'start'))
+        self.tls = LoopbackSettings(self.home)
+        self.enterContext(patch.object(vpn_share_tls, 'load_settings', return_value=self.tls))
+        self.owner = self.start()
+        self.selection = self.grant()
+        self.remote = self.enterContext(httpx.Client(base_url=self.tls.origin, verify=self.tls.client,
+                                                     trust_env=False, timeout=5))
+        self.options = dict(selection=self.selection, confirm=True, include_credentials=False,
+                            confirm_credentials=False, format='clash', minutes=30)
+
+    def post(self, action, expected=200, **options):
+        reply = self.owner.post(fixture.URL, json=dict(action=action, **options))
+        self.assertEqual(reply.status_code, expected, reply.json().get('code'))
+        for marker in (fixture.USER, fixture.SECRET, 'fixture-secret.pem'):
+            self.assertNotIn(marker, reply.text)
+        return reply.json()
+
+    def invite(self):
+        result = self.post('invite', **self.options, confirm_share=True, device_limit_mb=12)
+        self.assertNotIn('url', result)
+        self.assertEqual(result['minutes'], 10)
+        parsed = urlsplit(result['invitation'])
+        self.assertEqual(parsed.path, '/invite')
+        self.assertNotIn('pwg_', result['invitation'])
+        return result['grant']['id'], parsed.fragment
+
+    def claim(self, ticket, *, origin=None):
+        return self.remote.post('/claim', headers={'Origin': origin or self.tls.origin}, json=dict(ticket=ticket))
+
+    def test_https_is_opt_in_and_only_shared_grants_can_be_read(self):
+        self.post('invite', 400, **self.options)
+        self.post('invite', 400, **self.options, confirm_share=True, device_limit_mb=-1)
+        self.assertIsNone(self.server.app.vpn_preview.share._server)
+        private = self.post('issue', **self.options)
+        grant, ticket = self.invite()
+        self.assertEqual(self.remote.get(urlsplit(private['url']).path).status_code, 404)
+        self.assertEqual(self.remote.get('/api/state').status_code, 404)
+        landing = self.remote.get('/invite')
+        self.assertEqual(landing.status_code, 200)
+        self.assertNotIn(ticket, landing.text)
+        self.assertEqual(self.claim(ticket, origin='https://invalid.example').status_code, 403)
+        self.assertEqual(self.claim(ticket).status_code, 200)
+        self.assertEqual(self.claim(ticket).status_code, 404)
+        rows = self.post('status')['devices']['served']
+        self.assertEqual(next(row['invitation'] for row in rows if row['grant']['id']==grant), 'claimed')
+        self.assertFalse(any(value in json.dumps(rows) for value in (ticket, 'pwg_', 'inv_', self.tls.origin)))
+        ledger = device_usage.DeviceUsageStore(self.home, read_only=True)
+        self.assertEqual(ledger.check_access(grant)['remaining_bytes'], 12_000_000)
+
+    def test_claim_refresh_policy_and_active_revocation(self):
+        first, ticket = self.invite()
+        _, other = self.invite()
+        result = self.claim(ticket)
+        self.assertEqual(result.status_code, 200)
+        url = result.json()['url']
+        self.assertTrue(url.startswith(self.tls.origin + '/sub/pwg_'))
+        self.assertEqual(self.remote.get(url, headers={'Origin': 'https://other.invalid'}).status_code, 403)
+        response = self.remote.get(url)
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.headers['profile-update-interval'], '1')
+        self.assertIn('no-store', response.headers['cache-control'])
+        self.assertNotIn(fixture.SECRET, response.text)
+        self.assertEqual(self.remote.get(url).content, response.content)
+        self.post('revoke', id=first, confirm=True)
+        self.assertEqual(self.remote.get(url).status_code, 404)
+        self.assertEqual(self.claim(other).status_code, 200)
+        vpn_wake.interrupt(self.server.app, 'sleep')
+        self.assertIsNone(self.server.app.vpn_preview.share._server)
+        self.assertFalse(self.post('status')['restore']['has_pending'])
+        with self.assertRaises(httpx.ConnectError):
+            self.remote.get(url)
+
+    def test_process_profile_does_not_replace_site_permissions(self):
+        opts = dict(selection=self.selection, confirm=True, apps=['pwb-alpha'],
+                    include_credentials=False, confirm_credentials=False)
+        answer = self.post('app-export', **opts)
+        rules = json.loads(answer['content'])['rules']
+        self.assertEqual(rules[-1], 'MATCH,REJECT')
+        self.assertTrue(rules[1].startswith('PROCESS-NAME,pwb-alpha,exit-'))
+        self.post('app-export', 400, **opts, destination_policy={'schema':1,'rules':[]})
+        self.post('app-export', 400, **dict(opts, apps=['pwb-alpha','PWB-ALPHA']))
+        self.assertFalse(self.post('status')['devices']['served'])
+
+    @unittest.skipUnless(os.environ.get('PROXY_WORKBENCH_TEST_CHROME') == '1', 'Chrome tests are opt-in')
+    def test_browser_receives_and_checks_link_over_tls(self):
+        from playwright.sync_api import sync_playwright, expect
+        runtime = self.enterContext(sync_playwright())
+        chrome = runtime.chromium.launch(channel='chrome', headless=True, args=[
+            '--disable-background-networking','--disable-sync','--disable-component-update',
+            '--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1','--no-proxy-server',
+            '--ignore-certificate-errors-spki-list=' + self.tls.pin])
+        self.addCleanup(chrome.close)
+        context = chrome.new_context(locale='en-US', service_workers='block', accept_downloads=True)
+        self.addCleanup(context.close)
+        owner = str(self.owner.base_url).rstrip('/')
+        context.route('**/*', lambda route: route.continue_() if route.request.url.startswith(
+            (owner+'/',self.tls.origin+'/')) else route.abort())
+        page = context.new_page()
+        page.set_default_timeout(10000)
+        page.goto(owner + '/#sources')
+        panel = page.locator('#vpn-preview')
+        panel.get_by_role('button', name='VPN setup', exact=True).click()
+        panel.get_by_role('checkbox', name='QA').check()
+        panel.get_by_label('Device profile format').select_option('clash')
+        panel.locator('summary').filter(has_text='Allowed applications').click()
+        panel.get_by_label('Allowed applications', exact=True).fill('pwb-alpha')
+        panel.get_by_label('I trust these personal proxies for this operation.').check()
+        page.once('dialog', lambda d: d.accept())
+        with page.expect_download() as downloaded:
+            panel.get_by_role('button', name='Save application profile').click()
+        doc = json.loads(downloaded.value.path().read_bytes())
+        self.assertTrue(doc['rules'][1].startswith('PROCESS-NAME,pwb-alpha,exit-'))
+        self.assertNotIn(fixture.SECRET, str(doc))
+        panel.get_by_label('Allowed applications', exact=True).fill('')
+        panel.get_by_label('Optional device limit in MB').fill('12')
+        panel.get_by_label('I trust these personal proxies for this operation.').check()
+        page.once('dialog', lambda d: d.accept())
+        with page.expect_response(lambda r:r.url.endswith(fixture.URL) and
+                                  r.request.post_data_json.get('action')=='invite') as issued:
+            panel.get_by_role('button', name='Invite a device via HTTPS', exact=True).click()
+        self.assertEqual(issued.value.status, 200)
+        invite = issued.value.json()['invitation']
+        expect(panel.get_by_role('img', name='One-time invitation')).to_be_visible()
+        self.assertFalse('inv_' in panel.inner_text())
+        recipient = context.new_page()
+        recipient.set_default_timeout(10000)
+        recipient.goto(invite)
+        expect(recipient.locator('#claim')).to_be_enabled()
+        self.assertTrue(recipient.url == self.tls.origin + '/invite')
+        recipient.locator('#claim').click()
+        expect(recipient.locator('#check')).to_be_visible()
+        recipient.locator('#check').click()
+        expect(recipient.locator('#status')).to_have_text('The subscription profile is available.')
+        self.assertFalse('pwg_' in recipient.locator('body').inner_text())
+        recipient.locator('#clear').click()
+        expect(recipient.locator('#actions')).to_be_hidden()
+        panel.get_by_role('button', name='Refresh', exact=True).click()
+        expect(panel).to_contain_text('Invitation activated')
+        page.once('dialog', lambda d: d.accept())
+        panel.get_by_role('button', name='Revoke all subscriptions').click()
+        expect(panel).to_contain_text('No active subscriptions.')

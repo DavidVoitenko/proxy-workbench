@@ -1,0 +1,215 @@
+# Export approved exits to a personal device
+
+This local Python module prepares a private sing-box JSON fragment, Clash profile or
+a list of personal proxy URIs in UTF-8 or Base64. It writes no files and starts no process, listener or
+subscription. The target device needs its own client configuration.
+
+## Approval and integration
+
+Use the [personal exit contract](vpn-foundation.md). Resolve the selected
+personal accesses again for each export. The calling adapter must check
+ownership, the current access revision and eligibility before handing over
+the pool. A previous successful check, an imported link and a stored password
+do not grant approval. Discard resolved exits after use.
+
+The module accepts a list or tuple of 1–1,000 distinct `Exit` objects with
+`Trust.OWN`. One missing approval, raw URI, duplicate exit ID or invalid
+member rejects the entire selection. An empty list produces no file.
+
+```python
+from proxy_workbench import vpn_devices
+from proxy_workbench.vpn_exits import VpnError
+
+# exits is the current selection returned by the trusted personal adapter.
+try:
+    report = vpn_devices.compatibility(exits, version=client_version)
+    config = vpn_devices.render_sing_box(exits, version=client_version)
+    links = vpn_devices.render_links(exits)
+except VpnError as error:
+    report = {"code": error.code}
+```
+
+Only the report and fixed error codes belong in status messages. Both
+renderers return `vpn_core.PrivateConfig`. Its `to_bytes()` contains private
+addresses even with credentials omitted. Pass the bytes directly to the
+owner's private destination. Never log the payload or serialize the object
+as a status response.
+
+Both formats omit usernames and passwords by default. If
+`credentials_required` is true, the owner must supply them on the receiving
+device or explicitly opt in and confirm the plaintext export. Pass the two
+separate boolean decisions as `include_credentials` and `confirm` to the
+chosen renderer. Only two true values include credentials. Percent encoding
+in a URI is reversible. Protect a file containing these bytes like a password.
+
+## Additional device formats
+
+`render_clash` produces JSON compatible with YAML. The document has a manual selector, local-only access, an explicit UDP refusal and no external controller or listener. A sandboxed external core accepted four synthetic variants on macOS. This tests syntax only.
+
+`render_base64` encodes the output of `render_links`. It protects no secrets. The same two credential confirmations apply to all four formats. A file without credentials cannot authenticate by itself if the provider requires a password.
+
+## Restrict a device profile to exact destinations
+
+For Clash or sing-box, pass a reviewed [route policy](route-policy.md) as
+a schema 1 dictionary. The example uses reserved test names.
+
+```python
+from proxy_workbench import route_policy, vpn_devices
+
+policy = route_policy.Policy({
+    "schema": 1,
+    "rules": [
+        {"match": "blocked.invalid", "action": "block"},
+        {"match": "allowed.invalid", "action": "allow"},
+    ],
+}).document()
+clash = vpn_devices.render_clash(exits, destination_policy=policy)
+sing = vpn_devices.render_sing_box(exits, destination_policy=policy)
+```
+
+Both profiles reject UDP first. They then test the destination name against
+the rules in order. The first matching rule either rejects the request or
+routes it through the manual `Personal` selector. The final rule rejects
+everything else, including IP-only requests and unlisted subdomains. An
+empty rule list therefore rejects every destination. Omitting the argument
+or passing `None` preserves the usual unrestricted destination selection.
+
+Use only full ASCII DNS names, including valid ASCII IDNA labels. Wildcards,
+IP literals, CIDR ranges, direct routes, unsupported actions or extra fields
+reject the whole policy with `invalid_policy`. Links and Base64 cannot
+carry these rules. Never substitute them for a restricted profile.
+
+The policy adds no DNS resolver and changes no credentials or TLS settings.
+It depends on a client that receives the original name and honors the
+generated rules. The generic `compatibility` preview checks ordinary exports.
+It cannot prove that a client loaded the restricted profile. The profile
+itself contains the destination names and must stay private.
+
+## Formats and compatibility
+
+| Personal input | URI scheme | sing-box outbound |
+| --- | --- | --- |
+| HTTP | `http` | `http` |
+| HTTPS | `https` | `http` with TLS enabled, server name set and certificate verification required |
+| SOCKS5 | `socks5` | `socks`, version `5` |
+| SOCKS5H | `socks5h` | `socks`, version `5` |
+
+URIs retain the original scheme and bracket IPv6 addresses. Each line
+represents one access in exit ID order. Distinct logins at the same endpoint
+can produce identical lines when credentials are omitted. The sing-box
+fragment uses a manual `Personal` selector with the first sorted exit as
+default. Without a destination policy, its final route selects that group.
+A rule rejects UDP. There is
+no direct outbound, automatic test URL, inbound or DNS configuration.
+
+`sing_box_structure` reports the local `exportsvc` version and routing checks.
+With no version supplied, the check uses the project's minimum rule-action
+schema. A supplied version must pass the existing version gate and support
+rule actions. An incompatible target stops JSON export. The URI list remains
+independent of sing-box.
+
+An `ok` structure result provides no evidence about installation or traffic.
+Client import, DNS handling, UDP and IPv6 forwarding remain `unknown`.
+In particular the JSON version field alone cannot guarantee remote DNS for
+SOCKS5H. No client binary or device was exercised in these offline tests.
+
+## Transfer preview before export
+
+`compatibility` can also show, before any file leaves the desk, which
+accesses of the selected group each format would carry and why others would
+be skipped. Pass the same credential decision the export will use:
+
+```python
+report = vpn_devices.compatibility(
+    pool.resolve(),                  # fresh, approved selection
+    include_credentials=include,     # bool, same as the planned export
+    confirm=confirm_credentials,     # bool, both true to include passwords
+    version=client_version,          # optional, sing-box only
+    recheck=pool.resolve,            # optional, refuses a stale approval
+)
+```
+
+Without `include_credentials` the function returns the earlier static
+`device_compatibility` summary. With a boolean it returns
+`operation: "device_transfer"` and a `formats` object keyed by `links`,
+`sing-box`, `clash` and `base64`. Each entry has:
+
+| Field | Meaning |
+| --- | --- |
+| `export` | `ready` or `refused`. A refused format produces no file. |
+| `refusal` | `null` or a fixed code: `incompatible_target`, `invalid_exit`, `render_failed`, `render_mismatch`, `incomplete_export` |
+| `included` / `skipped` | Accesses the file would contain / leave out |
+| `credentials_omitted` | Included accesses that need a password entered on the device |
+| `identical` | Included rows indistinguishable from an earlier one, for example two logins on one endpoint without credentials |
+| `reasons` | Skip code → count |
+| `positions` | Outcome code → zero-based positions in the caller's selection (`ready`, `credentials_omitted` or a skip code) |
+
+The transfer report also contains a top-level `transport` object.
+`proxy_hostnames` lists the zero-based positions of proxies whose server
+address is a name. The receiving client must resolve that name regardless
+of how it handles destination names. `socks5h` lists the positions that
+requested remote destination name resolution. Both lists use caller order.
+
+`transport.socks5h_marker` describes each format separately. URI and Base64
+lists retain the scheme (`retained`). The generated Clash and sing-box
+profiles represent both SOCKS variants as SOCKS5 (`not_encoded`). The
+local mihomo provider uses the same mapping as Clash. If preserving the
+explicit scheme matters, choose a URI-based format and check the receiving
+client's behavior. `not_requested` means no selected input used SOCKS5H.
+`refused` means the format failed its export check.
+
+Even a retained scheme cannot verify where any query runs. The report
+keeps `proxy_dns`, `http_connect` and `tls_handshake` at `unknown`.
+An HTTPS entry specifies TLS to the proxy and certificate verification.
+It cannot prove a successful TLS handshake or CONNECT request.
+
+Every access is rendered alone and the group is rendered once by the real
+renderer. The bytes are parsed back and compared with the expected scheme,
+endpoint, TLS verification and, when included, the login and password. A
+lost password, disabled certificate check, missing member or empty file
+counts as `render_mismatch`. The group check also verifies the ordered
+association between selector tags and endpoints, the manual selector and
+the final route. A swapped tag fails even if the same addresses are present. The existing policy stays: one skipped access
+refuses the whole format and never yields a partial or empty file.
+
+The report contains only counts, positions and fixed codes. It has no
+addresses, logins, passwords, exit IDs or links. `device_tested` is always
+`false`. `ready` means the generator produced a matching file. It is no
+evidence that a device imports it or that traffic works. Client import,
+DNS, UDP and IPv6 remain `unknown`.
+
+A missing approval, raw URI, duplicate, or an `Exit` whose entry or source
+was replaced after approval rejects the whole group with the same codes as
+the renderers. These renderers now refuse such substituted objects too.
+`recheck` runs after the report. If it raises or returns a different group
+(other order, rotated password, fewer members), the call fails with
+`approval_expired` and returns no report. The function opens no connection
+and starts no process.
+
+## UDP for games and calls
+
+Select the intended exits and device format in the VPN panel. The warning
+updates when the selection or format changes. Saving a profile, creating a
+local subscription and confirming a replacement link show the warning
+even if you skipped **Check export formats**.
+
+| Format | UDP behavior in the file |
+| --- | --- |
+| Clash and sing-box | The generated rules reject UDP. Games and calls that require it may fail even when an exit passed an independent UDP test. |
+| Links and Base64 | The file contains proxy URIs without routing rules. UDP support on the receiving device remains untested. |
+
+In a transfer report, `transport.udp_policy` maps each format to `blocked`,
+`unspecified` or `refused`. A missing reject rule in a structured profile
+fails the format check. `transport.udp_checks` contains one result per
+selected exit in caller order. A trusted integration can attach an
+independent measurement to the exact approved exit with
+`Exit.confirmed(udp=True)` or `Exit.confirmed(udp=False)`. Those results
+appear as `passed` or `failed`. A changed measurement on recheck invalidates
+the report. Entries without such evidence are `untested`, including SOCKS5
+and SOCKS5h entries with successful TCP checks.
+
+The ordinary desktop selection currently supplies no UDP measurements.
+The panel counts the selected entries without evidence and clears previous
+results on selection changes. The device-level `udp` field remains
+`unknown`. Previewing a format sends no test packets, enables no direct
+fallback and makes no changes to system routing.
