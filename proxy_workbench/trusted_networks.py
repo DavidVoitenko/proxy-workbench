@@ -150,15 +150,17 @@ def parse_event(value):
         raise VpnError('invalid_type')
     if type(seq) is not int or not 0 <= seq < 2 ** 63:
         raise VpnError('invalid_sequence')
-    if type(at) not in (int, float) or not math.isfinite(at) or at < 0:
+    if type(at) not in (int, float) or not 0 <= at <= sys.float_info.max:
         raise VpnError('invalid_time')
     medium = document.get('medium', 'unknown')
     if medium not in MEDIA:
         raise VpnError('invalid_medium')
     name = document.get('name')
-    if name is not None and (type(name) is not str or not 1 <= len(name.encode('utf-8')) <= 32
-                             or any(ord(char) < 32 for char in name)):
-        raise VpnError('invalid_name')
+    if name is not None:
+        if (type(name) is not str or not 1 <= len(name) <= 32
+                or any(ord(char) < 32 or 0xD800 <= ord(char) <= 0xDFFF for char in name)
+                or len(name.encode('utf-8')) > 32):
+            raise VpnError('invalid_name')
     anchors = document.get('anchors', [])
     if type(anchors) is not list or len(anchors) > MAX_ANCHORS:
         raise VpnError('invalid_anchor')
@@ -353,6 +355,7 @@ class NetworkTracker:
         self._lock = threading.RLock()
         self._key = secrets.token_bytes(32)       # journal refs, never persisted
         self._journal = deque(maxlen=JOURNAL_SIZE)
+        self._sleeping = False
         self._last_seq = -1
         self._last_observed = None
         self._floor = None                         # observations before this wall time are stale
@@ -378,6 +381,8 @@ class NetworkTracker:
         drift = (wall - mono) - self._offset
         rollback = mono < self._last_mono or drift <= -ROLLBACK_TOLERANCE
         self._offset, self._last_mono = wall - mono, max(mono, self._last_mono)
+        if self._sleeping:
+            return wall, mono
         if rollback:
             # Timestamps from the old timeline are meaningless now. The seq
             # check continues, and future-dated events are held below.
@@ -385,6 +390,7 @@ class NetworkTracker:
             self._floor = None
             self._hold('clock_rollback', mono)
         elif drift >= WAKE_GAP:
+            self._floor = wall
             self._hold('woke_from_sleep', mono)
         elif self._state.state == 'paused' and mono >= self._state.pause_until:
             self._hold('pause_expired', mono)
@@ -404,6 +410,8 @@ class NetworkTracker:
     def observe(self, event):
         with self._lock:
             wall, mono = self._tick()
+            if self._sleeping:
+                return self._decide('observe', 'ignored', 'asleep')
             try:
                 snapshot = parse_event(event)
             except VpnError as exc:
@@ -455,12 +463,14 @@ class NetworkTracker:
     def note_sleep(self):
         with self._lock:
             _, mono = self._tick()
+            self._sleeping = True
             self._hold('asleep', mono)
             return self._decide('sleep', 'accepted', 'asleep')
 
     def note_wake(self):
         with self._lock:
             wall, mono = self._tick()
+            self._sleeping = False
             self._hold('woke_from_sleep', mono)
             self._floor = wall
             return self._decide('wake', 'accepted', 'woke_from_sleep')

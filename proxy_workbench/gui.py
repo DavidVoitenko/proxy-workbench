@@ -2210,10 +2210,16 @@ class App:
         with self.mutex:
             if watcher is not None and watcher is not getattr(self, '_gateway_watch', None):
                 return
-            if watcher is not None and reason == 'network':
-                from .vpn_wake import interrupt
-                interrupt(self, 'network')
             self._gateway_preview = None
+            if watcher is not None and reason == 'network':
+                try:
+                    from .vpn_wake import interrupt
+                    interrupt(self, 'network')
+                except Exception:
+                    # DeliveryGuard keeps delivery blocked on failure. Still
+                    # revoke the independent LAN grant, without logging secrets.
+                    import logging
+                    logging.getLogger(__name__).error('vpn_interrupt_failed')
             runner = getattr(self, 'gateway', None)
             if runner is None or getattr(self, '_gateway_closing', False):
                 return

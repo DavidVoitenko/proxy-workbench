@@ -49,7 +49,8 @@ returns after these events:
 - **Sleep.** `note_sleep()` and `note_wake()` handle native signals. A wall
   clock that jumps at least 90 s ahead of the monotonic clock, the same gap as
   the desktop observer, counts as a wake (`woke_from_sleep`). Snapshots
-  observed before the wake are ignored.
+  observed before the wake are ignored. After an explicit sleep signal,
+  observations are ignored until an explicit wake signal arrives.
 - **Clock rollback.** A wall clock that moves back by more than 2 s produces
   `clock_rollback`. Deliveries from the old timeline then appear
   future-dated and produce `clock_skew`.
