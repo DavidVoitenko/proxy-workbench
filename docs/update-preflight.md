@@ -1,6 +1,6 @@
 # Offline desktop update preview
 
-**Release automation does not supply a signed update pointer or catalog.** A maintainer can prepare either from local stable release files. The existing release manifests, GitHub attestations and SHA-256 files serve different purposes. A downloaded installer and a checksum alone cannot pass this preview. For ordinary release checks see [Verify a download](signing.md) and [Download warnings](download-warnings.md).
+**Releases do not automatically include a signed update pointer or catalog.** Maintainers can prepare either from local stable release files or [prepare a catalog for review in CI](#prepare-a-catalog-for-review-in-ci). The existing release manifests, GitHub attestations and SHA-256 files serve different purposes. A downloaded installer and a checksum alone cannot pass this preview. For ordinary release checks see [Verify a download](signing.md) and [Download warnings](download-warnings.md).
 
 The command is for testing the update contract with an independently authenticated publisher key. It never downloads, launches, mounts, extracts, installs or replaces a package. It does not create backups, change settings, migrate SQLite or request administrator privileges.
 
@@ -62,7 +62,7 @@ The signed message starts with the ASCII bytes `proxy-workbench-update-v1` and a
 
 ## Prepare a signed pointer (maintainers)
 
-`packaging/sign_update.py` writes the pointer described above for one local release file. It works offline: it reads the file to measure its size, SHA-256 and container header. It never downloads, uploads, opens, mounts or installs anything. The project holds no publisher key, and the release workflows do not call this script.
+`packaging/sign_update.py` writes the pointer described above for one local release file. It works offline: it reads the file to measure its size, SHA-256 and container header. It never downloads, uploads, opens, mounts or installs anything. The source tree contains no publisher key. The optional catalog workflow uses this same generator.
 
 Start with a dry run. It checks the artifact and prints the fields it would sign. It writes nothing and asks for no key.
 
@@ -109,6 +109,16 @@ python packaging/sign_update.py \
 ```
 
 The command checks all eligible packages before requesting the private key once. The same hidden prompt, optional `--key-stdin`, output checks and exit codes apply as for one pointer. `no_desktop_artifacts` means no candidate was found. For `mixed_release_versions`, separate releases into different directories. For `unsupported_artifact_name`, check the original stable names. Stop on any failure. A successful run writes one new catalog atomically. It neither publishes the catalog nor changes the installers.
+
+### Prepare a catalog for review in CI
+
+The optional **Prepare desktop update catalog** workflow runs manually in the official repository. It requires a published stable release with the complete attested `SHA256SUMS` index. The stable tag must resolve to the exact default-branch commit selected at dispatch. Its version must match `PRODUCT_VERSION` in that checkout. If the branch has advanced, use the local procedure above with independently verified files.
+
+1. Restrict a GitHub environment named `desktop-update-catalog` to the trusted default branch and require review before signing. Keep the 64-hex-digit seed in the environment secret `UPDATE_SIGNING_SEED` and the independently authenticated public key in the environment variable `UPDATE_PUBLIC_KEY`. Never enter either as a workflow input. Clients still need the trusted public key from a separate channel.
+2. Enable the repository Actions variable `PREPARE_UPDATE_CATALOG` by setting it to `true`. As the repository owner, open **Actions → Prepare desktop update catalog → Run workflow** on the default branch. Enter the stable tag including `v` and the oldest schema tested with that release. The maximum and target are both the checked-out program's `db.SCHEMA_VERSION`.
+3. Review the commit, tag and schema before approval. The Ubuntu runner uses GitHub CLI and system Python 3 with Ed25519 support from `cryptography`. The first step checks the release inventory, GitHub digests, uploader and index, then verifies attestations for the index, both DMGs and the Windows setup EXE against `release.yml` and that commit. It never runs the downloaded files.
+4. Only the offline signing step receives the seed. It rechecks the three inputs, signs through the generator's standard input mode, reopens the saved catalog and verifies every signature and entry against the expected files and schemas. A failure prevents artifact upload.
+5. Download `updates.json` from the successful run's `desktop-update-catalog-…` artifact within seven days. Treat the signed file as accessible to anyone with artifact access. Run the local preview on each target before distribution. CI does not test a user's data, check native platform signatures, attach anything to a release or install an update.
 
 ### Catalog format and older clients
 
