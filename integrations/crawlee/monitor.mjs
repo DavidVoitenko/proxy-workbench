@@ -1,7 +1,9 @@
 /** One HTTPS health check on an owned service via a private Workbench port. */
 import http from 'node:http';
 import https from 'node:https';
-import { BasicCrawler, MemoryStorageBackend, ProxyConfiguration } from 'crawlee';
+import {
+    ApifyLogAdapter, BasicCrawler, LogLevel, MemoryStorageBackend, ProxyConfiguration, log,
+} from '@crawlee/basic';
 
 function ready(port) {
     return new Promise((resolve, reject) => {
@@ -71,12 +73,13 @@ export async function monitor({ port, ownerHost }) {
     let attempted = false;
     let status;
     const crawler = new BasicCrawler({
+        logger: new ApifyLogAdapter(log.child({ level: LogLevel.OFF })),
         storageBackend: new MemoryStorageBackend(), proxyConfiguration: route,
         maxConcurrency: 1, maxRequestRetries: 0, maxRequestsPerCrawl: 1, retryOnBlocked: false,
-        async requestHandler({ request }) {
+        async requestHandler({ request, proxyInfo }) {
             if (attempted || request.url !== target) throw new Error('Unexpected request');
             attempted = true;
-            const selected = await route.newUrl();
+            const selected = proxyInfo?.url;
             if (selected !== gateway && selected !== gateway + '/') throw new Error('Gateway changed');
             await ready(port);
             status = await head(target, gateway);
