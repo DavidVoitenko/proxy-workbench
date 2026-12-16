@@ -1,6 +1,7 @@
 """Read-only continuity checks for the Desktop's opt-in two-sample run."""
 from __future__ import annotations
 
+from contextlib import contextmanager
 import sys
 import threading
 import time
@@ -68,15 +69,61 @@ class ProfileWatch:
     def verify(self, phase):
         _check(self._read(phase == 'after') == self.revision)
 
+    @contextmanager
+    def observe_activation(self, review, manager, directory):
+        """Called under both Linux locks, around a separately confirmed connect.
+
+        Nothing here can authorize a change. Failures invalidate only this pair.
+        Never infer a revision transition from a later receipt or a UI event.
+        """
+        profile = review.profile
+        # Fail closed even if the request times out and finishes later.
+        original, self.revision = self.revision, None
+        matched = (self.activation is None and review.saved is None
+                   and original == (manager.identity, profile, review.version))
+        try:
+            self._current()
+        except Exception:
+            matched = False
+        before = None
+        if matched and profile.kind == 'wireguard':
+            try:
+                from .wireguard_register import registration_settings
+                before, _ = registration_settings(manager.identity, profile)
+            except Exception:
+                # Missing optional libnm bindings: only exact versions qualify.
+                pass
+        started = int(time.time())
+        yield
+        if not matched:
+            return
+        try:
+            self._current()
+            saved = host_vpn._load(directory)
+            _check(saved is not None and saved.manager == manager.identity and saved.profile == profile)
+            version = manager.profile_version(profile)
+            if version != review.version:
+                # NetworkManager 1.52 can advance VersionId once while loading
+                # WireGuard keys. Compare all non-secret settings except last use.
+                _check(before is not None and version == review.version + 1)
+                after, stamp = registration_settings(manager.identity, profile)
+                _check(before == after and type(stamp) is int and started <= stamp <= time.time()
+                       and manager.profile_version(profile) == version)
+        except Exception:
+            return
+        self.activation = saved
+        self.revision = (manager.identity, profile, version)
+
     def _linux(self, connected):
         manager = NetworkManager()
         with host_vpn._runtime(create=False) as directory:
             saved = host_vpn._load(directory)
             profile = manager.profiles().get(self.uuid)
             _check(profile is not None)
+            manager.check_saved(profile)
             version = manager.profile_version(profile)
             active, other = manager.active()
-            _check(not other)
+            _check(not other and manager.profile_version(profile) == version)
             if connected:
                 _check(saved is not None and saved.manager == manager.identity and saved.profile == profile
                        and active == {saved: 'activated'})
