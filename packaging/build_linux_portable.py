@@ -16,7 +16,7 @@ from linux_portable import MANIFEST, verify_bundle
 ROOT = Path(__file__).resolve().parents[1]
 # Use only the shipped examples and public demo, never a user's gallery.
 STATIC = {
-    'LICENSE', 'requirements.txt', 'proxy_workbench/openapi.json',
+    'LICENSE', 'requirements.txt', 'packaging/portable-source.md', 'proxy_workbench/openapi.json',
     'proxy_workbench/source-catalog.json', 'proxy_workbench/sources.json',
     'proxy_workbench/vpn-cores.json', 'proxy_workbench/data/exit-regions.json',
     'proxy_workbench/data/service_sets.json',
@@ -42,6 +42,8 @@ def sources():
                 continue
             if not member.isfile():
                 raise ValueError(f'not a regular source file: {name}')
+            if name == 'packaging/portable-source.md':
+                name = 'START.md'
             name = name.replace('docs/', 'proxy_workbench/demo/').replace(
                 'examples/gallery/', 'proxy_workbench/gallery/')
             files[name] = reader.extractfile(member).read()

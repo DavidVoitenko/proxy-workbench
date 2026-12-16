@@ -11,7 +11,7 @@ python3 -B packaging/build_linux_portable.py --into "Proxy Workbench"
 
 The builder uses the application modules, UI and listed runtime resources
 from Git `HEAD`, including the shipped gallery examples and demo. It adds
-its companion launcher, a license, pinned requirements and
+its companion launcher, a bilingual `START.md`, a license, pinned requirements and
 `portable-sha256.json`. Uncommitted application changes, checkout profiles,
 databases and local settings are excluded. The builder refuses an existing
 destination. After a failed build, retry with a new folder name.

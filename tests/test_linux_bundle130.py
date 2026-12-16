@@ -44,6 +44,7 @@ class BundleTests(unittest.TestCase):
         self.assertFalse(any(Path(n).is_absolute() or '..' in Path(n).parts or
                              n.endswith(('.db', '.sqlite3', '.pem', '.key', '.pyc')) for n in names))
         self.assertNotIn(str(ROOT), self.manifest.read_text())
+        self.assertIn('START.md', names)
         self.assertIn('proxy_workbench/demo/demo.html', names)
         self.assertIn('proxy_workbench/ui/index.html', names)
         receipt = json.loads(self.invoke(self.launcher, '--verify-bundle', digest).stdout)
