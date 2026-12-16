@@ -35,6 +35,13 @@ Use `--viewport phone` for a 390 × 844 CSS pixel viewport, or leave
 browser's identity. This tests responsive layout and cannot reproduce the
 network or browser of a physical phone.
 
+Use `--viewport mobile` for a 390 × 844 screen with a pixel ratio of 3,
+touch input and mobile handling of the page's viewport metadata. The
+[Playwright context](https://playwright.dev/python/docs/api/class-browser#browser-new-context)
+keeps the installed browser's User-Agent. This mode exercises touch-aware
+layouts without claiming the run came from physical hardware. Keep a
+separate report history for each display mode.
+
 ## Browser-initiated network checks
 
 Chrome can attempt a connectivity check of its own when a page has a

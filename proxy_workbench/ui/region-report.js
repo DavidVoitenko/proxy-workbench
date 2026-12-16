@@ -81,9 +81,9 @@
       require(totals[verdict] === group.length &&
         JSON.stringify(comparison.by_verdict[verdict]) === JSON.stringify(group));
     }
-    require(sources.viewport === undefined || ['desktop','phone'].includes(sources.viewport));
+    require(sources.viewport === undefined || ['desktop','phone','mobile'].includes(sources.viewport));
     return {rows, at:new Date(report.generated_at * 1000), slow:thresholds.slow_ms,
-      phone:sources.viewport === 'phone'};
+      phone:sources.viewport === 'phone', mobile:sources.viewport === 'mobile'};
   }
 
   function show(report) {
@@ -115,7 +115,7 @@
         ...(showSteps ? [result.traces.join(' · ') || '—'] : [])]);
     }
     status.textContent = text('recorded', {date:report.at.toLocaleString(lang), ms:report.slow}) +
-      (report.phone ? ' · 390 × 844' : '');
+      (report.mobile ? ' · 390 × 844 · mobile · DPR 3' : report.phone ? ' · 390 × 844' : '');
     area.replaceChildren(table);
   }
 

@@ -49,7 +49,7 @@ DEFAULT_DELAY_MS = 250
 MIN_DELAY_MS = 0
 MAX_DELAY_MS = 5000
 CHANNELS = ('chrome', 'chromium')
-VIEWPORTS = ('desktop', 'phone')
+VIEWPORTS = ('desktop', 'phone', 'mobile')
 READY_STATES = ('visible', 'attached')
 
 EXIT_OK = 0
@@ -650,6 +650,17 @@ def _check_one_port(browser, port, slot, config: CheckedConfig, timeout_s, Playw
                             PlaywrightError, PlaywrightTimeoutError, trace)
 
 
+def _display_options(viewport):
+    # Keep historical phone reports reproducible. Mobile is a different
+    # input device class and must not be merged with a narrow desktop window.
+    if viewport == 'phone':
+        return {'viewport': {'width': 390, 'height': 844}}
+    if viewport == 'mobile':
+        size = {'width': 390, 'height': 844}
+        return dict(viewport=size, screen=dict(size), is_mobile=True, has_touch=True, device_scale_factor=3)
+    return {}
+
+
 def _browser_context(browser, port, slot, config, start, deadline, blocked, PlaywrightError, PlaywrightTimeoutError, trace):
     allowed_requests = 0
     redirect_hops = 0
@@ -660,7 +671,7 @@ def _browser_context(browser, port, slot, config, start, deadline, blocked, Play
     navigation_started = False
 
     context = browser.new_context(
-        **({'viewport': {'width': 390, 'height': 844}} if config.viewport == 'phone' else {}),
+        **_display_options(config.viewport),
         proxy={'server': f'http://{HOST}:{port}'},
         ignore_https_errors=False,
         accept_downloads=False,
@@ -1367,7 +1378,7 @@ def _parser():
         help='Playwright browser channel (chrome or chromium, default chrome)',
     )
     parser.add_argument('--viewport', choices=VIEWPORTS, default='desktop',
-                        help='Use the default desktop viewport or 390 by 844 CSS pixels for responsive testing')
+                        help='Choose desktop, narrow phone layout, or touch-enabled mobile emulation')
     parser.add_argument('--trace-redirects', action='store_true',
                         help='Include main page statuses and same-origin paths. Keep the report private.')
     parser.add_argument(

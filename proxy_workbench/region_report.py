@@ -1770,7 +1770,7 @@ def build_report(
             'region_qa': rq_parsed is not None,
             'regional_projects': rp_parsed is not None,
             'browser_checks': len(bc_parsed_list),
-            **({'viewport': 'phone'} if viewports == {'phone'} else {}),
+            **({'viewport': next(iter(viewports))} if viewports and viewports != {'desktop'} else {}),
             'linked': merged_link is not None and all(b['linked_measurement'] for b in bc_parsed_list),
             'stopped_early': any(bc['stopped_early'] for bc in bc_parsed_list),
             'stop_codes': stop_codes,

@@ -113,6 +113,16 @@ A [redirect trace](browser-check.md) contains selected relative paths. Do
 not publish the report before reviewing them. The viewer shows the chain
 and HTTP status for each region. It does not navigate to the paths.
 
+## Choose the input device
+
+For a narrow desktop window, keep `--viewport phone`. For a page that
+changes its layout or navigation based on touch support, pass
+`--viewport mobile` in the preview and the approved command. The latter
+sets a 390 × 844 screen, 3× pixel density and mobile viewport handling in
+Chromium. Neither option changes the User-Agent or simulates a cellular
+network. To compare mobile runs, choose the same mode for every country
+and use a new watch directory. Mixing modes invalidates the comparison.
+
 ## Monitor redirects continuously
 
 Use `region-run --watch NEW_DIR` to capture a trace on every run and compare
@@ -131,7 +141,7 @@ so that a refusal or a changed configuration ends the schedule.
    policy before each cycle and browser batch. Ownership is your declaration.
    The country check samples the exit via echo. A rotating endpoint can
    still change IP between the echo and the browser visit.
-3. Choose `--viewport desktop` or `--viewport phone` (390 × 844 CSS pixels).
+3. Choose `--viewport desktop`, `--viewport phone` or `--viewport mobile`.
    The phone setting changes the layout size only. The browser keeps its
    user agent. It follows HTTP redirects only within the confirmed HTTPS
    origin and does not click links, submit forms or follow third-party offers.
@@ -330,6 +340,13 @@ stop. Code 1 means at least one result needs review. Code 2 means the input
 was rejected, for example because the artifacts belong to different runs.
 
 ## Кратко по-русски
+
+Для узкого окна выберите `--viewport phone`. Чтобы учесть сенсорный ввод,
+плотность экрана 3× и мобильную разметку страницы, укажите `--viewport mobile`
+и при предварительном просмотре, и при запуске. Для каждого режима нужна
+своя папка наблюдения. Браузер сохраняет свой User-Agent. Отчёт не
+подтверждает поведение приложения на физическом телефоне.
+
 
 Штатная команда `proxy-workbench region-run` запускает проверку своего HTTPS-сайта
 по одному локальному JSON-плану (`--plan FILE`) для 2–20 явно заданных стран и

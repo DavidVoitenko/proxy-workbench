@@ -741,7 +741,7 @@ def _parser():
                         help='Confirm you control all manually selected group exits for a live watch')
     parser.add_argument('--interval-minutes', type=int, help='Wait 15 to 1440 minutes after each completed check')
     parser.add_argument('--viewport', choices=browser_check.VIEWPORTS, default='desktop',
-                        help='Use a desktop viewport or 390 by 844 CSS pixels for phone layouts')
+                        help='Choose desktop, narrow phone layout, or touch-enabled mobile emulation')
     parser.add_argument('--trace-redirects', action='store_true',
                         help='Include same-origin navigation paths in JSON. Treat the result as private.')
     parser.add_argument('--plan', required=True, help='Path to a local region-run-plan/1 JSON file')
