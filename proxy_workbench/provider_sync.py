@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, field
+import hashlib
 import hmac
 import re
 import secrets
@@ -30,6 +31,14 @@ def _failure(exc):
 
 def _timestamp(value):
     return value if type(value) in (int, float) and 0 < value <= 253402300799 else None
+
+
+def _account_id(storage, source, ref):
+    # A connection gets a fresh random local reference on each approval.
+    # Never derive a public selector from the credential or expose the reference.
+    if type(ref) is str and re.fullmatch(r'sec_[0-9a-f]{32}', ref):
+        return hashlib.sha256(f'provider-account/1:{storage}:{source}:{ref}'.encode()).hexdigest()[:32]
+    return None
 
 
 def _rate_deadline(account, now):
@@ -285,6 +294,7 @@ class Sync:
         self.preview = self.expiry = self.timer = None
         self.busy = False
         self._batch = None
+        self._selection_nonce = secrets.token_bytes(32)
         # A preview has no saved account. Match retries in this desk only,
         # without retaining the submitted API key or a reusable fingerprint.
         self._pause_secret = secrets.token_bytes(32)
@@ -380,6 +390,14 @@ class Sync:
                     status['rate_limited_until'] = until
         return status
 
+    def _selection_id(self, accounts):
+        # A read-only calendar doesn't allocate tickets. The same eligible
+        # snapshot is valid across tabs until a batch consumes it.
+        eligible = sorted((key, due) for key, due in accounts if key)
+        if eligible:
+            return hmac.digest(self._selection_nonce, repr(eligible).encode(), 'sha256').hex()
+        return None
+
     def calendar(self, connections):
         """One passive snapshot under the desk lock. Never resolve a vault reference."""
         now = time.time()
@@ -390,8 +408,8 @@ class Sync:
             if not _exists(conn):
                 continue
             # A passive read may use a separate read-only tuple connection.
-            for source, automatic, last, due, failure in conn.execute(
-                    'SELECT source, automatic, last_sync, next_sync, failure FROM provider_account'):
+            for source, automatic, last, due, failure, ref in conn.execute(
+                    'SELECT source, automatic, last_sync, next_sync, failure, ref FROM provider_account'):
                 if source not in LABELS:
                     continue
                 automatic = automatic == 1
@@ -406,6 +424,7 @@ class Sync:
                     manual = until
                 scheduled = self._due(account, storage, now) if automatic and due else None
                 items.append(dict(source=source, storage=storage, connected=True, automatic=automatic,
+                                  account_id=_account_id(storage, source, ref),
                                   last_sync=_timestamp(last), next_sync=scheduled, manual_at=manual,
                                   available_now=manual == now, overdue=scheduled is not None and scheduled < now,
                                   rate_limited_until=until, error=error))
@@ -422,7 +441,10 @@ class Sync:
             return min((r[field] for r in items if r[field] is not None), default=None)
 
         items.sort(key=lambda r: (r['next_sync'] or r['manual_at'] or float('inf'), r['source'], r['storage']))
+        selection_id = None if busy else self._selection_id(
+            (r['account_id'], r['next_sync']) for r in items if r['overdue'])
         return dict(as_of=now, busy=busy, items=items, next_manual_at=earliest('manual_at'),
+                    selection_id=selection_id,
                     batch=self._batch.public() if self._batch else None,
                     next_sync=earliest('next_sync'), available_now=sum(r['available_now'] for r in items),
                     overdue=sum(r['overdue'] for r in items),
@@ -446,13 +468,32 @@ class Sync:
                     batch.state = 'cancelling'
                     batch.cancel.set()
                 return batch.public()
-            if set(body) - {'confirm'}:
+            selected = None
+            if action == 'provider-refresh-selected':
+                requested = body.get('account_ids')
+                snapshot = body.get('selection_id')
+                if (set(body) - {'confirm', 'account_ids', 'selection_id'}
+                        or type(snapshot) is not str or not re.fullmatch('[0-9a-f]{64}', snapshot)
+                        or type(requested) is not list or not 1 <= len(requested) <= len(STORES) * len(LABELS)):
+                    raise personal.PersonalError('invalid_selection')
+                selected = tuple(requested)
+                if (not selected or any(type(key) is not str or not re.fullmatch('[0-9a-f]{32}', key)
+                                        for key in selected)
+                        or len(set(selected)) != len(selected)):
+                    raise personal.PersonalError('invalid_selection')
+            elif set(body) - {'confirm'}:
                 raise personal.PersonalError('invalid_request')
             if body.get('confirm') is not True:
                 raise personal.PersonalError('confirmation_required')
             if self.busy or self.desk.running:
                 raise personal.PersonalError('busy')
             if 'system' not in self.desk._db and self.desk.path.exists():
+                if selected is not None:
+                    # Reject stale requests on a cold desk without arming timers.
+                    view = self.desk.handle('provider-calendar', {})
+                    if (snapshot != view['selection_id'] or
+                            not set(selected) <= {r['account_id'] for r in view['items'] if r['overdue']}):
+                        raise personal.PersonalError('invalid_selection')
                 self.start()
             # Freeze only the existing scheduled accounts. Recheck each row
             # just before use, including its private reference and deadline.
@@ -463,7 +504,14 @@ class Sync:
                     account = _account(conn, source)
                     if self._overdue(account, storage, now):
                         queue.append((storage, source, account))
+            if selected is not None:
+                eligible = {_account_id(s, p, a['ref']): (s, p, a) for s, p, a in queue}
+                current = self._selection_id((key, row[2]['next_sync']) for key, row in eligible.items())
+                if not current or not hmac.compare_digest(snapshot, current) or not set(selected) <= eligible.keys():
+                    raise personal.PersonalError('invalid_selection')
+                queue = [eligible[key] for key in selected]
             queue.sort(key=lambda item: (item[2]['next_sync'], item[0], item[1]))
+            self._selection_nonce = secrets.token_bytes(32)
             batch = self._batch = _Batch(1 if not self._batch else self._batch.run + 1, len(queue))
             if not queue:
                 batch.state = 'completed'
@@ -657,7 +705,7 @@ class Sync:
                     self._schedule()
 
     def handle(self, action, body):
-        if action in ('provider-refresh-overdue', 'provider-cancel-overdue'):
+        if action in ('provider-refresh-overdue', 'provider-refresh-selected', 'provider-cancel-overdue'):
             return self._batch_action(action, body)
         source = body.get('source', SOURCE)
         if not isinstance(source, str) or source not in LABELS:
