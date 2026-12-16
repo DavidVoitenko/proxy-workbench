@@ -17,11 +17,20 @@ A public group preview reports `personal_only`. The client receives HTTP 403
 or SOCKS5 reply 02. Workbench never retries the request through another
 pool or switches to a direct connection.
 
-Use an explicitly chosen trusted personal exit for these services. All its
-existing restrictions still apply. The gateway compares complete DNS labels
-and subdomains without logging them. A raw IP, another alias or a request
-inside a tunnel does not identify a service. This list cannot cover every
-service or recognize the contents of encrypted traffic.
+For HTTP and CONNECT the gateway checks both the request target and the
+visible `Host` header. Even when a group allows the IP in the target, a
+protected name in either place triggers the personal-exit refusal. The
+listener counts it once in `personal_only_refusals`, even if the group
+would also refuse the request. The counter stores no names. Matching uses
+whole DNS labels and includes subdomains. The list cannot cover every
+service or recognize every alias.
+
+SOCKS5 supplies one destination. If a client resolves a name itself and
+sends only an IP address, the gateway can apply IP rules but cannot recover
+the name. It does no reverse lookup and cannot see headers inside a tunnel.
+To restrict a group to known names, allow only those names and leave IP
+addresses unmatched. Use an explicitly chosen trusted personal exit for
+protected services. Its existing restrictions still apply.
 
 ## Desktop editor
 
@@ -47,12 +56,13 @@ Save this UTF-8 JSON as `rules.json`.
 
 Names use ASCII letters, digits and hyphens in dot-separated labels. Case and a final DNS dot are insignificant. A leading `*.` matches one or more subdomain labels and leaves the parent name separate. The suffix must contain at least two labels. IP addresses and CIDR prefixes match literal addresses only. Use canonical network prefixes with host bits set to zero.
 
-**The policy checks the destination supplied by the client.** It does no DNS lookup and cannot determine the eventual IP address of a hostname. It does not inspect the contents of an established tunnel. Ports and paths do not change the decision. HTTP requests with a conflicting or repeated Host header are refused. Direct local gateway status and metrics requests do not create an upstream connection.
+**The policy checks the destination supplied by the client.** It does no DNS lookup and cannot determine the eventual IP address of a hostname. It does not inspect the contents of an established tunnel. Ports and paths do not change the decision. Direct local gateway status and metrics requests do not create an upstream connection.
 
 HTTP, CONNECT and SOCKS5 use the same ASCII IDNA spelling for names.
-A supplied HTTP Host must agree with the request target, including its
-effective port. A missing Host remains acceptable when the target supplies
-the destination. Declaring Host in the Trailer header yields HTTP 400 before
+The gateway refuses repeated Host headers. With a group policy, a supplied
+Host must agree with the request target, including its effective port.
+A missing Host remains acceptable when the target supplies the destination.
+Declaring Host in the Trailer header yields HTTP 400 before
 upstream selection. An undeclared Host received in the final chunk closes
 the upstream stream without forwarding the trailer block. Body bytes already
 sent remain counted.
@@ -89,5 +99,7 @@ To remove the restriction completely, run `python -m proxy_workbench.route_polic
 Сначала проверьте файл командой `validate`, затем выполните `dry-run` для нужного адреса. Команда показывает решение и номер первого совпавшего правила. Действие `allow` разрешает запрос через текущую группу, а `block` отклоняет его. Если правило не найдено, запрос блокируется. Пустой список запрещает все назначения. Команда `clear` снимает ограничение, поэтому у неё другой результат.
 
 Шаблон `*.example.test` включает поддомены любой глубины. Само имя `example.test` укажите отдельной строкой. IP-адреса и сети проверяются только при обращении по числовому адресу. Имена не разрешаются через DNS. Правила не анализируют содержимое открытого туннеля.
+
+Общий шлюз и порты групп проверяют имя в адресе HTTP или CONNECT и в видимом заголовке `Host`. Если хотя бы одно имя защищено, шлюз возвращает HTTP 403 до выбора выхода. Разрешение IP в правилах группы этого не меняет. Счётчик `personal_only_refusals` учитывает такой отказ один раз. В SOCKS5 для защищённого имени ответом будет код 02. Если клиент передал только IP, шлюз не узнает имя. Чтобы пропускать только известные имена, разрешите их по отдельности и не добавляйте разрешений для IP и подсетей.
 
 Для импорта через командную строку остановите порт и закройте приложение. После импорта порт остаётся выключенным. При экспорте создаётся новый JSON только с правилами. Перед передачей файла проверьте, можно ли раскрывать указанные в нём имена и адреса.

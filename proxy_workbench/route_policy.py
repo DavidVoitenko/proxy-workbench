@@ -88,14 +88,22 @@ def _pattern(text):
     return _host(text)
 
 
-def http_target(authority, fields, host, port, default_port):
-    """Require the destination, parsed endpoint and forwarded Host to agree."""
+def http_endpoints(authority, fields, host, port, default_port):
+    """Parse both visible destinations before a policy can discard either name."""
     target = _authority(authority, default_port)
     if target != (_host(host), port):
         raise ValueError('invalid_target')
     headers = [line.partition(b':')[2].strip(b' \t').decode('ascii')
                for name, line in fields if name == b'host']
-    if len(headers) > 1 or (headers and _authority(headers[0], default_port) != target):
+    if len(headers) > 1:
+        raise ValueError('invalid_target')
+    return target, _authority(headers[0], default_port) if headers else None
+
+
+def http_target(authority, fields, host, port, default_port):
+    """Require the destination, parsed endpoint and forwarded Host to agree."""
+    target, header = http_endpoints(authority, fields, host, port, default_port)
+    if header is not None and header != target:
         raise ValueError('invalid_target')
     return target[0]
 

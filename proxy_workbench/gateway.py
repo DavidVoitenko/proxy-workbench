@@ -2109,33 +2109,32 @@ class Gateway:
     async def _http_policy_refusal(self, writer, authority, fields, host, port, path, absolute):
         policy = getattr(self.pool, 'route_policy', None)
         default_port = 443 if path is None else 80
-        if policy is not None and not policy.allows_http(authority, fields, host, port, default_port):
-            await self._refuse(writer, b'HTTP/1.1 403 Forbidden\r\n',
-                               tr('Адрес запрещён правилами группы.', 'Destination blocked by group policy.').encode())
-            return True
-        if not self._traffic.private:
+        if not self._traffic.private or policy is not None:
             try:
-                # The request target selects the destination. An ordinary
-                # absolute-form request may carry a different Host (e.g. no
-                # non-default port). Check both names before forwarding.
-                requested = route_policy.http_target(authority, (), host, port, default_port)
-                supplied = [line.partition(b':')[2].strip(b' \t').decode('ascii')
-                            for name, line in fields if name == b'host']
-                if len(supplied) > 1:
-                    raise ValueError
-                header = route_policy._authority(supplied[0], default_port) if supplied else None
-            except (ValueError, UnicodeError):
-                await self._refuse(writer, b'HTTP/1.1 400 Bad Request\r\n',
-                                   tr('Проверьте адрес и Host.', 'Check the destination and Host.').encode())
-                return True
-            if (route_policy.requires_personal_exit(requested)
-                    or header is not None and route_policy.requires_personal_exit(header[0])):
+                target, header = route_policy.http_endpoints(authority, fields, host, port, default_port)
+            except ValueError:
+                if policy is None:
+                    await self._refuse(writer, b'HTTP/1.1 400 Bad Request\r\n',
+                                       tr('Проверьте адрес и Host.', 'Check the destination and Host.').encode())
+                    return True
+                # Preserve the group policy refusal for malformed requests.
+                target = header = None
+            # As in preview and SOCKS5, the built-in restriction takes priority.
+            # In particular a numeric target must not hide a protected Host.
+            if (not self._traffic.private and target is not None
+                    and (route_policy.requires_personal_exit(target[0])
+                         or header is not None and route_policy.requires_personal_exit(header[0]))):
                 self._personal_only_refusals += 1
                 await self._refuse(writer, b'HTTP/1.1 403 Forbidden\r\n',
                                    tr('Для этого сервиса нужен доверенный личный выход.',
                                       'Use a trusted personal exit for this service.').encode())
                 return True
-            if path is not None and header != (requested, port):
+            if policy is not None and (target is None or not policy.allows_http(
+                    authority, fields, host, port, default_port)):
+                await self._refuse(writer, b'HTTP/1.1 403 Forbidden\r\n',
+                                   tr('Адрес запрещён правилами группы.', 'Destination blocked by group policy.').encode())
+                return True
+            if not self._traffic.private and path is not None and header != target:
                 fields[:] = [field for field in fields if field[0] != b'host']
                 fields.append((b'host', b'Host: ' + authority.encode('ascii')))
         if self._domain_blocklist is not None and self._domain_blocklist.blocks_http(
