@@ -54,7 +54,7 @@ from pathlib import Path
 from . import gateway_quarantine, geoip, reputation, route_policy, secrets as secretstore, socks4, tls
 from .api import Exports, is_loopback, select
 from .auth_backoff import AuthBackoff
-from .gateway_stats import CountedWriter, GatewayStats, openmetrics_requested
+from .gateway_stats import CountedWriter, GatewayStats, classify_target_host, openmetrics_requested
 from .http_asset_cache import HttpAssetCache
 from .traffic_budget import TrafficLimit
 from .i18n import tr
@@ -1919,7 +1919,12 @@ class Gateway:
             try:
                 await asyncio.gather(*transfers, return_exceptions=True)
             finally:
-                exchange.finish(outcome)
+                # Use the validated client target, never the selected exit or a Host header.
+                if destination and destination['host'] is not None:
+                    exchange.finish(outcome, protocol=destination['transport'],
+                                    target_kind=classify_target_host(destination['host']))
+                else:
+                    exchange.finish(outcome)
 
     # --- client side ---------------------------------------------------------
 

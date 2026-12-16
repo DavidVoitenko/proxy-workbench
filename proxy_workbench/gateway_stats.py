@@ -1,9 +1,11 @@
 """In-memory traffic counters for one gateway listener."""
 from collections import deque
+import ipaddress
 import re
 import threading
 import time
 
+from .i18n import tr
 from .traffic_budget import TrafficLimit
 
 
@@ -24,6 +26,44 @@ QUALITY_DEGRADED = 0.8
 CLOCK_TOLERANCE = 10
 _STATUS_LINE = re.compile(rb'HTTP/1\.[01] ([1-9][0-9]{2})(?:[ \r]|$)')
 _PREFIX = 'proxy_workbench_gateway_'
+CLIENT_PROTOCOLS = ('http', 'connect', 'socks5')
+TARGET_KINDS = ('hostname', 'ipv4', 'ipv6')
+
+
+def classify_target_host(host):
+    """Classify the validated relay host without looking it up or storing it."""
+    try:
+        address = ipaddress.ip_address(host)
+    except ValueError:
+        return 'hostname'
+    return 'ipv4' if address.version == 4 else 'ipv6'
+
+
+def _dns_diagnostics_summary(counts):
+    by_protocol = {
+        protocol: dict(row, ip_literal=row['ipv4'] + row['ipv6'], total=sum(row.values()))
+        for protocol, row in counts.items()
+    }
+    totals = {kind: sum(row[kind] for row in counts.values()) for kind in TARGET_KINDS}
+    observed = sum(totals.values())
+    ip_literal = totals['ipv4'] + totals['ipv6']
+    status = 'hostnames_only' if observed else 'no_data'
+    advice = advice_code = None
+    if ip_literal:
+        status = 'ip_literals_observed'
+        advice_code = 'check_client_dns_or_socks5h'
+        advice = tr(
+            'Клиент передал готовый IP. Это не доказывает утечку DNS. Проверьте настройки DNS '
+            'клиента. Для разрешения имён через SOCKS5 используйте socks5h.',
+            'The client supplied an IP address. This alone does not prove a DNS leak. '
+            'Check client DNS settings. For DNS resolution via SOCKS5, use socks5h.',
+        )
+    return dict(
+        **totals, observed=observed, ip_literal=ip_literal,
+        ip_literal_ratio=round(ip_literal / observed, 4) if observed else None,
+        by_protocol=by_protocol, status=status, leak_confirmed=False,
+        advice_code=advice_code, advice=advice,
+    )
 
 
 def openmetrics_requested(accept):
@@ -91,6 +131,7 @@ class GatewayStats:
         self._lock = threading.Lock()
         self._total = _counters()
         self._filtered_http_requests = 0
+        self._target_kinds = {protocol: dict.fromkeys(TARGET_KINDS, 0) for protocol in CLIENT_PROTOCOLS}
         self._completed = self._failed_bytes = 0
         self._windows = ((60, [None] * 60), (3600, [None] * 24))
         self._proxies = {}
@@ -206,6 +247,7 @@ class GatewayStats:
                           recent=[dict(entry) for entry in self._recent], quality=self._quality_report())
             if include_privacy:
                 report['filtered_http_requests'] = self._filtered_http_requests
+                report['dns_diagnostics'] = _dns_diagnostics_summary(self._target_kinds)
             return report
 
     def billing_counts(self):
@@ -353,7 +395,7 @@ class Exchange:
             return 'connection'      # the client spoke and nothing ever came back
         return 'unknown'
 
-    def finish(self, outcome):
+    def finish(self, outcome, *, protocol=None, target_kind=None):
         with self.stats._lock:
             now = self.stats._clock()
             if outcome not in ('ok', 'empty', 'stopped'):
@@ -361,6 +403,8 @@ class Exchange:
                 self._end_setup()
                 self.stats._add(now, 'errors', 1, self.row)
                 self.stats._failed_bytes += self.bytes['bytes_up'] + self.bytes['bytes_down']
+            elif outcome != 'stopped' and protocol in CLIENT_PROTOCOLS and target_kind in TARGET_KINDS:
+                self.stats._target_kinds[protocol][target_kind] += 1
             self.stats._completed += 1
             self.stats._count_quality(self.cause() if outcome == 'error' else outcome)
             self.stats._recent.appendleft(dict(at=now, kind=self.kind, outcome=outcome, **self.bytes))

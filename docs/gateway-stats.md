@@ -133,6 +133,17 @@ The GUI reads `GET /api/gateway/traffic` using its session token. The
 listener reports the following fields.
 
 - `total` covers the lifetime of the listener.
+- `dns_diagnostics` counts client targets by `hostname`, `ipv4` and `ipv6`.
+  The `by_protocol` breakdown separates `http`, `connect` and `socks5`.
+  Each completed successful relay counts once, including a granted tunnel
+  closed without sending data. Active relays, ambiguous targets, errors,
+  stopped transfers, local cache hits and control requests are excluded.
+  The gateway keeps only aggregate counts for this diagnostic. It performs
+  no DNS probe and adds no targets or credentials to traffic history.
+  A client can request an IP directly. Seeing an IP alone cannot establish
+  a DNS leak, and seeing only names cannot rule one out. If you expected
+  the gateway to receive names, check your client's DNS settings. For
+  clients that support it, use `socks5h://` to send names over SOCKS5.
 - `filtered_http_requests` counts plain HTTP requests where the gateway
   removed a Cookie or Authorization field because the upstream had no
   authenticated credentials. A request counts once, even when several
