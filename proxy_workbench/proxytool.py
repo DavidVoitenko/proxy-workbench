@@ -560,20 +560,27 @@ def _require_readable_denylist(denylist):
                                 'Could not read the local denylist.'), 'E_VALIDATION_FIELD')
 
 
-def _local_normalizer(allow_private, *, cache_canonical=True):
+def _local_normalizer(allow_private, *, cache_canonical=True, batch=None):
     """Reuse successful parses within one input set. Always reapply the denylist
     and account for each row, even across files and database commits.
     """
     parse = normalize_custom if allow_private else normalize
     recent = {}
+    fallback = None
 
     def cached(value):
+        nonlocal fallback
         proxy = recent.get(value)
         if proxy is None:
+            # After an eviction the pending write batch can still hold
+            # this canonical address. Never retain a second copy of it.
+            if fallback and value in fallback:
+                return value
             proxy = parse(value)
             if proxy and len(value) <= 320 and (cache_canonical or value != proxy):
                 if len(recent) >= LOCAL_PARSE_CACHE:
                     recent.clear()
+                    fallback = batch
                 recent[value] = proxy
         return proxy
 
@@ -2250,7 +2257,7 @@ async def collect(db, urls, inputs, timeout=60, on_progress=None, denylist=None,
 
     local = {}
     local_reserved = None
-    parse_local = _local_normalizer(allow_private_endpoints)
+    parse_local = _local_normalizer(allow_private_endpoints, batch=local)
     window = []
     local_transaction = None
     goal_reached = False

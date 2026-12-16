@@ -41,6 +41,40 @@ class CollectRuleParsing(unittest.IsolatedAsyncioTestCase):
                                origin='import', allow_private_endpoints=True, denylist=self.rules,
                                max_items=limit, max_bytes=len(body), max_requests=0)
 
+    async def test_canonical_repeats_after_cache_eviction_still_check_every_rule(self):
+        rows = [f'http://[2001:db8::{i:x}]:8080' for i in range(1, 13)]
+        body = ('\n'.join(rows * 2 + ['invalid'] * 2) + '\n').encode()
+        visits = Counter()
+        match = self.rules.match
+
+        def observe(proxy):
+            visits[proxy] += 1
+            if proxy == rows[0] and visits[proxy] == 2:
+                return 'proxy'
+            return match(proxy)
+
+        with patch.object(p, 'LOCAL_PARSE_CACHE', 4), patch.object(self.rules, 'match', observe), \
+                patch.object(p, 'normalize_custom', wraps=p.normalize_custom) as parse:
+            result = await self.collect(body, None)
+
+        self.assertEqual(visits, Counter(rows * 2))
+        self.assertEqual(parse.call_count, len(rows) + 2)
+        source, = result['sources']
+        self.assertEqual((source['rows'], source['blocked'], source['invalid']), (26, 1, 2))
+        self.assertEqual((result['budget']['items'], result['budget']['bytes']), (len(rows), len(body)))
+        self.assertCountEqual([row[0] for row in p.collection_candidates(self.conn, self.group)], rows)
+
+    async def test_denied_addresses_can_evict_a_single_pending_member(self):
+        rows = [ALLOWED[0], *BLOCKED[:4], ALLOWED[0]]
+        body = ('\n'.join(rows) + '\n').encode()
+        with patch.object(p, 'LOCAL_PARSE_CACHE', 4), \
+                patch.object(p, 'normalize_custom', wraps=p.normalize_custom) as parse:
+            result = await self.collect(body, None)
+
+        self.assertEqual(parse.call_count, 5)
+        self.assertEqual((result['raw_rows'], result['blocked'], result['budget']['items']), (6, 4, 1))
+        self.assertEqual([row[0] for row in p.collection_candidates(self.conn, self.group)], [ALLOWED[0]])
+
     async def test_repeated_ipv4_ipv6_and_hostnames_preserve_per_row_verdicts(self):
         repeats = 128
         rows = [*BLOCKED, *ALLOWED, 'invalid']
