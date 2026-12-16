@@ -4,6 +4,14 @@ The format follows Keep a Changelog and semantic versioning.
 
 ## [Unreleased]
 
+### 3.2.0b3 local build
+
+- Check an existing collection with a shorter SQLite queue preparation path. Refresh only the provider accounts selected in the calendar.
+- Apply operator-signed regional check settings after reviewing their exact revision. Export an approved MCP run to an operator-selected private file.
+- Prepare a size-limited OpenClash profile and copy a history partition after verifying recovery on the destination.
+- Verify detached signatures for offline delivery folders. Fix offline delivery of preview versions including 3.2.0b2. The public 3.2.0b2 package predates this fix.
+- Add optional pinned core mirrors and a shared download deadline. Stop the Rust helper session if its owner disconnects. Verify recovery after a client crash in an isolated Linux guest.
+
 ## [3.2.0b2] Preview
 
 - Run checks against an existing collection without loading feeds. The API, opt-in MCP tool and n8n node share the same stored-only mode.
