@@ -5,12 +5,10 @@ parser still validates every address. No input is included in diagnostics.
 """
 from __future__ import annotations
 
-import csv
-from dataclasses import dataclass
 import re
+from dataclasses import dataclass
 
 from .importer import ROLE_ALIASES
-
 
 _DELIMITERS = ('\t', ';', '|', ',')
 _ORDERS = {
@@ -69,7 +67,7 @@ _ROLES = _index(_NAMES.items())
 _COLUMNS = _index([*_NAMES.items(), ('skip', _SAFE)])
 _FIELD_NAME = r"([\w '’ʼ`´-]{1,32})"
 _LABEL = re.compile(_FIELD_NAME + r'\s*(?:=\s*|:\s+)(.*)')
-_COMPACT = re.compile(_FIELD_NAME + r':([^\s]+)')
+_COMPACT = re.compile(_FIELD_NAME + r':("[^\r\n]*|[^\s]+)')
 _PAIR = re.compile(_FIELD_NAME + r':? *(?:\t|\|) *([^\t|]+)')
 _BLOCK_VALUE = re.compile(_FIELD_NAME + r' *([:=|\t]) *(.*)')
 _SERVICE = re.compile(r'(?:api[ _-]?(?:key|token)|(?:access[ _-]?|refresh[ _-]?)?token|authorization|'
@@ -82,10 +80,45 @@ _CREDENTIAL_LINE = re.compile(
     re.IGNORECASE)
 _SECOND_ENDPOINT = re.compile(r'[,;|\t]\s*(?:[\w.-]+://)?(?:[^@\s,;|]+@)?(?:[\w.-]+|\[[a-f0-9:.]+\]):[0-9]{1,5}\b',
                               re.IGNORECASE)
+_FOUR = re.compile(r'([\w.-]+|\[[a-f0-9:.]+\]):([0-9]{1,5}):([^:]*):(.*)', re.IGNORECASE)
+_QUOTED = re.compile(r'"((?:[^"]|"")*)"')
 
 
 class FormatError(Exception):
     """Only these explicitly raised codes may appear in an issue."""
+
+
+class _UnclosedQuote(FormatError):
+    """Skip possible continuation lines without retrying them as addresses."""
+
+
+def _literal(value, code):
+    """Remove one pair of field quotes. CSV doubled quotes represent one quote."""
+    match = _QUOTED.fullmatch(value)
+    if not match:
+        if value.count('"') % 2:
+            raise _UnclosedQuote(code)
+        raise FormatError(code)
+    return match[1].replace('""', '"')
+
+
+def _outside_quotes(raw):
+    """Hide quoted separators while keeping original field offsets."""
+    masked = list(raw)
+    start = 0
+    while (pos := raw.find('"', start)) != -1:
+        before = pos - 1
+        while before >= 0 and raw[before] == ' ':
+            before -= 1
+        if before >= 0 and raw[before] not in (*_DELIMITERS, ':', '='):
+            start = pos + 1
+            continue
+        field = _QUOTED.match(raw, pos)
+        if not field:
+            raise _UnclosedQuote('invalid_table')
+        start = field.end()
+        masked[pos:start] = ' ' * (start - pos)
+    return ''.join(masked)
 
 
 @dataclass(frozen=True, repr=False)
@@ -125,15 +158,17 @@ def _named(cell):
 def _message_text(raw):
     # Skip a complete link with a path/query, never a table row whose first
     # cell is a proxy URL. A root URL with a port is valid proxy syntax.
-    if re.fullmatch(r'https?://[^/\s?#,;|]+(?:[?#]\S*|/[^\s,;|]+)', raw, re.I):
+    if re.fullmatch(r'https?://[^/\s?#,;|]+(?:[?#]\S*|/[^\s,;|]+)', raw, re.IGNORECASE):
         return True
     return ' ' in raw and not re.search(r'[0-9:=@|\t;,"]', raw.removesuffix(','))
 
 
 def _block_field(raw, *, table, in_block):
-    if in_block and (field := _BLOCK_VALUE.fullmatch(raw)):
+    if (field := _BLOCK_VALUE.fullmatch(raw)):
         role = _role(field[1])
-        if role in ('user', 'password'):
+        if not in_block and role in ('user', 'password') and field[3].startswith('"') and raw.count('"') % 2:
+            raise _UnclosedQuote('invalid_credentials')
+        if in_block and role in ('user', 'password'):
             # A credential occupies the rest of its own line. Never send
             # any part of it back through the endpoint or CSV parser.
             separator, value = field[2], field[3]
@@ -147,6 +182,9 @@ def _block_field(raw, *, table, in_block):
             elif separator == ':' and value.startswith('| '):
                 # A vertical table can have a colon after the label.
                 value = value[1:].lstrip(' ')
+            if value.startswith('"'):
+                _literal(value, 'invalid_credentials')  # reject unfinished blocks before the next physical line
+                return role, value
             if (separator in ('|', '\t') and re.search(r'[|\t]', value)
                     or role == 'user' and re.search(r'@[^\s]+:[0-9]{1,5}/?$', value)
                     or _SECOND_ENDPOINT.search(value)
@@ -159,9 +197,9 @@ def _block_field(raw, *, table, in_block):
     # A two-column vertical table is explicitly labeled on every line.
     # An ordinary header such as host | port takes precedence.
     pair = _PAIR.fullmatch(raw) if not table else None
-    if pair and (role := _role(pair[1])) and (in_block or not _role(pair[2])):
-        if not _named(pair[2]) and '"' not in pair[2]:
-            return role, pair[2].strip()
+    if (pair and (role := _role(pair[1])) and (in_block or not _role(pair[2]))
+            and not _named(pair[2]) and '"' not in pair[2]):
+        return role, pair[2].strip()
     return None
 
 
@@ -202,8 +240,12 @@ def _record(fields, *, labeled=False):
     if 'user' in fields or 'password' in fields:
         for key in ('user', 'password'):
             value = fields.get(key)
-            if (not value or '://' in value or _SERVICE.match(value)
-                    or (labeled and any(c.isspace() for c in value))):
+            if labeled and value and value.startswith('"'):
+                value = fields[key] = _literal(value, 'invalid_credentials')
+            elif labeled and value and any(c.isspace() for c in value):
+                raise FormatError('invalid_credentials')
+            if (not value or not value.strip() or '://' in value or _SERVICE.match(value.strip())
+                    or (labeled and any(_SERVICE.match(part.strip()) for part in re.split(r'[;,|\t]', value)[1:]))):
                 raise FormatError('invalid_credentials')
         if '@' in host:
             raise FormatError('invalid_table')
@@ -234,7 +276,14 @@ class MixedRows:
         wrapped = raw.startswith('|') and raw.endswith('|') and raw.count('|') >= 3
         if wrapped:
             raw = raw[1:-1].strip()
-        delimiters = ['|'] if wrapped else [sep for sep in _DELIMITERS if sep in raw]
+        if '"' in raw and not wrapped and (fields := _FOUR.fullmatch(raw)):
+            host, port, user, password = fields.groups()
+            if user.startswith('"') or password.startswith('"'):
+                if not password.startswith('"') and _SECOND_ENDPOINT.search(password):
+                    raise FormatError('invalid_credentials')
+                return _record({'host': host, 'port': port, 'user': user, 'password': password}, labeled=True)
+        visible = _outside_quotes(raw) if '"' in raw else raw
+        delimiters = ['|'] if wrapped else [sep for sep in _DELIMITERS if sep in visible]
         if not delimiters:
             self.header = None
             return _standalone(raw)
@@ -247,15 +296,25 @@ class MixedRows:
         else:
             self.header = None
             delimiter = self.separator if self.separator in delimiters else delimiters[0]
-        try:
-            cells = next(csv.reader([raw], delimiter=delimiter, strict=True))
-        except csv.Error:
-            # A continuation of a broken CSV cell may itself resemble an
-            # endpoint. Never give it another chance as an independent line.
-            self.quoted = raw.count('"') % 2 == 1
-            raise FormatError('invalid_table') from None
-        if wrapped:
-            cells = [cell.strip() for cell in cells]
+        if '"' in raw:
+            # Keep the quotes after a label (Login="...") until _record.
+            # Ordinary quoted CSV cells are already literal at this point.
+            cells = []
+            start = 0
+            for end, char in enumerate(visible + delimiter):
+                if char == delimiter:
+                    cell = raw[start:end]
+                    stripped = cell.strip(' ')
+                    if stripped.startswith('"'):
+                        cell = _literal(stripped, 'invalid_table')
+                    elif wrapped:
+                        cell = cell.strip()
+                    cells.append(cell)
+                    start = end + 1
+        else:
+            cells = raw.split(delimiter)
+            if wrapped:
+                cells = [cell.strip() for cell in cells]
         if (self.header and delimiter == '|' and len(cells) == len(self.header)
                 and all(re.fullmatch(r':?-{3,}:?', cell.strip()) for cell in cells)):
             return None
@@ -306,7 +365,8 @@ class MixedRows:
             try:
                 named = _block_field(raw, table=self.header, in_block=block) if len(original) <= 4096 else None
             except FormatError as exc:
-                yield start, None, str(exc)
+                self.quoted = isinstance(exc, _UnclosedQuote)
+                yield start if block else line, None, str(exc)
                 block = {}
                 continue
             # An account login in a letter must not attach to a later proxy.
@@ -344,6 +404,7 @@ class MixedRows:
             try:
                 record = self._row(raw)
             except FormatError as exc:
+                self.quoted = isinstance(exc, _UnclosedQuote) and raw.count('"') % 2 == 1
                 yield line, None, str(exc)
                 continue
             if record:
