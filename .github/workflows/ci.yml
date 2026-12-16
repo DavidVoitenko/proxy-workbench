@@ -382,6 +382,10 @@ jobs:
               exit 2
             fi
           done
+          if [ -L base/packaging/check_gallery.py ]; then
+            echo "::error::The trusted validator must not be a symbolic link"
+            exit 2
+          fi
           if [ ! -e base/packaging/check_gallery.py ]; then
             # The first PR installing this job has no trusted checker yet.
             # Only an unchanged catalog may pass that one bootstrap step.
@@ -389,7 +393,7 @@ jobs:
             echo "Gallery unchanged. No validator exists on the base commit."
             exit 0
           fi
-          test -f base/packaging/check_gallery.py && test ! -L base/packaging/check_gallery.py
+          test -f base/packaging/check_gallery.py || exit 2
           python -I -B base/packaging/check_gallery.py pr/examples/gallery --summary
 
       - name: Validate gallery catalog
