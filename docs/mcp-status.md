@@ -46,6 +46,36 @@ The defaults are 30 upstream requests per rolling minute and 8,000,000 bytes of 
 
 `job_list` reads `GET /v1/jobs?compact=true` in at most 4 pages of 250 rows, oldest first. Each page counts against the request and byte limits above. Up to `limit` (1 to 50) of the newest matching rows are returned, newest first, as `items` of `{"id", "state"}`. `state` keeps only one of `created`, `queued`, `running`, `paused`, `succeeded`, `partial`, `failed`, `cancelled` or `timed_out`. `total` is the number of visible jobs reported by the API, `scanned` the number read, and `states` the counts per state among them. When `complete` is `false`, newer jobs were not read, so `items` and `states` describe only the oldest 1000 jobs. Kinds, collections, profiles, filters, times and stream names are dropped. A malformed row, an unknown state, a duplicate ID or an unexpected cursor rejects the whole answer with `invalid_response`. Invalid arguments return `invalid_state` or `invalid_limit` without a request.
 
+## Give an agent fresh results from one private search
+
+First complete an [API private search](api.md) with `private_find=true`,
+`no_sources=true` and an explicit country list. Use a dedicated key scoped to
+that collection with `jobs.read`, `read.results` and `read.results.detail`.
+Pass it through the server process environment as `PROXY_WORKBENCH_MCP_KEY`.
+For clients using `mcpServers`, merge this line into the client configuration
+after replacing the interpreter path, job ID and collection ID.
+
+```json
+{"mcpServers":{"workbench":{"command":"/absolute/path/to/venv/bin/python","args":["-m","proxy_workbench.mcp_status","--allow-matches","--match-job","job-0123456789abcdef","--match-collection","my-private","--match-countries","DE,NL","--per-minute","30","--max-bytes","8000000"]}}}
+```
+
+Ask for five German proxies with `private_matches(country="DE", limit=5)`.
+The country describes the endpoint. Exit location is unverified. Only a
+country allowed by both the operator and the saved search is eligible.
+The limit defaults to 1 and ranges from 1 to 20. Each call reads
+`GET /v1/jobs/{id}?matches=true` once. The API rechecks current manual or
+imported membership, profile and freshness against the original observations.
+Only a successful job can supply addresses. The result contains `found`,
+`shortfall` and `items` with credential-free `proxy`, `country`, `checked_at`
+and `valid_until` in Unix seconds. The search's original `want` caps the
+whole response across countries. A shortfall never triggers another search,
+retry or route change.
+
+Use one server process per agent for separate request and response budgets.
+These limits cover local API reads. They do not meter subsequent browser
+traffic or enforce robots.txt. Only enable address access for trusted clients
+that respect site restrictions and stop on blocks.
+
 ## Optional launch of one approved run
 
 Use this option only with a trusted MCP client. The operator chooses an
@@ -390,4 +420,4 @@ Names, network destinations, tokens, rules, identifiers and exact timestamps
 are excluded. Stable pseudonyms still let the client correlate groups
 over time. Keep the local server and MCP client under your control.
 
-There are no operations to return proxy addresses or credentials, change a route or modify settings. Job submission is disabled unless the operator enables the fixed run described above. To stop the service, close the stdio connection. For the SDK integration test use `PWB_TEST_MCP=1 python -m unittest tests.test_mcp_status tests.test_mcp_jobs tests.test_mcp_group_dashboard` in the environment with the optional extra installed.
+Only the optional `private_matches` tool returns proxy addresses directly. No tool returns credentials, changes a route or modifies settings. Job submission is disabled unless the operator enables the fixed run described above. To stop the service, close the stdio connection. For the SDK integration test use `PWB_TEST_MCP=1 python -m unittest tests.test_mcp_status tests.test_mcp_jobs tests.test_mcp_group_dashboard` in the environment with the optional extra installed.
