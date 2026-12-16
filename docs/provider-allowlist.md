@@ -56,8 +56,9 @@ seen by Webshare over direct HTTPS. No background service is installed.
 Keep the terminal open. Press Ctrl+C to stop or add `--checks 4` for four
 polls. The interval defaults to 300 seconds and accepts 60 through 86400.
 A transport failure waits for the next poll. HTTP 429 pauses polling for
-at least the interval and the longest valid `Retry-After` delay. The pause
-lasts within this process. Do not restart early to skip it.
+at least the interval and the longest valid `Retry-After` delay. Without
+`--watch-state` this pause lasts only within the process. Do not restart
+early to skip it.
 
 Standard output is JSON Lines. The first observation emits `started`.
 Subsequent notifications report a different address (`changed`), a return
@@ -68,17 +69,58 @@ belongs to another entry in this plan. No addresses, record IDs, file paths
 or keys are logged. A changed plan, changed input file or replaced owner
 record ends the watch. An updated `last_used_at` on the same record is allowed.
 
-Omit `--draft` to avoid writing a file. If supplied, use a **new path** in a
-private directory. A change to an unlisted IP creates or updates a private
-draft containing both addresses. The watch only replaces its own unedited
-draft. A return, loss of a reliable observation or plan mismatch invalidates
-the candidate. Treat any draft left after interruption as stale.
+Omit both `--draft` and `--watch-state` to avoid writing files. For a new
+watch use **new paths** in a private local directory. A change to an
+unlisted IP creates or updates a private draft containing both addresses.
+The watch only replaces its own unedited draft. A return, loss of a
+reliable observation or plan mismatch invalidates the candidate. Treat
+any draft left after interruption as stale until a successful fresh poll.
 
 **No automatic transfer.** The draft has a separate schema and blank
 approvals. `--watch-ip` and `--apply` cannot be combined. Stop the watch, verify
 the proposed address, ownership and price independently, then prepare a
 separate owner snapshot as described below. A finite watch exits with
 code 0 for a valid final reading and 2 for an unavailable reading or error.
+
+## Resume after a restart
+
+To keep monitoring across terminal sessions, include `--watch-state` from
+the first run. Start with separate unused paths for both outputs. After
+Ctrl+C or a restart, run exactly the same command and enter your key again.
+
+```sh
+python -m proxy_workbench provider-allowlist --watch-ip --snapshot watch.json --watch-state monitor.json --draft next.json --interval 300
+```
+
+The command waits out any remaining HTTP 429 delay before the first
+request. It checks the live plan revision, owner record and public IP
+again. An unchanged observation produces no second `started` message and
+leaves an identical draft untouched. Add `--checks 1` for one fresh poll
+and check the exit code even if there is no output. Each launch starts
+its own poll count. A change while the process was stopped is reported
+on the next observation. Changes that came and went during downtime are
+invisible. A crash between saving the state and printing a notice can
+lose that notice.
+
+The private checkpoint holds fingerprints of the input, draft, observed
+address and plan, plus the last state and retry deadline. It contains no
+key, cleartext IP, approval or file path. Keep it private because IPv4
+fingerprints can be guessed. Omit `--draft` from every invocation to
+retain only the checkpoint. Neither file is accepted by `--apply`.
+
+- `watch_busy` means a resumable watch already holds this snapshot open.
+  Stop that watch before restarting.
+- `watch_mismatch` means the input bytes, input path or draft path
+  changed. Check the original files and plan. Never reuse a checkpoint for
+  another plan.
+- If the draft was edited or removed, the state is damaged, or an output
+  is unsafe, the command stops. Preserve the files and review the plan in
+  the dashboard. For a new watch choose fresh output names after any
+  provider delay. An older standalone draft cannot be adopted.
+- If interrupted while updating the draft, rerun with the original paths.
+  The command accepts only the recorded old or pending draft and checks
+  the provider again before updating it. A changed plan revision stops
+  the watch and invalidates the candidate.
 
 ## Prepare a private snapshot for a move
 
