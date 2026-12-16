@@ -1163,6 +1163,20 @@ class Route:
                                   'content': {'application/json': {
                                       'schema': {'type': 'object', 'additionalProperties': False,
                                                  'properties': {f.name: f.spec() for f in self.body}}}}}
+        if self.operation == 'jobs.batch':
+            schema = out['requestBody']['content']['application/json']['schema']
+            schema['required'] = ['action', 'job_ids']
+            schema['properties']['job_ids'].update(uniqueItems=True, items={
+                'type': 'string', 'pattern': ID_PATTERN.pattern, 'maxLength': 128})
+            out['responses']['200']['content']['application/json']['schema'].update(
+                required=['action', 'items'], properties={
+                    'action': {'type': 'string', 'enum': list(BATCH_ACTIONS)},
+                    'items': {'type': 'array', 'minItems': 1, 'maxItems': BATCH_LIMIT, 'items': {
+                        'type': 'object', 'required': ['job_id', 'status'], 'properties': {
+                            'job_id': {'type': 'string'}, 'status': {'type': 'integer', 'enum': [200, 404, 409]},
+                            'state': {'type': 'string'}, 'changed': {'type': 'boolean'}, 'code': {'type': 'string'},
+                        }}},
+                })
         notes = []
         if self.mutating:
             notes.append('mutation: Idempotency-Key is required, If-Match or body revision '
@@ -1208,6 +1222,21 @@ SOURCE_QUERY = (Field('cursor', 'string', max_len=512),
                 *(Field(name, 'string', max_len=100) for name in
                   ('set', 'category', 'protocol', 'format', 'access', 'state', 'sort')))
 COLLECTION_FIELD = Field('collection_id', 'string', max_len=128)
+BATCH_ACTIONS = ('pause', 'resume', 'cancel')
+BATCH_LIMIT = 50
+JOB_BATCH_BODY = (Field('action', required=True, choices=BATCH_ACTIONS),
+                  Field('job_ids', 'list', required=True, min_items=1, max_items=BATCH_LIMIT))
+
+
+def validate_job_batch(data):
+    """Reject the entire malformed selection before the first state change."""
+    body = validate_object(JOB_BATCH_BODY, data)
+    ids = body['job_ids']
+    if any(type(value) is not str or not ID_PATTERN.fullmatch(value) for value in ids):
+        raise field_error('job_ids', 'expected valid job identifiers')
+    if len(set(ids)) != len(ids):
+        raise field_error('job_ids', 'duplicate job identifier')
+    return body
 
 
 def canon_sorts():
@@ -1533,6 +1562,8 @@ ROUTES = (
                 Field('max_seconds', 'int', minimum=1, maximum=3600)) + CHECK_LIMITS, tags=('checks',)),
     Route('GET', '/v1/jobs', 'jobs.list', 'jobs.read', 'jobs inside the scope of the key',
           paginated=True, query=PAGE_QUERY + (Field('compact', 'bool'),), tags=('jobs',)),
+    Route('POST', '/v1/jobs/batch', 'jobs.batch', 'jobs.control',
+          'pause, resume or cancel an explicit list of jobs', mutating=True, body=JOB_BATCH_BODY, tags=('jobs',)),
     Route('GET', '/v1/jobs/{id}', 'jobs.get', 'jobs.read', 'one job with progress and scope',
           query=(Field('progress', 'bool'), Field('eta', 'bool')), tags=('jobs',)),
     Route('POST', '/v1/jobs/{id}/pause', 'jobs.pause', 'jobs.control', 'pause a job',
@@ -2167,7 +2198,7 @@ class ApiV1:
         if idem_key is not None and (not idem_key.strip() or len(idem_key) > 128):
             raise field_error('Idempotency-Key', tr('ожидается непустой ключ до 128 символов',
                                                     'a nonempty key of at most 128 characters is expected'))
-        if route.mutating and self.config.require_idempotency_key and not idem_key:
+        if route.mutating and (self.config.require_idempotency_key or route.operation == 'jobs.batch') and not idem_key:
             raise field_error('Idempotency-Key', tr('обязателен для изменяющих запросов',
                                                     'required for mutations'),
                               action=tr('повторите запрос с тем же ключом после сбоя',
@@ -2297,7 +2328,8 @@ class ApiV1:
         digest = digest_of({'path': request.path, 'query': request.query,
                             'body': request.body.decode('utf-8', 'replace')})
         bucket = (principal.key_id if principal else 'anonymous', request.method, request.path)
-        if idem_key:
+        # A batch receipt must be projected under the current scope on every replay.
+        if idem_key and route.operation != 'jobs.batch':
             cached = self.idempotency.get(bucket, idem_key, digest)
             if cached is not None:
                 if route.operation == 'checks.run':
@@ -2347,7 +2379,7 @@ class ApiV1:
             self.key_quota.release(key_slot)
             self.slots.release()
         response = self._response(route, request, result, principal, extra_headers, query)
-        if idem_key:
+        if idem_key and route.operation != 'jobs.batch':
             # Never keep an answer that carries a secret shown once.  `Response`
             # is frozen and its `body` is already serialized bytes, so the
             # `OneShotBody` marker the service returned is gone by now; the
@@ -2442,6 +2474,10 @@ class ApiV1:
                            action=tr('тело должно быть application/json',
                                      'the body must be application/json'))
         try:
+            if route.operation == 'jobs.batch':
+                from .route_policy import unique_fields
+                data = json.loads(request.body.decode('utf-8'), object_pairs_hook=unique_fields)
+                return validate_job_batch(data)
             data = json.loads(request.body.decode('utf-8'))
         except (ValueError, UnicodeDecodeError) as exc:
             raise ApiError('E_VALIDATION_SCHEMA', details={'reason': 'invalid json'}) from exc
