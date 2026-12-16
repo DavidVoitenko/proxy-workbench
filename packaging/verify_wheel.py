@@ -57,6 +57,7 @@ def verify(path):
                          'workspace-panel.js', 'outage-retry.js', 'renewal-panel.js',
                          'phone-control.js', 'grants-panel.js', 'host-vpn.js', 'purchase-claim.js',
                          'personal-ca-panel.js', 'observe-panel.js', 'device-replacement.js', 'tray-settings.js', 'blocklist-panel.js',
+                         'connection-review.js', 'tailnet-panel.js',
                          'version-notice.js', 'quick-start.js', 'glossary.js'):
             if not resource(f'proxy_workbench/ui/{filename}'):
                 raise ValueError(f'ui/{filename} is empty')

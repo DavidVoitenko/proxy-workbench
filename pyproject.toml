@@ -68,6 +68,7 @@ proxy_workbench = [
   "ui/workspace-panel.js", "ui/outage-retry.js", "ui/renewal-panel.js",
   "ui/phone-control.js", "ui/grants-panel.js", "ui/host-vpn.js", "ui/purchase-claim.js",
   "ui/personal-ca-panel.js", "ui/observe-panel.js", "ui/device-replacement.js", "ui/tray-settings.js", "ui/blocklist-panel.js",
+  "ui/connection-review.js", "ui/tailnet-panel.js",
   "ui/alerts.js", "ui/app.js", "ui/bootstrap.js", "ui/check-plan.js",
   "ui/client-examples.js", "ui/developer-export.js", "ui/region-options.js", "ui/compare.js", "ui/eco.js", "ui/encrypted-views.js",
   "ui/gateway-connections.js", "ui/gateway-lan.js", "ui/gateway-traffic.js",
