@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import argparse
+from collections.abc import Mapping
 from dataclasses import dataclass, field
 import hashlib
 import ipaddress
@@ -130,7 +131,8 @@ class Policy:
     _policy: route_policy.Policy
     _rules: tuple
     _blocklist: domain_blocklist.Blocklist | None
-    _sensitive: frozenset[str]
+    _local_sensitive: Mapping[str, str]
+    _name_required: bool
 
     def __init__(self, value, *, blocklist=None):
         try:
@@ -148,11 +150,12 @@ class Policy:
                 raise ValueError
             policy = route_policy.Policy(dict(schema=value['schema'], rules=value['rules']))
             document = dict(policy.document(), app=value['app'], exit_ids=sorted(ids))
-            sensitive = frozenset()
+            local = {}
             if 'sensitive_domains' in value:
-                document['sensitive_domains'], sensitive = vpn_sensitive.parse(value['sensitive_domains'])
+                local, sensitive = vpn_sensitive.parse(value['sensitive_domains'])
                 if not all(_domain(name) for name in sensitive):
                     raise ValueError
+                document['sensitive_domains'] = local
             canonical = json.dumps(document, sort_keys=True, separators=(',', ':')).encode()
             if len(canonical) > route_policy.MAX_BYTES:
                 raise ValueError
@@ -160,16 +163,22 @@ class Policy:
             raise VpnError('invalid_policy') from None
         _validate(policy.rules)
         digest = hashlib.sha256(b'pwb-vpn-policy-v1\0' + canonical)
+        # A check from before a catalog update must never authorize the new scope.
+        digest.update(b'\0sensitive-v1\0')
+        digest.update(json.dumps(dict(vpn_sensitive.BUILTIN), sort_keys=True, separators=(',', ':')).encode('ascii'))
         if blocklist is not None:
             try:
                 blocklist = domain_blocklist.Blocklist.from_document(blocklist)
             except domain_blocklist.BlocklistError as exc:
                 raise VpnError(exc.code) from None
             # Bind both the denials and the owner's exceptions to ExitCheck.
-            # Unfiltered policy IDs retain their original byte representation.
             digest.update(b'\0blocklist-v1\0')
             digest.update(json.dumps(blocklist.document(), separators=(',', ':')).encode('ascii'))
-        object.__setattr__(self, '_sensitive', sensitive)
+        # Do not let a parallel CIDR permission sidestep a protected allow rule.
+        name_required = bool(local) or any(
+            action == 'allow' and vpn_sensitive.covers_builtin(pattern) for pattern, action in policy.rules)
+        object.__setattr__(self, '_local_sensitive', vpn_sensitive.index(local))
+        object.__setattr__(self, '_name_required', name_required)
         object.__setattr__(self, '_blocklist', blocklist)
         object.__setattr__(self, '_app', value['app'])
         object.__setattr__(self, '_ids', frozenset(ids))
@@ -181,8 +190,8 @@ class Policy:
         result = dict(valid=True, rule_count=len(self._policy.rules), exit_count=len(self._ids))
         if self._blocklist is not None:
             result['blocklist_count'] = len(self._blocklist)
-        if self._sensitive:
-            result['sensitive_count'] = len(self._sensitive)
+        if self._local_sensitive:
+            result['sensitive_count'] = len(self._local_sensitive)
         return result
 
     def _context(self, app, exit_id):
@@ -240,11 +249,10 @@ class Policy:
             # The base parser accepts ASCII DNS labels. Apply the same IDNA
             # round-trip check to every target label as to the protected list,
             # including prefixes admitted by a broad wildcard.
-            if self._sensitive:
-                try:
-                    vpn_sensitive._name(host)
-                except ValueError:
-                    return Decision('block', 'invalid_target', rule)
+            try:
+                vpn_sensitive._name(host)
+            except ValueError:
+                return Decision('block', 'invalid_target', rule)
             if self._blocklist is not None:
                 # A list can only narrow the base policy. Exceptions continue
                 # through all ordinary name, address and exit checks.
@@ -255,7 +263,7 @@ class Policy:
                     return Decision('block', 'invalid_target', rule)
             # _verified already requires an owner-approved exit. Protected
             # destinations additionally disallow profile-free local checks.
-            if (self._sensitive and vpn_sensitive.matches(host, self._sensitive)
+            if ((vpn_sensitive.matches(host) or vpn_sensitive.matches(host, self._local_sensitive))
                     and (check is None or check.profile_id is None)):
                 return Decision('block', 'sensitive_profile_required', rule)
             if (type(resolution) is not Resolution or type(resolution.host) is not str or resolution.host != host
@@ -267,7 +275,7 @@ class Policy:
                     return Decision('block', 'resolution_mismatch', rule)
             answers = resolution.addresses
         else:
-            if self._sensitive:
+            if self._name_required:
                 return Decision('block', 'sensitive_name_required', rule)
             if resolution is not None:
                 return Decision('block', 'unexpected_resolution', rule)
@@ -317,12 +325,29 @@ class Policy:
         result = self._destination(target, resolution, time.time() if now is None else now)
         return result if result.action == 'block' else Decision('block', 'verification_required', result.rule)
 
+    def explain(self, target):
+        """Local, destination-only explanation. Never include these categories in events."""
+        decision = self._destination(target, None, time.time())
+        if decision:
+            decision = Decision('block', 'verification_required', decision.rule)
+        report = dict(decision.public(), simulation=True, required_exit='owner_approved',
+                      sensitive=None, builtin_categories=[], local_categories=[])
+        if decision.reason == 'invalid_target':
+            return report
+        host = route_policy._target(target)
+        if isinstance(host, str):
+            builtin = vpn_sensitive.categories(host, vpn_sensitive.BUILTIN)
+            local = vpn_sensitive.categories(host, self._local_sensitive)
+            report.update(sensitive=bool(builtin or local), builtin_categories=builtin,
+                          local_categories=local)
+        return report
+
     def mihomo_rules(self, *, app, exit, revision, check=None, now=None, profile_id=None):
         """Offline fixture only. IPv4 literals on both sides, no remote rule sets or groups."""
         error = self._verified(app, exit, revision, check, time.time() if now is None else now, profile_id)
         if error:
             raise VpnError(error)
-        if self._blocklist is not None or self._sensitive:
+        if self._blocklist is not None or self._name_required:
             raise VpnError('unsupported_rules')
         server = ipaddress.IPv4Address(exit.entry.endpoint.host)
         lines = ['NETWORK,UDP,REJECT']
@@ -422,13 +447,17 @@ def main(argv=None):
     commands = parser.add_subparsers(dest='command', required=True)
     validate = commands.add_parser('validate', allow_abbrev=False)
     validate.add_argument('file', type=Path, help='Local JSON file or - for stdin')
+    explain = commands.add_parser('explain', allow_abbrev=False,
+                                  help='Show the destination rule and sensitive categories locally')
+    explain.add_argument('target', help='Host, IP or HTTP(S) URL without credentials or query')
+    explain.add_argument('--file', type=Path, required=True, help='Local JSON file or - for stdin')
     preview = commands.add_parser('dry-run', allow_abbrev=False)
     preview.add_argument('target', help='Host or IP, never include credentials')
     preview.add_argument('--file', type=Path, required=True, help='Local JSON file or - for stdin')
     preview.add_argument('--app', required=True)
     preview.add_argument('--exit-id', required=True)
     preview.add_argument('--answer', action='append', help='Synthetic DNS answer, repeat for every address')
-    for command in (validate, preview):
+    for command in (validate, explain, preview):
         command.add_argument('--blocklist', type=Path, action='append', help='One compiled local domain list')
     try:
         args = parser.parse_args(argv)
@@ -438,6 +467,8 @@ def main(argv=None):
         policy = _read(args.file, blocklist=blocklist)
         if args.command == 'validate':
             result = policy.summary()
+        elif args.command == 'explain':
+            result = policy.explain(args.target)
         else:
             answer = None
             if args.answer:
