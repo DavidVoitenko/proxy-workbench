@@ -2,7 +2,8 @@
 
 The owner may give one activated device up to **five minutes** to view
 its subscription expiry and measured gateway usage. The owner can separately
-allow early revocation or pause and resume of one limited personal port.
+allow country selection, early revocation or pause and resume of one
+limited personal port.
 All permissions are off by default. This feature reuses the existing HTTPS
 sharing listener. It never opens a listener, enables LAN sharing, starts
 a tunnel or grants access to the desktop.
@@ -16,8 +17,8 @@ a tunnel or grants access to the desktop.
 2. In **Sources**, open **Phone access to one subscription**. Select
    **Refresh devices**. Match the last eight characters of the device
    code and its expiry against the subscription list in VPN setup.
-3. Choose **Allow viewing only**, **Allow viewing and early revocation**
-   or **Allow pausing this device port**. Review the selected device and
+3. Choose **Allow viewing only**, **Allow choosing a country**,
+   **Allow viewing and early revocation** or **Allow pausing this device port**. Review the selected device and
    confirm one permission. To change roles, withdraw the previous
    permission first.
 4. Show the private QR directly to that phone. Do not send a screenshot
@@ -31,6 +32,37 @@ This invalidates both an unused QR and a previously opened permission.
 Hiding the QR only removes the displayed copy. If the QR is lost, cancel
 the permission before issuing another. The desktop can still revoke the
 subscription itself in VPN setup.
+
+## Choose a country
+
+1. On the computer, use an [activated, refreshable HTTPS subscription](vpn-subscription.md#refresh-an-activated-device)
+   in sing-box, Clash or Base64 format. Keep at least two countries in
+   this device’s current selection. Each offered country requires a recent
+   successful HTTPS check with [matching local country indexes](vpn-personal.md#selection-by-observed-exit-country).
+   Profiles with fixed site-to-country assignments cannot use this option.
+2. In **Phone access to one subscription**, refresh devices. Check the
+   device, current selection and available country codes. Choose **Allow
+   choosing a country** and confirm. This also permits viewing expiry and
+   usage. It grants no pause or revocation controls.
+3. On the phone, scan the one-time QR, select **View my access**, review
+   the current choice, tap a country and confirm. To undo, select
+   **Owner’s selection** and confirm.
+4. Refresh the existing remote subscription in the VPN app. Reconnect if
+   your app requires it. Changing a choice does not modify a downloaded
+   file, switch a running gateway or prove where the next connection exits.
+
+The filter uses only members of the owner’s current selection for that
+URL. The original maximum number of exits, ranking within the chosen
+country, update interval, site rules, expiry and credential settings
+still apply. Expiry or withdrawal of the phone permission leaves the
+choice in place. The owner can issue a new QR to restore the previous
+selection or save a different composition in **Device subscription updates**.
+
+A change to the owner’s selection or country evidence can invalidate
+an open page. Withdraw its permission, review the new options and issue
+a fresh QR. If a selected exit loses its country confirmation, Workbench
+withholds that profile. Check the original accesses in **My proxies**
+before retrying. Workbench never substitutes a different country.
 
 ## Pause one limited personal port
 

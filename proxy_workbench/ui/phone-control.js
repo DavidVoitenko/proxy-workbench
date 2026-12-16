@@ -74,6 +74,12 @@
       const row = node('div', 'button-row', node('strong', '', selection));
       const right = device.permission;
       const port = device.port_control;
+      const country = device.country_control;
+      const options = country && [
+        ops('countryCurrent') + ' · ' + (country.selected || ops('countryOriginal')),
+        ops('countryAvailable') + ' · ' + (country.available.join(', ') || '—')
+      ].join('\n');
+      if (country) row.append(hint(options.replace('\n', ' · ')));
       if (port) {
         row.append(hint(ops(port.paused ? 'paused' : 'running')));
         if (port.paused) {
@@ -85,10 +91,13 @@
         }
       }
       if (right) {
-        row.append(hint([right.can_pause ? ops('scope') : text(right.can_revoke ? 'canRevoke' : 'readOnly'),
-          text(right.opened ? 'used' : 'pending'), text('seconds') + ' ' + right.seconds].join(' · ')));
+        const scope = right.can_country ? ops('countryScope') :
+          right.can_pause ? ops('scope') : text(right.can_revoke ? 'canRevoke' : 'readOnly');
+        const withdraw = right.can_country ? ops('countryStop') :
+          right.can_pause ? ops('stopConfirm') : text('stopConfirm');
+        row.append(hint([scope, text(right.opened ? 'used' : 'pending'), text('seconds') + ' ' + right.seconds].join(' · ')));
         row.append(button(text('stop'), () => {
-          if (window.confirm(selection + '\n' + (right.can_pause ? ops('stopConfirm') : text('stopConfirm')))) {
+          if (window.confirm(selection + '\n' + withdraw)) {
             update({action:'cancel', id:device.id, permission:right.id, confirm:true});
           }
         }));
@@ -98,6 +107,13 @@
           row.append(button(text(caption), () => {
             if (window.confirm(selection + '\n' + text(caption + 'Confirm'))) {
               update({action:'allow', id:device.id, revision:model.revision, can_revoke, confirm:true});
+            }
+          }));
+        }
+        if (country) {
+          row.append(button(ops('countryAllow'), () => {
+            if (window.confirm([selection, options, ops('countryConfirm')].join('\n'))) {
+              update({action:'allow-country', id:device.id, binding:country.binding, revision:model.revision, confirm:true});
             }
           }));
         }
@@ -123,7 +139,7 @@
     try {
       if (change) {
         const reply = await post(change);
-        if (change.action === 'allow' || change.action === 'allow-port') issued = reply;
+        if (['allow','allow-port','allow-country'].includes(change.action)) issued = reply;
       }
       if (!live()) return;
       const model = await post({action:'status'});
@@ -132,9 +148,11 @@
       if (issued) {
         const row = model.devices.find(item => item.id === change.id);
         const portRole = change.action === 'allow-port';
+        const countryRole = change.action === 'allow-country';
         if (!row?.permission || row.permission.id !== issued.permission || row.permission.opened ||
             row.permission.can_revoke !== (change.can_revoke === true) ||
-            row.permission.can_pause !== portRole ||
+            row.permission.can_pause !== portRole || row.permission.can_country !== countryRole ||
+            (countryRole && row.country_control?.binding !== change.binding) ||
             (portRole && row.port_control?.binding !== change.binding)) throw new Error();
         qr(issued.link, row.permission.seconds, change.id.slice(-8));
         issued = null;
