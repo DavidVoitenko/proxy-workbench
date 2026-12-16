@@ -85,6 +85,63 @@ the parsed version and status. A forced shutdown may leave temporary
 files behind. Successful validation does not establish mobile import,
 connectivity or DNS behavior.
 
+## Apply the server's client requirements
+
+To check a specific server release offline, obtain the active version and
+its minimum client versions from the server owner. Save the reviewed
+values in a private UTF-8 JSON file, for example `server.json` (mode
+`0600`, up to 4096 bytes). This is a Workbench snapshot. Workbench
+cannot query the server, authenticate the snapshot or detect a server
+update that has not been recorded in the file.
+
+```json
+{
+  "schema": 1,
+  "serverVersion": "1.19.35",
+  "minClientVer": {"mihomo": "1.19.35", "sing-box": "1.11.0"}
+}
+```
+
+Include the minimum for each selected program. Use `mihomo` for `clash`
+and `sing-box` for all sing-box targets. Use explicit `X.Y.Z` versions.
+Duplicate keys, other fields and missing program requirements cause
+`invalid_server_requirements`. Only structured targets can be checked
+against this file.
+
+Choose an approved minimum for each target before running the check.
+For example, to require sing-box 1.14.0 even though the server accepts
+1.11.0, run
+
+```sh
+python -m proxy_workbench device-bundle \
+  --input ./personal-device.yaml --input-format clash \
+  --server-requirements ./server.json \
+  --client sing-box@1.14.0 --minimum-client sing-box@1.14.0 1.14.0 \
+  --client clash --minimum-client clash 1.19.35 \
+  --check-client sing-box@1.14.0 /opt/clients/sing-box "$SING_BOX_SHA256" \
+  --check-client clash /opt/clients/mihomo "$MIHOMO_SHA256" \
+  --confirm-client-check --output ./checked-devices --confirm-owner
+```
+
+You can use `--minimum-client` without a server file to enforce a local
+minimum. Both options require installed-client checks. Once you specify
+either option, each structured target needs exactly one approved minimum.
+Use a release within the project limits in the table above. A missing
+approval gives `missing_client_minimum`. Invalid or duplicate approvals
+give `invalid_client_minimum`. Without either option, installed-client
+checks use the project minimum.
+
+The preview shows `server_version` from the snapshot. Each `client_check`
+lists the profile's `versioned_fields`, `profile_minimum_version` and,
+when supplied, `approved_minimum_version` and `server_minimum_version`.
+The highest of these limits becomes `minimum_version`. A program reporting
+an older `installed_version` gets `version_too_old` before it receives a
+profile. The sing-box rule action for UDP rejection requires 1.11.0.
+Its `maximum_verified_version` is 1.15.0. Mihomo's project minimum covers
+the manual selector and routing rules as a group. Workbench also checks
+the final field names and refuses unreviewed options before running the
+client. Compatible targets remain eligible for writing.
+
 ## Write the reviewed bundle
 
 Repeat the same command with the digest from the preview.
@@ -101,9 +158,12 @@ The digest covers the input and destination paths, source bytes, credential
 decision, requested targets and generated files. If the plan changes,
 preview it again. In installed-client mode keep all checker arguments
 when adding `--confirm "$CONFIRMATION"` to your preview command. The digest
-also covers checker paths, executable digests and results. Workbench
-repeats the checks before writing. The exporter stages the files privately, reads the source
-again before publishing and refuses to replace an existing destination.
+also covers checker paths, executable digests, results, approved minima
+and the server snapshot's path and exact bytes when supplied. Workbench
+repeats the checks before writing. The exporter stages the files privately
+and reads both the input and any server snapshot again before publishing.
+If either changes, repeat the preview. It refuses to replace an existing
+destination.
 Keep both the original and the new files private. On POSIX, the input
 must belong to the current user with no group or other permissions. The
 output parent must belong to that user and exclude group and other writes.

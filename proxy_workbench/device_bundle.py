@@ -20,6 +20,7 @@ _STRUCTURED = ('clash', 'sing-box')
 _URI = ('links', 'base64')
 _MAX_CLIENTS = 16
 _MAX_BYTES = device_policy_review._MAX_BYTES
+_MAX_REQUIREMENTS = 4096
 
 
 class _Parser(argparse.ArgumentParser):
@@ -35,6 +36,10 @@ def _parser():
                         help='repeat for sing-box@VERSION, clash, links or base64')
     parser.add_argument('--check-client', nargs=3, action='append', metavar=('TARGET', 'PATH', 'SHA256'),
                         help='pin a local checker for each sing-box@VERSION and clash (Mihomo) target')
+    parser.add_argument('--minimum-client', nargs=2, action='append', metavar=('TARGET', 'VERSION'),
+                        help='require an approved X.Y.Z minimum for each pinned structured target')
+    parser.add_argument('--server-requirements', action='append', metavar='FILE',
+                        help='check a local minClientVer policy against each approved client')
     parser.add_argument('--confirm-client-check', action='store_true',
                         help='allow pinned local programs to check private profiles offline, even in preview')
     parser.add_argument('--output', required=True, metavar='DIRECTORY', help='new private directory')
@@ -52,9 +57,9 @@ class _Tag(NamedTuple):
     id: str
 
 
-def _read(source):
+def _read(source, limit=_MAX_BYTES):
     with vpn_distribution._read(corporate_bundle.local_path(source), private=True) as (stream, info):
-        if not 0 < info.st_size <= _MAX_BYTES:
+        if not 0 < info.st_size <= limit:
             raise VpnError('invalid_profile_size')
         data = stream.read(info.st_size + 1)
         if len(data) != info.st_size:
@@ -62,8 +67,7 @@ def _read(source):
     return data
 
 
-def _selector(data, kind):
-    doc = json.loads(data.decode('utf-8'), object_pairs_hook=route_policy.unique_fields)
+def _selector_shape(doc, kind):
     clash = kind == 'clash'
     if clash:
         if (set(doc) != {'mode', 'allow-lan', 'ipv6', 'proxies', 'proxy-groups', 'rules'}
@@ -76,10 +80,15 @@ def _selector(data, kind):
             raise ValueError
         members = doc['outbounds'][1:]
         restricted = doc['route'] != dict(final='Personal', rules=[dict(network='udp', action='reject')])
-    tags = device_policy_review._members(members, clash=clash)
+    return device_policy_review._members(members, clash=clash), restricted
+
+
+def _selector(data, kind):
+    doc = json.loads(data.decode('utf-8'), object_pairs_hook=route_policy.unique_fields)
+    tags, restricted = _selector_shape(doc, kind)
     policy = None
     if restricted:
-        rules = device_policy_review._clash(doc) if clash else device_policy_review._sing_box(doc)
+        rules = device_policy_review._clash(doc) if kind == 'clash' else device_policy_review._sing_box(doc)
         policy = dict(schema=1, rules=[dict(match=host, action=action) for host, action in rules])
         if not device_policy_review.verify(data, kind, policy):
             raise VpnError('invalid_policy')
@@ -148,7 +157,39 @@ def _client_pins(args, targets):
             pins[target] = device_bundle_check.Pin(path, digest.lower())
         if pins.keys() != required:
             raise VpnError('missing_client_pin')
-    return pins
+    minimums = {}
+    if args.minimum_client:
+        for value, text in args.minimum_client:
+            target = _target(value)
+            if target not in pins or target in minimums:
+                raise VpnError('invalid_client_minimum')
+            minimums[target] = device_bundle_check.approved_minimum(target[0], text)
+        if minimums.keys() != pins.keys():
+            raise VpnError('missing_client_minimum')
+    return pins, minimums
+
+
+def _server_requirements(paths, targets, minimums):
+    if len(paths) != 1 or any(kind in _URI for kind, _ in targets):
+        raise VpnError('invalid_server_requirements')
+    if not minimums:
+        raise VpnError('missing_client_minimum')
+    try:
+        path = corporate_bundle.local_path(paths[0])
+        raw = _read(path, _MAX_REQUIREMENTS)
+        doc = json.loads(raw.decode('utf-8'), object_pairs_hook=route_policy.unique_fields)
+        if (set(doc) != {'schema', 'serverVersion', 'minClientVer'}
+                or type(doc['schema']) is not int or doc['schema'] != 1):
+            raise ValueError
+        device_bundle_check.release(doc['serverVersion'])
+        limits = doc['minClientVer']
+        programs = device_bundle_check.PROGRAMS
+        if type(limits) is not dict or set(limits) - set(programs.values()):
+            raise ValueError
+        parsed = {name: device_bundle_check.release(text) for name, text in limits.items()}
+        return path, raw, doc['serverVersion'], {kind: parsed[programs[kind]] for kind, _ in targets}
+    except (OSError, ValueError, TypeError, KeyError, RecursionError):
+        raise VpnError('invalid_server_requirements') from None
 
 
 def _keep_selector(data, kind, pool, tags):
@@ -202,14 +243,23 @@ def _client(kind, version, pool, tags, policy, credentials):
             rejected['remote_dns_marker_not_representable'] = remote
     if result['refusal'] and not rejected:
         rejected[result['refusal']] = list(range(1, len(pool) + 1))
+    data = None
+    if not rejected:
+        data = _render(kind, version, pool, tags, policy, credentials)
+        # Round-tripping endpoints alone cannot detect an extra option.
+        # Apply the input field allowlist to the final candidate too.
+        if kind in _STRUCTURED:
+            try:
+                _selector_shape(json.loads(data, object_pairs_hook=route_policy.unique_fields), kind)
+            except (ValueError, KeyError, TypeError, IndexError, personal.PersonalError):
+                rejected['unreviewed_profile_fields'] = list(range(1, len(pool) + 1))
     denied = {number for positions in rejected.values() for number in positions}
     supported = sorted({item.entry.endpoint.scheme for i, item in enumerate(pool, 1) if i not in denied})
     row = dict(client=kind, version=version, supported_input_types=supported, rejected=rejected,
                rejected_records=sorted(denied), ready=not denied, filename=None)
-    if denied:
+    if denied or data is None:
         return row, None
     name = f'sing-box-{version}.json' if version else vpn_devices.FILENAMES[kind]
-    data = _render(kind, version, pool, tags, policy, credentials)
     row.update(filename=name, bytes=len(data))
     return row, data
 
@@ -265,7 +315,7 @@ def _bundle(args):
     targets = [_target(value) for value in args.client]
     if len(set(targets)) != len(targets):
         raise VpnError('duplicate_client')
-    pins = _client_pins(args, targets)
+    pins, minimums = _client_pins(args, targets)
     if os.name == 'nt' and sys.version_info < (3, 13):
         raise VpnError('private_storage_unavailable')
     source = corporate_bundle.local_path(args.input)
@@ -282,11 +332,18 @@ def _bundle(args):
                 credentials_present=sum(item.entry.username is not None for item in pool),
                 include_credentials=args.include_credentials, destination_restricted=policy is not None,
                 client_import='unknown', clients=[])
+    server_limits = {}
+    if args.server_requirements:
+        server_path, server_bytes, server_version, server_limits = _server_requirements(
+            args.server_requirements, targets, minimums)
+        plan['server_version'] = server_version
     files = {}
     for kind, version in targets:
         row, data = _client(kind, version, pool, tags, policy, args.include_credentials)
         if (kind, version) in pins:
-            check = device_bundle_check.check(kind, version, pins[kind, version], data)
+            check = device_bundle_check.check(kind, version, pins[kind, version], data,
+                                              approved=minimums.get((kind, version)),
+                                              server=server_limits.get(kind))
             row['client_check'] = check
             if data is not None and check['status'] != 'passed':
                 numbers = list(range(1, len(pool) + 1))
@@ -300,6 +357,9 @@ def _bundle(args):
     digest = hashlib.sha256(json.dumps(plan, sort_keys=True, separators=(',', ':')).encode('ascii'))
     for value in (os.fsencode(source), os.fsencode(output), original, *files.values()):
         digest.update(hashlib.sha256(value).digest())
+    if args.server_requirements:
+        digest.update(hashlib.sha256(os.fsencode(server_path)).digest())
+        digest.update(hashlib.sha256(server_bytes).digest())
     for target in targets:
         if target in pins:
             digest.update(hashlib.sha256(os.fsencode(pins[target].path)).digest())
@@ -313,7 +373,8 @@ def _bundle(args):
         raise VpnError('plan_changed')
 
     def recheck():
-        if _read(source) != original:
+        if (_read(source) != original or
+                (args.server_requirements and _read(server_path, _MAX_REQUIREMENTS) != server_bytes)):
             raise VpnError('plan_changed')
 
     _publish(output, parent, files, recheck)
@@ -321,11 +382,17 @@ def _bundle(args):
 
 
 def _show(plan):
+    if 'server_version' in plan:
+        print('Server version', plan['server_version'])
     print('Client | Supported input types | Rejected records by reason | File')
     for row in plan['clients']:
         label = row['client'] + ('@' + row['version'] if row['version'] else '')
         if 'client_check' in row:
             check = row['client_check']
+            if 'approved_minimum_version' in check:
+                label += f" (approved min {check['approved_minimum_version']})"
+            if 'server_minimum_version' in check:
+                label += f" (server min {check['server_minimum_version']})"
             label += (f" ({check['program']} {check['installed_version'] or 'unknown'}, "
                       f"min {check['minimum_version']}, {check['status']})")
         issues = ' / '.join(reason + ' ' + ','.join(map(str, numbers))
