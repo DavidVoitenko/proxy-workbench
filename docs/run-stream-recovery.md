@@ -151,12 +151,25 @@ proxy-workbench run-eta --data ./data --job "$JOB_ID"
 | `target_unreachable` | Даже при успехе каждой оставшейся проверки цели не достичь |
 | `cli_batch_journal` | Старый запуск CLI не сохранил сводку по партиям |
 
+## Проверка сохранённой коллекции
+
+При `no_sources: true` служба не открывает списки. В `collection_size`
+остаётся полный размер выбранной коллекции, даже если `budget.max_items`
+разрешает проверить лишь несколько адресов. Если почти все записи относятся
+к этой коллекции, SQLite считает общий размер таблицы и вычитает записи
+остальных коллекций. В других случаях служба считает выбранную коллекцию
+напрямую. Оба способа дают точное число.
+
+После паузы служба использует сохранённый размер и прежнюю очередь.
+Добавленные во время паузы адреса не вытесняют ранее выбранные.
+
 ## Проверка
 
 ```sh
 python -m unittest tests.test_run_stream_recovery tests.test_resume_recovery_127 tests.test_pipeline_find_pause tests.test_run_resume_129
 python -m unittest tests.test_run_feed_recovery130 tests.test_run_queue_cost131 tests.test_run_resume_cost131
 python -m unittest tests.test_run_unstable_resume131 tests.test_run_protocol_resume132 tests.test_run_batch_limit133 tests.test_run_start134 tests.test_run_eta135 tests.test_cli_run_eta136
+python -m unittest tests.test_stored_queue137 tests.test_no_sources136
 ```
 
 Тесты работают без сети, под `tests.offline_guard.offline_network()`. Они
