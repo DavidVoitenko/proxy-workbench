@@ -70,18 +70,19 @@ local signed indexes, then installed the optional service. The CLI passed
 46.0.6. Checks covered file ownership and modes, the `pwb` account, disabled
 UCI defaults, and removal of the service and CLI separately.
 
-The installation chroot lacked a running `ubus`, so package hooks reported
-connection failures. A separate ARM64 guest with only loopback tested the
-service using OpenWrt's `ubusd` and `procd -S` in a fresh chroot. It used
-the extracted APKs and restored the `pwb` account from the installation log.
+For commit `1e06d48`, the SDK checked 1,249 application files and two
+service files. The emulated build logged `libfakeroot.so` loader warnings
+for helper commands. After installation, the check verified actual file
+ownership and modes. In the same guest, `ubusd` and `procd -S` were running
+before package installation. The init script, UCI settings and the
+package-created account were tested together in the OpenWrt root filesystem.
 After UCI activation, the packaged init script started one process as
 `pwb:pwb`. Its only TCP listener was `127.0.0.1:8765` and `/v1/health`
 returned HTTP 200 with `state` set to `ok`. On stop, the process exited
 with code 0 and the port could be rebound. A subsequent start with UCI
 disabled left the port free.
 
-Full boot, package hooks with a live bus, upgrades and physical routers
-remain untested. IPK coverage uses simulated archives. These tests involved
+Full boot, upgrades and physical routers remain untested. IPK coverage uses simulated archives. These tests involved
 no production signing or publication.
 
 Allow room for Python, native dependencies, databases and exports. Consider
