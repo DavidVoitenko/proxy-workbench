@@ -577,7 +577,8 @@
           if (live.invitation !== 'pending' || live.kind !== body.format ||
               live.credentials !== body.include_credentials || !result.invitation) throw new Error();
           clearLink();
-          disposeInvite = window.pwbDeviceInvite(secretLink, result.invitation, result.minutes);
+          disposeInvite = window.pwbDeviceInvite(secretLink, result.invitation, result.minutes,
+            {format:live.kind, expiresAt:result.grant.expires_at, credentials:live.credentials});
         } else showLink(result.url);
         shown = true;
         message.textContent = body.entry_id ? title('restoreIssued') : '';
@@ -775,6 +776,13 @@
     const appNames = node('textarea');
     Object.assign(appNames, {placeholder:'firefox\nexample-client', rows:3, maxLength:8256, spellcheck:false, autocomplete:'off'});
     const exportApps = button(title('appSave'), () => submit('app-export'));
+    const routerCount = node('input'), routerSize = node('input');
+    Object.assign(routerCount, {type:'number', min:'1', max:'30', step:'1', value:'8', required:true});
+    Object.assign(routerSize, {type:'number', min:'1', max:'262144', step:'1', value:'65536', required:true});
+    const routerSecrets = checkbox(uiLabel('personal.includePasswords'));
+    const routerSave = button(title('routerSave'), () => submit('router-export'));
+    const routerNote = hint('');
+    routerSave.id = 'vpn-router-export';
     const minutes = node('input');
     minutes.type = 'number';
     minutes.min = '1';
@@ -789,6 +797,7 @@
       clearLink();
       showTransport(null);
       trust.input.checked = include.input.checked = false;
+      routerSecrets.input.checked = false;
       message.textContent = '';
       report.replaceChildren();
       update();
@@ -803,6 +812,9 @@
       });
     }
     appNames.addEventListener('input', policyChanged);
+    routerCount.addEventListener('input', policyChanged);
+    routerSize.addEventListener('input', policyChanged);
+    routerSecrets.input.addEventListener('change', () => report.replaceChildren());
     budget.addEventListener('input', policyChanged);
     chooseRules(restrict, byCountry, sites);
     chooseRules(byCountry, restrict, routes);
@@ -849,6 +861,8 @@
       invite.disabled = status.share !== 'ready' || issue.disabled;
       exportApps.disabled = !confirmed || selected.size !== 1 || restrict.input.checked || byCountry.input.checked ||
         output.value !== 'clash' || !appNames.value.trim();
+      routerSave.disabled = !confirmed || !!appNames.value.trim();
+      routerNote.textContent = appNames.value.trim() ? title('routerNoApps') : '';
       formats.disabled = !confirmed;
       check.disabled = !confirmed || !status.core.ok;
       count.textContent = uiLabel('personal.selected') + ' ' + selected.size + ' / 30';
@@ -863,6 +877,7 @@
         else selected.delete(candidate);
         showTransport(null);
         trust.input.checked = include.input.checked = false;
+        routerSecrets.input.checked = false;
         for (const box of boxes) box.disabled = selected.size >= 30 && !box.checked;
         message.textContent = '';
         update();
@@ -870,10 +885,14 @@
       boxes.push(entry.input);
       choices.append(entry.label);
     }
-    trust.input.addEventListener('change', update);
+    trust.input.addEventListener('change', () => {
+      if (!trust.input.checked) routerSecrets.input.checked = false;
+      update();
+    });
     include.input.addEventListener('change', () => report.replaceChildren());
     output.addEventListener('change', () => {
       include.input.checked = false;
+      routerSecrets.input.checked = false;
       report.replaceChildren();
       showTransport(transport);
       if (restrict.input.checked || byCountry.input.checked) policyChanged();
@@ -881,6 +900,17 @@
     async function submit(action) {
       if (current !== generation || controls.inert || !trust.input.checked || !selected.size || selected.size > 30) return;
       const body = {action, selection:[...selected.values()], confirm:true};
+      const router = action === 'router-export';
+      if (router) {
+        if (routerSave.disabled || !routerCount.reportValidity() || !routerSize.reportValidity()) return;
+        body.max_exits = routerCount.valueAsNumber;
+        body.max_bytes = routerSize.valueAsNumber;
+        if (restrict.input.checked) {
+          const policy = sites.policy();
+          if (!policy) return;
+          body.destination_policy = policy;
+        }
+      }
       if (action === 'app-export') {
         if (exportApps.disabled) return;
         const apps = appNames.value.split(/\r?\n/).map(x => x.trim()).filter(Boolean);
@@ -894,7 +924,7 @@
         Object.assign(body, {apps, include_credentials:credentials, confirm_credentials:credentials});
       }
       if (byCountry.input.checked && action !== 'check') {
-        if (action !== 'formats' && !portableRules()) return;
+        if (!router && action !== 'formats' && !portableRules()) return;
         const rules = routes.policy();
         if (!rules) return;
         const countries = new Set(rules.map(row => row.country));
@@ -906,6 +936,11 @@
         }
         body.country_routes = rules;
         if (action === 'export') body.action = 'country-export';
+      }
+      if (router) {
+        const credentials = routerSecrets.input.checked;
+        if (credentials && !confirm(title('passwordWarning'))) return;
+        body.include_credentials = body.confirm_credentials = credentials;
       }
       if (action === 'formats') {
         if (restrict.input.checked) {
@@ -957,7 +992,33 @@
           if (action === 'issue' || action === 'invite') post({action:'revoke',id:result.grant.id,confirm:true}).catch(() => {});
           return;
         }
-        if (action === 'formats') {
+        if (router) {
+          const info = result.report;
+          const file = new Blob([result.content], {type:'application/octet-stream'});
+          if (result.filename !== 'openclash.yaml' || typeof result.content !== 'string' ||
+              info.source_exits !== body.selection.length || !Number.isInteger(info.exits) ||
+              info.exits < 1 || info.exits > body.max_exits || info.bytes !== file.size || file.size > body.max_bytes ||
+              typeof info.credentials !== 'boolean' || (info.credentials && !body.include_credentials) ||
+              !Array.isArray(info.omitted_positions) || new Set(info.omitted_positions).size !== info.source_exits - info.exits ||
+              info.omitted_positions.length !== info.source_exits - info.exits ||
+              (body.country_routes && info.omitted_positions.length)) throw new Error();
+          const summary = [
+            title('routerIncluded') + ' · ' + info.exits + ' / ' + info.source_exits,
+            title('routerBytes') + ' · ' + info.bytes,
+            udpWarning('clash', status, transport)
+          ];
+          const omitted = info.omitted_positions.map(i => {
+            if (!Number.isInteger(i) || i < 0 || i >= body.selection.length) throw new Error();
+            return candidateLabel(candidateFor(status, body.selection[i]));
+          });
+          if (omitted.length) summary.push(title('routerOmitted') + ' · ' + omitted.length, ...omitted);
+          if (!info.credentials) summary.push(title('routerNoPasswords'));
+          if (losesSocks5h('clash', status, body.selection)) summary.push(title('socks5hLost'));
+          report.append(node('strong', '', title('routerTitle')), ...summary.map(hint));
+          message.textContent = '';
+          if (!confirm(summary.join('\n') + '\n\n' + title('routerConfirm')) || current !== generation) return;
+          await saveAsFallback(file, result.filename);
+        } else if (action === 'formats') {
           showTransport(result.transport);
           report.append(hint(title('formatNote')));
           for (const option of output.options) {
@@ -987,10 +1048,14 @@
           ['invalid_share_settings', 'share_unavailable'].includes(error?.code) ? 'inviteInvalidConfig' :
           error?.code === 'country_unverified' ? 'countryMismatch' :
           error?.code === 'country_minimum' ? 'countryMinimum' :
-          error?.code === 'invalid_policy' ? 'domainInvalid' : 'failed');
+          error?.code === 'invalid_policy' ? 'domainInvalid' :
+          router && error?.code === 'incomparable_checks' ? 'rankUnavailable' :
+          router && ['invalid_limit', 'profile_too_large', 'pinned_routes_exceed_limit'].includes(error?.code) ?
+            'routerLimits' : router ? 'routerFailed' : 'failed');
       } finally {
         controls.inert = restores.inert = false;
         trust.input.checked = include.input.checked = false;
+        routerSecrets.input.checked = false;
         update();
       }
     }
@@ -1000,6 +1065,10 @@
       node('label', '', node('span', '', title('format')), output), udpReport, restrict.label, byCountry.label,
       ruleArea, modeNote, include.label, formats, transportReport, report, download,
       node('label', '', node('span', '', title('duration')), minutes), issue);
+    controls.append(node('details', 'advanced-accordion',
+      node('summary', '', title('routerTitle')), hint(title('routerHint')),
+      node('label', '', title('routerMaxExits'), routerCount),
+      node('label', '', title('routerMaxBytes'), routerSize), routerSecrets.label, routerNote, routerSave));
     controls.append(node('details', 'advanced-accordion',
       node('summary', '', title('appList')), hint(title('appNote')),
       node('label', '', title('appList'), appNames), exportApps));
