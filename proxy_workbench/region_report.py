@@ -19,9 +19,8 @@ Why a linking contract is required:
     tables. Bind the live browser result before saving it. The optional
     cross-file checksum detects mismatched artifacts, not a forged bundle.
 
-This module performs zero network requests, zero port/identity/route
-substitution, zero refusal bypasses, and never emits IPs, URLs, domains,
-selectors, ready text, headers, paths or secrets.
+This module sends no requests. Traced browser reports can contain relative
+paths. Comparisons and watch summaries replace those paths with aliases.
 """
 from __future__ import annotations
 
@@ -40,7 +39,7 @@ import statistics
 import sys
 import time
 
-from . import browser_check, geoip, region_qa, regional_projects, route_policy
+from . import browser_check, geoip, redirect_report, region_qa, regional_projects, route_policy
 from .redirect_compare import trace_delta, write_new_file
 
 
@@ -1966,7 +1965,8 @@ def _observation(rows, aliases, fresh):
             for hop in first['redirects']]
     code = first['code']
     blocked = hops and (hops[-1]['to'] is None or code in ('redirect_limit', 'request_limit'))
-    resource = (hops[-1]['to'] if hops else 'start') if first['http_reached'] and not blocked else None
+    terminal = first['http_reached'] and first['http_status'] not in redirect_report.REDIRECT_STATUSES
+    resource = (hops[-1]['to'] if hops else 'start') if terminal and not blocked else None
     final = dict(http_status=first['http_status'], code=code, resource=resource,
                  verdict='slow' if any(r['verdict'] == 'slow' for r in rows) else rows[0]['verdict'],
                  break_step=None if code == 'ok' else len(hops) if blocked else len(hops) + 1)
@@ -2004,6 +2004,27 @@ def compare_reports(reports, *, confirm_same_page=False):
     return dict(schema='region-redirect-comparison/1', generated_at=times, viewport=next(iter(viewports)),
                 page_binding='linked' if same_page else 'operator_confirmed',
                 countries=countries, review_required=problems)
+
+
+def watch_summary(report, cycle, comparison):
+    """Public progress event. Keep path aliases consistent with the adjacent comparison."""
+    countries = []
+    review = has_problems(report)
+    if comparison is None:
+        aliases = {}
+        for country, rows in _saved_countries(report).items():
+            observation = _observation(rows, aliases, report['freshness']['fresh'])
+            review |= 'issue' in observation
+            countries.append(dict(country=country, observation=observation, change=None))
+    else:
+        review |= comparison['review_required']
+        for row in comparison['countries']:
+            change = row['changes'][-1]
+            countries.append(dict(country=row['country'], observation=row['history'][-1],
+                                  change=change['result'], first_different_step=change.get('first_different_step')))
+    return dict(schema='region-watch/1', cycle=cycle, generated_at=report['generated_at'],
+                viewport=report['sources'].get('viewport', 'desktop'), countries=countries,
+                review_required=review)
 
 
 def _render_comparison(report):
