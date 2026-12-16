@@ -3,8 +3,8 @@
 typedef unsigned char byte;
 typedef unsigned long usize;
 enum { DUP3=24, ACCESS=48, OPENAT=56, CLOSE=57, READ=63, WRITE=64, PPOLL=73,
-       EXIT_GROUP=94, SETRESUID=147, SETRESGID=149, SETGROUPS=159, PRCTL=167,
-       GETPPID=173, GETUID=174, GETEUID=175, GETGID=176, GETEGID=177,
+       EXIT_GROUP=94, KILL=129, SETRESUID=147, SETRESGID=149, SETGROUPS=159, PRCTL=167,
+       GETPID=172, GETPPID=173, GETUID=174, GETEUID=175, GETGID=176, GETEGID=177,
        SOCKETPAIR=199, SETSOCKOPT=208, RECVMSG=212, CLONE=220, WAIT4=260,
        GETRANDOM=278, CLOSE_RANGE=436 };
 enum { START=1, STOP=2, APPLY=3, STATUS=4, USER=1200, FRAME=109,
@@ -17,6 +17,8 @@ static const struct step approved[] = {
     {APPLY, NORMAL, 'B'}, {STATUS, NORMAL, 'B'}, {STOP, NORMAL, '0'}, {STATUS, NORMAL, '0'}
 };
 static byte revisions[128];
+static int disconnect_client;
+enum { POLLHUP=16, OWNER_KILLED=88 };
 
 static long call(long n, long a, long b, long c, long d, long e) {
     register long x8 __asm__("x8") = n;
@@ -60,7 +62,16 @@ static unsigned receive(int fd, int child, byte *packet, int size) {
     struct { usize length; int level, type, pid; unsigned uid, gid; } cred;
     struct { void *name; unsigned addrlen; void *iov; usize count; void *control; usize length; int flags; }
         msg = {0, 0, &iov, 1, &cred, sizeof cred, 0};
-    if (op(RECVMSG, fd, &msg, 0) != size || msg.flags ||
+    long received = op(RECVMSG, fd, &msg, 0);
+    if (!received && (pollfd.revents & POLLHUP)) {
+        /* Revoke the worker's lifetime lease immediately. Neither a STOP
+         * request nor an explicit termination signal from PID 1 is needed. */
+        op(CLOSE, 1, 0, 0);
+        int status;
+        if (call(WAIT4,child,(long)&status,0,0,0) == child && status == 9) done(OWNER_KILLED);
+        done(89);
+    }
+    if (received != size || msg.flags ||
         msg.length != sizeof cred || cred.length != 28 || cred.level != SOL_SOCKET ||
         cred.type != SCM_CREDENTIALS || cred.pid != child || cred.uid != cred.gid) done(73);
     return cred.uid;
@@ -83,6 +94,13 @@ static _Noreturn void client(int fd, int uid) {
         read_exact(3, frame, FRAME);
         if (!equal(frame, (const byte *)"PWC1", 4) || frame[11] != n+1 || frame[12] != s->op) done(79);
         for (int i=0; i<64; i++) if (frame[13+i] != revision(s->op,i)) done(80);
+        if (disconnect_client && s->test == REPLAY) {
+            /* Fault injection in the UID 1200 process only. The previous
+             * START and STATUS completed. Never send another frame. */
+            long self = op(GETPID,0,0,0);
+            if (self > 1) op(KILL,self,9,0);
+            done(90);
+        }
         frame[2]='H';
         if (s->test == UNKNOWN) frame[12]=255;
         if (s->test == STALE) frame[13] ^= 1;
@@ -110,6 +128,11 @@ static void session(int uid) {
     if (peer != USER) {
         send_exact(fd,(const byte *)"D",1);
     } else {
+        /* Root-only evidence descriptor, closed by the child before drop. */
+        byte digits[12];
+        int i=sizeof digits;
+        for (long id=child; id; id/=10) digits[--i]='0'+id%10;
+        send_exact(4, digits+i, sizeof digits-i);
         send_exact(fd,(const byte *)"Y",1);
         for (unsigned n=0; n<sizeof approved/sizeof approved[0]; n++) {
             const struct step *s=approved+n;
@@ -147,6 +170,7 @@ _Noreturn void _start(void) {
     read_exact(fd,revisions,sizeof revisions);
     op(CLOSE,fd,0,0);
     if (equal(revisions,revisions+64,64)) done(66);
+    disconnect_client = op(ACCESS,-100,"/run/pwb/drop-client",0) == 0;
     session(1201);
     session(USER);
     done(0);

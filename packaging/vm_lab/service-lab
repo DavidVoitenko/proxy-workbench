@@ -37,19 +37,33 @@ service_worker() {
                 port=$(printf '%d' "0x${endpoint#*:}") || fail service_port
                 [ "$port" -ge 1024 ] && [ "$port" -le 65535 ] || fail service_port
                 service_status a
-                sample start
-                controller_check start
-                note auth 401
-                note start active
+                if [ "$1" = interrupted ]; then
+                    sample original
+                    controller_check original
+                    note original_start active
+                else
+                    sample start
+                    controller_check start
+                    note auth 401
+                    note start active
+                fi
                 state=started
                 reply=A ;;
             started/4)
                 service_status a
-                note status_first active
-                sample_bytes start
-                deliver A 19881
-                sample_bytes a
-                note marker_first matched
+                if [ "$1" = interrupted ]; then
+                    note original_status active
+                    sample_bytes original_start
+                    deliver L 19881
+                    sample_bytes original_end
+                    note original_marker matched
+                else
+                    note status_first active
+                    sample_bytes start
+                    deliver A 19881
+                    sample_bytes a
+                    note marker_first matched
+                fi
                 state=checked
                 reply=A ;;
             checked/3)
@@ -90,7 +104,38 @@ service_worker() {
         esac
         printf '%s' "$reply" >&3 || fail service_ack
     done
-    [ "$state" = complete ] || fail service_incomplete
+    # No command is accepted after EOF. End the owned active core even
+    # when the admission helper itself went away unexpectedly.
+    case "$state" in
+        complete) return 0 ;;
+        started|checked|applied|verified)
+            [ "$(readlink /proc/"$pid"/exe)" = "$HOME/core" ] || fail service_owner
+            note worker_channel eof
+            kill -TERM "$pid" && wait "$pid" || fail service_auto_shutdown
+            ! grep -Fq 'using DIRECT' private.log || fail service_direct
+            note automatic_stop clean
+            return 0 ;;
+        *) fail service_incomplete ;;
+    esac
+}
+
+service_cycle() {
+    service_worker "$1" <service-commands 3>service-replies &
+    worker=$!
+    ./service-gate >service-commands <service-replies 4>service-client-pid
+    gate_result=$?
+    wait "$worker" || fail service_worker
+    old_pid=$(cat service-old-pid) || fail service_pid
+    client_pid=$(cat service-client-pid) || fail service_client_pid
+    if [ "$1" = interrupted ]; then
+        [ "$gate_result" = 88 ] || fail service_missing_signal
+        note original_client "$client_pid"
+        note owner_exit sigkill
+        note owner_socket hangup
+        note stop_request absent
+    else
+        [ "$gate_result" = 0 ] || fail "service_gate_$gate_result"
+    fi
 }
 
 service_run() {
@@ -100,11 +145,21 @@ service_run() {
     done
     note pinned_profiles 2
     mkfifo service-commands service-replies || fail service_pipes
-    service_worker <service-commands 3>service-replies &
-    worker=$!
-    ./service-gate >service-commands <service-replies || fail "service_gate_$?"
-    wait "$worker" || fail service_worker
-    old_pid=$(cat service-old-pid) || fail service_pid
+    if [ -f drop-client ]; then
+        service_cycle interrupted
+        auth_stopped interrupted
+        previous_client=$client_pid
+        previous_core=$old_pid
+        rm -f drop-client
+        mv private.log private-interrupted.log || fail service_log
+        service_integrity
+        note restart_inputs verified
+        service_cycle replacement
+        [ "$previous_client" != "$client_pid" ] && [ "$previous_core" != "$old_pid" ] || fail service_reuse
+        note replacement_client "$client_pid"
+    else
+        service_cycle regular
+    fi
     note client_uid 1200
     note other_uid denied
     note invalid_opcode denied
