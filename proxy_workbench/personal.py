@@ -599,12 +599,13 @@ class PersonalDesk:
         # Visit every open storage to catch duplicate cache/device identities.
         selected = tuple(ids) if len(ids) <= 500 else None
         records = {}
+        pin_identity = (body.get('keep_remaining') is True or
+                        any(k in body for k in ('expected_accesses', 'asset_cache_origins',
+                                               'device_id', 'local_change_urls')))
         for row in self._items(access_ids=selected):
             key = row['id']
-                if key in records and key in wanted and ('expected_accesses' in body or body.get('keep_remaining') is True
-                                                   or 'asset_cache_origins' in body or 'device_id' in body
-                                                   or 'local_change_urls' in body):
-                # A cache or device meter must pin exactly one identity across open stores.
+            if pin_identity and key in wanted and key in records:
+                # A saved selection must identify exactly one access across open stores.
                 raise PersonalError('invalid_selection')
             records[key] = row
         if any(i not in records for i in ids):
