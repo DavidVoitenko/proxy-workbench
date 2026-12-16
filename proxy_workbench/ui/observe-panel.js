@@ -47,6 +47,29 @@
     let epoch = 0, pending = false, session, rtc, timer, report;
     let origin, policy, evidence, consent, review, record, download;
     let phase = 'before';
+    const host = document.getElementById('host-vpn');
+    const select = host?.querySelector('select');
+    const home = node('span');
+    home.hidden = true;
+    let mode, instructions, independent, disclosure, delayed;
+    const selectedUuid = () => mode.checked && select?.dataset.inactiveUuid || '';
+
+    // Keep both the connection confirmation and the cancel button in this
+    // tab. Navigating away still revokes the outstanding measurement.
+    function restoreHost() {
+      if (!home.isConnected) return;
+      host.inert = false;
+      home.replaceWith(host);
+    }
+    function chooseMode() {
+      if (mode.checked) {
+        host.before(home);
+        instructions.after(host);
+        evidence.value = '';
+      } else restoreHost();
+      consent.checked = false;
+      update();
+    }
 
     function live(view) {
       return view === epoch && root.isConnected && panel.open;
@@ -55,6 +78,9 @@
       ++epoch;
       pending = false;
       clearTimeout(timer);
+      clearTimeout(delayed);
+      delayed = null;
+      restoreHost();
       rtc?.clear();
       if (session) post({action:'reset', ticket:session.ticket}).catch(() => {});
       session = rtc = report = null;
@@ -67,6 +93,12 @@
       policy = input('file');
       evidence = input('file');
       consent = input('checkbox');
+      mode = input('checkbox');
+      mode.addEventListener('change', chooseMode);
+      instructions = hint(text('pairHint'));
+      disclosure = node('span');
+      independent = node('div', '',
+        node('label', '', node('span', '', text('external')), evidence), hint(text('externalHint')));
       review = button('review', prepare);
       record = button('before', capture);
       download = button('export', save);
@@ -75,43 +107,53 @@
       body.replaceChildren(hint(text('hint')), hint(text('privacy')),
         node('label', '', node('span', '', text('origin')), origin),
         node('label', '', node('span', '', text('policy')), policy),
-        node('div', 'button-row', review),
-        node('label', '', node('span', '', text('external')), evidence), hint(text('externalHint')),
-        node('label', 'check-label', consent, node('span', '', text('consent'))),
+        ...(select ? [node('label', 'check-label', mode, node('span', '', text('pairMode')))] : []),
+        instructions, node('div', 'button-row', review), independent,
+        node('label', 'check-label', consent, disclosure),
         node('div', 'button-row', record, button('reset', () => reset()), download));
       update();
     }
 
     function update() {
-      policy.disabled = origin.disabled = pending || !!session || !!report;
-      review.disabled = origin.disabled || !origin.value || !policy.files.length;
-      consent.disabled = evidence.disabled = !session || pending;
+      const paired = mode.checked;
+      mode.disabled = policy.disabled = origin.disabled = pending || !!session || !!report;
+      instructions.hidden = !paired || !!report;
+      independent.hidden = paired;
+      disclosure.textContent = text(paired ? 'pairConsent' : 'consent');
+      if (home.isConnected) host.inert = pending || (!!session && phase === 'before') || !!delayed;
+      review.disabled = origin.disabled || !origin.value || !policy.files.length || (paired && !selectedUuid());
+      evidence.disabled = !session || pending || paired;
+      consent.disabled = !session || pending || (paired && phase === 'after');
       record.disabled = consent.disabled || !consent.checked;
-      record.textContent = text(phase);
+      record.textContent = text(paired ? 'pairStart' : phase);
       download.hidden = !report;
     }
     async function prepare() {
       if (pending || session || report || !panel.open) return;
-      const view = epoch, selected = origin.value;
+      const view = epoch, selected = origin.value, uuid = selectedUuid();
+      if (mode.checked && (!uuid || document.hidden)) return;
       pending = true;
       update();
       try {
         const raw = await read(policy.files[0]);
         if (!live(view)) return;
-        const reply = await post({action:'review', origin:selected, policy:raw});
+        const reply = await post(uuid ? {action:'pair-review', uuid, origin:selected, policy:raw}
+          : {action:'review', origin:selected, policy:raw});
         if (!live(view)) {
           if (reply.ok) post({action:'reset', ticket:reply.ticket}).catch(() => {});
           return;
         }
         if (!reply.ok) throw reply;
-        session = {ticket:reply.ticket, origin:selected, until:reply.until};
+        session = {ticket:reply.ticket, origin:selected, until:reply.until, uuid};
+        if (uuid && uuid !== selectedUuid()) return reset(text('pairStopped'));
         rtc = window.pwbRtcPair();
         const until = new Date(reply.until * 1000);
         status.textContent = text('ready') + ' ' + text('until') + ' · ' +
           until.toLocaleString(document.documentElement.lang);
         timer = setTimeout(() => reset(text('expired')), Math.max(0, until.getTime() - Date.now()));
       } catch (error) {
-        if (live(view)) reset(text(error?.code === 'expired' ? 'expired' : 'invalid'));
+        if (live(view)) reset(text(uuid && error?.code !== 'invalid' ? 'pairStopped' :
+          error?.code === 'expired' ? 'expired' : 'invalid'));
       } finally {
         if (live(view)) {
           pending = false;
@@ -143,9 +185,18 @@
       }
     }
 
-    async function capture() {
-      if (pending || !session || !consent.checked || !panel.open || document.hidden) return;
-      if (!window.confirm(text('confirm') + '\n' + session.origin)) return;
+    async function capture(automatic=false) {
+      if (pending || !session || !panel.open || document.hidden) return;
+      const uuid = session.uuid;
+      if (automatic) {
+        if (!uuid || phase !== 'after' || !delayed) return;
+      } else {
+        if (!consent.checked || (uuid && (phase !== 'before' || uuid !== selectedUuid()))) return;
+        const prompt = uuid ? [text('pairConfirm'), session.origin, uuid,
+          new Date(session.until * 1000).toLocaleString(document.documentElement.lang)] :
+          [text('confirm'), session.origin];
+        if (!window.confirm(prompt.join('\n'))) return;
+      }
       if (Date.now() >= session.until * 1000) return reset(text('expired'));
       const view = epoch;
       pending = true;
@@ -156,9 +207,17 @@
         const external = evidence.files.length ? await read(evidence.files[0]) : null;
         if (!live(view)) return;
         evidence.value = '';
+        if (automatic) {
+          const ready = await post({action:'pair-ready', ticket:session.ticket});
+          if (!live(view)) return;
+          if (!ready.ok || document.hidden) return stopPair();
+        }
         const tab = await rtc.capture(phase);
         if (!live(view) || !tab) return;
-        const reply = await post({action:phase, ticket:session.ticket, confirm:true, tab, external});
+        const data = {action:uuid ? 'pair-' + phase : phase, ticket:session.ticket, tab};
+        if (!uuid) Object.assign(data, {confirm:true, external});
+        else if (phase === 'before') Object.assign(data, {confirm_pair:true, origin:session.origin, uuid});
+        const reply = await post(data);
         if (!live(view)) return;
         if (!reply.ok) throw reply;
         if (phase === 'before') {
@@ -169,10 +228,11 @@
           }
           output.append(node('h3', '', text('browser')));
           showTabReading(reply.tab);
-          status.textContent = text('switch') + ' ' + text('until') + ' · ' +
+          status.textContent = text(uuid ? 'pairWait' : 'switch') + ' ' + text('until') + ' · ' +
             new Date(session.until * 1000).toLocaleString(document.documentElement.lang);
         } else {
           clearTimeout(timer);
+          restoreHost();
           session = null;
           rtc.clear();
           rtc = null;
@@ -183,7 +243,7 @@
       } catch (error) {
         const reason = error?.code === 'expired' ? 'expired' :
           error?.code === 'invalid' || error instanceof RangeError ? 'invalid' : 'failed';
-        if (live(view)) reset(text(reason));
+        if (live(view)) reset(text(uuid ? 'pairStopped' : reason));
       } finally {
         if (live(view)) {
           pending = false;
@@ -197,6 +257,28 @@
       try { await saveAsFallback(payload, 'vpn-leak-report.json'); }
       catch { status.textContent = text('failed'); }
     }
+    function stopPair() {
+      if (mode.checked && !report) reset(text('pairStopped'));
+    }
+    select?.addEventListener('pwb:host-selection', () => {
+      if (!mode.checked || report || delayed) return;
+      if (session && !select.disabled && selectedUuid() !== session.uuid) return stopPair();
+      update();
+    });
+    document.addEventListener('pwb:host-vpn-applied', event => {
+      if (!session?.uuid || delayed) return;
+      const change = event.detail;
+      if (!live(epoch) || document.hidden || pending || phase !== 'after' ||
+          change?.operation !== 'connect' || change.uuid !== session.uuid ||
+          change.state !== 'activated' || change.managed_by_workbench !== true) return stopPair();
+      // The second tab timestamp must be strictly later than the baseline.
+      delayed = setTimeout(() => capture(true), 1100);
+      update();
+    });
+    document.addEventListener('visibilitychange', () => { if (document.hidden) stopPair(); });
+    document.addEventListener('freeze', stopPair);
+    window.addEventListener('offline', stopPair);
+    document.addEventListener('pwb:state', () => { if (state?.gateway?.lan) stopPair(); });
     panel.addEventListener('toggle', () => { if (!panel.open) reset(); });
     const close = () => { panel.open = false; reset(); };
     for (const name of ['pwb:language','pwb:tab','pwb:vault-change']) document.addEventListener(name, close);
