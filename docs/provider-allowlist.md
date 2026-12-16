@@ -1,10 +1,11 @@
 # Monitor or move one Webshare IP authorization
 
 Use `provider-allowlist` in a private terminal to monitor **your own public
-IPv4 address** or review a one-time move. Monitoring is opt-in and separate
-from [automatic provider refresh](provider-adapters.md). It cannot change
-an authorization or a subscription. Only a synthetic Webshare transport
-has been tested.
+IPv4 address** or review a one-time move. You can apply the move immediately
+or [schedule one approved move](#schedule-one-approved-move). Monitoring
+with `--watch-ip` stays read-only. These commands are separate from
+[automatic provider refresh](provider-adapters.md). Only a synthetic
+Webshare transport has been tested.
 
 ## Before you start
 
@@ -76,7 +77,7 @@ The watch only replaces its own unedited draft. A return, loss of a
 reliable observation or plan mismatch invalidates the candidate. Treat
 any draft left after interruption as stale until a successful fresh poll.
 
-**No automatic transfer.** The draft has a separate schema and blank
+**The watch cannot transfer access.** The draft has a separate schema and blank
 approvals. `--watch-ip` and `--apply` cannot be combined. Stop the watch, verify
 the proposed address, ownership and price independently, then prepare a
 separate owner snapshot as described below. A finite watch exits with
@@ -183,6 +184,53 @@ individual old record and [remove that ID](https://apidocs.webshare.io/ipauthori
 It verifies the final list again. Avoid simultaneous dashboard edits.
 Webshare documents separate write operations, so a change between the
 last read and a write cannot be ruled out.
+
+## Schedule one approved move
+
+Use this option only when you already know the next IPv4 address and
+have verified exclusive ownership and zero extra cost. Prepare the same
+private `webshare-allowlist/1` snapshot as for an immediate move. Keep
+one copy in a dedicated local directory writable only by you. Stop any
+watch first and avoid simultaneous edits or a second terminal.
+
+```sh
+python -m proxy_workbench provider-allowlist --snapshot owner.json --apply --sync-ip --checks 3 --interval 60
+```
+
+In the private terminal, check the fresh preview. The current public IP
+must be the old address or the approved destination. Type the displayed
+`SYNC` phrase with the plan ID, old authorization ID, destination, check
+count and interval in that order. This approves **one move without a
+second prompt**. Keep the process running. Ctrl+C cancels the wait.
+No key or reusable consent is saved. The command installs no service.
+
+The preview counts as the first check. By default the command checks up
+to three times, 60 seconds apart. You can request 2–10 checks, 60–300
+seconds apart, spanning less than ten minutes. The original approval
+still expires ten minutes after `approved_at`. If starting at the old IP,
+allow at least three checks. For example, an old reading followed by two
+readings of the approved IP can trigger the move after two intervals.
+
+Two consecutive matching readings are required. The command then checks
+the individual old record and rechecks the plan, complete list and public
+address before following the add, verify, remove and verify sequence above.
+An unexpected IP, a return to the old address, a change to the plan or list
+(including usage timestamps), an expired snapshot or a failed request
+stops the schedule. `change_unconfirmed` means the checks ended without
+two matches. HTTP 429 stops the command and reports `wait_seconds`.
+Respect that delay before any new request. Drafts, watch checkpoints
+and `--watch-ip` cannot be used with `--sync-ip`.
+
+Immediately before the first write, the command creates a private
+`webshare-<fingerprint>.sync.json` file beside the snapshot. Its name
+depends on the plan and old record IDs. It holds a fixed format marker
+and survives interruption. A marker means a write **may** have occurred,
+even if no result appeared. Keep it in place. Both scheduled and
+immediate moves for that record in the same directory stop with
+`sync_already_claimed`, even if the snapshot was renamed. The marker
+cannot protect copies in other directories or on other machines.
+Verify both entries in the dashboard before any further action. A future
+move needs the current authorization ID and a new approval.
 
 ## If interrupted
 
