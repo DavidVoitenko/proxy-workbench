@@ -2,8 +2,9 @@
 
 `proxy-workbench dev-clients` supports persistent user defaults, a separate
 project profile, or temporary settings for one command or terminal. Only
-**user scope** changes existing client files. Shell startup files and system
-proxy settings stay untouched. To route an arbitrary program, see
+**user scope** changes existing client files. The CLI can also update one
+shell startup file by explicit request. System proxy settings stay
+untouched. To route an arbitrary program, see
 [launch_local](launch-local.md).
 
 ## Save defaults for your POSIX account
@@ -21,7 +22,7 @@ The wizard checks the same personal listener again. It ignores the public
 pool selector in the one-command export above it. Use **Show saved
 settings** to revisit the selection, **Run offline client checks** for
 an explicit check, and **Restore all previous settings** to undo.
-Profiles including Docker use the CLI for every step.
+Profiles including Docker or shell activation use the CLI for every step.
 
 | Tool | User file | How to use it |
 | --- | --- | --- |
@@ -33,7 +34,8 @@ Profiles including Docker use the CLI for every step.
 | Docker CLI | `~/.proxy-workbench-docker/config.json` | In a dedicated terminal run `export DOCKER_CONFIG="$HOME/.proxy-workbench-docker"` once. Use only with the approved internal network. |
 
 APT and Docker keep their files between sessions. Repeat the export in
-each new terminal that needs those settings. Keep the usual Docker login
+each new terminal that needs those settings, or opt into
+[shell activation](#activate-apt-and-docker-in-new-shells). Keep the usual Docker login
 directory separate. The CLI profile supplies proxy environment variables
 to new containers and build arguments to builds. It does not configure
 daemon pulls or attach workloads to a network.
@@ -69,6 +71,57 @@ a fixed executable search path. Git, pip and npm read configuration and
 versions. No project, package installation, build, daemon operation or
 network probe runs. A missing client or failed check returns nonzero.
 Success does not establish how a real project routes traffic.
+
+### Activate APT and Docker in new shells
+
+For automatic exports, choose **one startup file your shell actually
+reads**. Use `--shell-profile profile` for `~/.profile`, `bashrc` for
+`~/.bashrc` or `zshrc` for `~/.zshrc`. For example, an interactive Bash
+login shell may read `~/.bash_profile` and skip `~/.profile`. Workbench
+does not execute or interpret startup files. Review your file first,
+including any early returns. The new block goes at the end.
+
+Include APT, Docker or both in the same selection as the other tools.
+Restore any previous selection first. For example, to save Git and APT
+and activate APT in new interactive Zsh sessions, run these commands.
+
+```sh
+proxy-workbench dev-clients setup plan --scope user --port 8899 --tool git --tool apt --shell-profile zshrc
+proxy-workbench dev-clients setup apply --scope user --port 8899 --tool git --tool apt --shell-profile zshrc --revision PREVIEW_REVISION --confirm
+```
+
+Check the proposed file and export block before using the preview
+revision. Repeat the same choice on apply. Omit the option from both
+commands to keep manual exports. For Docker, include the Compose options
+above. **Every shell reading the selected file** and its children will
+use the separate Docker CLI directory by default. Keep Docker logins,
+contexts and unrelated workloads out of these sessions. Use the manual
+export instead if you need Docker settings only in a dedicated terminal.
+
+Open a **fresh shell** that reads the chosen file. The block leaves
+existing variables intact, even when empty. Run the following in that
+shell, adding `--project "$HOME/src/example"` to status and check if
+Docker is selected.
+
+```sh
+proxy-workbench dev-clients setup status --scope user
+proxy-workbench dev-clients setup check --scope user --confirm
+```
+
+Status verifies the saved files and reports each selected export as
+`active`, `unset` or `conflict` in the current environment. Check skips
+an inactive APT or Docker client and returns nonzero when asked to
+check it. Neither command starts a shell. The JSON output includes
+`shell_profile` and, on status and check, `variable` and `session` on
+the relevant preview items. Existing variable values stay private.
+
+Setup refuses a selected variable already present in the environment,
+any mention of its name in the startup file or an existing Workbench
+activation marker. Changes to the startup file invalidate the preview
+and block automatic restore after apply. Use the same restore command
+as for the other tools. It removes the block together with the settings
+and removes a startup file created by Workbench. Close any sessions
+that inherited the exports. Restore cannot change a running shell.
 
 ### Undo and conflicts
 

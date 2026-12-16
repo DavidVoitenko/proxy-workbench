@@ -497,12 +497,13 @@ class _Parser(argparse.ArgumentParser):
 
 
 def _setup_parser(commands):
+    from .dev_user_profile import SHELL_PROFILES
     parser = commands.add_parser('setup', allow_abbrev=False,
-                                 help='Manage one private POSIX project profile for selected tools.')
+                                 help='Manage POSIX defaults for a user or a project.')
     actions = parser.add_subparsers(dest='action', required=True)
     for action, description in (
             ('plan', 'Preview the selected files and invocation prefixes offline.'),
-            ('apply', 'Write a new private profile outside the project.'),
+            ('apply', 'Save the previewed user defaults or create a private project profile.'),
             ('status', 'Check the full profile and its Compose binding offline.'),
             ('check', 'From the project root, check a saved client setting or probe a URL.'),
             ('restore', 'Remove the complete profile only if all its files are unchanged.')):
@@ -519,6 +520,9 @@ def _setup_parser(commands):
         if action in ('apply', 'check', 'restore'):
             sub.add_argument('--confirm', required=True, action='store_true')
         if action in ('plan', 'apply'):
+            sub.add_argument('--shell-profile', choices=tuple(SHELL_PROFILES),
+                             help='With --scope user, append APT or Docker exports to the selected '
+                                  'startup file (~/.profile, ~/.bashrc or ~/.zshrc). Repeat on apply.')
             sub.add_argument('--port', required=True)
             sub.add_argument('--tool', action='append', required=True, choices=(*dev_profile.SETUP_FILES, 'all'),
                              help='Repeat to select tools. Docker and all require the three Compose options.')
@@ -582,7 +586,10 @@ def _user_setup(options):
             port = _port(options['port'])
             if ('docker' in options['tool'] or 'all' in options['tool']) and not options['project']:
                 raise DevClientError('usage', tr('Для Docker нужен --project.', 'Docker requires --project.'))
-            kwargs = dict(port=port, **_setup_selection(options, port))
+            kwargs = dict(port=port, shell_profile=options.get('shell_profile'), **_setup_selection(options, port))
+            if kwargs['shell_profile'] and not {'apt', 'docker'}.intersection(kwargs['tools']):
+                raise DevClientError('usage', tr('Для --shell-profile выберите APT или Docker.',
+                                                 'Select APT or Docker with --shell-profile.'))
         result = dev_user_profile.manage(action, project=options.get('project'), revision=options.get('revision'),
                                          confirm=options.get('confirm', False), recover=options.get('recover', False),
                                          **kwargs)
@@ -607,6 +614,7 @@ def _setup(options):
     if options.get('scope') == 'user':
         return _user_setup(options)
     if (not directory or not project or options.get('revision') is not None or options.get('recover')
+            or options.get('shell_profile')
             or action == 'check' and options.get('tool') not in ('git', 'pip', 'npm')):
         raise DevClientError('usage', USAGE)
     if action != 'restore':
@@ -690,12 +698,25 @@ def _setup_cli(options):
         print(json.dumps(result, ensure_ascii=False))
     elif options.get('scope') == 'user':
         print(result['state'])
+        shell = result.get('shell_profile')
+        if shell and options['action'] == 'restore':
+            print(tr('Закройте терминалы, унаследовавшие переменные.', 'Close terminals that inherited the exports.'))
         if options['action'] != 'restore':
             for item in result.get('preview', ()):
                 print(item['tool'], item['file'], 'update' if item['existing'] else 'create')
                 print(item['settings'].rstrip())
                 if item['activation']:
                     print(tr('Один раз на сеанс', 'Once per session'), item['activation'])
+                if 'session' in item:
+                    print(item['variable'], item['session'])
+            if shell:
+                print(shell['file'], 'update' if shell['existing'] else 'create')
+                print(shell['settings'].rstrip())
+                print(tr('После сохранения откройте новый терминал, который читает этот файл.',
+                         'After applying, start a new shell that reads this file.'))
+                if 'docker' in result['tools']:
+                    print(tr('Все такие терминалы будут использовать отдельный каталог Docker CLI.',
+                             'All such shells will use a separate Docker CLI directory.'))
             for check_result in result.get('checks', ()):
                 print(check_result['tool'], check_result['result'])
             if options['action'] == 'plan':
