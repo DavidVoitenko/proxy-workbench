@@ -2,7 +2,14 @@
 
 After an interruption, repeat the same `run` command with the same data directory and options. If you used `--stop-file`, remove the stop signal first. This also works with `run --check-as-collected`. The paths of the progress and stop files may change.
 
-The collector skips remote lists that were fully processed and committed. In `sources-report.json`, a skipped list has `"resumed": true` and zero attempts. Failed, incomplete or truncated reads remain eligible for another attempt under the usual source limits and backoff. Changing a list URL, mirror, parser or local exclusion rules invalidates the corresponding match. Local input files are read again.
+The collector skips remote lists that were fully processed and committed. In `sources-report.json`, a skipped list has `"resumed": true` and zero attempts. Failed, incomplete or truncated reads remain eligible for another attempt under the usual source limits and backoff. Changing a list URL, mirror, parser or local exclusion rules invalidates the corresponding match. For regular local inputs, Workbench verifies the full SHA-256 and the
+admission settings before reusing a completed file. The file is read to
+verify its contents but its rows are not parsed, inserted or charged a
+second time. The checkpoint stores the file position in the input list,
+the charged length and a fingerprint. An incomplete read, a changed file
+or rules, a stream or an older checkpoint without a fingerprint requires
+normal processing. Previously spent bytes remain charged. These local
+entries do not inflate the remote source reuse counter.
 
 Each check batch keeps its original queue. When collection and checking overlap, a list may finish while another batch is being checked. On restart, the CLI continues the saved queues and then checks newly committed members in a separate batch. Finished checks keep their journal entries even with `--recheck`.
 

@@ -4,6 +4,15 @@ The format follows Keep a Changelog and semantic versioning.
 
 ## [Unreleased]
 
+### Resume, checks and browser clients
+
+- Verify completed local files on resume without parsing or charging the same rows again.
+- Reuse two bounded numeric columns for combined latency, throughput and hosting filters on repeated API pages.
+- Compare a personal profile against a trusted text or JavaScript file during the original GET. Keep incomplete evidence separate.
+- Export selected group ports to an optional browser extension. Run controlled TCP interruptions and delays on an extra group listener.
+- Inspect a supported subset of corporate PAC offline. Generate opt-in workload configuration for Compose and Kyverno.
+- Verify repeated TUN starts, marker delivery, DNS and route restoration, and resource cleanup in an offline Linux guest.
+
 ### Shared lists, limits and recovery
 
 - Issue scoped, read-only guest keys. Refuse guest operations when the approved selection changes.

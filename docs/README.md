@@ -16,12 +16,12 @@ The guides cover the current checkout. The downloadable 3.1.0 builds predate pri
 | Reduce repeated traffic | [Opt-in private HTTP caching](http-asset-cache.md) |
 | Create a local status page | [Dashboard widgets](dashboard-widgets.md) |
 | Reproduce a setup on a new device | [Workspace plan](workspace-plan.md) · [Encrypted workspace transfer](workspace-transfer.md) |
-| Check an owned page after JavaScript runs | [Browser check](browser-check.md) · [Regional comparison](region-report.md) |
+| Check an owned page after JavaScript runs | [Browser check](browser-check.md) · [Browser extension](browser-extension.md) · [Export local group ports](browser-groups.md) · [Regional comparison](region-report.md) |
 | Recover a local subscription after sleep | [Review interrupted subscriptions](vpn-wake.md) |
 | Track gateway use | [Active connections](gateway-stats.md) · [Provider usage and bills](provider-usage.md) |
 | Connect an application | [Python clients](clients.md) · [Gateway traffic and metrics](gateway-stats.md) |
 | Run a scheduled or on-demand check | [Command line](guide.md#-command-line) · [API examples](api.md) · [Guest keys](team-access.md) · [OpenAPI](../proxy_workbench/openapi.json) |
-| Host the service | [Docker and Compose](docker.md) · [Inspect unused data](orphans.md) |
+| Host the service | [Docker and Compose](docker.md) · [Workload configuration](workload-proxy.md) · [Inspect unused data](orphans.md) |
 | Install or release the wheel | [Python packaging](python-package.md) |
 | Understand external requests and local storage | [Privacy](privacy.md) · [Приватность](privacy.ru.md) |
 | Check for releases or prepare a report | [Version notices](version-notice.md) · [Issue preview](issue-report.md) |
@@ -67,7 +67,7 @@ The guides cover the current checkout. The downloadable 3.1.0 builds predate pri
 | Run isolated experiments | [Compare loopback DNS transports against a baseline](dns-lab.md) · [Synthetic per-exit traffic in a Linux guest](vm-lab.md#per-exit-synthetic-traffic-accounting) |
 | Validate a plan | [Destination policies](vpn-policy.md) · [Leak evidence](vpn-leaks.md) · [Blocklists](domain-blocklist.md) · [Route conflicts](vpn-conflicts.md) |
 | Manage a provider account | [Check queue limits](provider-limits.md) · [Purchase history](purchase-history.md) · [Purchase and cost audit](provider-audit.md) · [Compare audit periods](audit-compare.md) · [Exit stability](exit-audit.md) |
-| Work offline | [Corporate certificates](corporate-ca.md) · [Verify a supplied chain](corporate-chain.md) · [Portable kit](portable.md) · [Shell completion](completion.md) |
+| Work offline | [Corporate certificates](corporate-ca.md) · [Verify a supplied chain](corporate-chain.md) · [Review a PAC](corporate-pac.md) · [Portable kit](portable.md) · [Shell completion](completion.md) |
 | Review saved measurements | [Research tables](research-report.md) · [Home dashboards](home-metrics.md) |
 
 ## Recover and measure

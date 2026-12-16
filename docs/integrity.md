@@ -1,5 +1,37 @@
 # Integrity of your own service, offline
 
+## Compare a private check with a local file
+
+In **Sources → My proxies**, enter the URL of a static file you control.
+Choose **Trusted reference file** and select a known good copy of that file.
+Use separate profiles for a text file and a JavaScript file. A reference
+must be nonempty and no larger than 128 KiB. Turn off exit lookup and use
+HTTP 200. If you change the URL, choose the reference again or remove it.
+
+The browser computes the size and SHA-256 locally. The desktop receives
+only that pair for the reference. It does not receive the file name,
+path or contents. Save a profile in the current session or the unlocked
+encrypted file to reuse the comparison in later checks. Older clients
+ignore the reference profiles and can still read ordinary profiles.
+
+A check compares the body during the existing GET. It makes no extra
+request. The result is independent of the usual status and keyword rule.
+Only a complete HTTP 200 response with a known end can be compared.
+A single complete gzip member is compared after decoding. A byte cap,
+ambiguous length, range or unsupported encoding leaves the result
+unverified. A service refusal or temporary outage is not proof of a
+content change. The HTTPS CONNECT indication requires a response through
+an HTTP or HTTPS proxy.
+
+Review the latest measurement for the specific profile. The matching
+filter requires both a matching file and a passed check. The changed
+filter also includes a different body which failed the keyword rule.
+Exports repeat those checks in the desktop process. The comparison
+cannot identify which party changed a response. Check whether your
+service deployed a new version before blaming the proxy.
+
+## Build and inspect offline rules
+
 `python -m proxy_workbench.integrity` turns local reference files into a standard check rule or multi-file bundle config and explains saved results. It makes no network requests, opens no database and never prints response bodies, file names or proxy addresses — only sizes, offsets, SHA256 digests and counters. JSON inputs are parsed with `json`; nothing is evaluated or executed.
 
 Use it only for an HTTPS service you run yourself. The tool cannot verify ownership; you name the URL explicitly.

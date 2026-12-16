@@ -6,6 +6,19 @@
 
 ## Local files and optional features
 
+When you choose a trusted file, the browser sends its SHA-256 and size
+to the local application. The selected file stays in the browser. The
+extension import file contains loopback ports and country filters. Only
+an explicit opt-in adds a known exit IP and its measurement time. The
+extension stores imported groups in the browser profile and changes
+only that profile's proxy setting when you enable it.
+
+The workload generator rejects metadata and internal service endpoints
+as proxies. The following entries are local validation rules. It makes
+no requests to them.
+
+`147.75.207.207`, `168.63.129.16`, `host.docker.internal`, `instance-data.ec2.internal`, `kubernetes.default`, `kubernetes.default.svc`, `kubernetes.default.svc.cluster.local`, `metadata.azure.com`, `metadata.azure.internal`, `metadata.goog`, `metadata.google.internal`, `metadata.hetzner.cloud`, `metadata.oraclecloud.com`, `metadata.packet.net`, `metadata.platformequinix.com`, `metadata.tencentyun.com`.
+
 The desktop writes its loopback port and an instance identifier to the
 local file `gui-address.json`. A managed workspace upgrade checks that file
 and leaves it behind. The new instance writes its own discovery record.

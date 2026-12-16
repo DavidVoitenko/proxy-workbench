@@ -4,6 +4,12 @@
 
 ## New in the development checkout
 
+You can [compare a private check with a trusted file](integrity.md),
+[export group ports for your browser](browser-groups.md) and
+[test client recovery on a separate port](network-lab.md).
+For managed environments see [PAC review](corporate-pac.md) and
+[workload configuration](workload-proxy.md).
+
 Use [guest keys](team-access.md) for read-only access to reviewed public lists.
 The [device ledger](device-usage.md) can enforce a [shared listener ceiling](listener-usage.md).
 A separate [timed trial export](provider-cost.md) supports invoice reconciliation.

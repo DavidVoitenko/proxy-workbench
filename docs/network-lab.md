@@ -1,5 +1,19 @@
 # Local network lab
 
+## Test an active group in the desktop app
+
+In **Rotating Gateway → Group ports**, start a group with an available
+member. Open **Unstable network test**, choose a group and profile and
+start the test. Connect a test client to the new loopback port shown in
+the panel. Keep other clients on their normal port. A change of profile
+closes the old test port. Refresh the selection if another tab changed
+the session or restarted the group.
+
+**Stop test** closes the additional listener. Stopping the group also
+stops its test session. The desktop never starts a stopped group on your
+behalf. It applies delays, limits and connection-level failures in user
+space. This does not model packet loss in the operating system.
+
 Use a separate loopback port to test how a client handles a slow proxy or a
 truncated TCP stream. Only traffic sent to this port goes through the lab.
 The usual gateway port stays available for comparison.
