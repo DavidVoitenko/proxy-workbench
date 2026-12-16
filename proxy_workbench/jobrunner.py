@@ -667,8 +667,16 @@ class JobRunner:
                 if budget.get(key) is not None:
                     spent = saved.get('added' if field == 'items' else field, 0)
                     budget[key] = max(0, budget[key] - spent)
-            saved = self._collect_segment(workbench, job, store, {}, budget, saved, started,
-                                          name='collection', want=0)
+            if job.scope.filters.get('no_sources'):
+                # Seal the same queue as a combined run without even resolving feeds.
+                size = workbench.conn.execute('SELECT count(*) FROM membership WHERE collection_id=?',
+                                              (job.collection_id,)).fetchone()[0]
+                saved = dict(state='complete', requests=0, bytes=0, seconds=0.0, raw_rows=0,
+                             blocked=0, added=0, sources_total=0, sources_done=0,
+                             collection_before=size, collection_size=size)
+            else:
+                saved = self._collect_segment(workbench, job, store, {}, budget, saved, started,
+                                              name='collection', want=0)
 
             def select_items():
                 if not workbench.conn.execute('SELECT 1 FROM collections WHERE id=? AND archived_at IS NULL',
@@ -717,7 +725,8 @@ class JobRunner:
             return {'job_id': job.id, 'state': stopped.state}
         execution = store.checkpoint(job.id, 'execution')
         previous_cost = (execution or {}).get('state') or {}
-        interleaved = job.kind == 'run' and filters.get('check_as_collected') is True
+        interleaved = (job.kind == 'run' and not filters.get('no_sources')
+                       and filters.get('check_as_collected') is True)
         if interleaved:
             from .run_stream import restore_costs
             # Both clocks start together. The producer may have saved a
@@ -967,7 +976,9 @@ class JobRunner:
                 if state.get('store_failures'):
                     state.update(state='partial', stop_reason='E_DATA_WRITE')
                 current = store.job(job.id)
-                if current.state == 'running':
+                # An automation checking stored members must not replace the
+                # active gateway export or switch the operator's last profile.
+                if current.state == 'running' and not (job.kind == 'run' and filters.get('no_sources')):
                     proxytool.export(workbench.conn, profile, self.data / 'exports',
                                      denylist=denylist, min_success=minimum,
                                      protocol=kwargs['protocol'],

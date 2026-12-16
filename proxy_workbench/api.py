@@ -2776,7 +2776,9 @@ class WorkbenchService(apiv1.Service):
             if job.kind == 'run':
                 from . import jobrunner
                 saved = (store.checkpoint(job.id, 'collection') or {}).get('state') or {}
-                answer['phase'] = 'check' if saved.get('queue_ready') else 'collect'
+                if job.scope.filters.get('no_sources'):
+                    answer['no_sources'] = True
+                answer['phase'] = 'check' if saved.get('queue_ready') or answer.get('no_sources') else 'collect'
                 answer['collect'] = jobrunner.collection_summary(saved)
                 self._reused_sources(answer, saved)
                 if job.scope.filters.get('check_as_collected'):
@@ -3450,6 +3452,13 @@ class WorkbenchService(apiv1.Service):
     def _check_job_options(self, body, kind):
         """Do not accept execution controls the selected worker cannot honour."""
         budgets = dict(body.get('budget') or {})
+        if kind == 'run' and body.get('no_sources'):
+            for name in ('collection_id', 'profile_id'):
+                if not body.get(name):
+                    raise apiv1.field_error(name, 'set an explicit value for a stored-only run')
+            for name in ('prioritize_sources', 'check_as_collected', 'collect_budget'):
+                if body.get(name) or (name == 'collect_budget' and name in body):
+                    raise apiv1.field_error(name, 'incompatible with no_sources')
         if 'max_cost' in budgets:
             raise apiv1.field_error('budget.max_cost', 'monetary cost limits are not supported')
         mode = body.get('mode')
@@ -3498,7 +3507,7 @@ class WorkbenchService(apiv1.Service):
             if kind == 'run':
                 filters['collect_budget'] = dict(body.get('collect_budget') or {})
                 # An omitted or false opt-in must keep the original run digest.
-                for name in ('prioritize_sources', 'check_as_collected'):
+                for name in ('prioritize_sources', 'check_as_collected', 'no_sources'):
                     if body.get(name):
                         filters[name] = True
             for name in ('max_per_host', 'min_host_interval_s', 'count_what', 'cancel_on_goal', 'reuse_fresh'):
@@ -3527,6 +3536,7 @@ class WorkbenchService(apiv1.Service):
                     'collection_id': collection, 'items': len(items),
                     **({'collect_budget': filters['collect_budget']} if kind == 'run' else {}),
                     **({'check_as_collected': True} if filters.get('check_as_collected') else {}),
+                    **({'no_sources': True} if filters.get('no_sources') else {}),
                     'budget': budgets}
         return self._with_workbench(action)
 

@@ -28,7 +28,7 @@ submit jobs. The key must cover the selected collection.
 
 | POST route | What the worker does | Options |
 | --- | --- | --- |
-| `/v1/checks/run` | Read configured lists and check the selected collection under one ID | Reuses fresh results by default. Set `reuse_fresh` to `false` to measure again. |
+| `/v1/checks/run` | Check a collection with or without loading sources | Reuses fresh results by default. Set `reuse_fresh` to `false` to measure again. |
 | `/v1/checks/check` | Check members selected at submission | Set `reuse_fresh` to `true` to opt in to reuse. |
 | `/v1/checks/recheck` | Measure members selected at submission again | Rejects `reuse_fresh`. |
 | `/v1/checks/collect` | Add members from configured lists without checking them | `want` sets the desired total collection size. |
@@ -95,6 +95,27 @@ completed run partial. With no search goal, all current lists and queued
 checks must be accounted for. A cancelled list can still have work left
 even when the check queue is empty. Inspect the separate `collect`
 summary for collection limits. See [restart scenarios](run-stream-recovery.md).
+
+### Checking only an existing collection
+
+Set `no_sources` to the JSON boolean `true` on `POST /v1/checks/run`.
+Supply the collection and profile explicitly. Optionally pin the profile revision.
+The worker checks the selected members against the profile targets, so this
+still uses the network. It skips source resolution and downloading entirely.
+It saves the check results without publishing a new gateway export or switching
+the last active profile.
+
+```json
+{"collection_id":"my-collection","profile_id":"my-profile","profile_revision":1,
+ "no_sources":true,"budget":{"max_items":25},"max_seconds":60}
+```
+
+The acceptance response and job details both report `no_sources: true`.
+The worker freezes membership on its first handoff to the check queue.
+A resume keeps that queue even if new members have since been added.
+An empty queue stays empty. Do not combine this option with `collect_budget`,
+`prioritize_sources: true` or `check_as_collected: true`. The [MCP tool](mcp-status.md)
+and [n8n node](n8n.md) use this mode for operator-approved runs.
 
 ## Estimate remaining work
 
