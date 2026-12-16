@@ -1917,7 +1917,7 @@ class Pipeline:
         self._reason = reason
         self._state = _STATE_OF_REASON.get(reason, 'complete')
         if detail and reason not in ('items_exhausted', 'complete'):
-            self._counters.stage_failures.setdefault('stop', detail)
+            self._counters.stage_failures['stop'] = detail
         self._stopped.set()
 
     def _check_control(self) -> bool:
@@ -1937,6 +1937,7 @@ class Pipeline:
         self._stopped.clear()
         self._reason = None
         self._state = None
+        self._counters.stage_failures.pop('stop', None)
         self._admitted_at_start = set(self.ledger.admitted)
         self._started = self.clock.monotonic()
         self._first_at = self._first_pass_at = self._time_to_n = None
@@ -2815,8 +2816,11 @@ class Pipeline:
             queue_high_water=self._queue_high_water, blocked_waits=resources.blocked_waits,
             cpu_s=resources.cpu_s, host_waits=self._hosts.waits,
             concurrency=self.concurrency.snapshot().to_public())
+        # A resume updates the live counters, including stop details. Keep
+        # the returned summary consistent with this run's progress and costs.
+        summary = replace(counters, stage_failures=counters.stage_failures.copy())
         return RunResult(state=self._state or 'complete', reason=self._reason or 'items_exhausted',
-                         counters=counters, find=find, metrics=metrics, results=tuple(self._results),
+                         counters=summary, find=find, metrics=metrics, results=tuple(self._results),
                          passed=tuple(self._passed), remaining=tuple(sorted(self.ledger.pending)),
                          feed_complete=self._feed_complete, resources=resources)
 
