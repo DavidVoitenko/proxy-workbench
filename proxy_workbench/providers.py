@@ -80,8 +80,7 @@ def webshare(token, *, transport=None, cancelled=None):
                 with client.stream('GET', url, params=params, headers=headers) as reply:
                     if reply.status_code in (401, 403):
                         raise personal.PersonalError('provider_key')
-                    if reply.status_code == 429:
-                        raise personal.PersonalError('provider_rate')
+                    provider_lists.check_rate_limit(reply)
                     if reply.status_code != 200:
                         raise personal.PersonalError('provider_unavailable')
                     if reply.headers.get('content-encoding', 'identity').lower() != 'identity':
