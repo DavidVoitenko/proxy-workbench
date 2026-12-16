@@ -70,6 +70,36 @@ Every attempt has the same seven stages in protocol order:
 
 A stage is `passed`, `failed`, `stopped` (a limit of this run), `skipped`, `not_reached` or `unknown`. Earlier stages are marked `passed` only when implied by protocol order. A generic `ConnectError` or local network failure leaves DNS `unknown`. A saved `DNS_TIMEOUT` identifies the resolver timeout, even before an HTTP attempt. A later successful retry alone cannot locate a transient failure.
 
+### Read a SOCKS5 or HTTP CONNECT handshake
+
+```sh
+python -m proxy_workbench explain-check check.json --attempt 1 --evidence --json
+python -m proxy_workbench explain-check check.json --attempt 1 --evidence --html handshake.html --lang ru
+```
+
+Look at `evidence_report.stage_trace.attempts[].handshake`. It applies to the
+selected attempt alone. Unsupported protocols and ordinary forwarded HTTP
+without a CONNECT marker have no tunnel breakdown. In comparisons the
+corresponding fields are `handshake_before` and `handshake_after`.
+
+| Evidence in the saved attempt | What the reader can establish |
+| --- | --- |
+| SOCKS5 login refusal (`AUTH_FAILED`) | Authentication failed. Neither the selected method byte nor the authentication status byte was saved. |
+| Gateway code `SOCKS5_AUTH` | Method selection or authentication failed. The code does not distinguish the two. |
+| Gateway code `SOCKS5_REJECTED_5` | The proxy reported connection refusal. The decimal suffix encodes REP, displayed as 0x05. |
+| `SOCKS5_BAD_REPLY` or `CONNECT_REFUSED` | Negotiation failed without a reliable numeric reply. |
+| `proxy_status` on HTTP CONNECT | The proxy response code, separate from a later target HTTP status. |
+| A later response through a tunnel, with no separate reply | Tunnel success follows from protocol order. No reply byte or HTTP CONNECT status is inferred. |
+
+The HTTP checker normally stores no SOCKS5 bytes. Only exact gateway
+refusal codes 1 through 8 in the saved attempt's error fields, or in a
+single-attempt plan target's code, can supply `reply_byte`. The reader
+never decodes arbitrary packet fields or searches error descriptions.
+A conflicting record leaves `reply_byte` and `proxy_status` null.
+`unrecorded_fields` lists the missing protocol values. The separate
+`protocol_reference` section is marked `reference_only` and explains
+standard field values. It is not a packet capture.
+
 ### CONNECT and TLS
 
 For an HTTPS target through an HTTP proxy, reaching TLS implies CONNECT succeeded. The built-in client normally saves only CONNECT refusals. Without a separate reply, the trace infers the handshake from protocol order and supplies no status number. With an HTTPS proxy, TLS can fail before CONNECT. If the target also uses HTTPS, the handshake remains `unknown` unless the report distinguishes the two TLS connections. With a plain HTTP target, TLS failure is on the connection to the HTTPS proxy.

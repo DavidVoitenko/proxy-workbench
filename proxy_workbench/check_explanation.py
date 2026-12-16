@@ -59,6 +59,19 @@ ATTEMPT_KINDS = ('passed', 'proxy_auth', 'proxy_rejected', 'rate_limit', 'target
 
 _PROXY_SCHEMES = frozenset({'http', 'https', 'socks4', 'socks5', 'socks5h'})
 _TARGET_SCHEMES = frozenset({'http', 'https'})
+# gateway.open_tunnel emits a decimal REP after validating the reply header.
+# Only standard refusal codes are meaningful here. Never parse an error description.
+_SOCKS_REPLIES = {
+    'SOCKS5_REJECTED_1': ('общая ошибка SOCKS', 'general SOCKS failure'),
+    'SOCKS5_REJECTED_2': ('запрещено правилами', 'connection denied by rules'),
+    'SOCKS5_REJECTED_3': ('сеть недоступна', 'network unreachable'),
+    'SOCKS5_REJECTED_4': ('узел недоступен', 'host unreachable'),
+    'SOCKS5_REJECTED_5': ('соединение отклонено', 'connection refused'),
+    'SOCKS5_REJECTED_6': ('истёк TTL', 'TTL expired'),
+    'SOCKS5_REJECTED_7': ('команда не поддерживается', 'command unsupported'),
+    'SOCKS5_REJECTED_8': ('тип адреса не поддерживается', 'address type unsupported'),
+}
+_TUNNEL_CODES = frozenset({*_SOCKS_REPLIES, 'SOCKS5_AUTH', 'SOCKS5_BAD_REPLY', 'CONNECT_REFUSED'})
 # Engine values that are not in the diagnostics catalogue but are written today.
 _ENGINE_VALUES = frozenset({
     'ReadError', 'WriteError', 'CloseError', 'DecodingError', 'REFERENCE_UNVERIFIED', 'E_PROBE_CONNECT', 'E_CONFIRMATION_FAILED',
@@ -103,7 +116,7 @@ def _t(ru, en, lang):
 
 def _known_codes():
     return (set(diagnostics.CODES) | set(diagnostics.EXCEPTION_CODES)
-            | set(probes.MEASUREMENT_CODES) | _ENGINE_VALUES)
+            | set(probes.MEASUREMENT_CODES) | _ENGINE_VALUES | _TUNNEL_CODES)
 
 
 def _safe_code(value, known):
@@ -241,6 +254,8 @@ def _classify(sample, target_scheme, known):
     origin = _origin(target_scheme) if status is not None else 'unknown'
     if sample.get('ok') is True:
         return 'passed', None, None, 'positive', None
+    if code in _TUNNEL_CODES:
+        return 'protocol', 'handshake', 'unknown', 'undetermined', None
     if proxy_status == 407 or status == 407 or error == 'HTTP_407' or outcome == 'proxy_auth':
         return 'proxy_auth', 'handshake', 'proxy', 'negative', 'AUTH_FAILED'
     if proxy_status == 429:
@@ -376,6 +391,19 @@ def _stages(kind, failed_at, target_scheme, code, timings, *, proxy_scheme=None,
 def _has_conflicting_markers(raw, entry, proxy_scheme):
     if any(raw.get(k) is not None and _status(raw[k]) is None for k in ('status', 'proxy_status')):
         return True
+    if entry['proxy_status'] is not None and proxy_scheme in ('socks5', 'socks5h', 'socks4'):
+        return True
+    for field in ('error', 'error_code'):
+        code = raw.get(field)
+        if not isinstance(code, str) or code not in _TUNNEL_CODES:
+            continue
+        schemes = ('http', 'https') if code == 'CONNECT_REFUSED' else ('socks5', 'socks5h')
+        stages = (None, 'handshake', 'auth') if code == 'SOCKS5_AUTH' else (None, 'handshake')
+        if (proxy_scheme not in schemes or entry['status'] is not None or entry['proxy_status'] is not None
+                or raw.get('error_stage') not in stages
+                or raw.get('outcome') not in (None, 'transport_error', 'proxy_rejected', 'other')
+                or any(raw.get(k) not in (None, '', code, 'UpstreamError') for k in ('error', 'error_code', 'code'))):
+            return True
     # A successful CONNECT and an HTTP reply inside the tunnel belong
     # to different stages. Require corroboration from the same attempt.
     accepted = _accepted_connect(entry['proxy_status'])
@@ -661,9 +689,8 @@ def _text(kind, owner, verdict, lang, *, passed=0, failed=0, total=0, help_code=
                    f'(успешных попыток {passed} из {total}).',
                    f'All requirements were met: a response arrived and passed the rules '
                    f'({passed} of {total} attempts succeeded).'),
-        'proxy_auth': ('Прокси ответил 407 или отклонил логин и пароль. До сайта запрос не дошёл.',
-                       'The proxy answered 407 or rejected the login and password. '
-                       'The request never reached the site.'),
+        'proxy_auth': ('Прокси не принял авторизацию. Ответ сайта не получен.',
+                       'Proxy authentication failed. No site response was received.'),
         'proxy_rejected': ('Прокси отказал в установке туннеля. Причина отказа не сохраняется, '
                            'поэтому неизвестно, виноват ли прокси или недоступный для него сайт.',
                            'The proxy refused to open the tunnel. Its reason is not stored, so it is '
@@ -786,6 +813,20 @@ def _deciding_failures(report, attempts, failed):
 
 
 def _special_reason(item, lang):
+    if item['kind'] == 'protocol' and item['code'] in _TUNNEL_CODES:
+        code = item['code']
+        if code in _SOCKS_REPLIES:
+            rep = f'0x{int(code[-1]):02X}'
+            return _t(f'Прокси сообщил об отказе SOCKS5 CONNECT (REP={rep}, {_SOCKS_REPLIES[code][0]}).',
+                      f'The proxy reported a SOCKS5 CONNECT refusal (REP={rep}, {_SOCKS_REPLIES[code][1]}).', lang)
+        if code == 'SOCKS5_AUTH':
+            return _t('Сбой выбора метода SOCKS5 или авторизации. Точный шаг не записан.',
+                      'SOCKS5 method selection or authentication failed. The exact step was not recorded.', lang)
+        if code == 'SOCKS5_BAD_REPLY':
+            return _t('Ответ SOCKS5 не прошёл проверку формата. Код REP не подтверждён.',
+                      'The SOCKS5 reply failed validation. Its REP code is unconfirmed.', lang)
+        return _t('HTTP CONNECT не удался. Статус ответа не записан.',
+                  'HTTP CONNECT failed. No response status was recorded.', lang)
     if item['code'] == 'REFERENCE_UNVERIFIED' and item['kind'] == 'other':
         return _t('Сверку с эталоном завершить не удалось. Отличие тела ответа не подтверждено.',
                   'Reference verification could not finish. A difference in the response body was not established.', lang)
@@ -1136,10 +1177,17 @@ def render_html(report, *, lang=None, attempt=None, include_evidence=False):
             reason = _special_reason(item, lang) or _text(item['kind'], item['owner'], item['verdict'],
                                                          lang, help_code=item['help_code'])[0]
             lines.append(f'<p>{escape(reason)}</p>')
+        if include_evidence and observed.get('handshake'):
+            lines.append('<p>' + escape(evidence.handshake_text(observed['handshake'], lang)) + '</p>')
         if observed.get('integrity_reason'):
             lines.append('<p>' + escape(observed['integrity_reason']) + '</p>')
         lines.append(_html_stages(observed['stages'], lang, include_evidence))
         lines.append('</section>')
+    if include_evidence:
+        for reference in analysis['protocol_reference']:
+            lines.append('<section><h2>' + escape(reference['title']) + '</h2><ul>')
+            lines.extend('<li>' + escape(field) + '</li>' for field in reference['fields'])
+            lines.append('</ul></section>')
     if include_evidence and analysis['missing_evidence']:
         lines.append('<section><h2>' + _t('Ограничения всей проверки', 'Limits of the full check', lang) + '</h2><ul>')
         lines.extend('<li>' + escape(warning['message']) + '</li>' for warning in analysis['missing_evidence'])
@@ -1486,6 +1534,9 @@ def _html_pair_side(pair, trace, side, label, lang, details):
         facts.append(_t(*names[basis], lang))
     if details:
         facts.append(_t(*evidence._RESPONSE_ORIGIN_TEXT[trace['response_origin_' + side]], lang))
+        info = trace.get('handshake_' + side)
+        if info and info['provenance'] == 'recorded_mark' and item['code'] not in _TUNNEL_CODES:
+            facts.append(evidence.handshake_text(info, lang))
     return f'<p><strong>{label}</strong> · ' + ' · '.join(escape(fact) for fact in facts) + '</p>'
 
 
