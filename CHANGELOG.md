@@ -6,6 +6,12 @@ The format follows Keep a Changelog and semantic versioning.
 
 ### Integrated source changes awaiting acceptance
 
+- Request live matches for an approved private collection, limit a quick-find queue and resume a watched result stream. Persist a manual check plan by explicit choice.
+- Recover a Webshare update interrupted during pagination. Transfer individual budget and refresh settings as inactive templates. Pin a corporate root for one service and batch local reference updates.
+- Manage a saved macOS VPN from the command line, register a disconnected WireGuard profile in NetworkManager memory and select a personal Tailscale exit in Linux. Compare two measurements from an owner-controlled service.
+- Choose device hours in Desktop, allow one phone to pause its personal port and import supported node links into HomeProxy. Read the current Linux network through NetworkManager on request.
+- Bind ProxyBroker to an existing personal port and retrieve approved missing OCI images within a fixed budget.
+
 - Restore a recent private search, resume a CLI plan after interruption, or continue an unfinished manual check. Review service errors separately before queuing a limited retry.
 - Control selected jobs from Desktop or n8n. Fetch progress for up to 50 jobs at once and optionally wait for the next change. Give Home Assistant and MCP access to scoped summaries.
 - Import an owner-supplied Scrapoxy list, set per-account traffic budgets, compare a CSV invoice, estimate tariffs, track renewals and prepare a local claim.

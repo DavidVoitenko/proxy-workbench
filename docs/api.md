@@ -28,6 +28,9 @@ For an older application that reads a private HTTP collection through
 `/get`, `/all` or `/random`, see [the separate proxy-pool listener](proxy-pool.md).
 The compatibility listener has its own port. The normal control API is unchanged.
 
+To save result cursors while watching multiple jobs, use the [watch-jobs client](watch-jobs.md).
+It resumes reading from the saved position without submitting new work.
+
 ## Choose a job
 
 | POST route | What the worker does | Options |

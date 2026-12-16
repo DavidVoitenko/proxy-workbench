@@ -50,6 +50,10 @@ The guides cover the current checkout. The downloadable 3.1.0 builds predate pri
 
 ## New in this checkout
 
+- [Read results after a disconnect](watch-jobs.md), [query live private matches](api.md#find-matches-in-an-approved-private-collection) or [resume a personal check after restarting Desktop](personal.ru.md#как-продолжить-после-перезапуска-desktop).
+- [Trust a corporate CA for a specific service](personal-ca.md), [import multiple references](integrity.md#update-several-desktop-defaults-from-local-files) or [resume Webshare updates](provider-adapters.md#resume-an-interrupted-webshare-list).
+- [Use a saved system profile](host-vpn.md), [choose an owned Tailscale exit](tailnet-exit.md), [observe changes through your own service](vpn-leaks.md) or [grant a phone pause control](phone-control.md#pause-one-limited-personal-port).
+
 These changes are in the local source tree. Acceptance on a packaged build is pending.
 
 - [Recover a private search](quick-find.md), [continue a manual check](personal.md#continue-an-interrupted-manual-check) or [retry an interrupted service](outage-retry.md).
