@@ -904,10 +904,16 @@ class TranslationTests(unittest.TestCase):
         ui = Path(__file__).resolve().parents[1]/'proxy_workbench'/'ui'
         script = (ui/'app.js').read_text(encoding='utf-8')
         page = (ui/'index.html').read_text(encoding='utf-8')
-        block = script[script.index('const messages = {'):script.index('\n};\n')]
-        english, russian = block.split('\n  ru: {')
-        keys = lambda text: re.findall(r"^    '([\w.]+)': '((?:[^'\\]|\\.)*)',?$", text, re.M)
-        english, russian = dict(keys(english)), dict(keys(russian))
+        # The JS catalog contains both quote styles. Read every entry with
+        # the same literal parser that validates the packaged dictionaries.
+        import runpy
+        catalog = runpy.run_path(str(ui.parents[1] / 'packaging' / 'locale_coverage.py'))['catalogs'](ui)
+        english, russian = catalog['en'][0], catalog['ru'][0]
+        self.assertIn('workspace.regionFile.title', english)
+        for language, (values, duplicates) in catalog.items():
+            self.assertFalse(duplicates, language)
+            self.assertEqual(values.keys(), english.keys(), language)
+            self.assertTrue(all(value.strip() for value in values.values()), language)
         self.assertGreater(len(english), 100)
         self.assertEqual(english.keys(), russian.keys())
         self.assertFalse([key for key, value in english.items() if re.search('[\u0400-\u04ff]', value)])
