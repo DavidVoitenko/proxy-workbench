@@ -6,6 +6,7 @@ import json
 import os
 from pathlib import Path
 import socket
+import struct
 import sys
 import time
 
@@ -66,12 +67,17 @@ def main():
     require(data == Path('/app/data') and data.is_mount(), 'expected a data mount')
     require((os.getuid(), os.getgid()) == (10001, 10001), 'wrong image user')
     require(os.statvfs('/').f_flag & os.ST_RDONLY, 'writable root')
-    require([name for _, name in socket.if_nameindex()] == ['lo'], 'expected loopback only')
+    interfaces = {'lo', 'eth0'} if sys.argv[2:] == ['bridge'] else {'lo'}
+    require({name for _, name in socket.if_nameindex()} == interfaces, 'unexpected network interfaces')
+    with open(sys.executable, 'rb') as binary:
+        header = binary.read(20)
+    require(header.startswith(b'\x7fELF\x02\x01'), 'expected 64-bit little-endian ELF')
+    runtime = [os.uname().machine, struct.unpack_from('<H', header, 18)[0]]
     if role == 'seed':
         initialize(data)
     if role in ('api', 'gateway'):
         probe(role)
-    print(json.dumps(snapshot(data)))
+    print(json.dumps({'runtime': runtime, 'saved': snapshot(data)}))
 
 
 if __name__ == '__main__':

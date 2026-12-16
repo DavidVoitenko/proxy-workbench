@@ -99,15 +99,40 @@ PWB_DISPOSABLE_DOCKER=1 python3 tests/test_container_linux152.py
 ```
 
 The test builds the checkout Dockerfile with networking disabled, runs
-the CLI and creates a separate Compose project. Its override uses the
-built image, disables networking and removes published ports. It seeds a
-new named volume with two synthetic pools, settings and a ranked export.
-Twice it starts preflight, API and gateway, waits for healthy services,
-checks authenticated and anonymous status from inside the containers,
-then removes the containers and verifies the saved data. The second run
-must use new container IDs. Discard the VM, including its local images
-and test volume, when finished. Host forwarding, upstream traffic and the
-public checker remain outside this offline test.
+the CLI and creates a separate Compose project. By default the override
+disables container networking and removes published ports. The test
+compares Docker's image platform with the architecture reported by the
+running Python interpreter and the machine type in its ELF header.
+
+To test a specific platform, set `PWB_TEST_PLATFORM` to `linux/amd64` or
+`linux/arm64`. Supply the matching base image and wheels. Cross-platform
+runs require emulation configured inside the disposable VM. For example,
+an ARM64 guest can run AMD64 containers with a static QEMU x86-64
+interpreter registered in the guest's `binfmt_misc` with the `F` flag.
+For a cross-platform target the test allows a 180-second startup period and
+120 seconds per health probe. The deployed Compose defaults stay unchanged.
+
+To include port forwarding, the VM must have **no external network
+adapter**. Allow Docker to create a project bridge in the guest and keep
+its default bridge disabled. Run inside the guest, for example
+
+```sh
+PWB_DISPOSABLE_DOCKER=1 PWB_TEST_PLATFORM=linux/amd64 PWB_TEST_LOOPBACK=1 python3 tests/test_container_linux152.py
+```
+
+This mode keeps the Compose bindings for the API and gateway on the VM's
+`127.0.0.1` at ports 8765 and 8899. It checks both bindings before startup
+and requests `/status` through each published port after startup. Anonymous
+requests must return 401 for the API and 407 for the gateway. Authenticated
+requests must return 200 and report one saved candidate.
+
+In both modes, the test seeds a new named volume with two synthetic pools,
+settings and a ranked export. Twice it starts preflight, API and gateway,
+waits for healthy services, checks authenticated and anonymous status
+inside the containers, then removes the containers and verifies the saved
+data. The second run must use new container IDs. Discard the VM, including
+its local images and test volume, when finished. The public checker and
+upstream connections remain outside this offline test.
 
 ## Platform checks
 
