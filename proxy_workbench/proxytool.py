@@ -8565,7 +8565,7 @@ Additional commands (use COMMAND --help)
   asset-catalog                                 sign, verify or fetch data files without activating them
   update-preflight                              check a signed update and manage recovery files
   mcp-status                                    run an MCP monitor or create a shared budget
-  redirect-report, har-compare                  inspect and compare saved HAR files offline
+  redirect-report, har-export, har-compare      inspect, export and compare HAR files offline
   proxybroker, source-sample                     resume work on your saved lists
   provider-allowlist                            monitor your own provider plan
   oci-cache                                     transfer verified images between local caches
@@ -8624,7 +8624,7 @@ EPILOG_RU = """примеры:
   asset-catalog                                 подпись, проверка и загрузка данных без активации
   update-preflight                              проверка обновления и работа с резервными копиями
   mcp-status                                    запуск MCP и общий лимит для процессов агента
-  redirect-report, har-compare                  анализ и сравнение локальных файлов HAR
+  redirect-report, har-export, har-compare      анализ, экспорт и сравнение локальных файлов HAR
   proxybroker, source-sample                     продолжение работы с сохранёнными списками
   provider-allowlist                            наблюдение за своим планом провайдера
   oci-cache                                     перенос проверенных образов между локальными кэшами

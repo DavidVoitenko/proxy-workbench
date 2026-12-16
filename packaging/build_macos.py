@@ -529,7 +529,7 @@ def main(argv=None):
         if not args.no_dmg:
             dmg = make_dmg(bundle, dist / f'proxy-workbench-{PRODUCT_VERSION}-macos-{args.arch}.dmg')
             if args.sign:
-                run(['codesign', '--force', '--timestamp', '--sign', identity, dmg])
+                run(['codesign', '--force', '--timestamp', '--identifier', dmg.name, '--sign', identity, dmg])
                 require_signature(dmg, identity)
             if args.notarize:
                 notarize(dmg, notarization.profile)

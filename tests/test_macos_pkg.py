@@ -159,6 +159,10 @@ class MacPackageTests(unittest.TestCase):
                 self.assertFalse(list(self.dist.iterdir()))
             self.modify = lambda c: None
             self.assertEqual(pkg.main(self.args + ['--test-unsigned']), 0, self.stderr.getvalue())
+            existing, = self.dist.glob('*.pkg')
+            original = existing.stat()
+            self.assertEqual(pkg.main(self.args + ['--test-unsigned']), 2)
+            self.assertEqual(existing.stat().st_ino, original.st_ino)
         report = json.loads(self.stdout.getvalue())
         target = Path(report['path'])
         self.assertTrue(target.name.endswith('-arm64-unsigned-test.pkg'))

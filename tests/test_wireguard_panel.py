@@ -142,6 +142,25 @@ const api = async (endpoint, body) => {
         self.assertEqual(self.request(apply)['code'], 'preview_changed')
         self.assertFalse(self.runtime.exists())
 
+    def test_wake_requires_fresh_confirmation_even_within_one_minute(self):
+        apply = self.preview()
+        host_vpn_panel.power(self.app, 'sleep')
+        self.assertIsNone(self.app._wireguard_review)
+        host_vpn_panel.power(self.app, 'wake')
+        self.assertEqual(self.request(apply)['code'], 'stale_review')
+        self.assertFalse(self.runtime.exists())
+        self.assertTrue(self.request(self.preview())['ok'])
+        connect = self.preview('connect')
+        def wake_before_activation(*args):
+            host_vpn_panel.power(self.app, 'wake')
+            return b"reviewed", 0
+        with patch.object(fixture.register, 'registration_settings', side_effect=wake_before_activation):
+            self.assertEqual(self.request(connect)['code'], 'stale_review')
+        self.assertFalse(self.changes)
+        self.preview('connect')
+        host_vpn_panel.close(self.app)
+        self.assertIsNone(self.app._wireguard_review)
+
     def test_lan_rechecked_before_system_change(self):
         apply = self.preview()
         def enable_lan(*args):

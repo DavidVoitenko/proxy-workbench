@@ -19,7 +19,7 @@ class IntegratedCommands(unittest.TestCase):
         for language, phrase in (('ru', 'без активации'), ('en', 'without activating')):
             with self.subTest(language=language), patch.object(i18n, 'LANG', language):
                 help_text = self.help_text()
-                for word in ('asset-catalog', 'quick-find', '--cached-only', phrase):
+                for word in ('asset-catalog', 'quick-find', 'har-export', '--cached-only', phrase):
                     self.assertIn(word, help_text)
         for action, option in (('create', '--key-stdin'), ('verify', '--directory'), ('fetch', '--mirror')):
             self.assertIn(option, self.help_text('asset-catalog', action))
@@ -29,6 +29,7 @@ class IntegratedCommands(unittest.TestCase):
         for command, options in [
             ('mcp-status', ('--init-budget', '--budget-file', '--budget-status')),
             ('redirect-report', ('--domain', '--input', '--max-steps')),
+            ('har-export', ('--input', '--output', '--after', '--after-output')),
             ('har-compare', ('--domain', '--before', '--after')),
             ('provider-allowlist', ('--watch-ip', '--watch-state')),
             ('source-sample', ('--resume', '--confirm')),

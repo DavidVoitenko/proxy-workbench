@@ -179,7 +179,8 @@ def build_test_package(app, dist, arch):
         product = build_product(Path(temp), app, arch)
         verify_product(product, arch, entries)
         checksum = digest(product)
-        os.replace(product, target)
+        # Publish only a complete package, without replacing an earlier result.
+        os.link(product, target)
     return dict(path=str(target), sha256=checksum, bundle_id=IDENTIFIER, version=PRODUCT_VERSION,
                 arch=arch, install_path=f'{LOCATION}/{BUNDLE}', payload_entries=len(entries),
                 structure_verified=True, signed=False, notarized=False, release_ready=False)

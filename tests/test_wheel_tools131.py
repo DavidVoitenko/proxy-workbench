@@ -52,7 +52,7 @@ class WheelResources(unittest.TestCase):
                 verify(sample_wheel(extra=f'proxy_workbench/{name}'))
 
     def test_rejects_missing_modules_and_assets(self):
-        for name in ('__main__.py', 'dev_clients.py', 'ui/client-examples.js', 'ui/i18n/uk.js',
+        for name in ('__main__.py', 'dev_clients.py', 'ui/client-examples.js', 'ui/i18n/uk.js', 'ui/wireguard-panel.js',
                      'ui/collection-find.js', 'ui/allowlist-from-usage.js', 'ui/network-trust.js', 'ui/phone-control.js'):
             with self.subTest(name=name), self.assertRaisesRegex(ValueError, 'is absent'):
                 verify(sample_wheel(omit=f'proxy_workbench/{name}'))
@@ -68,7 +68,9 @@ class WheelResources(unittest.TestCase):
                        'phone_control_page', 'mcp_status',
                        'dns_lab', 'dns_lab_profile', 'integrity_pair', 'update_preflight',
                        'update_preflight_recovery', 'update_preflight_rehearsal', 'personal_pair_default',
-                       'mcp_budget', 'mcp_robots', 'redirect_report', 'har_report_compare', 'allowlist_from_usage_run',
+                       'mcp_budget', 'mcp_robots', 'redirect_report', 'har_report_compare', 'har_report_export',
+                       'allowlist_from_usage_run', 'allowlist_from_usage_linux', 'desktop_updates_macos',
+                       'gui_views', 'host_vpn_panel', 'wireguard_panel',
                        'group_network_lab', 'network_lab', 'network_recovery', 'proposal_sample', 'source_sample',
                        'private_matches', 'phone_control_port', 'api_job_reads', 'corporate_pac_policy',
                        'route_policy', 'vpn_leaks', 'vpn_wake', 'vpn_observe_pair',

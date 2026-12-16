@@ -21,13 +21,15 @@ class _Review:
     token: str
     confirmation: str
     expires: float
+    generation: int
 
     def check(self, app):
-        if host_vpn_panel._local(app) is not self.gateway or host_vpn_panel._now() >= self.expires:
+        if (host_vpn_panel._local(app) is not self.gateway or host_vpn_panel._now() >= self.expires
+                or self.generation != getattr(app, '_host_vpn_generation', 0)):
             raise VpnError('stale_review')
 
 
-def _request(app, payload, gateway, review):
+def _request(app, payload, gateway, review, generation):
     action = payload.get('action')
     if action == 'status' and set(payload) == {'action', 'uuid'}:
         result = wireguard_service.manage('status', profile_uuid(payload['uuid']))
@@ -57,11 +59,12 @@ def _request(app, payload, gateway, review):
         # handle bound to this owner process and to exactly one operation.
         ttl = host_vpn_panel._TTL
         with app.mutex:
-            if host_vpn_panel._local(app) is not gateway:
+            if (host_vpn_panel._local(app) is not gateway
+                    or generation != getattr(app, '_host_vpn_generation', 0)):
                 raise VpnError('stale_review')
             review = _Review(gateway, operation, result['uuid'], path,
                              result['register_preview' if registration else 'service_preview'],
-                             secrets.token_urlsafe(32), host_vpn_panel._now() + ttl)
+                             secrets.token_urlsafe(32), host_vpn_panel._now() + ttl, generation)
             app._wireguard_review = review
         details = (dict(summary=result['summary'], warnings=result['warnings'])
                    if registration else dict(state=result['state']))
@@ -111,10 +114,11 @@ def handler(app, payload) -> dict:
             lock = app._host_vpn_lock
             if not lock.acquire(blocking=False):
                 raise VpnError('busy')
+            generation = getattr(app, '_host_vpn_generation', 0)
             review = getattr(app, '_wireguard_review', None)
             app._wireguard_review = None
         try:
-            return _request(app, payload, gateway, review)
+            return _request(app, payload, gateway, review, generation)
         finally:
             lock.release()
     except VpnError as exc:
