@@ -1,0 +1,215 @@
+"""Desktop quick-find. Only the current desktop's own frozen private queue is addressable."""
+from __future__ import annotations
+
+from contextlib import closing
+import heapq
+import math
+from types import SimpleNamespace
+import time
+
+from . import db, geoip, jobrunner, jobs, proxytool, quick_find
+from .source_assessment import Refusal
+
+
+_START_FIELDS = frozenset({
+    'action', 'confirm', 'collection_id', 'profile_id', 'profile_revision', 'protocol', 'countries',
+    'want', 'max_requests', 'max_bytes', 'deadline', 'workers', 'rate',
+})
+
+
+def _integer(value, high):
+    if type(value) is not int or not 1 <= value <= high:
+        raise Refusal('invalid')
+    return value
+
+
+def _identity(value):
+    if (type(value) is not str or not value.strip() or len(value) > 256
+            or any(ord(char) < 32 for char in value)):
+        raise Refusal('invalid')
+    return value
+
+
+def _settings(payload):
+    if set(payload) - _START_FIELDS or payload.get('confirm') is not True:
+        raise Refusal('permission')
+    profile = _identity(payload.get('profile_id'))
+    protocol = payload.get('protocol', 'all')
+    if '@' in profile or profile == 'unprofiled' or protocol not in proxytool.PROTOCOLS:
+        raise Refusal('invalid')
+    text = payload.get('countries', '')
+    if type(text) is not str or len(text) > 512:
+        raise Refusal('countries')
+    try:
+        countries = geoip.parse_countries(text)
+    except ValueError:
+        raise Refusal('countries') from None
+    if (text.strip() and not countries) or 'ZZ' in countries:
+        raise Refusal('countries')
+    return SimpleNamespace(
+        collection=_identity(payload.get('collection_id')), profile=profile,
+        profile_revision=_integer(payload.get('profile_revision'), 2**31 - 1),
+        protocol=protocol, countries=countries, want=_integer(payload.get('want'), 1000),
+        max_requests=_integer(payload.get('max_requests', 100), 1_000_000),
+        max_bytes=_integer(payload.get('max_bytes', 8 * 1024**2), 1024**3),
+        deadline=_integer(payload.get('deadline', 60), 86400),
+        workers=_integer(payload.get('workers', 8), 64), rate=_integer(payload.get('rate', 8), 100))
+
+
+def _options(app):
+    choices = dict(collections=[], profiles=[], worker=app._job_runner is not None,
+                   current=getattr(app, '_collection_find_job', None))
+    conn = app.read_connection()
+    if conn is None:
+        return choices
+    with closing(conn):
+        for key, name, size in conn.execute("""
+                SELECT c.id,c.name,count(m.endpoint_id) FROM collections c
+                JOIN membership m ON m.collection_id=c.id AND m.origin IN ('manual','import')
+                WHERE c.kind='private' AND c.archived_at IS NULL
+                GROUP BY c.id ORDER BY c.name,c.id"""):
+            choices['collections'].append(dict(id=key, name=name, size=size))
+        seen = set()
+        for key, name, revision in conn.execute("""
+                SELECT id,name,revision FROM profiles WHERE archived_at IS NULL
+                ORDER BY name,id,revision DESC"""):
+            if type(key) is not str or type(revision) is not int or revision < 1:
+                continue
+            base = key.removesuffix(f'@{revision}')
+            if not base or base == 'unprofiled' or '@' in base or (base, revision) in seen:
+                continue
+            seen.add((base, revision))
+            choices['profiles'].append(dict(id=base, revision=revision, name=name or base))
+    return choices
+
+
+def _start(app, payload):
+    args = _settings(payload)
+    if app._job_runner is None:
+        raise Refusal('worker')
+    started = time.monotonic()
+    geo = geoip.CountryDB.load_optional(geoip.default_path(app.data)) if args.countries else None
+    with app.collection_write() as conn:
+        wb = proxytool.Workbench(app.data, conn=conn)
+        previous = getattr(app, '_collection_find_job', None)
+        if previous and wb.jobs().job(previous).state in ('queued', 'running'):
+            raise Refusal('busy')
+        job, selected, _, _ = quick_find._queue(wb, args, args.countries, geo, started, desktop=True)
+        app._collection_find_job = job.id
+    jobrunner.notify_queued(app.data / db.DB_FILENAME, job)
+    return dict(job_id=job.id, state=job.state, requested=args.want, eligible=len(selected))
+
+
+def _owned(store, key):
+    job = store.job(key)
+    flags = job.scope.filters
+    if (job.kind != 'run' or flags.get('desktop_find') is not True or flags.get('no_sources') is not True
+            or job.collection_id != job.scope.collection_id):
+        raise Refusal('changed')
+    return job
+
+
+def _stop(app, key):
+    # The worker owns workbench.lock. Send its usual durable cancellation
+    # on another connection so stop cannot queue behind the running check.
+    with closing(db.connect(app.data / db.DB_FILENAME)) as conn:
+        store = jobs.JobStore(conn)
+        with store._write():
+            job = _owned(store, key)
+            if not job.terminal:
+                job = store.cancel(key)
+    return dict(job_id=key, state=job.state)
+
+
+def _results(app, conn, job):
+    if not conn.execute("SELECT 1 FROM collections WHERE id=? AND kind='private' AND archived_at IS NULL",
+                        (job.collection_id,)).fetchone():
+        raise Refusal('changed')
+    wb = proxytool.Workbench(app.data, conn=conn)
+    profile, revision, raw = jobrunner.resolve_profile(wb, job.profile_id, job.profile_revision, active=True)
+    if ((profile, revision) != (job.profile_id, job.profile_revision)
+            or jobrunner._sample_profile_digest(raw) != job.scope.profile_digest):
+        raise Refusal('changed')
+    config, named, _ = jobrunner._scan_config(wb, raw)
+    minimum = jobrunner._saved_min_success(raw) if named is None else 0.0
+    flags = job.scope.filters
+    countries = flags['countries']
+    geo = geoip.CountryDB.load_optional(geoip.default_path(app.data)) if countries else None
+    _, selected = quick_find._selection(conn, job.collection_id, flags['protocol'], countries, geo,
+                                        owned_only=True, finished_job=job)
+    now = time.time()
+    items = heapq.nsmallest(flags['want'], quick_find._accepted(wb, job, selected, config, minimum, now),
+                            key=lambda item: (not item['reused'], item['proxy']))
+    return dict(items=items, as_of=now, found=len(items), missing=max(0, flags['want'] - len(items)),
+                reused=sum(item['reused'] for item in items))
+
+
+def _read(app, key, *, result):
+    conn = app.read_connection()
+    if conn is None:
+        raise Refusal('changed')
+    with closing(conn):
+        store = jobs.JobStore(conn)
+        job = _owned(store, key)
+        progress = store.queue_progress(job)
+        execution = (store.checkpoint(key, 'execution') or {}).get('state') or {}
+        eta = store._run_eta_snapshot(job, execution=execution, progress=progress)
+        flags = job.scope.filters
+        target = flags['want']
+        found = eta['found'] or 0
+        stop = execution.get('stop_reason')
+        reason = ('target' if stop in ('RATE_LIMITED', 'TARGET_UNAVAILABLE') else
+                  'network' if stop == 'LOCAL_NETWORK_UNAVAILABLE' else
+                  'deadline' if stop == 'DEADLINE_EXCEEDED' else
+                  'budget' if stop == 'E_LIMIT_BUDGET' else
+                  'empty' if progress['total'] == 0 else 'short')
+        report = dict(job_id=job.id, state=job.state, collection_id=job.collection_id, profile_id=job.profile_id,
+                      profile_revision=job.profile_revision, protocol=flags['protocol'], countries=flags['countries'],
+                      requested=target, eligible=progress['total'], checked=progress['finished'],
+                      pending=progress['unfinished'], found=found, missing=max(0, target - found),
+                      new_checks=eta['new_checks'], reused_checks=eta['reused_checks'],
+                      eta_s=eta['eta_goal_s'], reason=reason,
+                      limits={key: job.scope.budgets[key] for key in
+                              ('max_seconds', 'max_requests', 'max_bytes', 'workers', 'rate')})
+        for field in ('requests', 'bytes', 'seconds', 'next_attempt_at'):
+            value = execution.get(field)
+            if type(value) in (float, int) and 0 <= value <= 2**53 and math.isfinite(value):
+                report[field] = value
+        if result:
+            if not job.terminal and job.state != 'paused':
+                raise Refusal('busy')
+            report.update(_results(app, conn, job))
+            if report['found'] < min(target, found):
+                report['reason'] = 'expired'
+        return report
+
+
+def handler(app, payload):
+    """Respond to authenticated local POSTs with fixed error codes and a narrow result shape."""
+    try:
+        if type(payload) is not dict:
+            raise Refusal('invalid')
+        action = payload.get('action')
+        if payload == {'action': 'options'}:
+            value = _options(app)
+        elif action == 'start':
+            value = _start(app, payload)
+        elif action in ('status', 'result', 'stop') and set(payload) == {'action', 'job_id'}:
+            key = _identity(payload['job_id'])
+            with app.mutex:
+                if key != getattr(app, '_collection_find_job', None):
+                    raise Refusal('changed')
+                value = _stop(app, key) if action == 'stop' else _read(app, key, result=action == 'result')
+        else:
+            raise Refusal('invalid')
+        return dict(ok=True, **value)
+    except Refusal as exc:
+        code = {'worker_busy': 'busy', 'unknown_collection': 'changed',
+                'unknown_profile_revision': 'changed'}.get(str(exc), str(exc))
+    except (jobs.JobNotFound, jobs.Validation):
+        code = 'changed'
+    except (jobs.Busy, RuntimeError):
+        code = 'busy'
+    except Exception:
+        code = 'unavailable'
+    return dict(ok=False, code=code)
