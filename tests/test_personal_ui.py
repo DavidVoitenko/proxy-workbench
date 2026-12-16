@@ -24,6 +24,12 @@ class Element {
   constructor(tag) {
     this.tag = tag; this.children = []; this.events = {}; this.value = ''; this.checked = false;
   }
+  add(option) { this.append(option); }
+  get childElementCount() { return this.children.filter(child => child instanceof Element).length; }
+  remove() {
+    const parent = root.tree.find(el => el.children.includes(this));
+    if (parent) parent.children.splice(parent.children.indexOf(this), 1);
+  }
   append(...children) {
     if (this.tag === 'select' && children.length && !this.children.length) this.value = children[0].value;
     this.children.push(...children);
@@ -34,8 +40,10 @@ class Element {
   get tree() { return [this, ...this.children.flatMap(child => child instanceof Element ? child.tree : [])]; }
   contains(node) { return this.tree.includes(node); }
   addEventListener(name, fn) { this.events[name] = fn; }
+  dispatchEvent(event) { this.events[event.type]?.(event); }
   setAttribute() {}
-  focus() {}
+  focus() { document.activeElement = this; }
+  scrollIntoView() {}
   reportValidity() { return !this.required || !!this.value; }
   click() { if (!this.disabled) this.events.click?.(); }
 }
@@ -43,6 +51,8 @@ class Option extends Element {
   constructor(title, value) { super('option'); this.value = value; this.textContent = title; }
 }
 const root = new Element('section'), document = new Element('document'), window = new Element('window');
+window.confirm = confirm;
+const requestAnimationFrame = fn => setImmediate(fn);
 document.getElementById = id => id === 'personal-proxies' ? root : null;
 document.createElement = tag => new Element(tag);
 const byTag = tag => root.tree.filter(el => el.tag === tag);
@@ -55,7 +65,7 @@ const answer = data => responses.push(async () => data);
 const select = box => { box.checked = true; box.events.change(); };
 const address = 'socks5h://proxy.example:1080';
 const item = {proxy:address, auth:true, storage:'session', provider:'Test', note:'', expires:'', limit_mb:0};
-const data = {items:[{...item,id:'a',status:'auth_failed'}, {...item,id:'b',status:'passed'}],
+const data = {items:[{...item,id:'a',revision:2,status:'auth_failed'}, {...item,id:'b',revision:3,status:'passed'}],
               summary:{total:2,passed:1,errors:1,expiring:0},running:false};
 const hidden = 'private-test-marker';
 """
@@ -186,12 +196,14 @@ assert.deepEqual(calls.at(-1),['/api/personal/export',{ids:['b'],format:'txt',in
 assert.equal(await downloads[0].text(), hidden);
 assert.ok(!include.checked && !root.textContent.includes(hidden));
 select(byTag('thead')[0].tree.find(el => el.type === 'checkbox'));
-await click('Change password');
+assert.ok(button('Delete 2 entries'));
+await click('Change password for 2 entries');
 const field = byType('password')[0];
 field.value = hidden;
 responses.push(async()=>{throw new Error(hidden);});
 await click('Save password');
-assert.deepEqual(calls.at(-1),['/api/personal/rotate',{ids:['a','b'],password:hidden}]);
+assert.deepEqual(calls.at(-1),['/api/personal/rotate',{ids:['a','b'],password:hidden,
+  expected_accesses:[['session',2],['session',3]]}]);
 assert.equal(field.value,'');
 assert.ok(!root.textContent.includes(hidden));
 field.value = hidden;
@@ -199,6 +211,12 @@ answer({...data,failed:['b'],changed:['a']});
 await click('Save password');
 assert.ok(!accountBox(0).checked && accountBox(1).checked);
 assert.match(root.textContent,/Could not apply/);
+const filter = byTag('select').find(el => el.children.some(option => option.value === 'errors'));
+filter.value = 'errors';
+filter.events.change();
+assert.match(root.textContent,/Showing 1 of 2 · selected 0/);
+assert.ok(!accountBox(0).checked && button('Delete').disabled && button('Export').disabled);
+assert.doesNotMatch(root.textContent,/Action failed/);
 """)
 
     def test_check_polls_and_late_reply_cannot_reopen_list(self):
@@ -211,9 +229,11 @@ byType('url')[0].value = target;
 answer({started:true});
 await click('Check selected');
 assert.deepEqual(calls.at(-1),['/api/personal/check',{ids:['a'],target}]);
-answer({...data,running:true});
+answer({running:true,progress:{checked:0,total:1,skipped:0}});
 await timers.shift()();
-assert.deepEqual(calls.at(-1),['/api/personal/list',{}]);
+assert.deepEqual(calls.at(-1),['/api/personal/check-progress',{}]);
+assert.match(root.textContent,/Checked 0 of 1. Skipped 0/);
+assert.ok(accountBox(0).checked && accountBox(0).disabled);
 answer({});
 await click('Stop check');
 assert.deepEqual(calls.at(-1),['/api/personal/stop',{}]);
@@ -221,13 +241,100 @@ let resolve;
 responses.push(()=>new Promise(done=>{resolve=done;}));
 const pending = timers.shift()();
 await click('Close');
-resolve({...data,running:true});
+resolve({running:true,progress:{checked:0,total:1,skipped:0}});
 await pending;
 assert.ok(!root.textContent.includes(address));
+assert.equal(calls.length,5);
 assert.equal(timers.length,0);
 lang='ru';
 document.events['pwb:language']();
 assert.ok(button('Мои прокси'));
+""")
+
+    def test_late_list_refresh_cannot_reopen_after_finished_check(self):
+        self.run_js(r"""
+answer({...data,running:true});
+await click('My proxies');
+answer({running:false,progress:{checked:1,total:1,skipped:0}});
+let resolve;
+responses.push(()=>new Promise(done=>{resolve=done;}));
+await timers.shift()();
+assert.deepEqual(calls.at(-1),['/api/personal/list',{}]);
+await click('Close');
+resolve({...data,running:true});
+await tick();
+assert.ok(!root.textContent.includes(address));
+assert.equal(timers.length,0);
+""")
+
+    def test_poll_refresh_and_resume_only_unfinished_work(self):
+        self.run_js(r"""
+answer(data);
+await click('My proxies');
+select(accountBox(1));
+const target = 'https://service.example/';
+byType('url')[0].value = target;
+answer({started:true});
+await click('Check selected');
+answer({running:false,progress:{checked:0,total:1,skipped:0}});
+answer({...data,remaining:{pending:1,total:1,token:'unfinished',retry:true}});
+await timers.shift()();
+await tick();
+assert.deepEqual(calls.slice(-2),[['/api/personal/check-progress',{}],['/api/personal/list',{}]]);
+assert.equal(timers.length,0);
+assert.ok(accountBox(1).checked && !accountBox(1).disabled && !accountBox(0).checked);
+assert.equal(byType('url')[0].value,target);
+await click('Continue unfinished checks');
+assert.equal(calls.length,4);
+accepted = true;
+answer({started:true});
+await click('Continue unfinished checks');
+assert.deepEqual(calls.at(-1),['/api/personal/check-resume',
+  {target,token:'unfinished',confirm:true,retry_quarantined:true}]);
+assert.ok(!button('Continue unfinished checks') && button('Stop check'));
+await click('Close');
+assert.equal(timers.length,0);
+""")
+
+    def test_forgotten_plans_stay_removed_after_filtering(self):
+        self.run_js(r"""
+answer({...data,remaining:{pending:1,total:1,token:'session'},
+  saved_checks:[{storage:'system',pending:1,total:2,token:'saved'}]});
+await click('My proxies');
+await click('Delete saved plan');
+assert.equal(calls.length,1);
+accepted = true;
+answer({forgotten:true});
+await click('Delete saved plan');
+assert.deepEqual(calls.at(-1),['/api/personal/check-forget',{token:'saved',confirm:true}]);
+answer({forgotten:true});
+await click('Forget unfinished list');
+assert.deepEqual(calls.at(-1),['/api/personal/check-forget',{token:'session'}]);
+const filter = byTag('select').find(el => el.children.some(option => option.value === 'passed'));
+filter.value = 'passed';
+filter.events.change();
+assert.ok(!button('Continue saved check') && !button('Continue unfinished checks'));
+assert.equal(calls.length,3);
+""")
+
+    def test_renewal_edit_rechecks_record_before_focusing_expiry(self):
+        self.run_js(r"""
+const detail = {id:'acc_'+'a'.repeat(24),storage:'session',revision:2,expires:'2030-01-03',edit:true};
+const open = async revision => {
+  answer({...data,items:[{...item,id:detail.id,expires:detail.expires,revision},data.items[1]]});
+  document.dispatchEvent({type:'pwb:renewal-open',detail});
+  await tick();
+  await tick();
+};
+await open(3);
+assert.ok(!button('Save changes') && !root.textContent.includes(address));
+assert.ok(root.textContent.includes(uiLabel('renewDesk.stale')));
+await open(2);
+assert.ok(accountBox(0).checked && !accountBox(1).checked);
+assert.ok(button('Save changes'));
+assert.equal(document.activeElement,byType('date')[0]);
+assert.equal(document.activeElement.value,detail.expires);
+assert.deepEqual(calls,[['/api/personal/list',{}],['/api/personal/list',{}]]);
 """)
 
     def test_metadata_update_and_delete_only_apply_to_selected_access(self):
@@ -235,6 +342,8 @@ assert.ok(button('Мои прокси'));
 answer(data);
 await click('My proxies');
 select(accountBox(0));
+let changes = 0;
+document.addEventListener('pwb:personal-change', () => changes++);
 await click('Edit details');
 byType('text')[1].value = 'Test note';
 byType('date')[0].value = '2030-01-03';
@@ -242,13 +351,16 @@ byType('number')[0].value = '100';
 answer(data);
 await click('Save changes');
 assert.deepEqual(calls.at(-1),['/api/personal/update',{ids:['a'],provider:'Test',note:'Test note',
-  expires:'2030-01-03',limit_mb:100}]);
+  expires:'2030-01-03',limit_mb:100,expected_accesses:[['session',2]]}]);
+assert.equal(changes,1);
+assert.ok(accountBox(0).checked && !accountBox(1).checked);
 await click('Delete');
 assert.equal(calls.length,2);
 accepted = true;
 answer({...data,items:[data.items[1]],failed:[]});
 await click('Delete');
-assert.deepEqual(calls.at(-1),['/api/personal/delete',{ids:['a']}]);
+assert.deepEqual(calls.at(-1),['/api/personal/delete',{ids:['a'],expected_accesses:[['session',2]]}]);
+assert.equal(changes,2);
 assert.ok(button('Delete').disabled);
 """)
 
