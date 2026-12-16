@@ -6,27 +6,69 @@ use. Installing both leaves the API off until enabled in UCI. Neither package
 configures a gateway, firewall, VPN core or desktop. For OpenClash or
 HomeProxy imports see [router profiles](router-profile.md).
 
-**Status.** This is a source recipe. No binaries are published here. The
-SDK build, native dependencies, installation, service lifecycle and upgrades
-on a router still need validation. No particular firmware release or CPU
-has been certified.
+## Build both packages offline
 
-## Prepare the target
+Use a **trusted, self-contained OpenWrt SDK** for the router's supported
+release, target and subtarget. Prepare the official feeds, host tools,
+source cache and a working `make defconfig` in advance. The SDK needs
+`.config`, `tmp/.packageinfo`, the target Python packages, `ca-bundle`,
+`procd` and `uci`. Leave `package/proxy-workbench` vacant. Use a disposable
+build environment if your SDK contains absolute links or external build
+paths. The command runs SDK code and assumes a relocatable SDK.
 
-Start with an OpenWrt SDK matching the router's supported release, target
-and subtarget. Use the official package feeds for that release, including
-the Python packages. Allow room for full Python, native dependencies,
-databases and exports. Consider RAM and flash write endurance before
-running workloads on the router.
-
-Set `SDK` to the absolute path of the prepared SDK. From the project root,
-as a regular user with [project dependencies](../requirements.txt), pip,
-setuptools and wheel installed, prepare the release feeds. Skip the first
-line if those feeds are already installed and pinned in your SDK.
+Run as a regular user on Linux with GNU make and util-linux `unshare`
+supporting unprivileged user and network namespaces. Have the
+[project dependencies](../requirements.txt), pip, setuptools and wheel
+installed in the active Python environment. Set `SDK` to the prepared SDK
+path. From the project root, choose a **new output directory** outside the
+SDK with space for a temporary copy of the SDK and the build.
 
 ```sh
-(cd "$SDK" && ./scripts/feeds update -a && ./scripts/feeds install -a)
-make -C "$SDK" defconfig
+python3 -B packaging/openwrt/build.py --sdk "$SDK" --out dist/openwrt
+```
+
+The command stages the current checkout, verifies the inventory, selects
+both modules and runs `make defconfig` and
+`make package/proxy-workbench/compile V=s` in a private SDK copy without
+its previous `bin` tree. It runs SDK commands in a network namespace
+without external connectivity. Missing namespace support, unavailable
+sources or missing packages stop the build. No feed updates, router access
+or installation are part of this command.
+
+Success produces two package files and `dist/openwrt/report.json`. Check
+the SDK architecture and runtime versions in that report against the router.
+The report includes the package names, versions, architectures, declared
+dependencies, paths checked for the CLI and service, file counts, sizes and
+SHA-256 digests. Both archives must match the recipe version and release,
+declare the required dependencies and have an architecture compatible with
+the SDK (including its architecture-independent packages). The verifier
+compares every staged payload file and its mode, including the launcher,
+Python runtime manifest, init script and disabled UCI defaults. Missing,
+duplicate, damaged or mismatched results prevent publication of the pair.
+Use a fresh destination for each rebuild.
+
+* **IPK** supports the OpenWrt gzip/tar container with `control.tar.gz` and
+  `data.tar.gz` (64 MiB uncompressed per archive). Other containers fail.
+* **APK** requires `CONFIG_USE_APK=y` and the SDK's
+  `staging_dir/host/bin/apk` with compatible v3 `adbdump` and `extract`
+  commands. Local inspection permits unsigned build products in temporary
+  storage. It does not authenticate the publisher. Unsupported tool output
+  fails the check. Keep signature checks enabled during distribution and
+  installation.
+
+**Validation boundary.** Only a simulated SDK, synthetic IPK archives and
+a mock APK tool contract have been tested. No binaries are published here.
+The real SDK, native dependencies, installation, service lifecycle and
+upgrades on a router still need validation. No firmware or CPU is certified.
+Allow room for Python, native dependencies, databases and exports. Consider
+RAM and flash write endurance before running workloads.
+
+## Inspect staging separately (optional)
+
+For development, generate just the SDK source directory and inspect it
+without compiling packages.
+
+```sh
 work=$(mktemp -d)
 python_bin="$(command -v python3)"
 make -C packaging/openwrt stage PYTHON="$python_bin" SDK="$SDK" OUT="$work/proxy-workbench"
@@ -57,20 +99,9 @@ these capabilities, stop deployment and select a compatible supported
 release. Do not edit the manifest or skip dependency checks. Restage and
 rebuild after a change of Python minor or upstream cryptography version.
 
-## Build and install
+## Install separately on the router
 
-Copy into a fresh SDK package directory. In `menuconfig`, select
-`Network → Proxy Workbench CLI` and optionally `Proxy Workbench local API
-service` as modules. The SDK may download sources during the build.
-
-```sh
-test ! -e "$SDK/package/proxy-workbench" || exit 1
-cp -R "$work/proxy-workbench" "$SDK/package/proxy-workbench"
-make -C "$SDK" menuconfig
-make -C "$SDK" package/proxy-workbench/compile V=s
-```
-
-Use the resulting packages under `$SDK/bin/packages` for this target.
+Choose the verified files in `dist/openwrt` for the matching target.
 Distribute them through your trusted signed package feed. On the router,
 with that feed and the matching official feeds configured, use the commands
 for the firmware's package manager. Omit the second package for CLI only.
