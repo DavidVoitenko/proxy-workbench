@@ -54,6 +54,7 @@ _TOOLS = {
     'vpn-grants/revoke-batch': '--id= --expires-within-hours= --reason= --confirm=',
     'vpn-grants/shorten': '--id= --until= --reason= --confirm=',
     'home-metrics': '--data= --min= --max-age= --label= --format= --write=',
+    'vpn-policy/explain': '--file= --blocklist=',
     'vpn-policy/validate': '--blocklist=',
     'vpn-policy/dry-run': '--file= --app= --exit-id= --answer= --blocklist=',
     'vpn-conflicts': '--local --format= --json --data-dir= --lang= --guidance',
@@ -186,6 +187,8 @@ def _grammar(names):
     flags(region_report._parser(), 'region-report')
     flags(region_run._parser(), 'region-run')
     flags(exit_sample._parser(), 'exit-sample')
+    from . import corporate_setup
+    flags(corporate_setup._parser(), 'corporate-setup')
     flags(corporate_chain._parser(), 'corporate-chain')
     flags(corporate_chain._live_parser(), 'corporate-chain/live')
     flags(local_explanation._parser(), 'explain-local')
@@ -262,7 +265,7 @@ def _grammar(names):
     # A local router export confirms ownership with a switch. Live checks
     # require the operator to give the precise domain as its operand.
     values.discard('--confirm-owner')
-    for verb in ('browser-check', 'corporate-chain/live', 'exit-sample', 'region-run', 'web-bot-auth/check'):
+    for verb in ('browser-check', 'corporate-setup', 'corporate-chain/live', 'exit-sample', 'region-run', 'web-bot-auth/check'):
         table['operand/' + verb] = ('--confirm-owner',)
     values.discard('--archive')
     table['operand/vpn'] = ('--archive',)

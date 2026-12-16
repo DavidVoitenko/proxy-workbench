@@ -140,6 +140,12 @@ def _start(module, argv):
 
 def main(argv=None):
     argv = list(sys.argv[1:] if argv is None else argv)
+    if argv == ['--system-proxy-watch']:
+        from .system_proxy_watch import main as watch_main
+        return watch_main()
+    if argv[:1] == ['corporate-setup']:
+        from . import corporate_setup
+        return corporate_setup.main(argv[1:])
     if argv[:1] == ['vpn']:
         from . import vpn_distribution
         return vpn_distribution.main(argv[1:])
