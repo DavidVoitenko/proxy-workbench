@@ -27,7 +27,9 @@
   const tools = {
     git: ['Git', 'pwb-git.conf'], curl: ['curl', 'pwb-curl.conf'],
     npm: ['npm', 'pwb-npmrc'], pip: ['pip', 'pwb-pip.conf'],
-    gradle: ['Gradle', 'gradle.properties'], apt: ['APT', 'pwb-apt.conf']
+    gradle: ['Gradle', 'gradle.properties'], apt: ['APT', 'pwb-apt.conf'],
+    'playwright-mcp': ['Playwright MCP', 'workbench-playwright-mcp.json'],
+    'browser-use': ['Browser Use 0.11.9', 'workbench-browser-use.json']
   };
   const panel = node('section', 'card');
   panel.id = 'developer-export';
@@ -57,19 +59,24 @@
 
   let generation = 0;
   let busy = false;
+  const forBrowser = () => ['playwright-mcp', 'browser-use'].includes(tool.select.value);
   function refresh() {
+    const browser = forBrowser();
+    if (browser) gateway.select.value = 'personal';
+    gateway.select.disabled = browser || busy;
+    tool.select.disabled = busy;
     title.textContent = label('title');
     hint.textContent = label('hint');
     gateway.caption.textContent = label('gateway');
     gateway.select.options[0].textContent = label('personal');
     gateway.select.options[1].textContent = label('public');
     tool.caption.textContent = label('tool');
-    copy.textContent = label('copy');
+    copy.textContent = browser ? t('gateway.copyCode') : label('copy');
     download.textContent = label('download');
     warning.hidden = gateway.select.value !== 'public';
     warning.textContent = label('publicWarning');
     fileHint.textContent = (tool.select.value === 'gradle' ? label('gradleFile') + ' ' : '') + label('fileHint');
-    undo.textContent = label('undo');
+    undo.textContent = browser ? uiLabel('personal.grantLink') + ' · ' + uiLabel('vpn.domainNote') : label('undo');
     copy.disabled = download.disabled = busy;
     panel.setAttribute('aria-busy', String(busy));
   }
@@ -105,16 +112,24 @@
           !result.command.includes('127.0.0.1') || !result.content.includes('127.0.0.1')) {
         throw new Error();
       }
-      command.textContent = save ? result.usage : result.command;
+      if (forBrowser()) {
+        if (route !== 'personal' || !Array.isArray(result.approved) || !result.approved.length ||
+            !result.approved.every(name => typeof name === 'string' && /^[a-z0-9.-]{1,253}$/.test(name))) throw new Error();
+        const review = tools[selected][0] + ' · 127.0.0.1:' + result.port + '\n' +
+          uiLabel('redirectReview.domainsLabel') + '\n' + result.approved.join('\n') +
+          '\n\n' + (save ? label('download') : t('gateway.copyCode')) + '?';
+        if (!window.confirm(review) || ticket !== generation || !visible()) return;
+      }
+      command.textContent = forBrowser() ? result.content : save ? result.usage : result.command;
       box.hidden = false;
       if (save) {
-        const blob = new Blob([result.content], {type: 'text/plain;charset=utf-8'});
+        const blob = new Blob([result.content], {type: forBrowser() ? 'application/json' : 'text/plain;charset=utf-8'});
         await saveAsFallback(blob, filename);
-        if (ticket === generation) status.textContent = label('saved');
+        if (ticket === generation) status.textContent = forBrowser() ? filename : label('saved');
       } else {
         try {
           await navigator.clipboard.writeText(result.command);
-          if (ticket === generation) status.textContent = label('copied');
+          if (ticket === generation) status.textContent = forBrowser() ? t('results.copied') : label('copied');
         } catch {
           if (ticket === generation) status.textContent = label('copyFailed');
         }
@@ -123,7 +138,8 @@
       if (ticket === generation) {
         command.textContent = '';
         box.hidden = true;
-        status.textContent = label(error?.code === 'gateway_unavailable' ? 'unavailable' : 'error');
+        status.textContent = error?.code === 'device_denied' ? uiLabel('personal.grantUnavailable')
+          : label(error?.code === 'gateway_unavailable' ? 'unavailable' : 'error');
       }
     } finally {
       if (ticket === generation) {

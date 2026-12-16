@@ -1,6 +1,7 @@
 """One-shot developer exports and explicitly confirmed personal user defaults."""
 from __future__ import annotations
 
+import json
 import os
 import re
 import threading
@@ -72,6 +73,46 @@ def _settings(tool, port):
     return dict(command=command, filename=name, content=content, usage=usage)
 
 
+_BROWSER_TOOLS = ('playwright-mcp', 'browser-use')
+
+
+def _browser_profile(tool, selection):
+    """Project only a measured personal port's already approved, exact HTTPS host names."""
+    from . import proxytool, vpn_devices, vpn_sensitive
+    from .vpn_exits import VpnError
+
+    guard = selection._guard
+    if not selection.personal or guard is None or selection._service._phone_paused:
+        raise DeveloperExportError('device_denied')
+    policy = guard.destination_policy
+    if policy is None:
+        raise DeveloperExportError('device_denied')
+    try:
+        rules = vpn_devices._destination_rules(policy.document())
+    except (ValueError, VpnError):
+        raise DeveloperExportError('device_denied') from None
+    approved = sorted({name for name, decision in rules if decision == 'allow' and policy.allows(name, 443)})
+    if (not 1 <= len(approved) <= 16 or sum(map(len, approved)) > 1024
+            or any(proxytool._is_blocked_source_hostname(name) or vpn_sensitive.matches(name)
+                   or name.endswith(('.internal', '.lan', '.home.arpa', '.local')) for name in approved)):
+        raise DeveloperExportError('device_denied')
+    proxy = f'http://127.0.0.1:{selection.port}'
+    if tool == 'playwright-mcp':
+        origins = ';'.join('https://' + host for host in approved)
+        settings = {'mcpServers': {'workbench-browser': {
+            'command': 'playwright-mcp',
+            'args': ['--isolated', '--proxy-server', proxy, '--allowed-origins', origins]}}}
+        filename = 'workbench-playwright-mcp.json'
+    else:
+        settings = {'proxy': {'server': proxy}, 'allowed_domains': approved}
+        filename = 'workbench-browser-use.json'
+    content = json.dumps(settings, indent=2, ensure_ascii=True) + '\n'
+    if len(content) > 2048:
+        raise DeveloperExportError('invalid_request')
+    return dict(filename=filename, content=content, command=json.dumps(settings, separators=(',', ':')),
+                usage=filename, approved=approved)
+
+
 def _saved(app, payload):
     operation = payload['action']
     if operation == 'user-plan' and set(payload) == {'action', 'tools'}:
@@ -129,15 +170,17 @@ def action(app, payload):
     if type(payload) is not dict or set(payload) != {'tool', 'gateway'}:
         raise DeveloperExportError('invalid_request')
     tool, gateway = payload['tool'], payload['gateway']
-    if (type(tool) is not str or tool not in (*dev_clients.TOOLS, 'gradle', 'apt')
+    if (type(tool) is not str or tool not in (*dev_clients.TOOLS, 'gradle', 'apt', *_BROWSER_TOOLS)
             or type(gateway) is not str or gateway not in ('personal', 'public')):
         raise DeveloperExportError('invalid_request')
+    if tool in _BROWSER_TOOLS and gateway != 'personal':
+        raise DeveloperExportError('device_denied')
     try:
         selection = system_proxy_gateway.select(app, allow_public=gateway == 'public')
         if selection.personal is not (gateway == 'personal'):
             raise DeveloperExportError('gateway_unavailable')
         port = selection.port
-        result = _settings(tool, port)
+        result = (_browser_profile(tool, selection) if tool in _BROWSER_TOOLS else _settings(tool, port))
         # Recheck the same instance after preparing the export. A replacement
         # on the old port cannot silently become the selected destination.
         selection.probe(port)

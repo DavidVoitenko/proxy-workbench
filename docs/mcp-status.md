@@ -76,6 +76,72 @@ These limits cover local API reads. They do not meter subsequent browser
 traffic or enforce robots.txt. Only enable address access for trusted clients
 that respect site restrictions and stop on blocks.
 
+## Connect a local AI browser to one metered personal port
+
+Open **Gateway → Developer tools** and choose **Playwright MCP** or
+**Browser Use 0.11.9**. The exporter only reads an active, unpaused
+[personal port with a measured device grant](listener-usage.md).
+Use a separate grant and a separate operator-approved site list per
+client. The upstream proxy stays inside Workbench.
+
+1. In **VPN setup**, issue a single-access grant with an exact destination
+   list and a traffic allowance. Use only sites you own and have permission
+   to automate. Restrict automated use to actions permitted by the site.
+2. In **My proxies**, start the local gateway for that grant. The
+   [destination policy](listener-usage.md#destination-rules-for-this-grant)
+   is enforced by the personal gateway. A public pool, unmetered port,
+   absent policy, wildcard, local address or sensitive destination cannot
+   be exported. Reduce the list to at most 16 names.
+3. Review the displayed port and HTTPS hostnames before copying the JSON
+   or downloading it. The JSON contains those names and the port. It has
+   no password or API key. Keep it private.
+4. Close the browser client before stopping the listener. Delete the
+   client configuration if the port changes. A copied port number cannot
+   authenticate a future listener on the same number.
+
+### Playwright MCP
+
+Use an already installed, trusted [Playwright MCP](https://github.com/microsoft/playwright-mcp)
+executable named `playwright-mcp`. Merge the single server entry from
+`workbench-playwright-mcp.json` into the client's `mcpServers` object.
+If your client requires an absolute executable path, use the path to your
+trusted local installation. The export selects an isolated browser, one
+proxy URL and the approved HTTPS origins. The browser's origin list alone
+cannot restrict every redirect. Keep the port's destination policy enabled.
+
+### Browser Use
+
+This file targets the [0.11.9 BrowserProfile interface](https://github.com/browser-use/browser-use/blob/0.11.9/browser_use/browser/profile.py).
+Load the JSON only in the trusted local project you exported it for.
+
+```python
+import json
+from pathlib import Path
+from browser_use.browser.profile import BrowserProfile, ProxySettings
+from browser_use.browser.session import BrowserSession
+
+settings = json.loads(Path("workbench-browser-use.json").read_text(encoding="utf-8"))
+profile = BrowserProfile(
+    proxy=ProxySettings(**settings["proxy"]),
+    allowed_domains=settings["allowed_domains"],
+    user_data_dir=None,
+)
+browser = BrowserSession(browser_profile=profile)
+```
+
+Pass this browser to your own local client. The example creates the
+configuration only. It never authenticates an agent or installs a model.
+Do not pass this file to an incompatible version or a cloud browser.
+
+### What the limits cover
+
+The grant meters traffic that actually goes through the listener. Each
+Workbench MCP process has its own API budget. Neither setting isolates
+other processes, enforces robots.txt in third-party software or restricts
+a separate model provider. A client with network access outside the
+listener can still make other connections. Stop on service refusals and
+review the site's automation policy.
+
 ## Optional launch of one approved run
 
 Use this option only with a trusted MCP client. The operator chooses an

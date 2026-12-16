@@ -173,6 +173,12 @@ proxy-workbench dev-clients setup restore --project "$project" --directory "$pro
 
 ## Export from the desktop
 
+For a browser agent, choose Playwright MCP or Browser Use 0.11.9 and follow
+[the local AI browser instructions](mcp-status.md#connect-a-local-ai-browser-to-one-metered-personal-port).
+These choices require a personal port with a measured grant and an approved
+list of exact domains. They export a JSON configuration only. No client,
+agent, gateway or model starts when you select them.
+
 1. Start a personal gateway on `127.0.0.1` with a working route and
    no listener password. Open **Gateway → Developer tools**. For a public
    pool, select it explicitly. Its operators may see unencrypted traffic.
