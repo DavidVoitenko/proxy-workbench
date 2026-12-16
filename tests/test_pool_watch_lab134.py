@@ -24,9 +24,10 @@ class PoolWatchLab(unittest.TestCase):
 
     def test_requires_macos_and_one_mode(self):
         with patch.object(lab.subprocess, 'Popen', side_effect=AssertionError('unexpected process')):
-            with redirect_stderr(io.StringIO()), self.assertRaises(SystemExit) as error:
-                lab.main(['--archive', 'unused', '--pool-watch', '--relay-test'])
-            self.assertEqual(error.exception.code, 2)
+            for mode in ('--pool-failure', '--relay-test'):
+                with redirect_stderr(io.StringIO()), self.assertRaises(SystemExit) as error:
+                    lab.main(['--archive', 'unused', '--pool-watch', mode])
+                self.assertEqual(error.exception.code, 2)
             with patch.object(sys, 'platform', 'linux'):
                 with self.assertRaisesRegex(lab.VpnError, 'sandbox_unavailable'):
                     lab.run(Path('unused'), pool_watch=True)
@@ -44,6 +45,41 @@ class PoolWatchLab(unittest.TestCase):
                 watch.pool.resolve()
             for server in (relays.trap, relays.first, relays.second):
                 self.assertFalse(server.tunnel or server.seen or server.invalid)
+
+    def test_closed_responder_records_one_real_refusal(self):
+        from proxy_workbench import personal_check
+        from vpn_pool_watch_fixture import approved
+
+        resolver = personal_check.resolve_address
+        with tempfile.TemporaryDirectory() as home, local_relays(True) as relays:
+            with approved(Path(home), relays) as watch:
+                watch.live.shutdown()
+                watch.live.server_close()
+                watch._check_failed_exit()
+                self.assertIs(personal_check.resolve_address, resolver)
+                self.assertEqual(watch.desk.progress['checked'], 1)
+                self.assertEqual(watch.desk.outcomes, {'failed': 1})
+                self.assertFalse(watch.other.seen or watch.other.tunnel or watch.other.invalid)
+                self.assertFalse(relays.trap.seen or relays.trap.tunnel or relays.trap.invalid)
+
+    @unittest.skipUnless(sys.platform == 'darwin' and os.environ.get('PROXY_WORKBENCH_TEST_CORE_ARCHIVE'),
+                         'requires macOS and an explicitly selected local core archive')
+    def test_real_selected_exit_failure_and_fresh_request(self):
+        output = io.StringIO()
+        with redirect_stdout(output):
+            code = lab.main(['--archive', os.environ['PROXY_WORKBENCH_TEST_CORE_ARCHIVE'], '--pool-failure'])
+        report = json.loads(output.getvalue())
+        self.assertEqual(code, 0, report)
+        for key in ('ok', 'pool_failure', 'same_process', 'child_stopped', 'approval_revoked'):
+            self.assertIs(report[key], True)
+        self.assertEqual(report['approved_counts'], [2, 1, 0])
+        self.assertEqual(report['observation'], 'proxy_error')
+        for key in ('automatic_updates', 'checks', 'delivered_before_failure', 'delivered_after_update'):
+            self.assertEqual(report[key], 1)
+        self.assertEqual(report['direct_requests'], 0)
+        self.assertIs(report['tun'], False)
+        for marker in ('127.0.0.1', 'upstream-fixture', 'approved.json', 'password', 'service.invalid'):
+            self.assertNotIn(marker, output.getvalue())
 
     @unittest.skipUnless(sys.platform == 'darwin' and os.environ.get('PROXY_WORKBENCH_TEST_CORE_ARCHIVE'),
                          'requires macOS and an explicitly selected local core archive')

@@ -40,7 +40,8 @@ This opt-in mode runs the pinned core in a disposable private directory
 under `sandbox-exec`. The core can connect only to three temporary loopback
 responders. Two answer with synthetic data. The third detects a direct
 request. None forwards traffic. TUN and the core DNS server stay off.
-Select either `--pool-watch` or `--relay-test` per run.
+Choose one mode per run. Use `--pool-watch` for expiry, `--pool-failure`
+for a refused TCP connection, or `--relay-test` for selective closure.
 
 The lab approves two synthetic entries and starts a response through
 the first one. It advances the test clock for saved observations until the
@@ -57,6 +58,27 @@ report includes `approved_counts: [2, 1, 0]`, `automatic_updates: 1`,
 The last zero counts approvals after shutdown. The provider is never
 reloaded with an empty list. This verifies expiry and local HTTP delivery.
 It does not measure internet availability or change the system clock.
+
+### Loss of the selected exit
+
+```sh
+python packaging/vpn_core_lab.py --archive ./mihomo-darwin-arm64-v1.19.35.gz --pool-failure
+```
+
+The same sandbox first delivers a request through the selected responder.
+The lab then closes that responder's listening socket and asks the personal
+desk to check only that access once. The normal resolver excludes private
+addresses, so the lab temporarily supplies a resolver that accepts only
+the exact loopback endpoint it just closed. The TCP connection, HTTPX
+transport, classification and history write are real. No target site is
+contacted. The lab requires a saved `proxy_error` for this check.
+
+The supervisor must remove the failed exit on its timer. The controller
+must report only the previously approved survivor before the lab sends
+one new request. Both responders must have delivered exactly one complete
+response each. The lab does not replay a failed request, add a new exit,
+or treat an HTTP rejection by a website as evidence of a failed TCP dial.
+Closing the supervisor stops the core and revokes approval.
 
 ## Integration
 
@@ -167,7 +189,7 @@ the number of connections. Hosts, rules and chains are discarded.
 under `tests.offline_guard.offline_network()` with environment proxies set to
 an unused port. No real core, exit or external address is used.
 
-To include the pinned-core test in the local unittest run, set
+To include both pinned-core tests in the local unittest run, set
 `PROXY_WORKBENCH_TEST_CORE_ARCHIVE` to the same archive path and run
 `python -m unittest tests.test_pool_watch_lab134`. With the variable
-unset, this suite only tests the lab safeguards and cleanup.
+unset, this suite tests safeguards, cleanup and a local TCP refusal without starting a core.
