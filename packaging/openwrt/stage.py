@@ -200,7 +200,8 @@ def stage(folder, version, sdk=''):
         # unreadable to the service account after packaging.
         for path in (lib, *lib.rglob('*')):
             path.chmod(0o755 if path.is_dir() else 0o644)
-        shutil.copyfile(HERE / 'Makefile', staged / 'Makefile')
+        for name in ('Makefile', 'stop_for_upgrade.py'):
+            shutil.copyfile(HERE / name, staged / name)
         shutil.copyfile(ROOT / 'LICENSE', staged / 'LICENSE')
         pkg_version = re.sub(r'(a|b|rc)(\d+)$', lambda m: '_' + {'a':'alpha','b':'beta','rc':'rc'}[m[1]] + m[2], __version__)
         (staged / 'version.mk').write_text('PKG_VERSION:=' + pkg_version + '\n', encoding='ascii')

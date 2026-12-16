@@ -14,7 +14,7 @@ include $(TOPDIR)/rules.mk
 include ./version.mk
 
 PKG_NAME:=proxy-workbench
-PKG_RELEASE:=2
+PKG_RELEASE:=3
 PKG_LICENSE:=MIT
 PKG_LICENSE_FILES:=LICENSE
 
@@ -36,6 +36,20 @@ define Package/proxy-workbench-api
   DEPENDS:=+proxy-workbench +procd +uci
   USERID:=pwb:pwb
 endef
+
+# APK upgrades skip pre-deinstall. The CLI owns the Python modules used by
+# the service, so stop before either payload can be replaced, in either order.
+ifeq ($(CONFIG_USE_APK),y)
+define Package/proxy-workbench/preinst
+#!/bin/sh
+[ "$$PKG_UPGRADE" = 1 ] && [ -z "$$IPKG_INSTROOT" ] && [ "$$IPKG_NO_SCRIPT" != 1 ] || exit 0
+[ -x /etc/init.d/proxy-workbench ] || exit 0
+exec /usr/bin/python3 -IB - <<'PYTHON'
+$(or $(file <./stop_for_upgrade.py),$(error missing stop_for_upgrade.py))
+PYTHON
+endef
+Package/proxy-workbench-api/preinst = $(Package/proxy-workbench/preinst)
+endif
 
 define Package/proxy-workbench-api/description
   Optional loopback-only API under procd. Disabled in UCI by default.

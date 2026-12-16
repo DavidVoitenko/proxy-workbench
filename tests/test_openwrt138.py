@@ -56,6 +56,8 @@ class OpenWrtPackage(unittest.TestCase):
     def test_isolated_wheel_stage_and_manual_cli(self):
         self.make('stage')
         self.make('verify')
+        self.assertEqual((self.source / 'stop_for_upgrade.py').read_bytes(),
+                         (PACKAGE / 'stop_for_upgrade.py').read_bytes())
         self.install_tree()
         lib = self.rootfs / 'usr/lib/proxy-workbench'
         entry = self.rootfs / 'usr/bin/proxy-workbench'
