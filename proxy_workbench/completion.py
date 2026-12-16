@@ -45,6 +45,7 @@ _TOOLS = {
     'vpn-grants': '--data=',
     'run-eta': '--data= --job=',
     'vpn-grants/status': '',
+    'vpn-grants/hours': '--id= --timezone= --days= --window= --minutes= --clear --confirm=',
     'vpn-grants/attention': '--days=',
     'vpn-grants/activity': '',
     'vpn-grants/journal': '',
@@ -157,6 +158,8 @@ def _grammar(names):
     flags(allowlist_from_usage._parser(), 'allowlist-from-usage')
     from . import quick_find, pipx_update
     flags(quick_find._parser(), 'quick-find')
+    table['flags/quick-find'].append('--resume')
+    values.add('--resume')
     flags(pipx_update._parser(), 'pipx-update')
     from . import oci_cache, reference_store
     flags(oci_cache._parser(), 'oci-cache')
@@ -247,7 +250,7 @@ def _grammar(names):
     values.discard('--confirm')
     for verb in ('wireguard-profile', 'mobile-kit/install', 'workspace-plan/apply', 'workspace-plan/export', 'allowlist-from-usage', 'device-bundle',
                  'group-plan/apply', 'team-access/issue', 'browser-groups/export',
-                 'orphans', 'history-archive', 'vpn-grants/revoke-batch', 'vpn-grants/shorten'):
+                 'orphans', 'history-archive', 'vpn-grants/revoke-batch', 'vpn-grants/shorten', 'vpn-grants/hours'):
         table['operand/' + verb] = ('--confirm',)
     # A local router export confirms ownership with a switch. Live checks
     # require the operator to give the precise domain as its operand.

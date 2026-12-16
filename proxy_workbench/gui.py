@@ -8437,7 +8437,7 @@ UI_ASSETS = {
                     'group-ports', 'allowlist-from-usage', 'attempt-report', 'network-trust',
                     'collection-find', 'desktop-batch', 'scrapoxy-import', 'archive-panel',
                     'workspace-panel', 'outage-retry', 'renewal-panel',
-                    'phone-control', 'grants-panel',
+                    'phone-control', 'grants-panel', 'host-vpn', 'purchase-claim',
                     'profile-gallery', 'provider-comparison', 'eco', 'vpn-preview', 'device-invite', 'rtc-review', 'reachability', 'system-proxy', 'vpn-lab', 'encrypted-views',
                     'provider-trial', 'region-report', 'redirect-review')},
     '/privacy.md': (DEMO_DIR / 'privacy.md', 'text/plain'),
@@ -8449,6 +8449,8 @@ UI_ASSETS = {
 
 
 _OWNER_PANELS = {
+    '/api/host-vpn': 1024, '/api/provider-invoice': 2 * 1024 * 1024,
+    '/api/purchase-claim': 8192,
     '/api/desktop-batch': 32 * 1024, '/api/collection-find': 16384,
     '/api/archive-panel': 16384, '/api/workspace-panel': 384 * 1024,
     '/api/scrapoxy-import': 4 * 1024 * 1024, '/api/outage-retry': 16384,
@@ -8636,6 +8638,8 @@ class Handler(BaseHTTPRequestHandler):
                 content = content.replace('__PRODUCT_VERSION__', PRODUCT_VERSION)
                 content = inject_source_compare(content)
                 content = append_source_compare_script(content)
+                if self._host_vpn_enabled():
+                    content = content.replace('</head>', '<script src="/host-vpn.js" defer></script></head>')
                 if getattr(self.app, 'vpn_lab', None) is not None:
                     content = content.replace('</head>', '<script src="/vpn-lab.js" defer></script></head>')
                 if getattr(self.app, 'system_proxy', None) is not None:
@@ -8969,6 +8973,10 @@ class Handler(BaseHTTPRequestHandler):
             self.app._view_transfer.release()
         return self.respond(code, result)
 
+    def _host_vpn_enabled(self):
+        return (sys.platform == 'linux' and os.environ.get('PROXY_WORKBENCH_HOST_VPN') == '1'
+                and self.server.server_address[0] == '127.0.0.1')
+
     def _owner_panel(self, path, payload):
         """Keep desktop-only operations behind the owner session and strict JSON reader."""
         from .vpn_exits import VpnError
@@ -8983,6 +8991,14 @@ class Handler(BaseHTTPRequestHandler):
             from .collection_find import handler
         elif path == '/api/desktop-batch':
             from .desktop_batch import handler
+        elif path == '/api/host-vpn':
+            if not self._host_vpn_enabled():
+                return self.respond(404, dict(code='disabled'))
+            from .host_vpn_panel import handler
+        elif path == '/api/provider-invoice':
+            from .provider_invoice import handler
+        elif path == '/api/purchase-claim':
+            from .purchase_claim import handler
         elif path == '/api/provider-ledger':
             from .provider_ledger import handler
         elif path == '/api/scrapoxy-import':
