@@ -1,4 +1,4 @@
-"""Prepare and authenticate an offline Android client transfer without running the APK."""
+"""Prepare, authenticate or explicitly install an Android client without launching it."""
 from __future__ import annotations
 
 import argparse
@@ -238,7 +238,7 @@ def verify(folder, *, apk_sha256, manifest_sha256=None, public_key_file=None, si
 def _parser() -> argparse.ArgumentParser:
     parser = dist._Parser(prog='proxy-workbench mobile-kit', description=__doc__, allow_abbrev=False)
     commands = parser.add_subparsers(dest='command', required=True)
-    for action in ('create', 'sign', 'verify'):
+    for action in ('create', 'sign', 'verify', 'install'):
         sub = commands.add_parser(action, allow_abbrev=False)
         sub.add_argument('--kit', type=Path, required=True)
         sub.add_argument('--apk-sha256', required=True, help='independently trusted SHA-256 of the APK')
@@ -256,6 +256,16 @@ def _parser() -> argparse.ArgumentParser:
             sub.add_argument('--signature', type=Path, required=action == 'sign')
             if action == 'sign':
                 sub.add_argument('--key-stdin', action='store_true', required=True)
+            if action == 'install':
+                sub.add_argument('--serial', required=True, help='exact serial of an authorized USB device')
+                sub.add_argument('--sdk', type=Path, required=True, help='absolute local Android SDK directory')
+                sub.add_argument('--build-tools', required=True, help='installed Android Build Tools version X.Y.Z')
+                sub.add_argument('--java-home', type=Path, required=True, help='absolute trusted JDK directory')
+                sub.add_argument('--package-id', required=True, help='expected Android application ID')
+                sub.add_argument('--cert-sha256', required=True, help='trusted publisher signing certificate SHA-256')
+                sub.add_argument('--allow-update', action='store_true', help='allow only a higher version, keeping data')
+                sub.add_argument('--confirm', metavar='INSTALL_PREVIEW', help='omit for read-only preview')
+                sub.add_argument('--confirm-serial', help='repeat the selected serial together with --confirm')
     return parser
 
 
@@ -265,8 +275,13 @@ def main(argv=None):
     folder = options.pop('kit')
     options.pop('key_stdin', None)
     try:
-        result = (create(folder, **options) if command == 'create' else
-                  verify(folder, sign=command == 'sign', **options))
+        if command == 'install':
+            from . import mobile_install
+            result = mobile_install.install(folder, **options)
+        elif command == 'create':
+            result = create(folder, **options)
+        else:
+            result = verify(folder, sign=command == 'sign', **options)
     except VpnError as exc:
         result = dict(ok=False, code=exc.code)
     print(json.dumps(result, sort_keys=True))
