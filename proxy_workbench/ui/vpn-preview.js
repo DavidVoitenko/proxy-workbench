@@ -715,6 +715,9 @@
     if (window.pwbRtcReview) details.append(window.pwbRtcReview());
     details.append(evidencePanel(current), evidencePanel(current, true), platformPanel(current), devices, secretLink);
     if (status.delivery?.sleeping) return;
+    if (status.share === 'ready' && window.pwbReachability) {
+      details.append(window.pwbReachability(status.delivery?.revision));
+    }
     if (!status.candidates.length) {
       details.append(hint(title('noEntries')));
       return;

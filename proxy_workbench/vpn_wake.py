@@ -156,7 +156,7 @@ class DeliveryGuard:
         """Called under Preview.lock. Keep revocation available even during a hold."""
         action = body.get('action')
         if action not in ('status', 'restore-status', 'restore-issue',
-                          'issue', 'invite', 'renew', 'label', 'export', 'country-export', 'app-export',
+                          'issue', 'invite', 'reach-issue', 'renew', 'label', 'export', 'country-export', 'app-export',
                           'check', 'readiness', 'formats'):
             return dispatch(body)
         with self._lock:

@@ -200,6 +200,16 @@ class Preview:
         action = body.get('action')
         if body == {'action':'inventory'}:
             return vpn_distribution.inventory(self.desk.path.parent)
+        if body == {'action':'reach-status'}:
+            return self.share.check_status()
+        if action in ('reach-issue', 'reach-revoke'):
+            if body.get('confirm') is not True:
+                raise VpnError('confirmation_required')
+            if action == 'reach-issue' and set(body) == {'action', 'confirm'}:
+                return self.share.check_link()
+            if action == 'reach-revoke' and set(body) == {'action', 'confirm', 'id'}:
+                return self.share.cancel_check(body['id'])
+            raise VpnError('invalid_request')
         if body == {'action':'activity'}:
             return _activity(self.desk.path.parent)
         if action == 'timezone':
@@ -379,7 +389,8 @@ class Preview:
                 self.subscriptions.revoke(body['id'])
                 self.share.revoke(body['id'])
                 self.restore.forget_active(body['id'])
-                if not self.subscriptions.status()['served']:
+                if (not self.subscriptions.status()['served'] and
+                        (self.share.check_status()['state'] == 'idle' or not self.subscriptions.stop_idle_listener())):
                     self.share.close()
                     self.subscriptions.close()
                     self.subscriptions = self._new_server()

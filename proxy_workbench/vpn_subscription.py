@@ -320,8 +320,6 @@ class Subscriptions:
             self._clear_profiles()
             served, self._served = list(self._served.values()), {}
             self._closed = True
-            server, self._server = self._server, None
-            thread, self._thread = self._thread, None
             # Every approval has its own finally. Revoking the pool here
             # would wait for the desk lock held by a pending vault prompt,
             # delaying both listener shutdown and persistent revocation.
@@ -330,14 +328,27 @@ class Subscriptions:
                     self._store.revoke(item.grant_id)
                 except VpnError:
                     pass
-            # A simultaneous close/status must not report a stopped listener
-            # while its socket is still open. The accept loop never takes
-            # this lock, and the server does not join daemon request threads.
-            if server is not None:
-                server.shutdown()
-                server.server_close()
-            if thread is not None and thread is not threading.current_thread():
-                thread.join(REQUEST_TIMEOUT)
+            self._stop_listener()
+
+    def stop_idle_listener(self):
+        """Keep a separate HTTPS check alive without leaving a profile server open."""
+        with self._lock:
+            if self._served:
+                return False
+            self._stop_listener()
+            return True
+
+    def _stop_listener(self):
+        server, self._server = self._server, None
+        thread, self._thread = self._thread, None
+        # A simultaneous close/status must not report a stopped listener
+        # while its socket is still open. The accept loop never takes
+        # this lock, and the server does not join daemon request threads.
+        if server is not None:
+            server.shutdown()
+            server.server_close()
+        if thread is not None and thread is not threading.current_thread():
+            thread.join(REQUEST_TIMEOUT)
 
     # -- internals -------------------------------------------------------
 

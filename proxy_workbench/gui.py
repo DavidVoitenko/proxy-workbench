@@ -8390,7 +8390,7 @@ UI_ASSETS = {
        for name in ('bootstrap', 'source-compare', 'start-guide', 'quick-start', 'check-plan', 'quality-report', 'quality-changes', 'quality', 'compare',
                     'personal', 'share-report', 'alerts', 'thresholds', 'selection', 'providers',
                     'gateway-traffic', 'gateway-connections', 'local-failures', 'gateway-lan', 'client-examples', 'issue-report', 'version-notice', 'glossary',
-                    'group-ports', 'profile-gallery', 'provider-comparison', 'eco', 'vpn-preview', 'device-invite', 'rtc-review', 'system-proxy', 'vpn-lab', 'encrypted-views',
+                    'group-ports', 'profile-gallery', 'provider-comparison', 'eco', 'vpn-preview', 'device-invite', 'rtc-review', 'reachability', 'system-proxy', 'vpn-lab', 'encrypted-views',
                     'provider-trial', 'region-report', 'redirect-review')},
     '/privacy.md': (DEMO_DIR / 'privacy.md', 'text/plain'),
     '/privacy.ru.md': (DEMO_DIR / 'privacy.ru.md', 'text/plain'),
@@ -8579,6 +8579,7 @@ class Handler(BaseHTTPRequestHandler):
                 if self.app.vpn_preview is not None:
                     content = content.replace('</head>', '<script src="/device-invite.js" defer></script>'
                                               '<script src="/rtc-review.js" defer></script>'
+                                              '<script src="/reachability.js" defer></script>'
                                               '<script src="/vpn-preview.js" defer></script></head>')
                 # Asset URLs carry their file mtime: a changed style.css/app.js
                 # produces a new URL, so browsers never serve a stale copy.

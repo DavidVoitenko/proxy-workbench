@@ -1,19 +1,25 @@
 """Private, explicitly configured HTTPS handoff. No management routes or DNS discovery."""
 from __future__ import annotations
 
+from collections import deque
 import json
+import os
 import re
 import socketserver
 import threading
 from contextlib import suppress
 from http.server import ThreadingHTTPServer
 
-from . import route_policy, vpn_invite_page, vpn_share_tls, vpn_subscription
+from . import route_policy, vpn_invite_page, vpn_reach_page, vpn_share_tls, vpn_subscription
+from .vpn_reach import Reach
 from .vpn_exits import VpnError
 from .vpn_invites import Invitations
 
 
 _ASSETS = {
+    '/check': ('text/html; charset=utf-8', vpn_reach_page.page),
+    '/check.js': ('text/javascript; charset=utf-8', vpn_reach_page.script),
+    '/check.css': ('text/css; charset=utf-8', vpn_reach_page.stylesheet),
     '/invite': ('text/html; charset=utf-8', vpn_invite_page.page),
     '/invite.js': ('text/javascript; charset=utf-8', vpn_invite_page.script),
     '/invite.css': ('text/css; charset=utf-8', vpn_invite_page.stylesheet),
@@ -23,7 +29,10 @@ _ASSETS = {
 class _Server(ThreadingHTTPServer):
     daemon_threads = True
     block_on_close = False
-    allow_reuse_address = False
+    # A new check can follow immediately after the previous TLS connection
+    # closed. Rebind the exact address past TIME_WAIT, never share a listener.
+    allow_reuse_address = os.name == 'posix'
+    allow_reuse_port = False
 
     def __init__(self, settings, handler):
         self.settings = settings
@@ -79,6 +88,8 @@ class DeviceShare:
             self.ready = 'invalid'
         self._ledger = Invitations(clock=owner._clock, monotonic=owner._monotonic)
         self._shared = set()
+        self._reach = Reach(clock=owner._clock, monotonic=owner._monotonic)
+        self._reach_failures = deque(maxlen=vpn_subscription.FAIL_LIMIT)
         self._server = None
         self._stopping = threading.Event()
 
@@ -113,13 +124,13 @@ class DeviceShare:
                     break
                 try:
                     self.settings.context()
-                    active = {r['grant']['id'] for r in self.owner.status()['served']}
-                    for key in set(self._ledger.sweep()) | (self._shared - active):
-                        self._forget(key)
-                        with suppress(VpnError):
-                            self.owner.revoke(key)
-                    if not self._shared:
-                        self._close_listener()
+                    if self._shared:
+                        active = {r['grant']['id'] for r in self.owner.status()['served']}
+                        for key in set(self._ledger.sweep()) | (self._shared - active):
+                            self._forget(key)
+                            with suppress(VpnError):
+                                self.owner.revoke(key)
+                    if self._close_if_idle():
                         break
                 except Exception:
                     self.close()
@@ -144,13 +155,70 @@ class DeviceShare:
                     self.owner.revoke(key)
             self._shared.clear()
             self._ledger.clear()
+            self._reach.clear()
+            self._reach_failures.clear()
             self._close_listener()
 
     def revoke(self, key):
         with self.owner._lock:
             self._forget(key)
-            if not self._shared:
-                self._close_listener()
+            self._close_if_idle()
+
+    def _close_if_idle(self):
+        if self._shared or self._reach.status()['state'] == 'pending':
+            return False
+        self._close_listener()
+        return True
+
+    def check_link(self):
+        """One pending exchange per owner. This creates no subscription or proxy access."""
+        with self.owner._lock:
+            if self.owner._closed or not self.owner._permits_delivery():
+                raise VpnError('preview_expired')
+            self._open()
+            try:
+                issued = self._reach.issue()
+                issued['url'] = self.settings.origin + '/check#' + issued.pop('ticket')
+                return issued
+            except Exception:
+                self._reach.clear()
+                self._close_if_idle()
+                raise
+
+    def check_status(self):
+        with self.owner._lock:
+            return self._reach.status()
+
+    def cancel_check(self, identifier):
+        with self.owner._lock:
+            result = self._reach.revoke(identifier)
+            self._close_if_idle()
+            return result
+
+    def _exchange(self, server, path, body):
+        # The request may have been held open across a listener restart.
+        # The guard is checked again after the complete body has arrived.
+        with self.owner._lock:
+            if (self._stopping.is_set() or self.owner._closed or server is not self._server
+                    or not self.owner._permits_delivery()):
+                raise VpnError('denied')
+            now = self.owner._monotonic()
+            failures = self._reach_failures
+            while failures and now - failures[0] >= vpn_subscription.FAIL_WINDOW:
+                failures.popleft()
+            if len(failures) >= vpn_subscription.FAIL_LIMIT:
+                raise VpnError('denied')
+            try:
+                if path == '/check/begin' and set(body) == {'ticket'}:
+                    return {'challenge': self._reach.begin(body['ticket'])}
+                if path == '/check/finish' and set(body) == {'challenge'}:
+                    self._reach.finish(body['challenge'])
+                    return {'confirmed': True}
+                raise VpnError('denied')
+            except VpnError:
+                # A mistyped check link cannot consume a subscription's error budget.
+                failures.append(now)
+                raise
 
     def describe(self, key):
         with self.owner._lock:
@@ -241,7 +309,7 @@ def _handler(share):
                     self._send(404)
 
         def do_POST(self):
-            if (not self._addressed() or self.path != '/claim'
+            if (not self._addressed() or self.path not in ('/claim', '/check/begin', '/check/finish')
                     or self.headers.get_all('Origin') != [share.settings.origin]
                     or self.headers.get_all('Content-Type') != ['application/json']
                     or len(self.headers.get_all('Content-Length', [])) != 1
@@ -250,9 +318,16 @@ def _handler(share):
             try:
                 raw = self.rfile.read(int(self.headers['Content-Length']))
                 body = json.loads(raw.decode('utf-8'), object_pairs_hook=route_policy.unique_fields)
-                if type(body) is not dict or set(body) != {'ticket'}:
+                if type(body) is not dict:
                     raise VpnError('denied')
-                result = share._claim(body['ticket'])
+                if self.path == '/claim':
+                    if set(body) != {'ticket'}:
+                        raise VpnError('denied')
+                    result = share._claim(body['ticket'])
+                else:
+                    if any(name in self.headers for name in ('Cookie', 'Authorization', 'Proxy-Authorization')):
+                        raise VpnError('denied')
+                    result = share._exchange(self.server, self.path, body)
                 payload = json.dumps(result).encode('ascii')
             except Exception:
                 return self._send(404)

@@ -38,6 +38,36 @@ dates before returning the previously loaded context. Reload the settings
 after replacing either file. A context already handed to a server keeps its
 original certificate, so an active server must be restarted to use a new pair.
 
+## Check HTTPS access from a phone
+
+Set the five variables above and enable `PROXY_WORKBENCH_VPN_PREVIEW=1`.
+Open **Sources → VPN setup → Phone connectivity check** and select
+**Create check link**. Review the confirmation before the listener opens.
+A saved personal proxy or active subscription is not required.
+
+1. Scan the QR on a phone permitted by the client range, or use **Copy
+   check link** and send it privately. Use a phone that already trusts the
+   server certificate. The ticket is in the URL fragment. It is not part
+   of the initial HTTP request. The browser removes it from the visible URL.
+2. On the phone, verify the sender and select **Check connection**.
+   The browser posts the ticket to the same server and returns a one-time
+   challenge. The owner sees confirmation and the elapsed time between
+   those requests, including browser processing. No profile is issued.
+3. If the recipient cannot connect, check the device's access to the
+   configured private address and the certificate. No reply is inconclusive.
+   It cannot distinguish an unopened link from a network failure.
+4. Use **Revoke link** to cancel. A replacement cancels the previous link.
+   The initial ticket lasts up to five minutes. The second step has at most
+   20 seconds within that window. The listener closes automatically after
+   completion or expiry unless a separate device invitation still needs it.
+
+Keep the link private. Anyone in the permitted address range with the
+complete link can confirm it once. Confirmation does not identify a person,
+verify a VPN exit, measure internet speed or test other addresses. Sleep,
+network changes and closing the application invalidate pending links.
+The recipient never supplies a server address. The owner status response
+contains no ticket, challenge, peer address or subscription credentials.
+
 ## Invite one device
 
 Start the optional desktop preview with the five environment variables
