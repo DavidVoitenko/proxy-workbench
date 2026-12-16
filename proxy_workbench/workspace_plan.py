@@ -24,6 +24,7 @@ import json
 import os
 from pathlib import Path
 import re
+import sqlite3
 import stat
 import sys
 from typing import Any
@@ -37,6 +38,7 @@ from . import (
     group_ports,
     pools,
     profile_gallery,
+    profiles,
     route_policy,
     scheduler,
     servicecatalog,
@@ -1765,11 +1767,11 @@ def _parser() -> argparse.ArgumentParser:
 
 def main(argv: list[str] | None = None) -> int:
     args = _parser().parse_args(argv)
-    if args.command == 'check':
-        report = check(args.file, yaml=args.yaml)
-        print(json.dumps(report, ensure_ascii=False, indent=2))
-        return 0 if report['ok'] and not (args.strict and report['warnings']) else 1
     try:
+        if args.command == 'check':
+            report = check(args.file, yaml=args.yaml)
+            print(json.dumps(report, ensure_ascii=False, indent=2))
+            return 0 if report['ok'] and not (args.strict and report['warnings']) else 1
         if args.command in ('accounts', 'bind-account'):
             from . import workspace_accounts
             if args.command == 'accounts':
@@ -1800,7 +1802,9 @@ def main(argv: list[str] | None = None) -> int:
     except (WorkspacePlanError, workspace_plan_store.WorkspaceStoreError) as exc:
         print(json.dumps(exc.payload(), ensure_ascii=False), file=sys.stderr)
         return 2
-    except OSError:
+    except (OSError, sqlite3.Error, db.DbError, profiles.ProfileError, profile_gallery.GalleryError,
+            pools.PoolError, scheduler.ScheduleError, group_ports.GroupPortError):
+        # Standard writers may include private paths or values in their messages.
         print(json.dumps({'error': 'storage_failed'}), file=sys.stderr)
         return 2
 

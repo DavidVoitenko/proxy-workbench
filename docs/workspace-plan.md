@@ -264,6 +264,31 @@ python -m proxy_workbench workspace-plan check-runtime --yaml --data /path/to/da
    - For `"noop"`, only reads existing files and returns `applied: false, status: "noop"`.
    - For `"create"`, builds the entire configuration inside a private sibling staging directory (`0o700`), verifies every written artifact by read-back (`gui-settings.json`, read-only SQLite `proxies.sqlite3`, `group-ports.json`), writes `workspace-plan.state.json`, and publishes atomically without replacing any existing target (`renameatx_np(..., RENAME_EXCL)` on macOS, `renameat2(..., RENAME_NOREPLACE)` on Linux, `os.rename` on Windows).
 
+### Verify the installation before first use
+
+Run `plan` again with the **same file, format and directory** before opening
+the app. For the shipped YAML example, use the new `plan_id` from the
+`noop` preview in the second command.
+
+```sh
+python -m proxy_workbench workspace-plan plan --data /path/to/new-data --yaml examples/workspace-plan.yaml
+python -m proxy_workbench workspace-plan apply --data /path/to/new-data --yaml examples/workspace-plan.yaml --confirm NOOP_PLAN_ID
+```
+
+For JSON use `examples/workspace-plan.json` and omit `--yaml` throughout.
+Reusing the creation ID gives `stale_plan`. Omit `--approve-policy` for
+`noop`. The command returns `applied: false` without rewriting files.
+
+The final receipt and database check runs in the temporary directory.
+If creation exits with code 2 and reports `storage_failed` or
+`verification_failed`, check free space and permissions, then repeat
+the preview. Keep any existing destination intact.
+
+Open the verified directory with `--data`. Check that the disabled schedule
+`refill-eu-basic` uses `eu-basic`. The two stopped groups on ports 18901 and
+18902 should use `eu-basic` and `qa-demo` respectively. After opening the
+workspace, runtime files can cause a new preview to report `conflict`.
+
 ### Review schedules before applying
 
 Inspect `summary.schedules` in `check` and `sections.schedules` in a successful
@@ -335,6 +360,30 @@ python -m proxy_workbench.workspace_plan apply --data /path/to/current-data --to
 В примере используются два профиля штатного каталога. Проверяющий модуль должен уметь найти каждую цель по её идентификатору. Демонстрационные профили с отдельными описаниями запросов для этого режима не подходят. Коллекция расписания должна совпадать с коллекцией указанного пула.
 
 Если план не содержит правил назначения, опустите `--approve-policy`. Сохраните исходный файл без изменений. При повторном чтении сверяются его байты, определения каталогов, квитанция и записанные настройки. После первого запуска приложения в каталоге могут появиться служебные файлы. В таком случае команда сообщит о конфликте и сохранит каталог без изменений.
+
+### Проверка установки перед первым запуском
+
+До открытия приложения повторите `plan` с тем же файлом, форматом и каталогом.
+Для примера YAML подставьте во вторую команду новый `plan_id` из ответа `noop`.
+
+```sh
+python -m proxy_workbench workspace-plan plan --data /path/to/new-data --yaml examples/workspace-plan.yaml
+python -m proxy_workbench workspace-plan apply --data /path/to/new-data --yaml examples/workspace-plan.yaml --confirm NOOP_PLAN_ID
+```
+
+Для JSON укажите `examples/workspace-plan.json` и опустите `--yaml` во всех
+командах. Старый идентификатор создания даст `stale_plan`. При `noop` опустите
+`--approve-policy`. Команда вернёт `applied: false` и сохранит файлы без изменений.
+
+Последняя проверка квитанции и базы проходит во временной папке.
+Если команда завершилась с кодом 2 и ошибкой `storage_failed` или
+`verification_failed`, проверьте свободное место и права доступа, затем
+повторите предпросмотр. Существующую целевую папку оставьте без изменений.
+
+Откройте проверенную папку через `--data`. В приложении проверьте, что
+выключенное расписание `refill-eu-basic` связано с пулом `eu-basic`, а две
+остановленные группы на портах 18901 и 18902 привязаны к `eu-basic` и
+`qa-demo` соответственно.
 
 ### Экспорт текущей конфигурации
 
