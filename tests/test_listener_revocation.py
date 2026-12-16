@@ -1,5 +1,6 @@
 """Real loopback tests for runtime grant revocation on dedicated PersonalListener."""
 import asyncio
+from contextlib import closing
 import json
 import os
 from pathlib import Path
@@ -231,7 +232,7 @@ class ListenerRevocationTests(unittest.TestCase):
 
         grants_db = self.home / 'vpn-grants' / 'grants.sqlite3'
         t0 = time.monotonic()
-        with sqlite3.connect(grants_db) as conn:
+        with closing(sqlite3.connect(grants_db)) as conn:
             conn.execute('UPDATE grants SET expires_at=? WHERE id=?', (time.time() + 0.15, self.device))
             conn.commit()
 
@@ -241,7 +242,7 @@ class ListenerRevocationTests(unittest.TestCase):
         self.wait_until(lambda: listener.revoked, timeout=1.0)
 
         # Pushing expires_at forward again cannot revive the latched listener.
-        with sqlite3.connect(grants_db) as conn:
+        with closing(sqlite3.connect(grants_db)) as conn:
             conn.execute('UPDATE grants SET expires_at=? WHERE id=?', (time.time() + 3600, self.device))
             conn.commit()
         self.assertTrue(listener.revoked)
@@ -256,7 +257,7 @@ class ListenerRevocationTests(unittest.TestCase):
 
         other_row = json.dumps([[self.ids[1], 1, 'session', '0' * 64]])
         t1 = time.monotonic()
-        with sqlite3.connect(grants_db) as conn:
+        with closing(sqlite3.connect(grants_db)) as conn:
             conn.execute('UPDATE grants SET selection=? WHERE id=?', (other_row, dev2))
             conn.commit()
 

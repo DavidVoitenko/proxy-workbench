@@ -7,10 +7,11 @@ import socket
 import sys
 import tempfile
 import threading
+import time
 import unittest
 from unittest.mock import patch
 
-from proxy_workbench import device_usage, file_vault, personal, personal_check, personal_gateway
+from proxy_workbench import device_usage, file_vault, grant_hours, personal, personal_check, personal_gateway, scheduler
 from proxy_workbench.vpn_exits import VpnError
 from proxy_workbench.vpn_grants import GrantStore
 from proxy_workbench.vpn_personal import PersonalPool
@@ -45,10 +46,10 @@ class ListenerDeviceUsage(unittest.TestCase):
             self.desk.worker.join(3)
         self.assertFalse(self.desk.running)
 
-    def issue(self, ids, *, bound=True):
+    def issue(self, ids, *, bound=True, **options):
         candidates = PersonalPool(self.desk).candidates()
         selection = [{k: row[k] for k in ('id', 'revision', 'storage')} for row in candidates if row['id'] in ids]
-        grant = self.grants.issue(selection, available=candidates if bound else list(candidates), confirm=True)
+        grant = self.grants.issue(selection, available=candidates if bound else list(candidates), confirm=True, **options)
         return grant.grant['id']
 
     def policy(self, limit=None, **options):
@@ -95,12 +96,60 @@ class ListenerDeviceUsage(unittest.TestCase):
         self.desk.handle('disconnect', {})
         self.assertFalse((self.home / 'vpn-device-usage').exists())
 
+    def test_scheduled_grant_and_reconnect_after_clearing_keep_the_traffic_balance(self):
+        # Center the window on the current UTC hour, including across midnight.
+        hour = time.gmtime().tm_hour
+        hours = dict(timezone='UTC', days=scheduler.ALL_WEEKDAYS, minutes=2,
+                     window=f'{(hour - 6) % 24:02d}:00-{(hour + 6) % 24:02d}:00')
+        policy = dict(schema=1, rules=[dict(match='service.invalid', action='allow')])
+        self.device = self.issue(self.ids[:1], destination_policy=policy, listener_hours=hours)
+        self.policy(4096)
+        selection = dict(id=self.ids[0], revision=1, storage='session')
+        option, = self.desk.handle('device-options', selection)['grants']
+        self.assertEqual(option['id'], self.device)
+        self.assertTrue(0 < option['expires_at'] - time.time() <= 120)
+        self.connect()
+        guard = self.desk.listener.gateway._grant_guard
+        self.assertEqual(guard.destination_policy.document(), policy)
+        self.assertTrue(0 < guard.time_remaining() <= 120)
+        used = sum(self.transfer())
+        self.desk.handle('disconnect', {})
+
+        self.assertEqual(self.connect()['listener']['device_budget']['remaining_bytes'], 4096 - used)
+        guard = self.desk.listener.gateway._grant_guard
+        self.assertTrue(0 < guard.time_remaining() <= 119)
+        preview = grant_hours.revise(self.grants, self.device, None)
+        grant_hours.revise(self.grants, self.device, None, confirm=preview['confirmation'])
+        self.assertFalse(guard.verify_sync())
+        self.desk.handle('disconnect', {})
+
+        self.assertEqual(self.connect()['listener']['device_budget']['remaining_bytes'], 4096 - used)
+        guard = self.desk.listener.gateway._grant_guard
+        self.assertIsNone(guard.time_remaining())
+        self.assertEqual(guard.destination_policy.document(), policy)
+        self.transfer()
+
+    def test_outside_hours_and_damaged_schedule_never_claim_a_session(self):
+        hour = time.gmtime().tm_hour
+        hours = dict(timezone='UTC', days=scheduler.ALL_WEEKDAYS, minutes=2,
+                     window=f'{(hour + 6) % 24:02d}:00-{(hour + 7) % 24:02d}:00')
+        self.device = self.issue(self.ids[:1], listener_hours=hours)
+        self.policy(4096)
+        selection = dict(id=self.ids[0], revision=1, storage='session')
+        self.assertEqual(self.desk.handle('device-options', selection)['grants'], [])
+        self.denied('device_denied')
+        with self.grants._transaction() as conn:
+            conn.execute('UPDATE grants SET hours_policy=NULL WHERE id=?', (self.device,))
+        self.denied('device_denied')
+        self.assertEqual(self.store.sessions(), [])
+
     def test_actual_bytes_once_after_stop_and_quota_on_next_start(self):
         self.policy(4096)
         before = self.grants.status()
         reply = self.connect()
         listener = self.desk.listener
         self.assertEqual(reply['listener'], listener.info())
+        self.assertIsNone(listener.gateway._grant_guard.time_remaining())
         up, down = self.transfer()
         failed_up, failed_down = self.transfer(403)
         for _ in range(2):

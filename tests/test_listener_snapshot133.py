@@ -23,11 +23,12 @@ class ListenerSnapshot(unittest.TestCase):
     def test_one_open_for_plain_and_restricted_and_no_stale_decisions(self):
         old = self.issue()
         restricted = dict(schema=1, rules=[])
-        self.assertEqual(self.read(old), (self.clock() + 60, None))
+        self.assertEqual(self.store.listener_snapshot(old, self.key), (self.clock() + 60, None))
+        self.assertEqual(self.read(old), (self.clock() + 60, None, (0, None)))
         for device, policy in ((self.issue(restricted), restricted), (old, None)):
             with self.subTest(policy=policy):
                 with patch.object(sqlite3, 'connect', wraps=sqlite3.connect) as connect:
-                    self.assertEqual(self.read(device), (self.clock() + 60, policy))
+                    self.assertEqual(self.read(device), (self.clock() + 60, policy, (0, None)))
                 connect.assert_called_once()
                 self.assertTrue(connect.call_args.args[0].endswith('?mode=ro'))
         with self.assertRaises(VpnError):
