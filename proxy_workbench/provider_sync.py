@@ -28,10 +28,14 @@ def _failure(exc):
     return 'vault_unavailable' if isinstance(exc, vaults.SecretError) else 'provider_unavailable'
 
 
+def _timestamp(value):
+    return value if type(value) in (int, float) and 0 < value <= 253402300799 else None
+
+
 def _rate_deadline(account, now):
     if account and account['failure'] == 'provider_rate':
-        until = account['next_sync']
-        if type(until) in (int, float) and max(0, now) < until <= 253402300799:
+        until = _timestamp(account['next_sync'])
+        if until is not None and until > now:
             return until
     return None
 
@@ -356,6 +360,54 @@ class Sync:
                     status['rate_limited_until'] = until
         return status
 
+    def calendar(self, connections):
+        """One passive snapshot under the desk lock. Never resolve a vault reference."""
+        now = time.time()
+        busy = self.busy or self.desk.running
+        items = []
+        for storage in STORES:
+            conn = connections.get(storage)
+            if not _exists(conn):
+                continue
+            # A passive read may use a separate read-only tuple connection.
+            for source, automatic, last, due, failure in conn.execute(
+                    'SELECT source, automatic, last_sync, next_sync, failure FROM provider_account'):
+                if source not in LABELS:
+                    continue
+                automatic = automatic == 1
+                due = _timestamp(due)
+                error = failure if failure in _FETCH_CODES else ''
+                account = dict(next_sync=due, failure=error)
+                until = _rate_deadline(account, now)
+                if error == 'provider_rate' and due and until is None:
+                    error = ''
+                manual = None if busy else now
+                if error == 'provider_rate':
+                    manual = until
+                scheduled = self._due(account, storage, now) if automatic and due else None
+                items.append(dict(source=source, storage=storage, connected=True, automatic=automatic,
+                                  last_sync=_timestamp(last), next_sync=scheduled, manual_at=manual,
+                                  available_now=manual == now, overdue=scheduled is not None and scheduled < now,
+                                  rate_limited_until=until, error=error))
+        # Never publish a key identifier, even for an unsaved preview. A
+        # rejected retry does not add a row or move the original deadline.
+        for (source, _), (until, storage) in self._pauses.items():
+            if storage is None or until <= now or storage not in connections:
+                continue
+            items.append(dict(source=source, storage=storage, connected=False, automatic=False,
+                              last_sync=None, next_sync=None, manual_at=until, available_now=False,
+                              overdue=False, rate_limited_until=until, error='provider_rate'))
+
+        def earliest(field):
+            return min((r[field] for r in items if r[field] is not None), default=None)
+
+        items.sort(key=lambda r: (r['next_sync'] or r['manual_at'] or float('inf'), r['source'], r['storage']))
+        return dict(as_of=now, busy=busy, items=items, next_manual_at=earliest('manual_at'),
+                    next_sync=earliest('next_sync'), available_now=sum(r['available_now'] for r in items),
+                    overdue=sum(r['overdue'] for r in items),
+                    paused=sum(r['rate_limited_until'] is not None for r in items),
+                    file_locked=self.desk._file is None and self.desk._file_status()['exists'])
+
     def _ready(self, plan):
         if self.desk.running:
             raise personal.PersonalError('busy')
@@ -406,9 +458,11 @@ class Sync:
                 api_key = key.partition('\n')[0] if source == 'proxycheap' else key
                 pause_key = source, hmac.digest(self._pause_secret, api_key.encode('utf-8', 'surrogatepass'), 'sha256')
                 now = time.time()
-                self._pauses = {k: at for k, at in self._pauses.items() if at > now}
-                pause_until = self._pauses.get(pause_key)
-                if pause_until is not None:
+                self._pauses = {k: pause for k, pause in self._pauses.items() if pause[0] > now}
+                if pause_key in self._pauses:
+                    pause_until, preview_storage = self._pauses[pause_key]
+                    if not account and preview_storage is None:
+                        self._pauses[pause_key] = (pause_until, storage)
                     raise personal.PersonalError('provider_rate')
                 stamp = _stamp(conn)
             # Do not keep the GUI lock while waiting for an external service.
@@ -458,7 +512,8 @@ class Sync:
                         # Keep the full minimum even if the wall clock moved
                         # backwards during cleanup of an interrupted response.
                         next_sync = max(next_sync, exc.received_at + INTERVAL, getattr(exc, 'retry_at', 0))
-                        self._pauses[pause_key] = pause_until = next_sync
+                        pause_until = next_sync
+                        self._pauses[pause_key] = (next_sync, None if account else storage)
                     if account:
                         conn.execute('UPDATE provider_account SET failure=?,next_sync=? WHERE ref=?',
                                      (code, next_sync, account['ref']))

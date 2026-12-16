@@ -14,13 +14,21 @@ For a connected account, HTTP 429 pauses manual and automatic refreshes for at l
 
 During the same app session, the pause also covers repeated previews with the same provider and API key across storage modes. A different key has its own deadline. A blocked attempt never extends the pause. Before connection, the app keeps this retry information only in memory and saves no credentials.
 
-While a connected account is paused, the authenticated `provider-status` response includes `rate_limited_until` in Unix seconds (UTC). This remains available with automatic refresh disabled, when `next_sync` is null. Checking the status sends no request to the provider. At the deadline the pause disappears from the status. For an unconnected preview, the deadline is specific to the submitted key and is available only on the rate-limit error.
+While a connected account is paused, the authenticated `provider-status` response includes `rate_limited_until` in Unix seconds (UTC). This remains available with automatic refresh disabled, when `next_sync` is null. Checking the status sends no request to the provider. At the deadline the pause disappears from the status. For an unconnected preview, the deadline is specific to the submitted key. The preview error reports that deadline, and the calendar shows the pause without identifying the key.
 
 A preview holds a one-time ticket for two minutes. Its source, storage, operation and database revision must match at confirmation. Automatic refresh is optional. When an update would reduce the number of managed entries, the app leaves the previous list in place until you review the difference and choose **Apply changes**. Proxy-Cheap and Proxy-Seller require approval for any missing managed ID, even when a new ID would offset the loss. Webshare can replace missing IDs without prompting if its full list has at least as many entries. Disconnect keeps existing proxies as manual entries and removes only the selected account's API credential.
 
 Changing a provider password for the same provider ID invalidates old results, keeps the note and limit and carries forward measured gateway usage and unconfirmed reservations. The current gateway must be stopped before replacing its login. Prices, provider-side IP allowlists and usage shown on the provider's bill are not synchronized.
 
 The implementation has been exercised against synthetic responses through the desktop API, both with an in-memory vault and the encrypted file. No production account was used.
+
+## Provider refresh calendar
+
+Open **Sources → Provider refresh calendar** to compare the next manual and scheduled refreshes across providers and storage modes. **Refresh** rereads the local schedule. It sends no requests to providers, opens no password store and leaves approvals and timers alone. The calendar uses local time. Unlock the encrypted file separately to include its accounts.
+
+**Available** means no known pause or running operation prevents a manual attempt. It does not confirm that the credentials still work. An overdue time is a scheduled refresh whose deadline has passed. An open review can postpone a scheduled refresh in the same store. Disabled schedules and unknown times are shown separately. A failed preview that received HTTP 429 appears as an unsaved preview until its deadline or the end of the session. A manual JSON import has no connected account or refresh schedule.
+
+The authenticated local action `POST /api/personal/provider-calendar` accepts only `{}`. Its `items` include the built-in provider code, storage mode, connection and schedule flags, last success, manual and automatic timing, active pause and fixed error code. Times are Unix seconds (UTC). Unknown or disabled times are null. The response omits user labels, addresses, vault references, keys, fingerprints and tickets.
 
 ## Proxy-Seller
 
