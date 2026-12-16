@@ -7,7 +7,7 @@ from pathlib import Path
 import tempfile
 import unittest
 
-from proxy_workbench import provider_cost, provider_trial
+from proxy_workbench import personal, provider_cost, provider_trial
 from tests.test_provider_cost import _bill_entry, _bills_doc, _make_export
 
 
@@ -16,10 +16,16 @@ class ProviderCostBoundsTest(unittest.TestCase):
         self.home = Path(self.enterContext(tempfile.TemporaryDirectory()))
         self.trial = _make_export([dict(passed=1), dict(passed=1)], sample=1, rates={0: '10'})
 
-    def run_trial(self, trial, error=None):
+    def run_trial(self, trial, error=None, *, period=None, bill_start=None):
         raw = json.dumps(trial).encode()
         entries = [_bill_entry(i, billed_bytes=500000, billed_usd='0.012345') for i in (1, 2)]
         bills = _bills_doc(raw, 2, entries)
+        if period:
+            bills['trial_period'] = period
+            for entry in entries:
+                entry['bill_period'] = dict(period)
+        if bill_start:
+            entries[0]['bill_period']['start'] = bill_start
         src, invoice = self.home / 'secret-trial.json', self.home / 'secret-bill.json'
         src.write_bytes(raw)
         invoice.write_text(json.dumps(bills), encoding='utf-8')
@@ -78,3 +84,54 @@ class ProviderCostBoundsTest(unittest.TestCase):
                 doc = deepcopy(self.trial)
                 doc['providers'][0].update(change)
                 self.run_trial(doc, code)
+
+    def test_explicit_trial_period_and_legacy_disclosure(self):
+        period = dict(start='2026-12-15T23:59:59.999Z', end='2026-12-16T00:00:00.002Z')
+        doc = dict(self.trial, schema='provider-trial-export/2', duration_ms=3, trial_period=period)
+        timed = self.run_trial(doc, period=period)
+        self.assertEqual(timed['trial']['period_source'], 'trial_export')
+        self.assertEqual(timed['trial']['duration_ms'], 3)
+        self.assertEqual(timed['trial']['period'], period)
+        self.assertIn('Длительность 3 мс', provider_cost.html(timed))
+        self.assertNotIn(period['start'], provider_cost.html(timed))
+        legacy = self.run_trial(self.trial, period=period)
+        self.assertEqual(legacy['trial']['period_source'], 'bills_only_unverified')
+        self.assertIsNone(legacy['trial']['duration_ms'])
+        self.assertIn('только в файле счетов', provider_cost.html(legacy))
+        self.assertEqual(timed['ranking'], legacy['ranking'])
+        self.assertEqual(timed['ranking']['state'], 'ranked')
+
+        # Billing boundaries are independent of the trial declaration.
+        shifted = self.run_trial(doc, period=period, bill_start='2026-12-16T00:00:00Z')
+        first = shifted['providers'][0]
+        self.assertEqual(first['bill']['gap_seconds'], 0.001)
+        self.assertEqual(first['status'], 'uncertain')
+        self.assertIsNone(first['actual']['cost_usd'])
+        self.assertFalse(shifted['ranking']['ordered'])
+        self.run_trial(doc, 'trial_period_mismatch', period=dict(period, end='2026-12-16T00:00:00.003Z'))
+        self.run_trial(doc, 'trial_period_mismatch')
+        for change in (
+            dict(duration_ms=0), dict(duration_ms=True), dict(duration_ms=4), dict(duration_ms=3.0),
+            dict(trial_period=dict(period, start=period['end'])),
+            dict(trial_period=dict(period, account='secret')),
+            dict(trial_period=dict(period, end='2026-12-16T00:00:00.0021Z')),
+            dict(trial_period=dict(period, end='2026-12-16T00:00:00.002+00:00')),
+        ):
+            with self.subTest(change=change):
+                self.run_trial(dict(doc, **change), 'invalid_trial_period', period=period)
+        self.run_trial(dict(doc, schema='provider-trial-export/1'), 'invalid_trial')
+        self.run_trial(dict(self.trial, schema='provider-trial-export/2'), 'invalid_trial')
+
+    def test_export_time_precision_and_opt_in_are_strict(self):
+        self.assertEqual(provider_trial._export_period(100.0001, 100.0019), (
+            dict(start='1970-01-01T00:01:40.000Z', end='1970-01-01T00:01:40.001Z'), 1))
+        for end in (None, float('nan'), 99, 100.0009):
+            with self.assertRaises(personal.PersonalError):
+                provider_trial._export_period(100.0001, end)
+        # A new process has no cached trial and must never manufacture its dates.
+        fresh = provider_trial.Trial(None)
+        for value in (1, 'true', [], None):
+            with self.assertRaisesRegex(personal.PersonalError, 'invalid_request'):
+                fresh._export(dict(action='export', trial_id='secret', include_period=value))
+        with self.assertRaisesRegex(personal.PersonalError, 'stale_trial'):
+            fresh._export(dict(action='export', trial_id='secret', include_period=True))

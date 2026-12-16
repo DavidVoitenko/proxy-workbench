@@ -293,13 +293,21 @@
     });
   }
 
-  function validExportResponse(res, data, report) {
+  function validExportResponse(res, data, report, timed) {
+    const filename = timed ? 'provider-trial-timed.json' : 'provider-trial-anonymized.json';
     if (!res || res.action !== 'export' || res.trial_id !== data.trial_id ||
-        res.filename !== 'provider-trial-anonymized.json') return false;
+        res.filename !== filename) return false;
     const exp = res.export;
+    if (timed) {
+      const start = Math.floor(data.started_at * 1000), end = Math.floor(data.finished_at * 1000);
+      const period = exp?.trial_period;
+      if (!Number.isFinite(data.started_at) || !Number.isFinite(data.finished_at) || start < 0 || start >= end ||
+          !period || Object.keys(period).length !== 2 || period.start !== new Date(start).toISOString() ||
+          period.end !== new Date(end).toISOString() || exp.duration_ms !== end - start) return false;
+    }
     if (!exp || typeof exp !== 'object' || Array.isArray(exp) ||
-        Object.keys(exp).some(key => !exportKeys.has(key)) ||
-        exp.schema !== 'provider-trial-export/1' || exp.sample !== data.sample ||
+        Object.keys(exp).some(key => !exportKeys.has(key) && !(timed && ['trial_period','duration_ms'].includes(key))) ||
+        exp.schema !== (timed ? 'provider-trial-export/2' : 'provider-trial-export/1') || exp.sample !== data.sample ||
         exp.provider_count !== data.providers.length || typeof exp.comparable !== 'boolean' ||
         typeof exp.incomplete !== 'boolean' || typeof exp.has_rates !== 'boolean' ||
         exp.cost_basis !== 'response_bodies_only' || !Array.isArray(exp.providers) ||
@@ -336,13 +344,14 @@
       return {provider, input};
     });
     const calcBtn = button(label('costAction'), calculate);
-    const exportBtn = button(label('exportJson'), downloadExport);
+    const exportBtn = button(label('exportJson'), () => downloadExport(false));
+    const timedBtn = button(label('exportTimedJson'), () => downloadExport(true));
     function onRateChange() {
       costSeq++;
       tableSlot.replaceChildren(outcomeTable(report.rows));
       costStatus.textContent = '';
       calcBtn.disabled = false;
-      exportBtn.disabled = false;
+      exportBtn.disabled = timedBtn.disabled = false;
     }
     function collectRates() {
       const rates = Object.create(null);
@@ -367,7 +376,7 @@
       const rates = collectRates();
       if (!rates) return;
       const seq = ++costSeq;
-      calcBtn.disabled = exportBtn.disabled = true;
+      calcBtn.disabled = exportBtn.disabled = timedBtn.disabled = true;
       costStatus.textContent = uiLabel('provider.loading');
       try {
         const res = await trial({action:'cost', trial_id:data.trial_id, storage:data.storage, rates});
@@ -380,20 +389,22 @@
         if (error?.code === 'vault_locked' || error?.code === 'stale_trial') return showError(error);
         costStatus.textContent = message(error);
       } finally {
-        if (active() && seq === costSeq) calcBtn.disabled = exportBtn.disabled = false;
+        if (active() && seq === costSeq) calcBtn.disabled = exportBtn.disabled = timedBtn.disabled = false;
       }
     }
-    async function downloadExport() {
+    async function downloadExport(timed) {
       if (!active() || exportBtn.disabled) return;
       const rates = collectRates();
       if (!rates) return;
       const seq = ++costSeq;
-      calcBtn.disabled = exportBtn.disabled = true;
+      calcBtn.disabled = exportBtn.disabled = timedBtn.disabled = true;
       costStatus.textContent = uiLabel('provider.loading');
       try {
-        const res = await trial({action:'export', trial_id:data.trial_id, storage:data.storage, rates});
+        const request = {action:'export', trial_id:data.trial_id, storage:data.storage, rates};
+        if (timed) request.include_period = true;
+        const res = await trial(request);
         if (!active() || seq !== costSeq) return;
-        if (!validExportResponse(res, data, report)) throw new Error();
+        if (!validExportResponse(res, data, report, timed)) throw new Error();
         await saveAsFallback(new Blob([JSON.stringify(res.export, null, 2) + '\n'],
           {type:'application/json'}), res.filename);
         if (active() && seq === costSeq) costStatus.textContent = '';
@@ -402,11 +413,11 @@
         if (error?.code === 'vault_locked' || error?.code === 'stale_trial') return showError(error);
         costStatus.textContent = message(error);
       } finally {
-        if (active() && seq === costSeq) calcBtn.disabled = exportBtn.disabled = false;
+        if (active() && seq === costSeq) calcBtn.disabled = exportBtn.disabled = timedBtn.disabled = false;
       }
     }
     return node('div', '', hint(label('costBasis')), hint(comparison('formula')), grid,
-      node('div', 'button-row', calcBtn, exportBtn), costStatus, hint(label('exportNote')));
+      node('div', 'button-row', calcBtn, exportBtn, timedBtn), costStatus, hint(label('exportNote')));
   }
 
   function panel() {

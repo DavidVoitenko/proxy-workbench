@@ -11,27 +11,46 @@ The command makes no network connections and opens no private store.
 
 ## Run
 
-1. Run a controlled [provider trial](provider-trial.md) across 2–5 providers
-   and export `provider-trial-anonymized.json` (with or without declared rates).
-2. Compute the SHA-256 digest of the exact saved export file:
+1. Run a controlled [provider trial](provider-trial.md) across 2–5 providers.
+   Choose **Export JSON with trial start and end times (UTC)** to save
+   `provider-trial-timed.json` (`provider-trial-export/2`). This explicit action
+   includes the trial's UTC start and end and its duration in milliseconds.
+   It can reveal when you ran the trial. Keep the file private.
+2. Compute the SHA-256 digest of the saved file without editing or reformatting it.
 
    ```sh
-   sha256sum provider-trial-anonymized.json
+   shasum -a 256 provider-trial-timed.json
    ```
 
-   (Or `shasum -a 256 provider-trial-anonymized.json`.)
-
-3. Create a UTF-8 file named `bills.json` (`provider-trial-bills/1`) using the
-   digest above and the actual billed bytes and USD charges for that trial.
-4. Run the command from the project directory:
+3. Prepare a UTF-8 `bills.json` file using the example below. Copy
+   `trial_period` from the saved export. For each provider, enter the actual
+   period, billed bytes, and USD charge from the invoice. Preserve any
+   discrepancy between the invoiced period and the recorded trial.
+4. Run the command from the project directory.
 
    ```sh
-   python -m proxy_workbench.provider_cost \
-     --trial provider-trial-anonymized.json \
+   python -m proxy_workbench provider-cost \
+     --trial provider-trial-timed.json \
      --bills bills.json \
      --output cost.json \
      --html cost.html
    ```
+
+**Export anonymized JSON** still saves `provider-trial-anonymized.json`
+(`provider-trial-export/1`) without dates or duration. To use it, substitute
+that filename in both commands. The report labels the trial period
+`bills_only_unverified` because both periods come from the billing document.
+Any ranking from that file is conditional on the supplied period.
+
+With a timed export, `trial.period_source` is `trial_export`. The app takes
+the timestamps from its saved in-memory trial result. Reloading the page
+does not change them. Save the export before quitting the application.
+A saved file remains usable after a restart. If the end is no later than
+the start at millisecond resolution, the timed download is unavailable.
+The app truncates both timestamps to whole milliseconds and subtracts
+the start from the end to obtain `duration_ms`. The CLI checks this difference
+and both UTC boundaries. These checks cannot authenticate the computer's
+clock, the invoice, or a jointly altered export and billing file.
 
 Omit `--output` to print canonical `provider-cost/1` JSON to standard output.
 Omit `--html` to skip the standalone printable Russian HTML report. Each output
@@ -89,7 +108,9 @@ on standard error (`{"error":"<code>"}`) without echoing paths or labels.
   `report_sha256_mismatch`.
 - `provider_count`: integer `2..5`, matching the trial export.
 - `trial_period` and `bill_period`: UTC ISO-8601 timestamps
-  (`YYYY-MM-DDTHH:MM:SSZ`) with `start < end`.
+  (`YYYY-MM-DDTHH:MM:SSZ` or `YYYY-MM-DDTHH:MM:SS.sssZ`) with `start < end`.
+  Even a one-millisecond difference in a provider's `bill_period` prevents
+  attribution. A mismatch in the top-level `trial_period` rejects the file.
 - `providers`: `1..provider_count` entries. Each entry uses the sequential
   `alias` (`provider-1`, `provider-2`, …) and 1-based `order` from the export.
   Extra keys such as raw provider names or account IDs are rejected.
@@ -163,9 +184,10 @@ minimums, or pricing differences.
 
 ## Privacy and error codes
 
-Output JSON and HTML contain only sequential aliases (`provider-1`..`provider-5`),
-counters, SHA-256 of the anonymized export, periods, and decimal figures—never
-provider names, profile IDs, trial IDs, IP addresses, URLs, credentials, or
+The JSON report includes the periods. The printable HTML shows the source
+of the trial period and the measured duration when available, omitting exact
+dates. Both reports use sequential aliases (`provider-1`..`provider-5`) and omit
+provider names, profile and trial IDs, IP addresses, URLs, credentials, and
 input file paths.
 
 | Error code | Meaning |
@@ -175,7 +197,8 @@ input file paths.
 | `input_too_large` | `--trial` > 128 KiB or `--bills` > 64 KiB. |
 | `invalid_destination` | `--output` or `--html` already exists, has a missing parent directory, or points to the same file. |
 | `duplicate_field` / `invalid_number` | Duplicate JSON keys or non-finite numbers (`NaN`/`Infinity`). |
-| `invalid_trial*` | Malformed, inconsistent, or tampered `provider-trial-export/1` payload. |
+| `invalid_trial*` | Malformed, inconsistent, or tampered `provider-trial-export/1` or `/2` payload. |
+| `trial_period_mismatch` | The declared trial period in the bills file differs from the timed export. |
 | `invalid_bills*` / `report_sha256_mismatch` / `provider_count_mismatch` | Malformed `provider-trial-bills/1` file, SHA-256 mismatch against `--trial`, or mismatched provider count. |
 | `invalid_bill_*` / `duplicate_bill_provider` / `invalid_trial_period` / `invalid_declared_rate` | Invalid timestamps, period order, identity, exclusivity flag, byte count, USD amount, or duplicate provider order. |
 | `cannot_read_or_write` | Local filesystem read or write error. |

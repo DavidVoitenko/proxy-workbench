@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 from copy import deepcopy
-from datetime import date
+from datetime import date, datetime, timezone
 import hashlib
 import hmac
 import json
@@ -29,6 +29,8 @@ SCHEMA = 'provider-trial/1'
 RESULT_SCHEMA = 'provider-trial-result/1'
 EXPORT_SCHEMA = 'provider-trial-export/1'
 EXPORT_FILENAME = 'provider-trial-anonymized.json'
+TIMED_EXPORT_SCHEMA = 'provider-trial-export/2'
+TIMED_EXPORT_FILENAME = 'provider-trial-timed.json'
 COST_BASIS = 'response_bodies_only'
 STORAGES = ('session', 'file')
 MIN_PROVIDERS = 2
@@ -181,6 +183,21 @@ def _anonymized_reliability(rel, aliases):
         rows=rows,
         comparisons=comparisons,
     )
+
+
+def _export_period(started_at, finished_at):
+    """Use frozen wall-clock endpoints at millisecond resolution, never the download time."""
+    def stamp(ms):
+        seconds, fraction = divmod(ms, 1000)
+        return datetime.fromtimestamp(seconds, timezone.utc).strftime('%Y-%m-%dT%H:%M:%S') + f'.{fraction:03d}Z'
+
+    try:
+        start, end = (math.floor(t * 1000) for t in (started_at, finished_at))
+        if not 0 <= start < end:
+            raise ValueError
+        return dict(start=stamp(start), end=stamp(end)), end - start
+    except (ValueError, OverflowError, TypeError, OSError):
+        raise personal.PersonalError('unavailable') from None
 
 
 def _anonymized_export(state, results, progress, rates):
@@ -860,6 +877,10 @@ class Trial:
 
     def _require_finished_run(self, body):
         allowed = {'action', 'trial_id', 'rates', 'storage'}
+        if body.get('action') == 'export':
+            allowed.add('include_period')
+            if type(body.get('include_period', False)) is not bool:
+                raise personal.PersonalError('invalid_request')
         required = {'action', 'trial_id'}
         if not required <= set(body) or set(body) - allowed:
             raise personal.PersonalError('invalid_request')
@@ -911,11 +932,16 @@ class Trial:
     def _export(self, body):
         run, state, progress, rates = self._require_finished_run(body)
         payload = _anonymized_export(state, run['results'], progress, rates)
+        filename = EXPORT_FILENAME
+        if body.get('include_period'):
+            period, duration = _export_period(run['started_at'], run['finished_at'])
+            payload.update(schema=TIMED_EXPORT_SCHEMA, trial_period=period, duration_ms=duration)
+            filename = TIMED_EXPORT_FILENAME
         return dict(
             schema=SCHEMA,
             action='export',
             trial_id=run['id'],
-            filename=EXPORT_FILENAME,
+            filename=filename,
             export=payload,
         )
 

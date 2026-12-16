@@ -1,5 +1,6 @@
 """Opt-in loopback Chrome tests for provider-trial cost calculation and anonymized JSON export."""
 import asyncio
+from datetime import datetime
 from decimal import Decimal
 import json
 import os
@@ -175,6 +176,53 @@ class TrialCostBrowserTest(unittest.TestCase):
         self.assertEqual(alpha_input.input_value(), '')
         self.assertEqual(beta_input.input_value(), '')
         self.assertEqual(len(self.called), calls_after_trial)
+
+    def test_explicit_trial_period_is_frozen_and_ordinary_download_never_includes_it(self):
+        from playwright.sync_api import expect
+        trial_id = self.start_and_finish_trial()
+        start = int(self.desk.trial._run['started_at'] * 1000)
+        end = int(self.desk.trial._run['finished_at'] * 1000)
+        label = 'Export JSON with trial start and end times (UTC)'
+        with self.page.expect_download() as downloaded, self.page.expect_response(TRIAL) as response:
+            self.control(label).click()
+        self.assertIs(response.value.request.post_data_json['include_period'], True)
+        self.assertEqual(downloaded.value.suggested_filename, 'provider-trial-timed.json')
+        raw = Path(downloaded.value.path()).read_bytes()
+        doc = json.loads(raw)
+        self.assert_private(raw.decode(), forbid_providers=True)
+        self.assertNotIn(trial_id, raw.decode())
+        self.assertEqual(doc['schema'], 'provider-trial-export/2')
+        self.assertEqual(doc['duration_ms'], end - start)
+        self.assertGreater(doc['duration_ms'], 0)
+        for key, ms in [('start', start), ('end', end)]:
+            stamp = doc['trial_period'][key]
+            self.assertEqual(round(datetime.fromisoformat(stamp.replace('Z', '+00:00')).timestamp() * 1000), ms)
+            self.assertNotIn(stamp, self.area.inner_text())
+
+        self.page.reload()
+        self.control('Last comparison').click()
+        with self.page.expect_download() as again:
+            self.control(label).click()
+        self.assertEqual(Path(again.value.path()).read_bytes(), raw)
+        with self.page.expect_download() as plain, self.page.expect_response(TRIAL) as response:
+            self.control('Export anonymized JSON').click()
+        self.assertNotIn('include_period', response.value.request.post_data_json)
+        legacy = json.loads(Path(plain.value.path()).read_bytes())
+        self.assertEqual(legacy['schema'], 'provider-trial-export/1')
+        self.assertNotIn('trial_period', legacy)
+        self.assertNotIn('duration_ms', legacy)
+        self.assertEqual(doc, dict(legacy, schema='provider-trial-export/2', duration_ms=end - start,
+                                   trial_period=doc['trial_period']))
+
+        # Even a same-trial timed response must not be saved by the ordinary button.
+        def unexpected_period(route):
+            route.fulfill(status=200, json=dict(action='export', trial_id=trial_id,
+                                                filename='provider-trial-anonymized.json', export=doc))
+
+        self.page.route(TRIAL, unexpected_period, times=1)
+        self.control('Export anonymized JSON').click()
+        expect(self.area).to_contain_text('Could not complete the operation')
+        self.assertEqual(len(self.called), 2)
 
     def test_in_flight_dedup_edit_cancellation_foreign_replies_and_resets(self):
         from playwright.sync_api import expect

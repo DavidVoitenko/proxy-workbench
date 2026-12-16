@@ -58,7 +58,7 @@ _BILL_ENTRY_OPTIONAL = frozenset({'declared_rate_usd_per_gb'})
 _PERIOD_KEYS = frozenset({'start', 'end'})
 
 _SHA256_RE = re.compile(r'[0-9a-f]{64}')
-_STAMP_RE = re.compile(r'[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z')
+_STAMP_RE = re.compile(r'[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(?:\.[0-9]{3})?Z')
 _USD_RE = re.compile(r'[0-9]{1,12}(?:\.[0-9]{1,6})?')
 _RATE_RE = re.compile(r'[0-9]{1,6}(?:\.[0-9]{1,6})?')
 
@@ -168,18 +168,23 @@ def _parse_json(raw, *, invalid_code):
 def _stamp(value, code):
     _require(type(value) is str and bool(_STAMP_RE.fullmatch(value)), code)
     try:
-        dt = datetime.strptime(value, '%Y-%m-%dT%H:%M:%SZ').replace(tzinfo=timezone.utc)
+        dt = datetime.fromisoformat(value[:-1] + '+00:00')
     except ValueError:
         raise Invalid(code) from None
-    return int(dt.timestamp())
+    elapsed = dt - datetime(1970, 1, 1, tzinfo=timezone.utc)
+    return (elapsed.days * 86400 + elapsed.seconds) * 1000 + elapsed.microseconds // 1000
+
+
+def _seconds(ms):
+    return ms // 1000 if ms % 1000 == 0 else ms / 1000
 
 
 def _period(value, code):
     _require(_fields(value, _PERIOD_KEYS), code)
-    start_ts = _stamp(value['start'], code)
-    end_ts = _stamp(value['end'], code)
-    _require(start_ts < end_ts, code)
-    return dict(start=value['start'], end=value['end'], start_ts=start_ts, end_ts=end_ts)
+    start_ms = _stamp(value['start'], code)
+    end_ms = _stamp(value['end'], code)
+    _require(start_ms < end_ms, code)
+    return dict(start=value['start'], end=value['end'], start_ms=start_ms, end_ms=end_ms)
 
 
 def _money_str(value, pattern, code, *, max_value=None):
@@ -298,9 +303,12 @@ def _validate_reliability(rel, providers):
 
 
 def _validate_trial(data):
-    _require(_fields(data, _TRIAL_KEYS), 'invalid_trial')
+    _require(isinstance(data, dict), 'invalid_trial')
+    timed = data.get('schema') == trial.TIMED_EXPORT_SCHEMA
+    keys = _TRIAL_KEYS | {'trial_period', 'duration_ms'} if timed else _TRIAL_KEYS
+    _require(_fields(data, keys), 'invalid_trial')
     _require(
-        data['schema'] == TRIAL_SCHEMA
+        (timed or data['schema'] == TRIAL_SCHEMA)
         and type(data['state']) is str and data['state'] in trial._FINISHED_STATES
         and data['cost_basis'] == trial.COST_BASIS,
         'invalid_trial',
@@ -496,6 +504,19 @@ def compare(trial_data, bills_data, *, trial_sha256):
     export_rates = _validate_trial(trial_data)
     provider_count = trial_data['provider_count']
     trial_period, bills_by_order = _validate_bills(bills_data, provider_count, trial_sha256)
+    timed = trial_data['schema'] == trial.TIMED_EXPORT_SCHEMA
+    if timed:
+        recorded = _period(trial_data['trial_period'], 'invalid_trial_period')
+        _require(
+            _int(trial_data['duration_ms'], 1) and recorded['start_ms'] >= 0
+            and recorded['end_ms'] - recorded['start_ms'] == trial_data['duration_ms'],
+            'invalid_trial_period',
+        )
+        _require(
+            recorded['start_ms'] == trial_period['start_ms'] and recorded['end_ms'] == trial_period['end_ms'],
+            'trial_period_mismatch',
+        )
+        trial_period = recorded
 
     progress = trial_data['progress']
     planned = provider_count * trial_data['sample']
@@ -513,8 +534,8 @@ def compare(trial_data, bills_data, *, trial_sha256):
         trial_blockers.append('trial_not_comparable')
     trial_blockers = _dedupe(trial_blockers)
 
-    t_start = trial_period['start_ts']
-    t_end = trial_period['end_ts']
+    t_start = trial_period['start_ms']
+    t_end = trial_period['end_ms']
     t_span = t_end - t_start
 
     with localcontext() as context:
@@ -592,22 +613,22 @@ def compare(trial_data, bills_data, *, trial_sha256):
                     exclusive_to_trial=None,
                     period_match='missing',
                     period=None,
-                    gap_seconds=t_span,
+                    gap_seconds=_seconds(t_span),
                     outside_seconds=0,
                     billed_bytes=None,
                     billed_usd=None,
                     volume_check='missing',
                 )
             else:
-                b_start = bill['bill_period']['start_ts']
-                b_end = bill['bill_period']['end_ts']
+                b_start = bill['bill_period']['start_ms']
+                b_end = bill['bill_period']['end_ms']
                 overlap = max(0, min(b_end, t_end) - max(b_start, t_start))
-                gap_seconds = t_span - overlap
-                outside_seconds = (b_end - b_start) - overlap
+                gap_ms = t_span - overlap
+                outside_ms = (b_end - b_start) - overlap
                 if overlap == 0:
                     period_match = 'disjoint'
                     uncertainty_reasons.append('period_disjoint')
-                elif gap_seconds == 0 and outside_seconds == 0:
+                elif gap_ms == 0 and outside_ms == 0:
                     period_match = 'exact'
                 else:
                     period_match = 'mismatch'
@@ -631,8 +652,8 @@ def compare(trial_data, bills_data, *, trial_sha256):
                     exclusive_to_trial=bill['exclusive_to_trial'],
                     period_match=period_match,
                     period=dict(start=bill['bill_period']['start'], end=bill['bill_period']['end']),
-                    gap_seconds=gap_seconds,
-                    outside_seconds=outside_seconds,
+                    gap_seconds=_seconds(gap_ms),
+                    outside_seconds=_seconds(outside_ms),
                     billed_bytes=billed_bytes,
                     billed_usd=_fmt(billed_usd),
                     volume_check=volume_check,
@@ -965,11 +986,13 @@ def compare(trial_data, bills_data, *, trial_sha256):
             has_rates=bool(trial_data['has_rates']),
             progress=dict(progress),
             period=dict(start=trial_period['start'], end=trial_period['end']),
+            period_source='trial_export' if timed else 'bills_only_unverified',
+            duration_ms=trial_data.get('duration_ms'),
         ),
         equal_conditions=equal_conditions,
         providers=provider_results,
         ranking=ranking,
-        limits=list(LIMITS),
+        limits=[*LIMITS, 'trial_period_export_matched' if timed else 'trial_period_bills_only_unverified'],
     )
 
 
@@ -1041,9 +1064,12 @@ def html(result):
     parts.append(
         f"<p>SHA-256 выгрузки пробы: <code>{escape(result['trial_export_sha256'])}</code><br>"
         f"Состояние пробы: <strong>{escape(tr['state'])}</strong> · "
-        f"Провайдеров: {tr['provider_count']} · Выборка: {tr['sample']} · "
-        f"Период пробы (UTC): {escape(tr['period']['start'])} — {escape(tr['period']['end'])}</p>"
+        f"Провайдеров: {tr['provider_count']} · Выборка: {tr['sample']}</p>"
     )
+    if tr['period_source'] == 'trial_export':
+        parts.append(f"<p>Период пробы совпадает с выгрузкой. Длительность {tr['duration_ms']} мс.</p>")
+    else:
+        parts.append('<p>Период пробы указан только в файле счетов. В выгрузке нет времени для сверки.</p>')
 
     parts.append('<h2>Проверка равных условий и знаменателей</h2>')
     table(
@@ -1163,7 +1189,7 @@ class _Parser(argparse.ArgumentParser):
 def _parser(prog='python -m proxy_workbench.provider_cost'):
     parser = _Parser(prog=prog, description=__doc__, allow_abbrev=False)
     parser.add_argument('--trial', required=True, metavar='PATH',
-                        help='saved provider-trial-export/1 JSON (provider-trial-anonymized.json)')
+                        help='saved provider-trial-export/1 or /2 JSON')
     parser.add_argument('--bills', required=True, metavar='PATH',
                         help='local provider-trial-bills/1 JSON bound to the trial export SHA-256')
     parser.add_argument('--output', metavar='NEW_FILE', help='write JSON report to a new local file instead of stdout')
