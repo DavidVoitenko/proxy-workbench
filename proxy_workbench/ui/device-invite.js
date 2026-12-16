@@ -33,6 +33,8 @@
   const guides = {
     en: {
       title: 'Proxy Workbench · One-time invitation',
+      review: 'Tap Check connection on the invitation page. Confirm the app status and page load yourself. Your answer stays on the page.',
+      installImage: 'Install the app', importImage: 'Import the profile', connectImage: 'Connect',
       qr: 'Scan once to activate this device',
       format: 'Profile format', links: 'Proxy links', base64: 'Base64 links',
       activateBy: 'Scan now. Aim to activate by',
@@ -54,6 +56,8 @@
     },
     ru: {
       title: 'Proxy Workbench · Разовое приглашение',
+      review: 'На странице приглашения нажмите «Проверить подключение». Подтвердите статус в приложении и загрузку страницы. Ответ останется на странице.',
+      installImage: 'Установка приложения', importImage: 'Импорт профиля', connectImage: 'Подключение',
       qr: 'Отсканируйте один раз для активации устройства',
       format: 'Формат профиля', links: 'Ссылки на прокси', base64: 'Ссылки в Base64',
       activateBy: 'Отсканируйте сразу. Постарайтесь активировать до',
@@ -150,7 +154,7 @@
       format === 'clash' && android ? text.clash : text.manual;
     const steps = doc.createElement('ol');
     for (const step of [text.connect, familyGuide(lang, platform, format), android ? text.android : text.ios,
-                        text.activate, method, text.finish]) {
+                        text.activate, method, text.finish, text.review]) {
       steps.append(node('li', step));
     }
     const details = [text.title, device];
@@ -164,7 +168,32 @@
       node('p', text.short), steps, node('strong', text.private + (credentials ? ' ' + text.credentials : '')), warning);
   }
 
-  window.pwbDeviceInvite = (container, link, minutes, {format, expiresAt, credentials} = {}) => {
+  // Only the owner's isolated print document receives the selected files.
+  async function attachStep(doc, file, caption) {
+    if (!['image/png', 'image/jpeg'].includes(file.type) || !file.size || file.size > 5 * 1024 * 1024) {
+      throw new Error();
+    }
+    const image = doc.createElement('img');
+    image.alt = caption;
+    image.src = await new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(reader.result);
+      reader.onerror = reader.onabort = reject;
+      reader.readAsDataURL(file);
+    });
+    await image.decode();
+    const scale = Math.min(1, 420 / image.naturalWidth, 520 / image.naturalHeight);
+    image.width = Math.round(image.naturalWidth * scale);
+    image.height = Math.round(image.naturalHeight * scale);
+    const figure = doc.createElement('figure');
+    const title = doc.createElement('figcaption');
+    title.textContent = caption;
+    figure.append(title, image);
+    doc.body.append(figure);
+  }
+
+  window.pwbDeviceInvite = (container, link, minutes, details) => {
+    const {format, expiresAt, credentials} = details || {};
     current?.();
     const created = Date.now();
     const panel = document.createElement('div');
@@ -252,38 +281,88 @@
         if (usable()) message.textContent = label('inviteFailed');
       }
     });
-    button('invitePrint', () => {
+    const pictures = document.createElement('details');
+    const summary = document.createElement('summary');
+    summary.textContent = uiLabel('familySteps.pictures');
+    const warning = document.createElement('p');
+    warning.textContent = uiLabel('familySteps.warning');
+    pictures.append(summary, warning);
+    const slots = new Map();
+    for (const [step, caption] of [
+      ['installImage', uiLabel('familySteps.install')],
+      ['importImage', uiLabel('familySteps.import')],
+      ['connectImage', uiLabel('familySteps.connect')]
+    ]) {
+      const wrapper = document.createElement('label');
+      wrapper.textContent = caption;
+      const input = document.createElement('input');
+      input.type = 'file';
+      input.accept = 'image/png,image/jpeg';
+      input.autocomplete = 'off';
+      input.addEventListener('change', clearPrint, options);
+      wrapper.append(input);
+      pictures.append(wrapper);
+      slots.set(step, input);
+    }
+    function resetPictures() {
+      clearPrint();
+      for (const input of slots.values()) input.value = '';
+    }
+    const remove = document.createElement('button');
+    remove.type = 'button';
+    remove.className = 'button light';
+    remove.textContent = uiLabel('familySteps.remove');
+    remove.addEventListener('click', resetPictures, options);
+    pictures.append(remove);
+    button('invitePrint', async () => {
       if (!usable()) return;
       clearPrint();
+      let target;
+      message.textContent = '';
       try {
         // The blank same-origin document has no scripts, stylesheet, URL or dashboard controls.
-        frame = document.createElement('iframe');
+        target = frame = document.createElement('iframe');
         frame.hidden = true;
         frame.setAttribute('sandbox', 'allow-same-origin allow-modals');
         frame.setAttribute('referrerpolicy', 'no-referrer');
         panel.append(frame);
         const doc = frame.contentDocument;
-        printGuide(doc, link, minutes, deadline, expires, format, credentials === true,
-          language.select.value, platform.select.value);
+        const lang = language.select.value;
+        if (details) {
+          printGuide(doc, link, minutes, deadline, expires, format, credentials === true,
+            lang, platform.select.value);
+        } else {
+          doc.documentElement.lang = lang;
+          doc.body.replaceChildren(...sheet(doc, link, minutes));
+        }
+        for (const [step, input] of slots) {
+          const file = input.files?.[0];
+          if (!file) continue;
+          await attachStep(doc, file, guides[lang][step]);
+          if (frame !== target || !usable()) return;
+        }
         if (!usable()) return;
         frame.contentWindow.addEventListener('afterprint', clearPrint, {once:true});
         frame.contentWindow.print();
         usable();
       } catch {
+        if (target !== frame) return;
         clearPrint();
-        if (usable()) message.textContent = label('inviteFailed');
+        if (usable()) message.textContent = [...slots.values()].some(input => input.files?.length)
+          ? uiLabel('familySteps.failed') : label('inviteFailed');
       }
     });
     button('inviteClose', cleanup);
     const source = document.createElement('p');
     function refreshGuide() {
+      resetPictures();
       source.lang = language.select.value;
       source.textContent = familyGuide(source.lang, platform.select.value, format);
     }
     language.select.addEventListener('change', refreshGuide, options);
     platform.select.addEventListener('change', refreshGuide, options);
     refreshGuide();
-    panel.append(language.wrapper, platform.wrapper, source, printHint, buttons, message);
+    panel.append(language.wrapper, platform.wrapper, source, printHint, pictures, buttons, message);
     timer = setTimeout(cleanup, Math.max(0, deadline - Date.now()));
     return cleanup;
   };
