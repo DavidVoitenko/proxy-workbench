@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 from contextlib import closing
+from dataclasses import dataclass
 import ipaddress
 import json
 from pathlib import Path
@@ -31,6 +32,17 @@ class GroupPortError(ValueError):
     def __init__(self, code):
         self.code = code
         super().__init__(code)
+
+
+@dataclass(frozen=True)
+class ListenerBinding:
+    group_id: str
+    group_name: str
+    host: str
+    port: int
+    route_binding: str
+    listener: object
+    config_stamp: object
 
 
 def _label(value, limit=80):
@@ -258,12 +270,18 @@ class GroupPorts:
         # A relay may reserve a new window while the manager waits in close().
         # Never acquire _lock or a budget lock while holding this file lock.
         self._storage_lock = threading.RLock()
+        # Leaf lock for in-process binding snapshots and external hooks.
+        # Never acquire _lock, _storage_lock, or invoke callbacks while holding it.
+        self._binding_lock = threading.Lock()
         self._clock = clock
         self._exports = api.Exports(self.data / 'exports')
         self._quarantine_cache = gateway_quarantine.for_folder(self.data)
         self._target_index = group_targets.TargetIndex(self.data)
         self._groups = {}
         self._listeners = {}
+        self._active_bindings = {}
+        self._port_reservations = []
+        self._lifecycle_hooks = []
         # Last private view per listener. Never retain destinations or persist handles.
         self._connection_ids = {}
         self._other_ports = other_ports or (lambda: ())
@@ -440,7 +458,95 @@ class GroupPorts:
     def _reserved_ports(self):
         # Edits replace the dictionary as a whole. A gateway refresh must
         # never wait behind close(), which waits for the gateway thread.
-        return frozenset(group['port'] for group in self._groups.values()).union(self._other_ports())
+        with self._binding_lock:
+            providers = list(self._port_reservations)
+        extra = set()
+        for provider in providers:
+            try:
+                ports = provider()
+            except Exception:
+                continue
+            for port in ports:
+                if type(port) is int and 1 <= port <= 65535:
+                    extra.add(port)
+        return frozenset(group['port'] for group in self._groups.values()).union(self._other_ports(), extra)
+
+    def register_port_reservation(self, provider):
+        """Register a callable returning active loopback ports to exclude from upstream dials."""
+        with self._binding_lock:
+            if provider not in self._port_reservations:
+                self._port_reservations.append(provider)
+
+    def unregister_port_reservation(self, provider):
+        """Remove a previously registered port reservation callable."""
+        with self._binding_lock:
+            self._port_reservations = [item for item in self._port_reservations if item is not provider]
+
+    def register_lifecycle_hook(self, hook):
+        """Register a callback(event, group_id) invoked outside GroupPorts._lock."""
+        with self._binding_lock:
+            if hook not in self._lifecycle_hooks:
+                self._lifecycle_hooks.append(hook)
+
+    def unregister_lifecycle_hook(self, hook):
+        """Remove a previously registered lifecycle callback."""
+        with self._binding_lock:
+            self._lifecycle_hooks = [item for item in self._lifecycle_hooks if item is not hook]
+
+    def _notify_lifecycle(self, event, group_id=None):
+        with self._binding_lock:
+            hooks = list(self._lifecycle_hooks)
+        for hook in hooks:
+            try:
+                hook(event, group_id)
+            except Exception:
+                continue
+
+    def get_listener_binding(self, group_id):
+        """Return a verified in-process ListenerBinding for a live group port, or None."""
+        if self._closed or self._damaged or type(group_id) is not str or not _ID.fullmatch(group_id):
+            return None
+        with self._binding_lock:
+            binding = self._active_bindings.get(group_id)
+        if binding is None:
+            return None
+        listener = binding.listener
+        try:
+            if (binding.host != HOST or listener.listen_host != HOST or listener.lan
+                    or listener.port != binding.port or not listener.thread.is_alive()
+                    or not listener.server.is_serving()
+                    or getattr(listener.gateway.pool, 'route_binding', None) != binding.route_binding):
+                return None
+            if _config_stamp(self.path) != binding.config_stamp:
+                return None
+        except (OSError, AttributeError, RuntimeError):
+            return None
+        return binding
+
+    def verify_listener_binding(self, expected):
+        """Confirm that expected still matches the live in-process listener and config."""
+        if not isinstance(expected, ListenerBinding):
+            return False
+        return self.get_listener_binding(expected.group_id) == expected
+
+    def resolve_group(self, selector):
+        """Resolve a configured group by 16-hex id or exact unique name."""
+        with self._lock:
+            if self._closed:
+                raise GroupPortError('closed')
+            if self._damaged:
+                raise GroupPortError('invalid_config')
+            self._check_config()
+            if not isinstance(selector, str) or not selector:
+                raise GroupPortError('unknown_group')
+            if _ID.fullmatch(selector) and selector in self._groups:
+                return self._groups[selector].copy()
+            matches = [group.copy() for group in self._groups.values() if group['name'] == selector]
+            if len(matches) > 1:
+                raise GroupPortError('ambiguous_group')
+            if len(matches) == 1:
+                return matches[0]
+            raise GroupPortError('unknown_group')
 
     def _start(self, group):
         identifier = group['id']
@@ -465,8 +571,20 @@ class GroupPorts:
                 self._checkpoint(identifier, budget, reserved=False)
             raise GroupPortError('port_unavailable') from None
         self._listeners[identifier] = listener
+        with self._binding_lock:
+            self._active_bindings[identifier] = ListenerBinding(
+                group_id=identifier,
+                group_name=group['name'],
+                host=HOST,
+                port=getattr(listener, 'port', group['port']),
+                route_binding=pool.route_binding,
+                listener=listener,
+                config_stamp=self._config_stamp,
+            )
 
     def _stop(self, identifier):
+        with self._binding_lock:
+            self._active_bindings.pop(identifier, None)
         self._connection_ids.pop(identifier, None)
         listener = self._listeners.get(identifier)
         if listener is None:
@@ -625,40 +743,46 @@ class GroupPorts:
             return False
 
     def status(self):
-        with self._lock:
-            if self._closed:
-                raise GroupPortError('closed')
-            if self._damaged:
-                raise GroupPortError('invalid_config')
-            groups = []
-            for identifier, group in self._groups.items():
-                listener = self._listeners.get(identifier)
-                if listener and not listener.thread.is_alive():
-                    self._stop(identifier)
-                    group, listener = self._groups[identifier], None
-                if listener:
-                    pool = listener.gateway.pool
-                    counters = self._checkpoint(identifier, listener.gateway.traffic_budget)
-                else:
-                    pool = self._pool(group)
-                    budget = self._budget(group)
-                    counters = budget.snapshot() if budget else None
-                    if counters and identifier in self._held and counters['exhausted']:
-                        counters['unconfirmed'] = True
-                pool.refresh()
-                with pool.lock:
-                    available = len(pool.available(binding=pool.default_binding))
-                    quarantine = dict(quarantined=pool.quarantined, quarantine_state=pool._quarantine_state,
-                                      quarantine_checked_at=pool._quarantine_checked_at)
-                groups.append(dict({key: group[key] for key in _FIELDS},
-                                   id=identifier, host=HOST, running=listener is not None,
-                                   target_id=group.get('target_id', ''),
-                                   member_count=len(group['selection'] or ()), available=available,
-                                   **quarantine,
-                                   rule_count=len(pool.route_policy.rules) if pool.route_policy is not None else None,
-                                   budget=counters))
-            return dict(groups=groups, pools=self._pool_ids(), protocols=list(proxytool.PROTOCOLS),
-                        targets=self._targets())
+        notifications = []
+        try:
+            with self._lock:
+                if self._closed:
+                    raise GroupPortError('closed')
+                if self._damaged:
+                    raise GroupPortError('invalid_config')
+                groups = []
+                for identifier, group in self._groups.items():
+                    listener = self._listeners.get(identifier)
+                    if listener and not listener.thread.is_alive():
+                        notifications.append(('stop', identifier))
+                        self._stop(identifier)
+                        group, listener = self._groups[identifier], None
+                    if listener:
+                        pool = listener.gateway.pool
+                        counters = self._checkpoint(identifier, listener.gateway.traffic_budget)
+                    else:
+                        pool = self._pool(group)
+                        budget = self._budget(group)
+                        counters = budget.snapshot() if budget else None
+                        if counters and identifier in self._held and counters['exhausted']:
+                            counters['unconfirmed'] = True
+                    pool.refresh()
+                    with pool.lock:
+                        available = len(pool.available(binding=pool.default_binding))
+                        quarantine = dict(quarantined=pool.quarantined, quarantine_state=pool._quarantine_state,
+                                          quarantine_checked_at=pool._quarantine_checked_at)
+                    groups.append(dict({key: group[key] for key in _FIELDS},
+                                       id=identifier, host=HOST, running=listener is not None,
+                                       target_id=group.get('target_id', ''),
+                                       member_count=len(group['selection'] or ()), available=available,
+                                       **quarantine,
+                                       rule_count=len(pool.route_policy.rules) if pool.route_policy is not None else None,
+                                       budget=counters))
+                return dict(groups=groups, pools=self._pool_ids(), protocols=list(proxytool.PROTOCOLS),
+                            targets=self._targets())
+        finally:
+            for event, group_id in notifications:
+                self._notify_lifecycle(event, group_id)
 
     def _policy_action(self, payload):
         identifier = payload.get('id')
@@ -689,42 +813,53 @@ class GroupPorts:
         return self.status()
 
     def action(self, payload):
-        with self._lock:
-            if self._closed:
-                raise GroupPortError('closed')
-            if self._damaged:
-                raise GroupPortError('invalid_config')
-            if not isinstance(payload, dict):
-                raise GroupPortError('invalid_group')
-            action = payload.get('action')
-            if action != 'stop':
-                self._check_config()
-            if action in ('policy-get', 'policy-test', 'policy-set', 'policy-clear'):
-                try:
-                    return self._policy_action(payload)
-                except GroupPortError:
-                    raise
-                except ValueError as exc:
-                    raise GroupPortError('invalid_target' if str(exc) == 'invalid_target' else 'invalid_policy') from None
-            if action == 'save':
-                self._save(payload)
-            else:
-                if set(payload) != {'action', 'id'} or action not in ('start', 'stop', 'delete'):
+        notifications = []
+        try:
+            with self._lock:
+                if self._closed:
+                    raise GroupPortError('closed')
+                if self._damaged:
+                    raise GroupPortError('invalid_config')
+                if not isinstance(payload, dict):
                     raise GroupPortError('invalid_group')
-                identifier = payload['id']
-                if not isinstance(identifier, str) or identifier not in self._groups:
-                    raise GroupPortError('unknown_group')
-                if action == 'start':
-                    self._start(self._groups[identifier])
-                elif action == 'stop':
-                    self._stop(identifier)
-                elif identifier in self._listeners:
-                    raise GroupPortError('stop_first')
+                action = payload.get('action')
+                if action != 'stop':
+                    self._check_config()
+                if action in ('policy-get', 'policy-test', 'policy-set', 'policy-clear'):
+                    try:
+                        return self._policy_action(payload)
+                    except GroupPortError:
+                        raise
+                    except ValueError as exc:
+                        raise GroupPortError('invalid_target' if str(exc) == 'invalid_target' else 'invalid_policy') from None
+                if action == 'save':
+                    self._save(payload)
+                    if isinstance(payload.get('id'), str):
+                        notifications.append(('save', payload['id']))
                 else:
-                    self._write(identifier, None)
-            return self.status()
+                    if set(payload) != {'action', 'id'} or action not in ('start', 'stop', 'delete'):
+                        raise GroupPortError('invalid_group')
+                    identifier = payload['id']
+                    if not isinstance(identifier, str) or identifier not in self._groups:
+                        raise GroupPortError('unknown_group')
+                    if action == 'start':
+                        self._start(self._groups[identifier])
+                    elif action == 'stop':
+                        notifications.append(('stop', identifier))
+                        self._stop(identifier)
+                    elif identifier in self._listeners:
+                        raise GroupPortError('stop_first')
+                    else:
+                        self._write(identifier, None)
+                        notifications.append(('delete', identifier))
+                return self.status()
+        finally:
+            for event, group_id in notifications:
+                self._notify_lifecycle(event, group_id)
 
     def close(self):
+        with self._binding_lock:
+            self._active_bindings.clear()
         with self._lock:
             self._closed = True
             for identifier in list(self._listeners):
@@ -733,3 +868,4 @@ class GroupPorts:
                 except GroupPortError:
                     # Do not let one failed checkpoint keep other ports open.
                     continue
+        self._notify_lifecycle('close', None)

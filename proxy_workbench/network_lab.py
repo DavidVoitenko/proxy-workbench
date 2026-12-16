@@ -5,11 +5,13 @@ import asyncio
 from contextlib import asynccontextmanager
 from dataclasses import dataclass, replace
 import json
+from pathlib import Path
 import random
 import re
 import secrets
 import socket
 import struct
+import threading
 import time
 
 HOST = '127.0.0.1'
@@ -45,11 +47,13 @@ class Settings:
     fail_first_connections: int = 0
     jitter_ms: int = 0
     outage_cycle: tuple[int, int] = (0, 0)
+    shared_rate_kib_s: int = 0
 
     def __post_init__(self):
         for name, low, high in (
             ('gateway_port', 1, 65535), ('listen_port', 0, 65535),
             ('jitter_ms', 0, 10000), ('delay_ms', 0, 10000), ('rate_kib_s', 0, 1024 * 1024),
+            ('shared_rate_kib_s', 0, 1024 * 1024),
             ('disconnect_after_bytes', 0, 2**63 - 1),
             ('disconnect_connections', 0, MAX_SCENARIO_CONNECTIONS),
             ('fail_first_connections', 0, MAX_SCENARIO_CONNECTIONS),
@@ -69,8 +73,8 @@ class Settings:
             raise ValueError('Choose a different port for the lab and the gateway')
         if self.disconnect_connections and not self.disconnect_after_bytes:
             raise ValueError('--disconnect-connections requires --disconnect-after-bytes')
-        if not (self.delay_ms or self.jitter_ms or self.rate_kib_s or self.disconnect_after_bytes
-                or self.fail_first_connections or period):
+        if not (self.delay_ms or self.jitter_ms or self.rate_kib_s or self.shared_rate_kib_s
+                or self.disconnect_after_bytes or self.fail_first_connections or period):
             raise ValueError('Select a profile or enable at least one impairment')
 
     def outcome(self, index, payload_bytes=None):
@@ -97,12 +101,136 @@ class Settings:
         return self.delay_ms + jitter
 
 
-async def _pump(reader, writer, settings, idle, cutoff, delay_ms):
+class _PlannedCutoff(ConnectionAbortedError):
+    """Raised when a stream reaches the configured disconnect-after-bytes boundary."""
+
+
+class _SharedRateLimiter:
+    """Aggregate bandwidth reservation across all active connections on one lab port."""
+
+    def __init__(self, rate_bytes_per_sec):
+        self.rate = rate_bytes_per_sec
+        self._next_free = 0.0
+
+    def reserve(self, size, earliest):
+        if self.rate <= 0 or size <= 0:
+            return 0.0
+        start = max(earliest, self._next_free)
+        finish = start + size / self.rate
+        self._next_free = finish
+        return finish - earliest
+
+
+class LabCounters:
+    """Thread-safe aggregate connection and byte counters without addresses or payloads."""
+
+    def __init__(self):
+        self._lock = threading.Lock()
+        self.connections_accepted = 0
+        self.connections_active = 0
+        self.connections_completed = 0
+        self.connections_reset_planned = 0
+        self.connections_cut_planned = 0
+        self.connections_rejected_capacity = 0
+        self.connections_rejected_binding = 0
+        self.connections_upstream_failed = 0
+        self.bytes_up = 0
+        self.bytes_down = 0
+        self._delay_count = 0
+        self._delay_sum = 0
+        self._delay_min = None
+        self._delay_max = None
+        self.started_at = time.time()
+        self.stopped_at = None
+        self._started_mono = time.monotonic()
+        self._stopped_mono = None
+
+    def record_accepted(self):
+        with self._lock:
+            self.connections_accepted += 1
+
+    def record_rejected_capacity(self):
+        with self._lock:
+            self.connections_rejected_capacity += 1
+
+    def record_rejected_binding(self):
+        with self._lock:
+            self.connections_rejected_binding += 1
+
+    def record_reset_planned(self):
+        with self._lock:
+            self.connections_reset_planned += 1
+
+    def record_upstream_failed(self):
+        with self._lock:
+            self.connections_upstream_failed += 1
+
+    def session_started(self, delay_ms):
+        with self._lock:
+            self.connections_active += 1
+            self._delay_count += 1
+            self._delay_sum += delay_ms
+            self._delay_min = delay_ms if self._delay_min is None else min(self._delay_min, delay_ms)
+            self._delay_max = delay_ms if self._delay_max is None else max(self._delay_max, delay_ms)
+
+    def add_bytes(self, direction, count):
+        if count <= 0:
+            return
+        with self._lock:
+            if direction == 'up':
+                self.bytes_up += count
+            elif direction == 'down':
+                self.bytes_down += count
+
+    def session_finished(self, outcome):
+        with self._lock:
+            self.connections_active = max(0, self.connections_active - 1)
+            if outcome == 'cut':
+                self.connections_cut_planned += 1
+            elif outcome == 'complete':
+                self.connections_completed += 1
+
+    def mark_stopped(self):
+        with self._lock:
+            if self.stopped_at is None:
+                self.stopped_at = time.time()
+                self._stopped_mono = time.monotonic()
+
+    def snapshot(self):
+        with self._lock:
+            end_mono = self._stopped_mono if self._stopped_mono is not None else time.monotonic()
+            mean = round(self._delay_sum / self._delay_count, 2) if self._delay_count else None
+            return dict(
+                connections_accepted=self.connections_accepted,
+                connections_active=self.connections_active,
+                connections_completed=self.connections_completed,
+                connections_reset_planned=self.connections_reset_planned,
+                connections_cut_planned=self.connections_cut_planned,
+                connections_rejected_capacity=self.connections_rejected_capacity,
+                connections_rejected_binding=self.connections_rejected_binding,
+                connections_upstream_failed=self.connections_upstream_failed,
+                bytes_up=self.bytes_up,
+                bytes_down=self.bytes_down,
+                bytes_total=self.bytes_up + self.bytes_down,
+                delay_ms_min=self._delay_min,
+                delay_ms_max=self._delay_max,
+                delay_ms_mean=mean,
+                started_at=round(self.started_at, 3),
+                stopped_at=round(self.stopped_at, 3) if self.stopped_at is not None else None,
+                duration_s=round(max(0.0, end_mono - self._started_mono), 3),
+            )
+
+
+async def _pump(reader, writer, settings, idle, cutoff, delay_ms, *,
+                shared_limiter=None, counters=None, direction=None, idle_seconds=None):
     """Timestamp incoming blocks so the one-way delay overlaps across a burst."""
     loop = asyncio.get_running_loop()
     queue = asyncio.Queue(maxsize=8)
     rate = settings.rate_kib_s * 1024
-    block = min(BLOCK, rate // 20) if rate else BLOCK
+    shared_rate = settings.shared_rate_kib_s * 1024
+    effective_rate = min(r for r in (rate, shared_rate) if r) if (rate or shared_rate) else 0
+    block = min(BLOCK, max(1, effective_rate // 20)) if effective_rate else BLOCK
+    idle_timeout = IDLE_SECONDS if idle_seconds is None else idle_seconds
 
     async def receive():
         while True:
@@ -121,17 +249,23 @@ async def _pump(reader, writer, settings, idle, cutoff, delay_ms):
                 return
             if remaining:
                 data = data[:remaining]
-            pause = max(0, ready - loop.time()) + (len(data) / rate if rate else 0)
+            now = loop.time()
+            wait_delay = max(0.0, ready - now)
+            wait_conn = len(data) / rate if rate else 0.0
+            wait_shared = shared_limiter.reserve(len(data), now + wait_delay) if shared_limiter is not None else 0.0
+            pause = wait_delay + max(wait_conn, wait_shared)
             if pause:
                 await asyncio.sleep(pause)
             writer.write(data)
             await writer.drain()
-            idle.reschedule(loop.time() + IDLE_SECONDS)
+            if counters is not None and direction in ('up', 'down'):
+                counters.add_bytes(direction, len(data))
+            idle.reschedule(loop.time() + idle_timeout)
             if remaining:
                 remaining -= len(data)
                 if not remaining:
                     # Cancel both pumps immediately, including queued blocks.
-                    raise ConnectionAbortedError
+                    raise _PlannedCutoff
 
 
 async def _close(writers):
@@ -149,18 +283,46 @@ async def _close(writers):
             writer.transport.abort()
 
 
-async def _session(reader, writer, settings, cutoff, delay_ms):
+async def _session(reader, writer, settings, cutoff, delay_ms, *,
+                   shared_limiter=None, verify_target=None, counters=None,
+                   on_binding_lost=None, idle_seconds=None):
+    if verify_target is not None and not verify_target():
+        if counters is not None:
+            counters.record_rejected_binding()
+        _reset(writer)
+        if on_binding_lost is not None:
+            on_binding_lost()
+        return
     upstream = None
+    started = False
+    outcome = 'complete'
+    idle_timeout = IDLE_SECONDS if idle_seconds is None else idle_seconds
     try:
-        async with asyncio.timeout(5):
-            source, upstream = await asyncio.open_connection(HOST, settings.gateway_port, limit=BLOCK)
-        async with asyncio.timeout(IDLE_SECONDS) as idle, asyncio.TaskGroup() as group:
-            group.create_task(_pump(reader, upstream, settings, idle, cutoff, delay_ms))
-            group.create_task(_pump(source, writer, settings, idle, cutoff, delay_ms))
+        try:
+            async with asyncio.timeout(5):
+                source, upstream = await asyncio.open_connection(HOST, settings.gateway_port, limit=BLOCK)
+        except (OSError, TimeoutError):
+            if counters is not None:
+                counters.record_upstream_failed()
+            return
+        started = True
+        if counters is not None:
+            counters.session_started(delay_ms)
+        async with asyncio.timeout(idle_timeout) as idle, asyncio.TaskGroup() as group:
+            group.create_task(_pump(reader, upstream, settings, idle, cutoff, delay_ms,
+                                    shared_limiter=shared_limiter, counters=counters,
+                                    direction='up', idle_seconds=idle_timeout))
+            group.create_task(_pump(source, writer, settings, idle, cutoff, delay_ms,
+                                    shared_limiter=shared_limiter, counters=counters,
+                                    direction='down', idle_seconds=idle_timeout))
+    except* _PlannedCutoff:
+        outcome = 'cut'
     except* OSError:
         # Refusal, idle timeout, peer reset or the requested disconnect.
         pass
     finally:
+        if started and counters is not None:
+            counters.session_finished(outcome)
         await _close((writer, upstream) if upstream is not None else (writer,))
 
 
@@ -174,25 +336,45 @@ def _reset(writer):
 
 
 @asynccontextmanager
-async def listen(settings):
+async def listen(settings, *, verify_target=None, counters=None, on_binding_lost=None,
+                 max_clients=None, idle_seconds=None):
     """Yield the actual loopback port and own all sessions until context exit."""
     clients = set()
     stopping = False
     admitted = 0
+    cap = MAX_CLIENTS if max_clients is None else max_clients
+    shared_limiter = _SharedRateLimiter(settings.shared_rate_kib_s * 1024) if settings.shared_rate_kib_s else None
 
     def accept(reader, writer):
         nonlocal admitted
-        if stopping or len(clients) >= MAX_CLIENTS:
+        if stopping or len(clients) >= cap:
+            if not stopping and counters is not None:
+                counters.record_rejected_capacity()
             writer.close()
+            return
+        if verify_target is not None and not verify_target():
+            if counters is not None:
+                counters.record_rejected_binding()
+            _reset(writer)
+            if on_binding_lost is not None:
+                on_binding_lost()
             return
         index = admitted
         admitted += 1
+        if counters is not None:
+            counters.record_accepted()
         outcome = settings.outcome(index)
         if outcome == 'failed':
+            if counters is not None:
+                counters.record_reset_planned()
             _reset(writer)
             return
         cutoff = settings.disconnect_after_bytes if outcome == 'cut' else 0
-        task = sessions.create_task(_session(reader, writer, settings, cutoff, settings.latency_ms(index)))
+        task = sessions.create_task(_session(
+            reader, writer, settings, cutoff, settings.latency_ms(index),
+            shared_limiter=shared_limiter, verify_target=verify_target,
+            counters=counters, on_binding_lost=on_binding_lost, idle_seconds=idle_seconds,
+        ))
         clients.add(task)
 
         def release(done):
@@ -203,7 +385,7 @@ async def listen(settings):
         task.add_done_callback(release)
 
     server = await asyncio.start_server(accept, HOST, settings.listen_port, start_serving=False,
-                                        backlog=MAX_CLIENTS, limit=BLOCK)
+                                        backlog=cap, limit=BLOCK)
     async with server:
         port = server.sockets[0].getsockname()[1]
         if port == settings.gateway_port:
@@ -217,6 +399,8 @@ async def listen(settings):
                 server.close()
                 for task in clients:
                     task.cancel()
+                if counters is not None:
+                    counters.mark_stopped()
 
 
 def _describe(settings):
@@ -225,6 +409,8 @@ def _describe(settings):
     if settings.disconnect_connections:
         cutoff += f' on first {settings.disconnect_connections} forwarded connection(s)'
     text = f'delay {settings.delay_ms} ms, rate {rate}, disconnect {cutoff}'
+    if settings.shared_rate_kib_s:
+        text += f', shared rate {settings.shared_rate_kib_s} KiB/s'
     if settings.fail_first_connections:
         text += f', reset first {settings.fail_first_connections} connection(s)'
     if settings.jitter_ms:
@@ -452,7 +638,13 @@ def _cycle(value):
 def _parser():
     parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
     parser.add_argument('--gateway-port', type=int,
-                        help='Running QA gateway on 127.0.0.1 (required unless --self-check or --recovery-check)')
+                        help='Running QA gateway on 127.0.0.1 (required unless --group, --self-check or --recovery-check)')
+    parser.add_argument('--group',
+                        help='Configured local Workbench group id or exact name (uses in-process group port)')
+    parser.add_argument('--data', type=Path,
+                        help='Workbench data directory for --group (default: standard data folder)')
+    parser.add_argument('--group-port', type=int,
+                        help='Optional confirmation of the configured loopback port for --group')
     parser.add_argument('--listen-port', type=int, help='Lab port on 127.0.0.1 (default automatic)')
     parser.add_argument('--profile', choices=[*PROFILES, *SCENARIOS],
                         help='Preset or fault scenario, overridden by individual options')
@@ -462,6 +654,8 @@ def _parser():
     parser.add_argument('--outage-cycle', type=_cycle, metavar='N:M',
                         help='Reset the last M of every N TCP connections or drop their UDP replies (0:0 disables)')
     parser.add_argument('--rate-kib-s', type=int, help='KiB/s per connection in each direction (0 unlimited)')
+    parser.add_argument('--shared-rate-kib-s', type=int,
+                        help='Aggregate KiB/s across all active connections on the lab port (0 unlimited)')
     parser.add_argument('--disconnect-after-bytes', type=int,
                         help='Close when either direction has forwarded this many bytes (0 disables)')
     parser.add_argument('--disconnect-connections', type=int,
@@ -475,19 +669,22 @@ def _parser():
                         help='Verify the settings against an own temporary loopback echo fixture, then exit')
     parser.add_argument('--recovery-check', action='store_true',
                         help='Run fixed HTTP recovery, timeout and 503 Retry-After checks on 127.0.0.1, then exit')
+    parser.add_argument('--json', action='store_true',
+                        help='Emit JSON startup and counters summary lines (with --group)')
     return parser
 
 
 def main(argv=None):
     parser = _parser()
     args = parser.parse_args(argv)
-    modes = sum((args.gateway_port is not None, args.self_check, args.recovery_check))
+    modes = sum((args.gateway_port is not None, args.group is not None, args.self_check, args.recovery_check))
     if modes != 1:
-        parser.error('Use one of --gateway-port, --self-check or --recovery-check')
+        parser.error('Use one of --gateway-port, --group, --self-check or --recovery-check')
     if args.recovery_check:
-        disallowed = ('listen_port', 'profile', 'delay_ms', 'jitter_ms', 'outage_cycle', 'rate_kib_s',
-                      'disconnect_after_bytes', 'disconnect_connections', 'fail_first_connections', 'datagrams')
-        if args.udp or any(getattr(args, name) is not None for name in disallowed):
+        disallowed = ('listen_port', 'group', 'data', 'group_port', 'profile', 'delay_ms', 'jitter_ms',
+                      'outage_cycle', 'rate_kib_s', 'shared_rate_kib_s', 'disconnect_after_bytes',
+                      'disconnect_connections', 'fail_first_connections', 'datagrams')
+        if args.udp or args.json or any(getattr(args, name) is not None for name in disallowed):
             parser.error('--recovery-check uses a fixed loopback scenario and accepts no other options')
         from . import network_recovery
         try:
@@ -496,9 +693,16 @@ def main(argv=None):
             return 130
         print(json.dumps(report, sort_keys=True))
         return int(report['verdict'] != 'pass')
+    if args.group is not None:
+        if args.udp or args.datagrams is not None:
+            parser.error('--udp and --datagrams are unavailable with --group')
+        from . import group_network_lab
+        return group_network_lab.run_cli_group(args, parser)
+    if args.data is not None or args.group_port is not None or args.json:
+        parser.error('--data, --group-port and --json require --group')
     if args.udp:
-        if not args.self_check or args.listen_port is not None:
-            parser.error('--udp requires --self-check and accepts no ports')
+        if not args.self_check or args.listen_port is not None or args.shared_rate_kib_s is not None:
+            parser.error('--udp requires --self-check and accepts no ports or shared rate')
         if args.datagrams is None:
             args.datagrams = 10
     elif args.datagrams is not None:
@@ -507,8 +711,8 @@ def main(argv=None):
         args.listen_port = 0
     values = dict(zip(('delay_ms', 'rate_kib_s'), PROFILES.get(args.profile, (0, 0))))
     values.update(SCENARIOS.get(args.profile, {}))
-    for name in ('delay_ms', 'rate_kib_s', 'disconnect_after_bytes', 'disconnect_connections',
-                 'fail_first_connections', 'jitter_ms', 'outage_cycle'):
+    for name in ('delay_ms', 'rate_kib_s', 'shared_rate_kib_s', 'disconnect_after_bytes',
+                 'disconnect_connections', 'fail_first_connections', 'jitter_ms', 'outage_cycle'):
         if getattr(args, name) is not None:
             values[name] = getattr(args, name)
     try:
