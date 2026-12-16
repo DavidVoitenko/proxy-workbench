@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 import hashlib
-from contextlib import nullcontext
+from contextlib import nullcontext, suppress
 import ipaddress
 import json
 import re
@@ -10,12 +10,40 @@ import time
 
 import httpx
 
-from . import personal
+from . import personal, sourcedesk
 
 CHEAP_LIST = 'https://api.proxy-cheap.com/proxies'
 SELLER_BASE = 'https://proxy-seller.com/personal/api/v2/'
 _LIMIT = 4 * 1024 * 1024
 _NAMES = frozenset({'ipv4', 'ipv6', 'mobile', 'isp', 'mix', 'mix_isp', 'resident'})
+
+
+class ProviderRate(personal.PersonalError):
+    """Keep only a numeric deadline from the response, never its raw headers."""
+
+    def __init__(self, headers):
+        super().__init__('provider_rate')
+        self.retry_at = 0
+        values = headers.get_list('retry-after')
+        if len(values) != 1 or len(values[0]) > 128:
+            return
+        now = time.time()
+        try:
+            until = sourcedesk.retry_after_from_response({'retry-after': values[0]}, now=now)
+        except (OverflowError, OSError, ValueError):
+            return
+        if until is not None and now < until <= 253402300799:
+            self.retry_at = until
+
+
+def check_rate_limit(response):
+    if response.status_code == 429:
+        error = ProviderRate(response.headers)
+        # Close once here so a broken stream cannot mask the pause when
+        # the enclosing HTTPX context manager releases this response.
+        with suppress(httpx.HTTPError, httpx.StreamError, OSError):
+            response.close()
+        raise error
 
 
 def _invalid():
@@ -123,8 +151,7 @@ def proxycheap(token, *, transport=None, cancelled=None):
             with client.stream('GET', CHEAP_LIST, headers=headers) as reply:
                 if reply.status_code in (401, 403):
                     raise personal.PersonalError('provider_key')
-                if reply.status_code == 429:
-                    raise personal.PersonalError('provider_rate')
+                check_rate_limit(reply)
                 if reply.status_code != 200:
                     raise personal.PersonalError('provider_unavailable')
                 if reply.headers.get('content-encoding', 'identity').lower() != 'identity':
@@ -223,8 +250,7 @@ def proxyseller(token, *, transport=None, cancelled=None):
             try:
                 if response.status_code in (401, 403):
                     raise personal.PersonalError('provider_key')
-                if response.status_code == 429:
-                    raise personal.PersonalError('provider_rate')
+                check_rate_limit(response)
                 if response.status_code != 200:
                     raise personal.PersonalError('provider_unavailable')
                 if response.headers.get('content-encoding', 'identity').lower() != 'identity':

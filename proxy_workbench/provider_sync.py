@@ -273,21 +273,30 @@ class Sync:
                 self.desk._db['system'] = personal._connect(self.desk.path)
             self._schedule()
 
+    def _due(self, account, storage, now):
+        # Even another provider's write to this index invalidates a review
+        # ticket. Let the user decide before starting a background refresh.
+        at = account['next_sync']
+        if self.preview and self.preview.storage == storage:
+            at = max(at, now + self.preview.deadline - time.monotonic())
+        return at
+
     def _schedule(self):
         if self.timer:
             self.timer.cancel()
             self.timer = None
-        if self.desk.closed:
+        if self.desk.closed or self.busy:
             return
+        now = time.time()
         due = []
         for storage, conn in self.desk._db.items():
             for source in LABELS:
                 account = _account(conn, source)
                 if account and account['automatic']:
-                    due.append((account['next_sync'], storage, source))
+                    due.append((self._due(account, storage, now), storage, source))
         if due:
             at, storage, source = min(due)
-            delay = min(INTERVAL, max(2, at - time.time()))
+            delay = min(INTERVAL, max(2, at - now))
             self.timer = threading.Timer(delay, self._tick, args=(storage, source))
             self.timer.daemon = True
             self.timer.start()
@@ -334,7 +343,11 @@ class Sync:
                 raise personal.PersonalError('unavailable')
             conn = self.desk._db.get(storage)
             account = _account(conn, source)
-            if scheduled and (not account or not account['automatic'] or account['next_sync'] > time.time()):
+            # A running fetch re-arms the timer in its finally block. Updating
+            # next_sync here would make its own database snapshot stale.
+            now = time.time()
+            if scheduled and (self.busy or not account or not account['automatic']
+                              or self._due(account, storage, now) > now):
                 return
             if self.busy or self.desk.running:
                 if scheduled:
@@ -399,8 +412,11 @@ class Sync:
             code = _failure(exc)
             with self.desk.lock:
                 if account and not self.desk.closed:
+                    next_sync = time.time() + INTERVAL
+                    if isinstance(exc, provider_lists.ProviderRate):
+                        next_sync = max(next_sync, exc.retry_at)
                     conn.execute('UPDATE provider_account SET failure=?,next_sync=? WHERE ref=?',
-                                 (code, time.time() + INTERVAL, account['ref']))
+                                 (code, next_sync, account['ref']))
             raise personal.PersonalError(code) from None
         finally:
             with self.desk.lock:
