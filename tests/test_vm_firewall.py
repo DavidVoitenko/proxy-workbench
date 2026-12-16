@@ -10,6 +10,7 @@ import unittest
 from unittest.mock import patch
 
 from tests.offline_guard import offline_network
+from tests.test_vm_console import SHELL_FIXTURE_TIMEOUT
 from tests.test_vm_console import NONCE, PREFIX, RECORDS, SCRIPT, capture, console
 
 with patch.object(sys, 'path', [str(SCRIPT.parent.parent), *sys.path]):
@@ -206,7 +207,7 @@ fw_send "$1" udp
             for result in ('0', '42', '64', '65', '66', '127'):
                 (self.root / 'sent').write_bytes(b'')
                 proc = subprocess.run(['/bin/sh', '-c', harness, 'mock', marker, result], cwd=self.root,
-                                      capture_output=True, timeout=3, stdin=subprocess.DEVNULL,
+                                      capture_output=True, timeout=SHELL_FIXTURE_TIMEOUT, stdin=subprocess.DEVNULL,
                                       env={'PATH': '/bin:/usr/bin'})
                 expected = '42' if marker.startswith('blocked_') else '0'
                 self.assertEqual(proc.returncode == 0, expected == result)
@@ -251,7 +252,7 @@ fw_send "$1" udp
                 ('ip', rule.replace(b'443', b'53'), False), ('ip6', ipv6.replace(b'udp', b'tcp'), False),
                 ('ip6', ipv6.replace(b'::1', b'::2'), False), ('ip', rule.replace(b'12', b'-1'), False),
                 ('ip6', ipv6.replace(b'drop', b'accept'), False)):
-            result = subprocess.run(['/bin/sh', '-c', shell, 'parser', family], cwd=self.root, timeout=3,
+            result = subprocess.run(['/bin/sh', '-c', shell, 'parser', family], cwd=self.root, timeout=SHELL_FIXTURE_TIMEOUT,
                                     input=raw, capture_output=True, env={'PATH': '/bin:/usr/bin'})
             self.assertEqual(result.returncode == 0, accepted)
             if accepted:
@@ -300,7 +301,7 @@ fw_blocked "$1" "$2" first
             file_tag = 'udp' if proto == 'udp' else 'receipt'
             result = subprocess.run(['/bin/sh', '-c', shell, 'mock', family, proto, v4, v6, marker, file_tag],
                                     cwd=self.root,
-                                    capture_output=True, timeout=3, stdin=subprocess.DEVNULL,
+                                    capture_output=True, timeout=SHELL_FIXTURE_TIMEOUT, stdin=subprocess.DEVNULL,
                                     env={'PATH': '/bin:/usr/bin'})
             self.assertEqual(result.returncode == 0, accepted)
             self.assertEqual(result.stderr, b'')

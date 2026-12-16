@@ -171,7 +171,7 @@ class ConsoleTests(unittest.TestCase):
 
         def run():
             return subprocess.run(['/bin/sh', '-c', command], cwd=directory, capture_output=True,
-                                  stdin=subprocess.DEVNULL, timeout=5)
+                                  stdin=subprocess.DEVNULL, timeout=SHELL_FIXTURE_TIMEOUT)
 
         (directory / 'rx_bytes').write_bytes(b'0\n')
         self.assertEqual(run().returncode, 7)

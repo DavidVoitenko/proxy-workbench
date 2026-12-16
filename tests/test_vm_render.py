@@ -10,6 +10,7 @@ import unittest
 from unittest.mock import patch
 
 from tests.offline_guard import offline_network
+from tests.test_vm_console import SHELL_FIXTURE_TIMEOUT
 
 
 RENDERER = Path(__file__).resolve().parents[1] / 'packaging' / 'vm_lab' / 'render.py'
@@ -171,7 +172,7 @@ class SocksExchangeTests(unittest.TestCase):
 
     def exchange(self, data, status):
         result = subprocess.run(['/bin/sh', '-c', self.fragment + '\nsocks_exchange\n'],
-                                cwd=self.home, input=data, capture_output=True, timeout=5,
+                                cwd=self.home, input=data, capture_output=True, timeout=SHELL_FIXTURE_TIMEOUT,
                                 env={'PATH': '/usr/bin:/bin', 'LC_ALL': 'C'})
         self.assertEqual(result.returncode, status)
         self.assertEqual(result.stderr, b'')

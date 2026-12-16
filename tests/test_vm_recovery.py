@@ -13,6 +13,7 @@ import unittest
 from unittest.mock import patch
 
 from tests.offline_guard import offline_network
+from tests.test_vm_console import SHELL_FIXTURE_TIMEOUT
 from tests.test_vm_console import NONCE, PREFIX, RECORDS as LEGACY_RECORDS, SCRIPT, capture, console
 from tests.test_vm_firewall import CRASH, LEGACY as FIREWALL_LEGACY, TCP_LEGACY
 from tests.test_vm_per_exit import PER_EXIT_RECORDS, _exit_lines
@@ -562,7 +563,7 @@ class RecoveryGuestScriptTests(unittest.TestCase):
             proc = subprocess.run(
                 ['/bin/sh', '-c', fn + '\nrec_no_loopback_controller "$1"\n', 'mock', mode],
                 cwd=self.root, capture_output=True, stdin=subprocess.DEVNULL,
-                timeout=3, env={'PATH': '/usr/bin:/bin'},
+                timeout=SHELL_FIXTURE_TIMEOUT, env={'PATH': '/usr/bin:/bin'},
             )
             self.assertEqual(proc.returncode == 0, accepted)
             self.assertEqual(proc.stdout + proc.stderr, b'')
@@ -599,7 +600,7 @@ class RecoveryGuestScriptTests(unittest.TestCase):
             proc = subprocess.run(
                 ['/bin/sh', '-c', shell, 'mock', c4, c6, stage, w4, w6],
                 cwd=self.root, capture_output=True, stdin=subprocess.DEVNULL,
-                timeout=3, env={'PATH': '/usr/bin:/bin'},
+                timeout=SHELL_FIXTURE_TIMEOUT, env={'PATH': '/usr/bin:/bin'},
             )
             self.assertEqual(proc.returncode, expected_rc)
             self.assertEqual(proc.stdout, expected_out)
@@ -616,7 +617,7 @@ class RecoveryGuestScriptTests(unittest.TestCase):
             proc = subprocess.run(
                 ['/bin/sh', '-c', shell, 'mock', '2 1', '1 1', 'recovery', '2 1', '1 1', r4, r6],
                 cwd=self.root, capture_output=True, stdin=subprocess.DEVNULL,
-                timeout=3, env={'PATH': '/usr/bin:/bin'},
+                timeout=SHELL_FIXTURE_TIMEOUT, env={'PATH': '/usr/bin:/bin'},
             )
             self.assertEqual(proc.returncode, 7)
             self.assertEqual(proc.stdout, b'fail ' + expected + b'\n')
