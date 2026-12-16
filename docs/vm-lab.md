@@ -203,3 +203,28 @@ python3 packaging/vm_lab/verify_console.py --udp-check --nonce "$(cat "$guest/no
 5. **Cleanup:** The guest stops the core with `SIGTERM`, verifies `pwbtest0`, routes and all TCP/UDP listeners are gone, and repeats the direct-delivery unreachable check.
 
 Exit `0` returns `udp_check_verified` with `controls` (`provider_udp_disabled`, `socks_udp_refused`, `delivered`) and `direct_delivery_blocked`. Exit `1` (`changed`) indicates PID or TUN interface change across checkpoints; exit `2` rejects incomplete, mismatched or forged receipts. The experiment covers only one synthetic documentation address and a local loopback stub inside the NIC-less guest and cannot certify remote provider UDP forwarding or host VPN isolation.
+
+## Separate guest TUN 256 KiB transfer experiment
+
+This opt-in experiment checks four HTTP downloads over `pwbtest0` inside the NIC-less ARM64 guest. Preparation cross-compiles [transfer-check-helper.c](../packaging/vm_lab/transfer-check-helper.c) using `/usr/bin/clang` and `/opt/homebrew/bin/ld.lld`. It requires no Alpine library directory. Run this mode separately from `--firewall`, `--recovery` and `--udp-check`. Never run the guest scripts or helper directly on the host.
+
+```sh
+guest=$(python3 packaging/vm_lab/prepare.py --boot "$lab/boot" --archive "$archive" \
+    --parent "$lab" --transfer-check)
+"$lab/IsolatedLinux" --kernel "$guest/Image" --initramfs "$guest/tests.cpio.gz" \
+    --timeout 65 > "$guest/serial"
+python3 packaging/vm_lab/verify_console.py --transfer-check --nonce "$(cat "$guest/nonce")" "$guest/serial"
+```
+
+Before startup and after cleanup the guest requires a direct TCP connection to `192.0.2.1:80` to fail as unreachable. Before each download it checks the provider, the route through TUN and the absence of a local listener for the target. An authenticated, non-forwarding HTTP CONNECT responder on guest loopback generates each response locally. The client must finish each request within 15 seconds and receive a clean end of stream. Socket errors and timeouts cannot count as a successful negative control.
+
+| Request | Expected result |
+| --- | --- |
+| `GET /full` | All 262,144 bytes match the reference SHA-256. |
+| `GET /cutoff` | The responder declares 262,144 bytes and stops after 16,384. The client must report `truncated` and the digest of that prefix. |
+| `GET /corrupt` | The responder changes one bit in the last byte. The client must report `corrupted` with the exact digest of the altered 262,144 bytes. |
+| `GET /recovery` | A fresh request succeeds with the original 262,144 bytes and digest. |
+
+Both sides must agree on byte counts and digests, and each digest must match the independent reference for its stage. The receipt separates HTTP headers, proxy overhead and payload from guest interface counters. TUN deltas must cover at least the HTTP exchange plus 40 bytes in each direction per request. A successful run receives 802,816 payload bytes across all four stages, of which 524,288 bytes belong to the two verified full downloads.
+
+Require a clean launcher exit and `transfer_check_verified` from the verifier (exit 0). Exit 1 indicates a changed PID or interface index. Exit 2 rejects incomplete or inconsistent evidence. The test verifies a fresh successful download after the two failure controls, with matching process and interface samples. It does not measure a remote service, resume an interrupted connection or certify host VPN performance.

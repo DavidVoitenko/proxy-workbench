@@ -18,10 +18,13 @@ _KERNEL = re.compile(rb'[0-9]+\.[0-9]+\.[0-9]+[A-Za-z0-9._+-]*')
 _NUMBER = re.compile(rb'[1-9][0-9]{0,9}')
 _BYTES = re.compile(rb'0|[1-9][0-9]{0,19}')
 _DROPS = re.compile(rb'0|[1-9][0-9]{0,8}')
+_SHA256 = re.compile(rb'[0-9a-f]{64}')
 
 
 _EXIT_METRIC = object()
 _UDP_METRIC = object()
+_TRANSFER_METRIC = object()
+_TRANSFER_SHA256 = object()
 _EXIT_METRICS = (b'proxy_rx', b'proxy_tx', b'http_rx', b'http_tx', b'http_body_tx', b'client_rx')
 _EXIT_WINDOWS = (
     ('a', b'start', b'a'),
@@ -311,6 +314,189 @@ def _udp_check_error(code):
     }
 
 
+_TRANSFER_BODY_BYTES = 262144
+_TRANSFER_CUTOFF_BYTES = 16384
+_TRANSFER_HEADER_BYTES = 62
+_TRANSFER_PROXY_TX_BYTES = 39
+_TRANSFER_DEADLINE_MS = 15000
+_TRANSFER_FULL_SHA256 = 'e51ff5a5321de02e242a706325ed91d0b549e3d8a7c348c8620785fc17af4c50'
+_TRANSFER_CUTOFF_SHA256 = 'e46a48c883ca02358177b2e5bbe6cec63913b492ca2397790fe9976b8eee1a4f'
+_TRANSFER_CORRUPT_SHA256 = '9152d01bcafbd7460c67d4992c3703f0e2298cb4dffbcb4382bee03ca8e2e12e'
+_TRANSFER_STAGES = (
+    ('full', (b'completed', 'completed', 58, _TRANSFER_BODY_BYTES, 1, 0, _TRANSFER_FULL_SHA256)),
+    ('cutoff', (b'truncated', 'truncated', 60, _TRANSFER_CUTOFF_BYTES, 0, 1, _TRANSFER_CUTOFF_SHA256)),
+    ('corrupt', (b'corrupted', 'corrupted', 61, _TRANSFER_BODY_BYTES, 0, 0, _TRANSFER_CORRUPT_SHA256)),
+    ('recovery', (b'completed', 'completed', 62, _TRANSFER_BODY_BYTES, 1, 0, _TRANSFER_FULL_SHA256)),
+)
+
+
+def _transfer_stage_fields(stage, outcome_bytes):
+    return (
+        *_pair(b'transfer_' + stage + b'_start'),
+        *_pair(b'transfer_' + stage + b'_end'),
+        (b'transfer_' + stage + b'_outcome', outcome_bytes),
+        (b'transfer_' + stage + b'_client_http_tx', _TRANSFER_METRIC),
+        (b'transfer_' + stage + b'_client_http_rx', _TRANSFER_METRIC),
+        (b'transfer_' + stage + b'_client_header_rx', _TRANSFER_METRIC),
+        (b'transfer_' + stage + b'_client_declared_bytes', _TRANSFER_METRIC),
+        (b'transfer_' + stage + b'_client_body_rx', _TRANSFER_METRIC),
+        (b'transfer_' + stage + b'_client_sha256_match', _TRANSFER_METRIC),
+        (b'transfer_' + stage + b'_client_elapsed_ms', _TRANSFER_METRIC),
+        (b'transfer_' + stage + b'_client_sha256', _TRANSFER_SHA256),
+        (b'transfer_' + stage + b'_responder_conns', _TRANSFER_METRIC),
+        (b'transfer_' + stage + b'_responder_proxy_rx', _TRANSFER_METRIC),
+        (b'transfer_' + stage + b'_responder_proxy_tx', _TRANSFER_METRIC),
+        (b'transfer_' + stage + b'_responder_http_rx', _TRANSFER_METRIC),
+        (b'transfer_' + stage + b'_responder_http_tx', _TRANSFER_METRIC),
+        (b'transfer_' + stage + b'_responder_declared_bytes', _TRANSFER_METRIC),
+        (b'transfer_' + stage + b'_responder_body_tx', _TRANSFER_METRIC),
+        (b'transfer_' + stage + b'_responder_truncated', _TRANSFER_METRIC),
+        (b'transfer_' + stage + b'_responder_sha256', _TRANSFER_SHA256),
+        (b'if_after_' + stage, None),
+        (b'pid_after_' + stage, None),
+        (b'controller_' + stage, b'verified'),
+    )
+
+
+_TRANSFER_CHECK = (
+    *_BOOT, (b'experiment', b'tun_transfer_check'), (b'direct_before', b'unreachable'),
+    (b'pid_start', None), (b'if_start', None), (b'controller_start', b'verified'), (b'auth', b'401'),
+    (b'route_tun', b'1'), (b'no_direct_listener', b'1'),
+    *sum((_transfer_stage_fields(name.encode('ascii'), spec[0]) for name, spec in _TRANSFER_STAGES), ()),
+    (b'core_exit', b'clean'), (b'cleanup_listeners', b'none'), (b'direct_after', b'unreachable'),
+    (b'cleanup', b'1'), (b'done', b'1'),
+)
+
+
+def _transfer_check_error(code):
+    return {
+        'code': code,
+        'experiment_complete': False,
+        'transfer_check_verified': False,
+        'tun_continuous': None,
+        'process_continuous': None,
+    }
+
+
+def _verify_transfer_check(samples, counters, stage_bytes, transfer_metrics, transfer_digests):
+    windows = {}
+    for stage, (_, outcome_str, exp_req, exp_body, exp_match, exp_trunc, exp_sha) in _TRANSFER_STAGES:
+        p = f'transfer_{stage}_'
+        elapsed_ms = transfer_metrics[p + 'client_elapsed_ms']
+        if elapsed_ms > _TRANSFER_DEADLINE_MS:
+            return _transfer_check_error('transfer_deadline_exceeded')
+        conns = transfer_metrics[p + 'responder_conns']
+        proxy_rx = transfer_metrics[p + 'responder_proxy_rx']
+        proxy_tx = transfer_metrics[p + 'responder_proxy_tx']
+        client_hdr_rx = transfer_metrics[p + 'client_header_rx']
+        client_declared = transfer_metrics[p + 'client_declared_bytes']
+        resp_declared = transfer_metrics[p + 'responder_declared_bytes']
+        sha_match = transfer_metrics[p + 'client_sha256_match']
+        resp_trunc = transfer_metrics[p + 'responder_truncated']
+        if (conns != 1 or not (118 <= proxy_rx <= 4096) or proxy_tx != _TRANSFER_PROXY_TX_BYTES
+                or client_hdr_rx != _TRANSFER_HEADER_BYTES
+                or client_declared != _TRANSFER_BODY_BYTES or resp_declared != _TRANSFER_BODY_BYTES
+                or sha_match != exp_match or resp_trunc != exp_trunc):
+            return _transfer_check_error('unexpected_transfer_metric')
+        c_http_tx = transfer_metrics[p + 'client_http_tx']
+        c_http_rx = transfer_metrics[p + 'client_http_rx']
+        c_body_rx = transfer_metrics[p + 'client_body_rx']
+        r_http_rx = transfer_metrics[p + 'responder_http_rx']
+        r_http_tx = transfer_metrics[p + 'responder_http_tx']
+        r_body_tx = transfer_metrics[p + 'responder_body_tx']
+        c_sha = transfer_digests[p + 'client_sha256']
+        r_sha = transfer_digests[p + 'responder_sha256']
+        if (c_http_tx != r_http_rx or c_http_rx != r_http_tx or c_body_rx != r_body_tx
+                or c_sha != r_sha):
+            return _transfer_check_error('transfer_side_mismatch')
+        if c_http_tx != exp_req or c_body_rx != exp_body or c_http_rx != _TRANSFER_HEADER_BYTES + exp_body:
+            return _transfer_check_error('unexpected_transfer_metric')
+        if c_sha != exp_sha:
+            return _transfer_check_error('transfer_sha256_mismatch')
+        stage_b = stage.encode('ascii')
+        tun_rx = stage_bytes[(b'rx', b'transfer_' + stage_b + b'_end')] - stage_bytes[(b'rx', b'transfer_' + stage_b + b'_start')]
+        tun_tx = stage_bytes[(b'tx', b'transfer_' + stage_b + b'_end')] - stage_bytes[(b'tx', b'transfer_' + stage_b + b'_start')]
+        if tun_rx < c_http_rx + 40 or tun_tx < c_http_tx + 40:
+            return _transfer_check_error('tun_below_http_exchange')
+        windows[stage] = {
+            'outcome': outcome_str,
+            'elapsed_ms': elapsed_ms,
+            'declared_bytes': _TRANSFER_BODY_BYTES,
+            'payload_rx_bytes': exp_body,
+            'payload_tx_bytes': exp_body,
+            'http_header_rx_bytes': _TRANSFER_HEADER_BYTES,
+            'http_header_tx_bytes': exp_req,
+            'http_rx_bytes': c_http_rx,
+            'http_tx_bytes': c_http_tx,
+            'proxy_overhead_rx_bytes': proxy_rx,
+            'proxy_overhead_tx_bytes': proxy_tx,
+            'responder_conns': 1,
+            'responder_rx_bytes': proxy_rx + c_http_tx,
+            'responder_tx_bytes': proxy_tx + c_http_rx,
+            'sha256': c_sha,
+            'sha256_match': bool(exp_match),
+            'truncated': bool(exp_trunc),
+            'tun_rx_bytes': tun_rx,
+            'tun_tx_bytes': tun_tx,
+            'tun_overhead_rx_bytes': tun_rx - c_http_rx,
+            'tun_overhead_tx_bytes': tun_tx - c_http_tx,
+        }
+    tun = len({v for k, v in samples.items() if k.startswith(b'if_')}) == 1
+    process = len({v for k, v in samples.items() if k.startswith(b'pid_')}) == 1
+    if not (tun and process):
+        return {
+            'code': 'changed',
+            'experiment_complete': True,
+            'transfer_check_verified': False,
+            'tun_continuous': tun,
+            'process_continuous': process,
+        }
+    total_rx = counters[b'rx'] - samples[b'rx_transfer_full_start']
+    total_tx = counters[b'tx'] - samples[b'tx_transfer_full_start']
+    win_rx = sum(w['tun_rx_bytes'] for w in windows.values())
+    win_tx = sum(w['tun_tx_bytes'] for w in windows.values())
+    return {
+        'code': 'transfer_check_verified',
+        'experiment_complete': True,
+        'transfer_check_verified': True,
+        'scope': 'disposable_offline_guest_lab_not_host_vpn',
+        'measurement_basis': 'synthetic_guest_transfer_not_vpn_billing',
+        'tun_continuous': True,
+        'process_continuous': True,
+        'guest_controller_verified': True,
+        'cleanup_confirmed': True,
+        'guest_tun_rx_bytes': total_rx,
+        'guest_tun_tx_bytes': total_tx,
+        'non_window_tun_rx_bytes': total_rx - win_rx,
+        'non_window_tun_tx_bytes': total_tx - win_tx,
+        'payload_spec': {
+            'target_bytes': _TRANSFER_BODY_BYTES,
+            'cutoff_bytes': _TRANSFER_CUTOFF_BYTES,
+            'deadline_ms': _TRANSFER_DEADLINE_MS,
+            'expected_sha256': _TRANSFER_FULL_SHA256,
+            'cutoff_sha256': _TRANSFER_CUTOFF_SHA256,
+            'corrupt_sha256': _TRANSFER_CORRUPT_SHA256,
+        },
+        'direct_delivery_blocked': {
+            'before_core': 'unreachable',
+            'route_via_tun': True,
+            'no_direct_listener': True,
+            'after_cleanup': 'unreachable',
+        },
+        'windows': windows,
+        'totals': {
+            'payload_rx_bytes': sum(w['payload_rx_bytes'] for w in windows.values()),
+            'verified_payload_rx_bytes': sum(w['payload_rx_bytes'] for w in windows.values() if w['sha256_match']),
+            'http_rx_bytes': sum(w['http_rx_bytes'] for w in windows.values()),
+            'http_tx_bytes': sum(w['http_tx_bytes'] for w in windows.values()),
+            'proxy_overhead_rx_bytes': sum(w['proxy_overhead_rx_bytes'] for w in windows.values()),
+            'proxy_overhead_tx_bytes': sum(w['proxy_overhead_tx_bytes'] for w in windows.values()),
+            'window_tun_rx_bytes': win_rx,
+            'window_tun_tx_bytes': win_tx,
+        },
+    }
+
+
 def _error(code):
     return dict(code=code, experiment_complete=False, tun_continuous=None, process_continuous=None)
 
@@ -348,13 +534,16 @@ def _recovery_guest_reason(value):
 
 
 def verify_console(raw: bytes, nonce: str, *, firewall=False, firewall_ipv4_legacy=False,
-                   firewall_tcp_legacy=False, tun_legacy=False, recovery=False, udp_check=False):
+                   firewall_tcp_legacy=False, tun_legacy=False, recovery=False, udp_check=False,
+                   transfer_check=False):
     """Return redacted conclusions and, only on success, guest interface deltas."""
     def fail(code, *, phase=None, reason=None):
         if recovery:
             return _recovery_error(code, phase=phase or _recovery_phase(index), reason=reason)
         if udp_check:
             return _udp_check_error(code)
+        if transfer_check:
+            return _transfer_check_error(code)
         return _error(code)
 
     if type(nonce) is not str or not _NONCE.fullmatch(nonce):
@@ -362,14 +551,21 @@ def verify_console(raw: bytes, nonce: str, *, firewall=False, firewall_ipv4_lega
             return _recovery_error('invalid_nonce', phase='capture')
         if udp_check is True:
             return _udp_check_error('invalid_nonce')
+        if transfer_check is True:
+            return _transfer_check_error('invalid_nonce')
         return _error('invalid_nonce')
-    modes = (firewall, firewall_ipv4_legacy, firewall_tcp_legacy, tun_legacy, recovery, udp_check)
+    modes = (
+        firewall, firewall_ipv4_legacy, firewall_tcp_legacy, tun_legacy,
+        recovery, udp_check, transfer_check,
+    )
     if (any(type(value) is not bool for value in modes) or sum(modes) > 1
             or type(raw) is not bytes or len(raw) > MAX_BYTES):
         if recovery is True:
             return _recovery_error('invalid_capture', phase='capture')
         if udp_check is True:
             return _udp_check_error('invalid_capture')
+        if transfer_check is True:
+            return _transfer_check_error('invalid_capture')
         return _error('invalid_capture')
     expected_nonce = nonce.encode('ascii')
     fields = _FIELDS
@@ -385,6 +581,8 @@ def verify_console(raw: bytes, nonce: str, *, firewall=False, firewall_ipv4_lega
         fields = _RECOVERY
     elif udp_check:
         fields = _UDP_CHECK
+    elif transfer_check:
+        fields = _TRANSFER_CHECK
     drops = {}
     index = 0
     samples = {}
@@ -392,6 +590,8 @@ def verify_console(raw: bytes, nonce: str, *, firewall=False, firewall_ipv4_lega
     stage_bytes = {}
     exit_metrics = {}
     udp_metrics = {}
+    transfer_metrics = {}
+    transfer_digests = {}
     for line in io.BytesIO(raw):
         # Ignore arbitrary boot noise, but never salvage a protocol record
         # embedded in other output or accept an unterminated final marker.
@@ -430,7 +630,7 @@ def verify_console(raw: bytes, nonce: str, *, firewall=False, firewall_ipv4_lega
                 return fail('invalid_counter')
             direction, stage = name.split(b'_', 1)
             current = int(value)
-            if stage in (b'start', b'recovery_start', b'udp_disabled_start'):
+            if stage in (b'start', b'recovery_start', b'udp_disabled_start', b'transfer_full_start'):
                 counters[direction] = current
                 stage_bytes[(direction, stage)] = current
                 samples[name] = current
@@ -441,7 +641,11 @@ def verify_console(raw: bytes, nonce: str, *, firewall=False, firewall_ipv4_lega
                 # A request with a marker must move both directions. Rejected
                 # probes must transmit but need not have incoming data.
                 if current == previous and (
-                        stage in (b'a', b'b', b'c', b'socks_good_end', b'recovery_after', b'udp_ok_end')
+                        stage in (
+                            b'a', b'b', b'c', b'socks_good_end', b'recovery_after', b'udp_ok_end',
+                            b'transfer_full_end', b'transfer_cutoff_end', b'transfer_corrupt_end',
+                            b'transfer_recovery_end',
+                        )
                         or direction == b'tx' and stage in (
                             b'probes', b'socks_bad_end', b'udp_disabled_end', b'udp_refuse_end')):
                     return fail('counter_stalled')
@@ -455,6 +659,14 @@ def verify_console(raw: bytes, nonce: str, *, firewall=False, firewall_ipv4_lega
             if not _valid_udp_metric(metric_name, current):
                 return fail('unexpected_udp_metric')
             udp_metrics[metric_name] = current
+        elif expected is _TRANSFER_METRIC:
+            if not _BYTES.fullmatch(value) or int(value) >= 1 << 64:
+                return fail('invalid_transfer_metric')
+            transfer_metrics[name.decode('ascii')] = int(value)
+        elif expected is _TRANSFER_SHA256:
+            if not _SHA256.fullmatch(value):
+                return fail('invalid_transfer_sha256')
+            transfer_digests[name.decode('ascii')] = value.decode('ascii')
         elif expected is _EXIT_METRIC:
             if not _BYTES.fullmatch(value) or int(value) >= 1 << 64:
                 return fail('invalid_exit_bytes')
@@ -479,6 +691,8 @@ def verify_console(raw: bytes, nonce: str, *, firewall=False, firewall_ipv4_lega
         index += 1
     if index != len(fields):
         return fail('incomplete')
+    if transfer_check:
+        return _verify_transfer_check(samples, counters, stage_bytes, transfer_metrics, transfer_digests)
     if udp_check:
         disabled_rx = stage_bytes[(b'rx', b'udp_disabled_end')] - stage_bytes[(b'rx', b'udp_disabled_start')]
         disabled_tx = stage_bytes[(b'tx', b'udp_disabled_end')] - stage_bytes[(b'tx', b'udp_disabled_start')]
@@ -720,10 +934,12 @@ def main(argv=None):
     tun_legacy = bool(argv) and argv[0] == '--tun-legacy'
     recovery = bool(argv) and argv[0] == '--recovery'
     udp_check = bool(argv) and argv[0] == '--udp-check'
-    if firewall or legacy or tcp_legacy or tun_legacy or recovery or udp_check:
+    transfer_check = bool(argv) and argv[0] == '--transfer-check'
+    if firewall or legacy or tcp_legacy or tun_legacy or recovery or udp_check or transfer_check:
         argv = argv[1:]
     err = ((lambda code: _recovery_error(code, phase='capture')) if recovery
            else _udp_check_error if udp_check
+           else _transfer_check_error if transfer_check
            else _error)
     if len(argv) != 3 or argv[0] != '--nonce':
         report = err('invalid_arguments')
@@ -737,11 +953,14 @@ def main(argv=None):
         else:
             report = verify_console(raw, argv[1], firewall=firewall, firewall_ipv4_legacy=legacy,
                                     firewall_tcp_legacy=tcp_legacy, tun_legacy=tun_legacy,
-                                    recovery=recovery, udp_check=udp_check)
+                                    recovery=recovery, udp_check=udp_check,
+                                    transfer_check=transfer_check)
     print(json.dumps(report, sort_keys=True))
     if not report['experiment_complete']:
         return 2
-    return 0 if report['code'] in ('stable', 'firewall_verified', 'recovery_verified', 'udp_check_verified') else 1
+    return 0 if report['code'] in (
+        'stable', 'firewall_verified', 'recovery_verified', 'udp_check_verified', 'transfer_check_verified',
+    ) else 1
 
 
 if __name__ == '__main__':

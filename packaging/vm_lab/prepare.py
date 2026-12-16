@@ -44,6 +44,13 @@ FIREWALL_PINS = {
     'usr/lib/libreadline.so.8': '1ac28f01d2c02db9c4e10678605ba44ea67618cf3ff3cefb1738aa9a54d2c5e4',
 }
 
+TRANSFER_BODY_BYTES = 262144
+TRANSFER_CUTOFF_BYTES = 16384
+TRANSFER_DEADLINE_MS = 15000
+TRANSFER_FULL_SHA256 = 'e51ff5a5321de02e242a706325ed91d0b549e3d8a7c348c8620785fc17af4c50'
+TRANSFER_CUTOFF_SHA256 = 'e46a48c883ca02358177b2e5bbe6cec63913b492ca2397790fe9976b8eee1a4f'
+TRANSFER_CORRUPT_SHA256 = '9152d01bcafbd7460c67d4992c3703f0e2298cb4dffbcb4382bee03ca8e2e12e'
+
 
 def verified(raw, digest):
     if hashlib.sha256(raw).hexdigest() != digest:
@@ -173,27 +180,105 @@ def udp_check_files(token: str, password: str) -> dict[str, bytes]:
     }
 
 
-def udp_check_helper():
+def _cross_build_static_aarch64(source_name: str, output_name: str, tmp_prefix: str) -> bytes:
     """Cross-build only. Never execute the guest binary on the host."""
-    with tempfile.TemporaryDirectory(prefix='guest-udp-check-') as name:
+    with tempfile.TemporaryDirectory(prefix=tmp_prefix) as name:
         directory = Path(name)
+        obj_name = output_name + '.o'
         for args in (
             ['/usr/bin/clang', '--target=aarch64-linux-musl', '-Os', '-ffreestanding', '-nostdinc',
              '-fno-stack-protector', '-fno-builtin', '-fno-asynchronous-unwind-tables',
-             '-c', str(HERE / 'udp-check-helper.c'), '-o', 'udp-check-helper.o'],
+             '-c', str(HERE / source_name), '-o', obj_name],
             ['/opt/homebrew/bin/ld.lld', '-static', '--entry=_start',
-             '-o', 'udp-check-helper', 'udp-check-helper.o'],
+             '-o', output_name, obj_name],
         ):
             subprocess.run(args, cwd=directory, check=True, timeout=30, stdin=subprocess.DEVNULL,
                            env={'PATH': '/usr/bin:/bin', 'TMPDIR': name})
-        return (directory / 'udp-check-helper').read_bytes()
+        return (directory / output_name).read_bytes()
 
 
-def prepare(boot, archive, parent, *, firewall=None, recovery=None, udp_check=False):
+def udp_check_helper():
+    """Cross-build only. Never execute the guest binary on the host."""
+    return _cross_build_static_aarch64('udp-check-helper.c', 'udp-check-helper', 'guest-udp-check-')
+
+
+def transfer_payload_bytes(size: int = TRANSFER_BODY_BYTES, *, corrupt_last_byte: bool = False) -> bytes:
+    """Return the deterministic guest transfer payload matching transfer-check-helper.c."""
+    if type(size) is not int or not (0 <= size <= TRANSFER_BODY_BYTES):
+        raise ValueError('invalid transfer payload size')
+    state = 0x50574231
+    out = bytearray(size)
+    for idx in range(size):
+        state = (state ^ ((state << 13) & 0xffffffff)) & 0xffffffff
+        state = (state ^ (state >> 17)) & 0xffffffff
+        state = (state ^ ((state << 5) & 0xffffffff)) & 0xffffffff
+        out[idx] = (state >> 24) & 0xff
+    if corrupt_last_byte and size > 0:
+        out[-1] ^= 0x01
+    return bytes(out)
+
+
+def transfer_check_files(token: str, password: str) -> dict[str, bytes]:
+    """Private guest files for the separate --transfer-check experiment only."""
+    if any(type(value) is not str or not re.fullmatch('[0-9a-f]{32}', value) for value in (token, password)):
+        raise ValueError('invalid_lab_credentials')
+
+    def encode(document):
+        return (json.dumps(document, sort_keys=True, separators=(',', ':')) + '\n').encode('ascii')
+
+    destination = '192.0.2.1/32'
+    config = {
+        'mode': 'rule', 'allow-lan': False, 'bind-address': '127.0.0.1',
+        'external-controller': '127.0.0.1:0', 'secret': token,
+        'log-level': 'info', 'geo-auto-update': False, 'profile': {'store-selected': False},
+        'ipv6': True, 'dns': {'enable': False}, 'sniffer': {'enable': False},
+        'tun': {
+            'enable': True, 'device': 'pwbtest0', 'stack': 'gvisor',
+            'auto-route': True, 'route-address': [destination, '2001:db8::1/128'],
+            'inet6-address': ['fd00:7777::1/126'],
+            'auto-detect-interface': False, 'auto-redirect': False, 'dns-hijack': [],
+        },
+        'proxy-providers': {
+            'Approved': {'type': 'file', 'path': './approved.json', 'health-check': {'enable': False}},
+        },
+        'proxy-groups': [{'name': 'Personal', 'type': 'select', 'use': ['Approved']}],
+        'rules': [
+            'NETWORK,UDP,REJECT',
+            'DST-PORT,53,REJECT',
+            'IP-CIDR6,2001:db8::1/128,REJECT,no-resolve',
+            f'IP-CIDR,{destination},Personal,no-resolve',
+            'MATCH,REJECT',
+        ],
+    }
+    provider = {
+        'proxies': [{
+            'name': 'lab-transfer', 'type': 'http', 'server': '127.0.0.1', 'port': 19885,
+            'username': 'fixture', 'password': password, 'tls': False,
+        }]
+    }
+    return {
+        'config.json': encode(config),
+        'provider-transfer.json': encode(provider),
+        'basic': base64.b64encode(('fixture:' + password).encode('ascii')),
+        'transfer-expected-sha256': TRANSFER_FULL_SHA256.encode('ascii'),
+        'transfer-check-lab': (HERE / 'transfer-check-lab').read_bytes(),
+    }
+
+
+def transfer_check_helper() -> bytes:
+    """Cross-build only. Never execute the guest binary on the host."""
+    return _cross_build_static_aarch64(
+        'transfer-check-helper.c', 'transfer-check-helper', 'guest-transfer-check-',
+    )
+
+
+def prepare(boot, archive, parent, *, firewall=None, recovery=None, udp_check=False, transfer_check=False):
     if type(udp_check) is not bool:
         raise ValueError('udp_check must be a bool')
-    if sum((firewall is not None, recovery is not None, udp_check)) > 1:
-        raise ValueError('firewall, recovery and udp-check experiments are mutually exclusive')
+    if type(transfer_check) is not bool:
+        raise ValueError('transfer_check must be a bool')
+    if sum((firewall is not None, recovery is not None, udp_check, transfer_check)) > 1:
+        raise ValueError('firewall, recovery, udp-check and transfer-check experiments are mutually exclusive')
     kernel, base, modules = [local(boot / n, PINS[n]) for n in ('vmlinuz-virt', 'initramfs-virt', 'modloop-virt')]
     start, size = struct.unpack_from('<II', kernel, 8)
     image = verified(gzip.decompress(kernel[start:start + size]), PINS['Image'])
@@ -209,6 +294,10 @@ def prepare(boot, archive, parent, *, firewall=None, recovery=None, udp_check=Fa
         payload = udp_check_files(token, password)
         payload['udp-check-helper'] = udp_check_helper()
         programs.append('run/pwb/udp-check-helper')
+    elif transfer_check:
+        payload = transfer_check_files(token, password)
+        payload['transfer-check-helper'] = transfer_check_helper()
+        programs.append('run/pwb/transfer-check-helper')
     else:
         payload = render_lab(token, password)
         payload.update(probe_payloads())
@@ -243,6 +332,8 @@ if __name__ == '__main__':
                              help='prepare the separate guest TUN crash-recovery test with pinned local nftables tools')
     experiments.add_argument('--udp-check', action='store_true',
                              help='prepare the separate guest TUN UDP capability test')
+    experiments.add_argument('--transfer-check', action='store_true',
+                             help='prepare the separate guest TUN 256 KiB transfer test')
     args = parser.parse_args()
     print(prepare(args.boot, args.archive, args.parent, firewall=args.firewall, recovery=args.recovery,
-                  udp_check=args.udp_check))
+                  udp_check=args.udp_check, transfer_check=args.transfer_check))
