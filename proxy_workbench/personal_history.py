@@ -12,6 +12,7 @@ from statistics import median
 import time
 from typing import NamedTuple
 
+from .exit_country import Evidence
 from .proxytool import _parse_source_url
 
 
@@ -150,22 +151,33 @@ def _facts(raw):
         raise ValueError('invalid_history')
     facts = {}
     for item in items:
-        if not isinstance(item, list) or len(item) != 4:
+        if not isinstance(item, list) or len(item) not in (4, 5):
             raise ValueError('invalid_history')
-        at, task, reference, tunnel = item
+        at, task, reference, tunnel = item[:4]
+        evidence = Evidence.parse(item[4]) if len(item) == 5 else None
         if (not _number(at) or not isinstance(task, str) or not re.fullmatch('[a-f0-9]{24}', task)
                 or (reference is not None and reference not in _REFERENCE_STATES)
                 or (tunnel is not None and tunnel is not True) or (at, task) in facts):
             raise ValueError('invalid_history')
-        facts[at, task] = reference, tunnel
+        facts[at, task] = reference, tunnel, evidence
     return facts
+
+
+def country_evidence(event, facts):
+    """Match the exact retained observation, never a provider or entry address."""
+    if event.status == 'passed' and event.family and event.origin.startswith('https://'):
+        saved = facts.get((event.at, event.task))
+        if saved and saved[2] and saved[2].country == event.country:
+            return saved[2]
+    return None
 
 
 def _save_facts(conn, access_id, revision, facts, events):
     # Older applications can append or trim history without updating facts.
     # Only carry forward entries still represented in the retained suffix.
     retained = {(e.at, e.task) for e in events}
-    rows = [[at, task, *value] for (at, task), value in facts.items() if (at, task) in retained]
+    rows = [[at, task, *(value if value[2] else value[:2])]
+            for (at, task), value in facts.items() if (at, task) in retained]
     if rows:
         conn.execute("""INSERT INTO personal_evidence VALUES(?,?,?) ON CONFLICT(id) DO UPDATE SET
                         revision=excluded.revision, facts=excluded.facts""",
@@ -175,12 +187,19 @@ def _save_facts(conn, access_id, revision, facts, events):
 
 
 def record(conn, access_id, revision, target, status, latency_ms, checked_at, *, country=None,
-           traffic_bytes=0, family=None, reference_status=None, https_connect=None):
+           traffic_bytes=0, family=None, reference_status=None, https_connect=None, country_evidence=None):
     """Append once under the desk lock. The caller owns the transaction."""
     if type(revision) is not int or revision < 1 or not _number(checked_at):
         return False
     origin, task = _profile(target)
+    evidence = None
+    if country_evidence is not None:
+        evidence = Evidence.parse(country_evidence)
+        country = evidence.country
     event = _event(checked_at, origin, task, status, latency_ms, country, traffic_bytes, family)
+    if evidence and not event.family:
+        evidence = None
+        event = event._replace(country=None)
     access = conn.execute("""SELECT a.created_at,a.rotated_at,p.checked_at,p.status,p.latency_ms,p.country,e.canonical
         FROM personal p JOIN accesses a ON a.id=p.id JOIN endpoints e ON e.id=a.endpoint_id
         WHERE p.id=? AND p.revision=? AND a.access_revision=p.revision AND p.status!='delete_pending'""",
@@ -213,12 +232,12 @@ def record(conn, access_id, revision, target, status, latency_ms, checked_at, *,
     if previous:
         # A conflicting retry has no reliable ordering. Keep the original
         # check for the old counters, but revoke its positive evidence.
-        if key in facts and (previous != event or facts[key] != (reference, tunnel)):
-            facts[key] = ('unverified' if facts[key][0] else None, None)
+        if key in facts and (previous != event or facts[key] != (reference, tunnel, evidence)):
+            facts[key] = ('unverified' if facts[key][0] else None, None, None)
             _save_facts(conn, access_id, revision, facts, events)
         return False
-    if reference or tunnel:
-        facts[key] = reference, tunnel
+    if reference or tunnel or evidence:
+        facts[key] = reference, tunnel, evidence
     events.append(event)
     events.sort(key=lambda item: item.at)
     first = min(first, events[0].at) if _number(first) else events[0].at
@@ -395,7 +414,7 @@ def summary(conn, now=None, *, access_ids=None):
                     sites[event.task] = (_Totals(), dict(profile_id=event.task, origin=event.origin, last_ok=None))
                 totals, site = sites[event.task]
                 totals.add(event, site=True)
-                reference, tunnel = facts.get((event.at, event.task), (None, None))
+                reference, tunnel, _ = facts.get((event.at, event.task), (None, None, None))
                 if site.get('checked_at') == event.at or trimmed_at == event.at:
                     reference = tunnel = None
                 site.update(status=event.status, checked_at=event.at, exit_family=event.family,
@@ -411,12 +430,15 @@ def summary(conn, now=None, *, access_ids=None):
         week_data = week.public()
         details = [dict(site, **totals.public()) for totals, site in sites.values()]
         details.sort(key=lambda site: site['checked_at'], reverse=True)
-        reference = tunnel = None
+        reference = tunnel = evidence = None
         if (details and (len(events) < 2 or events[-2].at != events[-1].at)
                 and details[0]['checked_at'] == events[-1].at):
             reference, tunnel = details[0]['reference_status'], details[0]['https_connect']
+            if trimmed_at != events[-1].at:
+                evidence = country_evidence(events[-1], facts)
         result[key] = dict(revision=rev, first_seen=first, last_ok=last_ok,
                            reference_status=reference, https_connect=tunnel,
+                           country_evidence=evidence._asdict() if evidence else None,
                            checks_24h=day.checks, passed_24h=day.passed, unknown_24h=day.unknown,
                            success_24h=day.public()['success_rate'],
                            checks_7d=week.checks, passed_7d=week.passed, unknown_7d=week.unknown,

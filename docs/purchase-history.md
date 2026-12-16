@@ -108,6 +108,41 @@ during it.
 | `country_unrecorded` | Some item passed checks without any recorded country |
 | `refund_deadline_passed` | The report was built after `refund_until` |
 
+## Cross-check the measured exit country
+
+Before starting Workbench, set `PROXY_WORKBENCH_EXIT_COUNTRY_CSV` to an
+absolute path to an independently sourced local `.csv` or `.csv.gz` file.
+Use DB-IP range rows such as `11.22.33.0,11.22.33.255,DE` with inclusive
+IPv4 or IPv6 bounds and a two-letter code. The built-in DB-IP country file
+is the primary source. Neither file is downloaded during checks.
+
+In **My proxies**, enable local exit lookup and use an authorized HTTPS
+target that echoes a single public address as plain text or in a JSON
+`ip` or `origin` field. Both lookups use that same response. The entry
+address, the provider's country label and the expected country never supply
+missing data. No additional request is sent. The history omits the address,
+response body and database paths.
+
+`items[].country_evidence` describes the latest saved lookup in the selected
+window. It contains `primary` and `secondary` country codes (or null),
+`status`, per-status `counts` and `last_conflict_at` (Unix seconds or null).
+With no saved lookup it is null. Building a report never reloads the files
+or upgrades older records to two-source confirmation.
+
+| Status | Meaning |
+| --- | --- |
+| `confirmed` | Both local indexes returned the same code. This does not certify their independence or accuracy. |
+| `single` | Only the primary was configured. Its code remains usable for the original country comparison. |
+| `conflict` | The two codes disagree. Both are shown, and neither counts as a match or mismatch. |
+| `missing` | A required file or an address range is absent. |
+| `error` | A file cannot be used, ranges overlap, or the two indexes are identical after parsing. |
+
+Conflicts and incomplete lookups count as `unrecorded`. A recent conflict
+makes country acceptance `disputed` with reason `exit_country_conflict`,
+even if another check matched. When the latest lookup is incomplete,
+country acceptance is `missing` unless a recent conflict takes precedence.
+Availability and entry network comparisons remain separate.
+
 ## Compare the endpoints you bought
 
 The optional comparisons are independent. If you skip all of them, the existing
@@ -396,7 +431,7 @@ saved age limit or the 24-hour default. Pass `stale_after_seconds` to override
 the age limit. Rebuild the report from local history to assess it at a later
 time.
 
-The exported historical counters omit individual country timestamps. If
+Only the last database conflict has its own country timestamp in the export. If
 the check window crosses the cutoff and different countries or unrecorded
 passes make the recent result ambiguous, standalone evaluation returns
 `disputed` with `country_timing_unknown`. The embedded summary can use

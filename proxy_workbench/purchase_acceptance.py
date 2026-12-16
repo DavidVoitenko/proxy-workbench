@@ -12,7 +12,7 @@ from collections import Counter
 from collections.abc import Mapping
 from datetime import datetime, timezone
 
-from . import personal_history as history
+from . import exit_country, personal_history as history
 
 
 SCHEMA = 'purchase-acceptance/1'
@@ -202,6 +202,13 @@ def _evaluate_country(item, detail, availability, *, stale_before):
             local_source_only=False, proof_of_fault=False, needs_recheck=recheck, reasons=reasons,
         )
 
+    evidence = item.get('country_evidence')
+    if evidence:
+        conflict = evidence['last_conflict_at']
+        if conflict is not None and conflict >= stale_before:
+            return country('disputed', ['exit_country_conflict'])
+        if evidence['status'] in ('missing', 'error'):
+            return country('missing', ['exit_country_unrecorded'])
     if not matched and not mismatched:
         if unrecorded:
             return country('missing', ['exit_country_unrecorded'])
@@ -440,12 +447,35 @@ def _validate_item(item, index, conditions):
         allowed = ('intermittent', 'fault_confirmed') if failures >= 2 else ('intermittent',)
     if item.get('verdict') not in allowed:
         raise AcceptanceError('invalid_report')
+    evidence = item.get('country_evidence')
+    if evidence is not None:
+        if not isinstance(evidence, Mapping):
+            raise AcceptanceError('invalid_report')
+        try:
+            latest = exit_country.Evidence.parse([evidence.get(k) for k in exit_country.Evidence._fields])
+        except ValueError:
+            raise AcceptanceError('invalid_report') from None
+        counts = evidence.get('counts')
+        conflict = evidence.get('last_conflict_at')
+        if (not isinstance(counts, Mapping)
+                or any(type(counts.get(k)) is not int or counts[k] < 0 for k in exit_country.STATES)
+                or not counts[latest.status] or sum(counts[k] for k in exit_country.STATES) > passed
+                or bool(counts['conflict']) != (conflict is not None)
+                or (conflict is not None and (not history._number(conflict) or not first <= conflict <= success))):
+            raise AcceptanceError('invalid_report')
     if conditions.get('country') is not None:
         country = item.get('country')
         keys = ('matched', 'mismatched', 'unrecorded')
         if (not isinstance(country, Mapping) or any(type(country.get(k)) is not int or country[k] < 0 for k in keys)
                 or sum(country[k] for k in keys) != passed):
             raise AcceptanceError('invalid_report')
+        if evidence is not None:
+            unrecorded = counts['conflict'] + counts['missing'] + counts['error']
+            if (unrecorded > country['unrecorded']
+                    or counts['single'] + counts['confirmed'] > passed - country['unrecorded']
+                    or (latest.country == conditions['country'] and not country['matched'])
+                    or (latest.country and latest.country != conditions['country'] and not country['mismatched'])):
+                raise AcceptanceError('invalid_report')
 
 
 def _validate_report(report, item_details):
