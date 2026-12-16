@@ -9,12 +9,33 @@ use std::sync::{Arc, Mutex, MutexGuard};
 use std::thread::{self, JoinHandle};
 use std::time::Duration;
 
+/// Only the three operations that can touch the runtime. No client arguments.
+pub enum Operation<'a> {
+    Start(&'a [u8]),
+    Apply(&'a [u8]),
+    Stop,
+}
+
 /// Trusted local implementation, initially stopped. Consume exactly the supplied
 /// bytes. Stop must tolerate a partial start or apply and support cleanup retries.
 pub trait Runtime {
     fn start(&mut self, snapshot: &[u8]) -> Result<(), Denied>;
     fn apply_profile(&mut self, snapshot: &[u8]) -> Result<(), Denied>;
     fn stop(&mut self) -> Result<(), Denied>;
+
+    /// Runtimes that wait on another process can poll for owner loss during a call.
+    fn invoke(&mut self, op: Operation<'_>, _lost: &mut dyn FnMut() -> bool) -> Result<(), Denied> {
+        match op {
+            Operation::Start(bytes) => self.start(bytes),
+            Operation::Apply(bytes) => self.apply_profile(bytes),
+            Operation::Stop => self.stop(),
+        }
+    }
+
+    /// Nonblocking health check when the last confirmed state is Running.
+    fn alive(&mut self) -> bool {
+        true
+    }
 }
 
 /// Last confirmed lifecycle state. Only Stopped and Running accept commands.
@@ -64,13 +85,33 @@ fn lock<R>(local: &Mutex<Local<R>>) -> MutexGuard<'_, Local<R>> {
     local.lock().unwrap_or_else(|poison| poison.into_inner())
 }
 
+// This socket is silent. The monitor and runtime poll under the same lock.
+fn owner_lost(owner: &mut Option<UnixStream>, end: &mut End) -> bool {
+    if let Some(stream) = owner {
+        if !matches!(stream.read(&mut [0]), Err(e) if e.kind() == ErrorKind::WouldBlock) {
+            *end = End::OwnerLost;
+            *owner = None;
+        }
+    }
+    *end == End::OwnerLost
+}
+
 impl<R: Runtime> Local<R> {
+    fn invoke(&mut self, op: Operation<'_>) -> Result<(), Denied> {
+        self.runtime
+            .invoke(op, &mut || owner_lost(&mut self.owner, &mut self.end))
+    }
+
     fn stop(&mut self, next: State) -> Result<(), Denied> {
         if matches!(self.state, State::Running | State::StopRequired) {
             self.state = State::StopRequired;
-            self.runtime.stop()?;
+            self.invoke(Operation::Stop)?;
         }
-        self.state = next;
+        self.state = if self.end == End::OwnerLost {
+            State::Closed
+        } else {
+            next
+        };
         Ok(())
     }
 
@@ -80,13 +121,11 @@ impl<R: Runtime> Local<R> {
         if !matches!(self.state, State::Stopped | State::Running) {
             return Err(Denied);
         }
-        if let Some(stream) = &mut self.owner {
-            if !matches!(stream.read(&mut [0]), Err(e) if e.kind() == ErrorKind::WouldBlock) {
-                self.end = End::OwnerLost;
-                self.owner = None;
-                self.stop(State::Closed)?;
-                return Err(Denied);
-            }
+        if owner_lost(&mut self.owner, &mut self.end)
+            || (self.state == State::Running && !self.runtime.alive())
+        {
+            self.stop(State::Closed)?;
+            return Err(Denied);
         }
         Ok(())
     }
@@ -95,7 +134,10 @@ impl<R: Runtime> Local<R> {
         self.check_owner()?;
         match op.command() {
             Command::Status => {}
-            Command::Stop => self.stop(State::Stopped)?,
+            Command::Stop => {
+                self.stop(State::Stopped)?;
+                self.check_owner()?;
+            }
             Command::Start(_) | Command::ApplyProfile(_) => {
                 let Some(bytes) = snapshot else {
                     self.stop(State::Closed)?;
@@ -103,9 +145,9 @@ impl<R: Runtime> Local<R> {
                 };
                 self.state = State::StopRequired;
                 let result = if matches!(op.command(), Command::Start(_)) {
-                    self.runtime.start(&bytes)
+                    self.invoke(Operation::Start(&bytes))
                 } else {
-                    self.runtime.apply_profile(&bytes)
+                    self.invoke(Operation::Apply(&bytes))
                 };
                 if result.is_err() {
                     self.stop(State::Closed)?;
@@ -227,8 +269,7 @@ impl<R: Runtime, F: FnMut() -> Result<Vec<u8>, Denied>> Session<R, F> {
         let result = {
             let mut local = lock(&self.local);
             let _ = local.check_owner();
-            local.owner = None;
-            if self.monitor.is_some()
+            let outcome = if self.monitor.is_some()
                 && local.end == End::OwnerLost
                 && local.state == State::StopRequired
             {
@@ -238,7 +279,9 @@ impl<R: Runtime, F: FnMut() -> Result<Vec<u8>, Denied>> Session<R, F> {
                     .stop(State::Closed)
                     .map_err(|_| CleanupFailed)
                     .map(|_| local.end)
-            }
+            };
+            local.owner = None;
+            outcome
         };
         self.join_monitor()?;
         result
