@@ -63,7 +63,7 @@ __all__ = [
     'E_GALLERY_ROUNDTRIP', 'E_GALLERY_CONFIRM',
     'BundleError', 'BundleFile', 'BundleItem', 'BundleSource',
     'read_bundle', 'check_bundle', 'store_revision', 'compute_confirm_sha256',
-    'plan_bundle', 'apply_bundle', '_parser', 'main',
+    'plan_bundle', 'apply_bundle', 'desktop', '_parser', 'main',
 ]
 
 _SHA256_RE = re.compile(r'^[0-9a-f]{64}$')
@@ -186,12 +186,15 @@ def _read_local_bytes(path: Path, *, max_bytes: int) -> tuple[bytes, os.stat_res
         raise _fail(E_GALLERY_IO, f'файл не читается: {exc.strerror}', where) from None
     if len(raw) > max_bytes:
         raise _fail(E_GALLERY_IO, f'файл больше {max_bytes} байт', where)
+    return raw, info
+
+
+def _screen_bytes(raw: bytes, where: str) -> None:
     for prefix, reason in _BINARY_PREFIXES:
         if raw.startswith(prefix):
             raise _fail(E_GALLERY_FORBIDDEN, reason, where)
     if len(raw) >= 263 and raw[257:262] == b'ustar':
         raise _fail(E_GALLERY_FORBIDDEN, 'архив TAR запрещён', where)
-    return raw, info
 
 
 def _strict_json(raw: bytes, where: str) -> Any:
@@ -372,6 +375,23 @@ def read_bundle(paths: Iterable[Any] = (), *, bundle_files: Iterable[Any] = (),
 
     resolved_catalog = catalog if catalog is not None else servicecatalog.load_catalog()
     seen_file_ids: dict[tuple[int, int], str] = {}
+
+    def inputs():
+        for raw_path, must_be_array in specs:
+            path = _check_local_path(raw_path)
+            where = path.name or str(path)
+            raw_bytes, info = _read_local_bytes(path, max_bytes=MAX_BUNDLE_BYTES)
+            file_key = (info.st_dev, info.st_ino)
+            if file_key in seen_file_ids:
+                raise _fail(E_GALLERY_SHADOW, f'файл уже указан ранее ({seen_file_ids[file_key]})', where)
+            seen_file_ids[file_key] = where
+            yield path, must_be_array, raw_bytes
+
+    return _parse_bundle(inputs(), resolved_catalog)
+
+
+def _parse_bundle(inputs, resolved_catalog) -> BundleSource:
+    """Share the exact same screening and identity rules with in-memory uploads."""
     seen_ids: dict[str, str] = {}
     seen_names: dict[str, str] = {}
     seen_digests: dict[str, str] = {}
@@ -380,15 +400,9 @@ def read_bundle(paths: Iterable[Any] = (), *, bundle_files: Iterable[Any] = (),
     files: list[BundleFile] = []
     items: list[BundleItem] = []
 
-    for raw_path, must_be_array in specs:
-        path = _check_local_path(raw_path)
+    for path, must_be_array, raw_bytes in inputs:
         where = path.name or str(path)
-        raw_bytes, info = _read_local_bytes(path, max_bytes=MAX_BUNDLE_BYTES)
-        file_key = (info.st_dev, info.st_ino)
-        if file_key in seen_file_ids:
-            raise _fail(E_GALLERY_SHADOW, f'файл уже указан ранее ({seen_file_ids[file_key]})', where)
-        seen_file_ids[file_key] = where
-
+        _screen_bytes(raw_bytes, where)
         parsed = _strict_json(raw_bytes, where)
         if isinstance(parsed, list):
             if not parsed:
@@ -538,9 +552,14 @@ def compute_confirm_sha256(
         raise _fail(E_GALLERY_SHADOW, 'on_conflict: только fail или reuse')
     if len(planned_actions) != len(source.items):
         raise _fail(E_GALLERY_SCHEMA, 'число запланированных действий не совпадает с числом записей')
+    return _plan_digest(source, _database_target(conn) if storage_mode == 'db' else 'temp',
+                        local_revision, storage_mode, on_conflict, planned_actions)
+
+
+def _plan_digest(source, target, local_revision, storage_mode, on_conflict, planned_actions):
     return _canonical_sha256({
         'kind': 'proxy-workbench/gallery-bundle-confirm/v2',
-        'target': _database_target(conn) if storage_mode == 'db' else 'temp',
+        'target': target,
         'content_sha256': source.content_sha256,
         'local_revision': local_revision,
         'storage': storage_mode,
@@ -980,6 +999,72 @@ def _print_plan(plan: dict[str, Any]) -> None:
         return
     print(f"  подтверждение: {plan['confirm_sha256']}")
     print(f"Для установки выполните install с теми же аргументами и --confirm-sha256 {plan['confirm_sha256']}")
+
+
+def _desktop_plan(app, source):
+    """Preview without creating the user's database on a first install."""
+    target = Path(app.data) / db.DB_FILENAME
+    if target.is_symlink():
+        raise _fail(E_GALLERY_IO, 'invalid database')
+    reader = app.read_connection()
+    if reader is None:
+        if target.exists():
+            raise _fail(E_GALLERY_IO, 'invalid database')
+        actions = ['create'] * len(source.items)
+        digest = _plan_digest(source, str(target.resolve()), EMPTY_STORE_REVISION, 'db', 'reuse', actions)
+        return actions, digest
+    with contextlib.closing(reader):
+        db.assert_current(reader)
+        *_, planned, digest = _evaluate_plan(reader, source, storage_mode='db', on_conflict='reuse')
+    return [item['action'] for item in planned], digest
+
+
+def desktop(app, payload):
+    """Preview or install one embedded, bounded JSON array on the authenticated desktop."""
+    if type(payload) is not dict or payload.get('action') not in ('plan', 'install'):
+        raise _fail(E_GALLERY_SCHEMA, 'invalid request')
+    installing = payload['action'] == 'install'
+    keys = {'action', 'content'}
+    if installing:
+        keys.update(('confirm', 'confirm_sha256'))
+        if (payload.get('confirm') is not True or type(payload.get('confirm_sha256')) is not str
+                or not _SHA256_RE.fullmatch(payload['confirm_sha256'])):
+            raise _fail(E_GALLERY_CONFIRM, 'confirmation required')
+    encoded = payload.get('content')
+    if (payload.keys() != keys or type(encoded) is not str
+            or not 0 < len(encoded) <= 4 * ((MAX_BUNDLE_BYTES + 2) // 3)):
+        raise _fail(E_GALLERY_SCHEMA, 'invalid request')
+    try:
+        raw = base64.b64decode(encoded, validate=True)
+    except ValueError:
+        raise _fail(E_GALLERY_JSON, 'invalid bundle') from None
+    if len(raw) > MAX_BUNDLE_BYTES or base64.b64encode(raw).decode('ascii') != encoded:
+        raise _fail(E_GALLERY_SCHEMA, 'invalid bundle')
+    catalog = servicecatalog.load_catalog()
+    # No upload path, file name, database or conflict mode comes from the client.
+    source = _parse_bundle([(Path('bundle.json'), True, raw)], catalog)
+    _roundtrip_all(source, catalog=catalog)
+    actions, digest = _desktop_plan(app, source)
+    if not installing:
+        return dict(can_apply=digest is not None, confirm_sha256=digest, sha256=source.files[0].sha256,
+                    created=actions.count('create'), reused=actions.count('reuse'),
+                    items=[dict(action=action, entry=item.entry.as_dict(),
+                                targets=[target.id for target in item.entry.spec.targets])
+                           for item, action in zip(source.items, actions, strict=True)])
+    if digest is None:
+        raise _fail(E_GALLERY_SHADOW, 'conflict')
+    if payload['confirm_sha256'] != digest:
+        raise _fail(E_GALLERY_CONFIRM, 'changed')
+    with profile_gallery._desktop_lock(app):
+        if (Path(app.data) / db.DB_FILENAME).is_symlink():
+            raise _fail(E_GALLERY_IO, 'invalid database')
+        with app.writable_connection() as conn:
+            conn.execute(f'PRAGMA busy_timeout={int(INSTALL_BUSY_TIMEOUT_MS)}')
+            _, _, applied = _write_bundle(conn, source, confirm=digest, storage_mode='db',
+                                           on_conflict='reuse', catalog=catalog)
+    return dict(created=sum(item['action'] == 'create' for item in applied),
+                reused=sum(item['action'] == 'reuse' for item in applied),
+                profile_ids=[item['result']['profile_id'] for item in applied])
 
 
 def _parser() -> argparse.ArgumentParser:
