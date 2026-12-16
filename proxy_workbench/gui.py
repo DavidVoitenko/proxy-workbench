@@ -8582,8 +8582,13 @@ class Handler(BaseHTTPRequestHandler):
             body = gzip.compress(payload, 6)
             self.send_header('Content-Encoding', 'gzip')
         self.send_header('Content-Length', str(len(body)))
-        self.end_headers()
-        self.wfile.write(body)
+        # A tab can close between the request and a background response.
+        # Never try to report a read error over the already closed connection.
+        try:
+            self.end_headers()
+            self.wfile.write(body)
+        except ConnectionError:
+            self.close_connection = True
 
     def end_headers(self):
         # A reviewed single-use iframe may reach the exact observer URLs.
@@ -8609,7 +8614,10 @@ class Handler(BaseHTTPRequestHandler):
         self.send_header('Cache-Control', cache)
         self.send_header('ETag', f'"{etag}"')
         self.send_header('Content-Length', '0')
-        self.end_headers()
+        try:
+            self.end_headers()
+        except ConnectionError:
+            self.close_connection = True
 
     def serve_static(self, source, mime, *, substitutions=()):
         """A UI file with a content ETag: reloads revalidate instead of resending."""
@@ -8907,6 +8915,8 @@ class Handler(BaseHTTPRequestHandler):
                         self.end_headers()
                         while chunk := handle.read(DOWNLOAD_CHUNK):
                             self.wfile.write(chunk)
+                except ConnectionError:
+                    self.close_connection = True
                 except OSError:
                     return self.respond(409, dict(error='Файл снимка недоступен; выполните проверку заново.'))
                 return

@@ -233,7 +233,7 @@ Set `PW_WORKSPACE_YAML_FILE` to the applied YAML file and provide
 Compose project and volume as the [workspace setup](docker.md#create-a-workspace-from-a-plan).
 
 ```sh
-docker compose -f compose.workspace.yml --profile api-yaml up -d --build api-yaml
+docker compose -p workbench-plan -f compose.workspace.yml --profile api-yaml up -d --build api-yaml
 ```
 
 This optional service shares the loopback host port with `api`. Start only
@@ -432,7 +432,7 @@ runtime:
 Compose и том данных, что при создании рабочего пространства.
 
 ```sh
-docker compose -f compose.workspace.yml --profile api-yaml up -d --build api-yaml
+docker compose -p workbench-plan -f compose.workspace.yml --profile api-yaml up -d --build api-yaml
 ```
 
 Сервисы `api` и `api-yaml` занимают один порт. Запускайте только один из них.
