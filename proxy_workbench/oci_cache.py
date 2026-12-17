@@ -1058,10 +1058,11 @@ class _Reader(BaseHTTPRequestHandler):
             if self.server.through is None:
                 item = self.server.routes.get(route)
             else:
-                # Browser navigation and forward-proxy metadata are never
-                # authority to initiate a pull, even from the local machine.
+                # Reject browser, routing and registry credential metadata
+                # before a miss can spend the operator's shared budget.
                 if any(k in self.headers for k in ('Sec-Fetch-Site', 'Referer', 'Forwarded',
-                                                   'X-Forwarded-Host', 'X-Original-URL')):
+                                                   'X-Forwarded-Host', 'X-Original-URL', 'X-Upstream',
+                                                   'X-Gateway-Port', 'X-Registry-Auth', 'X-Api-Key')):
                     return self._reply(403)
                 try:
                     item = self.server.through.lookup(route)
@@ -1094,15 +1095,25 @@ class _Reader(BaseHTTPRequestHandler):
 
 def server(cache, allow, port=0, *, tags=None, upstream=None, gateway_port=None,
            max_requests=None, max_bytes=None, timeout=None, private_bind=None,
-           tls_cert=None, tls_key=None, client_ca=None, clients=None):
+           tls_cert=None, tls_key=None, client_ca=None, clients=None, confirm_runner_fill=False):
     if type(port) is not int or port != 0 and not 1024 <= port <= 65535:
         raise VpnError('invalid_port')
-    fleet = (private_bind, tls_cert, tls_key, client_ca, clients)
-    if any(value is not None for value in fleet):
-        if any(value is None for value in fleet):
+    fleet_options = (private_bind, tls_cert, tls_key, client_ca, clients)
+    fleet = None
+    if type(confirm_runner_fill) is not bool:
+        raise VpnError('invalid_runner_fill')
+    if confirm_runner_fill or any(value is not None for value in fleet_options):
+        if any(value is None for value in fleet_options):
             raise VpnError('fleet_tls_required')
-        if any(value is not None for value in (tags, upstream, gateway_port, max_requests, max_bytes, timeout)):
+        if confirm_runner_fill:
+            if tags is not None:
+                raise VpnError('fleet_digests_only')
+            if upstream is None or gateway_port is None:
+                raise VpnError('upstream_binding_required')
+        elif any(value is not None for value in (tags, upstream, gateway_port, max_requests, max_bytes, timeout)):
             raise VpnError('fleet_offline_digests_only')
+        from .oci_fleet import FleetServer, FleetTLS
+        fleet = FleetTLS(private_bind, files._local(cache), tls_cert, tls_key, client_ca, clients)
     aliases = _tag_routes(allow, tags or ())
     if upstream is None:
         if any(value is not None for value in (gateway_port, max_requests, max_bytes, timeout)):
@@ -1116,13 +1127,11 @@ def server(cache, allow, port=0, *, tags=None, upstream=None, gateway_port=None,
                                256 << 20 if max_bytes is None else max_bytes,
                                120 if timeout is None else timeout)
         selected = {}
-    if private_bind is None:
+    if fleet is None:
         service = BoundedLocalHTTPServer((HOST, port), _Reader)
     else:
-        from .oci_fleet import FleetServer
-        service = FleetServer((private_bind, port), _Reader, files._local(cache),
-                              tls_cert, tls_key, client_ca, clients)
-    service.mutual_tls = private_bind is not None
+        service = FleetServer(fleet, port, _Reader)
+    service.mutual_tls = fleet is not None
     service.routes = selected
     service.tag_routes = aliases
     service.through = through
@@ -1301,7 +1310,7 @@ def _parser() -> argparse.ArgumentParser:
             sub.add_argument('--timeout', type=int, action=_Once, help='total pull deadline in seconds (1..900, default 120)')
         if action == 'serve':
             sub.add_argument('--port', type=int, action=_Once, help='0 (automatic, default) or 1024..65535')
-            fleet = sub.add_argument_group('Private read-only HTTPS (all five options required, no tags or upstream)')
+            fleet = sub.add_argument_group('Private HTTPS (all five TLS and client options required, no tags)')
             fleet.add_argument('--private-bind', action=_Once, metavar='IP',
                                help='one RFC 1918 IPv4 address or 127.0.0.1 for local TLS')
             fleet.add_argument('--tls-cert', action=_Once, type=Path, help='PEM server chain with matching IP SAN')
@@ -1309,14 +1318,16 @@ def _parser() -> argparse.ArgumentParser:
             fleet.add_argument('--client-ca', action=_Once, type=Path, help='dedicated runner CA root PEM')
             fleet.add_argument('--client', dest='clients', action='append', metavar='IP=sha256:HEX',
                                help='exact source IPv4 and SHA-256 of runner leaf DER, repeatable')
+            fleet.add_argument('--confirm-runner-fill', action='store_true',
+                               help='let authenticated runners spend the shared --upstream budget via --gateway-port')
             sub.add_argument('--tag', action='append', metavar='NAME:TAG=sha256:HEX',
                              help='local manifest alias for an exact --allow root, repeatable')
             sub.add_argument('--upstream', action='append', metavar='NAME@sha256:HEX=HTTPS_ORIGIN',
                              help='opt in to pull-through for this exact --allow root only, repeatable')
-            sub.add_argument('--gateway-port', type=int, help='active private Workbench loopback port')
-            sub.add_argument('--max-requests', type=int, help='registry GETs across this listener (default 32)')
-            sub.add_argument('--max-bytes', type=int, help='shared registry body budget (default 268435456)')
-            sub.add_argument('--timeout', type=int, help='seconds per fill including queue time (default 120)')
+            sub.add_argument('--gateway-port', type=int, action=_Once, help='active private Workbench loopback port')
+            sub.add_argument('--max-requests', type=int, action=_Once, help='registry GETs across this listener (default 32)')
+            sub.add_argument('--max-bytes', type=int, action=_Once, help='shared registry body budget (default 268435456)')
+            sub.add_argument('--timeout', type=int, action=_Once, help='seconds per fill including queue time (default 120)')
     return parser
 
 
@@ -1351,7 +1362,7 @@ def main(argv=None):
         else:
             with server(args.cache, args.allow, 0 if args.port is None else args.port, tags=args.tag,
                         private_bind=args.private_bind, tls_cert=args.tls_cert, tls_key=args.tls_key,
-                        client_ca=args.client_ca, clients=args.clients,
+                        client_ca=args.client_ca, clients=args.clients, confirm_runner_fill=args.confirm_runner_fill,
                         upstream=args.upstream, gateway_port=args.gateway_port,
                         max_requests=args.max_requests, max_bytes=args.max_bytes, timeout=args.timeout) as service:
                 scheme = 'https' if service.mutual_tls else 'http'

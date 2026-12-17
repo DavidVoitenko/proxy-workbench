@@ -349,8 +349,9 @@ rechecks its object. A missing route returns 404. Damaged storage returns
 ## Serve private CI runners over mutual TLS
 
 Use this mode on a private network you control. All approved runners can
-read the same set of images. Prepare the cache with `add`, `unpack` or
-`pull` first. The serving process needs no registry access or token.
+read the same set of images. By default, prepare the cache with `add`,
+`unpack` or `pull` first. This offline mode needs no registry access or
+token. You can also [authorize fills on a cache miss](#allow-private-runners-to-fill-the-cache).
 
 1. Choose one IPv4 address already assigned to the cache host and a fixed
    port reachable only by the runners. Use exact addresses in `10.0.0.0/8`,
@@ -388,6 +389,47 @@ Check for `"mutual_tls": true`, `"clients": 2` and an HTTPS URL in the
 startup receipt. Provide 1–64 unique fingerprints. A shared source IP can
 have several pins. Restart with an updated list to rotate a certificate
 or remove access. There is no online revocation check.
+
+### Allow private runners to fill the cache
+
+Enable this only if every approved runner may spend the same download
+budget. Use a private Workbench gateway on the cache host and an approved
+HTTPS registry that permits anonymous digest reads. Set `PRIVATE_PORT`
+to the gateway's loopback port and `REGISTRY` to the exact HTTPS origin
+as in [the gateway instructions](#fill-missing-objects-through-one-private-gateway).
+The runner CA is for client authentication only. The registry must pass
+the normal upstream TLS check.
+
+With the same server and runner identities as above, the cache may start
+empty. Start the listener on the cache host with explicit approval.
+
+```sh
+REF="ci/build/base@$DIGEST"
+proxy-workbench oci-cache serve --cache ./ci-cache --port 5443 \
+  --private-bind 10.20.0.5 --tls-cert ./tls/server.pem --tls-key ./tls/server.key \
+  --client-ca ./tls/runners.crt --client "10.20.0.11=sha256:$PIN_A" \
+  --client "10.20.0.12=sha256:$PIN_B" --confirm-runner-fill \
+  --allow "$REF" --upstream "$REF=$REGISTRY" --gateway-port "$PRIVATE_PORT" \
+  --max-requests 32 --max-bytes 268435456 --timeout 120
+```
+
+Check for `mutual_tls` and `pull_through` both set to true, `bound_roots`
+equal to 1 and the expected budget. Repeat the `--allow` and `--upstream`
+pair for additional approved roots, up to 64. Use one origin per
+repository. Any root without an upstream must be complete locally at
+startup. Private serving always rejects tag bindings.
+
+The server checks the source IP, client chain and pinned leaf before
+handling a request. Only the operator's bindings determine the upstream
+and gateway. No client headers, keys or tokens travel upstream. The
+first GET or HEAD for a bound root can fetch its entire graph, including
+when you run `runner-check` below. Allow time for this in the client's
+deadline. Two runners requesting the same cold root share one fill.
+
+The [shared limits and failure rules](#fill-an-approved-image-on-a-client-cache-miss)
+apply across all runners. Verified hits stay available if the gateway
+or registry stops responding. To return to offline serving, verify the
+required graphs and restart with the first private command above.
 
 ### Check one approved manifest from the runner
 
@@ -470,18 +512,19 @@ docker pull "$REPO@$DIGEST" &&
 ### Private listener failures
 
 - A partial TLS configuration, `SSLKEYLOGFILE`, invalid key or IP mismatch,
-  or an incomplete image graph prevents startup. Check the bind address,
-  certificate validity, file permissions and `oci-cache verify`. No
-  listener falls back to HTTP. Tags, upstream bindings and gateway or
-  download options are incompatible with this mode.
+  or an incomplete offline image graph prevents startup. Check the bind
+  address, certificate validity, file permissions and `oci-cache verify`.
+  No listener falls back to HTTP. Private upstream access requires
+  `--confirm-runner-fill`, `--upstream` and `--gateway-port` together.
 - The server requires TLS 1.2 or newer. An unlisted source IP, a failed
   client chain check or a mismatched fingerprint closes the connection
   before any OCI response. Check the runner's observed IP, leaf fingerprint
   and CA chain. A client must also trust and verify the server IP.
 - Only GET and HEAD are supported. The server requires the exact numeric
-  Host and port. Unlisted objects return 404. Missing or damaged files
-  after startup return 500. Repair the local cache and restart. The
-  listener never fetches a missing object or forwards the request.
+  Host and port. Unlisted objects return 404. In offline mode, missing
+  or damaged files after startup return 500. Repair the local cache
+  and restart. In fill mode, a missing object from an admitted graph
+  can trigger another fill. Corrupt bytes are never overwritten.
 
 ## Pin local tags for CI
 
@@ -555,7 +598,7 @@ differ from the digest you approved.
 
 ## Fill an approved image on a client cache miss
 
-Use this only on a dedicated, trusted runner. A local client can spend
+For plain HTTP use a dedicated, trusted runner. A local client can spend
 the configured allowance by requesting an approved image. Obtain the
 root digest independently, start the private Workbench gateway and set
 `REGISTRY` to an approved HTTPS origin as described above. For example,
@@ -650,6 +693,11 @@ byte limits. All connections stay on IPv4 loopback.
 Run `python -m unittest tests.test_registry_auth169` for Docker Hub and
 GHCR challenges, token isolation, limits and refusals on a synthetic
 transport. This check never contacts either service.
+
+Run `python -m unittest tests.test_oci_fleet194` for concurrent cold HEAD
+and GET requests from two pinned runners, shared limits, refusals and
+reads after gateway failure. These tests use real loopback sockets,
+temporary certificates and a synthetic HTTPS registry inside CONNECT.
 
 Run `python -m unittest tests.test_oci_fleet168` for concurrent reads
 from two temporary client identities over HTTPS, refusals and cache
