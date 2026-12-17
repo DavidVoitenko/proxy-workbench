@@ -1,9 +1,10 @@
 """Hold a newly dialled personal Windows RAS session in the foreground."""
 from __future__ import annotations
 
-from contextlib import ExitStack
+from contextlib import ExitStack, nullcontext
 import ctypes
 import hashlib
+import threading
 import time
 
 from .host_vpn_windows_api import Windows
@@ -32,7 +33,13 @@ def _channel(connection):
     return _PREFIX + hashlib.sha256(identity).hexdigest()
 
 
-def _inspect(api, profiles, uuid):
+def _cli_owner(api, profile, connection):
+    with ExitStack() as stack:
+        name = _channel(connection)
+        return bool(api.lookup(stack, name) and api.lookup(stack, name + '.done'))
+
+
+def _inspect(api, profiles, uuid, owner=_cli_owner):
     connections = api.connections()
     rows = []
     for key, profile in sorted(profiles.items()):
@@ -42,9 +49,7 @@ def _inspect(api, profiles, uuid):
         state, managed = ('unknown' if matching else 'inactive'), False
         if len(matching) == 1 and _matches(api, profile, matching[0]):
             state = 'activated'
-            with ExitStack() as stack:
-                name = _channel(matching[0])
-                managed = bool(api.lookup(stack, name) and api.lookup(stack, name + '.done'))
+            managed = owner(api, profile, matching[0])
         rows.append(dict(uuid=key, type='vpn', state=state, managed_by_workbench=managed))
     return dict(profiles=rows, active_profiles=len(connections), other_tunnels=None, ownership='ok')
 
@@ -68,7 +73,15 @@ def _disconnect(api, stack, profile, timeout):
     return dict(uuid=profile.uuid, type='vpn', state='deactivated', managed_by_workbench=False)
 
 
-def _connect(api, stack, profile, timeout, ready):
+def _require_idle(api, profile):
+    active = api.connections()
+    if any(conn.uuid == profile.uuid for conn in active):
+        raise VpnError('already_active')
+    if active:
+        raise VpnError('tunnel_conflict')
+
+
+def _dial(api, stack, profile, timeout, guard=None):
     api.create(stack, _PREFIX + 'owner.' + api.login.hex())
     # RasDialDlg returns success, not a handle. Arm both manual-reset events
     # BEFORE taking the baseline. A disconnect during the dialog disqualifies
@@ -77,13 +90,11 @@ def _connect(api, stack, profile, timeout, ready):
     ended = api.watch(stack, _DISCONNECTED)
     if api.profiles().get(profile.uuid) != profile:
         raise VpnError('state_changed')
-    active = api.connections()
-    if any(conn.uuid == profile.uuid for conn in active):
-        raise VpnError('already_active')
-    if active:
-        raise VpnError('tunnel_conflict')
-    if api.wait(started) or api.wait(ended):
-        raise VpnError('state_changed')
+    _require_idle(api, profile)
+    # Do not keep the Desktop mutex across a modal Windows dialog.
+    with guard() if guard else nullcontext():
+        if api.wait(started) or api.wait(ended):
+            raise VpnError('state_changed')
     api.dial(profile)
     if not api.wait(started, timeout * 1000) or api.wait(ended):
         raise VpnError('win_identity')
@@ -92,31 +103,134 @@ def _connect(api, stack, profile, timeout, ready):
         raise VpnError('win_identity')
     original = connections[0]
     lost = api.watch(stack, _DISCONNECTED, original.handle)
+    return original, lost, ended
+
+
+def _check(api, profile, original, lost, ended=None):
+    if (api.profiles().get(profile.uuid) != profile or _current(api, profile) != original
+            or api.wait(lost) or (ended is not None and api.wait(ended))):
+        raise VpnError('win_identity')
+
+
+def _connect(api, stack, profile, timeout, ready):
+    original, lost, ended = _dial(api, stack, profile, timeout)
     name = _channel(original)
     stop, done = api.create(stack, name), api.create(stack, name + '.done')
-
-    def check():
-        if (api.profiles().get(profile.uuid) != profile or _current(api, profile) != original
-                or api.wait(lost)):
-            raise VpnError('win_identity')
-
-    check()
-    if api.wait(ended):
-        raise VpnError('win_identity')
+    _check(api, profile, original, lost, ended)
     ready(dict(uuid=profile.uuid, type='vpn', state='activated', managed_by_workbench=True))
     while not api.wait(stop, 250):
         if api.wait(lost):
             raise VpnError('session_ended')
     # Only the original process may call RasHangUp. Never retry by name
     # or by UUID. Losing the terminal drops control without sending a stop.
-    check()
+    _check(api, profile, original, lost)
     api.hang_up(original.handle)
-    deadline = time.monotonic() + 120
+    _wait_stopped(api, original, 120)
+    api.signal(done)
+
+
+def _wait_stopped(api, original, timeout):
+    deadline = time.monotonic() + timeout
     while api.status(original.handle) != 'ended':
         if time.monotonic() >= deadline:
             raise VpnError('win_stop')
         time.sleep(0.1)
-    api.signal(done)
+
+
+def desktop_snapshot(holder, operation='list', uuid=None):
+    """Only this Desktop can own the session. Never open CLI stop events."""
+    api = Windows()
+    profiles = api.profiles()
+
+    def owned(api, profile, connection):
+        return holder is not None and holder.matches(api, profile, connection)
+
+    if operation == 'list':
+        return _inspect(api, profiles, None, owned)
+    profile = profiles.get(uuid)
+    if profile is None:
+        raise VpnError('win_profile')
+    if operation == 'connect':
+        _require_idle(api, profile)
+        return api.login, profile, None
+    connection = _current(api, profile)
+    if not owned(api, profile, connection):
+        raise VpnError('not_owned')
+    return api.login, profile, connection
+
+
+class DesktopSession:
+    """Hold the login lock and loss notification until exit or explicit stop."""
+
+    def __init__(self, uuid, revision, generation):
+        self.login, self.profile, connection = revision
+        if self.profile.uuid != uuid or connection is not None:
+            raise VpnError('stale_review')
+        self.ready = threading.Event()
+        self.cancel = threading.Event()
+        self.ended = threading.Event()
+        self.lock = threading.Lock()
+        self.original = self.lost = self.error = None
+
+    def start(self, guard):
+        thread = threading.Thread(target=self._run, args=(guard,), name='ras-vpn-holder', daemon=True)
+        try:
+            thread.start()
+        except RuntimeError:
+            self.ended.set()
+            raise VpnError('win_unavailable') from None
+
+    def _run(self, guard):
+        try:
+            with ExitStack() as stack:
+                api = Windows()
+                if api.login != self.login:
+                    raise VpnError('stale_review')
+                original, lost, ended = _dial(api, stack, self.profile, 30, guard)
+                _check(api, self.profile, original, lost, ended)
+                with self.lock:
+                    self.original, self.lost = original, lost
+                    self.ready.set()
+                try:
+                    while not self.cancel.wait(0.25):
+                        if api.wait(lost):
+                            break
+                finally:
+                    # No status or stop request may use a closed event handle.
+                    with self.lock:
+                        self.original = None
+        except VpnError as exc:
+            self.error = exc.code
+        except Exception:
+            self.error = 'win_unavailable'
+        finally:
+            self.ended.set()
+            self.ready.set()
+
+    def wait_ready(self):
+        if not self.ready.wait(80):
+            self.cancel.set()
+            raise VpnError('outcome_unknown')
+        if self.cancel.is_set() or self.ended.is_set() or self.original is None:
+            raise VpnError(self.error or 'win_identity')
+
+    def matches(self, api, profile, connection):
+        with self.lock:
+            return (self.original == connection and profile == self.profile and api.login == self.login
+                    and not self.cancel.is_set() and not api.wait(self.lost))
+
+    def disconnect(self, guard):
+        api = Windows()
+        with self.lock:
+            original = self.original
+            if original is None or api.login != self.login:
+                raise VpnError('not_owned')
+            with guard():
+                _check(api, self.profile, original, self.lost)
+                api.hang_up(original.handle)
+                self.cancel.set()
+        _wait_stopped(api, original, 30)
+        self.ended.wait(2)
 
 
 def execute(operation, uuid, timeout, ready, *, confirmed=False):

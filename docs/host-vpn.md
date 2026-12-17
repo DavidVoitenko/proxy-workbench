@@ -1,6 +1,19 @@
 # Control a saved system VPN by UUID
 
-The `host-vpn` CLI supports Windows RAS, macOS SystemConfiguration and Linux NetworkManager. Use an ordinary login and only a profile you control. Each system can apply the profile's existing DNS and routing policy to the whole computer. Workbench never asks for a password, edits a VPN profile or tests external traffic. Each change needs the complete UUID and `--confirm`.
+Desktop and the `host-vpn` CLI support Windows RAS, macOS SystemConfiguration and Linux NetworkManager. Use an ordinary login and only a profile you control. Each system can apply the profile's existing DNS and routing policy to the whole computer. Workbench never asks for a password, edits a VPN profile or tests external traffic. Each change needs the complete UUID and explicit confirmation in Desktop or `--confirm` in the CLI.
+
+## Windows Desktop
+
+Set `PROXY_WORKBENCH_HOST_VPN=1` in the Desktop process environment before launch. Use your regular Windows account without elevation. Open the authenticated Desktop on 127.0.0.1 with gateway LAN access off.
+
+1. Open **Gateway → Windows VPN · RAS** and click **Load VPN profiles**. Desktop reads personal profiles only on request. Match the full UUID with the **Guid** shown by `Get-VpnConnection | Select-Object Name, Guid` in PowerShell. Desktop keeps names, phone-book paths and connection handles out of the page.
+2. Select your inactive profile and choose **Review connection**. Verify the UUID and the warning about DNS and routes. Choose **Cancel** or press Escape to dismiss the review. Choose **Connect VPN** to proceed. Check the entry in the Windows connection dialog and respond to sign-in prompts only there.
+3. Choose **Refresh VPN status** to check the session. **Started by this Desktop** marks the connection this instance can stop. Other instances and the CLI have separate controls. Leave Desktop running while you need control. Closing the browser tab leaves the session alone.
+4. To stop it, refresh, select that session, choose **Review disconnection**, verify the UUID and press **Disconnect VPN**. Quitting Desktop releases control without sending a disconnect. The VPN may stay connected. Use **Settings → Network & internet → VPN** if Desktop has quit, Windows did not confirm the result or a dialog completed late.
+
+Each review is single-use and expires after 60 seconds. A new review or refresh in another tab, sleep or wake invalidates it. Desktop checks the profile revision, login, gateway and connection identity again. While the Windows dialog is open, finish or cancel it before issuing another command. If the operation times out, check Windows before retrying. Desktop cannot dismiss the Windows dialog or undo a late connection. It never reconnects automatically.
+
+Desktop and the CLI use the same per-login activation lock and RAS checks described below. Desktop keeps the original session in memory without exposing CLI stop events. RAS does not report every tunnel or pending connection. Status does not test traffic.
 
 ## Windows CLI
 

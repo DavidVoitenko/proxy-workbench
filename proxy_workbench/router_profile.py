@@ -1,4 +1,4 @@
-"""Offline OpenClash profiles and HomeProxy or Passwall2 node links from reviewed personal exports."""
+"""Offline OpenClash profiles, HomeProxy and Passwall2 links, and Podkop outbounds."""
 from __future__ import annotations
 
 import argparse
@@ -28,16 +28,16 @@ class _Parser(argparse.ArgumentParser):
 def _parser() -> argparse.ArgumentParser:
     parser = _Parser(prog='proxy-workbench router-profile', allow_abbrev=False,
                      description='Prepare an approved personal export without network or router access.')
-    parser.add_argument('--target', choices=('openclash', 'homeproxy', 'passwall2'), default='openclash')
+    parser.add_argument('--target', choices=('openclash', 'homeproxy', 'passwall2', 'podkop'), default='openclash')
     parser.add_argument('--input-format', choices=('clash', 'links'), default='clash',
-                        help='Workbench personal export format. Links are accepted for HomeProxy and Passwall2.')
+                        help='Workbench personal export format. Links are accepted for all targets except OpenClash.')
     parser.add_argument('--input', required=True, metavar='FILE', help='reviewed Workbench personal export')
     parser.add_argument('--output', required=True, metavar='FILE', help='private destination, new unless refreshing')
     mode = parser.add_mutually_exclusive_group()
-    mode.add_argument('--preview', action='store_true', help='preview a one-time Passwall2 export for 120 seconds')
-    mode.add_argument('--save', action='store_true', help='save a confirmed Passwall2 preview without refresh')
+    mode.add_argument('--preview', action='store_true', help='review a one-time Passwall2 or Podkop export for 120 seconds')
+    mode.add_argument('--save', action='store_true', help='save a confirmed Passwall2 or Podkop preview without refresh')
     mode.add_argument('--preview-refresh', action='store_true',
-                      help='review a new HomeProxy or Passwall2 approval for 120 seconds')
+                      help='review a new HomeProxy, Passwall2 or Podkop approval for 120 seconds')
     parser.add_argument('--confirm-preview', metavar='CODE',
                         help='confirm the preview with --save or --enable-refresh')
     parser.add_argument('--measurements', metavar='FILE',
@@ -50,11 +50,12 @@ def _parser() -> argparse.ArgumentParser:
                       help='end local refresh approval without changing the router file')
     parser.add_argument('--watch', type=int, metavar='SECONDS',
                         help='with --refresh, repeat every 1–86400 seconds until stopped or refused')
-    parser.add_argument('--max-exits', type=int, default=DEFAULT_EXITS, help='1–30 exits, default 8')
+    parser.add_argument('--max-exits', type=int, default=DEFAULT_EXITS,
+                        help='1–30 exits, default 8. Podkop accepts one outbound per file.')
     parser.add_argument('--max-bytes', type=int, default=DEFAULT_BYTES, help='output byte cap, default 65536')
     parser.add_argument('--confirm-owner', action='store_true', help='I reviewed and own all exits in this file')
     parser.add_argument('--confirm-nodes-only', action='store_true',
-                        help='HomeProxy or Passwall2: I manage routing, DNS, UDP refusal and LAN/IPv6 policy separately')
+                        help='For nodes only, I manage routing, DNS, UDP refusal and LAN/IPv6 policy separately')
     parser.add_argument('--include-credentials', action='store_true', help='keep credentials already in the input')
     parser.add_argument('--confirm-credentials', action='store_true', help='I accept writing plaintext credentials')
     return parser
@@ -181,12 +182,16 @@ def _node_entries(content, source_format, target):
         raise VpnError('invalid_profile') from None
 
 
-def _node_links(entries, max_exits, max_bytes, credentials, *, target='homeproxy'):
-    """One explicit-port share link per line. Labels carry no source identifiers."""
+def _node_schemes(entries, target):
     if any(entry.endpoint.scheme == 'socks5h' for entry in entries):
         raise VpnError(f'{target}_remote_dns_unsupported')
     if any(entry.endpoint.scheme not in ('http', 'https', 'socks5') for entry in entries):
         raise VpnError(f'{target}_scheme_unsupported')
+
+
+def _node_links(entries, max_exits, max_bytes, credentials, *, target='homeproxy'):
+    """One explicit-port share link per line. Labels carry no source identifiers."""
+    _node_schemes(entries, target)
     # Passwall2's manual importer discards this literal address.
     if target == 'passwall2' and any(entry.endpoint.host == '127.0.0.1' for entry in entries):
         raise VpnError('passwall2_address_unsupported')
@@ -321,9 +326,10 @@ def _export(args):
     if args.target != 'openclash' and not args.revoke_refresh and not args.confirm_nodes_only:
         raise VpnError('nodes_only_confirmation_required')
     once = args.preview or args.save
-    if once and args.target != 'passwall2':
+    reviewed = args.target in ('passwall2', 'podkop')
+    if once and not reviewed:
         raise VpnError('invalid_arguments')
-    if args.target == 'passwall2' and not (once or refresh):
+    if reviewed and not (once or refresh):
         raise VpnError('confirmation_required')
     if args.target == 'openclash' or not (once or refresh):
         if args.preview_refresh or args.confirm_preview is not None or args.measurements is not None:

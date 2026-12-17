@@ -14,7 +14,8 @@ from .vpn_grants import DEFAULT_TTL
 
 
 _SCHEMA = 'openclash-refresh/1'
-_LINK_SCHEMAS = {'homeproxy': 'homeproxy-refresh/1', 'passwall2': 'passwall2-refresh/1'}
+_LINK_SCHEMAS = {'homeproxy': 'homeproxy-refresh/1', 'passwall2': 'passwall2-refresh/1',
+                 'podkop': 'podkop-refresh/1'}
 _PREVIEW_TTL = 120
 _STATE_LIMIT = 8192
 
