@@ -431,12 +431,14 @@ def _job(conn, scope, config, now):
 def review(conn, scope, config, now, *, keys=None):
     """Keep the original queue report. Optionally compare earlier complete jobs."""
     report, selected = _job(conn, scope, config, now)
-    if not keys or not selected:
+    if not selected:
         return report
+    # A family split needs only this queue. Recovery needs the preceding one.
     records = [selected]
     cutoff = selected['direct'] or selected['end']
     stopped = None
-    for key in keys[keys.index(scope['job_id']) + 1:]:
+    earlier = keys[keys.index(scope['job_id']) + 1:] if keys else ()
+    for key in earlier:
         if not conn.execute('SELECT 1 FROM job WHERE id=? AND profile_id=? AND profile_revision=?',
                             (key, scope['profile_id'], scope['profile_revision'])).fetchone():
             continue

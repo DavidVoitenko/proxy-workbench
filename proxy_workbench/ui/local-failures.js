@@ -283,6 +283,20 @@
     if (history.stopped_at) block.append(node('p', 'hint', diagnosisReason(history.stopped_at)));
     return block;
   }
+  function familySummary(data) {
+    const split = data.finding === 'asymmetry';
+    const family = split ? data.failed_family : data.recovered_family;
+    const message = split
+      ? batchLabel('familySplit', {failed:family, passed:data.passed_family})
+      : batchLabel('familyBack', {family});
+    const section = node('section', '',
+      node('h4', '', batchLabel('familySummary', {v4:fmt(data.ipv4_hosts), v6:fmt(data.ipv6_hosts)})),
+      node('p', '', node('strong', '', message)));
+    section.dataset.endpointFamilies = data.finding;
+    if (split) section.append(node('p', '', batchLabel('familyAdvice', {family})));
+    section.append(node('p', 'hint', batchLabel('familyScope')));
+    return section;
+  }
   function batchSummary(report, recovery) {
     const counts = (values, paired = false) => Object.entries(values).map(([key, n]) => {
       const match = paired && {connection:'pairedConnection', passed:'pairedPass'}[key];
@@ -291,6 +305,9 @@
     const summary = node('div', '', node('p', 'hint', batchLabel('scope')),
       node('p', '', batchLabel('total', {total:fmt(report.total), missing:fmt(report.unavailable),
         untimed:fmt(report.untimed), hosts:fmt(report.target_hosts)})));
+    const families = report.endpoint_families;
+    if (families && ['asymmetry', 'recovery'].includes(families.finding))
+      summary.prepend(familySummary(families));
     const overall = report.diagnosis;
     if (overall) {
       const headline = verdict(overall, report.total, recovery, report.connectivity);

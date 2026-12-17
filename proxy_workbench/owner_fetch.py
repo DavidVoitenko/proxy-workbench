@@ -35,6 +35,8 @@ _RECEIPT_TTL = 120
 _LABEL = re.compile('[a-z][a-z0-9-]{0,23}')
 _LANGUAGES = owner_fetch_har.LANGUAGES
 _ACCEPT = ('application/json', 'text/html', 'text/plain')
+_USER_AGENTS = ('ProxyWorkbench-Diagnostic/1.0', 'ProxyWorkbench-Diagnostic/2.0')
+_FORWARDING = ('Via', 'X-Forwarded-For')
 _REPORTS = ('incomplete', 'refused', 'unavailable')
 _WINDOW = 1800
 _LISTENER_PAUSE = 900
@@ -83,9 +85,15 @@ class _Preset(NamedTuple):
     language: str
     accept: str
     marker: str | None = None
+    user_agent: str | None = None
+
+    def scope_fields(self):
+        # Preserve the three-field HMAC input for recordings made without a UA rule.
+        return self[:3] if self.user_agent is None else self
 
     def valid(self):
         return (self.language in _LANGUAGES and self.accept in _ACCEPT
+                and (self.user_agent is None or self.user_agent in _USER_AGENTS)
                 and (self.marker is None or type(self.marker) is str and _LABEL.fullmatch(self.marker)))
 
 
@@ -102,7 +110,7 @@ def _presets(raw):
     result = {}
     for name, fields in table.items():
         if (not _LABEL.fullmatch(name) or type(fields) is not dict
-                or set(fields) not in ({'language', 'accept'}, {'language', 'accept', 'marker'})
+                or not {'language', 'accept'} <= fields.keys() <= {'language', 'accept', 'marker', 'user_agent'}
                 or any(type(value) is not str for value in fields.values())):
             return {}
         preset = _Preset(**fields)
@@ -156,6 +164,8 @@ class _Transfer:
         self.headers = {'Accept-Encoding': 'identity'}
         if preset is not None:
             self.headers.update({'Accept': preset.accept, 'Accept-Language': preset.language})
+            if preset.user_agent is not None:
+                self.headers['User-Agent'] = preset.user_agent
             if preset.marker is not None:
                 self.headers['X-Workbench-Marker'] = preset.marker
         self.capture = capture
@@ -189,6 +199,13 @@ class _Transfer:
                 stage = 'closed'
             if event.endswith(('.connect_tcp.complete', '.send_request_headers.started')):
                 check()
+            if event == 'http11.send_request_headers.started' and info['request'].method == b'GET':
+                # Check the final header list, including duplicate fields, before the write.
+                fields = httpx.Headers(info['request'].headers)
+                agent = self.headers.get('User-Agent')
+                if (any(name in fields for name in _FORWARDING)
+                        or agent is not None and fields.get_list('User-Agent') != [agent]):
+                    raise OwnerFetchError('fetch_failed')
             if self.capture is not None:
                 self.capture.trace(event, info)
 
@@ -203,6 +220,9 @@ class _Transfer:
                                            extensions={'trace': trace})
             if str(request.url) != target:
                 raise OwnerFetchError('invalid_target')
+            # Apply only to our origin GET, after any HTTP client defaults have merged.
+            for name in _FORWARDING:
+                request.headers.pop(name, None)
             request.headers.update(clients._signature_headers(signer, 'GET', target, request.headers, b''))
             check()
             self.attempts += 1
@@ -677,7 +697,8 @@ class OwnerFetch:
             signer = web_bot_auth.Signer(web_bot_keys.load(key), agent=agent, origin=origin)
             capture = None
             if record_har:
-                scope = (target, group, country, agent, signer._id, preset_name, preset)
+                scope = (target, group, country, agent, signer._id, preset_name,
+                         preset.scope_fields() if preset is not None else None)
                 if paired:
                     if any(_route(origin, b) is None for b in bindings) or bindings[0].port == bindings[1].port:
                         raise OwnerFetchError('group_changed')

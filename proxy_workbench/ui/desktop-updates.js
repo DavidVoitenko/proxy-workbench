@@ -1,6 +1,11 @@
 // Rendered by the existing authenticated version-notice poll. Never open a file or URL.
-globalThis.pwbDesktopUpdates = ({data, settings, header, button, node, busy, update}) => {
+globalThis.pwbDesktopUpdates = ({data, settings, header, button, node, busy, update, installFlow = {}}) => {
+  const waiting = installFlow.waiting;
+  const settled = !busy && !data?.checking && !data?.downloading;
+  if (!data || settled || data.closing) delete installFlow.waiting;
   if (!data) return;
+  const selection = () => JSON.stringify([data.checked_at, data.version, data.artifact,
+    data.size, data.sha256, data.key_id]);
   const label = (name, values) => uiLabel('signedUpdate.' + name, values);
   const title = node('h4', label('title'));
   if (data.closing) {
@@ -52,6 +57,21 @@ globalThis.pwbDesktopUpdates = ({data, settings, header, button, node, busy, upd
         control.disabled = busy;
         row.append(control);
       };
+      if (data.guided_update && data.signature_download && data.remote && !data.package_verified) {
+        const upgrade = button(label('updateNow', {version:data.version}), () => {
+          const {version, size, artifact, sha256, key_id} = data;
+          const macOS = artifact.endsWith('.dmg');
+          const consent = [label('confirmDownload', {version, size}),
+            label(macOS ? 'confirmMac' : 'confirmWindows', {version, size}),
+            label('reviewNext'), artifact, 'SHA-256 ' + sha256, 'Ed25519 ID ' + key_id];
+          if (!window.confirm(consent.join('\n\n'))) return;
+          installFlow.waiting = {selection:selection(), started:Date.now()};
+          update({action: macOS ? 'catalog-download-macos' : 'catalog-download-windows',
+            version, size, artifact, sha256, key_id, confirm:true, confirm_signature:true}, true);
+        }, 'primary');
+        upgrade.disabled = busy || data.installation?.restore_state === 'working';
+        row.append(upgrade);
+      }
       const combined = !data.package_verified;
       if (combined) confirmedAction('download', 'confirmDownload', 'catalog-download');
       if (!combined || data.signature_download) {
@@ -64,13 +84,16 @@ globalThis.pwbDesktopUpdates = ({data, settings, header, button, node, busy, upd
       const mac = data.macos_verified && data.artifact.endsWith('.dmg');
       if ((mac || data.windows_verified) && data.install_token) {
         const prepare = label(mac ? 'prepareMac' : 'prepareWindows');
-        const install = button(prepare, () => {
+        const backupDialog = () => {
           const {version, size, artifact, sha256, key_id, install_token} = data;
           const dialog = node('dialog');
           dialog.setAttribute('aria-label', prepare);
           const details = node('p', artifact + ' · SHA-256 ' + sha256, 'hint');
           details.style.overflowWrap = 'anywhere';
-          dialog.append(node('h3', prepare), details,
+          const signer = mac ? 'Apple Team ID ' + data.developer_team : 'Windows SHA-256 ' + data.certificate_sha256;
+          const publisher = node('p', signer, 'hint');
+          publisher.style.overflowWrap = 'anywhere';
+          dialog.append(node('h3', prepare), details, publisher,
             node('p', label(mac ? 'prepareMacHint' : 'prepareHint', {version})));
           const secret = (key) => {
             const field = node('label', label(key));
@@ -106,9 +129,16 @@ globalThis.pwbDesktopUpdates = ({data, settings, header, button, node, busy, upd
           }, {once: true});
           document.body.append(dialog);
           dialog.showModal();
-        });
+        };
+        const install = button(prepare, backupDialog);
         install.disabled = busy || data.installation?.restore_state === 'working';
         row.append(install);
+        if (waiting && settled && !install.disabled && data.remote && data.downloaded &&
+            data.package_verified && !data.download_failed && waiting.selection === selection() &&
+            !document.hidden && !document.querySelector('dialog[open]')) {
+          const elapsed = Date.now() - waiting.started;
+          if (elapsed >= 0 && elapsed < 600000) backupDialog();
+        }
       }
       if (data.code === 'downloaded' || data.downloaded) message += ' · ' + label('downloaded');
       if (data.download_failed) {
@@ -217,6 +247,14 @@ globalThis.pwbDesktopUpdates = ({data, settings, header, button, node, busy, upd
   settings.append(node('p', label('setup'), 'hint'),
     daily('daily', 'catalog-configure', data.enabled && !data.remote),
     daily('remote', 'catalog-remote', data.remote), row, status);
+  if (data.available && data.publisher_verified && data.remote && data.release_notes) {
+    const notes = node('details');
+    const text = node('p', data.release_notes, 'hint');
+    text.style.whiteSpace = 'pre-wrap';
+    text.style.overflowWrap = 'anywhere';
+    notes.append(node('summary', label('releaseText')), text);
+    settings.append(notes);
+  }
   if (data.mirror_supported) {
     settings.append(node('p', label('mirrorHint'), 'hint'));
     const controls = node('div', '', 'button-row');

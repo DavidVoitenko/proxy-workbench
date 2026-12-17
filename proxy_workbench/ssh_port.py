@@ -66,7 +66,7 @@ def _input(path, *, private):
     return data, stamp
 
 
-def _plan(args, windows=None):
+def _plan(args, windows=None, *, review_seed=None):
     if windows is None:
         _require(
             sys.platform in ('darwin', 'linux')
@@ -109,7 +109,7 @@ def _plan(args, windows=None):
         'invalid_identity',
     )
     now = int(time.time())
-    issued, nonce = now, secrets.token_hex(16)
+    issued, nonce = review_seed or (now, secrets.token_hex(16))
     if args.confirm is not None:
         match = _TICKET.fullmatch(args.confirm)
         _require(match and 0 <= now - int(match[1]) < 300, 'review_expired')
@@ -469,7 +469,12 @@ def _start_unix(args, plan, password, stop, alive):
     try:
         proc.stdin.write(json.dumps(vars(args)).encode('ascii') + b'\n')
         proc.stdin.flush()
-        _require(select.select([proc.stdout], [], [], 23)[0], 'ssh_timeout')
+        # A batch deadline or a departing owner can interrupt SSH startup.
+        deadline = time.monotonic() + 23
+        while not select.select([proc.stdout], [], [], 0.2)[0]:
+            if stop or not alive():
+                return
+            _require(time.monotonic() < deadline, 'ssh_timeout')
         raw = proc.stdout.readline(1024)
         _require(raw, 'ssh_unavailable')
         channel = json.loads(raw)
@@ -502,7 +507,8 @@ class _Parser(argparse.ArgumentParser):
 
 
 def _parser():
-    parser = _Parser(prog='proxy-workbench ssh-port', allow_abbrev=False, description=__doc__)
+    parser = _Parser(prog='proxy-workbench ssh-port', allow_abbrev=False, description=__doc__,
+                     epilog='For saved profiles use: proxy-workbench ssh-port check-saved --help')
     parser.add_argument('--server', required=True, metavar='IPV4')
     parser.add_argument('--ssh-port', type=int, default=22)
     parser.add_argument('--user', required=True)
@@ -548,6 +554,10 @@ def main(argv=None):
     try:
         if argv == ['--supervise'] and sys.platform != 'win32':
             return _supervise()
+        if argv[:1] == ['check-saved']:
+            from .ssh_port_batch import run
+
+            return run(argv[1:])
         args = _parser().parse_args(argv)
         if sys.platform == 'win32':
             from .ssh_port_windows import session

@@ -156,6 +156,41 @@ private collection and explicit types. It rejects `SOCKS5H`, SOCKS4,
 CONNECT port filters, anonymity levels and requests for additional checks.
 No new checks start. Keep the same strict setting when resuming a page.
 
+### Match any verified protocol in an existing script
+
+If your consumer checks `"HTTPS" in proxy.types`, the URI scheme alone
+can miss a working tunnel on an `http://` endpoint. Use `run --verified-types`
+with the [private collection arguments](#read-a-private-collection-directly).
+The [queue example](../examples/proxybroker/queue_app.py) keeps its
+`from proxybroker import Broker` import and its original `find` call.
+
+```sh
+python -m proxy_workbench proxybroker run "$@" --verified-types examples/proxybroker/queue_app.py
+```
+
+A Python host can set `local_proxybroker(source=source, confirm_owner=True,
+verified_types=True)` with a `PrivateCollection`. The setting applies to
+every `find` and `grab` inside that temporary import.
+
+| Script call | Eligible saved results |
+| --- | --- |
+| `find(types=["HTTP", "HTTPS"], countries=["DE", "NL"], limit=10)` | Up to ten matching endpoints with evidence of a plain request, a tunnel or both. |
+| `find(types=["HTTPS"])` | An HTTP endpoint with a verified HTTPS tunnel. An `https://` URI alone cannot qualify. |
+| `find(types=["HTTP", "HTTPS"], strict=True)` | Both protocols must have succeeded in the same measurement. |
+| `grab(countries=["DE"])` | Any verified HTTP, HTTPS or SOCKS5 result in DE. |
+
+Each item keeps its original URI. Its `types` dictionary and the JSON
+`types` field include only the requested protocols proven for that item.
+The [address filters](#filter-by-an-existing-address-list) at launch and
+in the script must both allow the same protocol. A triple such as
+`("192.0.2.1", 8080, ("HTTPS",))` narrows the allowed protocols to HTTPS.
+A full URI still selects the exact stored scheme. Country, latency and
+request counts retain their [saved meanings](#read-a-legacy-queue-report).
+
+Missing protocol evidence skips the item. The same protocol restrictions
+as for strict mode apply. Fresh JSON and personal ports cannot use this
+setting. Without it, non-strict calls still select by URI scheme.
+
 ## Filter by an existing address list
 
 If your script already calls `find(data=...)`, keep that list to select
@@ -367,8 +402,9 @@ For a file or collection, use the following queue operations.
   filters by keyword. Positional calls can use
   `find(types, data, countries, False, strict, None, limit)` and
   `grab(countries, limit)`. Use an [address list](#filter-by-an-existing-address-list)
-  or `None` for `data`. Pass `False` for scheme filtering or `True` to
-  [require verified protocols](#require-verified-protocols).
+  or `None` for `data`. With `strict=False`, the default is scheme filtering.
+  The launcher can [match any verified protocol](#match-any-verified-protocol-in-an-existing-script)
+  instead. Use `strict=True` to [require all requested protocols](#require-verified-protocols).
 - Read through the final `None` and await the producer to catch errors.
   Calling `broker.stop()` on the producer loop withdraws pending results
   from an active queue and leaves one `None` per consumer. Already consumed items

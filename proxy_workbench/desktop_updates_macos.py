@@ -34,21 +34,43 @@ def verify_running(recheck):
     return _verify(recheck)
 
 
+def _probe(recheck, failure, *command):
+    recheck()
+    try:
+        done = run(list(command), stdin=DEVNULL, capture_output=True, timeout=60, cwd='/',
+                   env={'PATH': '/usr/bin:/usr/sbin:/bin:/sbin', 'LC_ALL': 'C'})
+    except (OSError, SubprocessError):
+        raise check.Refusal('macos_tool_unavailable') from None
+    recheck()
+    if done.returncode:
+        raise check.Refusal(failure)
+    return done
+
+
+def _developer(team):
+    if not re.fullmatch('[A-Z0-9]{10}', team):
+        raise check.Refusal(_HOST_REQUIRED)
+    return ('=anchor apple generic and certificate 1[field.1.2.840.113635.100.6.2.6] exists '
+            'and certificate leaf[field.1.2.840.113635.100.6.1.13] exists '
+            f'and certificate leaf[subject.OU] = "{team}"')
+
+
+def _app_requirement(team, version):
+    return (_developer(team) + ' and identifier "org.proxyworkbench.app" '
+            'and info[CFBundleIdentifier] = "org.proxyworkbench.app" '
+            f'and info[CFBundleExecutable] = "{PRODUCT_NAME}" '
+            f'and info[CFBundleName] = "{PRODUCT_NAME}" '
+            f'and info[CFBundleShortVersionString] = "{version}" '
+            f'and info[CFBundleVersion] = "{version}"')
+
+
 def _verify(recheck, package=None):
     bundle = desktop.macos_bundle() if desktop.frozen() else None
     if bundle is None or bundle.name != PRODUCT_NAME + '.app':
         raise check.Refusal(_HOST_REQUIRED)
 
     def probe(failure, *command):
-        recheck()
-        try:
-            done = run(list(command), stdin=DEVNULL, capture_output=True, timeout=60, cwd='/',
-                       env={'PATH': '/usr/bin:/usr/sbin:/bin:/sbin', 'LC_ALL': 'C'})
-        except (OSError, SubprocessError):
-            raise check.Refusal('macos_tool_unavailable') from None
-        recheck()
-        if done.returncode:
-            raise check.Refusal(failure)
+        done = _probe(recheck, failure, *command)
         return done.stderr + b'\n' + done.stdout
 
     # Display is only a hint. Test the Apple chain, certificate class and team
@@ -58,15 +80,8 @@ def _verify(recheck, package=None):
     if len(teams) != 1 or not re.fullmatch(rb'[A-Z0-9]{10}', teams[0]):
         raise check.Refusal(_HOST_REQUIRED)
     team = teams[0].decode('ascii')
-    developer = ('=anchor apple generic and certificate 1[field.1.2.840.113635.100.6.2.6] exists '
-                 'and certificate leaf[field.1.2.840.113635.100.6.1.13] exists '
-                 f'and certificate leaf[subject.OU] = "{team}"')
-    host = (developer + ' and identifier "org.proxyworkbench.app" '
-            'and info[CFBundleIdentifier] = "org.proxyworkbench.app" '
-            f'and info[CFBundleExecutable] = "{PRODUCT_NAME}" '
-            f'and info[CFBundleName] = "{PRODUCT_NAME}" '
-            f'and info[CFBundleShortVersionString] = "{PRODUCT_VERSION}" '
-            f'and info[CFBundleVersion] = "{PRODUCT_VERSION}"')
+    developer = _developer(team)
+    host = _app_requirement(team, PRODUCT_VERSION)
     verify = (_CODESIGN, '--verify', '--strict', '--verbose=2')
     probe(_HOST_REQUIRED, *verify, '--deep', '-R', host, str(os.getpid()))
 
@@ -168,7 +183,7 @@ def _protect(folder_fd, file_fd):
         yield
 
 
-def open_image(package, stamp, candidate, team, recheck, before_open):
+def open_image(package, stamp, candidate, team, recheck, before_open, *, installed=None):
     """Keep DiskImageMounter on a private immutable copy through synchronous handoff."""
     if sys.platform != 'darwin' or package.name != check._target(candidate.version) or package.suffix != '.dmg':
         raise check.Refusal('unsupported_desktop_target')
@@ -214,4 +229,9 @@ def open_image(package, stamp, candidate, team, recheck, before_open):
                      env={'PATH': '/usr/bin:/usr/sbin:/bin:/sbin', 'LC_ALL': 'C'})
         if result.returncode:
             raise check.Refusal('macos_open_failed')
+        if installed is not None:
+            from . import desktop_updates_bundle as bundle
+
+            ready()
+            return bundle.replace(image, installed, candidate, team, ready)
         return True

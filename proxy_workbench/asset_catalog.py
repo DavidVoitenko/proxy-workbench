@@ -1,4 +1,4 @@
-"""Sign, verify or fetch data releases. Select signed bundles or install profiles or a country database offline."""
+"""Sign, verify or fetch releases. Review bundles, install profiles, GeoIP or a pinned core offline."""
 from __future__ import annotations
 
 from contextlib import closing
@@ -29,7 +29,8 @@ _MAX_CATALOG = 65536
 _LIMITS = {'geodata': 1024 * 1024, 'filter': domain_blocklist.MAX_DOCUMENT_BYTES,
            'profile': profile_gallery.MAX_FILE_BYTES, 'profile_bundle': gallery_bundle.MAX_BUNDLE_BYTES,
            'source_bundle': source_bundle.MAX_BYTES,
-           'check_bundle': check_bundle.MAX_BUNDLE_BYTES, 'geoip': geoip.MAX_DOWNLOAD_BYTES}
+           'check_bundle': check_bundle.MAX_BUNDLE_BYTES, 'geoip': geoip.MAX_DOWNLOAD_BYTES,
+           'mihomo': 64 * 1024}
 
 
 def _asset_name(kind):
@@ -57,6 +58,9 @@ def _regions(doc):
 
 def _validate(kind, raw):
     try:
+        if kind == 'mihomo':
+            from . import asset_catalog_core
+            return asset_catalog_core.parse(raw)
         if kind == 'geoip':
             return geoip.inspect_country_asset(raw)
         if kind == 'source_bundle':
@@ -88,6 +92,8 @@ def _profile_summary(entry):
 
 def _preview(kind, data, args):
     """Summarize the validated in-memory object without reopening or activating it."""
+    if kind == 'mihomo':
+        return dict(version=data['version'], platforms=sorted(data['targets']))
     if kind == 'geoip':
         return data
     if kind == 'source_bundle':
@@ -173,7 +179,7 @@ def _verify(root, public, args, expected=None, *, guard=None, bundles=None):
     names = {_CATALOG, _SIGNATURE, *(_asset_name(kind) for kind in doc['assets'])}
     pipx_mirror._names(root, names)
     before = kit._inventory(root, names)
-    profile = profile_bundle = country = None
+    profile = profile_bundle = country = core = None
     for kind, pin in doc['assets'].items():
         raw = offline_delivery._read_bounded(root / _asset_name(kind), pin['size'], 'asset_mismatch')
         data = _checked_asset(kind, pin, raw)
@@ -185,6 +191,8 @@ def _verify(root, public, args, expected=None, *, guard=None, bundles=None):
             profile_bundle = data
         if kind == 'geoip':
             country = raw
+        if kind == 'mihomo':
+            core = data
         if args.preview:
             preview[kind] = _preview(kind, data, args)
 
@@ -197,10 +205,15 @@ def _verify(root, public, args, expected=None, *, guard=None, bundles=None):
 
     unchanged()
     code = {'create': 'catalog_created', 'fetch': 'catalog_fetched',
-            'verify': 'catalog_verified', 'update-set': 'catalog_verified'}[args.command]
+            'verify': 'catalog_verified', 'update-set': 'catalog_verified',
+            'update-core': 'catalog_verified'}[args.command]
     result = dict(ok=True, code=code, catalog_sha256=digest, **doc)
     if args.preview:
         result['preview'] = preview
+    if args.command == 'update-core':
+        from . import asset_catalog_core
+        _require(core is not None, 'mihomo_unavailable')
+        result.update(asset_catalog_core.prepare(args, core, unchanged))
     if args.command == 'update-set':
         from . import asset_catalog_bundles
         _require(country is not None, 'geoip_unavailable')
@@ -414,9 +427,12 @@ class _Mirrors:
         self.until = self.deadline - dist._DOWNLOAD_SECONDS * (len(sources) - 1) / len(sources)
 
     def get(self, name, limit):
+        return self.request(lambda source, until: _get(source, self.version, name, limit, until))
+
+    def request(self, operation):
         while True:
             try:
-                return _get(self.sources[0], self.version, name, limit, self.until)
+                return operation(self.sources[0], self.until)
             except VpnError as exc:
                 if exc.code not in ('download_failed', 'download_timeout') or len(self.sources) == 1:
                     raise
@@ -425,7 +441,7 @@ class _Mirrors:
                 self.until = self.deadline - remaining * (len(self.sources) - 1) / len(self.sources)
 
 
-def _history(cache, public, version, stage=None):
+def _history(cache, public, version, stage=None, *, allow_current=False):
     # The versioned folders themselves are the record. An expired release
     # still establishes a lower bound. Never reset on malformed local state.
     highest = 0
@@ -441,7 +457,7 @@ def _history(cache, public, version, stage=None):
         highest = max(highest, int(path.name[1:]))
     if highest:
         _catalog(cache / f'v{highest}', public, highest, current=False)
-        _require(version > highest, 'version_not_newer')
+        _require(version > highest or allow_current and version == highest, 'version_not_newer')
     return highest
 
 
@@ -506,7 +522,7 @@ def _resume(args, mirrors, target, parent, public, highest, required):
     return dict(report, reused_assets=reused)
 
 
-def _fetch(args, *, required=(), resume=False):
+def _fetch(args, *, required=(), resume=False, mirrors=None):
     sources = dist._sources(args.mirror)
     _require('github' not in sources, 'invalid_mirrors')
     cache = dist._local(args.cache)
@@ -518,7 +534,8 @@ def _fetch(args, *, required=(), resume=False):
     with dist._writer(cache):
         highest = _history(cache, public, args.version)
         target = cache / f'v{args.version}'
-        mirrors = _Mirrors(sources, args.version)
+        if mirrors is None:
+            mirrors = _Mirrors(sources, args.version)
         if resume:
             return _resume(args, mirrors, target, parent, public, highest, required)
         with kit._staged_folder(target, parent, 'destination_exists') as (root, stage):
@@ -537,9 +554,9 @@ def _parser():
     parser = dist._Parser(prog='proxy-workbench asset-catalog', description=__doc__, allow_abbrev=False)
     parser.set_defaults(preview=False, confirm_sha256=None)
     commands = parser.add_subparsers(dest='command', required=True)
-    for action in ('create', 'verify', 'fetch', 'restore-geoip', 'update-bundles', 'update-set'):
+    for action in ('create', 'verify', 'fetch', 'restore-geoip', 'update-bundles', 'update-set', 'update-core'):
         cmd = commands.add_parser(action, allow_abbrev=False)
-        if action not in ('update-bundles', 'update-set'):
+        if action not in ('update-bundles', 'update-set', 'update-core'):
             cmd.add_argument('--public-key-file', type=Path, required=True, help='trusted external Ed25519 hex file')
         cmd.add_argument('--version', type=_version, required=True, help='exact positive release number')
         if action != 'create':
@@ -577,15 +594,20 @@ def _parser():
                                       help='use restore_sha256 from previewing the previous signed bundles')
             cmd.add_argument('--target', help='with --preview, test one name against the signed filter locally')
             cmd.add_argument('--country', help='with --preview, look up a two-letter code in the signed geodata')
-        elif action in ('update-bundles', 'update-set'):
+        elif action in ('update-bundles', 'update-set', 'update-core'):
             cmd.add_argument('--data', type=Path, required=True, help='Workbench folder with asset-publisher.pub')
             cmd.add_argument('--mirror', action='append',
                              help='with --preview, fetch if missing from gcs:BUCKET or s3:BUCKET')
             cmd.add_argument('--resume', action='store_true',
-                             help='with --preview and --mirror, save and recheck complete files between attempts')
+                             help=('keep interrupted archive bytes and recheck the complete download'
+                                   if action == 'update-core' else
+                                   'with --preview and --mirror, save and recheck complete files between attempts'))
             choice = cmd.add_mutually_exclusive_group(required=True)
             choice.add_argument('--preview', action='store_true', help='review the update with --confirm-sha256')
-            if action == 'update-set':
+            if action == 'update-core':
+                choice.add_argument('--install-core', metavar='SHA256',
+                                    help='install the verified Mihomo archive offline with install_sha256')
+            elif action == 'update-set':
                 cmd.add_argument('--recover-set', metavar='ORIGINAL_SHA256',
                                  help='offline only, recover lost bundle history from an interrupted set with '
                                       'the original set_sha256, then approve the new plan')
@@ -646,6 +668,9 @@ def main(argv=None):
         with kit._errors('file_unavailable'):
             if args.command == 'create':
                 result = _create(args)
+            elif args.command == 'update-core':
+                from . import asset_catalog_core
+                result = asset_catalog_core.update(args)
             elif args.command in ('update-bundles', 'update-set'):
                 from . import asset_catalog_bundles
                 result = asset_catalog_bundles.update(args)

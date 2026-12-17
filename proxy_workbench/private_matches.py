@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import heapq
 from itertools import islice
+from os.path import commonprefix
 
 from . import core, db, proxytool as engine, quick_find
 
@@ -46,17 +47,47 @@ def _member_query(conn, job, geo):
         schemes = [protocol, *(alias for alias, group in engine.PROTOCOL_ALIASES.items() if group == protocol)]
         conditions.append('(' + ' OR '.join('e.canonical GLOB ?' for _ in schemes) + ')')
         params.extend(scheme + '://*' for scheme in schemes)
-    # Drive the query from the job even when it covers a tiny fraction of
-    # the collection. Sort only identities and country codes, never payloads.
-    return f"""
-        SELECT j.endpoint_id,e.canonical,c.country,j.observation_id
-        FROM job_item j
-        CROSS JOIN endpoints e ON e.id=j.endpoint_id
+    return ' AND '.join(conditions), params
+
+
+def _member_rows(conn, queue, condition, params, limit):
+    """Walk a short canonical prefix first on large, endpoint-keyed queues."""
+    columns = 'j.endpoint_id,e.canonical,c.country,j.observation_id'
+    filters = f"""
         LEFT JOIN candidate_meta c ON c.proxy=e.canonical
         CROSS JOIN membership m ON m.endpoint_id=j.endpoint_id
         WHERE j.job_id=? AND j.state IN ('done','partial')
-          AND m.collection_id=? AND {' AND '.join(conditions)}
-        ORDER BY e.canonical""", params
+          AND m.collection_id=? AND {condition}"""
+    order = ' ORDER BY e.canonical'
+    bindings = (queue.id, *params)
+    tail = ''
+    # A legacy item can refer to an endpoint by a different key. In that
+    # case a point lookup on the primary key could miss an observation.
+    if (limit <= 64
+            and conn.execute("SELECT 1 FROM job_item WHERE job_id=? AND state IN ('done','partial') "
+                             "LIMIT 1 OFFSET 255", (queue.id,)).fetchone()
+            and not conn.execute("SELECT 1 FROM job_item WHERE job_id=? AND item_id IS NOT endpoint_id "
+                                 "LIMIT 1", (queue.id,)).fetchone()):
+        protocol = queue.scope.filters['protocol']
+        prefix = '' if protocol in (None, 'all') else commonprefix(quick_find._protocol_prefixes(protocol))
+        # The upper bound must apply before the job join. Otherwise a handful
+        # of matching rows can cause a walk through every other collection.
+        edge = conn.execute('SELECT canonical FROM endpoints WHERE canonical>=? '
+                            'ORDER BY canonical LIMIT 1 OFFSET 127', (prefix,)).fetchone()
+        if edge:
+            first = (f'SELECT {columns} FROM endpoints e CROSS JOIN job_item j ON j.item_id=e.id '
+                     f'{filters} AND e.canonical>=? AND e.canonical<=?{order}')
+            yield from conn.execute(first, (*bindings, prefix, edge[0]))
+            # Non-matching schemes below prefix were excluded by condition.
+            tail = ' AND e.canonical>?'
+            bindings += (edge[0],)
+    # A sparse queue, a legacy database or a shortfall uses job order for
+    # the remaining lookups. Sort only identities and codes, never payloads.
+    rest = (f'SELECT {columns} FROM job_item j CROSS JOIN endpoints e ON e.id=j.endpoint_id '
+            f'{filters}{tail}{order}')
+    cursor = conn.execute(rest, bindings)
+    cursor.row_factory = None
+    yield from cursor
 
 
 def _windows(conn, job, geo, now, filled, rows, current):
@@ -101,18 +132,21 @@ def _windows(conn, job, geo, now, filled, rows, current):
             yield selected, (','.join('?' * len(endpoints)), endpoints)
 
 
-def accepted(wb, job, queues, config, minimum, now, geo, want):
+def accepted(wb, job, queues, config, minimum, now, geo, want, *, poll=None):
     """Share only request-local policy and schema checks across verified queues."""
     identity = core.Scope(job.collection_id, job.profile_id, job.profile_revision, engine.snapshot_network(config))
     policy, denylist = quick_find._policy(wb, config, minimum)
-    query, params = _member_query(wb.conn, job, geo)
     current = tuple(db.primary_key(wb.conn, 'results')) == db.RESULTS_KEY
+    if poll is not None and poll.unchanged(wb, identity, policy, minimum, geo, denylist, 0, current=current):
+        return None
+    condition, params = _member_query(wb.conn, job, geo)
 
     def admitted(queue, limit):
         count = reused = 0
-        rows = wb.conn.execute(query, (queue.id, *params))
+        rows = _member_rows(wb.conn, queue, condition, params, limit)
         for selected, window in _windows(wb.conn, queue, geo, now, lambda: count >= limit, rows, current):
-            for row in quick_find._matches(wb, identity, selected, policy, denylist, minimum, now, window, queue.id):
+            for row in quick_find._matches(wb, identity, selected, policy, denylist, minimum, now, window, queue.id,
+                                           poll=poll):
                 count += 1
                 reused += row['reused']
                 yield row
@@ -121,11 +155,14 @@ def accepted(wb, job, queues, config, minimum, now, geo, want):
             if reused >= limit:
                 break
 
-    for queue in queues:
-        limit = queue.scope.filters['want']
-        rows = admitted(queue, limit)
-        # A successor may have been approved only for the remaining shortfall.
-        # Applying the global limit already covers all full-size queues.
-        if limit < want:
-            rows = heapq.nsmallest(limit, rows, key=lambda item: (not item['reused'], item['proxy']))
-        yield from rows
+    def iterate():
+        for queue in queues:
+            limit = queue.scope.filters['want']
+            rows = admitted(queue, limit)
+            # A successor may have been approved only for the remaining shortfall.
+            # Applying the global limit already covers all full-size queues.
+            if limit < want:
+                rows = heapq.nsmallest(limit, rows, key=lambda item: (not item['reused'], item['proxy']))
+            yield from rows
+
+    return iterate()

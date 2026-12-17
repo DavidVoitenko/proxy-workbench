@@ -548,6 +548,66 @@ separately in isolation. Client validation cannot establish connectivity,
 mobile import, where a remote proxy resolves destinations or how other
 applications perform DNS.
 
+### Update a regional sing-box profile
+
+Use this offline export to keep one personal sing-box file at a fixed
+path as the operator changes the [signed DNS reference](region-presets.md#dns-lab-reference).
+On each computer, use the same local data folder for installation and export.
+Review the country warning with `region-presets show`. Verify the publisher’s
+key and the SHA-256 of the entire signed release independently. Keep the
+original Clash selector, CA and each [saved selection](#reuse-a-dot-or-doh-selection-in-dns-lab)
+with its independently recorded binding. Use an existing private output
+folder outside the preset store (mode `0700` on POSIX).
+
+For a first export of revision 7 referring to `office`, preview a new file.
+Replace the variables with your trusted values.
+
+```sh
+proxy-workbench dns-lab export-region-sing-box --data ./data --region-preset DE \
+  --region-key "$PUBLIC_KEY" --region-revision 7 --region-sha256 "$RELEASE_7_SHA" --confirm-region \
+  --local-profile office personal-device.yaml office.json "$OFFICE_BINDING" \
+  --ca-file lab-ca.pem --client-version 1.14.9 --confirm-owner --output ./private/client.json
+```
+
+Check `profile.status` for `preview`. Verify the publisher fingerprint,
+release digest, revision, country, profile name, transport and client
+settings. Repeat the command with `--confirm-export "$PREVIEW"` using the
+returned `profile.preview_sha256`. Expect `written`. The usual
+[sing-box export requirements](#export-a-saved-selection-to-sing-box)
+and optional [pinned client check](#check-the-dns-profile-with-an-installed-sing-box)
+apply to both steps. No DNS queries are sent during export.
+
+After installing and reviewing revision 8 referring to `branch`, keep
+the same input selector, CA and output. To preview the replacement, give
+the previous revision, name, selection and binding as well.
+
+```sh
+proxy-workbench dns-lab export-region-sing-box --data ./data --region-preset DE \
+  --region-key "$PUBLIC_KEY" --region-revision 8 --region-sha256 "$RELEASE_8_SHA" --confirm-region \
+  --local-profile branch personal-device.yaml branch.json "$BRANCH_BINDING" \
+  --refresh-from 7 office office.json "$OFFICE_BINDING" \
+  --ca-file lab-ca.pem --client-version 1.14.9 --confirm-owner --output ./private/client.json
+```
+
+Compare the previous and proposed selections. Repeat the command with
+`--confirm-export "$PREVIEW"` using the **new** preview digest. Expect
+`updated`. Keep the revision 8 inputs for the next update. Reload the
+file yourself when ready. Workbench never starts a service, changes system
+DNS or sends the file to another device.
+
+- The archived signature identifies the old reference even after expiry.
+  The existing private file must match its reconstructed export byte for
+  byte. For `invalid_previous_profile`, inspect the file and old inputs.
+  Preserve local edits by choosing a new output and omitting `--refresh-from`.
+- A newer catalog invalidates an earlier preview even if DNS is identical.
+  For `release_digest_mismatch` or `plan_changed`, review the current release
+  and preview again. A missing reference prevents regional export.
+- Workbench stages and checks the new file before a single atomic rename.
+  A failed check or rename leaves the previous file active. After an
+  interruption inspect which file is present before retrying. A
+  `directory_sync_failed` warning means the new file is visible but its
+  durability after a restart is uncertain. Check it again after restarting.
+
 ### Run a regional DNS selection
 
 Use this when an [installed regional preset](region-presets.md#dns-lab-reference)

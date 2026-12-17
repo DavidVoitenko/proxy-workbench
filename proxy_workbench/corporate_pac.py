@@ -1351,6 +1351,10 @@ def _parser() -> argparse.ArgumentParser:
         help='authorize Windows SSPI only for this exact approved HTTPS proxy service',
     )
     parser.add_argument(
+        '--require-kerberos-mutual', action='store_true',
+        help='require mutual Kerberos authentication by Windows SSPI on the HTTPS proxy port',
+    )
+    parser.add_argument(
         '--seconds', action=_SingleValue, type=int,
         help='lifetime of the Windows Kerberos port in seconds (1-900, default 300)',
     )
@@ -1495,7 +1499,8 @@ def main(argv=None) -> int:
     if args.personal_pac is None and (args.keep_previous or any(value is not None for value in update_opts)):
         parser.error('personal PAC update options without a profile')
     serving = args.serve_kerberos is not None
-    if not serving and (args.confirm_kerberos_spn is not None or args.seconds is not None):
+    if not serving and (args.confirm_kerberos_spn is not None or args.seconds is not None
+                        or args.require_kerberos_mutual):
         parser.error('Kerberos options require a port')
     if serving and (not args.confirm_kerberos_spn or args.seconds is not None and not 1 <= args.seconds <= 900):
         parser.error('Kerberos port requires explicit consent and a limited duration')

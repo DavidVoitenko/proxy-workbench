@@ -172,9 +172,24 @@ def _reused_sources(answer, checkpoint):
 
 
 def detail(service, call, version=None):
+    from . import private_find_api
+
+    poll = None
     if call.query.get('matches'):
         for permission in ('read.results', 'read.results.detail'):
             apiv1.require_permission(call.principal, permission, service.clock())
+        if type(call) is apiv1._MatchCall:
+            poll = private_find_api._MatchPoll(service, call)
+            version = poll.version
+    answer = _detail(service, call, version, poll)
+    if poll is None:
+        return answer
+    for permission in ('jobs.read', 'read.results', 'read.results.detail'):
+        apiv1.require_permission(call.principal, permission, service.clock())
+    return poll.response(answer, nested=True)
+
+
+def _detail(service, call, version, poll):
     # HTTP progress polls can borrow the same idle reader as streams.
     # Each poll still starts and releases its own snapshot.
     with service._job_reader(stream=version is not None) as store:
@@ -182,7 +197,9 @@ def detail(service, call, version=None):
         answer = _job_dict(job)
         if call.query.get('matches'):
             from . import private_find_api
-            answer['matches'] = private_find_api.matches(service, store, job)
+            answer['matches'] = private_find_api.matches(service, store, job, poll=poll)
+            if answer['matches'] is None:
+                return None
         if call.query.get('eta') and job.kind != 'run':
             raise apiv1.field_error('eta', 'run only')
         progress = None

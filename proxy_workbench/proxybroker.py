@@ -96,7 +96,7 @@ class Proxy:
 
     @property
     def types(self):
-        # Strict calls expose only the requested, witnessed protocols.
+        # Evidence-based calls expose only the requested, witnessed protocols.
         return dict.fromkeys(self._checked_types or (self.scheme.upper(),))
 
     def __str__(self):
@@ -296,7 +296,12 @@ def _address_stream(stream):
         raise BrokerError('invalid_filter') from None
 
 
-def _addresses(data, *, required=None):
+class _VerifiedAddresses(NamedTuple):
+    plain: set[str]
+    hints: dict[str, list[set[str]]]
+
+
+def _addresses(data, *, required=None, verified=False):
     """Legacy data only narrows a saved selection. Never treat it as a source."""
     if data is None:
         return None
@@ -314,6 +319,7 @@ def _addresses(data, *, required=None):
     if len(data) > personal.MAX_ROWS:
         raise BrokerError('invalid_filter')
     addresses = set()
+    hints_by_address = {}
     for item in data:
         expected = None
         if type(item) in (tuple, list) and len(item) in (2, 3):
@@ -324,6 +330,8 @@ def _addresses(data, *, required=None):
                         or any(type(hint) is not str for hint in hints)):
                     raise BrokerError('invalid_filter')
                 expected = _codes(hints)
+                if verified and not expected <= _STRICT_TYPES:
+                    raise BrokerError('unsupported_mode')
             if type(host) is not str or len(host) > 4096:
                 raise BrokerError('invalid_filter')
             if type(port) is int and 1 <= port <= 65535:
@@ -345,11 +353,14 @@ def _addresses(data, *, required=None):
         # In strict mode HTTPS can be witnessed on an http:// endpoint.
         if expected is None:
             addresses.add(item)
+        elif verified:
+            # Preserve each triple separately. Two hints cannot satisfy one strict request.
+            hints_by_address.setdefault(item, []).append(expected)
         elif required is None:
             addresses.update(f'{scheme.lower()}://{item}' for scheme in expected)
         elif required <= expected:
             addresses.add(item)
-    return addresses
+    return _VerifiedAddresses(addresses, hints_by_address) if verified else addresses
 
 
 def _selected(row, addresses):
@@ -611,18 +622,42 @@ def _latency_options(max_latency_ms, sort):
     return None if max_latency_ms is None else float(max_latency_ms) / 1000, sort is not None
 
 
-def _matches(rows, protocols, regions, limit, maximum, fastest, addresses, *, at=None, strict=False):
+def _verified_types(proxy, protocols, strict, launch, selection):
+    """Intersect one witnessed result with both the launch and the script's address filters."""
+    matched = (protocols or _STRICT_TYPES).intersection(proxy._checked_types)
+    if not matched or strict and matched != protocols:
+        return ()
+    for addresses in (launch, selection):
+        if addresses is None or _selected(proxy, addresses.plain):
+            continue
+        hints = addresses.hints.get(str(proxy).partition('://')[2], ())
+        if strict:
+            if not any(matched <= hint for hint in hints):
+                return ()
+        else:
+            matched = matched.intersection(code for hint in hints for code in hint)
+    return tuple(sorted(matched))
+
+
+def _matches(rows, protocols, regions, limit, maximum, fastest, addresses, *, at=None, strict=False,
+             launch=None, verified_types=False):
     seen = set()
     matches = []
     requested = tuple(sorted(protocols)) if strict else ()
     for proxy in rows:
-        if strict:
-            if not protocols.issubset(proxy._checked_types):
+        if verified_types:
+            requested = _verified_types(proxy, protocols, strict, launch, addresses)
+            if not requested:
                 continue
-        elif protocols is not None and proxy.scheme.upper() not in protocols:
-            continue
-        if (not _selected(proxy, addresses)
-                or regions is not None and proxy.geo.code not in regions
+        else:
+            if strict:
+                if not protocols.issubset(proxy._checked_types):
+                    continue
+            elif protocols is not None and proxy.scheme.upper() not in protocols:
+                continue
+            if not _selected(proxy, launch) or not _selected(proxy, addresses):
+                continue
+        if (regions is not None and proxy.geo.code not in regions
                 or maximum is not None and (proxy.avg_resp_time is None or proxy.avg_resp_time > maximum)
                 or not proxy.checked_at <= (time.time() if at is None else at) < proxy.valid_until):
             continue
@@ -975,7 +1010,12 @@ class _QueueProducer:
             await asyncio.sleep(0)
 
     async def _stream(self, reader, protocols, regions, limit, maximum, selection, strict, *,
-                      launch=None, fastest=False, destination=None, format=None):
+                      launch=None, fastest=False, destination=None, format=None, verified_types=False):
+        def select(rows):
+            rows = (row for row in rows if _selected(row, self._providers))
+            return _matches(rows, protocols, regions, remaining, maximum, fastest, selection,
+                            strict=strict, launch=launch, verified_types=verified_types)
+
         ordered = fastest or destination is not None
         collected = []
         remaining = limit or personal.MAX_ROWS
@@ -986,15 +1026,12 @@ class _QueueProducer:
                 collected.sort(key=lambda row: (-row.valid_until, str(row)))
                 del collected[personal.MAX_ROWS:]
                 continue
-            rows = (row for row in rows if _selected(row, launch) and _selected(row, self._providers))
-            matches = _matches(rows, protocols, regions, remaining, maximum, False, selection, strict=strict)
-            await self._deliver(matches)
+            await self._deliver(select(rows))
             remaining = (limit or personal.MAX_ROWS) - self._counts['selected']
             if not remaining:
                 return
         if ordered:
-            rows = (row for row in collected if _selected(row, launch) and _selected(row, self._providers))
-            matches = _matches(rows, protocols, regions, remaining, maximum, fastest, selection, strict=strict)
+            matches = select(collected)
             if destination:
                 await asyncio.to_thread(_save, destination, _render(matches, format))
             await self._deliver(matches)
@@ -1205,10 +1242,12 @@ def _personal_session(app, port):
 
 @contextmanager
 def local_proxybroker(*, file=None, source=None, app=None, port=None, confirm_owner=False,
-                      max_latency_ms=None, sort=None, data=None):
+                      max_latency_ms=None, sort=None, data=None, verified_types=False):
     """Temporarily provide 'import proxybroker' for a trusted, single-process script."""
     if confirm_owner is not True:
         raise BrokerError('owner_confirmation_required')
+    if type(verified_types) is not bool or verified_types and source is None:
+        raise BrokerError('unsupported_mode')
     if any(key == 'proxybroker' or key.startswith('proxybroker.') for key in sys.modules.copy()):
         raise BrokerError('module_in_use')
     closed = False
@@ -1228,7 +1267,7 @@ def local_proxybroker(*, file=None, source=None, app=None, port=None, confirm_ow
         # the file nor waiting for a future observation can add more addresses.
         _check_source(file, source, confirm_owner)
         ceiling, ordered = _latency_options(max_latency_ms, sort)
-        addresses = _addresses(data)
+        addresses = _addresses(data, verified=verified_types)
         if source is not None:
             reader = _CollectionReader(source)
             try:
@@ -1288,7 +1327,10 @@ def local_proxybroker(*, file=None, source=None, app=None, port=None, confirm_ow
                 if type(limit) is not int or limit < 0 or source is not None and limit > personal.MAX_ROWS:
                     raise BrokerError('invalid_limit')
                 protocols, regions = _protocols(types, strict, source), _codes(countries, countries=True)
-                selection = await asyncio.to_thread(_addresses, data, required=protocols if strict else None)
+                if verified_types and protocols and not protocols <= _STRICT_TYPES:
+                    raise BrokerError('unsupported_mode')
+                selection = await asyncio.to_thread(_addresses, data, required=protocols if strict else None,
+                                                    verified=verified_types)
                 maximum, fastest = _latency_options(max_latency_ms, sort)
                 destination = _destination(outfile, format)
                 if reader is not None:
@@ -1296,7 +1338,7 @@ def local_proxybroker(*, file=None, source=None, app=None, port=None, confirm_ow
                         maximum = min(ceiling, maximum) if maximum is not None else ceiling
                     return await self._stream(reader, protocols, regions, limit, maximum, selection, strict,
                                               launch=addresses, fastest=fastest or ordered,
-                                              destination=destination, format=format)
+                                              destination=destination, format=format, verified_types=verified_types)
                 rows = (row for row in snapshot if _selected(row, self._providers))
                 matches = _matches(rows, protocols, regions, limit, maximum, fastest or ordered, selection, strict=strict)
                 if destination:
@@ -1444,7 +1486,7 @@ def _run_script(args, app):
     elif app is not None:
         raise BrokerError('invalid_source')
     scope = local_proxybroker(file=args.file, source=_cli_source(args), confirm_owner=args.confirm_owner,
-                              app=app, port=args.port[0] if args.port else None,
+                              app=app, port=args.port[0] if args.port else None, verified_types=args.verified_types,
                               max_latency_ms=args.max_latency_ms, sort=args.sort, data=_input_data(args))
     argv, path = sys.argv, sys.path
     runner = None
@@ -1547,6 +1589,8 @@ def _parser() -> argparse.ArgumentParser:
     launch = commands.add_parser('run', allow_abbrev=False,
                                  help='Run a trusted local Python script with the temporary proxybroker import')
     _source_options(launch, launch=True)
+    launch.add_argument('--verified-types', action='store_true',
+                        help='Match any recorded protocol in a private collection, or all with strict=True')
     launch.add_argument('script', help='Trusted local .py script, executed with your normal Python permissions')
     launch.add_argument('script_args', nargs=argparse.REMAINDER, help='Arguments passed to the script')
     scopes = commands.add_parser('scopes', allow_abbrev=False, help='List private collection and profile revisions')

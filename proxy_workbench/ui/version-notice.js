@@ -21,6 +21,9 @@
   dialog.setAttribute('aria-labelledby', 'version-title');
   document.body.append(dialog);
 
+  // One tab may follow its own download to the backup dialog. No secrets
+  // or installer tokens are retained here, in sessionStorage, or on disk.
+  const installFlow = {};
   let data, timer, busy = false, sequence = 0, message = '';
   let fromMenu = location.search === '?notice=version' && location.hash === '#help';
   function revealSettings() {
@@ -80,11 +83,12 @@
     status.setAttribute('role', 'status');
     const title = uiLabel('notice.versionNotifications');
     settings.replaceChildren(node('h3', title + ' · ' + data.current_version), label, hint, actions, status);
-    globalThis.pwbDesktopUpdates?.({data: data.catalog, settings, header, button, node, busy, update});
+    globalThis.pwbDesktopUpdates?.({data: data.catalog, settings, header, button, node, busy, update, installFlow});
   }
 
-  async function update(payload) {
+  async function update(payload, guided = false) {
     if (busy) return;
+    if (payload && !guided) delete installFlow.waiting;
     const ticket = ++sequence;
     clearTimeout(timer);
     if (payload) {
@@ -109,6 +113,7 @@
             uiLabel('notice.youHaveTheLatestVersion');
       }
     } catch {
+      delete installFlow.waiting;
       if (payload) {
         if (dialog.open) dialog.close();
         message = uiLabel('notice.couldNotCompleteTheRequestTry');
@@ -136,6 +141,9 @@
     render();
     if (dialog.open) details();
   });
-  document.addEventListener('visibilitychange', () => { if (!document.hidden) update(); });
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) delete installFlow.waiting;
+    else update();
+  });
   update();
 })();

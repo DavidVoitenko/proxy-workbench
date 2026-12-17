@@ -1261,6 +1261,14 @@ class Route:
                         }}},
                 })
         notes = []
+        if self.operation == 'jobs.get':
+            out['parameters'].append({
+                'name': 'If-None-Match', 'in': 'header', 'required': False,
+                'schema': {'type': 'string'},
+                'description': 'ETag from this progress or private matches request. On 304 keep the original matches.as_of.',
+            })
+            notes.append('With matches=true, validators depend on current permissions and measurement validity. '
+                         'Omit eta for conditional match reads.')
         if self.operation == 'collections.matches':
             notes.append('Requires an API key with collections.read, read.results and read.results.detail. '
                          'Current saved private results only. A shortfall never creates a job or makes a network request.')
@@ -1315,7 +1323,7 @@ class Route:
         success = '202' if self.async_job else '200'
         result = {success: {'description': 'job id and location' if self.async_job else 'result',
                             'content': {'application/json': {'schema': {'type': 'object'}}}}}
-        if self.paginated or self.operation in ('jobs.progress', 'collections.matches'):
+        if self.paginated or self.operation in ('jobs.progress', 'jobs.get', 'collections.matches'):
             result['304'] = {'description': 'not modified, see ETag'}
         return {**result, **{code: error_response() for code in codes}}
 
@@ -2544,7 +2552,8 @@ class ApiV1:
         expected = self._expected_revision(request, body, route)
         call_type = Call
         options = {}
-        if route.operation == 'collections.matches' and _can_validate_page(principal):
+        job_matches = route.operation == 'jobs.get' and query.get('matches') and not query.get('eta')
+        if (route.operation == 'collections.matches' or job_matches) and _can_validate_page(principal):
             call_type = _MatchCall
             options['offered'] = (request.header('If-None-Match') or '').strip()
         elif (route.operation == 'results.list' and request.header('If-None-Match')
@@ -2882,7 +2891,7 @@ class ApiV1:
             return Response(200, bytes(data),
                             str(result.get('content_type') or 'application/octet-stream'),
                             tuple(headers))
-        if route.operation == 'collections.matches' and type(result) is MatchRead:
+        if route.operation in ('collections.matches', 'jobs.get') and type(result) is MatchRead:
             headers.append(('ETag', result.tag))
             if result.not_modified:
                 headers.extend(self._cors_headers(request))
@@ -2947,7 +2956,7 @@ class ApiV1:
                                          'a long operation must return a job id'))
             headers.append(('Location', f'{API_PREFIX}/jobs/{body["job_id"]}'))
         payload = json.dumps(body, ensure_ascii=False, default=str).encode('utf-8')
-        if route.operation == 'collections.matches':
+        if route.operation == 'collections.matches' or (route.operation == 'jobs.get' and (query or {}).get('matches')):
             # Only the private reader can prove that the time window is stable.
             headers.extend(self._cors_headers(request))
         elif route.method == 'GET':

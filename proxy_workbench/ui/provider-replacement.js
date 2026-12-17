@@ -45,6 +45,11 @@
     return control;
   }
 
+  // Keep the full signed 64-bit range without rounding IDs through Number.
+  function validWebshareId(value) {
+    return /^[1-9][0-9]{0,18}$/.test(value) && (value.length < 19 || value <= '9223372036854775807');
+  }
+
   function errorKey(code, online) {
     switch (code) {
       case 'period_conflict': case 'outside_period': case 'invalid_policy': case 'duplicate_decision': return code;
@@ -297,7 +302,52 @@
       send(request, null);
     }
 
-    function render({report, rows}) {
+    function recover(code, plan, queue_key) {
+      const id = input('text'), message = node('p', 'hint');
+      id.inputMode = 'numeric';
+      message.setAttribute('role', 'status');
+      const verify = button('recoverCheck', () => {
+        const job = id.value;
+        if (!body.contains(verify) || !validWebshareId(job) ||
+            !confirm(label('recoverConfirm', {code, plan, job}))) return;
+        message.textContent = '';
+        run(async () => {
+          try {
+            const result = await queueRequest({action:'webshare-recover', code, plan_id:plan,
+              queue_key, job_id:job, confirm:true});
+            if (!result.provider_confirmed || result.code !== code) return {failure:'queueReopen'};
+            const current = await read();
+            if (current.report.queue_key !== queue_key ||
+                !current.report.history.some(row => row.code === code && row.state === 'completed')) {
+              return {failure:'queueReopen'};
+            }
+            return current;
+          } catch (error) {
+            switch (error?.code) {
+              case 'sync_required': case 'account_unavailable': return {failure:'recoverSync'};
+              case 'account_changed': return {failure:'reason.account_changed'};
+              case 'provider_rate': return {failure:'pause'};
+              case 'submission_mismatch': case 'replacement_unverified': case 'queue_plan_changed':
+              case 'inventory_conflict': case 'original_present': case 'incomplete_inventory':
+                return {failure:'recoverMismatch'};
+              default: return {failure:'queueReopen'};
+            }
+          }
+        }, result => {
+          if (result.failure) {
+            message.textContent = label(result.failure);
+            return;
+          }
+          body.replaceChildren();
+          render(result, code);
+        });
+      });
+      verify.disabled = true;
+      id.addEventListener('input', () => { verify.disabled = !validWebshareId(id.value); });
+      body.append(hint('recoverHint'), field(label('recoverId'), id), verify, message);
+    }
+
+    function render({report, rows}, recovered) {
       if (report.state === 'empty') return body.append(hint('queueEmpty'));
       const {history, positions, plan_id:plan, next_item:item, queue_key, revision} = report;
       const total = positions.length, step = history.length + 1;
@@ -308,11 +358,14 @@
         list.append(node('li', 'mono', rows[position]?.proxy || '—', job ? ' · ' + job.code + ' · ' + job.state : ''));
       }
       body.append(node('h4', '', label('queueProgress', {plan, done, total})), list);
+      if (recovered) return body.append(node('p', 'hint', label('recoverSaved', {code:recovered})));
       if (report.state === 'completed') return body.append(hint('queueDone'));
       if (report.state === 'preview_unknown') return body.append(hint('unknown'));
       if (report.state === 'stopped') {
         const job = history.at(-1);
-        return jobActions(body, job.state, job.code, load);
+        jobActions(body, job.state, job.code, load);
+        if (job.state === 'unknown') recover(job.code, plan, queue_key);
+        return;
       }
       const proxy = rows[positions[step - 1]]?.proxy;
       if (report.state !== 'ready' || !proxy || !item) return body.append(hint('stale'));
@@ -493,8 +546,7 @@
           }
 
           function validPlan() {
-            const value = plan.value;
-            if (/^[1-9][0-9]{0,18}$/.test(value) && (value.length < 19 || value <= '9223372036854775807')) return true;
+            if (validWebshareId(plan.value)) return true;
             message.textContent = label('badPlan');
             plan.focus();
             return false;

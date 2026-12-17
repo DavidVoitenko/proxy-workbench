@@ -449,6 +449,10 @@ class _Catalog(version_notice.VersionNotice):
                     state['mirror_fetching'] = True
                 if state['available'] and not state['package_verified'] and self._desktop_ready():
                     state['signature_download'] = True
+                    # A cached notification alone cannot offer a guided update.
+                    if (state['remote'] and self._published == (self._state['catalog'], None)
+                            and state['artifact'].endswith(tuple(_DOWNLOAD_ACTIONS.values()))):
+                        state['guided_update'] = True
                 if self._mirror and not self._checking:
                     if ('checked_at' in self._mirror
                             and not 0 <= self._clock() - self._mirror['checked_at'] < version_notice.DAY):
@@ -492,7 +496,7 @@ class _Catalog(version_notice.VersionNotice):
             desktop._write_json(self._path, self._state)
             highest = self._state['highest']
 
-        tag, digests, digest = desktop_updates_catalog.publication(self._transport, self._current, highest, unchanged)
+        tag, digests, digest, _ = desktop_updates_catalog.publication(self._transport, self._current, highest, unchanged)
         unchanged()
         if tag != 'v' + version or pin != digest:
             raise check.Refusal('catalog_mismatch')
@@ -531,8 +535,13 @@ class _Catalog(version_notice.VersionNotice):
             remote = self._state['remote']
             highest = self._state['highest']
 
+        release_notes = ''
+
         def fetch():
-            return desktop_updates_catalog.latest(self._transport, self._current, highest, active)
+            nonlocal release_notes
+            document, digests, release_notes = desktop_updates_catalog.latest(
+                self._transport, self._current, highest, active)
+            return document, digests
 
         lookup = remote and cached is None and expected is None
         catalog = None
@@ -564,6 +573,10 @@ class _Catalog(version_notice.VersionNotice):
             # tag and asset hashes. A cache loaded from disk is not such evidence.
             if lookup:
                 self._published = (catalog, None) if catalog else None
+                # GitHub's description is unsigned. Keep it separate from
+                # the signed catalog and the on-disk verification record.
+                if catalog and release_notes:
+                    result['release_notes'] = release_notes
             self._mirror = None
             self._pins = result.pop('_pins', None)
             if self._pins and result.get('macos_verified') and self._published != (catalog, self._pins[0]):

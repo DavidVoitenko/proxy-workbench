@@ -13,8 +13,8 @@ import re
 import sys
 from typing import NamedTuple
 
-from . import corporate_bundle, device_bundle_check, device_policy_review, exportsvc, personal, route_policy
-from . import vpn_core, vpn_devices, vpn_distribution
+from . import corporate_bundle, device_bundle_check, device_bundle_running, device_policy_review
+from . import exportsvc, personal, route_policy, vpn_core, vpn_devices, vpn_distribution
 from .vpn_exits import Source, VpnError, from_personal
 
 
@@ -46,6 +46,9 @@ def _parser():
                         help='check a local minClientVer policy against each approved client')
     parser.add_argument('--server-data', action='append', metavar='DIRECTORY',
                         help='probe the installed server core offline and include server.json in the bundle')
+    parser.add_argument('--running-server', nargs=2, action='append', metavar=('PID', 'CONFIG'),
+                        help='with --server-data on Linux, also query the running Mihomo version on '
+                             'loopback using its private JSON config, even in preview')
     parser.add_argument('--server-minimum', nargs=2, action='append', metavar=('PROGRAM', 'VERSION'),
                         help='with --server-data, specify the server minimum for each program (mihomo or sing-box)')
     parser.add_argument('--confirm-client-check', action='store_true',
@@ -227,25 +230,41 @@ class _Server:
     directory: Path | None
     pin: device_bundle_check.Pin | None
     stamp: tuple | None
+    running: device_bundle_running.Running | None = None
 
     @property
     def source(self):
+        if self.running:
+            return 'running_core'
         return 'installed_core' if self.pin else 'snapshot'
 
     def minimum(self, kind):
         name = device_bundle_check.PROGRAMS[kind]
         return device_bundle_check.release(self.snapshot['minClientVer'][name])
 
+    def recheck_running(self):
+        if self.running:
+            result = device_bundle_running.probe(self.running.pid, self.running.config, self.pin,
+                                                 self.snapshot['serverVersion'])
+            if self.running != result:
+                raise VpnError('plan_changed')
+
     def recheck(self):
         if self.pin:
             if device_bundle_check.server_core(self.directory) != (self.pin, self.snapshot['serverVersion']):
                 raise VpnError('plan_changed')
+        self.recheck_running()
         if self.path and (_read(self.path, _MAX_REQUIREMENTS) != self.raw or _stamp(self.path) != self.stamp):
             raise VpnError('plan_changed')
 
 
 def _server(args, targets, minimums):
-    if args.confirm_loopback_check and not args.server_data:
+    if args.running_server:
+        if len(args.running_server) != 1 or not re.fullmatch('[1-9][0-9]{0,6}', args.running_server[0][0]):
+            raise VpnError('invalid_running_server')
+        if sys.platform != 'linux':
+            raise VpnError('running_server_unavailable')
+    if (args.confirm_loopback_check or args.running_server) and not args.server_data:
         raise VpnError('server_probe_required')
     if not (args.server_requirements or args.server_data or args.server_minimum):
         return None
@@ -280,7 +299,11 @@ def _server(args, targets, minimums):
         if doc is not None and doc != current:
             raise VpnError('stale_server_requirements')
         doc = current
-    return _Server(doc, path, raw, directory, pin, stamp)
+    running = None
+    if args.running_server:
+        pid, config = args.running_server[0]
+        running = device_bundle_running.probe(int(pid), config, pin, version)
+    return _Server(doc, path, raw, directory, pin, stamp, running)
 
 
 def _keep_selector(data, kind, pool, tags):
@@ -428,10 +451,10 @@ def _manifest(plan, files):
                                     sha256=hashlib.sha256(files[row['filename']]).hexdigest())
     doc = dict(schema='device-bundle-check/1', profiles=profiles,
                server_sha256=hashlib.sha256(files['server.json']).hexdigest())
-    # Keep installed-core manifests byte-compatible. Older readers must not
-    # mistake a supplied snapshot for the result of a local installation probe.
-    if plan['server_source'] == 'snapshot':
-        doc['server_source'] = 'snapshot'
+    # Keep installed-core manifests byte-compatible. Older readers should
+    # reject unfamiliar sources rather than silently weaken the next check.
+    if plan['server_source'] != 'installed_core':
+        doc['server_source'] = plan['server_source']
     if plan.get('loopback_required'):
         doc['loopback_required'] = True
     return vpn_core._encode(doc).to_bytes()
@@ -443,10 +466,10 @@ def _approved_profiles(raw, digest):
     try:
         doc = json.loads(raw.decode('utf-8'), object_pairs_hook=route_policy.unique_fields)
         source = 'installed_core'
-        if type(doc) is dict and doc.get('server_source') == 'snapshot':
+        if type(doc) is dict and doc.get('server_source') in ('snapshot', 'running_core'):
             source = doc.pop('server_source')
         loopback = type(doc) is dict and doc.get('loopback_required') is True
-        if loopback and source == 'installed_core':
+        if loopback and source != 'snapshot':
             del doc['loopback_required']
         if (set(doc) != {'schema', 'profiles', 'server_sha256'} or doc['schema'] != 'device-bundle-check/1'
                 or not re.fullmatch('[a-f0-9]{64}', doc['server_sha256'])
@@ -503,6 +526,8 @@ def _recheck(args):
     except FileNotFoundError:
         raise VpnError('missing_manifest') from None
     profiles, snapshot_hash, previous_source, required = _approved_profiles(raw, args.manifest_sha256[0].lower())
+    if previous_source == 'running_core' and not args.running_server:
+        raise VpnError('running_server_required')
     if required and not args.confirm_loopback_check:
         raise VpnError('loopback_confirmation_required')
     pins, minimums = _client_pins(args, profiles)
@@ -635,6 +660,8 @@ def _bundle(args):
         plan['clients'].append(row)
         if data is not None:
             files[row['filename']] = data
+    if server and args.confirm is None:
+        server.recheck_running()
     if args.confirm_loopback_check:
         plan['loopback_required'] = True
         if any(not row['ready'] for row in plan['clients']):
@@ -661,6 +688,8 @@ def _finish(plan, files, source, original, output, parent, server, pins, check_s
     digest = hashlib.sha256(json.dumps(plan, sort_keys=True, separators=(',', ':')).encode('ascii'))
     for value in (os.fsencode(source), os.fsencode(output), original, *files.values()):
         digest.update(hashlib.sha256(value).digest())
+    if server and server.running:
+        digest.update(server.running.fingerprint)
     if server and server.path:
         digest.update(hashlib.sha256(os.fsencode(server.path)).digest())
         digest.update(hashlib.sha256(server.raw).digest())

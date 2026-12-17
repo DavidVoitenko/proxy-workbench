@@ -229,9 +229,23 @@ policy or an outage across the wider internet.
 
 #### Compare IPv4 and IPv6 proxy paths
 
-Run `python -m proxy_workbench service-evidence --data ./data --batch`
-after a saved check of your services. Look for the optional
-`endpoint_families` object. For example, `finding: asymmetry` with
+In **Results → Local check failures**, select a saved job and choose
+**Compare the whole job**. Under **Proxy hosts**, compare the number of
+IPv4 and IPv6 proxies and read which group failed to connect. If the
+checks have expired, use this as a record of what happened then.
+When all services pass through one group, check connection logs for
+the other group before attributing the failure to any one service.
+
+To check recovery, select the later job, even if it has no failed rows.
+Choose **Compare the whole job** and then **Compare connectivity across
+saved jobs**. The report identifies the group that connected again if
+the same proxies passed on both families. The section appears only
+when there is evidence of a split or a recovery. Both views use saved
+measurements and omit proxy addresses.
+
+The same optional `endpoint_families` object is available in the Desktop
+response and in `python -m proxy_workbench service-evidence --data ./data --batch`.
+For example, `finding: asymmetry` with
 `failed_family: 6` and `passed_family: 4` means every attempt through
 each IPv6 proxy recorded a TCP connection failure. Every service passed
 through each IPv4 proxy. The saved device DNS and TCP checks and the

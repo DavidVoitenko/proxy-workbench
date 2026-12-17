@@ -204,6 +204,29 @@ job, even if the collection has grown.
   Read progress alone during ordinary polling and request matches when
   you need the actual list. An empty list can still have work pending.
 
+### Poll the results of a private job
+
+Call `GET /v1/jobs/{id}?progress=true&matches=true` again with the exact
+`ETag` from the last successful response in `If-None-Match`, including the
+`W/` prefix and quotes. Keep the same key and query. On a bodyless `304`,
+reuse the prior response, keeping its original `matches.as_of`. Check each
+`valid_until` before using it. A `200` replaces the full answer and its tag.
+If the response has no tag, discard the previous one.
+
+A reused tag saves a queue scan. The server still checks permissions,
+job scope, collection, profile, policy, a database change counter and the
+first expiry in the returned list. A newly committed check, restricted
+address, elapsed lifetime or rollback of the clock forces a new selection.
+A changed profile or missing access can also stop the read with an error.
+No address list is retained for these validators. At most 32 entries
+are shared with the saved collection lookup.
+
+For a new sample time omit the header. Requests with `eta=true` and
+`matches=true`, searches bound to robots rules, local rule files, GeoIP
+lookups and older database layouts use a fresh read. The server can also
+omit the tag if a future-dated observation could become eligible, or a
+winning observation expired during the read.
+
 ### Preview and approve one private search
 
 Planning is optional. For a local estimate use the `base` and
@@ -608,8 +631,8 @@ response. A commit invalidates the counts even if it adds no job event.
 For repeated reads of the same job, send the last quoted `ETag` in
 `If-None-Match`. With `progress=true`, the server can also skip this
 read for an unchanged snapshot, including when you request `eta=true`.
-Keep the same query options. Requests with `matches=true` always check
-current match validity because matches can expire between commits.
+Keep the same query options. For [private job matches](#poll-the-results-of-a-private-job)
+the check includes the validity window because matches can expire between commits.
 
 | `stop_reason` | Next step |
 | --- | --- |

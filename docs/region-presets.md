@@ -366,6 +366,13 @@ approvals and tests the new loopback selection before exchanging both
 profiles together. This requires macOS or Linux with atomic directory exchange.
 The local and mirror watchers have no permission to refresh these files.
 
+For a private sing-box selector, [export or refresh the regional profile](dns-lab.md#update-a-regional-sing-box-profile)
+with `dns-lab export-region-sing-box`. It reuses a saved local selection
+offline. Each new signed release requires a new preview and confirmation,
+even if the reference stays the same. Keep the old selection and binding
+to replace only an exact previous export with `--refresh-from`. This is a
+local file update on each device. The watcher only installs the catalog.
+
 ## Rollback protection
 
 Installations are serialized in the private `region-presets` subdirectory of

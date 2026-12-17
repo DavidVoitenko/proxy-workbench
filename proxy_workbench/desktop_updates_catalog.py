@@ -43,7 +43,7 @@ def publication(transport, current, highest, active):
         digests, digest = origin._release_digests(tag, release)
         if not digest:
             raise check.Refusal('catalog_unpublished')
-        return tag, digests, digest
+        return tag, digests, digest, version_notice._notes(release.get('body'))
     except origin.VerificationError as error:
         raise check.Refusal(error.code) from None
     except (httpx.HTTPError, HTTPException, VpnError, OSError, ValueError, RecursionError):
@@ -51,7 +51,7 @@ def publication(transport, current, highest, active):
 
 
 def latest(transport, current, highest, active):
-    tag, digests, digest = publication(transport, current, highest, active)
+    tag, digests, digest, notes = publication(transport, current, highest, active)
     try:
         raw = _bytes(tag, active)
         if hashlib.sha256(raw).hexdigest() != digest:
@@ -61,4 +61,4 @@ def latest(transport, current, highest, active):
     catalog = json.loads(raw.decode('utf-8'), object_pairs_hook=check._unique)
     if not isinstance(catalog, dict) or catalog.get('version') != tag[1:]:
         raise check.Refusal('version_mismatch')
-    return catalog, digests
+    return catalog, digests, notes

@@ -53,20 +53,28 @@ def _chain(store, job, marker):
             raise conflict()
 
 
-def matches(service, store, job):
+def matches(service, store, job, *, poll=None):
     now = service.clock()
     marker = _marker(store, job.id)
     try:
         if 'previous' in marker:
             result = collection_find._results(service, store._conn, job, now=now,
-                                              history=_chain(store, job, marker), want=marker.get('want'))
+                                              history=_chain(store, job, marker), want=marker.get('want'), poll=poll)
         elif job.scope.filters.get('find_parent') is not None:
             raise conflict()
         else:
-            result = collection_find._results(service, store._conn, job, now=now)
+            result = collection_find._results(service, store._conn, job, now=now, poll=poll)
     except jobs.JobNotFound:
         raise conflict() from None
-    return collection_find._current(result, service.clock())
+    if result is None:
+        return None
+    size = result['found']
+    current = collection_find._current(result, service.clock())
+    if poll is not None and (current['as_of'] < now or current['found'] != size):
+        # A runner-up may already qualify after an item expired during
+        # the scan. Force a new selection rather than caching the short list.
+        poll.stable = False
+    return current
 
 
 def _cost(store, job, limits):

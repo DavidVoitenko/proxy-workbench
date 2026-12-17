@@ -22,6 +22,7 @@ class _WindowsGrant(PACGrant):
     def __init__(self, args, proxy):
         self._configure(args, threading.Event(), proxy, args.pac, args.confirm_sha256)
         self.ended = asyncio.Event()
+        self.require_mutual = getattr(args, 'require_kerberos_mutual', False)
         if self.hosts == self.direct:
             raise pac.CorporatePACError('proxy_route_required')
 
@@ -34,24 +35,44 @@ class _WindowsGrant(PACGrant):
         self.ended.set()
 
 
-async def _challenge(reader):
-    """Reuse the verified socket only for one unambiguous, framed 407."""
+async def _response(reader, *, first=False):
+    """Only a framed 407 may precede another CONNECT on this socket."""
     lines = (await gateway.read_head(reader))[:-4].split(b'\r\n')
-    fields = {}
-    if not re.fullmatch(rb'HTTP/1\.1 407 [ -~]*', lines[0]):
+    success = bool(re.fullmatch(rb'HTTP/1\.[01] 200 [ -~]*', lines[0]))
+    if (success and first) or (not success and not re.fullmatch(rb'HTTP/1\.1 407 [ -~]*', lines[0])):
         raise gateway.ProxyRejected('CONNECT_REFUSED')
+    fields = {}
     for line in lines[1:]:
         name, value = gateway._http_field(line)
-        if name in (b'transfer-encoding', b'upgrade', b'trailer'):
+        if name in (b'transfer-encoding', b'upgrade', b'trailer', b'location', b'www-authenticate'):
             raise gateway.ProxyRejected('CONNECT_REFUSED')
         if name in (b'connection', b'proxy-connection') and value.lower() != b'keep-alive':
             raise gateway.ProxyRejected('CONNECT_REFUSED')
-        fields.setdefault(name, []).append(value.lower())
+        fields.setdefault(name, []).append(value)
     sizes = fields.get(b'content-length', [])
-    if (fields.get(b'proxy-authenticate') != [b'negotiate'] or len(sizes) != 1
-            or not re.fullmatch(rb'[0-9]{1,5}', sizes[0]) or int(sizes[0]) > 16384):
+    offers = fields.get(b'proxy-authenticate', [])
+    if success:
+        if sizes and sizes != [b'0']:
+            raise gateway.ProxyRejected('CONNECT_REFUSED')
+        if not offers:
+            return True, None
+    elif (len(sizes) != 1 or not re.fullmatch(rb'[0-9]{1,5}', sizes[0]) or int(sizes[0]) > 16384):
         raise gateway.ProxyRejected('CONNECT_REFUSED')
-    await gateway.read_exactly(reader, int(sizes[0]))
+
+    if len(offers) != 1:
+        raise gateway.ProxyRejected('CONNECT_REFUSED')
+    scheme, _, encoded = offers[0].partition(b' ')
+    if scheme.lower() != b'negotiate' or first != (not encoded):
+        raise gateway.ProxyRejected('CONNECT_REFUSED')
+    token = None
+    if encoded:
+        token = base64.b64decode(encoded, validate=True)
+        if (len(token) > sspi.MAX_TOKEN or base64.b64encode(token) != encoded
+                or b'NTLMSSP\0' in token):
+            raise gateway.ProxyRejected('CONNECT_REFUSED')
+    if not success:
+        await gateway.read_exactly(reader, int(sizes[0]))
+    return success, token
 
 
 class _WindowsSlots(personal_gateway._ProviderSlots):
@@ -72,6 +93,50 @@ class _WindowsGateway(personal_gateway._PrivateGateway):
         if not await self._check_grant(fresh=True) or not self._grant_guard.active:
             raise gateway.UpstreamError('NO_PROXIES')
 
+    def _refuse(self, writer, code, body):
+        client = self._client.get(None)
+        if (self._grant_guard.require_mutual and code.startswith(b'HTTP/1.1 502 ')
+                and client and client.setup_failure == 'connection'):
+            body = b'kerberos_mutual_not_verified'
+        return super()._refuse(writer, code, body)
+
+    async def _negotiate(self, reader, writer, request):
+        writer.write(request + b'\r\n')
+        await writer.drain()
+        await _response(reader, first=True)
+        context = sspi.KerberosContext(self.dll, 'HTTP/' + self.endpoint.host,
+                                       mutual=self._grant_guard.require_mutual)
+        try:
+            success, incoming = False, None
+            sent = 0
+            while True:
+                await self._authorize()
+                try:
+                    token = await asyncio.to_thread(context.step, incoming)
+                except Exception:
+                    raise gateway.ProxyRejected('KERBEROS_FAILED') from None
+                if success:
+                    # A 200 already switched protocols. Never write another token into the tunnel.
+                    if not context.complete or token:
+                        raise gateway.ProxyRejected('KERBEROS_FAILED')
+                    return
+                if not token:
+                    raise gateway.ProxyRejected('KERBEROS_FAILED')
+                await self._authorize()
+                writer.write(request + b'Proxy-Authorization: Negotiate ' + base64.b64encode(token) + b'\r\n\r\n')
+                del token
+                sent += 1
+                await writer.drain()
+                success, incoming = await _response(reader)
+                if context.complete:
+                    if not success or incoming is not None:
+                        raise gateway.ProxyRejected('CONNECT_REFUSED')
+                    return
+                if incoming is None or (not success and sent >= 3):
+                    raise gateway.ProxyRejected('KERBEROS_FAILED')
+        finally:
+            await asyncio.shield(asyncio.to_thread(context.close))
+
     async def _tunnel(self, proxy, host, port, forward):
         grant = self._grant_guard
         if (self.pool.route_policy is not grant or not grant.active or proxy != grant.proxy
@@ -91,21 +156,10 @@ class _WindowsGateway(personal_gateway._PrivateGateway):
         try:
             await self._authorize()
             request = f'CONNECT {host}:443 HTTP/1.1\r\nHost: {host}:443\r\n'.encode('ascii')
-            writer.write(request + b'\r\n')
-            await writer.drain()
-            await _challenge(reader)
-            await self._authorize()
             try:
-                token = await asyncio.to_thread(sspi.initial_token, self.dll, 'HTTP/' + self.endpoint.host)
-            except Exception:
-                raise gateway.ProxyRejected('KERBEROS_FAILED') from None
-            await self._authorize()
-            writer.write(request + b'Proxy-Authorization: Negotiate ' + base64.b64encode(token) + b'\r\n\r\n')
-            del token
-            await writer.drain()
-            head = await gateway.read_head(reader)
-            if not re.match(rb'HTTP/1\.[01] 200 [ -~]*\r\n', head):
-                raise gateway.ProxyRejected('CONNECT_REFUSED')
+                await self._negotiate(reader, writer, request)
+            except ValueError:
+                raise gateway.ProxyRejected('CONNECT_REFUSED') from None
             await self._authorize()
             # No client headers in the proxy handshake, no credentials on the relay lease.
             return (reader, writer), None

@@ -226,8 +226,9 @@ def _grammar(names):
     from . import whatsapp_proxy
     flags(whatsapp_proxy._parser(), 'whatsapp-proxy')
     from . import wireguard_port, provider_replacement
-    from . import ssh_port
+    from . import ssh_port, ssh_port_batch
     flags(ssh_port._parser(), 'ssh-port')
+    flags(ssh_port_batch._parser(), 'ssh-port/check-saved')
     from . import node_port
     flags(node_port._parser(), 'node-port')
     flags(wireguard_port._parser(), 'wireguard-port')

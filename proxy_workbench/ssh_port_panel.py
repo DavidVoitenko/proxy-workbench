@@ -77,7 +77,7 @@ def _profiles():
         return sorted(names)
 
 
-def _read(name, ticket=None, *, windows=None):
+def _read(name, ticket=None, *, windows=None, review_seed=None):
     if type(name) is not str or not _NAME.fullmatch(name):
         raise VpnError('invalid_request')
     root = windows.profile_root() if windows else _root()
@@ -102,7 +102,7 @@ def _read(name, ticket=None, *, windows=None):
         raise VpnError('invalid_profile')
     args = argparse.Namespace(**spec, identity=str(folder / 'identity'), server_key=str(folder / 'host.pub'),
                               port=0, confirm=ticket, confirm_owner=ticket is not None, password_stdin=True)
-    plan = ssh_port._plan(args, windows)
+    plan = ssh_port._plan(args, windows, review_seed=review_seed)
     plan['stamps'] += (*folders, (str(path), stamp))
     if not ssh_port._same(plan):
         raise VpnError('review_changed')
@@ -217,7 +217,7 @@ class _Child(wireguard_port_panel._Child):
             pipe.write(json.dumps([name, stamps, review.token]).encode('ascii') + b'\n')
             pipe.write(password.encode('ascii') + b'\n')
 
-    def launch(self, review, password, check_owner):
+    def launch(self, review, password, check_owner, *, monitor=True):
         seconds = review.selection[-1]
         self._send(review, password)
         self.events = self._events()
@@ -236,7 +236,8 @@ class _Child(wireguard_port_panel._Child):
             raise VpnError('listener_unverified')
         self.check_owner = check_owner
         self.deadline = time.monotonic() + seconds
-        self.watch(check_owner)
+        if monitor:
+            self.watch(check_owner)
         return port
 
 

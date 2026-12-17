@@ -101,7 +101,8 @@ supply headers or override preset fields.
 
 - Each preset requires `language` (one of `de`, `en`, `es`, `fr`, `it`,
   `pl`, `pt`, `ru`, `uk`) and `accept` (`application/json`, `text/html`
-  or `text/plain`). Only `marker` is optional.
+  or `text/plain`). The optional fields are `marker` and
+  [`user_agent`](#check-the-headers-on-your-test-service).
 - Names and markers must start with a lowercase ASCII letter and contain
   at most 24 lowercase ASCII letters, digits or hyphens. Use public test
   labels only. The site may log or echo the marker. The Web Bot Auth
@@ -112,6 +113,43 @@ supply headers or override preset fields.
   A malformed name in a POST returns 400. An unavailable name returns 403.
   Restart after changing or unsetting the setting. Switching presets does
   not reset the service pause.
+
+### Check the headers on your test service
+
+To test a client version on the approved page, choose exactly
+`ProxyWorkbench-Diagnostic/1.0` or `ProxyWorkbench-Diagnostic/2.0` in a
+Desktop preset. Omit `user_agent` to keep the HTTP library default.
+Arbitrary values disable all presets. Start Desktop with the usual settings
+and this example preset, then start the approved group.
+
+~~~sh
+export PROXY_WORKBENCH_FETCH_PRESETS='{"health":{"language":"en","accept":"application/json","user_agent":"ProxyWorkbench-Diagnostic/1.0"}}'
+export PROXY_WORKBENCH_FETCH_HAR=1
+~~~
+
+1. Have the test service verify Web Bot Auth first. At the TLS endpoint,
+   check for exactly one `User-Agent: ProxyWorkbench-Diagnostic/1.0` and
+   no `Via` or `X-Forwarded-For` fields, ignoring case in field names.
+   For example, return 204 on a match and 400 on a mismatch. Set
+   `Cache-Control: no-store` and avoid echoing or logging original headers.
+   User-Agent is outside the signature and cannot establish identity.
+2. Add `"preset":"health"` to the [local POST](#call-from-another-local-shell)
+   and check the site `status` in the reply. Alternatively,
+   [record one HAR](#record-and-compare-with-the-local-client) and check
+   the same status in the summary. With this service check, 204 confirms
+   the expected fields reached that endpoint.
+3. For a [repeat](#repeat-one-recorded-get), keep the same rule. Changing
+   or removing it causes HTTP 403 before another tunnel opens. To test
+   the other version, update the service check and preset, restart Desktop
+   and the group, and record a new baseline. The HAR scope includes the
+   selection without storing the User-Agent value. Existing recordings
+   without a rule keep their original scope.
+
+Desktop removes both forwarding fields from its own GET before signing
+and checks the headers again before sending. A late change to a selected
+User-Agent or the presence of either forwarding field stops the GET with
+`fetch_failed`. The rule leaves CONNECT and other group traffic alone.
+A reverse proxy at the site may add fields after TLS termination.
 
 ## Optional connection retries
 

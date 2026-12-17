@@ -347,7 +347,7 @@ def _combined(app, conn, chain, *, now=None):
     return _results(app, conn, chain[-1], now=now, history=chain)
 
 
-def _results(app, conn, job, *, now=None, history=None, want=None):
+def _results(app, conn, job, *, now=None, history=None, want=None, poll=None):
     """The caller validates each queue in history against the same approved scope."""
     flags = job.scope.filters
     if want is None:
@@ -374,7 +374,9 @@ def _results(app, conn, job, *, now=None, history=None, want=None):
         from . import private_matches
         now = time.time() if now is None else now
         queues = (job,) if history is None else history
-        accepted = private_matches.accepted(wb, job, queues, config, minimum, now, geo, want)
+        accepted = private_matches.accepted(wb, job, queues, config, minimum, now, geo, want, poll=poll)
+        if accepted is None:
+            return None
     else:
         _, _, selected = quick_find._selection(conn, job.collection_id, flags['protocol'], countries, geo,
                                                owned_only=True, finished_job=job)

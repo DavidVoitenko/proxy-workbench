@@ -139,8 +139,57 @@ with a **new** output directory. Workbench compares the release and the
 entire program-to-minimum mapping. A difference stops the export with
 `stale_server_requirements`. Review the changes, then omit the old file
 to create a fresh snapshot. Workbench never replaces the previous bundle.
-This checks the local installation selected for the next run. It cannot
-identify a running process, query a remote host or verify connectivity.
+By itself this checks the installation selected for the next run. To
+verify the process already running on the same host, use the additional
+option below.
+
+### Verify the running Mihomo version on Linux
+
+If you already run the installed binary under your own non-root account,
+add `--running-server PID CONFIG` to the installed-core check. For example,
+use the PID of your existing process and its private local JSON file.
+
+```sh
+python -m proxy_workbench device-bundle \
+  --input ./personal-device.yaml --input-format clash \
+  --server-data ./data --server-minimum mihomo 1.19.35 \
+  --running-server "$MIHOMO_PID" ./private/config.json \
+  --client clash --minimum-client clash 1.19.35 \
+  --check-client clash /opt/clients/mihomo "$MIHOMO_SHA256" \
+  --confirm-client-check --confirm-owner --with-manifest --output ./checked-live
+```
+
+The JSON file must belong to you, have no group or other permissions
+and be at most 8 MiB. The check uses `mixed-port`, `external-controller`
+in the form `127.0.0.1:PORT` and `secret` (32–128 ASCII letters, digits,
+underscores or hyphens). The two ports must differ and be in 1024–65535.
+Keep the secret in the file. Never pass it on the command line.
+
+Even in preview, Workbench checks the process's user, network namespace,
+executable identity and SHA-256 against the selected installation. Both
+IPv4 listeners must belong to that PID on `127.0.0.1`. Workbench checks
+each connected socket in `/proc` before sending anything. It expects an
+anonymous `GET /version` to return 401, then authenticates and requires
+the live version to equal the installed release. It sends no profile,
+starts no server and changes no settings. A successful check reports
+`server_source` as `running_core`. It does not prove which full configuration
+the process loaded or establish reachability from a device. Client
+minima still come from your policy. You can also request the separate
+[synthetic exchange](#test-a-local-server-and-client-together).
+
+A missing process, unreadable socket ownership or a different executable
+gives `running_server_unverified`. Check the private settings for
+`invalid_running_config` or `running_server_auth_failed`. A different
+live release gives `server_version_mismatch`. There is no fallback to
+the installed version alone. Repeat the preview after a restart or
+configuration change. Confirmation binds the process and configuration,
+and Workbench repeats the live check just before publishing.
+
+With `--with-manifest`, the manifest records `running_core` without the
+PID, path or secret. Each later `--recheck` or `--reissue` requires
+`--running-server` with the current process and `--server-data` again
+(`running_server_required` if the process check is omitted). The saved
+`server.json` alone remains an offline policy snapshot.
 
 ### Test a local server and client together
 
@@ -386,6 +435,7 @@ python -m proxy_workbench device-bundle \
 
 The report shows `previous_server_source` and `server_source`. The value
 `installed_core` means Workbench verified the local server executable.
+`running_core` also verifies the [running process](#verify-the-running-mihomo-version-on-linux).
 With `snapshot`, Workbench checked the supplied policy only. The command
 cannot establish the snapshot's origin, freshness or the installed
 server release. Using the bundle's own `server.json` as the requirements

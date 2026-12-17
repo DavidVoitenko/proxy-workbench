@@ -976,35 +976,43 @@ def _parser():
                                  help='preview or save a sing-box copy with an approved local DoT or DoH selection')
     export.add_argument('--profile', nargs=2, action='append', required=True, metavar=('INPUT', 'SELECTION'),
                         help='original Workbench Clash selector and private DNS Lab selection')
-    export.add_argument('--ca-file', action='append', required=True, metavar='FILE',
-                        help='same local PEM file used during selection')
     export.add_argument('--binding-sha256', action='append', metavar='HEX',
                         help='required independently approved binding_sha256 from selection')
-    export.add_argument('--client-version', action='append', required=True, metavar='X.Y.Z',
-                        help='exact sing-box release with typed DNS servers')
-    export.add_argument('--check-client', nargs=3, action='append', metavar=('TARGET', 'PATH', 'SHA256'),
-                        help='check with sing-box@X.Y.Z, absolute executable path and approved file digest')
-    export.add_argument('--confirm-client-check', action='store_true',
-                        help='allow this pinned client to read the private candidate offline, even in preview')
-    export.add_argument('--output', action='append', required=True, metavar='FILE',
-                        help='new private sing-box JSON file')
-    export.add_argument('--confirm-export', action='append', metavar='HEX',
-                        help='write the exact plan from profile.preview_sha256 (default: preview only)')
+    signed = commands.add_parser('export-region-sing-box', allow_abbrev=False,
+                                 help='preview, save or refresh a sing-box profile from a signed DNS reference')
+    signed.add_argument('--refresh-from', action='append', nargs=4,
+                        metavar=('PREVIOUS_REVISION', 'PREVIOUS_PROFILE', 'PREVIOUS_SELECTION', 'PREVIOUS_BINDING'),
+                        help='replace only an exact export of this previously approved selection')
+    for command in (export, signed):
+        command.add_argument('--ca-file', action='append', required=True, metavar='FILE',
+                            help='same local PEM file used during selection')
+        command.add_argument('--client-version', action='append', required=True, metavar='X.Y.Z',
+                            help='exact sing-box release with typed DNS servers')
+        command.add_argument('--check-client', nargs=3, action='append', metavar=('TARGET', 'PATH', 'SHA256'),
+                            help='check with sing-box@X.Y.Z, absolute executable path and approved file digest')
+        command.add_argument('--confirm-client-check', action='store_true',
+                            help='allow this pinned client to read the private candidate offline, even in preview')
+        command.add_argument('--output', action='append', required=True, metavar='FILE',
+                            help='private sing-box JSON file')
+        command.add_argument('--confirm-export', action='append', metavar='HEX',
+                            help='write the exact plan from profile.preview_sha256 (default: preview only)')
     region = commands.add_parser('run-region', allow_abbrev=False,
                                  help='use a signed country reference to an approved local DoT or DoH selection')
-    region.add_argument('--data', required=True, help='local Workbench data directory')
-    region.add_argument('--region-preset', required=True, metavar='COUNTRY')
-    region.add_argument('--region-key', required=True, metavar='HEX', help='trusted Ed25519 public key')
-    region.add_argument('--region-revision', required=True, type=int, help='reviewed installed revision')
-    region.add_argument('--region-sha256', metavar='HEX', help='require the exact reviewed signed release file')
-    region.add_argument('--confirm-region', action='store_true', help='approve the regional DNS reference for this run')
+    for command in (region, signed):
+        command.add_argument('--data', required=True, help='local Workbench data directory')
+        command.add_argument('--region-preset', required=True, metavar='COUNTRY')
+        command.add_argument('--region-key', required=True, metavar='HEX', help='trusted Ed25519 public key')
+        command.add_argument('--region-revision', required=True, type=int, help='reviewed installed revision')
+        command.add_argument('--region-sha256', metavar='HEX', required=command is signed,
+                             help='require the exact reviewed signed release file')
+        command.add_argument('--confirm-region', action='store_true', help='approve the regional DNS reference for this run')
+        command.add_argument('--local-profile', nargs=4, action='append', required=True,
+                            metavar=('ID', 'INPUT', 'SELECTION', 'BINDING_SHA256'),
+                            help='approved name, export, saved selection and independently retained binding (repeatable)')
     region.add_argument('--refresh-desktop-pair', nargs=2, action='append',
                         metavar=('PREVIOUS_REVISION', 'DESKTOP_BINDING'),
                         help='replace only the previously approved Desktop and Mihomo pair in DATA '
                              'after checking a newer signed revision and the old gateway binding')
-    region.add_argument('--local-profile', nargs=4, action='append', required=True,
-                        metavar=('ID', 'INPUT', 'SELECTION', 'BINDING_SHA256'),
-                        help='approved name, export, saved selection and independently retained binding (repeatable)')
     for command in (profile, region):
         command.add_argument('--ca-file', required=True, help='same local PEM file used during selection')
     for command in (run, compare):
@@ -1039,7 +1047,7 @@ def _parser():
                                   'selection, redacted source, public CA and a separate Mihomo profile')
     servers.add_argument('--save-lab-profile', nargs=2, action='append', metavar=('INPUT', 'SELECTION'),
                          help='save a private DoT or DoH choice for DNS Lab only, bound to a reviewed export')
-    for command in (servers, profile, region, export):
+    for command in (servers, profile, region, export, signed):
         command.add_argument('--confirm-owner', action='store_true',
                              help='I own and approve the input exits, local DNS servers and any supplied CA')
         command.add_argument('--confirm-credentials', action='store_true',
@@ -1056,7 +1064,7 @@ def _parser():
 def main(argv=None):
     args = _parser().parse_args(argv)
     output_path = None
-    if args.command == 'export-sing-box':
+    if args.command in ('export-sing-box', 'export-region-sing-box'):
         from .dns_lab_sing_box import export
         try:
             report = export(args)

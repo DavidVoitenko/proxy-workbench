@@ -576,14 +576,14 @@ def _terms(plan, token):
     return hmac.new(token.encode(), _digest(stable).encode(), 'sha256').hexdigest()
 
 
-def _recovery_snapshot(conn, code, request_id):
+def _recovery_snapshot(conn, code, request_id, desktop):
     decision, context = _submission(conn, 'webshare', code)
     job = _webshare_job(conn, decision['review'])
     _require(job and job['state'] == 'unknown' and job['request_id'] is None
              and _has_ledger(conn, 'provider_webshare_queue'), 'queue_conflict')
     _require(not conn.execute('SELECT 1 FROM provider_webshare_job WHERE request_id=? OR preview_id=?',
                               (request_id, request_id)).fetchone(), 'submission_conflict')
-    history = conn.execute("""SELECT q.position,q.review,q.terms,j.state,j.new_endpoint,d.address_key
+    history = conn.execute("""SELECT q.queue_key,q.position,q.review,q.terms,j.state,j.new_endpoint,d.address_key
         FROM provider_webshare_queue q JOIN provider_webshare_job j USING(review)
         JOIN provider_replacement d USING(review)
         WHERE q.queue_key=(SELECT queue_key FROM provider_webshare_queue WHERE review=?)
@@ -592,6 +592,11 @@ def _recovery_snapshot(conn, code, request_id):
              and all(r['position'] == i and r['terms'] == history[-1]['terms']
                      for i, r in enumerate(history))
              and all(r['state'] == 'completed' for r in history[:-1]), 'queue_conflict')
+    if desktop is not None:
+        # Stay bound to the displayed queue and plan, including at the final write.
+        _require(desktop == (history[-1]['queue_key'], job['plan_id'])
+                 and _has_ledger(conn, 'provider_webshare_selection')
+                 and _saved_key(conn) == history[-1]['queue_key'], 'queue_conflict')
     now = time.time()
     account = _synced_account(conn, 'webshare', decision, context, now)
     matches, complete = _inventory(conn, 'webshare')
@@ -627,10 +632,10 @@ def _job_time(value):
     raise _Refused('submission_mismatch')
 
 
-def recover(data, code, request_id):
+def recover(data, code, request_id, *, desktop=None):
     """Verify an operator-supplied job ID without trusting or staging it for polling."""
     with _online(data) as conn:
-        snapshot = _recovery_snapshot(conn, code, request_id)
+        snapshot = _recovery_snapshot(conn, code, request_id, desktop)
         decision, _, job, history, account, endpoint, _ = snapshot
         _allowed(conn)
         conn.commit()
@@ -654,7 +659,7 @@ def recover(data, code, request_id):
             pair = _replacement(conn, client, deadline, candidate, decision['address_key'])
             _require(pair == endpoint, 'replacement_unverified')
         conn.execute('BEGIN IMMEDIATE')
-        _require(snapshot == _recovery_snapshot(conn, code, request_id)
+        _require(snapshot == _recovery_snapshot(conn, code, request_id, desktop)
                  and token == _token(account['ref'])[1], 'submission_conflict')
         updated = conn.execute("""UPDATE provider_webshare_job SET request_id=?,state='completed',new_endpoint=?
             WHERE review=? AND state='unknown' AND request_id IS NULL""", (request_id, pair, job['review']))
@@ -735,10 +740,19 @@ def _desktop_selection(selection):
 
 def desktop_queue(data, payload):
     action = payload['action']
-    if action == 'webshare-status':
-        _require(set(payload) == {'action', 'code', 'confirm'} and payload['confirm'] is True
+    if action in ('webshare-status', 'webshare-recover'):
+        fields = {'action', 'code', 'confirm'}
+        if action == 'webshare-recover':
+            fields.update(('queue_key', 'plan_id', 'job_id'))
+        _require(set(payload) == fields and payload['confirm'] is True
                  and isinstance(payload['code'], str) and re.fullmatch('[a-f0-9]{12}', payload['code']),
                  'invalid_request')
+        if action == 'webshare-recover':
+            key = payload['queue_key']
+            _require(isinstance(key, str) and re.fullmatch('[a-f0-9]{64}', key), 'invalid_request')
+            plan_id = _plan_id(payload['plan_id'], 'invalid_request')
+            job_id = _plan_id(payload['job_id'], 'invalid_request')
+            return recover(data, payload['code'], job_id, desktop=(key, plan_id))
         return status(data, payload['code'])
     if action == 'queue-save':
         _require(set(payload) == {'action', 'selection'}, 'invalid_request')

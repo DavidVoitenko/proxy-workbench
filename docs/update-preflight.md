@@ -26,6 +26,38 @@ Open **How it works → Version notifications → Signed desktop catalog** in th
 
 A catalog notification never downloads an installer. If a download fails, correct the problem and choose **Download and verify** again. For `gh_missing`, install GitHub CLI or use the offline action. For `unpublished_release`, `uploader`, `attestation` or `mismatch`, stop and verify the release with the publisher. Closing Desktop stops a pending download from being published. An abrupt exit may leave a temporary `.download-*.part` directory. Never run files from that directory.
 
+### Update from a live signed release notice
+
+On an installed Mac or Windows x64 Desktop build, enable the signed
+catalog check above. After a successful live GitHub check open
+**How it works → Version notifications**. Review the release description
+as plain text. It comes from GitHub metadata and is separate from the
+signed catalog. A cached notice from a previous launch cannot offer this
+shortcut. The unsigned 3.1.0 downloads cannot complete this update.
+
+1. Save your work and keep your own backup of any excluded files.
+   Choose **Update to VERSION…**. Verify the filename, size, SHA-256
+   and publisher key ID. Confirm the download, origin and platform
+   signature checks together or cancel before any installer request.
+2. Keep the tab visible. If the exact package passes within ten minutes,
+   Desktop opens the recovery dialog for this version. Check the Apple
+   Team ID or Windows certificate fingerprint. Save a new recovery passphrase
+   separately and enter it twice. Closing the dialog leaves the current app
+   running. A hidden tab, lost reply or changed selection cancels automatic
+   continuation. Use the separate actions above to review the current state.
+3. Choose **Stop work, close and back up**. Desktop checks the stopped
+   workspace and rehearses reopening the encrypted recovery point.
+   Follow the [Mac replacement](#replace-the-installed-mac-app) or
+   [Windows setup](#open-setup-from-windows-desktop) prompts. Installation
+   and restart still require confirmation. Check the running version
+   before discarding earlier copies.
+
+[The end-to-end fixture](../tests/test_updateflow212.py) used a real
+browser, a locally signed catalog, simulated GitHub and platform tools,
+and a disposable SQLite collection. It compared all database tables and
+preferences with the encrypted backup. Mac bundle exchange used the
+filesystem on macOS. No signed public installer was run.
+
 ### Check the platform signature before saving a download
 
 From the signed release notice, select **Download and verify + Verify Windows signature** for a setup EXE or **Download and verify + Verify macOS signature** for a DMG. This option requires an installed Desktop app with a supported signing identity. Review the version, size, filename, SHA-256 and publisher key ID. The first prompt covers the GitHub download and the second covers the platform check, which may contact certificate services or Apple. Cancelling either prompt stops the whole request before the download starts.
@@ -64,9 +96,29 @@ Desktop reads the key, catalog and DMG again. It uses `codesign` to validate the
 2. Select **Back up and open DMG**. Enter a new recovery passphrase of 12–1,024 characters twice and save it separately. **Cancel** leaves Desktop running. **Stop work, close and back up** sends the passphrase to this local session, stops jobs and listeners and closes Desktop. Neither the passphrase nor the request to open the image is saved.
 3. Wait for the macOS prompt. Desktop checks the running app, publisher key, signed catalog, version, DMG and Apple signatures again. macOS may contact Apple. Desktop checks the stopped database and settings, saves a new `pre-update-VERSION-RANDOM.pwr` beside the data folder, decrypts and compares its contents and rehearses opening a disposable copy using the current build. The new app is still untested.
 4. Check the version, DMG filename, SHA-256 and Developer ID team. Record the recovery path and SHA-256 separately. **Cancel** is the default and keeps the backup with Desktop closed. **Open DMG** repeats the checks, verifies a private temporary copy and asks Apple's DiskImageMounter to open only that copy. The copy carries a quarantine flag. Desktop protects the copy and its directory against changes while handing it off. A forced exit can leave a protected `.pwb-dmg-*` folder in `/private/tmp`.
-5. Opening mounts the image. Desktop does not inspect, copy or start the application inside it. Check the app and any [macOS warnings](download-warnings.md) before dragging **Proxy Workbench.app** to **Applications** yourself. Keep Gatekeeper enabled. Eject the image, launch the installed app and [check the result](#check-the-running-app-after-an-update). Keep the old app and recovery point for the [recovery plan](#recovery-plan).
+5. Leave the image mounted until Desktop finishes. For a supported installation, follow [Replace the installed Mac app](#replace-the-installed-mac-app). For an open-only handoff, check the app and any [macOS warnings](download-warnings.md) yourself. Keep Gatekeeper enabled.
 
-Busy writers, pending journals, expired checks, changed files, a failed rehearsal or a failed protection check block opening. If the handoff is unconfirmed, check whether the image is already mounted before retrying. Keep the old app and data and verify the release again. Direct installation through macOS Installer would require a separately supported signed and notarized `.pkg`. Renamed images and local `.pkg` files are ineligible. Tests simulated Apple tools, the system dialog and image opening. No actual image was mounted.
+Busy writers, pending journals, expired checks, changed files, a failed rehearsal or a failed protection check block opening. If the handoff is unconfirmed, check whether the image is already mounted before retrying. Renamed images and local `.pkg` files are ineligible.
+
+### Replace the installed Mac app
+
+Use a signed, user-owned **Proxy Workbench.app** directly in `~/Applications` or `/Applications`. Your account must already have write access. Desktop never requests administrator privileges. Other launch locations support opening the image only. Keep the data folder separate from the app. Allow room for one more complete app beside the installed one and close other copies of Desktop.
+
+1. After **Open DMG**, Desktop finds the single read-only volume mounted from the exact protected image. It checks the current bundle and the app at the root of that volume. The incoming app must match the signed release version, bundle identifier, executable name and Developer ID team. Gatekeeper must accept it as **Notarized Developer ID**. Apple checks may contact Apple.
+2. At **Replace app**, compare both versions, the team and the installation path. Record the second path for recovery. **Cancel** leaves the installed app unchanged and the image open. Approval copies the new app into a fresh private folder beside the installed app, repeats signature checks and atomically exchanges the two bundles. After successful verification the previous app is at the recorded second path. The encrypted data backup stays beside the data folder.
+3. **Start** asks macOS to launch the verified installed app with the same data folder. **Cancel** here keeps the new app installed and closed. Eject the image after the handoff and [check the running app](#check-the-running-app-after-an-update). A launch request alone cannot confirm successful startup.
+
+If an operation stops before the exchange, the installed app stays in place. A partial or rejected copy can remain in the private folder. After an interruption check **both** versions before using either app. Never run a partial copy. Keep the previous signed app and the encrypted point for the [recovery plan](#recovery-plan). Use compatible restored data with the old version if the new one has already migrated the database.
+
+| Result | Next step |
+| --- | --- |
+| `macos_app_path`, `macos_mount_unverified` | Check ownership, paths and the exact read-only image. Desktop will not follow a link to another app or select a volume by name. |
+| `macos_app_signature_failed`, `macos_app_policy_failed` | Stop and verify the signed release and publisher. Keep Gatekeeper enabled. |
+| `macos_copy_failed`, `macos_exchange_failed` | Check free space and write access. The file system must support atomic directory exchange. |
+| `macos_update_reverted` | The post-exchange check failed and Desktop swapped the previous app back. Leave the rejected copy closed. |
+| `macos_rollback_unconfirmed`, `macos_restart_unconfirmed` | Check both app paths and the running version before retrying. Preserve both copies and the recovery point. |
+
+Tests exercised local directory exchange and rollback on temporary bundles. Apple signature checks, system dialogs, mounting, copying and launching used simulated tools.
 
 ### Verify a Windows installer
 

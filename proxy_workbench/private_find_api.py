@@ -142,14 +142,16 @@ def submit(workbench, call, *, service=None):
     return receipt
 
 
-def matches(service, store, job):
+def matches(service, store, job, *, poll=None):
     """The response is a current verdict, never a copy of a stale job result."""
     if (job.kind not in ('run', 'recheck') or not job.scope.filters.get('find_request')
             or job.scope.filters.get('no_sources') is not True):
         raise apiv1.field_error('matches', 'requires a private_find job')
     try:
-        result = private_find_advance.matches(service, store, job)
-        if job.scope.filters.get('require_robots'):
+        # A robots decision can change without a database commit.
+        robots = job.scope.filters.get('require_robots')
+        result = private_find_advance.matches(service, store, job, poll=None if robots else poll)
+        if robots:
             from . import mcp_robots
             wb = engine.Workbench(service.data, conn=store._conn)
             _, _, raw = jobrunner.resolve_profile(wb, job.profile_id, job.profile_revision, active=True)
@@ -171,11 +173,12 @@ class _MatchPoll:
         self.version = service._progress_version.sample(service.db_path)
         self.stable = False
 
-    def unchanged(self, wb, identity, policy, minimum, geo, denylist, min_valid_seconds):
+    def unchanged(self, wb, identity, policy, minimum, geo, denylist, min_valid_seconds, *, current=None):
         # A local rule file or GeoIP can change independently of SQLite. With
         # the old job-specific key, an expired row can reveal an older verdict.
-        if (self.version is None or geo is not None or (denylist is not None and denylist.rules)
-                or tuple(db.primary_key(wb.conn, 'results')) != db.RESULTS_KEY):
+        if current is None:
+            current = tuple(db.primary_key(wb.conn, 'results')) == db.RESULTS_KEY
+        if self.version is None or geo is not None or (denylist is not None and denylist.rules) or not current:
             return False
         try:
             (wb.data / 'denylist.txt').stat()
@@ -186,7 +189,7 @@ class _MatchPoll:
         else:
             return False
         p = self.call.principal
-        self.key = apiv1.digest_of((self.call.params, self.call.query, p.key_id, p.kind,
+        self.key = apiv1.digest_of((self.call.operation, self.call.params, self.call.query, p.key_id, p.kind,
                                     p.collections, p.pools, sorted(p.permissions), p.expires_at,
                                     p.revoked_at, identity.network_id, policy.strict, minimum))
         self.stable = True
@@ -196,23 +199,24 @@ class _MatchPoll:
             return False
         version, key, at, until = previous
         if (version != self.version or key != self.key
-                or self.service._progress_version.sample(wb.db_path) != version):
+                or self.service._progress_version.sample(self.service.db_path) != version):
             return False
-        now = wb.clock()
+        now = self.service.clock()
         return at <= now and now + min_valid_seconds < until
 
-    def response(self, result):
+    def response(self, result, *, nested=False):
         if result is None:
             return apiv1.MatchRead(None, self.call.offered)
         if not self.stable:
             return result
-        # Expiration removes a suffix in descending deadline order. Without a
-        # future observation, nothing can enter the selection as time advances.
-        until = min((item['valid_until'] for item in result['items']), default=float('inf'))
+        # An expiry may promote an unselected item. Bind the validator to
+        # the first deadline in the actual answer, regardless of its order.
+        selection = result['matches'] if nested else result
+        until = min((item['valid_until'] for item in selection['items']), default=float('inf'))
         tag = 'W/"' + secrets.token_hex(16) + '"'
         with self.service._lock:
             tags = self.service._match_tags
-            tags[tag] = self.version, self.key, result['as_of'], until
+            tags[tag] = self.version, self.key, selection['as_of'], until
             if len(tags) > 32:
                 tags.pop(next(iter(tags)))
         return apiv1.MatchRead(result, tag)

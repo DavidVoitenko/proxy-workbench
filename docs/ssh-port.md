@@ -178,7 +178,7 @@ metadata, and the most recent complete HTTPS result per profile in
 The file contains no key, path, temporary password, session ID, listener
 port, server address or response body. The saved name locates the folder
 under the current login. It grants no access by itself. Bookmarks stay
-outside regular proxy tables, batch checks, schedules, exports and pools.
+outside regular proxy tables, general proxy checks, schedules, exports and pools.
 Launching through **Gateway** or the CLI does not create or update a bookmark.
 
 ### Reconnect after a dropped SSH connection
@@ -196,6 +196,43 @@ Use the newly displayed port and temporary password. If you have permission
 to request the HTTPS root, wait for the new result or run **Check now**
 before resuming work. **Last check** may describe an earlier session. For an unexpected worker
 failure, follow [Failure and verification scope](#failure-and-verification-scope).
+
+## Check several saved SSH profiles
+
+Use the CLI from the same login and with the same data folder as Desktop.
+Select **2–8 distinct names** already saved in [My SSH servers](#my-ssh-servers-in-my-proxies).
+Each profile must allow an HTTPS service whose root you have permission to request.
+A folder without a saved bookmark is ineligible.
+
+1. Replace the two example names below. Run the first command for an offline
+   preview. Keep its output private. Verify **each** SSH server, login, port,
+   Ed25519 fingerprint, service (`allow`) and lifetime against your records.
+2. If every entry is correct, replace `REVIEW` with the returned `confirm`
+   value and run the second command within 60 seconds. Keep the same profile
+   order and deadline. To omit any service, preview a new selection first.
+
+```sh
+proxy-workbench ssh-port check-saved files archive --deadline 60
+proxy-workbench ssh-port check-saved files archive --deadline 60 --confirm-owner --confirm REVIEW
+```
+
+Up to two workers run at once. Each uses a fresh authenticated loopback
+port for [one HTTPS GET /](#checking-https-with-my-proxies) through its own
+pinned SSH server. The worker closes the port after the check, including a
+failure. The shared `--deadline` covers startup, waiting in the queue and
+checks (1–180 seconds, default 60). Each profile's lifetime still applies.
+On expiry or Ctrl+C, pending work stops and active ports close. Allow time
+for process cleanup. The CLI keeps the temporary local port and password
+private and leaves Desktop bookmarks and their last checks unchanged.
+
+Read `results` in the order requested. Completed checks include `result`,
+`status`, `ms`, `bytes` and `checked_at` (Unix seconds). Exit 0 means the
+preview succeeded or all checks passed. Exit 1 means at least one check
+failed or remained incomplete, including `deadline` or `cancelled`. For
+`cleanup_unconfirmed`, check `cause` for the preceding outcome and verify
+the worker has exited before retrying. Exit 2 means the batch was refused
+before launch. For `profile_not_saved` or `review_changed`, verify and save
+the profile in Desktop before reviewing again. Other valid rows in a refused batch show `not_started`.
 
 ## Review and connect
 
@@ -307,6 +344,10 @@ certificate verification settings. The Desktop one-time check test uses
 Chrome, a local TLS service and a temporary certificate authority confined
 to the test worker. It covers HTTP 200, reconnecting without a check and
 a fresh HTTP 403. No test contacts an external HTTPS site.
+
+The saved-profile CLI test uses three disposable profiles and local TLS
+services in place of OpenSSH. It verifies the SOCKS5 path, HTTP 200 and 403
+results, closed ports, supervisor cleanup and unchanged bookmarks.
 
 In a separate Linux ARM64 run, the packaged AppImage opened the Desktop
 panel with an authenticated local session in an isolated guest. It loaded a

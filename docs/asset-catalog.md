@@ -7,6 +7,7 @@ confirmation in Desktop or `verify --install-profile` in the CLI.
 For a `profile_bundle`, choose profiles in
 [Desktop](#import-selected-profiles-in-desktop) or
 [the CLI](#install-selected-profiles-offline).
+For a signed Mihomo manifest, [review and install the pinned core](#install-the-mihomo-core-from-signed-mirrors) in the CLI.
 For a release containing GeoIP, use the [Desktop country database panel](#install-or-restore-geoip-in-desktop) or the CLI.
 You can also [select signed sources and checks](#select-signed-sources-and-checks)
 for explicit use in later commands. The `asset-catalog` commands never activate
@@ -40,7 +41,8 @@ time. Changing any input clears it.
 The browser may omit hidden files or empty directories and cannot prove
 that a selection is free of links. Use the CLI below to verify the folder
 on disk, for releases over 23 MiB total, or if your browser lacks folder
-selection. For releases containing GeoIP, use the CLI for profile
+selection. Releases containing Mihomo metadata require CLI review.
+For releases containing GeoIP, use the CLI for profile
 imports and the [GeoIP panel](#install-or-restore-geoip-in-desktop) for
 country data. The Desktop limit leaves room for encoding within the local
 32 MiB request limit. Both interfaces enforce the per-file limits below.
@@ -685,14 +687,71 @@ number. A new installation still needs a higher number. If there was
 no previous file, the command reports `geoip_backup_unavailable`.
 Stop on a digest mismatch and recover from an independent trusted backup.
 
+## Install the Mihomo core from signed mirrors
+
+Use this CLI workflow for the current core supported by your installed
+Workbench package. Obtain the publisher's Ed25519 public key, the release
+number and the SHA-256 of `catalog.json` independently of the mirrors.
+Save the public key as 64 hex digits in `$DATA/asset-publisher.pub` in
+your existing Workbench data directory. Use owner-controlled local storage
+without links, with group and other writes disabled. On Windows use
+private storage with Python 3.13 or later. Avoid concurrent core changes.
+
+1. Set `CATALOG_SHA256` to the trusted digest. Replace the release number
+   and buckets with your approved values. Preview downloads missing data
+   into `$DATA/signed-assets/v7` and the archive into `$DATA/signed-core`.
+
+   ```sh
+   proxy-workbench asset-catalog update-core --data "$DATA" --version 7 \
+     --confirm-sha256 "$CATALOG_SHA256" --preview --resume \
+     --mirror gcs:your-first-bucket --mirror s3:your-backup-bucket
+   ```
+
+2. Check for `core_planned` and `applied: false`. Compare the publisher,
+   expiry and catalog digest with your records. Check `current` for your
+   existing installation and `core` for the target OS and architecture,
+   Mihomo version, archive and executable sizes and SHA-256 digests.
+   A mismatch with the local package prevents the archive request.
+   Only the highest cached catalog release can authorize installation.
+   To repeat the review offline, omit both mirrors and `--resume`.
+3. After review set `INSTALL_SHA256` to `install_sha256` and confirm offline.
+
+   ```sh
+   proxy-workbench asset-catalog update-core --data "$DATA" --version 7 \
+     --confirm-sha256 "$CATALOG_SHA256" --install-core "$INSTALL_SHA256"
+   proxy-workbench vpn --data "$DATA" --status
+   ```
+
+Expect `core_installed`, `applied: true` and the verified version in
+`current`. Confirmation rechecks the signed release, package pins,
+downloaded bytes and local selection before invoking the
+[standard installer](vpn-distribution.md#verification-and-rollback).
+It neither starts the core nor applies other assets. If installation is
+interrupted, inspect `--status` and repeat preview before confirming again.
+A changed selection invalidates the plan.
+
+After a connection failure, repeat step 1 with the same trusted values.
+The [release resume rules](#resume-an-interrupted-pair-download) cover
+the catalog. For the archive, `--resume` also keeps untrusted partial
+bytes in a private `.part` file tied to the exact catalog, platform and
+archive hash. The archive alone permits a matching HTTP range response.
+If a server sends the whole archive instead, the transfer starts over.
+`resume_offset` reports the number of saved bytes at the start of the
+attempt. The complete archive and decompressed program must pass both
+size and hash checks. A mismatch stops the attempt. Check the source
+before retrying. To restart an incomplete transfer, omit `--resume`.
+A cached complete file that fails verification blocks installation.
+Check and isolate the damaged cache file before downloading a fresh copy.
+
 ## Prepare a release
 
 Choose a new positive decimal version of up to 15 digits, without leading
 zeros. Never reuse a number, including when renewing an expired release.
-Supply one to seven files, at most one of each kind. JSON files use UTF-8.
+Supply one to eight files, at most one of each kind. JSON files use UTF-8.
 
 | `--asset` kind | Accepted input | Published name | Maximum |
 | --- | --- | --- | --- |
+| `mihomo` | Current Workbench core manifest for the supported platforms | `mihomo.json` | 64 KiB |
 | `geoip` | DB-IP Country Lite gzip CSV for offline lookup | `dbip-country-lite.csv.gz` | 64 MiB compressed |
 | `geodata` | Country locale and time zone table following [exit-regions.json](../proxy_workbench/data/exit-regions.json) | `geodata.json` | 1 MiB |
 | `filter` | Nonempty compiled [domain blocklist](domain-blocklist.md) | `filter.json` | 64 MiB |
@@ -702,7 +761,17 @@ Supply one to seven files, at most one of each kind. JSON files use UTF-8.
 | `check_bundle` | [Declarative HTTPS checks](check-bundle.md) | `check_bundle.json` | 256 KiB |
 
 Clients that do not recognize a kind reject the whole release. Check client
-support before including a bundle or a GeoIP file.
+support before including a bundle, GeoIP or Mihomo metadata.
+
+For core delivery, add `--asset mihomo ./vpn-cores.json` to `create` using
+the [manifest packaged with the matching Workbench version](../proxy_workbench/vpn-cores.json).
+Publish the resulting `mihomo.json` with the other assets. Place each
+unmodified compressed archive separately on the same approved buckets
+at [the standard core path](vpn-distribution.md#optional-public-mirrors)
+`mihomo/<version>/<archive>`. Include the license and corresponding source
+when redistributing the GPL-3.0 core. Workbench never uploads the archives.
+A data-only `fetch` or `update-set` verifies the signed metadata and leaves
+the archives alone.
 
 Use `--asset geoip ./dbip-country-lite.csv.gz` with `create` to include
 country ranges. Supply a single gzip member containing up to 128 MiB
@@ -753,6 +822,6 @@ A connection failure, timeout or unavailable object can advance the request
 to the next approved bucket. All requests share a 120-second download budget.
 A blocking DNS lookup may delay return. The first authenticated manifest
 continues to govern every file, including those from a backup. Redirects,
-partial content, invalid signatures, unexpected file types, wrong versions,
+unsolicited partial content, invalid signatures, unexpected file types, wrong versions,
 size or SHA-256 mismatches stop the operation. Only a fully verified release
 becomes visible at its final path.

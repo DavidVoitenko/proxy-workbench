@@ -6,6 +6,10 @@ The format follows Keep a Changelog and semantic versioning.
 
 ### Integrated source changes awaiting acceptance
 
+- Support conditional private job reads while rechecking access and expiration. Read small selections from large endpoint-keyed queues without sorting the entire queue when the initial range suffices.
+- Connect live signed release notices to download, native verification and the backup dialog. Offer a reversible Mac application exchange and a confirmed restart on supported builds.
+- Check multiple saved SSH services, show IPv4 and IPv6 path failures in Desktop, verify Webshare replacements after a lost reply and filter previous protocol evidence in existing ProxyBroker scripts.
+- Support mutual Kerberos verification, diagnostic headers for approved signed requests, checked Linux server versions, resumable signed core mirrors and a regional sing-box profile refresh.
 - Prepare a time-limited GitHub Actions workflow for approved, checked personal HTTP and SOCKS5 addresses in a dedicated private repository. Delivery requires a separate installation. The local generator never uploads files.
 - Recover a Webshare queue after a lost response and retry interrupted verification reads. Preserve service cooldowns after storage faults and make repeated Proxmox recovery requests identifiable.
 - Pause Linux VPN recovery at a captive portal, recover a lost subscription response once and stop waiting for stalled device activation.

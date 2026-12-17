@@ -28,6 +28,10 @@ proxy-workbench
 
 Это способ установки для [задачи №3](https://github.com/DavidVoitenko/proxy-workbench/issues/3). Если команда недоступна после установки, выполните `pipx ensurepath` и откройте новый терминал. В папке с исходниками используйте `Start.bat`, `Start.command` или `./run.sh`.
 
+**Рабочая ветка.** В поддерживаемой установленной сборке Mac или Windows x64 выберите [«Обновить до…»](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/update-preflight.md#update-from-a-live-signed-release-notice) после получения подписанного каталога. Подтвердите загрузку и сверку подписей. Оставьте вкладку открытой для перехода к резервному копированию. Сохраните парольную фразу отдельно. Неподписанные сборки 3.1.0 не поддерживают этот путь.
+
+**Рабочая ветка.** Для [докачки Mihomo](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/asset-catalog.md#install-the-mihomo-core-from-signed-mirrors) используйте `asset-catalog update-core --preview --resume` с подписанным каталогом и согласованными зеркалами. После сверки версии и хешей подтвердите установку офлайн.
+
 **Рабочая ветка.** Перед обновлением переносимой версии Linux [сохраните AppImage и профиль](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/portable.md#recover-a-linux-appimage-after-a-failed-upgrade), а идентификатор копии держите отдельно. При [потере ответа Proxmox](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/proxmox.md#если-обновление-прервалось) повторите восстановление с прежними хешем и идентификатором.
 
 **Рабочая ветка.** Чтобы [восстановить выбор подписанных наборов](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/asset-catalog.md#recover-lost-bundle-history), укажите исходный хеш при новом предпросмотре. При [обновлении из галереи](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/profile-gallery.md#local-sync) параметр `--keep-local-as` сохраняет изменённый профиль под отдельным именем.
@@ -83,6 +87,10 @@ proxy-workbench
 <a id="check"></a>
 
 ## Первая проверка
+
+**Рабочая ветка.** В Desktop можно [сравнить оба семейства IP прокси](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/target-health.md#compare-ipv4-and-ipv6-proxy-paths) по нескольким заданиям. Чтобы проверить [несколько сохранённых SSH-профилей](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/ssh-port.md#check-several-saved-ssh-profiles), сначала просмотрите список сервисов в `ssh-port check-saved` и подтвердите выбор.
+
+**Рабочая ветка.** Если ответ Webshare потерян, обновите список того же аккаунта и [сверьте последнюю замену в Desktop](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/provider-replacement.md#recover-a-lost-reply-in-desktop) по идентификатору завершённого задания. Эта операция только читает данные.
 
 **Рабочая ветка.** Если ответ о замене Webshare потерян, обновите список того же аккаунта и [сверьте задание](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/provider-replacement.md#recover-a-lost-queue-reply). При обрыве сверки домашнего адреса можно [повторить только чтение](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/provider-allowlist.md#retry-verification-on-an-unstable-connection).
 
@@ -211,6 +219,8 @@ proxy-workbench run --no-sources --input ./my-proxies.txt --url https://example.
 
 Откройте свою страницу из подключённой программы. Если браузер не подключается, убедитесь, что шлюз запущен и есть хотя бы один свежий адрес. При остановке верните прежние настройки браузера. Для конфиденциальных данных используйте только доверенные выходы.
 
+**Рабочая ветка.** Для Kerberos в Windows можно [потребовать взаимную проверку](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/corporate-pac.md#взаимная-проверка-службы-и-многошаговый-обмен) флагом `--require-kerberos-mutual` в CLI. В Linux укажите PID собственного процесса и закрытый файл конфигурации для [сверки запущенной версии Mihomo](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/device-bundle.md#verify-the-running-mihomo-version-on-linux).
+
 **Рабочая ветка.** Для Linux без домашней раздачи можно [приостановить туннель при обнаружении страницы входа в сеть](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/vpn-linux-tun.md#pause-on-a-captive-portal). Требуется NetworkManager. Автоматического входа нет.
 
 **Рабочая ветка.** Если активация зависла, [остановите ожидание и повторите в той же вкладке](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/device-invite.md#если-связь-прервалась-во-время-активации). Клиент с поддержкой повтора может один раз [восстановить потерянный ответ подписки](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/vpn-subscription.md#retry-a-lost-https-refresh) в течение 30 секунд.
@@ -334,6 +344,10 @@ printf 'Authorization: Bearer %s\n' "${PROXY_WORKBENCH_KEY:?}" |
 
 При HTTP 403 проверьте права ключа и выбранную коллекцию. Если потерялся ответ на запуск задания, повторите тот же запрос с исходным ключом идемпотентности. [Описание API и примеры](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/api.md)
 
+**Рабочая ветка.** При [опросе личного задания](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/api.md#poll-the-results-of-a-private-job) с `matches=true` отправьте последнюю метку `ETag` без изменений в `If-None-Match`. При `304` используйте прежнюю выборку с исходной отметкой времени. Сверяйте срок действия каждого результата.
+
+**Рабочая ветка.** На своей тестовой странице [проверьте диагностический User-Agent](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/owner-fetch.md#check-the-headers-on-your-test-service). Для [отбора по подтверждённым протоколам](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/proxybroker.md#match-any-verified-protocol-in-an-existing-script) в локальном скрипте используйте `proxybroker run --verified-types`.
+
 **Рабочая ветка.** После [сбоя записи во время подписанного запроса](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/owner-fetch.md#recover-from-a-storage-error) пауза может сохраниться при перезапуске. Соблюдайте `Retry-After`. Если срок потерян, уточните его у владельца сервиса до продолжения.
 
 **Рабочая ветка.** При переносе скрипта ProxyBroker [сохраните общие параметры перед find или grab](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/proxybroker.md#keep-a-shared-command-prefix). Используйте локальные файлы и разрешённые результаты.
@@ -425,6 +439,8 @@ printf 'Authorization: Bearer %s\n' "${PROXY_WORKBENCH_KEY:?}" |
 ```sh
 proxy-workbench export --data ./my-run --top 20 --sort quality
 ```
+
+**Рабочая ветка.** Перед [обновлением регионального профиля sing-box](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/dns-lab.md#update-a-regional-sing-box-profile) сохраните предыдущую ревизию и хеши. Сверьте новый вариант перед заменой локального файла.
 
 **Рабочая ветка.** Для [выгрузки в закрытый GitHub по расписанию](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/export-events.md#schedule-a-private-github-snapshot) укажите в `export-events github-workflow` список своих разрешённых адресов. Создание задания работает офлайн. Для запуска нужна отдельная установка на доверенном исполнителе закрытого репозитория. Адреса останутся в истории после истечения срока.
 

@@ -110,6 +110,9 @@ The guides cover the current checkout. The downloadable 3.1.0 builds predate pri
 
 [Локальные проверки 22 направлений](acceptance-22.ru.md) · [Перенос зашифрованного рабочего пространства](workspace-transfer.md#scope) · [Private Find в n8n](n8n.md#find-approved-endpoints-by-country).
 
+- [Poll a private job without rereading an unchanged list](api.md#poll-the-results-of-a-private-job), [compare IPv4 and IPv6 paths](target-health.md#compare-ipv4-and-ipv6-proxy-paths) or [check several saved SSH profiles](ssh-port.md#check-several-saved-ssh-profiles).
+- [Update from a live notice](update-preflight.md#update-from-a-live-signed-release-notice), [verify a running Linux core](device-bundle.md#verify-the-running-mihomo-version-on-linux) or [resume a core download](asset-catalog.md#install-the-mihomo-core-from-signed-mirrors).
+- [Recover a Webshare reply in Desktop](provider-replacement.md#recover-a-lost-reply-in-desktop), [check your own request headers](owner-fetch.md#check-the-headers-on-your-test-service) and [update a regional sing-box profile](dns-lab.md#update-a-regional-sing-box-profile).
 - [Prepare scheduled snapshots for private GitHub](export-events.md#schedule-a-private-github-snapshot), [recover a Webshare queue](provider-replacement.md#recover-a-lost-queue-reply) or [retry an interrupted address check](provider-allowlist.md#retry-verification-on-an-unstable-connection).
 - [Pause Linux VPN at a captive portal](vpn-linux-tun.md#pause-on-a-captive-portal), [retry one subscription update](vpn-subscription.md#retry-a-lost-https-refresh) or [recover an AppImage and its profile](portable.md#recover-a-linux-appimage-after-a-failed-upgrade).
 - [Resume interrupted DNS and TCP checks](personal-check-performance.md), [choose entries by IP history](personal-history.md#select-rows-by-exit-history-for-another-check) and [compare the two families](target-health.md#compare-ipv4-and-ipv6-proxy-paths).

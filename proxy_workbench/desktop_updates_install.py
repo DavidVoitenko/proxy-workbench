@@ -205,10 +205,17 @@ def _handoff(data, catalog, state, pins, password, stopped):
         del saved, files, restored
         recheck()
         if image:
-            prompt = tr('Открыть DMG? Отмена сохранит копию. Проверьте приложение внутри образа '
-                        'и скопируйте его в «Программы» вручную.',
-                        'Open the DMG? Cancel keeps the recovery point. Check the app inside '
-                        'the image and copy it to Applications manually.')
+            from . import desktop_updates_bundle as bundle
+
+            installed = bundle.installed(data)
+            prompt = tr('Открыть DMG? Отмена сохранит копию.',
+                        'Open the DMG? Cancel keeps the recovery point.')
+            if installed:
+                prompt += tr(' После проверки приложения macOS отдельно запросит подтверждение замены.',
+                             ' After app verification a separate prompt will ask you to approve replacement.')
+            else:
+                prompt += tr(' Доступно только открытие образа. Проверьте приложение вручную.',
+                             ' Only opening the image is available. Check the app manually.')
             signer = f"Developer ID {state['developer_team']}"
             dialog = mac.dialog
         else:
@@ -246,7 +253,12 @@ def _handoff(data, catalog, state, pins, password, stopped):
             recheck()
 
         if image:
-            return mac.open_image(package, package_stamp, candidate, state['developer_team'], recheck, record)
+            team = state['developer_team']
+            result = mac.open_image(package, package_stamp, candidate, team, recheck, record,
+                                    installed=installed)
+            if installed and result:
+                bundle.restart(result, data, candidate, team, recheck, stack.close)
+            return True
         verify_copy = win.preserve_gui(platform_pin, fallback, recheck)
         stack.enter_context(pin(fallback))
         stamps[fallback] = check._stamp(fallback)
@@ -313,8 +325,10 @@ def finish(data, catalog, state, pins, password, stopped):
         code = 'macos_open_failed' if state.get('macos_verified') else 'windows_handoff_failed'
     if state.get('macos_verified'):
         try:
-            mac.dialog(tr('Не удалось подтвердить открытие DMG. Проверьте копию и выпуск ещё раз.',
-                          'Could not confirm opening the DMG. Check the recovery point and release again.')
+            mac.dialog(tr('Не удалось подтвердить обновление. Проверьте версию перед запуском. '
+                          'Сохраните прежнее приложение и резервную копию.',
+                          'Update unconfirmed. Verify the version before launching. '
+                          'Keep the previous app and recovery point.')
                        + '\n' + code)
         except Exception:
             pass  # The native dialog itself may be unavailable.

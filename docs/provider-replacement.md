@@ -132,15 +132,39 @@ code. This uses GET requests only. You can also check it in **Request
 history** if the selection changed or the review expired. An unknown
 outcome means there is no trusted job ID. **Never send the request again.**
 Verify the result and balance directly with Webshare. If you have the exact
-completed job ID, use [CLI recovery](#recover-a-lost-queue-reply) in the
-same directory, then open the queue again. A new review cannot bypass an
-unresolved request on the same plan. A failed job stops its queue.
+completed job ID, [verify it in Desktop](#recover-a-lost-reply-in-desktop)
+or [use the CLI](#recover-a-lost-queue-reply) in the same data directory.
+A new review cannot bypass an unresolved request on the same plan. A
+failed job stops its queue.
 
 The private index saves the last selection, including policy IDs and
 revisions, plan ID, order and review digest. It does not save credentials
 or a standing authorization in the selection. Changed checks, entries,
 plan, balance or account can invalidate a step. Check the history and
 terms before making a fresh selection.
+
+### Recover a lost reply in Desktop
+
+1. Use this only for the last submitted request marked `unknown` in the
+   saved Webshare queue. Confirm the original IP, plan, time and remaining
+   balance directly with Webshare. If you cannot identify the exact completed
+   job, leave the queue stopped.
+2. Refresh the same account in **Sources → Providers** and finish any
+   pending review. Within 15 minutes of the successful refresh, open
+   **My proxies → Review replacements → Open saved Webshare queue**.
+3. Enter the **Completed Webshare job ID** as digits from 1 to
+   9223372036854775807 without leading zeros. Choose **Verify completed job**.
+   Check the job ID, displayed plan and local request code in the prompt.
+   Cancel to stay offline. Confirming permits only GET requests to Webshare.
+4. Workbench performs the [same checks as CLI recovery](#recover-a-lost-queue-reply).
+   A verified pair updates the existing reservation without spending another
+   slot. [Check and match the issued entry](#match-a-completed-replacement-in-desktop)
+   separately. Review remaining addresses again after the refresh.
+
+If the reply is interrupted, reopen the saved queue and check the request
+code and status before doing anything else. A mismatch leaves the request
+unresolved. Never submit it again. If another queue replaced the saved
+selection, use the original request code with [CLI recovery](#recover-a-lost-queue-reply).
 
 ### Follow up in Desktop
 

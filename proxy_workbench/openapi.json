@@ -8430,6 +8430,15 @@
               }
             },
             "description": "unknown parameters are rejected"
+          },
+          {
+            "name": "If-None-Match",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "ETag from this progress or private matches request. On 304 keep the original matches.as_of."
           }
         ],
         "responses": {
@@ -8442,6 +8451,9 @@
                 }
               }
             }
+          },
+          "304": {
+            "description": "not modified, see ETag"
           },
           "400": {
             "description": "documented error with a stable E_* code",
@@ -8498,7 +8510,8 @@
           {
             "bearerKey": []
           }
-        ]
+        ],
+        "description": "With matches=true, validators depend on current permissions and measurement validity. Omit eta for conditional match reads."
       }
     },
     "/v1/jobs/{id}/pause": {
