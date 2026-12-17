@@ -31,7 +31,34 @@
     root.replaceChildren(node('div', 'card-title', node('h2', '', label('title')), button('open', refresh)),
       node('p', 'hint', label('scope')), message, content);
   }
-  function choose(items) {
+  async function encode(file, key, limit) {
+    // Check common selection mistakes before sending anything to Desktop.
+    // Preserve all bytes including CRLF for the server's binding check.
+    try {
+      if (!file || !file.size || file.size > limit) throw new Error();
+      const bytes = new Uint8Array(await file.arrayBuffer());
+      const text = new TextDecoder('utf-8', {fatal:true}).decode(bytes);
+      if (key === 'pem') {
+        const blocks = /-----BEGIN CERTIFICATE-----\r?\n[A-Za-z0-9+/=\r\n]+-----END CERTIFICATE-----/g;
+        if (!text.trim() || text.replace(blocks, '').trim()) throw new Error();
+      } else {
+        const doc = JSON.parse(text, (name, value) => {
+          if (name === 'username' || name === 'password') throw new Error();
+          return value;
+        });
+        if (key === 'source' ? !Array.isArray(doc.proxies) :
+            Object.keys(doc).sort().join() !== 'binding_sha256,schema,server,transport') throw new Error();
+      }
+      let binary = '';
+      for (let i = 0; i < bytes.length; i += 16384) {
+        binary += String.fromCharCode(...bytes.subarray(i, i + 16384));
+      }
+      return btoa(binary);
+    } catch {
+      throw {code:'invalid_dns_files'};
+    }
+  }
+  function choose(items, importing) {
     const select = node('select');
     select.append(new Option(label('choose'), ''));
     items.forEach((item, index) => select.append(new Option(account(item), String(index))));
@@ -41,13 +68,29 @@
     pin.spellcheck = false;
     pin.pattern = '[A-Fa-f0-9]{64}';
     select.required = pin.required = true;
-    content.append(node('p', 'hint', label('files')),
-      node('div', 'field-grid', node('label', '', label('account'), select), node('label', '', label('pin'), pin)),
-      button('preview', () => {
-        if (!select.reportValidity() || !pin.reportValidity()) return;
-        const item = items[select.value];
-        run({action:'preview', ids:[item.id], expected_accesses:[['file', item.revision]], binding_sha256:pin.value});
-      }));
+    content.append(node('p', 'hint', label(importing ? 'importHint' : 'existing')),
+      node('div', 'field-grid', node('label', '', label('account'), select), node('label', '', label('pin'), pin)));
+    const uploads = [];
+    if (importing) {
+      const fields = node('div', 'field-grid');
+      for (const [key, limit, accept] of [['source', 8388608, '.yaml,.yml,.json'],
+        ['selection', 1024, '.json'], ['pem', 262144, '.pem,.crt,.cer']]) {
+        const input = node('input');
+        input.type = 'file';
+        input.required = true;
+        input.accept = accept;
+        fields.append(node('label', '', label(key), input));
+        uploads.push({key, limit, input});
+      }
+      content.append(fields);
+    }
+    content.append(button('preview', () => {
+      if (!select.reportValidity() || !pin.reportValidity() || uploads.some(u => !u.input.reportValidity())) return;
+      const item = items[select.value];
+      const body = {action:importing ? 'import-preview' : 'preview', ids:[item.id],
+        expected_accesses:[['file', item.revision]], binding_sha256:pin.value};
+      run(body, uploads.map(({key, limit, input}) => ({key, limit, file:input.files[0]})));
+    }));
   }
   function details(item) {
     content.append(node('p', '', account(item.account)),
@@ -59,20 +102,24 @@
     }
   }
   function review(reply, body) {
-    details(reply.candidate);
+    const importing = !!reply.import_candidate;
+    details(reply.import_candidate || reply.candidate);
+    const {ids, expected_accesses, binding_sha256} = body;
+    const request = importing ? {...body, action:'import-save'} :
+      {action:'start', ids, expected_accesses, binding_sha256, confirm_dns:true};
     const consent = node('input');
     consent.type = 'checkbox';
     consent.required = true;
-    const start = button('start', () => {
-      if (consent.reportValidity()) run({...body, action:'start', review:reply.review, confirm:true, confirm_dns:true});
+    const start = button(importing ? 'save' : 'start', () => {
+      if (consent.reportValidity()) run({...request, review:reply.review, confirm:true});
     });
     start.disabled = true;
     consent.addEventListener('change', () => { start.disabled = !consent.checked; });
-    content.append(node('label', '', consent, ' ', label('consent')),
+    content.append(node('label', '', consent, ' ', label(importing ? 'saveConsent' : 'consent')),
       node('div', 'button-row', start, button('cancel', reset)));
     timer = setTimeout(reset, 120000);
   }
-  async function run(body) {
+  async function run(body, uploads = []) {
     if (root.inert || currentTab !== 'gateway') return;
     const id = ++generation;
     clearTimeout(timer);
@@ -80,21 +127,30 @@
     content.replaceChildren();
     message.textContent = label('busy');
     try {
+      for (const {key, file, limit} of uploads) {
+        body[key] = await encode(file, key, limit);
+        if (id !== generation) return;
+      }
       const reply = await api('/api/personal/dns-gateway', body);
       if (id !== generation) return;
-      message.textContent = '';
+      message.textContent = reply.saved ? label('saved') : '';
       if (reply.active) {
         const item = reply.active;
         message.textContent = label(item.current ? 'running' : 'changed');
         if (item.current) content.append(node('code', '', item.url));
         details(item);
         content.append(button('stop', () => run({action:'stop', listener:item.listener, confirm:true})));
-      } else if (reply.candidate) review(reply, body);
-      else if (reply.accounts?.length) choose(reply.accounts);
+      } else if (reply.import_candidate || reply.candidate) review(reply, body);
+      else if (reply.accounts?.length) choose(reply.accounts, reply.import_available);
       else message.textContent = label(reply.occupied ? 'occupied' : reply.stopped ? 'stopped' : 'empty');
     } catch (error) {
-      if (id === generation) message.textContent = label(
-        ['unsupported_dns_upstream', 'dns_upstream_mismatch'].includes(error?.code) ? 'mismatch' : 'failed');
+      if (id !== generation) return;
+      const code = error?.code;
+      if (code === 'dns_folder_exists') message.textContent = label('existing');
+      else if (body.action === 'import-save') message.textContent = label('uncertain');
+      else if (code === 'invalid_dns_files') message.textContent = label('invalidFiles');
+      else message.textContent = label(
+        ['unsupported_dns_upstream', 'dns_upstream_mismatch'].includes(code) ? 'mismatch' : 'failed');
     } finally {
       if (id === generation) root.inert = false;
     }
