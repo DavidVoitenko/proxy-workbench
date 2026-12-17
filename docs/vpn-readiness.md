@@ -29,7 +29,7 @@ Each entry under `checks` has a `state` of `passed`, `failed` or `unknown` and a
 
 | Check | How to interpret it |
 | --- | --- |
-| `core`, `checker` | A verified installation and a supported checker are separate requirements. For example, an installed Windows binary can pass its integrity check while the POSIX-only configuration checker remains unavailable. |
+| `core`, `checker` | A verified installation and a supported checker are separate requirements. The [configuration checker](vpn-foundation.md#preflight-and-status) supports POSIX with `O_NOFOLLOW` and Windows with Python 3.13+. Readiness never starts it. |
 | `exits` | Only a count and selection status are shown. A missing selection is unknown. Unapproved or duplicate entries fail the entire selection. |
 | `leaks` | A known leak takes precedence over missing evidence. An absent baseline or policy still makes the evidence incomplete. A network without IPv6 cannot demonstrate IPv6 blocking. |
 | `conflicts` | A conflict fails this check. Warnings requiring review and incomplete data remain unknown. `findings` preserves each analyzer code, evidence basis, severity and count. |
