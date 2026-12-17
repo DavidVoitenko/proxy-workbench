@@ -93,14 +93,18 @@ def inspect(data):
         raise check.Refusal('invalid_receipt')
 
     def recheck():
-        check._require_unchanged(path, stamp)
-        check._require_unchanged(key_path, key_stamp)
+        # Windows timestamps can survive a same-length edit during a native probe.
+        if (check._read_pointer(vpn_distribution._local(path)) != (stamp, receipt)
+                or updates._read_key(key_path) != (key_stamp, key)):
+            raise check.Refusal('changed_during_check')
 
-    result = dict(previous=receipt['previous'], expected=target.version, current=PRODUCT_VERSION,
-                  recovery_sha256=receipt['recovery_sha256'])
-    native = desktop_updates_macos if mac else desktop_updates_windows
+    result = {'previous': receipt['previous'], 'expected': target.version, 'current': PRODUCT_VERSION,
+              'recovery_sha256': receipt['recovery_sha256']}
     try:
-        publisher = native.verify_running(recheck)
+        if mac:
+            publisher = desktop_updates_macos.verify_running(recheck)
+        else:
+            publisher, app = desktop_updates_windows.verify_running(recheck, with_pin=True)
     except check.Refusal:
         recheck()
         return dict(result, code='unverified'), None
@@ -121,16 +125,16 @@ def inspect(data):
         if os.name == 'posix' and (parent.st_uid != os.geteuid() or parent.st_mode & 0o022):
             raise check.Refusal('unsafe_permissions')
         archive = transfer._local_path(home.parent / f'pre-update-{PRODUCT_VERSION}-{point_id}.pwr')
-        output = transfer._local_path(home.parent / f'recovered-{PRODUCT_VERSION}-{secrets.token_hex(8)}')
-        if os.path.lexists(output) or any(os.path.lexists(p / db.DB_FILENAME) for p in output.parents):
+        if any(os.path.lexists(p / db.DB_FILENAME) for p in home.parents):
             raise check.Refusal('reserved_output')
 
         def guard():
             active()
-            if (not os.path.samestat(parent, transfer._local_path(home).parent.lstat())
-                    or check._read_pointer(transfer._local_path(path)) != (stamp, receipt)
-                    or updates._read_key(key_path) != (key_stamp, key)):
+            if not mac:
+                desktop_updates_windows.recheck_running(app)
+            if not os.path.samestat(parent, transfer._local_path(home).parent.lstat()):
                 raise check.Refusal('changed_during_check')
+            recheck()
 
         guard()
         raw, original = transfer._read_regular_file(archive, recovery._MAX_POINT)
@@ -138,7 +142,7 @@ def inspect(data):
         digest = hashlib.sha256(raw).hexdigest()
         if digest != receipt['recovery_sha256']:
             raise check.Refusal('pin_mismatch')
-        files, _, version = recovery._open(raw, password, key)
+        files, _, version = recovery._open(raw, password, key, expected_pointer=None if mac else receipt['pointer'])
         del raw
         if version != target.version:
             raise check.Refusal('invalid_recovery')
@@ -149,6 +153,11 @@ def inspect(data):
                 raise check.Refusal('recovery_changed')
 
         unchanged()
+        if not mac:
+            return desktop_updates_windows.restore_copy(home, path.parent, files, digest, unchanged)
+        output = transfer._local_path(home.parent / f'recovered-{PRODUCT_VERSION}-{secrets.token_hex(8)}')
+        if os.path.lexists(output):
+            raise check.Refusal('reserved_output')
         recovery._publish(output, files, unchanged, digest, resume=False)
         return output.name
 

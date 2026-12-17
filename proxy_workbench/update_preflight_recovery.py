@@ -110,7 +110,7 @@ def _seal(files, pointer, password):
     return header + nonce + file_vault._cipher(password, salt).encrypt(nonce, payload, header)
 
 
-def _open(raw, password, publisher_key, *, rehearse=False):
+def _open(raw, password, publisher_key, *, rehearse=False, expected_pointer=None):
     header = raw[:_HEADER]
     nonce = raw[_HEADER:_HEADER + file_vault.NONCE]
     if not header.startswith(_MAGIC) or len(nonce) != file_vault.NONCE:
@@ -127,6 +127,8 @@ def _open(raw, password, publisher_key, *, rehearse=False):
     if (not isinstance(index, dict) or set(index) != {'previous', 'pointer', 'sizes'}
             or not isinstance(index['sizes'], dict) or not set(index['sizes']) <= _LIMITS.keys()
             or db.DB_FILENAME not in index['sizes']):
+        raise Refusal('invalid_recovery')
+    if expected_pointer is not None and index['pointer'] != expected_pointer:
         raise Refusal('invalid_recovery')
     previous = index['previous']
     if not rehearse and previous != check.PRODUCT_VERSION:
