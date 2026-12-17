@@ -331,9 +331,8 @@ The server reads the current job states, queue counts and event positions
 in one SQLite read transaction. With the `job_item_state` index, SQLite
 counts each state in its own index range for each visible job. Older
 databases without that index use a grouped scan of the selected queues.
-Both paths count current items on each poll, including changes that
-produce no event. Neither loads measurements, profile configurations
-or event bodies.
+Both paths include committed changes that produce no event. Neither
+loads measurements, profile configurations or event bodies.
 
 The response follows the input order. For example, if only the first job
 is visible, the response might be
@@ -396,7 +395,12 @@ with httpx.Client(base_url="http://127.0.0.1:8765/v1/", trust_env=False,
 
 An unchanged snapshot returns HTTP 304 with an empty body when the
 offered ETag matches. Keep the same ordered IDs and credentials when
-revalidating. Use the individual job endpoint for detailed counters or ETA.
+revalidating. The server checks access on every request. It can skip
+recounting the queues when the ordered selection, permissions, scope
+and SQLite database version still match a known tag. Any database
+commit triggers a fresh read, even if it leaves the response unchanged.
+The server retains only validators for these polls, never response bodies.
+Use the individual job endpoint for detailed counters or ETA.
 
 ### Wait for selected jobs to change
 
@@ -495,7 +499,13 @@ A progress poll reads the job, queue counts, event position and execution
 checkpoint in one committed snapshot. On indexed databases, the query for
 queue counts also reads `progress.last_seq`. Older stores without the
 queue index keep the grouped scan and a separate event lookup within the
-same snapshot. Neither path reuses data from an earlier request.
+same snapshot.
+
+For repeated reads of the same job, send the last quoted `ETag` in
+`If-None-Match`. With `progress=true`, the server can also skip this
+read for an unchanged snapshot, including when you request `eta=true`.
+Keep the same query options. Requests with `matches=true` always check
+current match validity because matches can expire between commits.
 
 | `stop_reason` | Next step |
 | --- | --- |

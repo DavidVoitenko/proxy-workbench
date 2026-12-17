@@ -1,4 +1,4 @@
-"""Read one job, its result history and its events for the local /v1 API.
+"""Read job progress, result history and events for the local /v1 API.
 
 WorkbenchService owns the scoped job lookup and the read transaction. A
 detail response uses one snapshot. Streaming results open a new snapshot
@@ -7,7 +7,11 @@ for each batch and release it before yielding any events to the caller.
 from __future__ import annotations
 
 import json
+import os
+import sqlite3
+import threading
 import time
+import weakref
 
 from . import apiv1
 
@@ -22,6 +26,51 @@ _SEARCH_STOP_REASONS = (
     'complete', 'want_reached', 'want_short_endpoint', 'want_short_ip', 'want_short_exit',
     'want_unreachable_endpoint', 'want_unreachable_ip', 'want_unreachable_exit',
 )
+
+
+class ProgressVersion:
+    """Observe commits without sharing a request's transaction across threads."""
+
+    def __init__(self):
+        self._lock = threading.Lock()
+        self._conn = None
+        self._closed = False
+
+    def _reset(self):
+        if self._conn is not None:
+            self._cleanup()
+            self._conn = None
+
+    def close(self):
+        with self._lock:
+            self._closed = True
+            self._reset()
+
+    def sample(self, path):
+        # data_version is comparable only on the same connection. This
+        # observer never writes, so even local jobs and key updates commit
+        # on *other* connections. No read transaction survives the PRAGMA.
+        with self._lock:
+            if self._closed:
+                return None
+            try:
+                info = path.stat()
+                if self._conn is None or not os.path.samestat(self._file, info):
+                    self._reset()
+                    self._conn = sqlite3.connect(path.absolute().as_uri() + '?mode=ro', uri=True,
+                                                 check_same_thread=False, timeout=0)
+                    self._cleanup = weakref.finalize(self, self._conn.close)
+                    self._file = info
+                    self._epoch = object()
+                row = self._conn.execute('PRAGMA data_version').fetchone()
+                if not row or not os.path.samestat(info, path.stat()):
+                    self._reset()
+                    return None
+                return self._epoch, row[0]
+            except (OSError, sqlite3.Error):
+                # If freshness is uncertain use the ordinary snapshot path.
+                self._reset()
+                return None
 
 
 def _job_dict(job):

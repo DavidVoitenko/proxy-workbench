@@ -1570,6 +1570,7 @@ class WorkbenchService(apiv1.Service):
         self._lock = threading.RLock()
         self.started = self.clock()
         self._private_find_plans = {}
+        self._progress_version = api_job_reads.ProgressVersion()
         self.reservations = Reservations(self.clock)
 
     # -- helpers -----------------------------------------------------------
@@ -2760,7 +2761,7 @@ class WorkbenchService(apiv1.Service):
         return job
 
     def progress_stamp(self):
-        """Cheap wake hint only. No database or transaction stays open between polls."""
+        """Cheap wake hint only. No transaction stays open between polls."""
         stamps = []
         for suffix in ('', '-wal', '-journal'):
             try:
@@ -2773,10 +2774,22 @@ class WorkbenchService(apiv1.Service):
                 stamps.append((info.st_dev, info.st_ino, info.st_size, info.st_mtime_ns, info.st_ctime_ns))
         return tuple(stamps)
 
+    def _progress_read(self, call, read):
+        if type(call) is apiv1._ProgressCall:
+            # Always sample *before* opening the read snapshot. If another
+            # commit races the read, its next poll will have a new version.
+            version = self._progress_version.sample(self.db_path)
+            if version is not None:
+                return apiv1.ProgressRead(version, read)
+        return read()
+
     def _op_jobs_progress(self, call):
         """A single read transaction for a dashboard's explicit job selection."""
         apiv1.require_permission(call.principal, 'jobs.read', self.clock())
         ids = apiv1.progress_ids(call.query.get('ids'))
+        return self._progress_read(call, lambda: self._progress_snapshot(call, ids))
+
+    def _progress_snapshot(self, call, ids):
         with self._job_reader() as store:
             visible = {} if store is None else store.progress_many(
                 ids, collection_ids=_scope_values(call.principal, 'collections'),
@@ -2818,7 +2831,7 @@ class WorkbenchService(apiv1.Service):
     _reused_sources = staticmethod(api_job_reads._reused_sources)
 
     def _op_jobs_get(self, call):
-        return api_job_reads.detail(self, call)
+        return self._progress_read(call, lambda: api_job_reads.detail(self, call))
 
     def _op_jobs_results(self, call):
         return api_job_reads.results(self, call)
@@ -5709,7 +5722,7 @@ def make_control_api(data, host='127.0.0.1', port=V1_DEFAULT_PORT, token=None,
         if manager is not None:
             manager.conn.close()
         raise
-    server = _with_key_manager(server, manager)
+    server = _with_key_manager(server, manager, service)
     return _with_job_runner(server, data) if execute_jobs else server
 
 
@@ -6015,12 +6028,12 @@ def make_api_server(data, host='127.0.0.1', port=DEFAULT_PORT, token=None, v1=Tr
     server.control_api = control
     server.exports = exports
     server.workbench_service = service
-    server = _with_key_manager(server, manager)
+    server = _with_key_manager(server, manager, service)
     return _with_job_runner(server, data) if execute_jobs else server
 
 
-def _with_key_manager(server, manager):
-    """Release the server-owned SQLite connection on every close path."""
+def _with_key_manager(server, manager, service):
+    """Release the server-owned SQLite connections on every close path."""
     original_close = server.server_close
     closed = False
 
@@ -6031,6 +6044,7 @@ def _with_key_manager(server, manager):
         finally:
             if not closed:
                 closed = True
+                service._progress_version.close()
                 if manager is not None:
                     manager.conn.close()
 
