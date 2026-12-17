@@ -2029,7 +2029,7 @@ class PlatformObserver:
     """
 
     def __init__(self, on_sleep, on_wake, on_network, *, gap_s=WAKE_GAP_S, poll_s=PLATFORM_POLL_S,
-                 platform=None):
+                 platform=None, initial_network=None):
         self.on_sleep = on_sleep
         self.on_wake = on_wake
         self.on_network = on_network
@@ -2038,9 +2038,10 @@ class PlatformObserver:
         self.platform = sys.platform if platform is None else platform
         self._stop = threading.Event()
         self._thread = None
+        self._clock_lock = threading.Lock()
         self._origin_wall = time.time()
         self._origin_mono = time.monotonic()
-        self._network = network_fingerprint()
+        self._network = network_fingerprint() if initial_network is None else tuple(initial_network)
         self.clock_gaps_supported = self.platform != 'win32'
 
     def start(self):
@@ -2062,13 +2063,20 @@ class PlatformObserver:
             except Exception:  # a background observer may never take the work down
                 pass
 
-    def _poll(self):
-        wall, mono = time.time(), time.monotonic()
-        drift = (wall - self._origin_wall) - (mono - self._origin_mono)
-        if abs(drift) >= self.gap_s:
+    def _clock_gap(self, *, native=False):
+        with self._clock_lock:
+            wall, mono = time.time(), time.monotonic()
+            drift = (wall - self._origin_wall) - (mono - self._origin_mono)
+            if not native and abs(drift) < self.gap_s:
+                return None
             self._origin_wall, self._origin_mono = wall, mono
             # A backwards jump is a changed clock, not a sleep: nothing slept.
-            self.on_wake(slept_s=max(0.0, drift), source='clock')
+            return max(0.0, drift)
+
+    def _poll(self):
+        gap = self._clock_gap()
+        if gap is not None:
+            self.on_wake(slept_s=gap, source='clock')
         current = network_fingerprint()
         if current != self._network:
             previous, self._network = self._network, current
@@ -2078,7 +2086,10 @@ class PlatformObserver:
         """A report from the menu bar helper, which sees the real system events."""
         body = body or {}
         if name == 'wake':
-            self.on_wake(slept_s=float(body.get('slept_s') or 0.0), source='system')
+            # Consume the clock gap here too. A later poll must not invalidate
+            # a fresh confirmation for a wake already seen by the native helper.
+            gap = self._clock_gap(native=True)
+            self.on_wake(slept_s=float(body.get('slept_s', gap) or 0.0), source='system')
         elif name == 'sleep':
             self.on_sleep(source='system')
         elif name == 'network':
@@ -2228,9 +2239,9 @@ func jsonObject(_ data: Data) -> NSDictionary? {
 
 final class Channel {
     private let fd: Int32
-    private let lock = NSLock()
+    private let lock = NSCondition()
     private var writes: [Data] = []
-    private var waiting: [(NSDictionary) -> Void]? = nil
+    private var waiting: [(NSDictionary) -> Void] = []
     private var closed = false
     var onClose: ((String) -> Void)?
 
@@ -2275,8 +2286,7 @@ final class Channel {
     }
 
     /// Every line takes one slot in the reply queue, which is why the
-    /// application answers every line exactly once.  An event has no completion:
-    /// its answer refreshes the menu and is dropped.
+    /// application answers every line exactly once. An event drops its reply.
     private func enqueue(_ payload: [String: Any], completion: ((NSDictionary) -> Void)?) {
         lock.lock()
         if closed {
@@ -2284,8 +2294,8 @@ final class Channel {
             return
         }
         writes.append(json(payload))
-        if waiting == nil { waiting = [] }
-        waiting?.append(completion ?? { _ in })
+        waiting.append(completion ?? { _ in })
+        lock.signal()
         lock.unlock()
     }
 
@@ -2300,14 +2310,18 @@ final class Channel {
     private func loop() {
         var buffer = Data()
         while true {
-            let pending: ([Data], [(NSDictionary) -> Void]?) = lock.withLock { (writes, waiting) }
-            for line in pending.0 {
+            // While idle, wake on enqueue instead of blocking in read for
+            // two seconds. A willSleep notification can have very little time.
+            let pending = lock.withLock { () -> [Data] in
+                while writes.isEmpty && waiting.isEmpty { lock.wait() }
+                let batch = writes
+                writes.removeAll()
+                return batch
+            }
+            for line in pending {
                 if !writeAll(line + Data([0x0a])) {
                     return finish("the control socket was closed")
                 }
-            }
-            if !pending.0.isEmpty {
-                lock.withLock { writes.removeFirst(pending.0.count) }
             }
             var chunk = [UInt8](repeating: 0, count: 8192)
             let count = chunk.withUnsafeMutableBytes { read(fd, $0.baseAddress, 8192) }
@@ -2328,7 +2342,7 @@ final class Channel {
                     logLine("ignored an unsolicited line")
                     continue
                 }
-                let completion = lock.withLock { (waiting?.isEmpty ?? true) ? nil : waiting?.removeFirst() }
+                let completion = lock.withLock { waiting.isEmpty ? nil : waiting.removeFirst() }
                 if let completion = completion {
                     DispatchQueue.main.async { completion(object) }
                 }
@@ -2365,7 +2379,7 @@ final class Channel {
     }
 }
 
-extension NSLock {
+extension NSCondition {
     func withLock<T>(_ body: () -> T) -> T {
         lock()
         defer { unlock() }
@@ -2441,30 +2455,38 @@ extension NSLock {
 
     private func schedule() {
         pollTimer?.invalidate()
-        pollTimer = Timer.scheduledTimer(withTimeInterval: 2.0, repeats: true) { [weak self] _ in
+        let timer = Timer(timeInterval: 2.0, repeats: true) { [weak self] _ in
             guard let self = self, !self.stop else { return }
             self.channel.request(["action": "status", "token": self.token]) { body in self.apply(body) }
         }
+        // Keep the control channel alive while a menu is tracking a click.
+        RunLoop.main.add(timer, forMode: .common)
+        pollTimer = timer
     }
 
     private func observePower() {
         let center = NSWorkspace.shared.notificationCenter
-        center.addObserver(forName: NSWorkspace.screensDidSleepNotification, object: nil, queue: .main) { [weak self] _ in
-            self?.send("sleep")
+        center.addObserver(forName: NSWorkspace.willSleepNotification, object: nil, queue: .main) { [weak self] _ in
+            guard let self = self else { return }
+            self.channel.emit(["event": "sleep", "token": self.token])
         }
         center.addObserver(forName: NSWorkspace.didWakeNotification, object: nil, queue: .main) { [weak self] _ in
-            self?.send("wake")
+            guard let self = self else { return }
+            self.channel.emit(["event": "wake", "token": self.token])
         }
     }
 
     private func observeNetwork() {
         monitor.pathUpdateHandler = { [weak self] path in
             let state = path.status == .satisfied ? "satisfied"
-                : (path.status == .requiresConnection ? "connecting" : "offline")
-            let value = "\(state):\(path.isExpensive):\(path.isConstrained)"
+                : (path.status == .requiresConnection ? "requires_connection" : "offline")
+            // A switch between Wi-Fi and Ethernet can keep both the status
+            // and the local address. Keep interface indices inside the helper.
+            let interfaces = path.availableInterfaces.filter { path.usesInterfaceType($0.type) }.map { $0.index }.sorted()
+            let value = "\(state):\(path.isExpensive):\(path.isConstrained):\(interfaces)"
             guard let self = self, value != self.lastNetwork else { return }
             self.lastNetwork = value
-            self.send("network", ["status": state, "expensive": path.isExpensive ? 1 : 0])
+            self.channel.emit(["event": "network", "status": state, "token": self.token])
         }
         monitor.start(queue: queue)
     }
@@ -3202,6 +3224,13 @@ class DesktopHost:
     def adopt(self, server):
         self.server = server
         self.app = getattr(server, 'app', None)
+        # start_platform precedes GUI startup. The helper may already have
+        # supplied a baseline that won't be repeated until connectivity changes.
+        preview = getattr(self.app, 'vpn_preview', None)
+        if self.observer is not None and preview is not None:
+            preview.delivery.set_network_state(
+                route_available=bool(self.platform_state['network']),
+                network_state=self.platform_state['network_state'] or None)
         if self.app is not None and self.platform in ('win32', 'linux'):
             self.app._desktop_host = self
             if self._defer_gateway:
@@ -3539,7 +3568,7 @@ class DesktopHost:
     def start_platform(self):
         """Watch the machine and put the menu bar up."""
         self.observer = PlatformObserver(self.on_sleep, self.on_wake, self.on_network,
-                                         platform=self.platform)
+                                         platform=self.platform, initial_network=self.platform_state['network'])
         self.observer.start()
         if self.tray_requested:
             address = self.control.address if self.control else ''
@@ -3651,7 +3680,8 @@ class DesktopHost:
         from .gateway_recovery import recover_current
         listener = getattr(self.app, 'gateway', None)
         initial = source == 'system' and self._network_reports == 0
-        self._network_reports += 1
+        if source == 'system':
+            self._network_reports += 1
         changed = current is not None and list(current) != list(self.platform_state.get('network') or [])
         if current is not None:
             self.platform_state['network'] = list(current)
@@ -3664,10 +3694,14 @@ class DesktopHost:
                 preview.delivery.set_network_state(network_state=network_state)
         if not initial and (changed or (status and source == 'system')):
             from .vpn_wake import interrupt
-            interrupt(self.app, 'network', network_state=network_state)
-            self.platform_state['network_changed_at'] = time.time()
-            with contextlib.suppress(ValueError, OSError):
-                recover_current(self.app, listener, getattr(self.app, 'gateway_network_changed', None))
+            try:
+                interrupt(self.app, 'network', network_state=network_state,
+                          route_available=bool(current) if current is not None else None)
+            finally:
+                # An independent LAN grant still needs revocation on a failed stop.
+                self.platform_state['network_changed_at'] = time.time()
+                with contextlib.suppress(ValueError, OSError):
+                    recover_current(self.app, listener, getattr(self.app, 'gateway_network_changed', None))
         journal(self.layout, 'platform.network', source=source, status=status, initial=initial,
                 previous=list(previous or ()), current=list(current or ()))
         return self.platform_state
