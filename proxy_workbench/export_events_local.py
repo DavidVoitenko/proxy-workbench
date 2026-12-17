@@ -1,9 +1,10 @@
-"""One-shot private archive of explicitly selected, saved loopback group ports."""
+"""Private archive of explicitly selected, saved loopback group ports."""
 from __future__ import annotations
 
 import os
 import re
 import sys
+import time
 
 from . import browser_groups, corporate_bundle, group_ports, offline_kit, vpn_distribution, workspace_records
 from .export_events_archive import _digest, _json
@@ -15,12 +16,12 @@ def _owner(info):
     return info.st_dev, info.st_ino
 
 
-def _destination(path, source):
+def _destination(path, source, existing):
     if os.name == 'nt' and sys.version_info < (3, 13):
         # Older Windows Python versions ignore owner-only directory permissions.
         raise ValueError
     target = corporate_bundle.local_path(path)
-    if os.path.lexists(target) or target.name.casefold() == '.git':
+    if os.path.lexists(target) != existing or target.name.casefold() == '.git':
         raise ValueError
     for parent in target.parents:
         if (os.path.samestat(parent.lstat(), source) or parent.name.casefold() == '.git'
@@ -42,11 +43,11 @@ def _files(ports):
     return entries, files
 
 
-def _plan(data, archive, ports, checksums):
+def _plan(data, archive, ports, checksums, *, schedule=None, existing=False):
     folder, groups = browser_groups._snapshot(data)
     source = folder.lstat()
     _owner((folder / group_ports.CONFIG).lstat())
-    target, parent = _destination(archive, source)
+    target, parent = _destination(archive, source, existing)
     by_port = {group['port']: group for group in groups.values()}
     chosen = [by_port[port] for port in ports]
     try:
@@ -56,10 +57,14 @@ def _plan(data, archive, ports, checksums):
     # Bind approval to the group settings (including IDs), not traffic counters.
     selections = [browser_groups._selection(folder, group) for group in chosen]
     approval = ['local-group-ports/1', _owner(source), selections, str(target), _owner(parent), checksums]
+    if schedule is not None:
+        from .export_events_live import bindings
+
+        approval.extend([schedule, bindings(folder, selections)])
     return target, parent, _digest(_json(approval))
 
 
-def archive_ports(data, archive, requested, confirm):
+def _prepare(requested):
     if (not 1 <= len(requested) <= browser_groups.MAX_GROUPS
             or any(not re.fullmatch('[1-9][0-9]{0,4}', value) for value in requested)):
         raise ValueError
@@ -68,6 +73,11 @@ def archive_ports(data, archive, requested, confirm):
         raise ValueError
     entries, files = _files(ports)
     checksums = {name: _digest(raw) for name, raw in files.items()}
+    return ports, entries, files, checksums
+
+
+def archive_ports(data, archive, requested, confirm):
+    ports, entries, files, checksums = _prepare(requested)
     target, parent, token = _plan(data, archive, ports, checksums)
     if confirm is None:
         return dict(result='local_preview', entries=entries, sha256=checksums, confirmation=token)
@@ -77,10 +87,115 @@ def archive_ports(data, archive, requested, confirm):
         vpn_distribution._safe(stage.lstat(), directory=True)
         for name, content in files.items():
             offline_kit._write_new(stage / name, content, transaction)
-        for name, content in files.items():
-            with vpn_distribution._read(stage / name) as (stream, _):
-                if stream.read(len(content) + 1) != content:
-                    raise ValueError
+        _tree(stage, files)
         if _plan(data, archive, ports, checksums)[2] != token:
             raise ValueError
     return dict(result='local_archived', ports=len(ports), sha256=checksums)
+
+
+def _verified(path, value):
+    with vpn_distribution._read(path) as (stream, opened):
+        if stream.read(len(value) + 1) != value:
+            raise ValueError
+        return _owner(opened), opened.st_mtime_ns, opened.st_ctime_ns
+
+
+def _tree(folder, expected, staging=None):
+    """Match the exact contents and record identities, including same-byte replacements."""
+    info = folder.lstat()
+    vpn_distribution._safe(info, directory=True)
+    names = set(expected)
+    if staging is not None:
+        names.add(staging.name)
+    with os.scandir(folder) as listing:
+        for entry in listing:
+            names.remove(entry.name)
+    if names:
+        raise ValueError
+    proof = {'.': _owner(info)}
+    for name, value in expected.items():
+        path = folder / name
+        if isinstance(value, dict):
+            proof[name] = _tree(path, value)
+        else:
+            proof[name] = _verified(path, value)
+    if not os.path.samestat(info, folder.lstat()):
+        raise ValueError
+    return proof
+
+
+def watch_ports(args, log):
+    """Each consent covers one bounded foreground session and immutable dated copies."""
+    ports, entries, files, checksums = _prepare(args.local_port)
+    until, interval = args.local_until, args.interval
+    started = time.time()
+    if not 0 < until - started <= min(86400, 96 * interval):
+        raise ValueError
+    deadline = time.monotonic() + (until - started)
+    schedule = dict(until=until, interval=interval)
+
+    def plan(existing):
+        return _plan(args.data, args.archive, ports, checksums, schedule=schedule, existing=existing)
+
+    target, parent, token = plan(False)
+    if args.confirm_local is None:
+        log('local_watch_preview', entries=entries, sha256=checksums, confirmation=token, **schedule)
+        return
+    if args.confirm_local != token:
+        raise ValueError
+
+    def remaining():
+        now = time.time()
+        if now < started:
+            raise ValueError
+        return min(until - now, deadline - time.monotonic())
+
+    def recheck(existing):
+        if plan(existing)[2] != token or remaining() <= 0:
+            raise ValueError
+
+    consent = {'approval.json': _json(dict(schedule, confirmation=token, sha256=checksums))}
+    history = consent.copy()
+    proof = None
+    destination = parent
+    while remaining() > 0:
+        first = proof is None
+        name = f'snapshot-{int(time.time())}'
+        if name in history:
+            raise ValueError
+        if not first:
+            recheck(True)
+            if _tree(target, history) != proof:
+                raise ValueError
+        output = target if first else target / name
+        with offline_kit._staged_folder(output, destination, 'archive_exists') as (stage, transaction):
+            if first:
+                offline_kit._write_new(stage / 'approval.json', consent['approval.json'], transaction)
+                transaction.mkdir(stage / name)
+            snapshot = stage / name if first else stage
+            for file, raw in files.items():
+                offline_kit._write_new(snapshot / file, raw, transaction)
+            if first:
+                destination = stage.lstat()
+                proof = _tree(stage, {**history, name: files})
+            else:
+                if _tree(target, history, staging=stage) != proof:
+                    raise ValueError
+                proof[name] = _tree(stage, files)
+            recheck(not first)
+        history[name] = files
+        if _tree(target, history) != proof:
+            raise ValueError
+        recheck(True)
+        log('local_snapshot', snapshot=name, ports=len(ports), sha256=checksums)
+        due = time.monotonic() + interval
+        while (wait := min(remaining(), due - time.monotonic())) > 0:
+            time.sleep(min(wait, 3))
+            if remaining() > 0:
+                recheck(True)
+                info = target.lstat()
+                vpn_distribution._safe(info, directory=True)
+                if (not os.path.samestat(info, destination) or
+                        _verified(target / 'approval.json', consent['approval.json']) != proof['approval.json']):
+                    raise ValueError
+    log('local_expired')

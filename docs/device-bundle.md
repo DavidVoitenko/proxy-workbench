@@ -218,6 +218,60 @@ the receiving device may need a separate login. To retain them, add both
 write command. This writes reusable credentials in plaintext or reversible
 encoding. Missing credentials cannot be reconstructed.
 
+## Recheck a saved bundle
+
+Before the first export, add `--with-manifest` to both the preview and
+the confirmed write with [the installed server core](#create-a-snapshot-from-the-installed-server-core).
+Keep the preview's `manifest_sha256` separately in a trusted place.
+Use `confirmation` for the write. It covers the manifest too. Only
+successful structured profiles appear in the private `bundle.json`, with
+their SHA-256 values, the original client releases and the digest of
+`server.json`. Exports without this option keep their usual file layout.
+An older folder alone cannot establish what you originally approved.
+Never derive a trusted digest from the folder you are about to check.
+
+After upgrading a client or the local server core, run the following
+for a bundle containing one Clash profile. Use the digest of the
+**current** client executable and the **original** manifest digest.
+
+```sh
+python -m proxy_workbench device-bundle \
+  --recheck ./checked-devices --manifest-sha256 "$MANIFEST_SHA256" \
+  --server-data ./data --server-minimum mihomo 1.19.35 \
+  --minimum-client clash 1.19.35 \
+  --check-client clash /opt/clients/mihomo "$MIHOMO_SHA256" \
+  --confirm-client-check --confirm-owner
+```
+
+Supply a checker and an approved minimum for **every saved target**.
+For sing-box, keep the original label such as `sing-box@1.14.0` even
+when the pinned executable is now 1.15.0. Add `--server-minimum sing-box`
+with the current server policy once for all sing-box profiles. Add
+`--confirm-credentials` if the saved profiles contain logins. The
+checker receives a private copy of the exact profile, including any
+credentials. The command needs no source export and writes nothing to
+the bundle. Keep the saved snapshot in place. The command verifies
+the current server installation and builds a fresh snapshot in memory.
+An optional `--server-requirements` file must match this **current** snapshot.
+
+Exit status 0 means every check passed. Exit status 2 means the bundle
+could not be verified. Use `--table` or read `clients[].client_check.status`
+in JSON. The report compares previous and current releases. Rechecks
+require at least the original client release as well as today's project,
+owner and server minima. The usual exact sing-box version requirement
+still applies when creating a bundle.
+
+| Code | What to check |
+| --- | --- |
+| `missing_manifest`, `manifest_mismatch`, `invalid_manifest` | Check the original approved digest and recover the original manifest from trusted storage. |
+| `missing_file`, `unexpected_file`, `profile_mismatch`, `snapshot_mismatch` | Restore the exact approved directory, including its original snapshot. |
+| `changed_file`, `plan_changed` | Stop concurrent edits or updates before checking again. |
+| `server_downgrade` | The verified server release predates the saved release. |
+| `client_incompatible` | Inspect each client status. `version_too_old` and `version_unverified` block the profile before the configuration check. The latter means sing-box exceeds the verified ceiling. |
+
+This is an offline compatibility check. It cannot confirm device import,
+live access, DNS behavior or permission to continue using a profile.
+
 ## Compatibility boundaries
 
 Choose one input format and up to 16 distinct targets.

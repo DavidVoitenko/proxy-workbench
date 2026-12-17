@@ -31,10 +31,12 @@ class _Parser(argparse.ArgumentParser):
 
 
 def _parser():
-    parser = _Parser(prog='proxy-workbench device-bundle', description=__doc__, allow_abbrev=False)
-    parser.add_argument('--input', required=True, metavar='FILE', help='one private Workbench device file')
-    parser.add_argument('--input-format', required=True, choices=tuple(vpn_devices.RENDERERS))
-    parser.add_argument('--client', required=True, action='append', metavar='TARGET',
+    parser = _Parser(prog='proxy-workbench device-bundle', description=__doc__, allow_abbrev=False,
+                     epilog='Export requires --input, --input-format, --client and --output. '
+                            'Use --recheck with --manifest-sha256 instead to verify a saved bundle.')
+    parser.add_argument('--input', metavar='FILE', help='one private Workbench device file for export')
+    parser.add_argument('--input-format', choices=tuple(vpn_devices.RENDERERS))
+    parser.add_argument('--client', action='append', metavar='TARGET',
                         help='repeat for sing-box@VERSION, clash, links or base64')
     parser.add_argument('--check-client', nargs=3, action='append', metavar=('TARGET', 'PATH', 'SHA256'),
                         help='pin a local checker for each sing-box@VERSION and clash (Mihomo) target')
@@ -48,10 +50,17 @@ def _parser():
                         help='with --server-data, specify the server minimum for each program (mihomo or sing-box)')
     parser.add_argument('--confirm-client-check', action='store_true',
                         help='allow pinned local programs to check private profiles offline, even in preview')
-    parser.add_argument('--output', required=True, metavar='DIRECTORY', help='new private directory')
+    parser.add_argument('--output', metavar='DIRECTORY', help='new private directory for export')
+    parser.add_argument('--with-manifest', action='store_true',
+                        help='with --server-data, include bundle.json for later compatibility checks')
+    parser.add_argument('--recheck', action='append', metavar='DIRECTORY',
+                        help='check a saved bundle against the installed core and pinned clients without writing')
+    parser.add_argument('--manifest-sha256', action='append', metavar='SHA256',
+                        help='for --recheck, trusted manifest digest from the approved preview')
     parser.add_argument('--confirm-owner', action='store_true', help='I reviewed and own all input accesses')
     parser.add_argument('--include-credentials', action='store_true', help='retain credentials in the selected files')
-    parser.add_argument('--confirm-credentials', action='store_true', help='I accept writing plaintext credentials')
+    parser.add_argument('--confirm-credentials', action='store_true',
+                        help='I accept plaintext credentials in exported or checked files')
     parser.add_argument('--confirm', metavar='SHA256', help='write the exact plan returned by the preview')
     parser.add_argument('--table', action='store_true', help='print a compact table instead of JSON')
     return parser
@@ -290,6 +299,10 @@ def _render(kind, version, pool, tags, policy, credentials):
     return data
 
 
+def _filename(kind, version):
+    return f'sing-box-{version}.json' if version else vpn_devices.FILENAMES[kind]
+
+
 def _client(kind, version, pool, tags, policy, credentials):
     result = vpn_devices._transfer(kind, pool, credentials, credentials, version, policy)
     rejected = {key: [i + 1 for i in result['positions'][key]] for key in result['reasons']}
@@ -318,7 +331,7 @@ def _client(kind, version, pool, tags, policy, credentials):
                rejected_records=sorted(denied), ready=not denied, filename=None)
     if denied or data is None:
         return row, None
-    name = f'sing-box-{version}.json' if version else vpn_devices.FILENAMES[kind]
+    name = _filename(kind, version)
     row.update(filename=name, bytes=len(data))
     return row, data
 
@@ -366,7 +379,126 @@ def _publish(target, parent_info, files, recheck):
             raise
 
 
+def _manifest(plan, files):
+    profiles = {}
+    for row in plan['clients']:
+        if row['ready']:
+            target = row['client'] + ('@' + row['version'] if row['version'] else '')
+            profiles[target] = dict(installed=row['client_check']['installed_version'],
+                                    sha256=hashlib.sha256(files[row['filename']]).hexdigest())
+    return vpn_core._encode(dict(schema='device-bundle-check/1', profiles=profiles,
+                                 server_sha256=hashlib.sha256(files['server.json']).hexdigest())).to_bytes()
+
+
+def _approved_profiles(raw, digest):
+    if not hmac.compare_digest(hashlib.sha256(raw).hexdigest(), digest):
+        raise VpnError('manifest_mismatch')
+    try:
+        doc = json.loads(raw.decode('utf-8'), object_pairs_hook=route_policy.unique_fields)
+        if (set(doc) != {'schema', 'profiles', 'server_sha256'} or doc['schema'] != 'device-bundle-check/1'
+                or not re.fullmatch('[a-f0-9]{64}', doc['server_sha256'])
+                or type(doc['profiles']) is not dict or not 1 <= len(doc['profiles']) <= _MAX_CLIENTS):
+            raise ValueError
+        profiles = {}
+        for label, item in doc['profiles'].items():
+            kind, version = _target(label)
+            if (kind not in _STRUCTURED or set(item) != {'installed', 'sha256'}
+                    or not re.fullmatch('[a-f0-9]{64}', item['sha256'])
+                    or version and (label != 'sing-box@' + version or item['installed'] != version)):
+                raise ValueError
+            previous = device_bundle_check.approved_minimum(kind, item['installed'])
+            profiles[kind, version] = previous, item['sha256']
+        return profiles, doc['server_sha256']
+    except (ValueError, KeyError, TypeError, RecursionError):
+        raise VpnError('invalid_manifest') from None
+
+
+def _inventory(folder, names):
+    from . import offline_kit, workspace_transfer
+
+    info = corporate_bundle.local_path(folder).lstat()
+    vpn_distribution._safe(info, directory=True)
+    files, unexpected = offline_kit._inventory(folder, names)
+    if unexpected:
+        raise VpnError('unexpected_file')
+    if files.keys() != names:
+        raise VpnError('missing_file')
+    return workspace_transfer._stat_stamp(info), files
+
+
+def _recheck(args):
+    if (len(args.recheck) != 1 or args.with_manifest or args.input is not None or args.input_format
+            or args.client or args.output is not None or args.include_credentials or args.confirm is not None):
+        raise VpnError('invalid_arguments')
+    if not args.confirm_owner:
+        raise VpnError('confirmation_required')
+    if not args.confirm_client_check or not args.check_client:
+        raise VpnError('client_confirmation_required')
+    if not args.server_data:
+        raise VpnError('server_probe_required')
+    if len(args.manifest_sha256 or []) != 1 or not re.fullmatch('[a-fA-F0-9]{64}', args.manifest_sha256[0]):
+        raise VpnError('trusted_sha256_required')
+    folder = corporate_bundle.local_path(args.recheck[0])
+    vpn_distribution._safe(folder.lstat(), directory=True)
+    try:
+        raw = _read(folder / 'bundle.json', 8192)
+    except FileNotFoundError:
+        raise VpnError('missing_manifest') from None
+    profiles, snapshot_hash = _approved_profiles(raw, args.manifest_sha256[0].lower())
+    pins, minimums = _client_pins(args, profiles)
+    names = {'bundle.json', 'server.json', *(_filename(*target) for target in profiles)}
+    before = _inventory(folder, names)
+    if _read(folder / 'bundle.json', 8192) != raw:
+        raise VpnError('changed_file')
+    _, saved, snapshot = _server_requirements(folder / 'server.json')
+    if hashlib.sha256(saved).hexdigest() != snapshot_hash:
+        raise VpnError('snapshot_mismatch')
+
+    # Validate the whole approved set before running even the first checker.
+    # Always pass the bytes we inspected, never reopen a profile for the client.
+    candidates = {}
+    for target, (previous, expected) in profiles.items():
+        kind, version = target
+        program = device_bundle_check.PROGRAMS[kind]
+        old_limit = snapshot['minClientVer'].get(program)
+        if not old_limit or previous < device_bundle_check.release(old_limit):
+            raise VpnError('invalid_manifest')
+        data = _read(folder / _filename(*target))
+        if hashlib.sha256(data).hexdigest() != expected:
+            raise VpnError('profile_mismatch')
+        pool, _, _ = _profile(data, kind)
+        if not args.confirm_credentials and any(item.entry.username is not None for item in pool):
+            raise VpnError('credential_confirmation_required')
+        if version and not exportsvc.check_singbox(json.loads(data), version)[0]:
+            raise VpnError('incompatible_target')
+        candidates[target] = data
+    server = _server(args, profiles, minimums)
+    current_version = server.snapshot['serverVersion']
+    if device_bundle_check.release(current_version) < device_bundle_check.release(snapshot['serverVersion']):
+        raise VpnError('server_downgrade')
+    if _inventory(folder, names) != before:
+        raise VpnError('changed_file')
+    rows = []
+    for target, data in candidates.items():
+        kind, version = target
+        report = device_bundle_check.check(kind, version, pins[target], data, previous=profiles[target][0],
+                                           approved=minimums[target], server=server.minimum(kind))
+        rows.append(dict(client=kind, version=version, client_check=report))
+    server.recheck()
+    if _inventory(folder, names) != before:
+        raise VpnError('changed_file')
+    ok = all(row['client_check']['status'] == 'passed' for row in rows)
+    return dict(schema='device-bundle-recheck/1', ok=ok, code='ok' if ok else 'client_incompatible',
+                written=False, previous_server_version=snapshot['serverVersion'],
+                server_version=current_version, clients=rows, client_import='unknown')
+
+
 def _bundle(args):
+    if args.recheck:
+        return _recheck(args)
+    if (args.manifest_sha256 or not args.input or not args.input_format or not args.output or not args.client
+            or args.with_manifest and not args.server_data):
+        raise VpnError('invalid_arguments')
     if not args.confirm_owner or args.include_credentials != args.confirm_credentials:
         raise VpnError('confirmation_required')
     if not 1 <= len(args.client) <= _MAX_CLIENTS:
@@ -414,6 +546,9 @@ def _bundle(args):
     if server and server.pin and files:
         plan['server_snapshot'] = 'server.json'
         files[plan['server_snapshot']] = vpn_core._encode(server.snapshot).to_bytes()
+        if args.with_manifest:
+            files['bundle.json'] = _manifest(plan, files)
+            plan['manifest_sha256'] = hashlib.sha256(files['bundle.json']).hexdigest()
     digest = hashlib.sha256(json.dumps(plan, sort_keys=True, separators=(',', ':')).encode('ascii'))
     for value in (os.fsencode(source), os.fsencode(output), original, *files.values()):
         digest.update(hashlib.sha256(value).digest())
@@ -445,6 +580,18 @@ def _bundle(args):
 
 
 def _show(plan):
+    if 'previous_server_version' in plan:
+        print('Server version', plan['previous_server_version'], '->', plan['server_version'])
+        print('Client | Previous | Installed | Minimum | Status')
+        for row in plan['clients']:
+            check = row['client_check']
+            label = row['client'] + ('@' + row['version'] if row['version'] else '')
+            print(' | '.join([label, check['previous_version'], check['installed_version'] or 'unknown',
+                              check['minimum_version'], check['status']]))
+        print('No files written. Client import unknown.')
+        return
+    if 'manifest_sha256' in plan:
+        print('Manifest SHA-256', plan['manifest_sha256'])
     if 'server_version' in plan:
         print('Server version', plan['server_version'])
     if 'server_snapshot' in plan:
@@ -482,7 +629,7 @@ def main(argv=None):
         result = _bundle(args)
         if args.table:
             _show(result)
-            return 0
+            return 0 if result['ok'] else 2
     except VpnError as exc:
         result = dict(ok=False, code=exc.code)
     except FileExistsError:

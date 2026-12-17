@@ -162,8 +162,69 @@ changes. The command writes all four files together into a new owner-only
 directory (POSIX mode `0700` with files `0600`, Windows requires Python 3.13
 or later). On POSIX, your account must own the data directory, settings
 file and destination parent, with no write access for group or others.
-Keep the directory private. This mode requires `--once` and refuses
+Keep the directory private. This saved-settings mode requires `--once` and refuses
 `--collection`, `--interval`, `--confirm-commit` and all delivery modes.
+
+### Periodic private snapshots of running ports
+
+On macOS or Linux, start the interface with local archive support for
+this session. Use the same data directory for both commands. This opt-in
+allows the interface to signal which group ports are running. It creates
+no schedule and opens no extra listener.
+
+```sh
+PROXY_WORKBENCH_LOCAL_ARCHIVE=1 proxy-workbench gui --data ./data
+```
+
+In **Rotating Gateway → Group ports**, review the group and start its
+port. Any program on this computer can use an enabled port. Use the same
+private storage precautions as for a one-time archive. Pick a **new**
+directory, for example `./private/history` under an existing `./private`.
+
+In a second terminal, preview a one-hour session with checks every
+15 minutes. Keep the same `until_time` for the confirmation.
+
+```sh
+until_time=$(($(date +%s) + 3600))
+proxy-workbench export-events --data ./data --archive ./private/history --local-port 8901 --watch-local --interval 900 --local-until "$until_time"
+```
+
+Review `local_watch_preview`, including `entries`, the interval in seconds
+and the exclusive Unix deadline. Repeat `--local-port` to select more
+ports. The interval must be 1–86400 seconds. The deadline must be in the
+future, at most 24 hours and at most 96 intervals away. Replace `DIGEST`
+with this preview's full `confirmation` value.
+
+```sh
+proxy-workbench export-events --data ./data --archive ./private/history --local-port 8901 --watch-local --interval 900 --local-until "$until_time" --confirm-local DIGEST
+```
+
+The foreground process saves the first copy immediately, then waits the
+specified interval between copies. Each `local_snapshot` identifies a
+new `snapshot-<Unix seconds>` directory with the four files described
+above. Each directory appears in a single rename. A delayed check skips
+missed intervals. The process verifies the exact contents, permissions
+and identities of earlier copies before adding another. An unexpected
+file, replacement, settings change or restarted port invalidates the run.
+No Git, inbox, publication reader or webhook participates in this mode.
+
+**Stop or revoke.** Press Ctrl+C (exit 130) or move `approval.json` out of
+the archive. The watcher checks approval and listener identity at least
+once per three-second sleep and again before publication. Revocation,
+lost listener evidence or damaged state stops it with exit code 2.
+Normal expiry prints `local_expired`. To stop the ports themselves, use
+**Stop port** or quit the app. For another session, choose a new directory
+and review a fresh preview.
+
+Keep these files private. They are historical client settings. There is
+no current-list alias. Stopping or revoking leaves earlier copies intact.
+Before using a copy, check the selected group again. Another program can
+reuse a stopped port. The interface holds an exclusive lock on a temporary
+owner-only file in the data directory and refreshes it from each selected
+listener's event loop every two seconds. A missing lock or a timestamp
+six seconds old fails verification. This local signal requires a trusted
+account and filesystem with advisory locking. It cannot certify upstream
+availability or keep the port running after a check.
 
 ## Enable local delivery explicitly
 
