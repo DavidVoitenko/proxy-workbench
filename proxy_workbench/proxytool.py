@@ -8556,6 +8556,8 @@ Additional commands (use COMMAND --help)
   doctor, explain-check, source-assessment       installation and saved evidence
   web-bot-auth                                  sign and verify requests for your HTTPS service
   group-metrics, dev-clients                     group usage and developer tools
+  wireguard-port                                run a private WireGuard port without changing system routes
+  provider-replacement                         review replacement candidates without changing a provider account
   wireguard-profile, trusted-networks            review profiles, temporary connections and networks
   allowlist-from-usage                           review group rules or run a trusted CI command
   quick-find                                    find matches or use --cached-only to skip new checks
@@ -8617,6 +8619,8 @@ EPILOG_RU = """примеры:
   doctor, explain-check, source-assessment       установка и сохранённые результаты
   web-bot-auth                                  подпись и проверка запросов своего HTTPS-клиента
   group-metrics, dev-clients                     трафик групп и инструменты разработчика
+  wireguard-port                                личный порт WireGuard без изменения системных маршрутов
+  provider-replacement                         кандидаты на замену без изменения настроек у провайдера
   wireguard-profile, trusted-networks            профили, временные подключения и доверенные сети
   allowlist-from-usage                           правила группы и запуск доверенной команды CI
   quick-find                                    поиск адресов, с --cached-only без новых проверок

@@ -1,0 +1,126 @@
+# Use a private WireGuard profile for one application
+
+`wireguard-port` runs an authenticated HTTP and SOCKS5 listener on
+`127.0.0.1` for each selected WireGuard file. Give the port to the
+application that needs it. The command uses [Mihomo's userspace WireGuard
+outbound](https://wiki.metacubex.one/en/config/proxies/wg/). It creates
+no system tunnel, default route, DNS server, control port or LAN listener.
+Other applications keep their usual network settings.
+
+Use the Python package or a source checkout on Linux or macOS under an
+ordinary login. A Python interpreter is needed for the separate supervisor.
+The standalone desktop executable cannot launch this command. First
+[install the pinned external core](vpn-distribution.md) in the data
+directory. Workbench never downloads a core during a port launch.
+
+## Review a profile
+
+1. Keep one personal WireGuard client file in a private folder, with
+   permissions `0400` or `0600`. Use a regular `.conf` file with a single
+   link. Review it with [wireguard-profile](wireguard-profile.md). Never
+   put the key material on the command line.
+2. Choose the exact TCP services that application may contact. Use
+   `IP:PORT` for an address or `HOST=IP:PORT` for a lowercase ASCII name
+   pinned to an address. Each address must fall inside the peer's
+   `AllowedIPs`. A named rule does not grant separate numeric access.
+   To allow both forms, specify both. Use only destinations and peers
+   you control or have permission to use.
+3. Preview the launch. Substitute your own paths and service. The preview
+   reads the profile and verifies the core without opening a port.
+
+```sh
+proxy-workbench wireguard-port --data ./data --conf ./private/home.conf \
+  --allow files.example.test=10.77.33.2:443 --port 8181 --seconds 600
+```
+
+The JSON result shows the requested ports, lifetime, number of destinations,
+whether the profile's DNS settings will be ignored, and a five-minute
+`confirm` value. No endpoint names or WireGuard keys appear in the report.
+Review the arguments you supplied. Keep the confirmation private.
+
+## Run and stop
+
+Repeat the exact command and replace `REVIEW` with that confirmation.
+
+```sh
+proxy-workbench wireguard-port --data ./data --conf ./private/home.conf \
+  --allow files.example.test=10.77.33.2:443 --port 8181 --seconds 600 \
+  --confirm REVIEW
+```
+
+Enter a new random password in the hidden prompt. Use 20 to 128 ASCII
+letters, digits, hyphens or underscores. Do not reuse the VPN credentials.
+For automation, `--password-stdin` reads one line from a private pipe
+that is then closed. No passphrase belongs in an argument, log or shell
+history. All ports in a single launch use that temporary password.
+
+Wait for `state: listening`. Configure your client with host `127.0.0.1`,
+the returned port, username `workbench` and the temporary password.
+Use HTTP proxy mode for HTTP or HTTPS, or SOCKS5 with names sent to the
+proxy. Keep TLS certificate verification enabled. A client that resolves
+names on its own can use the computer's DNS. Check with an authorized
+service. Listening alone proves neither a handshake nor delivery.
+The command makes no automatic request to the destination.
+
+The default lifetime is one hour. Select 1–86,400 seconds. Stop your
+client first, then press Ctrl+C in Workbench. A changed profile or
+a stopped core ends the whole launch. A supervisor watches each core
+and also stops it if its owner pipe closes. Never rely on a previously
+copied address after the listener stops. Another process can reuse a
+released port.
+
+## Use several profiles or existing group ports
+
+Repeat `--conf` up to eight times, with different client private keys.
+Omit `--port` to allocate all ports automatically, or supply one port per
+file in the same order. Zero requests an automatic port. All members
+must allow all the requested services. If a member fails to start,
+Workbench closes the members it already opened.
+
+To reuse the port of a saved group, exit Desktop first. Replace each
+`--port` with `--group GROUP_ID` in the preview and confirmation. Take
+the 16-character ID from the group settings in the same data directory.
+Use a dedicated, stopped group with no usage limit, reservation, pool
+selection, tag, country, target, protocol or latency filter. If the
+group has a destination policy, it must permit each numeric address
+and any assigned name. The command verifies the group configuration at
+confirmation and watches it while running. Any change stops the launch.
+The command leaves the saved group file untouched. It never uses the
+group's normal proxy pool as a fallback.
+
+## Limits and failure handling
+
+- Only TCP and IPv4 destinations are supported. Each launch allows up
+  to 64 exact destinations. No direct or wildcard route is generated.
+  The WireGuard peer endpoint must be a numeric IPv4 address. A profile
+  needs exactly one IPv4 interface address and no fixed `ListenPort`.
+  IPv6, UDP relay, search domains and the profile's DNS settings are not
+  applied. UDP is still used for the WireGuard transport itself.
+- The process reads the current verified binary, checks a private copy
+  and passes configuration over stdin. Credentials are absent from
+  command arguments and Workbench logs. The original file stays private
+  on disk. A temporary copy of the binary can remain after a forced exit.
+- A changed file, port, scope, group configuration or binary requires
+  a fresh preview. For `listener_unverified`, check whether the login
+  can inspect its own sockets through `/proc` on Linux or
+  `/usr/sbin/lsof` on macOS. For `cleanup_unconfirmed`, stop using the
+  port and verify the child has exited before attempting another start.
+- This controls applications configured to use the listener. It cannot
+  stop independent connections by another program, enforce a system
+  firewall or switch between peers on a schedule.
+
+## Verification scope
+
+A disposable Linux ARM64 guest had one loopback adapter. A kernel
+WireGuard peer in a separate network namespace received an HTTP request
+by address, one by pinned name, and a SOCKS5 connection through the
+saved group port. An unauthenticated request received 407. After the
+peer disappeared, a local test server at the same destination received
+no direct connection. The client had no new kernel tunnel or default
+route. The port closed on normal exit and forced CLI termination. A
+second exercise started two ports and changed one configuration file.
+Both listeners stopped.
+
+In a macOS ARM64 sandbox with outbound network access denied, the CLI
+verified ownership, refused an unauthenticated request and closed on
+expiry. No live peer or external service was used on the Mac.

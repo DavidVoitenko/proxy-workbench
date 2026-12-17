@@ -52,6 +52,28 @@ python -m proxy_workbench.wireguard_profile --stdin < /local/wg-home.conf
 | `mtu_below_ipv6_minimum` | При использовании IPv6 MTU меньше 1280. |
 | `file_accessible_by_others` | Файл с закрытым ключом доступен группе или другим пользователям. Владелец может выполнить `chmod 600`. |
 
+## Отдельный порт для приложения
+
+Чтобы отправить трафик одной программы через свой профиль без смены
+маршрутов всей системы, используйте [wireguard-port](wireguard-port.md).
+Команда доступна в пакете Python на Linux и macOS. Установите закреплённое
+ядро Mihomo. Проверьте конфигурацию и выберите точный адрес своего сервиса
+в пределах `AllowedIPs`.
+
+```sh
+proxy-workbench wireguard-port --data ./data --conf ./private/home.conf \
+  --allow files.example.test=10.77.33.2:443 --seconds 600
+```
+
+Сверьте параметры, повторите команду с `--confirm REVIEW` из ответа и введите
+новый временный пароль. Используйте адрес `127.0.0.1`, порт из ответа и имя
+`workbench`. В режиме SOCKS5 передавайте имя сервису через прокси.
+Не вводите ключ WireGuard вместо пароля. Остановка через Ctrl+C.
+
+Работает только TCP к выбранным адресам IPv4. Настройки DNS профиля не
+применяются. Проверка готовности порта не подтверждает доставку.
+Можно [указать несколько файлов или порты остановленных групп](wireguard-port.md#use-several-profiles-or-existing-group-ports).
+
 ## Временный WireGuard в Desktop Linux
 
 Перед запуском Desktop задайте в окружении процесса `PROXY_WORKBENCH_HOST_VPN=1`.

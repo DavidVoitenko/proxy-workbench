@@ -158,6 +158,12 @@ def main(argv=None):
     if argv[:1] == ['vpn']:
         from . import vpn_distribution
         return vpn_distribution.main(argv[1:])
+    if argv[:1] == ['wireguard-port']:
+        from . import wireguard_port
+        return wireguard_port.main(argv[1:])
+    if argv[:1] == ['provider-replacement']:
+        from . import provider_replacement
+        return provider_replacement.main(argv[1:])
     if argv[:1] == ['wireguard-profile']:
         from . import wireguard_profile
         return wireguard_profile.main(argv[1:])

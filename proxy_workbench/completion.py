@@ -202,6 +202,10 @@ def _grammar(names):
     flags(omega_profile._parser(), 'omega-profile')
     from . import whatsapp_proxy
     flags(whatsapp_proxy._parser(), 'whatsapp-proxy')
+    from . import wireguard_port, provider_replacement
+    flags(wireguard_port._parser(), 'wireguard-port')
+    table['value/wireguard-port/--group'] = group_ids
+    flags(provider_replacement._parser(), 'provider-replacement')
     flags(telegram_profile._parser(), 'telegram-profile')
     flags(provider_allowlist._parser(), 'provider-allowlist')
     flags(source_sample._parser(), 'source-sample')
