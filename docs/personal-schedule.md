@@ -64,7 +64,11 @@ A scheduled HTTPS check pauses when three distinct proxy hosts return the same 5
 
 While the plan stays active, the next eligible run continues with the unfinished entries. Counters accumulate across attempts in this cycle. After the cycle finishes, the normal interval applies to the full selection again. A new measurement on an unfinished entry pauses the plan for review. Each continuation checks the entire approved selection, current profile, trusted network restriction, traffic and quarantine limits. The stricter of the original and current provider concurrency limits applies.
 
-Session entries disappear on exit. For file entries the encrypted file stores the unfinished queue, counters, limits and earliest retry with the results. After restarting, unlock the same file, select the same accounts and confirm **Create a schedule** with the same profile and interval. The first attempt waits at least one new interval and until any longer saved delay expires. If the interrupted check was restricted to a trusted network, approve that restriction again before it can continue. Opening the file alone starts nothing. A request without a saved result may be sent again.
+Session entries disappear on exit. For file entries, Desktop saves the eligible queue and provider limits in the encrypted file before the first request. During a long check the scheduler normally polls every two seconds. When progress changes, it saves results together with the unfinished queue, counters and earliest retry. If the file cannot be saved, the plan pauses and stops sending new requests.
+
+After a crash, unlock the same file, select the same accounts and confirm **Create a schedule** with the same profile and interval. Opening the file alone starts nothing. The restored queue keeps its original order, even if you selected the accounts in a different order. A request still in flight or a result not yet saved at the time of the crash may be sent again. If the interrupted check was restricted to a trusted network, approve that restriction again before it can continue.
+
+The first attempt waits at least one new interval and until any longer saved delay expires. Once you confirm the restored plan, moving the clock forward cannot shorten this wait.
 
 ## Results and backoff
 

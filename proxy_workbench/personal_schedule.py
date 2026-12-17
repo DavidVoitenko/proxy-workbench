@@ -182,6 +182,11 @@ class Schedule:
             reason = recovery.restore(self.desk, plan)
             if reason:
                 self._pause(plan, reason)
+            elif plan.get('tail'):
+                # Re-anchor the remaining service wait and the newly confirmed
+                # interval to this process's elapsed clock, never a saved one.
+                wait = max(plan['next_at'], plan['backoff_until']) - now
+                plan['hold_elapsed'] = self._elapsed() + wait
             for key, (_, _, until) in plan.get('tail', {}).items():
                 if until:
                     identity = (storage, key, plan['revisions'][key])
@@ -291,6 +296,12 @@ class Schedule:
                         and not self.inflight.get('network_stop') and not limit.allowed()):
                     self.desk.handle('stop', {})
                     self.inflight['network_stop'] = True
+                scheduled = self.inflight['scheduled']
+                if scheduled:
+                    try:
+                        scheduled.seal_progress(self.desk)
+                    except PersonalError:
+                        self._pause(plan, 'vault_locked')
                 return result
             result['finished'] = self._finish()
             return result
@@ -443,6 +454,10 @@ class Schedule:
         if not recovery.permitted(plan):
             return False
         self.desk.handle('check', body, **options)
+        # The worker must acquire the desk lock before taking its first
+        # entry. Save the admitted order and ceilings before releasing it.
+        if options.get('scheduled'):
+            options['scheduled'].seal_progress(self.desk)
         self._recovery_until.update(retries)
         self.inflight = dict(plan=plan['id'], last_seen=now, worker=getattr(self.desk, 'worker', None),
                              retries=tuple(retries), skipped=len(plan['ids']) - len(ids),
