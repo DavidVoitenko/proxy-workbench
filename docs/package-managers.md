@@ -82,6 +82,62 @@ Next to the files, `package-managers.json` records the version, the artifact
 and SHA-256 behind each target, whether the Windows binaries carried a
 verified signature, the SHA-256 of every generated file and `submitted: false`.
 
+## Stage and check a WinGet catalog offline
+
+Start with a successful **Package manager manifests** run for the stable
+version you intend to review. Extract its artifact into a clean folder such
+as `review`. In the **prepare** job, find **Verify Windows binaries and
+prepare the review bundle** and copy the 64 lowercase hex characters after
+`Review report SHA-256` from the job log. Use the full 40-character release
+commit, distinct from the revision of the generator tools. An older run
+without that log entry needs a fresh review run against the same release.
+
+Keep the log digest separate from the download. It pins the report that
+records the workflow's attestation checks. A checksum supplied by the
+download itself cannot establish that origin. The local command makes no
+GitHub requests and does not repeat the native signing checks. It preserves
+the report's Authenticode flag, including `signed: false` for an unsigned
+installer from an attested build.
+
+Place the **release** `SHA256SUMS` and
+`proxy-workbench-3.2.0-windows-x64-setup.exe` together in `dist/3.2.0`.
+Use the actual version, commit, log digest and candidate package identifier.
+For example, in PowerShell with the commit and digest in `$commit` and
+`$reportHash`, run
+
+```powershell
+$release = @(
+  '--review', 'review', '--report-sha256', $reportHash,
+  '--dist', 'dist/3.2.0', '--version', '3.2.0', '--commit', $commit,
+  '--arch', 'x64', '--package-id', 'Example.ProxyWorkbench'
+)
+python packaging/package_managers_winget.py @release --out build/winget-3.2.0
+python packaging/package_managers_winget.py @release --check build/winget-3.2.0
+```
+
+Only `x64` has a reviewed Windows build. The command checks the repository,
+workflow, tag, commit, review files, release index and local installer bytes.
+It regenerates the version, installer and default locale from the release
+metadata using the chosen identifier. The output must be new and outside
+both inputs. The command checks the staged files before moving them into
+place. The read-only `--check` mode repeats the comparison with the trusted
+inputs and rejects edits, links, missing files and extra files, even if the
+kit's checksums were rewritten.
+
+Keep `package-managers.json` and `SHA256SUMS` at the kit root for review.
+The report's `manifest_dir` identifies the only folder to transfer into a
+[WinGet catalog](https://learn.microsoft.com/en-us/windows/package-manager/package/manifest).
+Run [native validation](https://learn.microsoft.com/en-us/windows/package-manager/winget/validate)
+on that folder on Windows before handoff.
+
+```powershell
+winget validate --manifest build/winget-3.2.0/manifests/e/Example/ProxyWorkbench/3.2.0
+```
+
+The offline check covers the exact YAML generated here. It cannot determine
+identifier availability or validate arbitrary YAML against Microsoft's
+schemas. The command never installs, commits, submits or publishes.
+
 ## Stage a local Homebrew tap or Scoop bucket offline
 
 Run `packaging/package_managers_catalog.py` from the project root with the
@@ -160,8 +216,10 @@ Download URLs are not accepted as input. They are always
 `<branding.PROJECT_URL>/releases/download/v<version>/<file>`, which is the
 pattern the README links already use. Every value placed in YAML, JSON or Ruby
 must fully match a strict pattern: version, SHA-256, file names, URLs, the
-winget identifier (`--package-id`, letters, digits and `-` around a single dot)
-and the description taken from `pyproject.toml`. Quotes, backslashes, `#`,
+[WinGet identifier](https://github.com/microsoft/winget-cli/blob/master/schemas/JSON/manifests/v1.6.0/manifest.version.1.6.0.json)
+(`--package-id`, two parts of 1–32 ASCII letters, digits or hyphens, each
+starting with a letter or digit, separated by one dot) and the description
+taken from `pyproject.toml`. Quotes, backslashes, `#`,
 braces and line breaks cannot get through. The Ruby writer also refuses those
 characters itself.
 
@@ -174,17 +232,17 @@ such a release, ask for `--target winget --target scoop` only.
 
 ## Limits (to check before any submission)
 
-- The format details are written from memory of the public schemas and are not checked against the winget, Scoop or Homebrew validators here (that would need network access and those tools): winget manifest version 1.6.0, `InstallerType: inno`, `Scope: user`, and Homebrew `on_arm`/`on_intel` blocks with `depends_on arch:` for a single architecture. Run `winget validate`, `scoop` checks and `brew audit --new --cask` before submitting.
+- The project generates WinGet 1.6.0 with `InstallerType: inno` and `Scope: user`. The Homebrew cask uses `on_arm`/`on_intel` blocks and `depends_on arch:` for a single architecture. The generators do not invoke native package manager validators. Run `winget validate`, `scoop` checks and `brew audit --new --cask` before submitting.
 - `ProxyWorkbench.ProxyWorkbench` is a placeholder winget identifier, not a registered one. Choose the real one with `--package-id`.
 - The URLs assume that the files will be attached to a GitHub release tagged `v<version>` under the same names. Only the Actions workflow verifies publication and provenance.
-- A signed Windows release can only be verified where `signtool` runs (Windows). On another system its signature claim cannot be confirmed, so the run is refused instead of being trusted.
+- Generating the original review bundle for a signed Windows build requires `signtool` on Windows. The offline WinGet step uses the result recorded by that runner.
 - Not generated: Scoop `checkver`/`autoupdate`, winget `Commands`/`InstallModes`/`ReleaseNotesUrl`, and a Homebrew `zap` stanza. They need decisions or paths that this repository does not state.
 - A minimum macOS version is not declared, because no build file states one.
 - Linux packages (deb, rpm, AUR, Flatpak) are not covered.
 
 ## Tests
 
-`python -m unittest tests.test_package_manager_release147 tests.test_package_managers tests.test_package_managers_catalog`
+`python -m unittest tests.test_package_manager_release147 tests.test_package_managers tests.test_package_managers_catalog tests.test_winget169`
 runs the two-stage workflow fixture, the local generator tests and offline
 catalog creation, reproducibility, upgrade and conflict checks.
 The fixture simulates GitHub and native signature tools, exercises tag and
