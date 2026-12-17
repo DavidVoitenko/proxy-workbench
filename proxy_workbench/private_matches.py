@@ -3,49 +3,94 @@ from __future__ import annotations
 
 from itertools import islice
 
-from . import core, proxytool as engine, quick_find
+from . import core, db, proxytool as engine, quick_find
+
+
+# Only an unambiguous top-level JSON false proves a failed check. SQLite
+# finds the first duplicate key, Python keeps the last. Leave duplicates,
+# escaped keys, missing verdicts and malformed payloads to the usual reader.
+_KEEP_POSSIBLY_PASSING = """
+    AND CASE WHEN instr(r.payload, 'false') AND json_valid(r.payload)
+                  AND instr(r.payload, char(92)) = 0
+                  AND instr(substr(r.payload, instr(r.payload, '"check_passed"') + 1), '"check_passed"') = 0
+             THEN json_type(r.payload, '$.check_passed') IS NOT 'false'
+             ELSE 1 END"""
 
 
 def _members(conn, job, geo):
+    flags = job.scope.filters
+    conditions = [quick_find._owned_member_sql(conn)]
+    params = [job.id, job.collection_id]
+    countries = flags['countries']
+    if countries:
+        # Legacy values need Python strip/upper and possibly a GeoIP lookup.
+        marks = ','.join('?' * len(countries))
+        fallback = ' OR c.country IS NULL' if geo else ''
+        conditions.append(f"(c.country NOT GLOB '[A-Z][A-Z]' OR c.country IN ({marks}){fallback})")
+        params.extend(countries)
+    protocol = flags['protocol']
+    if protocol not in (None, 'all'):
+        schemes = [protocol, *(alias for alias, group in engine.PROTOCOL_ALIASES.items() if group == protocol)]
+        conditions.append('(' + ' OR '.join('e.canonical GLOB ?' for _ in schemes) + ')')
+        params.extend(scheme + '://*' for scheme in schemes)
     # Drive the query from the job even when it covers a tiny fraction of
     # the collection. Sort only identities and country codes, never payloads.
-    sql = f"""
-        SELECT j.endpoint_id,e.canonical,c.country
+    return conn.execute(f"""
+        SELECT j.endpoint_id,e.canonical,c.country,j.observation_id
         FROM job_item j
-        CROSS JOIN membership m ON m.endpoint_id=j.endpoint_id
         CROSS JOIN endpoints e ON e.id=j.endpoint_id
         LEFT JOIN candidate_meta c ON c.proxy=e.canonical
+        CROSS JOIN membership m ON m.endpoint_id=j.endpoint_id
         WHERE j.job_id=? AND j.state IN ('done','partial')
-          AND m.collection_id=? AND {quick_find._owned_member_sql(conn)}
-          AND EXISTS (
-              SELECT 1 FROM results r WHERE r.endpoint_id=j.endpoint_id
-              AND r.profile_id=? AND r.profile_revision=? AND r.access_id=? AND r.access_revision=1
-              AND r.observation_id IS j.observation_id)
-        ORDER BY e.canonical"""
+          AND m.collection_id=? AND {' AND '.join(conditions)}
+        ORDER BY e.canonical""", params)
+
+
+def _windows(conn, job, geo, now):
+    rows = _members(conn, job, geo)
     flags = job.scope.filters
+    key = (job.profile_id, job.profile_revision, engine.PUBLIC_ACCESS_ID)
+    verdict = ''
+    # Only current schemas have exactly one measurement per endpoint and key.
+    # Older schemas need the usual full recency comparison across jobs.
+    if tuple(db.primary_key(conn, 'results')) == db.RESULTS_KEY:
+        verdict = engine._KEEP_POSSIBLY_FRESH + _KEEP_POSSIBLY_PASSING
+        key += (now - 1,)
     previous = None
-    for endpoint, address, declared in conn.execute(sql, (
-            job.id, job.collection_id, job.profile_id, job.profile_revision, engine.PUBLIC_ACCESS_ID)):
-        # Several legacy job items can refer to the same endpoint.
-        if endpoint == previous:
-            continue
-        previous = endpoint
-        eligible, country = quick_find._eligible_member(
-            endpoint, address, declared, flags['protocol'], flags['countries'], geo)
-        if eligible:
-            yield endpoint, address, country
+    while page := list(islice(rows, 64)):
+        # Check observations after sorting so a short reply need not inspect
+        # any payloads beyond the last requested block.
+        marks = ','.join(['(?,?)'] * len(page))
+        bindings = [value for endpoint, _, _, obs in page for value in (endpoint, obs)]
+        valid = conn.execute(f"""
+            WITH page(endpoint,obs) AS (VALUES {marks})
+            SELECT p.endpoint FROM page p
+            WHERE EXISTS (
+                SELECT 1 FROM results r WHERE r.endpoint_id=p.endpoint
+                AND r.profile_id=? AND r.profile_revision=? AND r.access_id=? AND r.access_revision=1
+                AND r.observation_id IS p.obs {verdict})""", (*bindings, *key))
+        ids = {row[0] for row in valid}
+        selected, endpoints = {}, []
+        for endpoint, address, declared, _ in page:
+            # Several legacy job items can refer to the same endpoint.
+            if endpoint == previous or endpoint not in ids:
+                continue
+            previous = endpoint
+            eligible, country = quick_find._eligible_member(
+                endpoint, address, declared, flags['protocol'], flags['countries'], geo)
+            if eligible:
+                selected[address] = country
+                endpoints.append(endpoint)
+        if endpoints:
+            yield selected, (','.join('?' * len(endpoints)), endpoints)
 
 
 def accepted(wb, job, config, minimum, now, geo):
     """Keep the caller's read transaction open across all measurement windows."""
     identity = core.Scope(job.collection_id, job.profile_id, job.profile_revision, engine.snapshot_network(config))
     policy, denylist = quick_find._policy(wb, config, minimum)
-    members = _members(wb.conn, job, geo)
     reused = 0
-    while batch := list(islice(members, 64)):
-        selected = {address: country for _, address, country in batch}
-        ids = [endpoint for endpoint, _, _ in batch]
-        window = (','.join('?' * len(ids)), ids)
+    for selected, window in _windows(wb.conn, job, geo, now):
         for row in quick_find._matches(wb, identity, selected, policy, denylist, minimum, now, window, job.id):
             reused += row['reused']
             yield row
