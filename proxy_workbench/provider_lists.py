@@ -132,9 +132,20 @@ def _decode(text):
     return json.loads(text, object_pairs_hook=providers._object, parse_constant=_reject_constant)
 
 
+def strong_etag(headers):
+    """Only reuse a complete representation with an unambiguous strong validator."""
+    tag = headers.get('etag', '')
+    if (re.fullmatch(r'"[!#-~]{1,256}"', tag)
+            and 'no-store' not in headers.get('cache-control', '').lower()
+            and '*' not in headers.get('vary', '')
+            and 'content-range' not in headers):
+        return tag
+    return None
+
+
 def _list_length(response):
-    # Both single-response APIs must deliver the entire list. A range may
-    # itself be valid JSON and even arrive with status 200.
+    # Each response must contain the entire requested page or list.
+    # A range may itself be valid JSON and even arrive with status 200.
     if ('content-range' in response.headers
             or response.headers.get('content-encoding', 'identity').lower() != 'identity'):
         raise _invalid()

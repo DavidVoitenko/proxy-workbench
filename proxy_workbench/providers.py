@@ -64,7 +64,7 @@ def _record(record):
 
 
 class WebsharePages:
-    """Only keyed proofs and counts survive an interrupted download."""
+    """Keep keyed proofs. Only an encrypted file may also cache validated rows."""
 
     def __init__(self, binding, account_id):
         self.binding = binding
@@ -72,6 +72,8 @@ class WebsharePages:
         self._secret = secrets.token_bytes(32)
         self._lock = threading.Lock()
         self._pages = {}
+        self.cache = {}
+        self.checkpoint = None
         self.expected = None
         self.page = 1
         self.cancel = threading.Event()
@@ -91,7 +93,7 @@ class WebsharePages:
             self.page = page
             self.state = 'checking' if page in self._pages else 'downloading'
 
-    def accept(self, page, result, records):
+    def accept(self, page, result, records, tag, size):
         # A continuation URL is neither an address to follow nor a version
         # token. Compare all actual rows, in order, and the continuation bit.
         payload = json.dumps([result['count'], records, result['next'] is not None],
@@ -102,6 +104,15 @@ class WebsharePages:
                 raise _invalid()
             self.expected = result['count']
             self._pages[page] = (len(result['results']), signature)
+            if self.checkpoint and tag:
+                # Do not keep arbitrary provider fields or the continuation URL.
+                fields = ('id', 'valid', 'proxy_address', 'port', 'username', 'password', 'country_code')
+                rows = [{key: row.get(key) for key in fields} if row['valid']
+                        else dict(id=row['id'], valid=False) for row in result['results']]
+                self.cache[page] = (tag, size, dict(count=self.expected, results=rows,
+                                                    next='more' if result['next'] is not None else None))
+            else:
+                self.cache.pop(page, None)
 
     def pause(self):
         with self._lock:
@@ -115,6 +126,50 @@ class WebsharePages:
             return dict(progress_id=self.progress_id, state='cancelling' if self.cancel.is_set() else self.state,
                         page=self.page, pages=len(self._pages), records=sum(x[0] for x in self._pages.values()),
                         expected=self.expected)
+
+
+def _webshare_page(client, url, params, headers, cached, resume, cancelled, deadline, remaining):
+    # A validator is local to this exact account and page. A weak, missing or
+    # mismatched response tag cannot authorize reusing rows, even on a 304.
+    for candidate in ((cached, None) if cached else (None,)):
+        if cancelled and cancelled():
+            raise personal.PersonalError('unavailable')
+        if time.monotonic() >= deadline:
+            raise personal.PersonalError('provider_unavailable')
+        request_headers = dict(headers)
+        if candidate:
+            request_headers['If-None-Match'] = candidate[0]
+        with client.stream('GET', url, params=params, headers=request_headers) as reply:
+            if reply.status_code in (401, 403):
+                raise personal.PersonalError('provider_key')
+            if resume:
+                resume.retryable = reply.status_code in (408, 429, 500, 502, 503, 504)
+            provider_lists.check_rate_limit(reply)
+            tag = provider_lists.strong_etag(reply.headers)
+            if reply.status_code == 304 and candidate:
+                if tag != candidate[0]:
+                    continue
+                _, size, result = candidate
+                if size > remaining or time.monotonic() >= deadline:
+                    raise personal.PersonalError('provider_limit')
+                return result, tag, size
+            if reply.status_code != 200:
+                raise personal.PersonalError('provider_unavailable')
+            declared = provider_lists._list_length(reply)
+            if declared is not None and declared > remaining:
+                raise personal.PersonalError('provider_limit')
+            raw = bytearray()
+            for chunk in reply.iter_bytes():
+                if cancelled and cancelled():
+                    raise personal.PersonalError('unavailable')
+                if len(raw) + len(chunk) > remaining or time.monotonic() >= deadline:
+                    raise personal.PersonalError('provider_limit')
+                raw.extend(chunk)
+            if declared is not None and len(raw) != declared:
+                raise _invalid()
+        if time.monotonic() >= deadline:
+            raise personal.PersonalError('provider_limit')
+        return provider_lists._decode(raw.decode('utf-8')), tag, len(raw)
 
 
 def webshare(token, *, transport=None, cancelled=None, resume=None):
@@ -142,40 +197,15 @@ def webshare(token, *, transport=None, cancelled=None, resume=None):
                     raise personal.PersonalError('provider_limit')
                 if resume:
                     resume.requesting(page)
-                if cancelled and cancelled():
-                    raise personal.PersonalError('unavailable')
-                if time.monotonic() >= deadline:
-                    raise personal.PersonalError('provider_unavailable')
+                    if page != first and resume.checkpoint:
+                        resume.checkpoint()
                 params = dict(mode='direct', page=page, page_size=100)
-                with client.stream('GET', url, params=params, headers=headers) as reply:
-                    if reply.status_code in (401, 403):
-                        raise personal.PersonalError('provider_key')
-                    if resume:
-                        resume.retryable = reply.status_code in (408, 429, 500, 502, 503, 504)
-                    provider_lists.check_rate_limit(reply)
-                    if reply.status_code != 200:
-                        raise personal.PersonalError('provider_unavailable')
-                    if reply.headers.get('content-encoding', 'identity').lower() != 'identity':
-                        raise _invalid()
-                    declared = reply.headers.get('content-length')
-                    if declared is not None:
-                        if not re.fullmatch('[0-9]{1,16}', declared):
-                            raise _invalid()
-                        if int(declared) > remaining:
-                            raise personal.PersonalError('provider_limit')
-                    raw = bytearray()
-                    for chunk in reply.iter_bytes():
-                        if cancelled and cancelled():
-                            raise personal.PersonalError('unavailable')
-                        remaining -= len(chunk)
-                        if remaining < 0 or time.monotonic() >= deadline:
-                            raise personal.PersonalError('provider_limit')
-                        raw.extend(chunk)
-                    if declared is not None and len(raw) != int(declared):
-                        raise _invalid()
-                if time.monotonic() >= deadline:
-                    raise personal.PersonalError('provider_limit')
-                result = json.loads(raw.decode('utf-8'), object_pairs_hook=_object)
+                result, tag, size = _webshare_page(
+                    client, url, params, headers, resume.cache.get(page) if resume else None,
+                    resume, cancelled, deadline, remaining)
+                remaining -= size
+                if tag and token in tag:
+                    tag = None
                 if (not isinstance(result, dict) or type(result.get('count')) is not int
                         or result['count'] < 0 or not isinstance(result.get('results'), list)
                         or 'next' not in result):
@@ -213,7 +243,7 @@ def webshare(token, *, transport=None, cancelled=None, resume=None):
                       or (page >= first and prefix + len(seen) >= expected)):
                     raise _invalid()
                 if resume:
-                    resume.accept(page, result, records)
+                    resume.accept(page, result, records, tag, size)
                 if tail is not None and (first == 1 or page == first - 1):
                     if expected != len(seen):
                         raise _invalid()
@@ -224,10 +254,11 @@ def webshare(token, *, transport=None, cancelled=None, resume=None):
                     return accounts[tail:] + accounts[:tail]
             raise personal.PersonalError('provider_limit')
     except (httpx.HTTPError, httpx.StreamError, OSError) as exc:
-        # A failed connection precedes the response. A read error or
-        # timeout may interrupt a body, so restart that list from page one.
+        # An interrupted body is never accepted. An encrypted checkpoint
+        # can retain earlier complete pages even after a read failure.
         if resume:
-            resume.retryable = isinstance(exc, (httpx.ConnectError, httpx.ConnectTimeout))
+            resume.retryable = (isinstance(exc, (httpx.ConnectError, httpx.ConnectTimeout))
+                                or (resume.checkpoint is not None and isinstance(exc, httpx.TransportError)))
         raise personal.PersonalError('provider_unavailable') from None
     except (ValueError, KeyError, TypeError, RecursionError, OverflowError):
         raise _invalid() from None
