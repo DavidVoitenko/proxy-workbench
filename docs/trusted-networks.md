@@ -104,11 +104,12 @@ with the watcher running as described above.
    want and confirm **Pause this port when I leave**. Leave the ordinary
    **Allow automatic return** action unused.
 3. Under **Automatic return with a separate exit for each network**, choose
-   the remembered exit number for each other network. The current network
-   keeps the running exit. Check each rule and exit number in **Confirm exits
-   and automatic return**. This authorizes return on every listed network
-   for the remainder of the original hour. For a single exit, use ordinary
-   automatic return instead.
+   the remembered exit number for each other network or choose **Pause at
+   home** as described below. The current network keeps the running exit
+   unless you mark it for a pause. Check each assignment in **Confirm exits
+   and automatic return**. This authorizes return only on networks assigned
+   an exit for the remainder of the original hour. For one exit without
+   home pauses, use ordinary automatic return.
 
 A network change interrupts existing connections, even if both networks
 use the same exit. Switching exits settles the previous meter and rechecks
@@ -126,6 +127,34 @@ after switching exits. Stopping the gateway ends automatic switching.
 Remembered numbers last only until Desktop closes and never authorize a new
 session by themselves. This affects only the personal loopback port.
 System VPN, routes and DNS settings stay unchanged.
+
+### Pause at home and resume away
+
+1. Review the trusted networks and remember at least one exit as above.
+   Restrict the port to the networks you plan to use, including home.
+   Until you confirm the assignments, the port can still serve traffic on
+   all the selected networks. Keep applications disconnected during setup
+   if you need the port to stay idle at home.
+2. In the exit choices, select **Pause at home** for each home network.
+   For the current network use the **Pause at home** checkbox beside its
+   rule number. Assign a remembered exit to at least one other network.
+3. Select **Confirm exits and automatic return** and review the port,
+   rule numbers and assignments. If you are already home, confirming
+   closes existing connections immediately. Otherwise the port closes
+   connections and rejects new traffic when the watcher detects home.
+   Check **Refresh** for the pause and the list of return networks.
+
+For example, set rules 1 and 2 to **Pause at home** and rule 3 to exit 1.
+Only a fresh verified match for rule 3 may resume this port using exit 1.
+Unknown networks, sign-in pages and unselected trusted networks keep the
+port paused. The original traffic and time limits and phone controls still
+apply. Forgetting a selected home rule also cancels automatic return.
+Stopping the gateway discards these assignments.
+
+This setting only controls the personal loopback port. The gateway never
+falls back to a direct connection. Desktop leaves the system proxy and
+application network settings unchanged. Check each application's own
+fallback settings if it must never connect directly.
 
 ### Limit an existing personal schedule to one network
 

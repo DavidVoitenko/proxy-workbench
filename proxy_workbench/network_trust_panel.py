@@ -142,9 +142,10 @@ class _PortLimit(_NetworkLimit):
         return identity in self.returns and self._right_exit(identity)
 
     def _right_exit(self, identity):
-        return not self.routes or (not self.switching and identity == self.active_network
-                                   and self.routes[identity].fresh()
-                                   and self.routes[identity].matches(self.listener.gateway._grant_guard))
+        # A home connection is part of the reviewed set, but has no exit.
+        target = self.routes.get(identity)
+        return not self.routes or (target is not None and not self.switching and identity == self.active_network
+                                   and target.fresh() and target.matches(self.listener.gateway._grant_guard))
 
     def follow_network(self):
         # Called by the observer only, after permits() has closed admission.
@@ -167,7 +168,7 @@ class _PortLimit(_NetworkLimit):
                 target = self.routes[identity]
                 self.switching = True
             try:
-                if self.routes[self.active_network] != target:
+                if not target.matches(old.gateway._grant_guard):
                     switch(desk, self, target)
                 else:
                     target.resolve(desk, opening=False)
@@ -596,9 +597,9 @@ class _Panel:
         row['exit'] = saved.number if saved else None
         row['exits'] = [dict(number=entry.number, port=entry.port) for entry in self.exits.values()
                         if entry.fresh() and entry.document == gateway._grant_guard._destination_document]
-        row['can_route'] = bool(can_resume and saved and len(indices) > 1 and len(row['exits']) > 1
-                                and gateway._asset_cache is None)
-        row['routes'] = [limit.routes[item].number for item in choices] if limit and limit.routes else []
+        row['can_route'] = bool(can_resume and saved and len(indices) > 1 and gateway._asset_cache is None)
+        row['routes'] = ([limit.routes[item].number if item in limit.routes else 'home' for item in choices]
+                         if limit and limit.routes else [])
         return row, (listener.phone_binding, listener.port, choices, tuple(returns), eligible,
                      row['can_save_exit'], row['exit'], row['can_route'], tuple(e['number'] for e in row['exits']),
                      row['phone'], row['paused'], row['revocation'])
@@ -615,11 +616,12 @@ class _Panel:
                 self.exits[number] = routes.capture(self.desk, listener, number)
             else:
                 numbers = payload['exits']
+                assigned = set(numbers) - {'home'}
                 if (not port['can_route'] or payload['rules'] != port['networks']
-                        or numbers[port['networks'].index(port['rule'])] != port['exit']
-                        or not set(numbers) <= {entry['number'] for entry in port['exits']}):
+                        or numbers[port['networks'].index(port['rule'])] not in (port['exit'], 'home')
+                        or not assigned <= {entry['number'] for entry in port['exits']}):
                     raise VpnError('stale_review')
-                for number in set(numbers):
+                for number in assigned | {port['exit']}:
                     self.exits[number].resolve(self.desk, opening=number != port['exit'])
                 limit = listener.gateway.network_limit
                 if (not limit.remaining() or identity != self._network_identity(limit.tracker, limit.tracker.status())
@@ -627,8 +629,10 @@ class _Panel:
                     raise VpnError('stale_review')
                 limit.pin_deadline()
                 limit.active_network = identity
-                limit.routes = dict(zip(limit.networks, (self.exits[n] for n in numbers)))
-                limit.returns = limit.networks
+                limit.routes = {item: self.exits[n] for item, n in zip(limit.networks, numbers) if n != 'home'}
+                limit.returns = tuple(limit.routes)
+                if identity not in limit.routes:
+                    limit.pause()
             self.route_failed = False
             self.review = None
         except Exception:
@@ -893,7 +897,7 @@ def action(app, payload):
         numbers = payload.get('exits')
         if (type(numbers) is not list or type(payload.get('rules')) is not list
                 or len(numbers) != len(payload['rules']) or len(numbers) > tn.MAX_NETWORKS
-                or any(type(n) is not int or not 1 <= n <= tn.MAX_NETWORKS for n in numbers)
+                or any(n != 'home' and (type(n) is not int or not 1 <= n <= tn.MAX_NETWORKS) for n in numbers)
                 or len(set(numbers)) < 2):
             raise VpnError('invalid_request')
     if payload['action'] in ('limit-port', 'resume-port', 'route-port') and ('port' in payload or 'rules' in payload):
