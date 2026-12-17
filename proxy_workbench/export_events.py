@@ -675,8 +675,12 @@ def _parser():
     mode.add_argument('--send', action='store_true', help=f'opt in to local delivery using {WEBHOOK_ENV}')
     mode.add_argument('--collect', action='store_true', help='save verified summaries to the local inbox')
     mode.add_argument('--archive', metavar='DIR',
-                      help='write aggregate reports in a dedicated new local directory')
-    parser.add_argument('--collection', help='required collection ID for --archive')
+                      help='archive aggregate reports or selected local group ports')
+    parser.add_argument('--local-port', action='append', metavar='PORT',
+                        help='preview a saved loopback group port for --archive --once (repeat to select more)')
+    parser.add_argument('--confirm-local', metavar='SHA256',
+                        help='write exactly the private files approved in the --local-port preview')
+    parser.add_argument('--collection', help='required collection ID for aggregate reports')
     parser.add_argument('--confirm-commit', action='store_true',
                         help='allow local Git commits of changed reports during this --archive run')
     parser.add_argument('--interval', type=int, metavar='SECONDS',
@@ -694,7 +698,11 @@ def _parser():
 def main(argv=None):
     parser = _parser()
     args = parser.parse_args(argv)
-    if args.archive is not None:
+    if args.local_port or args.confirm_local is not None:
+        if (not args.local_port or not (args.archive or '').strip() or not args.once
+                or args.collection is not None or args.confirm_commit or args.interval is not None):
+            parser.error('local ports require a separate one-shot archive')
+    elif args.archive is not None:
         if not (args.collection or '').strip() or not args.archive.strip():
             parser.error('missing archive path or collection')
         if args.interval is not None and (args.once or not 1 <= args.interval <= 86400):
@@ -703,6 +711,11 @@ def main(argv=None):
         parser.error('archive mode required')
     root = args.data / 'exports'
     try:
+        if args.local_port:
+            from .export_events_local import archive_ports
+
+            _log(**archive_ports(args.data, args.archive, args.local_port, args.confirm_local))
+            return 0
         if args.status or args.diagnose:
             report = _report(args.data, 0 if args.diagnose else args.limit, diagnose=args.diagnose)
             print(json.dumps(report), flush=True)

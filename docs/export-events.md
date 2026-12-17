@@ -114,6 +114,57 @@ Keep the directory dedicated to the command. If its record is missing or
 a write was interrupted, preserve the old folder and choose a new path.
 Only the six generated files are intended for sharing.
 
+## Private archive of local group ports
+
+Use this one-shot mode to keep a private copy of the client addresses for
+your [saved group ports](group-ports.md). A publication cannot prove that
+its upstream addresses belong to you or are safe to copy. The command
+reads only `group-ports.json`. It can export only `127.0.0.1` and the saved
+ports you explicitly select. It never starts a listener, checks availability,
+reads published addresses, opens a vault, writes an inbox receipt or
+contacts a webhook.
+
+Choose an existing, owner-controlled parent directory outside your data
+folder and any Git checkout. Use a local disk without sharing or cloud sync.
+The command cannot detect all mounted or synchronized folders. The final
+directory must be new. Use paths without links or `..` components.
+
+1. Preview one to 200 distinct saved ports. Repeat `--local-port` in the
+   desired order. This step writes nothing.
+
+   ```sh
+   proxy-workbench export-events --data ./data --archive ./private/group-ports --once --local-port 8901 --local-port 8902
+   ```
+
+2. Check `entries` in the `local_preview` result. Each local port supports
+   both HTTP and SOCKS5 even when the group's upstream filter names one
+   protocol. To approve the exact files, replace `DIGEST` with the full
+   `confirmation` value from that preview and rerun the same command.
+
+   ```sh
+   proxy-workbench export-events --data ./data --archive ./private/group-ports --once --local-port 8901 --local-port 8902 --confirm-local DIGEST
+   ```
+
+3. Check for `local_archived` and keep the preview's `sha256` values
+   separately if you need to verify a local copy. The directory contains
+   `all.txt`, `http.txt` and `socks5.txt` with one URI per line and
+   `proxies.json` with the same array of `protocol`, `host` and `port`
+   objects as `entries`. These are unencrypted client settings. They omit
+   group names, filters, member IDs and credentials. A loopback address
+   always points to the computer using it. Verify the corresponding group
+   in Workbench before configuring a client.
+
+Approval covers the selected group settings, their order, the data and
+destination directories and the exact output bytes. Usage counters can
+change independently. An edited selection, unsafe path, existing destination
+or mismatched confirmation returns exit code 2. Review a new preview after
+changes. The command writes all four files together into a new owner-only
+directory (POSIX mode `0700` with files `0600`, Windows requires Python 3.13
+or later). On POSIX, your account must own the data directory, settings
+file and destination parent, with no write access for group or others.
+Keep the directory private. This mode requires `--once` and refuses
+`--collection`, `--interval`, `--confirm-commit` and all delivery modes.
+
 ## Enable local delivery explicitly
 
 1. Configure a local n8n Webhook to accept POST and reply promptly with a 2xx status. Use a receiver you control on the same machine and in the same network namespace as this command.
