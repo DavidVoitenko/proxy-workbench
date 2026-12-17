@@ -52,6 +52,7 @@ There is no measurement probe in this module.
 
 ```python
 from proxy_workbench.vpn_exits import Source, from_personal
+from proxy_workbench.vpn_distribution import resolve_pinned
 from proxy_workbench.vpn_core import Mihomo, render_config, render_provider, reserve_ports
 
 # Only after independent owner approval of this access revision.
@@ -60,8 +61,9 @@ with reserve_ports() as bindings:
     private_config = render_config(pool, bindings)
     private_provider = render_provider(pool)
 
-# The trusted pin is supplied independently of the executable.
-status = Mihomo(absolute_local_path, trusted_sha256).check(pool)
+# Verify the active installation against the packaged release manifest.
+path, digest, version = resolve_pinned(data_dir)
+status = Mihomo(path, digest, expected_version=version).check(pool)
 event = status.public()
 ```
 
@@ -91,21 +93,35 @@ event = status.public()
 
 `Mihomo(path, sha256, expected_version=version, timeout=5).check(pool)` builds its own config and
 accepts no free-form arguments, environment, user config or extra paths.
-It requires an absolute path to a regular executable of at most 256 MiB,
-rejects symlinks and set-ID files, and checks an independently pinned
-64-digit SHA-256 against a private copy. A matching digest verifies the
-copy only. The caller must trust the origin of the pin and executable.
-The check is not an operating-system sandbox.
+The application supplies the absolute path, SHA-256 and version from
+[the verified installation](vpn-distribution.md). The executable must be a
+regular file of at most 256 MiB. The checker rejects links. A successful
+check confirms only that the pinned program accepted the generated syntax.
+The checker provides no operating-system sandbox or network isolation.
 
-The POSIX adapter creates a private directory (0700), stages the executable
-at 0600, verifies its digest and changes its mode to 0500. It runs only
-`-v`, compares the release version within 4 KiB, verifies the
-copy again, and runs `-t -d <private directory> -f -` with a private pipe. The check never writes a credential-bearing configuration file. Each child has a separate timeout of at most 30 seconds.
-Home, cache, configuration and working directories point at the temporary
-directory. No user environment is inherited. Output is discarded, and the
-temporary directory is removed on normal completion, refusal and timeout.
-Platforms without these file protections, including Windows pending ACL
-support, report `check_unavailable`.
+On POSIX, the checker rejects set-ID files, creates a private directory
+(0700), stages the executable at 0600, verifies its digest and changes its
+mode to 0500.
+
+On Windows, use Python 3.13 or later and a private, writable data directory
+on a fixed local drive with persistent ACLs. The checker matches the version
+and digest to the packaged Windows release for this machine. It creates a
+private temporary directory beside the installed executable and holds
+Windows handles to prevent replacement of the original and the verified
+copy. It rejects reparse points. Neither step requests elevation. The
+ordinary profile uses placeholder port numbers for syntax checking without
+opening sockets. The split and default-route export checks use the selected
+device document, including its TUN settings. The target determines the
+document format. The local operating system determines which core runs.
+
+Both adapters run only `-v`, check the version within 4 KiB, verify the copy
+again and run `-t -d <private directory> -f -`. The profile goes through stdin.
+The checker writes no credential-bearing configuration file. Each child has
+a separate timeout of at most 30 seconds. The Windows processes run without
+a console. Their system root comes from Windows. Working, home and temporary
+directories point to the private directory. No user environment is inherited.
+Child output stays private. Cleanup runs on success, refusal and timeout.
+Unsupported runtimes report `check_unavailable`.
 
 Use only `status.public()` and `item.public()` in UI responses and events.
 Do not recursively serialize private objects. Exit metadata contains the ID,
@@ -114,6 +130,22 @@ scheme, source, trust and confirmed capabilities only. Status contains
 check. Codes are `ok`, `invalid_pool`, `invalid_pin`, `wrong_hash`,
 `invalid_binary`, `check_unavailable`, `invalid_version`, `invalid_config`
 and `timeout`. None includes child output, arguments, URLs, paths or ports.
+
+## Optional Windows preflight test
+
+On a Windows CI worker with Python 3.13+ and an existing pinned installation,
+run the following in PowerShell from the checkout. Use a worker with outbound
+traffic blocked. The test uses synthetic credentials for one personal profile
+and two Windows device documents. It performs no installation, download,
+activation or route change.
+
+```powershell
+$env:PWB_WINDOWS_PREFLIGHT_DATA = 'C:\private\workbench-data'
+python -m unittest -v tests.test_vpn_core_windows195.InstalledWindowsCheck
+```
+
+The path must contain the `vpn-core` directory. Missing opt-in or an
+unsupported runtime skips the test. A skip provides no Windows evidence.
 
 ## Desktop integration
 

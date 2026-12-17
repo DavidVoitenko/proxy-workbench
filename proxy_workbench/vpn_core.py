@@ -303,12 +303,23 @@ class Mihomo:
         """Check the selected inline profile. A syntax check does not exercise routes or TLS."""
         if type(self.sha256) is not str or not re.fullmatch('[a-fA-F0-9]{64}', self.sha256):
             return CheckStatus.INVALID_PIN
-        if (os.name != 'posix' or not hasattr(os, 'O_NOFOLLOW') or
-                type(self.timeout) not in (int, float) or not 0 < self.timeout <= 30):
+        if type(self.timeout) not in (int, float) or not 0 < self.timeout <= 30:
+            return CheckStatus.CHECK_UNAVAILABLE
+        windows = os.name == 'nt'
+        if windows:
+            from contextlib import nullcontext
+            from . import vpn_core_windows
+            if not vpn_core_windows.supported():
+                return CheckStatus.CHECK_UNAVAILABLE
+            # Syntax-only placeholders. Windows preflight never opens a socket.
+            ports = nullcontext(Bindings(1080, 9090))
+        elif os.name == 'posix' and hasattr(os, 'O_NOFOLLOW'):
+            ports = reserve_ports()
+        else:
             return CheckStatus.CHECK_UNAVAILABLE
         pin = self.sha256.lower()
         try:
-            with reserve_ports() as bindings:
+            with ports as bindings:
                 if default_resolver is not None:
                     if split_file or tun_dns is not None:
                         return CheckStatus.INVALID_POOL
@@ -319,6 +330,8 @@ class Mihomo:
                     return CheckStatus.INVALID_POOL
                 else:
                     config = render_config(exits, bindings, tun_dns=tun_dns)
+                if windows:
+                    return vpn_core_windows._check(self, config)
                 with tempfile.TemporaryDirectory(prefix='pwb-core-') as name:
                     base = Path(name)
                     if stat.S_IMODE(base.stat().st_mode) != 0o700:

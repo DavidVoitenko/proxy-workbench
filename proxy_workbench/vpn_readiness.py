@@ -158,6 +158,9 @@ def assess(data, *, exits=None, leaks=None, conflicts=None, destination=None):
     file names or commands can be supplied through either evidence document.
     """
     checker = os.name == 'posix' and hasattr(os, 'O_NOFOLLOW')
+    if os.name == 'nt':
+        from . import vpn_core_windows
+        checker = vpn_core_windows.supported()
     checks = dict(core=_core(data),
                   checker=_item('passed', 'checker_supported') if checker else _item('failed', 'check_unavailable'),
                   exits=_selection(exits), **evidence_checks(leaks=leaks, conflicts=conflicts))
