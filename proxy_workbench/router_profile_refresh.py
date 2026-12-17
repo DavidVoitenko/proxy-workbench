@@ -1,17 +1,21 @@
-"""Owner-approved local OpenClash refresh. No subscription client or router access."""
+"""Owner-approved local router refresh. No subscription client or router access."""
 from __future__ import annotations
 
 from contextlib import contextmanager, suppress
 import hashlib
 import json
 import os
+import time
 
 from . import corporate_bundle, device_policy_review, route_policy, vpn_distribution
 from .router_profile import MAX_BYTES, MAX_SELECTION, _prepare, _review
 from .vpn_exits import VpnError
+from .vpn_grants import DEFAULT_TTL
 
 
 _SCHEMA = 'openclash-refresh/1'
+_HOME = 'homeproxy-refresh/1'
+_PREVIEW_TTL = 120
 _STATE_LIMIT = 8192
 
 
@@ -121,18 +125,25 @@ def _publish(fd, parent, staged, target, previous):
         os.replace(path.name, target.name, src_dir_fd=fd, dst_dir_fd=fd)
 
 
-def _load(state, binding):
+def _load(state, binding, schema):
     raw, info = _read(state, _STATE_LIMIT, 'approval_unavailable')
     try:
         record = json.loads(raw.decode('ascii'), object_pairs_hook=route_policy.unique_fields)
         checksum = record.pop('checksum')
-        if checksum != _digest(record) or record['schema'] != _SCHEMA:
+        if checksum != _digest(record) or record['schema'] not in (_SCHEMA, _HOME):
             raise ValueError
-        if record['binding'] != binding:
+        if record['schema'] != schema or record['binding'] != binding:
             raise VpnError('approval_mismatch')
         if record.get('revoked') is True:
             raise VpnError('refresh_revoked')
-        if (set(record) != {'schema', 'binding', 'options', 'policy', 'members', 'count', 'outputs'}
+        fields = {'schema', 'binding', 'options', 'policy', 'members', 'count', 'outputs'}
+        if schema == _HOME:
+            if type(record['issued']) is not int:
+                raise ValueError
+            if set(record) == {'schema', 'binding', 'preview', 'issued'} and type(record['preview']) is str:
+                return record, _revision(info)
+            fields.add('issued')
+        if (set(record) != fields
                 or type(record['count']) is not int or type(record['members']) is not list
                 or not 1 <= record['count'] <= len(record['members']) <= MAX_SELECTION
                 or type(record['outputs']) is not list or not 1 <= len(record['outputs']) <= 2):
@@ -151,50 +162,109 @@ def _save(fd, parent, state, previous, record):
         return staged[1]
 
 
-def _pass(args, source, target, state, fd, parent):
+def _pass(args, source, target, state, fd, parent, measurements):
+    home = args.target == 'homeproxy'
+    schema = _HOME if home else _SCHEMA
     binding = _digest([str(source), str(target), parent.st_dev, parent.st_ino])
-    options = _digest([args.max_exits, args.max_bytes, args.include_credentials])
+    settings = [args.max_exits, args.max_bytes, args.include_credentials]
+    if home:
+        settings.extend([args.input_format, str(measurements)])
+    options = _digest(settings)
     previous = current = old_state = None
-    if args.enable_refresh:
-        if os.path.lexists(target) or os.path.lexists(state):
+    enrolling = args.enable_refresh or args.preview_refresh
+    if enrolling:
+        if os.path.lexists(target) or (not home and os.path.lexists(state)):
             raise VpnError('output_exists')
+        if home and (args.enable_refresh or os.path.lexists(state)):
+            pending, old_state = _load(state, binding, schema)
+            if 'preview' not in pending:
+                raise VpnError('output_exists')
+            if args.enable_refresh and not pending['issued'] <= time.time() < pending['issued'] + _PREVIEW_TTL:
+                raise VpnError('preview_expired')
     else:
-        record, old_state = _load(state, binding)
+        record, old_state = _load(state, binding, schema)
         if args.revoke_refresh:
-            _save(fd, parent, state, old_state, dict(schema=_SCHEMA, binding=binding, revoked=True))
+            _save(fd, parent, state, old_state, dict(schema=schema, binding=binding, revoked=True))
             return dict(code='refresh_revoked')
+        if 'preview' in record:
+            raise VpnError('confirmation_required')
         if options != record['options']:
             raise VpnError('approval_mismatch')
+        if home and not record['issued'] <= time.time() < record['issued'] + DEFAULT_TTL:
+            raise VpnError('approval_expired')
         current, current_info = _read(target, MAX_BYTES, 'refresh_conflict')
         previous = _revision(current_info)
         if _stamp(current, current_info) not in record['outputs']:
             raise VpnError('refresh_conflict')
 
     raw, source_info = _read(source, device_policy_review._MAX_BYTES, 'input_unavailable')
-    doc = _review(raw)
-    if len(doc['proxies']) > MAX_SELECTION:
-        raise VpnError('invalid_limit')
-    # Bind entire original rows, including omitted credentials, and every
-    # rule in order. _review verifies the selector against the ordered rows.
-    members = [_digest(row) for row in doc['proxies']]
-    policy = _digest(['proxy-groups' in doc, doc['rules']])
-    if not args.enable_refresh:
+    inputs = {source: _revision(source_info)}
+    if home:
+        from . import router_profile_home
+
+        evidence = None
+        if measurements is not None:
+            evidence, info = _read(measurements, MAX_BYTES, 'measurements_unavailable')
+            inputs[measurements] = _revision(info)
+        output, report, rows, profile, deadline = router_profile_home.prepare(args, raw, source_info, evidence)
+        policy = _digest([args.input_format, profile])
+    else:
+        doc = _review(raw)
+        rows = doc['proxies']
+        if len(rows) > MAX_SELECTION:
+            raise VpnError('invalid_limit')
+        policy = _digest(['proxy-groups' in doc, doc['rules']])
+    members = [_digest(row) for row in rows]
+    if not enrolling:
         if policy != record['policy']:
             raise VpnError('policy_changed')
         if not set(members).issubset(record['members']):
             raise VpnError('unapproved_exit')
-        if len(members) not in (record['count'], len(record['members'])):
+        # A partial HomeProxy input could drop the best candidates before
+        # ranking. A shortened selector is an OpenClash-only feature.
+        if len(members) != len(record['members']) and (home or len(members) != record['count']):
             raise VpnError('incomplete_selection')
-    output, report = _prepare(raw, args.max_exits, args.max_bytes, args.include_credentials)
-    if args.enable_refresh:
-        record = dict(schema=_SCHEMA, binding=binding, options=options, policy=policy,
+        if home and measurements and members != record['members']:
+            raise VpnError('selection_changed')
+    if not home:
+        output, report = _prepare(raw, args.max_exits, args.max_bytes, args.include_credentials)
+    if enrolling:
+        record = dict(schema=schema, binding=binding, options=options, policy=policy,
                       members=members, count=report['exits'])
     elif report['exits'] != record['count']:
         raise VpnError('profile_too_large')
 
-    _check(source, _revision(source_info))
+    if home and enrolling:
+        # Keep the proof private. The receipt only carries a random review
+        # code, never a public digest of credentials or of the source file.
+        token = os.urandom(16).hex() if args.preview_refresh else args.confirm_preview
+        issued = int(time.time()) if args.preview_refresh else pending['issued']
+        proof = _digest([token, issued, record, report, list(inputs.values()), hashlib.sha256(output).hexdigest(),
+                         hashlib.sha256(evidence).hexdigest() if evidence else None])
+        if args.enable_refresh and proof != pending['preview']:
+            raise VpnError('preview_expired')
+        record['issued'] = issued
+
+    def check_inputs():
+        for path, stamp in inputs.items():
+            _check(path, stamp)
+        if home:
+            now = time.time()
+            if enrolling and not issued <= now < issued + _PREVIEW_TTL:
+                raise VpnError('preview_expired')
+            if not record['issued'] <= now < record['issued'] + DEFAULT_TTL:
+                raise VpnError('approval_expired')
+            if now >= deadline:
+                raise VpnError('checks_expired' if measurements else 'snapshot_expired')
+
+    check_inputs()
     _check(target, previous)
     _check(state, old_state)
+    if home:
+        report['expires_at'] = record['issued'] + DEFAULT_TTL
+    if args.preview_refresh:
+        _save(fd, parent, state, old_state, dict(schema=schema, binding=binding, preview=proof, issued=issued))
+        return dict(report, code='preview', preview_token=token, preview_expires_at=issued + _PREVIEW_TTL)
     if output == current:
         return dict(report, code='unchanged')
 
@@ -206,10 +276,10 @@ def _pass(args, source, target, state, fd, parent):
             record['outputs'].append(_stamp(current, current_info))
         state_info = _save(fd, parent, state, old_state, record)
         try:
-            persisted, published = _load(state, binding)
+            persisted, published = _load(state, binding, schema)
             if persisted != record or published[:2] != (state_info.st_dev, state_info.st_ino):
                 raise VpnError('refresh_conflict')
-            _check(source, _revision(source_info))
+            check_inputs()
             _check(state, published)
             _publish(fd, parent, staged, target, previous)
         except BaseException:
@@ -227,15 +297,17 @@ def _pass(args, source, target, state, fd, parent):
 def run(args):
     try:
         source = corporate_bundle.local_path(args.input)
+        measurements = corporate_bundle.local_path(args.measurements) if args.measurements is not None else None
     except (OSError, ValueError):
         raise VpnError('input_unavailable') from None
     try:
         target = corporate_bundle.local_path(args.output)
         state = target.with_name('.' + target.name + '.refresh.json')
-        if source in (target, state) or '.pwb-router.lock' in (source.name, target.name):
+        paths = [source, target, state] + ([measurements] if measurements else [])
+        if len(set(paths)) != len(paths) or any(path.name == '.pwb-router.lock' for path in paths):
             raise VpnError('invalid_arguments')
         with _locked(target.parent) as (fd, parent):
-            return _pass(args, source, target, state, fd, parent)
+            return _pass(args, source, target, state, fd, parent, measurements)
     except VpnError:
         raise
     except FileExistsError:
