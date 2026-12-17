@@ -694,6 +694,11 @@ class _HomePlan:
                  'already_authorized')
         return plan, records, current
 
+    def phrases(self, interval):
+        ips = ' '.join(self.doc['exclusive_ips'])
+        return (f'IPS {ips}',
+                f"MAINTAIN {self.doc['plan_id']} {self.ids[-1]} {self.remaining} {self.doc['expires_at']} {interval}")
+
     def confirm(self, args, owned, current):
         ips = ' '.join(self.doc['exclusive_ips'])
         plan = self.doc['plan_id']
@@ -705,10 +710,28 @@ class _HomePlan:
               f"Verify exclusive control of every address, unused elsewhere, and zero extra cost.\n"
               f"Approved home addresses: {ips}", file=sys.stderr)
         if args.apply:
-            for phrase in (f'IPS {ips}', f"MAINTAIN {plan} {owned['id']} {self.remaining} {until} {args.interval}"):
+            for phrase in self.phrases(args.interval):
                 print(f'Type {phrase} to proceed.', file=sys.stderr)
                 _require(sys.stdin.readline(256).rstrip('\r\n') == phrase, 'cancelled')
                 self.check()
+
+    def enroll(self, records):
+        self.check()
+        self.unclaimed()
+        self.records, self.retry_at = _identities(records), 0
+        self.save()
+
+    def advance(self, api, reading, previous, progress):
+        _, records, current = reading
+        if previous is not None:
+            _require(reading == previous, 'state_changed')
+            self.transfer(api, reading, progress)
+        elif current != records[self.ids[-1]]['ip_address']:
+            return reading
+        return None
+
+    def before_write(self):
+        self.check()
 
     def transfer(self, api, observation, progress):
         plan, records, current = observation
@@ -725,8 +748,8 @@ class _HomePlan:
         marker = self.unclaimed()
         publish_private_file(marker, _encode({'schema': 'webshare-sync-claim/1'}),
                              expected_parent=self.source.parent)
-        self.check()
-        added, final = _move(move, plan, records, progress, self.check, retired=self.ids)
+        self.before_write()
+        added, final = _move(move, plan, records, progress, self.before_write, retired=self.ids)
         self.ids.append(added['id'])
         self.records = _identities(final)
         self.save()
@@ -758,15 +781,9 @@ def _maintain(args, progress):
                     if not args.apply:
                         progress['state'] = 'preview'
                         return
-                    home.records, home.retry_at = _identities(records), 0
-                    home.save()
+                    home.enroll(records)
                     progress.update(state='monitoring', remaining=home.remaining)
-                if previous is not None:
-                    _require(reading == previous, 'state_changed')
-                    home.transfer(api, reading, progress)
-                    previous = None
-                elif current != owner['ip_address']:
-                    previous = reading
+                previous = home.advance(api, reading, previous, progress)
                 checks += 1
                 if not home.remaining or checks == args.checks:
                     if previous is not None:
