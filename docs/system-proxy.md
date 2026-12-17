@@ -1,7 +1,7 @@
 # System proxy through a local gateway
 
 The **Gateway** tab offers an experimental system proxy on **unmanaged
-macOS and Windows computers** during normal desktop startup. The switch
+macOS, Windows and Linux GNOME desktops** during normal startup. The switch
 starts **off**. To disable new sessions, start the desktop process with
 `PROXY_WORKBENCH_SYSTEM_PROXY=0`. Pending recovery stays available.
 Opening the tab and reviewing the proposed port do not read or change native
@@ -22,7 +22,9 @@ the switch off.
    from authentication on the local listener.
 2. On **Gateway**, choose **Use for the whole computer** and review the port
    in the confirmation dialog. The personal
-   listener is the default. To use the public pool, explicitly check its
+   listener is the only choice on GNOME. Start with the GNOME proxy
+   turned off and leave its settings unchanged during the session.
+   On macOS and Windows, to use the public pool, explicitly check its
    separate consent box before pressing the button. A public proxy operator may see unencrypted
    traffic. The same loopback and listener password requirements apply.
    There is no automatic fallback between pools.
@@ -92,14 +94,14 @@ contents. It can contain the previous manual proxy host and port.
 | --- | --- |
 | [macOS](system-proxy-macos.md) | SystemConfiguration preferences for one unambiguous primary service. Only the six HTTP and HTTPS enable, host and port keys are edited. |
 | [Windows](system-proxy-windows.md) | The current user's default LAN connection. A registry transaction covers `ProxyEnable` and `ProxyServer`. WinINet notifications and read-back follow commit. There is no nontransactional fallback. |
-| [Linux GNOME](system-proxy-gnome.md) | Desktop switching is disabled. Read-only diagnostics and a separate isolated test profile are documented independently. |
+| [Linux GNOME](system-proxy-gnome.md) | Personal gateway only. Uses PyGObject, Gio.Settings and the current user's default dconf profile. Requires the proxy to be off. Publishes mode and both host/port pairs together. GNOME cannot lock out concurrent edits between the last check and commit. |
 
 Exclusions and unrelated settings stay outside the write set. Automatic
 discovery, PAC, policy restrictions, credential markers, ambiguous state
 and unsupported values can prevent switching. The adapters cannot detect
 every configuration manager. Native permissions, notification propagation
 and exact recovery after forcibly closing the app still need verification
-on isolated macOS and Windows systems.
+on isolated macOS, Windows and GNOME systems.
 
 ## Local owner interface
 
@@ -116,9 +118,11 @@ This interface does not accept a replacement settings dictionary.
 | Approve pending recovery | `{"action":"recover","confirm":true}` |
 
 Use the returned `port` for review and pass the returned `review` value
-back unchanged before expiry. For a separately approved public pool,
+back unchanged before expiry. For a separately approved public pool on macOS or Windows,
 use `allow_public: true` in both prepare and start. Keep the review value
 private. Only the app can select the listener and determine its port.
+When status reports `personal_only: true`, pass `allow_public: false`
+for both actions. A public selection is refused even with confirmation.
 
 Start, stop and recovery run asynchronously. Read `status` until the
 transition finishes. Only `active` confirms activation. After stopping,
@@ -133,6 +137,7 @@ settings access or gateway check.
 ```sh
 python -m proxy_workbench.system_proxy --dry-run --platform macos --port 8899
 python -m proxy_workbench.system_proxy --dry-run --platform windows --port 8899
+python -m proxy_workbench.system_proxy --dry-run --platform gnome --port 8899
 ```
 
 To test crash recovery without opening a listener or accessing native
@@ -144,7 +149,7 @@ changed journal, connection or route. Native OS recovery still needs
 separate verification on each platform.
 
 ```sh
-python -m unittest tests.test_system_proxy_watch150
+python -m unittest tests.test_system_proxy_watch150 tests.test_system_proxy_linux177
 ```
 
 The following tests use temporary directories, fake native operations

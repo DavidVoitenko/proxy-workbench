@@ -1,4 +1,4 @@
-# Release checks and macOS signing
+# Release checks and platform signing
 
 ## Verify a download
 
@@ -27,6 +27,8 @@ Get-ChildItem *.sha256 | ForEach-Object {
 }
 python C:\path\to\proxy-workbench\packaging\verify_release.py (Get-Item .\*-windows-x64.manifest.json).FullName
 ```
+
+For a signed Windows release, [require the expected publisher](#sign-a-windows-release) as well. The plain command can accept an unsigned build.
 
 For the source and wheel on Linux, run `sha256sum -c *.tar.gz.sha256 *.whl.sha256` with both downloads present. A checksum detects differences from the listed bytes. Someone who can replace both an artifact and its checksum can also make them agree. The [offline download check](download-warnings.md) explains how to respond to a warning.
 
@@ -96,4 +98,29 @@ For a signed release, each macOS runner must already have an unlocked keychain c
 * Set the public repository variable `NOTARYTOOL_PROFILE` to the saved profile name. The optional public variable `MACOS_SIGNING_IDENTITY` must match the full certificate common name exactly. Without it the build requires exactly one valid Developer ID Application identity.
 * Legacy `APPLE_ID`, `APPLE_PASSWORD` and `APPLE_TEAM_ID` secrets alone cannot enable signing. Partial configuration, an inaccessible profile, an expired or ambiguous certificate, failed verification or a rejected submission stops the macOS job before its artifacts are attached. Other release jobs run separately.
 
-On a prepared Mac, set the same public variables in the environment. With the signing identity already installed, run `python3 packaging/build_macos.py --sign --notarize`. The build signs nested code before the outer bundle, submits an intermediate ZIP, validates the stapled application ticket and then creates the distribution ZIP. It separately signs, submits and staples the DMG. Check the final files with the verification command above. The Windows release workflow remains unsigned. These checks do not certify a clean-machine launch or guarantee the absence of operating system warnings.
+On a prepared Mac, set the same public variables in the environment. With the signing identity already installed, run `python3 packaging/build_macos.py --sign --notarize`. The build signs nested code before the outer bundle, submits an intermediate ZIP, validates the stapled application ticket and then creates the distribution ZIP. It separately signs, submits and staples the DMG. Check the final files with the verification command above. These checks do not certify a clean-machine launch or guarantee the absence of operating system warnings.
+
+## Sign a Windows release
+
+**Source checkout.** Signing is off by default. Prepare a trusted x64 Windows machine with Inno Setup 6, the Windows SDK, Windows PowerShell, the project dependencies and the pinned desktop tools from `.github/workflows/release.yml`. Use an existing code-signing certificate in the build account’s personal certificate store. Keep the private key non-exportable. Never supply a PFX, private key or password to the build. Only run reviewed code and dependencies under this account.
+
+Set `PROXY_WORKBENCH_SIGN_THUMBPRINT` to the independently verified certificate thumbprint, exactly 40 hexadecimal digits without spaces. This public selector identifies the certificate. SignTool uses SHA-256 for file signatures and RFC 3161 timestamps. Use a fresh output directory for each build. From the repository root in PowerShell, run
+
+```powershell
+python packaging/build_windows.py --dist dist --installer --sign
+if ($LASTEXITCODE) { throw 'Windows build failed' }
+python packaging/verify_release.py (Get-Item .\dist\*-windows-x64.manifest.json).FullName --require-windows-publisher $env:PROXY_WORKBENCH_SIGN_THUMBPRINT
+if ($LASTEXITCODE) { throw 'Windows publisher verification failed' }
+```
+
+For downloads, run just the second command from a trusted checkout, pointing it at the matching manifest alongside the four files. Obtain the expected thumbprint independently of the download. The strict check requires the GUI, CLI and per-user setup with valid embedded Authenticode signatures, the expected signer and timestamps. It compares both ZIP executables with the verified loose files. The ZIP itself has no publisher signature. This check neither starts setup nor inspects its installed contents. A changed certificate requires a fresh, independent check of the new thumbprint.
+
+The builder checks the GUI and CLI before packaging, signs setup after Inno Setup finishes, then rechecks all three publishers and file hashes before writing the manifest. A missing tool, missing requested installer, failed timestamp or unconfirmed signature stops the signed build. Discard output from failed runs. The manifest’s `signing` record contains the public thumbprint, timestamp state and per-file results. Checking this record alone establishes consistency with the manifest, not independent trust in its publisher.
+
+For a **local test only**, replace `--sign` with `--sign-local` and use the plain manifest check. This sets the channel to `local` and omits the external timestamp request. Windows certificate validation can still consult the network according to host policy. The strict public release check rejects these builds. Both modes use a real signing key. Neither mode is enabled by setting a thumbprint alone.
+
+### Optional release runner
+
+With the Windows signing option installed in `release.yml`, leave both repository variables unset for the ordinary unsigned build. Before opting in, restrict a dedicated, ephemeral self-hosted Windows runner labelled `pwb-windows-signing` to the reviewed release workflow and protected release tags. Enforce that restriction outside the workflow. A label alone cannot protect a signing key. Never expose this runner to pull requests or untrusted jobs.
+
+The opt-in uses public repository variables `PWB_WINDOWS_SIGNING=enabled` and `PROXY_WORKBENCH_SIGN_THUMBPRINT`. Only a release tag pushed by the repository owner qualifies, including the owner check on reruns. Manual dispatch, incomplete settings and failed verification block Windows attachment when signing is configured. Other release jobs run separately. No workflow provisions a certificate.

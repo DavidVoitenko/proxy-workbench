@@ -108,10 +108,12 @@ class Operations(Protocol):
     def read(self) -> Snapshot: ...
 
     def compare_exchange(self, expected: Snapshot, replacement: dict) -> bool:
-        """Atomically verify scope, flags and fields, then replace only owned keys.
+        """Verify scope, flags and fields and publish owned keys as one group.
 
         Preserve exclusions and unrelated settings. False guarantees no write.
-        A backend unable to meet this contract must remain preview-only.
+        GNOME's batch commit cannot lock out external editors between
+        comparison and publication. Recheck immediately before the commit
+        and verify its result. Never fall back to per-key writes.
         """
         ...
 
@@ -289,6 +291,8 @@ class Switch:
         """
         if confirmed is not True:
             raise ProxyError('switch_requires_consent')
+        if getattr(self.operations, 'personal_only', False) is True and allow_public:
+            raise ProxyError('gateway_unavailable')
         if on_active is not None and not callable(on_active):
             raise ProxyError('activation_callback_failed')
         target = self.adapter.target(port)
@@ -353,12 +357,15 @@ class Switch:
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
     parser.add_argument('--dry-run', required=True, action='store_true')
-    parser.add_argument('--platform', required=True, choices=('macos', 'windows'))
+    parser.add_argument('--platform', required=True, choices=('macos', 'windows', 'gnome', 'linux'))
     parser.add_argument('--port', required=True, type=int)
     args = parser.parse_args(argv)
-    adapter = MacOS if args.platform == 'macos' else Windows
+    if args.platform in ('gnome', 'linux'):
+        from .system_proxy_gnome import GNOME as adapter
+    else:
+        adapter = MacOS if args.platform == 'macos' else Windows
     try:
-        target = adapter.target(args.port)
+        target = adapter.target(_port(args.port))
     except ProxyError:
         parser.error('Choose a port from 1 to 65535.')
     print('Preview only. No settings read or changed. Gateway availability was not checked.')

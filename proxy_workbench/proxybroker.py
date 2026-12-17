@@ -427,6 +427,10 @@ def _parser() -> argparse.ArgumentParser:
     serve.add_argument('--ca-file', action='append', metavar='PEM', help='Local CA bound to the DNS selection')
     serve.add_argument('--confirm-dns', action='store_true', help='Approve this local DNS server and CA')
     serve.add_argument('--confirm-credentials', action='store_true', help='Allow a private export containing logins')
+    serve.add_argument('--udp-target', action='append', metavar='IPv4:PORT',
+                       help='Serve UDP ASSOCIATE only, to one application on your UDP echo host')
+    serve.add_argument('--confirm-udp', action='store_true',
+                       help='Approve the live authenticated UDP check and this exact destination')
     serve.add_argument('--passphrase-stdin', action='store_true', help='Read one line from a private pipe')
     serve.add_argument('--json', action='store_true', help='Emit the local address as JSON')
     for name in ('find', 'grab'):

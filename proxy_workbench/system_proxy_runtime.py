@@ -30,13 +30,15 @@ def native():
         from .system_proxy_windows import Operations
         return sp.Windows, Operations()
     if sys.platform.startswith('linux'):
-        from .system_proxy_gnome import GNOME, Operations
-        return GNOME, Operations()
+        from .system_proxy_gnome import GNOME, DesktopOperations
+        return GNOME, DesktopOperations()
     return None, None
 
 
 def configured(app):
     default = '1' if sys.platform in ('darwin', 'win32') else '0'
+    if sys.platform == 'linux' and 'GNOME' in os.environ.get('XDG_CURRENT_DESKTOP', '').split(':'):
+        default = '1'
     enabled = os.environ.get('PROXY_WORKBENCH_SYSTEM_PROXY', default) == '1'
     directory = default_dir()
     if not enabled and not (directory / 'system-proxy-recovery.json').exists():
@@ -69,6 +71,7 @@ class Manager:
         self.app = app
         self.switch = sp.Switch(directory, adapter, operations)
         self.supported = operations is not None and getattr(operations, 'write_supported', True)
+        self.personal_only = getattr(operations, 'personal_only', False) is True
         self._watch = None
         if getattr(operations, 'watch_required', False) is True:
             from .system_proxy_watch import watch
@@ -89,7 +92,8 @@ class Manager:
             if self._thread is None and self.switch.journal.exists():
                 state = 'recovery'
             return dict(state=state, port=self._choice.port if self._choice else None,
-                        personal=bool(self._choice and self._choice.personal), code=self._code,
+                        personal_only=self.personal_only, personal=bool(self._choice and self._choice.personal),
+                        code=self._code,
                         available=self.supported if state == 'recovery' else self.enabled and not self._closed)
 
     def _ready(self, recovery=False):
@@ -99,6 +103,8 @@ class Manager:
             raise sp.ProxyError('recovery_pending' if not recovery else 'stale_review')
 
     def _prepare(self, public):
+        if self.personal_only and public:
+            raise sp.ProxyError('gateway_unavailable')
         with self._lock:
             self._ready()
             self._review = None
