@@ -1100,6 +1100,10 @@
         if (progress.expired_skipped) area.append(counter(uiLabel('personal.skippedExpiry'), progress.expired_skipped));
         if (progress.proxy_pause && progress.error === 'target_unavailable')
           area.append(hint(uiLabel('resumeOwn.proxyPause', {code:progress.proxy_pause})));
+        else if (progress.target_pause && progress.error === 'target_unavailable')
+          area.append(hint(progress.repeated_status === progress.target_pause ?
+            uiLabel('resumeOwn.repeatedStatus', {code:progress.target_pause}) :
+            uiLabel('resumeOwn.targetPause', {code:progress.target_pause})));
         else if (Object.hasOwn(statuses, progress.error)) area.append(hint(uiLabel(statuses[progress.error])));
       }
       if (data.listener?.device_revoked) {

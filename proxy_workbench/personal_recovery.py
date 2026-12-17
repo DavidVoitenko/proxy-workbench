@@ -10,6 +10,7 @@ import secrets
 import time
 
 from .personal import PersonalError
+from .proxytool import TARGET_OUTAGE_HOSTS, TARGET_OUTAGE_WINDOW_S
 
 
 @dataclass(frozen=True, repr=False)
@@ -27,7 +28,7 @@ class Receipt:
 
 
 class NetworkWindow:
-    """Short, in-memory hold before an unanswered dial becomes a verdict."""
+    """One bounded streak of silence or matching HTTPS errors per manual check."""
 
     def __init__(self, items, task, *, resuming):
         from . import personal_history
@@ -37,6 +38,8 @@ class NetworkWindow:
             site['profile_id'] == task and (site.get('last_ok') or 0) >= since
             for item in items for site in (item.get('history') or {}).get('sites', ()))
         self.held = []
+        self.refusal = None
+        self.deferred_replies = 0
         self.paused = False
 
     def release(self):
@@ -47,24 +50,31 @@ class NetworkWindow:
     def pause(self):
         # Uncommitted entries are already in the original remainder.
         self.paused = True
+        if self.refusal is not None:
+            self.deferred_replies += len(self.held)
         self.held.clear()
 
-    def observe(self, host, receipt, no_reply):
-        if not no_reply:
+    def observe(self, host, receipt, no_reply, refusal=None):
+        if not no_reply and refusal is None:
             if receipt.status == 'passed':
                 self.armed = True
             return self.release() + [receipt]
         if self.paused:
+            if refusal is not None:
+                self.deferred_replies += 1
             return []
-        if not self.armed:
-            return [receipt]
+        # A target that answers over TLS supplies evidence even on the first
+        # run. Silence still requires earlier success or a manual resume.
+        ready = self.release() if self.refusal != refusal else []
+        self.refusal = refusal
+        if no_reply and not self.armed:
+            return ready + [receipt]
         now = time.monotonic()
-        ready = []
-        while self.held and (now - self.held[0][0] > 60 or len(self.held) >= 16):
+        while self.held and (now - self.held[0][0] > TARGET_OUTAGE_WINDOW_S or len(self.held) >= 16):
             ready.append(self.held.pop(0)[2])
         self.held.append((now, host, receipt))
         # Credentials, ports and protocols on the same host count once.
-        if len({key for _, key, _ in self.held}) >= 3:
+        if len({key for _, key, _ in self.held}) >= TARGET_OUTAGE_HOSTS:
             self.pause()
         return ready
 
