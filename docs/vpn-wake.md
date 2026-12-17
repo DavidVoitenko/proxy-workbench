@@ -6,6 +6,12 @@ Locking the file vault from the interface also ends them, including links
 made from in-memory entries. The listener closes. A client cannot reuse its
 old link after wake or unlock.
 
+If you separately enabled [automatic return for a personal gateway](trusted-networks.md#returning-after-sleep-or-a-lost-route),
+Desktop can resume that same metered port after a fresh network check.
+Even a short sleep pauses the restricted port. This permission lasts only
+for the approved session and networks. It cannot issue replacement links,
+start a system tunnel or clear a Wi-Fi sign-in requirement.
+
 To resume, wait for wake, unlock the vault if needed and open **Sources →
 VPN setup**. Leave the panel visible. It checks Desktop's local network
 state every 2.5 seconds and checks sooner when the browser reports a change
