@@ -8,8 +8,19 @@ from . import branding
 
 
 MAX_HAR_BYTES = 4096
+PLACEHOLDER = 'https://owner.invalid/'
+SCOPE_FIELD = '_workbenchOwnerScope'
+COMMENT = 'Signed GET. URL and date are placeholders. Wait includes response headers.'
 TRANSFER_ERRORS = frozenset({'timeout', 'fetch_failed', 'unsupported_encoding',
                              'incomplete_body', 'invalid_length', 'too_large'})
+
+
+def result_for_status(status):
+    if 200 <= status < 300:
+        return 'success'
+    if status in (301, 302, 303, 307, 308):
+        return 'redirect'
+    return 'http_error' if status >= 400 else 'other_status'
 
 
 def _ms(start, end):
@@ -19,7 +30,8 @@ def _ms(start, end):
 class Capture:
     """Keep scalar measurements only. CONNECT and the GET share a trace."""
 
-    def __init__(self):
+    def __init__(self, scope):
+        self.scope = scope
         self.start = self.tls = self.secure = self.send = self.sent = self.headers = self.end = None
         self.request_size = -1
         self.version = ''
@@ -60,15 +72,7 @@ class Capture:
                 or (error is not None and error not in TRANSFER_ERRORS)
                 or (error is None and not self.status)):
             raise ValueError('incomplete_trace')
-        if error is not None:
-            outcome = error
-        elif 200 <= self.status < 300:
-            outcome = 'success'
-        elif self.status in (301, 302, 303, 307, 308):
-            outcome = 'redirect'
-        else:
-            outcome = 'http_error' if self.status >= 400 else 'other_status'
-
+        outcome = error or result_for_status(self.status)
         size = self.received if outcome == 'success' else -1
         timings = {
             'dns': -1, 'blocked': -1, 'connect': _ms(self.start, self.send),
@@ -80,7 +84,7 @@ class Capture:
         entry = {
             'startedDateTime': '1970-01-01T00:00:00.000Z',
             'time': _ms(self.start, self.end), 'timings': timings, '_result': outcome,
-            'request': {'method': 'GET', 'url': 'https://owner.invalid/', 'httpVersion': 'HTTP/1.1',
+            'request': {'method': 'GET', 'url': PLACEHOLDER, 'httpVersion': 'HTTP/1.1',
                         'headers': [], 'cookies': [], 'queryString': [],
                         'headersSize': self.request_size, 'bodySize': 0},
             'response': {'status': self.status, 'statusText': '', 'httpVersion': self.version,
@@ -92,7 +96,7 @@ class Capture:
         document = {'log': {
             'version': '1.2',
             'creator': {'name': branding.PRODUCT_NAME, 'version': branding.PRODUCT_VERSION},
-            'comment': 'Signed GET. URL and date are placeholders. Wait includes response headers.',
+            'comment': COMMENT, SCOPE_FIELD: self.scope,
             'entries': [entry],
         }}
         if len(json.dumps(document, allow_nan=False).encode()) > MAX_HAR_BYTES:

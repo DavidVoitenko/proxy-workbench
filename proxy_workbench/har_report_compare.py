@@ -5,9 +5,10 @@ import argparse
 from collections import Counter
 from dataclasses import dataclass
 import json
+import re
 import sys
 
-from proxy_workbench import redirect_report as rr
+from proxy_workbench import owner_fetch_har as owner, redirect_report as rr
 from proxy_workbench.redirect_compare import write_new_file
 
 
@@ -32,21 +33,60 @@ class _Sample:
     chain: str | None
     time: int | float | None
     phases: tuple
+    owner_metrics: dict | None
 
     @property
     def failure(self):
         if self.status is None:
             return 'no_response'
-        return 'http_error' if self.status >= 400 else None
+        if self.status >= 400:
+            return 'http_error'
+        if self.owner_metrics and self.owner_metrics['result'] in owner.TRANSFER_ERRORS:
+            return 'transfer_error'
+        return None
 
     def public(self):
         return {'entry': self.index, 'status': self.status, 'failure': self.failure,
-                'chain_outcome': self.chain, 'time_ms': self.time}
+                'chain_outcome': self.chain, 'time_ms': self.time, **(self.owner_metrics or {})}
+
+
+def _owner_capture(log, entries, domains, name):
+    """The required placeholder URL alone can never identify a signed GET."""
+    raw = log['entries']
+    if owner.SCOPE_FIELD not in log:
+        if log.get('comment') == owner.COMMENT or any(
+                entry.url == owner.PLACEHOLDER and '_result' in raw[entry.source_index] for entry in entries):
+            raise rr.InputError(f'{name}: missing signed GET scope, record again')
+        return None, None
+    scope = log[owner.SCOPE_FIELD]
+    invalid = rr.InputError(f'{name}: invalid signed GET recording')
+    if (type(scope) is not str or not re.fullmatch('[a-f0-9]{64}', scope)
+            or '_workbenchAliasSet' in log or len(raw) != 1 or len(entries) != 1):
+        raise invalid
+    if domains != {'owner.invalid'}:
+        raise rr.InputError('use --domain owner.invalid for signed GET recordings')
+    item = raw[0]
+    request, response = item['request'], item['response']
+    status = response['status']
+    result = item.get('_result')
+    received = response.get('_receivedBytes')
+    sent = request.get('headersSize')
+    size = response.get('bodySize')
+    if (request.get('method') != 'GET' or request['url'] != owner.PLACEHOLDER
+            or status != 0 and not 100 <= status <= 599
+            or type(result) is not str
+            or result not in owner.TRANSFER_ERRORS and (not status or result != owner.result_for_status(status))
+            or type(received) is not int or not 0 <= received <= 2**53 - 1
+            or type(sent) is not int or not 0 < sent <= 2**53 - 1
+            or type(size) is not int or size != (received if result == 'success' else -1)):
+        raise invalid
+    return scope, dict(result=result, request_header_bytes=sent, received_bytes=received, body_bytes=size)
 
 
 def _load(path, name, domains, max_bytes, max_steps):
     document = rr.read_har(path, max_bytes, name)
     entries, counts = rr.parse_entries(document, domains, name)
+    scope, metrics = _owner_capture(document['log'], entries, domains, name)
     raw = document['log']['entries']
     namespace = document['log'].get('_workbenchAliasSet')
     if namespace is not None and (type(namespace) is not str or len(namespace) != 32):
@@ -57,6 +97,8 @@ def _load(path, name, domains, max_bytes, max_steps):
     summary = {k: counts[k] for k in ('entries', 'in_scope', 'out_of_scope', 'not_http', 'malformed')}
     summary.update(redirects=0, no_response=0, http_error=0, missing_time=0,
                    broken_chains=sum(value in rr.PROBLEM_OUTCOMES for value in outcomes.values()))
+    if metrics:
+        summary['transfer_errors'] = int(metrics['result'] in owner.TRANSFER_ERRORS)
     repeats = Counter()
     samples = {}
     for entry in entries:
@@ -77,15 +119,15 @@ def _load(path, name, domains, max_bytes, max_steps):
             target = resolved[0] if resolved else kind
         sample = _Sample(entry.source_index + 1, entry.status if entry.status > 0 else None,
                          target, outcomes.get(entry.order), None if unavailable else _ms(item.get('time')),
-                         tuple(_ms(timings.get(key)) for key in PHASES))
-        if sample.failure:
+                         tuple(_ms(timings.get(key)) for key in PHASES), metrics)
+        if sample.failure in ('no_response', 'http_error'):
             summary[sample.failure] += 1
         if sample.time is None:
             summary['missing_time'] += 1
         key = (entry.method, entry.url)
         repeats[key] += 1
         samples[(*key, repeats[key])] = sample
-    return summary, samples, namespace
+    return summary, samples, namespace, scope
 
 
 def _changes(before, after, max_rows):
@@ -125,6 +167,8 @@ def _changes(before, after, max_rows):
                 left.target is not None and left.status != right.status):
             fields.append('redirect')
             totals['redirect_changes'] += 1
+        if left.owner_metrics:
+            fields.extend(key for key, old in left.owner_metrics.items() if old != right.owner_metrics[key])
         if not left.failure and right.failure:
             totals['new_failures'] += 1
         elif left.failure and not right.failure:
@@ -160,15 +204,17 @@ def compare(before, after, domains, *, max_bytes=rr.DEFAULT_MAX_BYTES, max_steps
                                  ('max-steps', max_steps, rr.MAX_STEPS_LIMIT), ('max-rows', max_rows, MAX_ROWS)):
         if type(value) is not int or not 1 <= value <= limit:
             raise rr.InputError(f'--{option} must be between 1 and {limit}')
-    first, left, before_set = _load(before, 'before', allowed, max_bytes, max_steps)
-    last, right, after_set = _load(after, 'after', allowed, max_bytes, max_steps)
+    first, left, before_set, before_scope = _load(before, 'before', allowed, max_bytes, max_steps)
+    last, right, after_set, after_scope = _load(after, 'after', allowed, max_bytes, max_steps)
+    if before_scope != after_scope:
+        raise rr.InputError('incompatible signed GET recordings, check page, group, signer and request preset')
     if before_set != after_set:
         raise rr.InputError('incompatible aliases, export both regional runs together using har-export --after')
     totals, rows = _changes(left, right, max_rows)
     review = any(totals[key] for key in ('changed', 'added', 'removed'))
     warnings = ('malformed', 'broken_chains', 'no_response', 'http_error', 'missing_time')
     for side in (first, last):
-        if not side['in_scope'] or any(side[key] for key in warnings):
+        if not side['in_scope'] or side.get('transfer_errors') or any(side[key] for key in warnings):
             review = True
     return {'schema': 1, 'kind': 'har_report_compare', 'review_required': review,
             'before': first, 'after': last, 'totals': totals, 'changes': rows}

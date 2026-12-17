@@ -79,6 +79,37 @@ endpoint filter of the running group. It provides no evidence of the exit
 IP or country seen by the site. Omit it for an unfiltered group. There is
 one in-flight request per desktop.
 
+## Named request presets
+
+To test the language or representation returned by your page, define
+named presets in the shell that starts the desktop. For example,
+
+~~~sh
+export PROXY_WORKBENCH_FETCH_PRESETS='{"health":{"language":"en","accept":"application/json","marker":"probe-a"},"page":{"language":"uk","accept":"text/html"}}'
+~~~
+
+Add `"preset":"health"` to the POST to send `Accept-Language: en`,
+`Accept: application/json` and `X-Workbench-Marker: probe-a` inside the
+signed HTTPS request. Use `"preset":"page"` for Ukrainian HTML without
+a marker. Omitting `preset` keeps the standard GET. Both authenticated
+desktop and scoped script clients can select any configured preset.
+Each request still requires the exact URL and group. The caller cannot
+supply headers or override preset fields.
+
+- Each preset requires `language` (one of `de`, `en`, `es`, `fr`, `it`,
+  `pl`, `pt`, `ru`, `uk`) and `accept` (`application/json`, `text/html`
+  or `text/plain`). Only `marker` is optional.
+- Names and markers must start with a lowercase ASCII letter and contain
+  at most 24 lowercase ASCII letters, digits or hyphens. Use public test
+  labels only. The site may log or echo the marker. The Web Bot Auth
+  signature still covers the method, target URI and agent. Never use
+  the diagnostic headers for authorization.
+- The setting accepts a JSON object of up to 16 presets and 4096 characters.
+  An invalid entry, extra field or duplicate key disables all named presets.
+  A malformed name in a POST returns 400. An unavailable name returns 403.
+  Restart after changing or unsetting the setting. Switching presets does
+  not reset the service pause.
+
 ## Optional connection retries
 
 By default, omit `retries` or send `"retries":0`. To allow one additional
@@ -157,6 +188,8 @@ It observes only its own transfer. There is no interception, additional
 TLS inspection, redirect following, replay or exit change.
 
 Use the same URL, group, optional country and local header file as above.
+For a [named preset](#named-request-presets), include the same
+`"preset":"health"` field in both recording requests.
 Run this in a private directory with a new filename. The shell sets
 owner-only permissions and refuses to overwrite a regular file.
 
@@ -208,9 +241,22 @@ the later one as `after.har` and run the [offline comparison](redirect-report.md
 proxy-workbench har-compare --domain owner.invalid --before before.har --after after.har
 ~~~
 
-All recordings share the alias `https://owner.invalid/`. Check the page and
-group yourself before comparing. The report compares status and timings.
-Inspect sizes and `_result` in the HAR files. Redirect destinations are
+The command needs only the two files and the placeholder domain. It checks
+`log._workbenchOwnerScope`, an opaque HMAC tag shared by recordings with
+the same page, group ID, requested country (including omission), agent,
+signing key and preset name and values. It reveals whether these match.
+No preset values or names are copied to the HAR. The tag is excluded from
+the comparison report. It cannot verify file integrity or the actual exit.
+
+The desktop creates a random comparison key at `.owner-fetch/har-key`
+in the data folder on the first recording attempt. Keep this file private
+(mode `0600`) and in place across restarts. Unsafe storage returns 502
+`har_unavailable` before connecting. Changing the key or data folder
+prevents matching earlier recordings. Older recordings without the tag
+must be made again. Mismatches return exit 2 without a report.
+
+Check status, timings, transfer result and byte counts together. An
+interrupted 200 response counts as a failure. Redirect destinations are
 omitted, so a recorded redirect appears as `missing_location`. A timing
 change alone can produce exit 1.
 
