@@ -30,9 +30,13 @@ fn cli() -> Command {
     cli
 }
 
-fn finish(mut child: Child) -> Output {
+fn finish(child: Child) -> Output {
+    finish_before(child, WAIT)
+}
+
+fn finish_before(mut child: Child, timeout: Duration) -> Output {
     let root = Path::new(env!("CARGO_TARGET_TMPDIR")).join(format!("vpn-helper-{}", child.id()));
-    let deadline = Instant::now() + WAIT;
+    let deadline = Instant::now() + timeout;
     while child.try_wait().unwrap().is_none() {
         if Instant::now() >= deadline {
             let _ = child.kill();
@@ -193,4 +197,88 @@ fn reviewed_file_needs_a_matching_pin_private_source_and_live_owner() {
     assert_eq!(fs::read(&path).unwrap(), PROFILE);
     fs::remove_file(&path).unwrap();
     fs::remove_dir(dir).unwrap();
+}
+
+#[test]
+fn preflight_accepts_no_other_arguments_or_caller_profile() {
+    for args in [
+        &["--preflight"][..],
+        &["--preflight", "relative-core"],
+        &["--preflight", "/tmp/missing", "--exec", "other"],
+        &["--preflight", "/tmp/missing", "--sha256", PROFILE_PIN],
+        &["--owner-stdin", "--preflight", "/tmp/missing"],
+        &[
+            "--preflight",
+            "/tmp/missing",
+            "--profile",
+            "/tmp/file",
+            "--sha256",
+            PROFILE_PIN,
+        ],
+    ] {
+        let mut command = cli();
+        command.arg("local").args(args);
+        refused(command);
+    }
+}
+
+#[test]
+fn preflight_wrong_digest_has_no_success_receipt_and_cleans_up() {
+    if !ordinary_user() {
+        return;
+    }
+    let size = match (std::env::consts::OS, std::env::consts::ARCH) {
+        ("macos", "aarch64") => 56733090,
+        ("macos", "x86_64") => 60832800,
+        ("linux", "aarch64") => 57344126,
+        ("linux", "x86_64") => 61939838,
+        _ => return,
+    };
+    let dir = Path::new(env!("CARGO_TARGET_TMPDIR")).join(format!("core-{}", std::process::id()));
+    DirBuilder::new().mode(0o700).create(&dir).unwrap();
+    let path = dir.join("private-test");
+    File::options()
+        .write(true)
+        .create_new(true)
+        .mode(0o700)
+        .open(&path)
+        .unwrap()
+        .set_len(size)
+        .unwrap();
+    let link = dir.join("link");
+    symlink(&path, &link).unwrap();
+    for (file, failure) in [(&link, "runtime unavailable"), (&path, "denied")] {
+        let child = cli()
+            .args(["local", "--preflight"])
+            .arg(file)
+            .spawn()
+            .unwrap();
+        let output = finish_before(child, Duration::from_secs(22));
+        assert!(!output.status.success());
+        assert!(output.stdout.is_empty());
+        // A symlink fails staging. A correctly sized, unpinned file reaches
+        // the supervised worker and cannot acknowledge Start.
+        let error = String::from_utf8(output.stderr).unwrap();
+        assert!(!error.contains("private-test"));
+        assert!(error.contains(failure), "{error}");
+    }
+    assert_eq!(fs::metadata(&path).unwrap().len(), size);
+    fs::remove_file(link).unwrap();
+    fs::remove_file(path).unwrap();
+    fs::remove_dir(dir).unwrap();
+}
+
+#[test]
+#[ignore = "requires the owner-installed pinned Mihomo in VPN_HELPER_TEST_CORE"]
+fn installed_core_preflight_confirms_only_after_shutdown() {
+    let path = std::env::var_os("VPN_HELPER_TEST_CORE").expect("VPN_HELPER_TEST_CORE");
+    let child = cli()
+        .args(["local", "--preflight"])
+        .arg(path)
+        .spawn()
+        .unwrap();
+    let output = finish_before(child, Duration::from_secs(22));
+    assert!(output.status.success(), "{output:?}");
+    assert_eq!(output.stdout, b"Preflight OK\n");
+    assert!(output.stderr.is_empty());
 }

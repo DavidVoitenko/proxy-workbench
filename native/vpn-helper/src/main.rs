@@ -9,13 +9,19 @@ use std::path::Path;
 use vpn_helper::Revision;
 
 fn main() -> Result<(), &'static str> {
+    if vpn_helper::preflight::is_worker() {
+        return vpn_helper::preflight::serve_worker().map_err(|_| "worker failed");
+    }
     if vpn_helper::is_worker() {
-        return local::run(false, None);
+        return local::run(false, None, None);
     }
     let args: Vec<_> = std::env::args_os().skip(1).collect();
     match args.as_slice() {
-        [cmd] if cmd == "local" => local::run(false, None),
-        [cmd, owner] if cmd == "local" && owner == "--owner-stdin" => local::run(true, None),
+        [cmd] if cmd == "local" => local::run(false, None, None),
+        [cmd, flag, path] if cmd == "local" && flag == "--preflight" => {
+            local::run(false, None, Some(Path::new(path)))
+        }
+        [cmd, owner] if cmd == "local" && owner == "--owner-stdin" => local::run(true, None, None),
         [cmd, owner, profile, path, sha, pin]
             if cmd == "local"
                 && owner == "--owner-stdin"
@@ -24,8 +30,8 @@ fn main() -> Result<(), &'static str> {
         {
             let pin =
                 Revision::parse(pin.to_str().ok_or("invalid pin")?).map_err(|_| "invalid pin")?;
-            local::run(true, Some((Path::new(path), pin)))
+            local::run(true, Some((Path::new(path), pin)), None)
         }
-        _ => Err("usage: vpn-helper local [--owner-stdin [--profile PATH --sha256 HEX]]"),
+        _ => Err("usage: vpn-helper local [--preflight CORE | --owner-stdin [--profile PATH --sha256 HEX]]"),
     }
 }

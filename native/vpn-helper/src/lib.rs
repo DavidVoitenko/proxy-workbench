@@ -16,6 +16,7 @@ use std::os::unix::net::UnixStream;
 use std::time::{Duration, Instant};
 
 mod pair;
+pub mod preflight;
 mod process;
 mod session;
 mod sha256;

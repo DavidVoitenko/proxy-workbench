@@ -11,8 +11,8 @@ use std::os::unix::net::UnixStream;
 use std::path::Path;
 use std::time::Duration;
 use vpn_helper::{
-    confirm_pair, is_worker, serve_worker, Command, Denied, End, ProcessRuntime, ProfileStore,
-    Revision, Role, Runtime, State, KERNEL_PEER_CHECK,
+    confirm_pair, is_worker, preflight, serve_worker, Command, Denied, End, ProcessRuntime,
+    ProfileStore, Revision, Role, Runtime, State, KERNEL_PEER_CHECK,
 };
 
 const FIXTURE: &[u8] = b"synthetic-profile/1\ncredential-revision=7\n";
@@ -44,9 +44,16 @@ impl Runtime for Worker {
     }
 }
 
-pub fn run(inherited: bool, profile: Option<(&Path, Revision)>) -> Result<(), &'static str> {
+pub fn run(
+    inherited: bool,
+    profile: Option<(&Path, Revision)>,
+    core: Option<&Path>,
+) -> Result<(), &'static str> {
     if is_worker() {
         return serve_worker(Worker { active: Vec::new() }).map_err(|_| "worker failed");
+    }
+    if core.is_some() && (inherited || profile.is_some()) {
+        return Err("invalid plan");
     }
     let end = if let Some((path, pin)) = profile {
         let root = path.parent().ok_or("invalid profile")?;
@@ -54,25 +61,34 @@ pub fn run(inherited: bool, profile: Option<(&Path, Revision)>) -> Result<(), &'
         if root.join(name).as_os_str() != path.as_os_str() {
             return Err("invalid profile");
         }
-        controller(root, true, pin, Some(name))?
+        controller(root, true, pin, Some(name), None)?
     } else {
-        fixture(inherited)?
+        fixture(inherited, core)?
     };
+    if core.is_some() {
+        return writeln!(io::stdout(), "Preflight OK").map_err(|_| "output failed");
+    }
     writeln!(io::stdout(), "{end:?}").map_err(|_| "output failed")
 }
 
 // Only this branch creates or removes files. A caller's profile is read-only.
-fn fixture(inherited: bool) -> Result<End, &'static str> {
-    let pin = Revision::parse(PIN).map_err(|_| "invalid pin")?;
+fn fixture(inherited: bool, core: Option<&Path>) -> Result<End, &'static str> {
+    let pin = Revision::parse(if core.is_some() { preflight::PIN } else { PIN })
+        .map_err(|_| "invalid pin")?;
     let root = std::env::temp_dir().join(format!("vpn-helper-{}", std::process::id()));
     DirBuilder::new()
         .mode(0o700)
         .create(&root)
         .map_err(|_| "temporary directory unavailable")?;
-    let result = controller(&root, inherited, pin, None);
-    match fs::remove_file(root.join(ID)) {
-        Err(err) if err.kind() != io::ErrorKind::NotFound => return Err("profile cleanup failed"),
-        _ => {}
+    let result = controller(&root, inherited, pin, None, core);
+    for name in [Some(ID), core.map(|_| preflight::CORE)]
+        .into_iter()
+        .flatten()
+    {
+        match fs::remove_file(root.join(name)) {
+            Err(err) if err.kind() != io::ErrorKind::NotFound => return Err("file cleanup failed"),
+            _ => {}
+        }
     }
     fs::remove_dir(root).map_err(|_| "directory cleanup failed")?;
     result
@@ -83,6 +99,7 @@ fn controller(
     inherited: bool,
     pin: Revision,
     name: Option<&OsStr>,
+    core: Option<&Path>,
 ) -> Result<End, &'static str> {
     // Derive the expected UID independently, never from inherited input.
     let (local, _owner) = UnixStream::pair().map_err(|_| "pair unavailable")?;
@@ -99,10 +116,22 @@ fn controller(
     let mut store = ProfileStore::open(uid, root).map_err(|_| "store unavailable")?;
     match name {
         Some(name) => store.bind_file(ID, pin, name),
-        None => store.register(ID, pin, FIXTURE),
+        None => store.register(
+            ID,
+            pin,
+            if core.is_some() {
+                preflight::PROFILE
+            } else {
+                FIXTURE
+            },
+        ),
     }
     .map_err(|_| "registration denied")?;
-    let runtime = ProcessRuntime::new(Duration::from_secs(2)).map_err(|_| "invalid timeout")?;
+    let runtime = match core {
+        Some(path) => preflight::stage(uid, root, path),
+        None => ProcessRuntime::new(Duration::from_secs(2)),
+    }
+    .map_err(|_| "runtime unavailable")?;
     let mut session = store
         .session(ID, pin, Role::Operator, runtime)
         .map_err(|_| "binding denied")?;
@@ -117,9 +146,15 @@ fn controller(
             if receipt.id != submitted {
                 return Err(Denied);
             }
+            if core.is_some() {
+                return Ok(());
+            }
             writeln!(io::stdout(), "{} {:?}", receipt.id, receipt.state).map_err(|_| Denied)
         };
         execute(Command::Start(pin))?;
+        if core.is_some() {
+            return execute(Command::Stop);
+        }
         execute(Command::Status)?;
         execute(Command::ApplyProfile(pin))?;
         if inherited {
