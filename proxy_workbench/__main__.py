@@ -140,6 +140,12 @@ def _start(module, argv):
 
 def main(argv=None):
     argv = list(sys.argv[1:] if argv is None else argv)
+    # Internal bootloader callback, outside the user's command grammar.
+    if argv and argv[0] == '--wireguard-guard':
+        if not getattr(sys, 'frozen', False):
+            return 2
+        from . import wireguard_port_guard
+        return wireguard_port_guard.main(argv[1:])
     if argv == ['--system-proxy-watch']:
         from .system_proxy_watch import main as watch_main
         return watch_main()

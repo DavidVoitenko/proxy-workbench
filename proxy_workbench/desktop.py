@@ -3284,6 +3284,8 @@ class DesktopHost:
                 host_vpn_panel.power(self.app, 'sleep')
         if self.app is not None and self.platform in ('win32', 'linux'):
             self.app._desktop_host = self
+            if self.platform == 'win32' and frozen() and not self.layout.portable:
+                self.app.version_notice.catalog.bind_installer(self)
             if self._defer_gateway:
                 # The login preference skips opening the listener. Unlike
                 # explicit --no-gateway it permits a later manual local start.
@@ -3949,9 +3951,15 @@ def main(argv=None):
         passed = host.gui_arguments()
         with host.gui_handle():
             from . import gui
-            return gui.main(['--data', str(layout.data), *passed])
+            result = gui.main(['--data', str(layout.data), *passed])
     finally:
         host.release()
+    # Only the normal return path reaches this point, after both listeners,
+    # worker shutdown and release of the instance locks.
+    finish = getattr(host, '_finish_update', None)
+    if finish is not None and result in (None, 0):
+        return finish()
+    return result
 
 
 def _host_command(argv):

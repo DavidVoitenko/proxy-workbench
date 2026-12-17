@@ -20,6 +20,7 @@ import time
 import warnings
 
 from . import corporate_bundle, vpn_core, vpn_distribution, wireguard_nm, wireguard_profile as wg
+from . import wireguard_schedule as schedule
 from .vpn_exits import VpnError
 
 
@@ -136,7 +137,7 @@ def _groups(args):
     from . import group_plan, group_ports
     from .maintenance import exclusive_lock
 
-    if (args.port or len(args.group) != len(args.conf)
+    if (args.port or len(args.group) != (1 if args.at else len(args.conf))
             or any(not re.fullmatch('[a-f0-9]{16}', key) for key in args.group)):
         raise VpnError('invalid_group')
     data = group_plan._check_folder(corporate_bundle.local_path(args.data))
@@ -183,17 +184,19 @@ def _group_ports(manager, keys, targets):
 
 def _review(args, groups=None):
     targets = _destinations(args.allow)
+    starts = schedule.slots(args.at, len(args.conf))
+    listeners = 1 if starts else len(args.conf)
     ports = (_group_ports(groups, args.group, targets) if groups is not None
-             else args.port or [0] * len(args.conf))
+             else args.port or [0] * listeners)
     fixed = [p for p in ports if p]
-    if (not 1 <= len(args.conf) <= 8 or len(ports) != len(args.conf)
+    if (not 1 <= len(args.conf) <= 8 or len(ports) != listeners
             or len(fixed) != len(set(fixed)) or any(not 1024 <= p <= 65535 for p in fixed)
             or not 1 <= args.seconds <= 86400):
         raise VpnError('invalid_ports_or_lifetime')
     binary, digest, version = vpn_distribution.resolve_pinned(Path(args.data))
     records = []
     key = hashlib.sha256()
-    for source, number in zip(args.conf, ports):
+    for source, number in zip(args.conf, ports*len(args.conf) if starts else ports):
         record, fingerprint = _read(source, number, targets)
         if any(old.profile.private_key == record.profile.private_key for old in records):
             raise VpnError('duplicate_profile')
@@ -211,6 +214,8 @@ def _review(args, groups=None):
     scope = ['workbench-wireguard-port-v1', issued, nonce, os.geteuid(), digest, version, group_binding,
              [(str(row.source), row.stamp, row.port) for row in records],
              [(str(ip), number, name) for ip, number, name in targets], args.seconds]
+    if starts:
+        scope.append(starts)
     mac = hmac.new(key.digest(), json.dumps(scope, separators=(',', ':')).encode(), hashlib.sha256)
     approval = f'wp1.{issued}.{nonce}.{mac.hexdigest()}'
     if args.confirm is not None and not hmac.compare_digest(args.confirm, approval):
@@ -251,8 +256,8 @@ def _output(**kwargs):
 
 
 def _run(args):
-    if sys.platform not in ('darwin', 'linux') or getattr(sys, 'frozen', False):
-        raise VpnError('posix_python_required')
+    if sys.platform not in ('darwin', 'linux'):
+        raise VpnError('unsupported_platform')
     if not os.getuid() or os.getuid() != os.geteuid() or os.getgid() != os.getegid():
         raise VpnError('ordinary_user_required')
     with _groups(args) as groups:
@@ -261,13 +266,16 @@ def _run(args):
 
 def _serve(args, groups):
     records, targets, binary, digest, version, review = _review(args, groups)
+    starts = schedule.slots(args.at, len(records))
+    listeners = records[:1] if starts else records
     if args.confirm is None:
         if args.password_stdin:
             raise VpnError('review_required')
-        _output(ok=True, state='preview', core=version, ports=[r.port for r in records],
+        _output(ok=True, state='preview', core=version, ports=[r.port for r in listeners],
                 seconds=args.seconds, allowed_destinations=len(targets),
                 ignores_profile_dns=any(r.profile.dns_servers or r.profile.search_domains for r in records),
-                group_ports=groups is not None, system_routes=False, tcp_only=True, confirm=review)
+                group_ports=groups is not None, system_routes=False, tcp_only=True, confirm=review,
+                **({'starts_utc':args.at, 'current':schedule.active(starts,time.time())+1} if starts else {}))
         return
     password = _password(args.password_stdin)
     if int(time.time()) - int(review.split('.')[1]) not in range(300):
@@ -275,10 +283,11 @@ def _serve(args, groups):
     from .wireguard_port_runtime import start, verified_core
 
     with _signals() as stop, ExitStack() as stack:
-        core = stack.enter_context(verified_core(binary, digest, version))
+        options = {'scheduled': True} if starts else {}
+        core = stack.enter_context(verified_core(binary, digest, version, **options))
         reservations = []
         # Hold all requested slots while choosing automatic ports.
-        for record in records:
+        for record in listeners:
             sock = stack.enter_context(socket.socket(socket.AF_INET, socket.SOCK_STREAM))
             try:
                 sock.bind((_LOCAL, record.port))
@@ -286,14 +295,27 @@ def _serve(args, groups):
                 raise VpnError('port_unavailable') from None
             reservations.append((sock, sock.getsockname()[1]))
         children = []
-        for record, (sock, port) in zip(records, reservations):
+        for record, (sock, port) in zip(listeners, reservations):
             if stop or not record.unchanged():
                 raise VpnError('review_changed')
             if groups is not None:
                 groups._check_config()
-            config = _config(record, targets, port, password)
+            if starts:
+                if not all(r.unchanged() for r in records):
+                    raise VpnError('review_changed')
+                current = schedule.active(starts, time.time())
+                configs = [_config(r, targets, port, password) for r in records]
+                config = schedule.configure(configs, current)
+            else:
+                config = _config(record, targets, port, password)
             sock.close()
             children.append(stack.enter_context(start(core, port, config)))
+            if starts:
+                schedule.verify(children[0], len(starts), current, initial=True)
+                desired = schedule.active(starts, time.time())
+                if desired != current:
+                    schedule.switch(children[0], len(starts), current, desired)
+                    current = desired
         if stop or not all(r.unchanged() for r in records):
             raise VpnError('review_changed')
         if groups is not None:
@@ -303,7 +325,8 @@ def _serve(args, groups):
         end = time.monotonic() + args.seconds
         wall = time.time() + args.seconds
         _output(ok=True, state='listening', host=_LOCAL, ports=[port for _, port in reservations],
-                username='workbench', seconds=args.seconds, delivery='unverified')
+                username='workbench', seconds=args.seconds, delivery='unverified',
+                **({'current':current+1} if starts else {}))
         while not stop and time.monotonic() < end and time.time() < wall:
             if any(child.poll() is not None for child in children):
                 raise VpnError('core_stopped')
@@ -311,6 +334,12 @@ def _serve(args, groups):
                 groups._check_config()
             if not all(r.unchanged() for r in records):
                 raise VpnError('profile_changed')
+            if starts:
+                desired = schedule.active(starts, time.time())
+                if desired != current:
+                    schedule.switch(children[0], len(starts), current, desired)
+                    current = desired
+                    _output(ok=True, state='switched', current=current+1, delivery='unverified')
             time.sleep(.25)
     _output(ok=True, state='closed')
 
@@ -320,6 +349,8 @@ def _parser():
     parser.add_argument('--data', required=True, action=wg._Once, help='Data directory with an installed pinned Mihomo')
     parser.add_argument('--conf', required=True, action='append', help='Private .conf file, one per local port')
     parser.add_argument('--port', action='append', type=int, help='One port per file, 0 to choose a free port')
+    parser.add_argument('--at', action='append', metavar='HH:MM[:SS]',
+                        help='One daily UTC start per profile, in time order, on a single shared port')
     parser.add_argument('--group', action='append', metavar='ID',
                         help='Reuse one stopped, unmetered group per file instead of --port')
     parser.add_argument('--allow', metavar='[HOST=]IP:PORT', required=True, action='append',

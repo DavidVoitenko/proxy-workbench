@@ -125,6 +125,7 @@
       button(uiLabel('personal.addMyProxies'), () => openPanel(add), 'primary'),
       button(uiLabel('personal.myProxies'), () => openPanel(list)),
       button(fileTitle(), () => openPanel(vault))));
+    window.pwbProviderReplacement?.(root.firstElementChild, openPanel);
   }
   function openPanel(build) {
     reset();

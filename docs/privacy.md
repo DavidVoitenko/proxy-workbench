@@ -15,12 +15,32 @@ The recent error list stays in the current tab for up to 15 minutes.
 
 ## Local files and optional features
 
+The optional `/api/fetch` HAR contains one request summary. It uses
+`owner.invalid` in place of the real URL. No request goes to that name.
+The original signed GET still goes to your approved service. Keep the
+returned HAR private. Its timing, status and byte counts can reveal
+activity.
+
+Resuming Webshare from an encrypted vault checks the saved pages against
+the provider. A resumed page can require another download. Reviewing
+possible replacements in Desktop records manual decisions locally and
+never sends a replacement request.
+
+A Windows update handoff requires an encrypted recovery point. The
+local Desktop receives the passphrase to create and check the backup.
+It does not save that passphrase. Back up excluded vaults separately.
+
 `wireguard-port` passes your reviewed configuration to a local copy of the
 pinned core through stdin. The original file stays on disk. Keep the port
 password private. The core can exchange traffic with your selected peer.
 An application using its own DNS can still disclose hostnames. A DIRECT
 exception in a device file exposes the network address of the client to
 the selected site.
+
+With `--at`, the core opens a local Unix control socket inside a private
+directory (mode 0700). It has no separate password. Use scheduled changes
+only if you trust other processes running under the same account. There
+is no TCP control listener.
 
 The optional update mirror command contacts only the selected cloud
 buckets. Windows may contact certificate services during Authenticode

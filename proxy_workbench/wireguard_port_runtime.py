@@ -10,41 +10,29 @@ import stat
 import subprocess
 import sys
 import tempfile
+from dataclasses import dataclass
 import time
 
 from . import db, vpn_core
 from .vpn_exits import VpnError
 
 
-# This isolated Python process owns and reaps exactly one core. Its last
-# descriptor is a private pipe, never a data channel. EOF covers unexpected
-# death of the CLI even when it cannot run its own cleanup.
-_GUARD = """
-import os, select, subprocess, sys
-owner = int(sys.argv[1])
-child = subprocess.Popen([sys.argv[2], '-d', os.getcwd(), '-f', '-'],
-                         stdin=0, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
-                         start_new_session=True, close_fds=True)
-try:
-    os.close(0)
-    print(child.pid, flush=True)
-    while child.poll() is None:
-        if select.select([owner], [], [], .2)[0]:
-            break
-finally:
-    if child.poll() is None:
-        child.terminate()
-        try:
-            child.wait(3)
-        except subprocess.TimeoutExpired:
-            child.kill()
-            child.wait(3)
-"""
+def _guard_command(reader):
+    if getattr(sys, 'frozen', False):
+        return [sys.executable, '--wireguard-guard', str(reader)]
+    script = Path(__file__).with_name('wireguard_port_guard.py').resolve()
+    return [sys.executable, '-I', '-S', str(script), str(reader)]
 
 
 @contextmanager
-def verified_core(binary, digest, version):
-    with tempfile.TemporaryDirectory(prefix='pwb-wg-') as name:
+def verified_core(binary, digest, version, *, scheduled=False):
+    base = None
+    if scheduled:
+        # Keep a Unix-domain controller under the private member directory.
+        # Avoid exceeding the 104-byte address limit on macOS.
+        if len(os.fsencode(tempfile.gettempdir())) + 55 >= 104:
+            base = '/private/tmp' if sys.platform == 'darwin' else '/tmp'
+    with tempfile.TemporaryDirectory(prefix='pwb-wg-', dir=base) as name:
         root = Path(name)
         tool = root / 'core'
         if (stat.S_IMODE(root.stat().st_mode) != 0o700
@@ -86,6 +74,16 @@ def _owns(pid, port):
     return False
 
 
+@dataclass(frozen=True, repr=False)
+class Member:
+    guard: subprocess.Popen
+    pid: int
+    directory: Path
+
+    def poll(self):
+        return self.guard.poll()
+
+
 @contextmanager
 def start(core, port, config):
     with tempfile.TemporaryDirectory(prefix='member-', dir=core.parent) as directory:
@@ -98,11 +96,13 @@ def start(core, port, config):
         reader, writer = os.pipe()
         guard = None
         try:
-            guard = subprocess.Popen([sys.executable, '-I', '-S', '-c', _GUARD, str(reader), str(core)],
+            if getattr(sys, 'frozen', False):
+                environment['PYINSTALLER_RESET_ENVIRONMENT'] = '1'
+            guard = subprocess.Popen(_guard_command(reader),
                                      cwd=directory, env=environment, umask=0o077, stdin=subprocess.PIPE,
                                      stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
                                      start_new_session=True, pass_fds=(reader,))
-            if not select.select([guard.stdout], [], [], 5)[0]:
+            if not select.select([guard.stdout], [], [], 12)[0]:
                 raise VpnError('core_timeout')
             raw = guard.stdout.readline(32).strip()
             if not raw.isdigit() or not 1 < int(raw) < 2**31:
@@ -122,7 +122,7 @@ def start(core, port, config):
                 time.sleep(.05)
             else:
                 raise VpnError('core_start_failed')
-            yield guard
+            yield Member(guard, pid, Path(directory))
         finally:
             os.close(writer)
             os.close(reader)
