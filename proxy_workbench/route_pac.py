@@ -4,6 +4,7 @@ from __future__ import annotations
 from contextlib import closing
 import hashlib
 import http.client
+import ipaddress
 import json
 import re
 import string
@@ -15,6 +16,22 @@ from .workload_proxy import FORBIDDEN_HOSTS
 _BLOCK = 'PROXY 127.0.0.1:9'
 
 
+_LAN = tuple(map(ipaddress.IPv4Network, ('10.0.0.0/8', '172.16.0.0/12', '192.168.0.0/16')))
+_RESERVED = {'localhost', 'localhost6', 'ip6-localhost', 'ip6-loopback', 'cluster', 'wpad', 'isatap', 'imds'}
+
+
+def _local_device(pattern):
+    """Only exact device identifiers. No implicit bypass for a subnet or suffix."""
+    if isinstance(pattern, ipaddress.IPv4Address):
+        return pattern.packed[-1] not in (0, 255) and any(pattern in network for network in _LAN)
+    if not isinstance(pattern, str):
+        return False
+    label, _, suffix = pattern.partition('.')
+    return (suffix in ('local', 'lan', 'home.arpa') and label[:1].isalpha()
+            and not label.startswith('xn--') and label not in _RESERVED and label not in FORBIDDEN_HOSTS
+            and pattern not in FORBIDDEN_HOSTS and not vpn_sensitive.covers_builtin(pattern))
+
+
 def _rules(raw):
     try:
         doc = json.loads(raw.decode('utf-8'), object_pairs_hook=routes.unique_fields)
@@ -23,18 +40,26 @@ def _rules(raw):
                 or type(doc['rules']) is not list or len(doc['rules']) > routes.MAX_RULES):
             raise ValueError
         rules = []
+        devices = set()
         for row in doc['rules']:
             if type(row) is not dict:
                 raise ValueError
             action = row.get('action')
             fields = {'match', 'action', 'group'} if action == 'group' else {'match', 'action'}
-            if set(row) != fields or action not in ('block', 'direct', 'group'):
+            if set(row) != fields or action not in ('block', 'direct', 'local-direct', 'group'):
                 raise ValueError
             group = row.get('group')
             if action == 'group' and (type(group) is not str or not re.fullmatch('[a-f0-9]{16}', group)):
                 raise ValueError
             pattern = routes._pattern(row['match'])
-            if not isinstance(pattern, str):
+            if action in ('local-direct', 'block') and _local_device(pattern):
+                if action == 'local-direct':
+                    if str(pattern) in devices:
+                        raise ValueError
+                    devices.add(str(pattern))
+                rules.append((str(pattern), action, None))
+                continue
+            if action == 'local-direct' or not isinstance(pattern, str):
                 raise ValueError
             name = pattern.removeprefix('*.')
             if (not pac._public_service_name(name) or vpn_sensitive._name(name) != name
@@ -53,6 +78,10 @@ def _approvals(args, rules):
     approved = args.approved_direct or []
     if len(approved) != len(direct) or set(approved) != direct:
         raise ValueError('direct_approval_required')
+    devices = {pattern for pattern, action, _ in rules if action == 'local-direct'}
+    approved_local = args.approved_local or []
+    if len(approved_local) != len(devices) or set(approved_local) != devices:
+        raise ValueError('local_approval_required')
     ports = {}
     for pair in args.approved_group or []:
         match = re.fullmatch('([a-f0-9]{16}):([1-9][0-9]{0,4})', pair)
@@ -121,7 +150,7 @@ def _compile(rules, ports):
     first = len(lines) + 1
     for pattern, action, key in rules:
         condition = _test(pattern) + ' || ' + _test(pattern + '.')
-        directive = 'DIRECT' if action == 'direct' else _BLOCK
+        directive = 'DIRECT' if action in ('direct', 'local-direct') else _BLOCK
         if action == 'group':
             directive = f'PROXY 127.0.0.1:{ports[key]}'
         lines.append(f'  if ({condition}) return "{directive}";')
@@ -134,6 +163,28 @@ def _compile(rules, ports):
     program = pac._Parser(pac._tokenize(source, digest), digest).parse()
     pac._validate_program(program, digest)
     return content, digest, program, first
+
+
+def _publish(path, content):
+    try:
+        corporate_bundle.publish_private_file(path, content)
+    except FileExistsError:
+        raise ValueError('output_exists') from None
+    except (ValueError, OSError, NotImplementedError):
+        raise ValueError('invalid_output') from None
+
+
+def create_local(args):
+    if not args.out.is_absolute() or args.out.suffix.lower() != '.json':
+        raise ValueError('local_json_required')
+    rows = [dict(match=host, action='local-direct') for host in args.host]
+    rules = _rules(json.dumps(dict(schema=1, rules=rows)).encode())
+    # Check parser limits before publishing a file intended for to-pac.
+    _compile(rules, {})
+    canonical = [dict(match=pattern, action=action) for pattern, action, _ in rules]
+    content = (json.dumps(dict(schema=1, rules=canonical), indent=2) + '\n').encode()
+    _publish(args.out, content)
+    return dict(saved=True, rule_count=len(rules), policy_sha256=hashlib.sha256(content).hexdigest())
 
 
 def convert(args):
@@ -155,6 +206,8 @@ def convert(args):
     if 0 <= index < len(rules):
         _, action, key = rules[index]
         decision.update(action=action, rule=index + 1, reason='matched')
+        if action == 'local-direct':
+            decision.update(action='direct', reason='approved_local')
         if key:
             saved = groups[key].get('route_policy')
             policy = routes.Policy(saved) if saved is not None else None
@@ -173,11 +226,6 @@ def convert(args):
     if groups and revisions != _groups(args.data, ports)[1]:
         raise ValueError('confirmation_mismatch')
     if args.out is not None:
-        try:
-            corporate_bundle.publish_private_file(args.out, content)
-        except FileExistsError:
-            raise ValueError('output_exists') from None
-        except (ValueError, OSError, NotImplementedError):
-            raise ValueError('invalid_output') from None
+        _publish(args.out, content)
     return dict(decision=decision, rule_count=len(rules), groups=len(groups), confirm=confirm,
                 pac_sha256=digest, saved=args.out is not None)
