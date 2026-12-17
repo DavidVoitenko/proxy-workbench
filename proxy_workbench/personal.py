@@ -1348,6 +1348,16 @@ class PersonalDesk:
         item = items[0]
         if not item['auth'] or item['status'] != 'passed' or (item.get('history') or {}).get('quarantined'):
             raise PersonalError('check_first')
+        listener_options = {}
+        if 'backlog' in body or 'prefer_connect' in body:
+            backlog = body.get('backlog', 100)
+            prefer_connect = body.get('prefer_connect', False)
+            if (type(backlog) is not int or not 1 <= backlog <= 100 or type(prefer_connect) is not bool
+                    or protected or network_handoff is not None or udp_associate is not None or pac_guard is not None
+                    or 'device_id' in body or 'asset_cache_origins' in body
+                    or prefer_connect and not item['proxy'].startswith(('http://', 'https://'))):
+                raise PersonalError('invalid_request')
+            listener_options = dict(backlog=backlog, prefer_connect=prefer_connect)
         provider_key = _provider_name(item['provider']).casefold()
         provider_limit = self._admission_limits(items).get(provider_key)
         from .traffic_budget import TrafficBudget
@@ -1401,7 +1411,7 @@ class PersonalDesk:
                                                  traffic_budget=budget, provider_budget=reservation, provider_key=provider_key,
                                                  provider_limit=provider_limit, media_filter=media_filter,
                                                  domain_blocklist=domain_blocklist, asset_cache=asset_cache,
-                                                 upstream_dns=upstream_dns,
+                                                 upstream_dns=upstream_dns, **listener_options,
                                                  **({'client_timeout': client_timeout, 'client_limit': client_limit}
                                                     if client_timeout is not None or client_limit is not None else {}),
                                                  **({'protected': True} if protected else {}),

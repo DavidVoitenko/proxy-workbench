@@ -179,7 +179,7 @@ _SCRIPT = r"""(() => {
       invalid: 'Open the full invitation link sent by the owner.',
       failed: 'Activation failed. Ask the owner for a new invitation.',
       ready: 'Subscription ready.', format: 'Profile format', links: 'Proxy links', base64: 'Base64 links',
-      verify: 'Check the subscription first to enable import. The check verifies the response format.',
+      verify: 'Check the subscription to enable copying and import.',
       install: 'The app registered on this device will receive your private subscription URL. Continue only if you trust that app.',
       startup: 'Automatic exit updates with Mihomo',
       startupHelp: 'For apps that support Mihomo HTTP proxy providers. Import the YAML file as a local profile. Keep certificate checks enabled. Workbench must be reachable for updates.',
@@ -196,8 +196,8 @@ _SCRIPT = r"""(() => {
       copyFailed: 'The browser blocked copying. Allow clipboard access and try again.',
       openFailed: 'Could not open the app. Copy the URL to import it manually.',
       checking: 'Checking…', available: 'The subscription profile is available.',
-      unavailable: 'Subscription unavailable. Check your connection or contact the owner.',
-      scope: 'One request checks the response type and declared size. It cannot confirm import or a working VPN.',
+      unavailable: 'Could not verify the full profile. Check your connection and try again. If the owner changed the profile, ask for a new invitation.',
+      scope: 'This page checks the entire profile against the activation copy (up to 1 MiB). The app downloads it separately. Confirm import and connection in the app.',
       lifetime: 'This page clears the URL and any screenshots after one minute. Copies in the clipboard or app remain.',
       clear: 'Forget URL now', cleared: 'The URL was cleared from this page. Contact the owner if you need another link.'
     },
@@ -241,7 +241,7 @@ _SCRIPT = r"""(() => {
       invalid: 'Откройте полную ссылку на приглашение от владельца.',
       failed: 'Не удалось активировать приглашение. Попросите владельца прислать новое.',
       ready: 'Подписка готова.', format: 'Формат профиля', links: 'Ссылки на прокси', base64: 'Ссылки в Base64',
-      verify: 'Сначала нажмите «Проверить подписку». После проверки формата ответа станет доступен импорт.',
+      verify: 'Для копирования и импорта сначала нажмите «Проверить подписку».',
       install: 'Приложение на этом устройстве получит личную ссылку на подписку. Продолжайте, только если доверяете ему.',
       startup: 'Автообновление выходов в Mihomo',
       startupHelp: 'Для приложений с поддержкой HTTP-провайдеров прокси Mihomo. Импортируйте YAML как локальный профиль. Оставьте проверку сертификатов включённой. Для обновлений нужен доступ к Workbench.',
@@ -258,8 +258,8 @@ _SCRIPT = r"""(() => {
       copyFailed: 'Браузер заблокировал копирование. Разрешите доступ к буферу обмена и повторите попытку.',
       openFailed: 'Не удалось открыть приложение. Скопируйте ссылку для ручного импорта.',
       checking: 'Проверка…', available: 'Профиль подписки доступен.',
-      unavailable: 'Подписка недоступна. Проверьте соединение или обратитесь к владельцу.',
-      scope: 'Один запрос проверяет тип ответа и заявленный размер. Подтвердить импорт или работу VPN по ним нельзя.',
+      unavailable: 'Не удалось сверить весь профиль. Проверьте соединение и повторите попытку. Если владелец изменил профиль, попросите новое приглашение.',
+      scope: 'Страница сверяет весь профиль (до 1 МиБ) с версией на момент активации. Приложение загружает его отдельно. Импорт и подключение проверьте в приложении.',
       lifetime: 'Через минуту страница скроет ссылку и снимки. Копии в буфере обмена и приложении останутся.',
       clear: 'Забыть ссылку сейчас', cleared: 'Ссылка удалена со страницы. Если нужна новая, обратитесь к владельцу.'
     }
@@ -274,7 +274,7 @@ _SCRIPT = r"""(() => {
     ['links', 'text/plain; charset=utf-8'], ['base64', 'text/plain; charset=us-ascii']
   ]);
   let url = '', kind = '', deadline = 0, timer, checked = false;
-  let pending = null;
+  let pending = null, snapshot = null;
   let startupAllowed = false, fileStatus = '', blobURL = '', releaseTimer;
   let status = valid ? '' : 'invalid';
   let profileResult = 'unchecked', verdict = '', delivery = null;
@@ -351,16 +351,10 @@ _SCRIPT = r"""(() => {
     try {
       const reply = await request(url, {method:'GET', referrerPolicy:'no-referrer',
         headers:{'X-PWB-Invite-Check':'1', 'X-PWB-Mihomo-Profile':'1'}});
-      const size = Number(reply.headers.get('Content-Length'));
-      if (!active() || !validProfile(reply) || size > 1024 * 1024) {
-        await reply.body?.cancel();
-        throw new Error();
-      }
-      // A regular Clash response has the same MIME type and may include credentials.
-      const file = await reply.blob();
+      const file = await verifyProfile(reply, true);
       const profile = JSON.parse(await file.text());
       const provider = profile['proxy-providers']?.Approved;
-      if (file.size !== size || 'proxies' in profile || provider?.type !== 'http' ||
+      if ('proxies' in profile || provider?.type !== 'http' ||
           !accept({url:provider.url, kind}) || new URL(provider.url).href !== url) throw new Error();
       if (!active() || !canDownload() || !id('startup').open || document.hidden) return;
       releaseFile();
@@ -400,7 +394,8 @@ _SCRIPT = r"""(() => {
       id('format').textContent = text.format + ' · ' + format;
       const manual = ['auto', 'manual'].includes(id('client').value);
       const supported = canOpen();
-      id('steps').textContent = supported ? (checked ? text.install : text.verify) : manual ? text.paste : text.mismatch;
+      id('steps').textContent = !checked ? text.verify : supported ? text.install : manual ? text.paste : text.mismatch;
+      id('copy').disabled = !checked;
       const button = id('open');
       button.hidden = !supported;
       button.disabled = !checked || !supported;
@@ -448,8 +443,8 @@ _SCRIPT = r"""(() => {
     id('pictures')?.replaceChildren();
     removeQR();
     ticket = url = kind = '';
-    pending = null;
-    id('claim').disabled = true;
+    pending = snapshot = null;
+    id('copy').disabled = id('claim').disabled = true;
     checked = startupAllowed = false;
     releaseFile();
     updateDownload();
@@ -478,10 +473,51 @@ _SCRIPT = r"""(() => {
     return result.url === location.origin + path ||
       (!location.port && result.url === 'https://' + location.hostname + ':443' + path);
   }
-  function validProfile(response) {
-    return response.status === 200 && !response.redirected && response.url === url &&
-      response.headers.get('Content-Type') === media.get(kind) &&
-      /^[1-9][0-9]*$/.test(response.headers.get('Content-Length'));
+  function validTag(tag) {
+    return typeof tag === 'string' && /^"[0-9a-f]{64}"$/.test(tag);
+  }
+  async function verifyProfile(response, startup = false) {
+    // Match vpn_subscription._entity_tag over the original bytes. A new
+    // body with a matching ETag must also match the independent claim.
+    const expected = startup ? snapshot?.startup : snapshot?.profile;
+    const length = response.headers.get('Content-Length');
+    const size = Number(length);
+    if (!active() || response.status !== 200 || response.redirected || response.url !== url ||
+        response.headers.get('Content-Type') !== media.get(kind) ||
+        response.headers.get('Content-Encoding') || response.headers.get('Content-Range') ||
+        !/^[1-9][0-9]*$/.test(length) || size > 1024 * 1024 ||
+        !validTag(expected) || response.headers.get('ETag') !== expected ||
+        !response.body?.getReader || !globalThis.crypto?.subtle) {
+      if (response.body) await response.body.cancel();
+      throw new Error();
+    }
+    const encoder = new TextEncoder();
+    const prefix = encoder.encode('pwb-subscription-etag-v1\0' + kind + '\0');
+    const payload = new Uint8Array(prefix.length + size);
+    payload.set(prefix);
+    const reader = response.body.getReader();
+    try {
+      let offset = prefix.length;
+      while (true) {
+        const {done, value} = await reader.read();
+        if (!active()) throw new Error();
+        if (done) break;
+        if (value.byteLength > payload.length - offset) throw new Error();
+        payload.set(value, offset);
+        offset += value.byteLength;
+      }
+      if (offset !== payload.length) throw new Error();
+      const token = encoder.encode(new URL(url).pathname.slice(5));
+      const key = await crypto.subtle.importKey('raw', token, {name:'HMAC', hash:'SHA-256'}, false, ['verify']);
+      const signature = Uint8Array.from(expected.slice(1, -1).match(/../g), hex => parseInt(hex, 16));
+      if (!await crypto.subtle.verify('HMAC', key, signature, payload) || !active()) throw new Error();
+      // Only a separately confirmed Mihomo download needs a file.
+      if (startup) return new Blob([payload.subarray(prefix.length)], {type:media.get(kind)});
+    } finally {
+      payload.fill(0);
+      await reader.cancel().catch(() => {});
+      reader.releaseLock();
+    }
   }
   function failClaim() {
     clear();
@@ -522,7 +558,9 @@ _SCRIPT = r"""(() => {
     }
     if (controller.signal.aborted) return;
     try {
-      if (!inTime() || !accept(result)) return failClaim();
+      if (!inTime() || !accept(result) || !validTag(result.snapshot?.profile) ||
+          (result.mihomo_profile === true && !validTag(result.snapshot.startup))) return failClaim();
+      snapshot = result.snapshot;
       url = new URL(result.url).href;
       kind = result.kind;
       startupAllowed = result.mihomo_profile === true;
@@ -594,7 +632,7 @@ _SCRIPT = r"""(() => {
     window.addEventListener('pagehide', clear, {once:true});
     document.addEventListener('visibilitychange', active);
     id('copy').addEventListener('click', async () => {
-      if (!active()) return;
+      if (!active() || !checked) return;
       try {
         await navigator.clipboard.writeText(url);
         if (active()) show('copied');
@@ -624,10 +662,10 @@ _SCRIPT = r"""(() => {
       try {
         const response = await request(url, {method:'GET', headers:{'X-PWB-Invite-Check':'1'},
                                              referrerPolicy:'no-referrer'});
-        if (response.body) await response.body.cancel();
+        await verifyProfile(response);
         if (!active()) return;
-        checked = validProfile(response);
-        profileResult = checked ? 'available' : 'unavailable';
+        checked = true;
+        profileResult = 'available';
         update();
         show(profileResult);
       } catch {

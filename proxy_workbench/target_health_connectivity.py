@@ -97,7 +97,11 @@ def timeline(windows, blockers, control_times, seconds, *, whole_jobs=False):
         elif finding in ('connection', 'single_address'):
             finding = 'path'
         elif finding == 'dns_failure':
-            reasons.add('dns_failed_tcp_passed')
+            if len(times) < 2:
+                finding = 'unknown'
+                reasons.add('insufficient_control_times')
+            else:
+                reasons.add('dns_failed_tcp_passed')
         result.append(dict(rows=base['rows'], start_offset_s=base['start_offset_s'],
                            end_offset_s=base['end_offset_s'], finding=finding,
                            control_times=len(times), reasons=sorted(reasons)))
@@ -165,7 +169,7 @@ def from_jobs(records, seconds):
         controls.append(direct)
         verdict = record['diagnosis']
         finding = verdict['finding']
-        if finding == 'possible_internet_connection':
+        if finding == 'possible_internet_connection' or (record['dns_only'] and direct):
             finding = 'device_network'
         elif finding == 'target':
             finding = f"http_{verdict['status']}"
@@ -188,6 +192,14 @@ def from_jobs(records, seconds):
             window.update(finding='unknown', reasons=['extended_window'])
         elif any(a <= end and b >= start for a, b in gaps):
             window.update(finding='unknown', reasons=['unpaired_observations'])
+        elif window['finding'] == 'device_network':
+            # As in a file review, a working IP control must agree across
+            # the entire window. A mixed window cannot confirm either cause.
+            dns = {records[i]['dns_only'] for i in indices}
+            if dns == {True}:
+                window['finding'] = 'dns_failure'
+            elif len(dns) > 1:
+                window.update(finding='unknown', reasons=['partial_device_failure'])
         if previous_end is not None and any(previous_end < a <= b < start for a, b in gaps):
             window['gap_before'] = True
         previous_end = end
@@ -196,4 +208,6 @@ def from_jobs(records, seconds):
     for window in result['windows']:
         if len(records) in window['rows']:
             window['selected'] = True
+            window['latest_window_fresh'] = all(records[i - 1]['diagnosis']['latest_window_fresh']
+                                                for i in window['rows'])
     return result

@@ -261,7 +261,8 @@ class Invitations:
     def received(self, ticket, retry_key, peer):
         fingerprint, _ = _recovery(ticket, retry_key, peer)
         with self._lock:
-            self._replies.pop(fingerprint, None)
+            row = self._replies.pop(fingerprint, None)
+            return row.grant_id if row else None
 
     def check_deadline(self, deadline):
         with self._lock:

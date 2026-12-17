@@ -10,6 +10,8 @@ from tests import web_support
 DOM = r"""
 const assert = require('node:assert/strict');
 const vm = require('node:vm');
+const {webcrypto, createHmac} = require('node:crypto');
+const {ReadableStream} = require('node:stream/web');
 const ticket = 'inv_' + 't'.repeat(43), token = 'pwg_' + 's'.repeat(43);
 async function recipient(kind, override = {}) {
   const calls = [], handoffs = [], history = [], copied = [], elements = {};
@@ -31,6 +33,9 @@ async function recipient(kind, override = {}) {
   const window = element();
   const origin = override.origin || 'https://127.0.0.1:8809';
   const address = origin + '/sub/' + token;
+  const content = Buffer.from('{"sample":"profile"}\n');
+  const profile = '"' + createHmac('sha256',token).update('pwb-subscription-etag-v1\0'+kind+'\0')
+                    .update(content).digest('hex') + '"';
   const location = {
     protocol:'https:', origin, hostname:new URL(origin).hostname, port:new URL(origin).port,
     pathname:'/invite', hash:'#'+ticket, search:'',
@@ -40,23 +45,29 @@ async function recipient(kind, override = {}) {
                clipboard:{async writeText(text) { copied.push(text); }}};
   const context = {
     document, window, location, navigator:nav, history:{replaceState(...args) { history.push(args); }},
-    URL, AbortController, setTimeout:()=>1, clearTimeout:()=>{}, Date:{now:()=>time.now},
+    URL, AbortController, crypto:webcrypto, TextEncoder, setTimeout:()=>1, clearTimeout:()=>{}, Date:{now:()=>time.now},
     async fetch(path, opts) {
       assert.equal(opts.redirect,'error');
       assert.equal(opts.credentials,'omit');
       assert.equal(opts.mode,'same-origin');
       assert.equal(opts.cache,'no-store');
+      if (path === '/invite/received') return {status:204};
       calls.push(opts.method);
       if (path === '/claim') {
         assert.equal(JSON.parse(opts.body).ticket,ticket);
-        return {status:200, redirected:false, json:async()=>({kind, url:override.url || address})};
+        return {status:200, redirected:false, json:async()=>({kind, url:override.url || address, snapshot:{profile}})};
       }
       assert.equal(path,address);
       assert.equal(opts.referrerPolicy,'no-referrer');
       return {status:override.status || 200, redirected:!!override.redirected,
-              url:override.finalURL || address, body:{async cancel() {}},
+              url:override.finalURL || address, body:new ReadableStream({start(stream) {
+                stream.enqueue(content.subarray(0, 3));
+                stream.enqueue(content.subarray(3));
+                stream.close();
+              }}),
               headers:{get(name) {
-                if (name==='Content-Length') return override.length || '100';
+                if (name==='Content-Length') return override.length || String(content.length);
+                if (name==='ETag') return profile;
                 if (name==='Content-Type') return override.mime || media[kind];
               }}};
     }
@@ -67,7 +78,7 @@ async function recipient(kind, override = {}) {
   assert.equal(calls.length,0);
   await elements.claim.click();
   function privatePage() {
-    for (const value of [token,ticket]) {
+    for (const value of [token,ticket,profile.slice(1,-1)]) {
       assert.ok(!JSON.stringify([elements, history, document.title]).includes(value));
     }
     assert.equal(copied.length,0);

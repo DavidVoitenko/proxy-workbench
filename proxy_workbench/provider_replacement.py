@@ -778,6 +778,10 @@ def desktop(data: Path, payload):
     try:
         _require(type(payload) is dict, 'invalid_request')
         action = payload.get('action')
+        if action in ('queue-save', 'queue-open', 'queue-estimate', 'queue-prepare', 'queue-submit',
+                      'webshare-status'):
+            from . import provider_replacement_webshare
+            return provider_replacement_webshare.desktop_queue(data, payload)
         if action == 'list-periods':
             _require(set(payload) == {'action'}, 'invalid_request')
             if not (data / personal.PRIVATE_DB).exists():

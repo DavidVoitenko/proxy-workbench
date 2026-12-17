@@ -74,6 +74,10 @@ This is the pinned install path for [issue 3](https://github.com/DavidVoitenko/p
 
 ## First check
 
+**Source checkout.** In Desktop, [preview and import selected signed profiles](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/asset-catalog.md#import-selected-profiles-in-desktop) together. If a replacement is needed, [save the Webshare queue](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/provider-replacement.md#work-through-a-webshare-queue-in-desktop). Review the cost independently and confirm each permanent replacement separately. After a lost reply check its status before proceeding.
+
+**Source checkout.** Compare earlier jobs in **Results** to [distinguish DNS failure from connection loss](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/target-health.md#distinguish-dns-failures-from-connection-loss). Two independent direct checks are required within one minute. Repeat expired measurements before acting.
+
 **Source checkout.** During a Scrapoxy import, [pause a missing account or restore its previous expiry](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/migration-from-scrapoxy.md#pause-a-missing-account-and-restore-its-expiry). For Webshare, [queue replacements](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/provider-replacement.md#work-through-a-webshare-queue) and review each one before submission. [Wait for a stable home address](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/provider-allowlist.md#wait-for-a-stable-home-connection) on an unreliable connection.
 
 **Source checkout.** In the CLI, [install selected signed profiles together](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/asset-catalog.md#install-selected-profiles-offline). For failed checks, [compare DNS and connection results](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/target-health.md#distinguish-dns-failures-from-connection-loss) and check the age of the last observation.
@@ -185,6 +189,10 @@ Open **Gateway**, start the local listener and copy its displayed address. Enter
 
 Test your own page from that application. If a browser cannot connect, check that the gateway has at least one current match and is still running. Restore the browser's previous proxy setting when you stop the listener. Route sensitive traffic only through trusted endpoints.
 
+**Source checkout.** A Linux administrator can [restore active home sharing](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/vpn-linux-tun.md#restore-active-home-sharing) after a short outage on the same connection. Sharing that you stopped manually stays off. On Windows, [use the reviewed regional DNS pair](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/dns-lab.md#regional-dns-pairs-on-windows) only with both clients stopped.
+
+**Source checkout.** After activating an invitation, [check the entire subscription](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/vpn-share-tls.md#open-a-subscription-on-the-recipient-device) before copying or opening it. The limit is 1 MiB. A changed profile requires a new invitation. Client import remains a separate step. For an offline device bundle, [test each client and protocol](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/device-bundle.md#test-a-local-server-and-client-together) before saving.
+
 **Source checkout.** After an interrupted activation, [try once in the same tab](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/device-invite.md#claim-retry) within 30 seconds from the first press. Keep the same IP address. In Desktop, [measure a signed DNS revision](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/dns-lab.md#apply-a-signed-revision-in-desktop) before updating the two stopped clients.
 
 **Source checkout.** On Windows, [compare the installed routes with your export](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/vpn-windows-status.md#compare-your-windows-export). On a Mac with a signed system helper, [prepare and release the optional PF filter](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/vpn-macos-service.md#optional-pf-filter) at a local console. It can block new connections after the tunnel stops. Existing connections may continue.
@@ -288,6 +296,10 @@ printf 'Authorization: Bearer %s\n' "${PROXY_WORKBENCH_KEY:?}" |
 
 For HTTP 403, check the key's permissions and collection. For a lost response to a job submission, repeat the same request with its original idempotency key. [API guide and examples](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/api.md)
 
+**Source checkout.** A [streaming run](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/api.md#start-a-run) keeps a single queue limit across sources. Use [one metered browser port across trusted networks](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/mcp-status.md#keep-one-browser-port-across-trusted-networks) with the current access ID. The [Windows instructions](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/mcp-windows.md) cover Playwright MCP and Browser Use. Native Windows operation remains unverified.
+
+**Source checkout.** For an approved personal port, [set the TCP backlog and HTTP connection mode](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/proxybroker.md#choose-the-tcp-queue-and-http-request-mode) before starting `proxybroker serve`.
+
 **Source checkout.** [Reconnect a saved SSH profile](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/ssh-port.md#reconnect-after-a-dropped-ssh-connection) after the old connection closes. When a personal TLS batch stops, Desktop can resume unfinished rows with fresh consent. A refusal from the service stops the batch. Use [saved receipts](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/owner-fetch.md#review-a-session-offline) to find failures in an authorized session offline.
 
 **Source checkout.** Read [older ProxyBroker queue fields](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/proxybroker.md#read-a-legacy-queue-report) or [connect an existing script to a personal port](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/proxybroker.md#serve-an-existing-personal-port) from the owning Desktop process.
@@ -367,6 +379,8 @@ To export existing measurements again without a new check, use the same director
 ```sh
 proxy-workbench export --data ./my-run --top 20 --sort quality
 ```
+
+**Source checkout.** For a running personal gateway, choose **Gateway → Developer tools → ZeroOmega** to [download the backup](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/omega-profile.md#download-from-desktop). Save your original extension settings first. Restoring the file replaces them. To keep scheduled snapshots of local ports, [create a separate private Git repository](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/export-events.md#private-git-repository-of-running-group-ports).
 
 **Source checkout.** For an activated Clash link, [review installed Mihomo](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/vpn-subscription.md#check-the-installed-mihomo-core-from-desktop) before pinning its profile. A change to the selected exits pauses delivery until the next check. This cannot verify the phone’s version.
 

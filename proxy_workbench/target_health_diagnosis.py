@@ -69,13 +69,14 @@ class Diagnosis:
             if self.pattern is not None and self.pattern != pattern:
                 self.changed = True
             self.pattern = pattern
-        if finding == 'unknown' and not self.gap:
+        # A complete DNS observation still needs a second job's control.
+        if finding == 'unknown' and not self.gap and not details.get('control_times'):
             self.gap = reason
         if finding == 'unstable':
             self.changed = True
         self.last = dict(finding=finding, reason=reason, **details)
 
-    def batch(self, window, blocker):
+    def batch(self, window, blocker, *, dns_only=False):
         finding = window['finding']
         pairs = window['first_target_pairs']
         pattern = finding
@@ -97,6 +98,8 @@ class Diagnosis:
             self.add(pattern, 'unknown', finding)
         elif blocker:
             self.add(pattern, 'unknown', blocker)
+        elif window['cause'] == 'device_network' and dns_only:
+            self.add(pattern, 'unknown', 'insufficient_control_times', control_times=1)
         elif window['cause'] == 'device_network':
             self.add(pattern, 'possible_internet_connection', 'insufficient_control_times', control_times=1)
         elif window['cause'] in ('target', 'path'):
@@ -160,10 +163,16 @@ def from_history(config, history, comparisons, connectivity):
 def with_connectivity(selected, result):
     """Explain the selected job, preserving any earlier incidents in the timeline."""
     window = next(w for w in result['windows'] if w.get('selected'))
-    if window['finding'] == 'internet_connection':
+    return dict(_selected(selected, window), latest_window_fresh=window['latest_window_fresh'])
+
+
+def _selected(selected, window):
+    if window['finding'] in ('dns_failure', 'internet_connection'):
         review = Diagnosis()
-        review.add(None, 'internet_connection', window['reasons'][0], event=window['event'],
-                   control_times=window['supporting_control_times'])
+        details = dict(control_times=window['control_times'])
+        if window['finding'] == 'internet_connection':
+            details.update(event=window['event'], control_times=window['supporting_control_times'])
+        review.add(None, window['finding'], window['reasons'][0], **details)
         return review.result()
     if window['event'] == 'recovery':
         return dict(selected, event='recovery', reason='all_paths_recovered',

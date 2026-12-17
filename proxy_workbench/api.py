@@ -783,7 +783,30 @@ class _ExportView:
         candidates = self.selection(None, protocol, country)
         return (key, candidates) if len(candidates) > cap else None
 
-    def broad_matches(self, key, candidates, sort, selected):
+    def throughput_matches(self, key, candidates, sort, minimum, age, clock):
+        """One scan of a full-scope partition, with request-local selection bits."""
+        with self._lock:
+            cached = self._broad_order
+        cold = cached is None or cached[0] != key or cached[1] is not candidates
+        mask = bytearray(len(candidates))
+        # Always gather all keys on a cold order. Different limits on a
+        # later page walk can admit rows excluded by this request.
+        columns = None
+        if cold:
+            field = 'score' if sort == 'quality' else 'reliability'
+            proxies, values, lats = columns = ([], [], [])
+        for i, row in enumerate(candidates):
+            if cold:
+                proxies.append(row.get('proxy'))
+                values.append(row.get(field))
+                lats.append(row.get('latency_ms'))
+            if clock - row['checked_at'] <= age:
+                mbps = row.get('mbps')
+                if mbps is not None and not float(mbps) < minimum:
+                    mask[i] = 1
+        return self.broad_matches(key, candidates, sort, mask=mask, columns=columns)
+
+    def broad_matches(self, key, candidates, sort, selected=None, *, mask=None, columns=None):
         """Apply a publication-order subsequence to the full sorted partition."""
         with self._lock:
             cached = self._broad_order
@@ -791,8 +814,8 @@ class _ExportView:
                 try:
                     if sort == 'quality' and _quality_ordered(candidates):
                         self._orders[key] = tuple(candidates)
-                        return selected
-                    positions = _sort_order(candidates, sort)
+                        return selected if mask is None else list(compress(candidates, mask))
+                    positions = _sort_order(candidates, sort, columns)
                 except (KeyError, TypeError, ValueError, OverflowError):
                     return None
                 if positions is None:
@@ -800,17 +823,20 @@ class _ExportView:
                 self._orders[key] = tuple(map(candidates.__getitem__, positions))
                 cached = self._broad_order = key, candidates, array('I', positions)
             order = self._orders[key]
-        if len(selected) == len(candidates):
+        if mask is None:
+            if len(selected) == len(candidates):
+                return order
+            # The filter only drops rows. Merge by identity to avoid hashing
+            # addresses or conflating equal records. Never retain this mask.
+            mask = bytearray(len(candidates))
+            remaining = iter(selected)
+            wanted = next(remaining, None)
+            for index, row in enumerate(candidates):
+                if row is wanted:
+                    mask[index] = 1
+                    wanted = next(remaining, None)
+        elif 0 not in mask:
             return order
-        # The filter only drops rows. Merge by identity to avoid hashing
-        # addresses or conflating equal records. Never retain this mask.
-        mask = bytearray(len(candidates))
-        remaining = iter(selected)
-        wanted = next(remaining, None)
-        for index, row in enumerate(candidates):
-            if row is wanted:
-                mask[index] = 1
-                wanted = next(remaining, None)
         return list(compress(order, map(mask.__getitem__, cached[2])))
 
     def country_union(self, sort, protocol, countries):
@@ -1813,9 +1839,11 @@ def _quality_ordered(rows):
     return True
 
 
-def _sort_order(rows, name):
+def _sort_order(rows, name, columns=None):
     """Permutation of ``rows`` matching ``_DEFAULT_SORT_KEYS[name]``, or ``None``."""
-    if name in ('quality', 'speed'):
+    if columns is not None:
+        proxies, values, lats = columns
+    elif name in ('quality', 'speed'):
         # A shuffled snapshot can be much larger than the CPU cache. Read
         # its three sort fields together before sorting the compact columns.
         field = 'score' if name == 'quality' else 'reliability'
@@ -2208,14 +2236,24 @@ class WorkbenchService(apiv1.Service):
                     age = query.get('max_age_seconds')
                     threshold = len(candidates) // 8
                     use_positions = sort in ('speed', 'quality') and len(candidates) <= _MAX_BROAD_ROWS
+                    # Probe with the usual filter. A narrow query needs
+                    # neither a mask nor temporary columns for the full order.
+                    fuse = (use_positions and in_scope and age is not None and query.get('min_mbps')
+                            and query.get('max_latency_ms') is None and not _flag(query, 'exclude_hosting')
+                            and not query.get('collection_id') and not query.get('profile_id')
+                            and query.get('profile_revision') is None and query.get('anonymity') in (None, '', 'any'))
                     selected = self._filter_rows(candidates, filters, now=clock,
                                                  fresh_age=None if age is None else float(age),
                                                  allowed_collections=None if in_scope else allowed,
-                                                 max_matches=None if use_positions else threshold)
+                                                 max_matches=threshold if fuse or not use_positions else None)
                     if selected is not None and len(selected) <= threshold and view.finite_sort(sort):
                         return sort_rows(selected, sort), view, now
                     if use_positions:
-                        matched = view.broad_matches(key, candidates, sort, selected)
+                        if selected is None:
+                            matched = view.throughput_matches(key, candidates, sort, float(query['min_mbps']),
+                                                              float(age), clock)
+                        else:
+                            matched = view.broad_matches(key, candidates, sort, selected)
                         if matched is not None:
                             return matched, view, now
                 rows = view.selection(sort, indexed, country)

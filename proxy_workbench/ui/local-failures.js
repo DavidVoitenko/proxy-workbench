@@ -216,6 +216,8 @@
     } else if (data.finding === 'target') {
       fields.push(t('targetHealth.service', {number:fmt(data.target + 1)}),
         'HTTP ' + data.status, text('pairedTarget'));
+    } else if (data.finding === 'dns_failure') {
+      fields.push(batchLabel('dns_failure'));
     } else if (data.finding === 'internet_connection') {
       fields.push(batchLabel('connectionLoss'));
     } else if (data.finding === 'possible_internet_connection') {
@@ -229,6 +231,8 @@
       if (data.reason) fields.push(diagnosisReason(data.reason));
     }
     const headline = node('p', '', node('strong', '', fields.join(' · ')));
+    if (data.latest_window_fresh === false)
+      headline.append(node('span', 'hint', ' ' + batchLabel('historyOnly')));
     if (action) headline.append(' ', action);
     if (history) {
       const checks = history.windows.reduce((n, win) => n + win.control_times, 0);

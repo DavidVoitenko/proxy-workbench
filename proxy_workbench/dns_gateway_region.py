@@ -1,7 +1,7 @@
 """One owner-provisioned signed DNS revision for the loopback Desktop gateway."""
 from __future__ import annotations
 
-from contextlib import contextmanager
+from contextlib import ExitStack, contextmanager
 import hashlib
 import json
 import os
@@ -35,15 +35,24 @@ def _snapshot(data):
     paths = [folder / name for name in names]
     stamps = [_stat_stamp(info)]
     target = data / 'dns-lab'
-    if os.path.lexists(target):
-        info = target.lstat()
-        vpn_distribution._safe(info, directory=True)
-        stamps.append(_stat_stamp(info))
-        paths.extend(target / name for name in ('device.yaml', 'gateway.json', 'lab-ca.pem', 'mihomo.json'))
+    folders = [target]
+    if dns_lab_profile._WINDOWS:
+        from . import dns_lab_windows
+        folders.append(dns_lab_windows.pending(target))
+    for directory in folders:
+        if directory is not None and os.path.lexists(directory):
+            info = directory.lstat()
+            vpn_distribution._safe(info, directory=True)
+            stamps.append((directory.name, _stat_stamp(info)))
+            paths.extend(directory / name for name in ('device.yaml', 'gateway.json', 'lab-ca.pem', 'mihomo.json'))
     for path in paths:
         info = path.lstat()
         vpn_distribution._safe(info)
         stamps.append(_stat_stamp(info))
+        if dns_lab_profile._WINDOWS:
+            # Modification times can be restored. Bind consent to the bytes too.
+            with dns_lab_windows._pin(path, directory=False) as acl:
+                stamps.append((acl, hashlib.sha256(_read(path, 16 * 1024 * 1024)).digest()))
     return tuple(stamps)
 
 
@@ -104,6 +113,11 @@ def _account(desk, body):
 
 
 def action(desk, body):
+    with ExitStack() as storage:
+        return _action(desk, body, storage)
+
+
+def _action(desk, body, storage):
     applying = body['action'] == 'region-apply'
     fields = {'action', 'ids', 'expected_accesses'}
     if applying:
@@ -121,6 +135,9 @@ def action(desk, body):
                              or time.monotonic() >= review[2]):
                 raise personal.PersonalError('confirmation_required')
             item, unlock = _account(desk, body)
+            if dns_lab_profile._WINDOWS:
+                from . import dns_lab_windows
+                storage.enter_context(dns_lab_windows.storage(data, desktop=True))
             stamp = _snapshot(data)
             args, cases, paths = _plan(data)
             details = _review(desk, item, args, cases, paths)

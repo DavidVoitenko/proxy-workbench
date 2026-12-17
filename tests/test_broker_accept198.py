@@ -187,7 +187,7 @@ class TemporaryPort(unittest.TestCase):
         self.command(*options, '--limit', '0', error='invalid_limit')
         self.command(*options, '--types', 'SOCKS5', error='account_filter_mismatch')
         self.command(*options, '-c', 'NL', error='account_filter_mismatch')
-        self.command(*options, '--backlog', '5', error='invalid_arguments')
+        self.command(*options, '--backlog', '0', error='invalid_arguments')
         self.command('--list-accounts', '-l', '1', error='invalid_arguments')
         self.assertEqual(self.command(*options, '--types', 'HTTP', 'HTTPS', '-c', 'de', '-l', '10'),
                          dict(address=f'http://127.0.0.1:{self.port}', seconds=1))

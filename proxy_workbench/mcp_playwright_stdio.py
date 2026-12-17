@@ -29,6 +29,13 @@ _PINNED = {
 }
 
 
+def _verify(package):
+    for name, digest in _PINNED.items():
+        with (package / name).open('rb') as stream:
+            if hashlib.file_digest(stream, 'sha256').hexdigest() != digest:
+                raise MonitorError('mcp_version_refused')
+
+
 def _installed():
     if os.name == 'posix':
         for prefix in map(Path, _PREFIXES):
@@ -43,10 +50,7 @@ def _installed():
                 if (not path.is_file() or path.resolve(strict=True) != path
                         or info.st_uid not in (0, os.getuid()) or info.st_mode & 0o022):
                     raise MonitorError('mcp_installation_refused')
-            for name, digest in _PINNED.items():
-                with (package / name).open('rb') as stream:
-                    if hashlib.file_digest(stream, 'sha256').hexdigest() != digest:
-                        raise MonitorError('mcp_version_refused')
+            _verify(package)
             return node, package / 'cli.js'
     raise MonitorError('mcp_unavailable')
 
@@ -101,14 +105,21 @@ def _settings():
                             ignoreHTTPSErrors=False, userAgent=branding.REQUEST_PROFILES['workbench']['User-Agent'])))
 
 
+def _arguments(root, node, cli, proxy, origin, *, chrome=None):
+    settings = _settings()
+    if chrome is not None:
+        settings['browser']['launchOptions']['executablePath'] = str(chrome)
+    (root / 'settings.json').write_text(json.dumps(settings), encoding='utf-8')
+    (root / 'gate.cjs').write_text(_GATE, encoding='utf-8')
+    return [node, cli, '--isolated', '--proxy-server', proxy, '--allowed-origins', origin,
+            '--browser', 'chrome', '--headless', '--no-webmcp', '--snapshot-mode', 'none',
+            '--timeout-navigation', '10000', '--config', 'settings.json', '--init-page', 'gate.cjs']
+
+
 @contextmanager
 def _server(root, proxy, origin):
     node, cli = _installed()
-    (root / 'settings.json').write_text(json.dumps(_settings()), encoding='utf-8')
-    (root / 'gate.cjs').write_text(_GATE, encoding='utf-8')
-    argv = [node, cli, '--isolated', '--proxy-server', proxy, '--allowed-origins', origin,
-            '--browser', 'chrome', '--headless', '--no-webmcp', '--snapshot-mode', 'none',
-            '--timeout-navigation', '10000', '--config', 'settings.json', '--init-page', 'gate.cjs']
+    argv = _arguments(root, node, cli, proxy, origin)
     env = dict(HOME=str(root), TMPDIR=str(root), PATH='/usr/bin:/bin', LANG='en_US.UTF-8')
     with subprocess.Popen(argv, cwd=root, env=env, start_new_session=True, bufsize=0,
                           stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL) as child:
@@ -128,6 +139,23 @@ def _server(root, proxy, origin):
         raise MonitorError('mcp_unavailable')
 
 
+@contextmanager
+def _reader(stream, deadline):
+    if os.name == 'nt':
+        from .mcp_playwright_windows import read_block
+        yield lambda: read_block(stream, deadline)
+        return
+    with selectors.DefaultSelector() as selector:
+        selector.register(stream, selectors.EVENT_READ)
+
+        def read():
+            if time.monotonic() >= deadline or not selector.select(deadline - time.monotonic()):
+                raise MonitorError('mcp_timeout')
+            return stream.read(16384)
+
+        yield read
+
+
 def _exchange(child, deadline, number, method, params):
     if time.monotonic() >= deadline:
         raise MonitorError('mcp_timeout')
@@ -140,13 +168,10 @@ def _exchange(child, deadline, number, method, params):
     if number is None:
         return
     data = bytearray()
-    with selectors.DefaultSelector() as selector:
-        selector.register(child.stdout, selectors.EVENT_READ)
+    with _reader(child.stdout, deadline) as read:
         total = 0
         while True:
-            if time.monotonic() >= deadline or not selector.select(deadline - time.monotonic()):
-                raise MonitorError('mcp_timeout')
-            block = child.stdout.read(16384)
+            block = read()
             if not block:
                 raise MonitorError('mcp_unavailable')
             data.extend(block)
@@ -196,9 +221,12 @@ def _probe(child, root, url, preflight):
 
 
 def navigate(proxy, origin, path, preflight):
-    if os.name != 'posix':
-        raise MonitorError('mcp_unavailable')
     try:
+        if os.name == 'nt':
+            from . import mcp_playwright_windows
+            return mcp_playwright_windows.navigate(proxy, origin, path, preflight)
+        if os.name != 'posix':
+            raise MonitorError('mcp_unavailable')
         # Keep the private path short enough for Playwright's local Unix socket.
         with tempfile.TemporaryDirectory(prefix='pwb-mcp-', dir='/tmp') as tmp:
             root = Path(tmp)

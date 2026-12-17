@@ -47,7 +47,8 @@
       digest('catalog.json', data.catalog_sha256));
     for (const [kind, pin] of Object.entries(data.assets)) {
       const row = data.preview[kind];
-      const summary = kind === 'profile' ? text(row.entry_class) : text(kind, row);
+      const summary = kind === 'profile' ? text(row.entry_class) :
+        text(kind, kind === 'profile_bundle' ? {count:row.length} : row);
       output.append(node('p', '', node('strong', '', kind + '.json'), ' · ', summary),
         digest(text('bytes', pin), pin.sha256));
     }
@@ -72,11 +73,11 @@
     return btoa(raw);
   }
   function validate(files) {
-    if (files.length < 3 || files.length > 7) fail('invalid_files');
+    if (files.length < 3 || files.length > 8) fail('invalid_files');
     const names = new Set(), folder = files[0].webkitRelativePath.split('/')[0];
     for (const file of files) {
       if (!folder || file.webkitRelativePath !== folder + '/' + file.name || names.has(file.name) ||
-          !/^(?:catalog\.sig|(?:catalog|geodata|filter|profile|source_bundle|check_bundle)\.json)$/.test(file.name) ||
+          !/^(?:catalog\.sig|(?:catalog|geodata|filter|profile|profile_bundle|source_bundle|check_bundle)\.json)$/.test(file.name) ||
           !file.size) fail('invalid_files');
       names.add(file.name);
     }
@@ -192,6 +193,55 @@
       field('pin', pin), field('folder', folder), hint(text('limit')),
       node('div', 'button-row', verify), status, output);
 
+    function chooseProfiles(rows, request) {
+      const checks = [];
+      const selected = () => checks.filter(item => item.checked).map(item => item.value);
+      const plan = button(text('batchPlan'), () => {
+        if (revision === request && !plan.disabled) review('plan-profiles', null, selected());
+      });
+      plan.disabled = true;
+      output.append(hint(text('batchChoose')));
+      for (const profile of rows) {
+        const check = input('checkbox');
+        check.value = profile.id;
+        checks.push(check);
+        check.addEventListener('change', () => { plan.disabled = !selected().length; });
+        output.append(node('label', 'check-label', check, node('strong', '', profile.name), profile.id),
+          hint(text(profile.entry_class) + ' · ' + profile.maintainer),
+          hint(text('targets') + ' · ' + profile.targets.join(', ')), digest(text('profileDigest'), profile.digest));
+      }
+      output.append(plan);
+    }
+
+    function batchOffer(data, request, archive) {
+      const ids = data.profiles.map(row => row.id);
+      for (const row of data.profiles) {
+        output.append(node('p', '', node('strong', '', row.name), ' · ', row.id, ' · ', row.maintainer),
+          hint(text('targets') + ' · ' + row.targets.join(', ')), digest(text('profileDigest'), row.digest));
+        if (archive) output.append(hint('ID · ' + row.profile_id + ' · r' + row.profile_revision));
+      }
+      if (archive) output.append(digest(text('batchReceipt'), data.archive_sha256));
+      const apply = button(text(archive ? 'batchUndo' : 'batchInstall'), () => {
+        if (request !== revision || apply.disabled) return;
+        const message = text(archive ? 'batchUndoConfirm' : 'batchConfirm', {count:ids.length});
+        if (confirm(message + '\n' + ids.join('\n'))) {
+          controls.remove();
+          review(archive ? 'archive-profiles' : 'install-profiles', data.ticket, ids);
+        }
+      });
+      const controls = node('div', '', hint(text(archive ? 'batchUndoHint' : 'batchDetails')), apply);
+      output.append(controls);
+      expiry = setTimeout(() => {
+        if (revision !== request) return;
+        if (archive) {
+          controls.remove();
+        } else {
+          clear();
+          status.textContent = text('stale');
+        }
+      }, data.valid_seconds * 1000);
+    }
+
     function offer(data, request) {
       const profile = data.profile;
       const install = button(text('install'), () => {
@@ -210,12 +260,20 @@
       }, data.valid_seconds * 1000);
     }
 
-    async function review(action, ticket) {
-      clear();
+    async function review(action, ticket, ids) {
+      const archive = action === 'archive-profiles';
+      if (archive) {
+        // Leave the receipt visible even if the connection breaks during undo.
+        ++revision;
+        clearTimeout(expiry);
+      } else {
+        clear();
+      }
       const request = revision, selected = key.files[0], files = [...folder.files];
       const payload = {action, version:version.value.trim(), confirm_sha256:pin.value.trim(), files:{}};
-      const installing = action === 'install';
-      if (installing) {
+      if (ids) payload.profile_ids = ids;
+      const applying = action === 'install' || action === 'install-profiles' || archive;
+      if (applying) {
         Object.assign(payload, {confirm:true, ticket});
         for (const field of [key, folder, version, pin]) field.disabled = true;
       }
@@ -235,7 +293,13 @@
         const data = await api('/api/asset-review', payload, {timeoutMs:90000});
         if (revision !== request) return;
         if (!data?.ok) fail(data?.code);
-        if (installing) {
+        if (applying && ids) {
+          if (!data.applied || data.code !== (archive ? 'profiles_archived' : 'profiles_installed')) fail();
+          status.textContent = text(archive ? 'batchArchived' : 'batchSaved', {count:data.profiles.length});
+          if (!archive) batchOffer(data, request, true);
+          return;
+        }
+        if (applying) {
           if (!data.applied || data.code !== 'profile_installed') fail();
           status.textContent = text('installed', {id:data.profile_id, revision:data.profile_revision});
           return;
@@ -243,16 +307,24 @@
         output.replaceChildren(report(data));
         if (action === 'plan') {
           offer(data, request);
-        } else if (data.assets.profile) {
-          output.append(button(text('plan'), () => {
-            if (request === revision) review('plan');
-          }));
+        } else if (action === 'plan-profiles') {
+          batchOffer(data, request, false);
+        } else {
+          if (data.assets.profile) {
+            output.append(button(text('plan'), () => {
+              if (request === revision) review('plan');
+            }));
+          }
+          if (data.assets.profile_bundle) chooseProfiles(data.preview.profile_bundle, request);
         }
         status.textContent = text('verified', {version:data.version, expiry:new Date(data.expires_at * 1000).toISOString()});
       } catch (error) {
         if (revision === request) {
-          const fallback = installing ? 'unknown' : 'failed';
-          status.textContent = text(Object.hasOwn(errors, error?.code) ? errors[error.code] : fallback);
+          const fallback = applying ? 'unknown' : 'failed';
+          let label = Object.hasOwn(errors, error?.code) ? errors[error.code] : fallback;
+          if (ids && label === 'conflict') label = 'batchConflict';
+          if (ids && label === 'rejected') label = 'batchRejected';
+          status.textContent = text(archive ? 'batchUndoFailed' : label);
         }
       } finally {
         if (revision === request) {

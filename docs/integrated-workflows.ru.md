@@ -6,6 +6,10 @@
 
 ## Новые команды и действия
 
+- [Домашняя раздача Linux](vpn-linux-tun.md#restore-active-home-sharing) может вернуться вместе с туннелем после потери маршрута. Ручная остановка раздачи сохраняется.
+- [Откройте настройки ZeroOmega](omega-profile.md#download-from-desktop) в «Инструментах разработчика», [сверьте профиль устройства](device-invite.md#profile-check) или [проверьте выбранные клиенты через локальный сервер](device-bundle.md#test-a-local-server-and-client-together).
+- В Desktop можно [за один раз добавить несколько подписанных профилей](asset-catalog.md#import-selected-profiles-in-desktop) и [продолжить очередь замен Webshare](provider-replacement.md#work-through-a-webshare-queue-in-desktop) после перезапуска.
+- [Playwright MCP и Browser Use](mcp-status.md#keep-one-browser-port-across-trusted-networks) учитывают остаток трафика при смене личного выхода за тем же портом. На [Windows](mcp-windows.md) запуск программ моделировался.
 - [Установленный туннель Windows](vpn-preview.ru.md#установленная-служба-windows) управляется через системную службу. На Mac проверены сборка и элементы управления с имитацией диспетчера. Блокировка WFP может сохраниться после перезапуска. [Снятие с локальной консоли](vpn-windows-service.md#local-recovery) и фильтрация на Windows не проверены.
 - Для подписанного помощника macOS доступен [фильтр PF](vpn-macos-service.md#optional-pf-filter) при уже подготовленном якоре. Он не сбрасывает существующие соединения.
 - Если оборвалось получение подписки, [повторите активацию](device-invite.md#claim-retry) один раз в той же вкладке до истечения 30 секунд. Прежняя ссылка возвращается только при совпадении приглашения, ключа и IP.

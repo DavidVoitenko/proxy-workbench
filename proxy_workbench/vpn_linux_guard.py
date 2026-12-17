@@ -136,7 +136,7 @@ raise SystemExit('TUN routes unavailable')
 
     if resume:
         from . import vpn_linux_resume
-        files['resume.py'] = vpn_linux_resume.render(rules)
+        files['resume.py'] = vpn_linux_resume.render(rules, home=home)
         for name in ('ready.py', 'resume.py'):
             digest = hashlib.sha256(files[name]).hexdigest()
             files['core.sha256'] += f"{digest}  {base}/{name}\n".encode('ascii')
@@ -234,6 +234,9 @@ except BaseException:
             set_flag(path, '0')
     raise
 """.encode('ascii')
+        if resume:
+            from . import vpn_linux_home_resume
+            files['home-ready.py'] = vpn_linux_home_resume.lock_start_stop(files['home-ready.py'])
         digest = hashlib.sha256(files['home-ready.py']).hexdigest()
         files['home.sha256'] = f"{digest}  {base}/home-ready.py\n".encode('ascii')
     return files
@@ -242,7 +245,7 @@ except BaseException:
 def plan(profile, output, uid, *, confirm_owner, confirm=None, systemd=None,
          always_on=False, confirm_network_loss=False, home_link=None,
          home_address=None, home_clients=None, confirm_home=False,
-         resume_on_network_change=False, confirm_resume=False):
+         resume_on_network_change=False, confirm_resume=False, confirm_home_resume=False):
     if confirm_owner is not True:
         raise VpnError('confirmation_required')
     if type(always_on) is not bool or (always_on and systemd is None):
@@ -266,7 +269,9 @@ def plan(profile, output, uid, *, confirm_owner, confirm=None, systemd=None,
         raise VpnError('invalid_arguments')
     if resume_on_network_change and not confirm_resume:
         raise VpnError('resume_confirmation_required')
-    if confirm_resume and (not resume_on_network_change or systemd is None or home is not None):
+    if confirm_resume and (not resume_on_network_change or systemd is None):
+        raise VpnError('invalid_arguments')
+    if confirm_home_resume is not (home is not None and resume_on_network_change):
         raise VpnError('invalid_arguments')
     source = corporate_bundle.local_path(profile)
     directory = corporate_bundle.local_path(output)
@@ -312,6 +317,9 @@ def plan(profile, output, uid, *, confirm_owner, confirm=None, systemd=None,
         review.update(resume_on_network_change=True, core_autostart=False, recovery_attempts=3,
                       recovery_window_seconds=120,
                       recovery_warning='Allow the running service to reconnect after sleep or an uplink change under the same guard.')
+    if confirm_home_resume:
+        review.update(home_resume=True, same_uplink_only=True,
+                      recovery_warning='Allow the running service to restore active sharing on the same LAN and uplink only.')
     digest = hashlib.sha256(b'pwb-linux-guard-v1')
     for data in (os.fsencode(source), os.fsencode(directory), raw, *files.values()):
         digest.update(hashlib.sha256(data).digest())

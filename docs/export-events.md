@@ -1,6 +1,6 @@
 # Local export events and n8n
 
-Use this optional Python command to save completed export counts on disk or send them to a local HTTP receiver. It runs separately from the GUI, scheduler and exporter. The optional report archive can run local Git directly with explicit confirmation. No n8n node is installed.
+Use this optional Python command to save completed export counts on disk or send them to a local HTTP receiver. It runs separately from the GUI, scheduler and exporter. Local Git history for reports or running group ports requires explicit confirmation. No n8n node is installed.
 
 ## Preview without sending
 
@@ -295,6 +295,59 @@ open file handle. The watcher checks the owner, access rules, file identity
 and exclusive lock. Windows deletes the signal file when its handles close.
 This local signal requires a trusted account and filesystem. It cannot
 certify upstream availability or keep the port running after a check.
+
+### Private Git repository of running group ports
+
+Use `--local-repo` for one **new, independent local checkout** on a trusted
+disk, outside Workbench data and all other repositories. Start the interface
+with archive support, start your own ports and set `until_time` as in
+[Periodic private snapshots](#periodic-private-snapshots-of-running-ports).
+The same selection, storage, interval and session limits apply. Install Git
+locally before the confirmed run. Leave enough time for a commit between
+checks, for example 15 minutes.
+
+Preview the exact selection and schedule without invoking Git or writing files.
+
+```sh
+proxy-workbench export-events --data ./data --archive ./private-ports --watch-local --local-repo --local-port 8901 --interval 900 --local-until "$until_time"
+```
+
+Check `entries`, `until` and `interval` in `local_repo_preview`. Its
+`template_sha256` covers the six files with placeholders for the two varying
+times in `proxies.json`. To authorize local commits for this session, replace
+`DIGEST` with that preview's `confirmation` and keep all other values unchanged.
+
+```sh
+proxy-workbench export-events --data ./data --archive ./private-ports --watch-local --local-repo --local-port 8901 --interval 900 --local-until "$until_time" --confirm-local DIGEST --confirm-commit
+```
+
+Each `local_committed` gives a commit ID and SHA-256 checksums. Inspect the
+latest committed version with `git -C ./private-ports show HEAD:proxies.json`.
+The foreground watcher creates `main` immediately and adds a commit for each
+fresh observation, even if the addresses have stayed the same.
+
+- `all.txt`, `http.txt` and `socks5.txt` list the approved loopback URIs.
+- `proxies.json` contains `schema` (1), the same `entries` as the preview,
+  `checked_at` and `expires_at` in Unix seconds. Use the lists only when
+  `checked_at <= now < expires_at`. Expiry is the earlier of the next check
+  and the session deadline. Discard the lists immediately if the port
+  stops. A heartbeat verifies only the local listener at the
+  time of sampling. Check the group again before using it.
+- `README.md` explains the files. `workflow.yml.example` is an inactive
+  manual validation template for a separate, trusted private repository.
+  It expects Python 3 and a pre-staged copy under `~/private-ports` on a
+  dedicated self-hosted runner labelled `private-ports`. Its fixed Python
+  step checks the session's port list, metadata and freshness offline. It
+  does not authenticate the copy or contact the ports. The watcher installs
+  no workflow, adds no remote, uses no credentials and never pushes.
+
+Keep the checkout private and unchanged while the watcher runs. Stop with
+Ctrl+C or stop a selected port. There is no separate approval file here.
+A stale or changed listener, modified checkout or Git metadata, or failed
+commit stops the run with exit code 2. Normal expiry prints `local_expired`.
+Existing history remains. If interrupted during an update, the checkout can
+lag the branch. Read the last reported commit ID and use a new directory and
+a fresh preview for the next session.
 
 ## Enable local delivery explicitly
 

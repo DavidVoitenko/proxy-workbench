@@ -1022,15 +1022,44 @@ class JobStore:
             raise Validation('max_items must be a non-negative integer')
         return job, saved, sealed, limit
 
+    @staticmethod
+    def _insert_run_ids(conn, job_id, keys):
+        from .db import PUBLIC_ACCESS_ID
+
+        values = ','.join(['(?)'] * len(keys))
+        inserted = conn.execute(
+            'INSERT INTO job_item(job_id, item_id, endpoint_id, access_id, access_revision, state) '
+            f"SELECT ?,column1,column1,?,1,'pending' FROM (VALUES {values})",
+            (job_id, PUBLIC_ACCESS_ID, *keys))
+        if inserted.rowcount != len(keys):
+            raise StateConflict('incomplete run queue batch')
+
     def seed_run_queue(self, job_id):
-        """Copy an initial unfiltered collection to an empty journal in address order."""
+        """Admit the first collection in canonical order under a single write lock."""
         from .db import PUBLIC_ACCESS_ID
 
         with self._write() as conn:
             job, _, sealed, limit = self._run_batch_scope(conn, job_id)
-            if (sealed or limit is not None or job.scope.filters.get('protocol', 'all') != 'all'
-                    or conn.execute('SELECT 1 FROM job_item WHERE job_id=? LIMIT 1', (job_id,)).fetchone()):
-                raise StateConflict('direct admission requires an empty, open, unfiltered queue')
+            if sealed or conn.execute('SELECT 1 FROM job_item WHERE job_id=? LIMIT 1', (job_id,)).fetchone():
+                raise StateConflict('direct admission requires an empty, open queue')
+            protocol = job.scope.filters.get('protocol', 'all')
+            if protocol != 'all' or limit is not None:
+                # The query reads only endpoints and membership. Unlike a
+                # resumed run it never consults the journal being written.
+                from .proxytool import collection_queue_keys
+                keys = collection_queue_keys(conn, job.collection_id, protocol=protocol, limit=limit)
+                size = max(1, min(2048, conn.getlimit(sqlite3.SQLITE_LIMIT_VARIABLE_NUMBER) - 2))
+                total = 0
+                while batch := tuple(islice(keys, size)):
+                    for key in batch:
+                        _validate_queue_identity(key, key, 1)
+                    total += len(batch)
+                    if total > self.max_queue_items:
+                        raise QueueLimit(f'run exceeds max_queue_items={self.max_queue_items}')
+                    self._insert_run_ids(conn, job_id, batch)
+                if total:
+                    self._emit(conn, job_id, 'job.progress', CODE_OK, {'queued': total})
+                return total
             # Membership is unique per collection. Validate its keys with the
             # same rule as QueueItem before copying them under the same lock.
             total = 0
@@ -1097,13 +1126,7 @@ class JobStore:
                     fresh = fresh[:limit - total]
                 if total + len(fresh) > self.max_queue_items:
                     raise QueueLimit(f'run exceeds max_queue_items={self.max_queue_items}')
-                values = ','.join(['(?)'] * len(fresh))
-                inserted = conn.execute(
-                    'INSERT INTO job_item(job_id, item_id, endpoint_id, access_id, access_revision, state) '
-                    f"SELECT ?,column1,column1,?,1,'pending' FROM (VALUES {values})",
-                    (job_id, PUBLIC_ACCESS_ID, *fresh))
-                if inserted.rowcount != len(fresh):
-                    raise StateConflict('incomplete run queue batch')
+                self._insert_run_ids(conn, job_id, fresh)
                 added.extend(batch[key] for key in fresh)
                 total += len(fresh)
             if seal and not sealed:
@@ -1857,7 +1880,7 @@ class JobStore:
                     continue
                 requeued = self._requeue(conn, job.id)
                 kept += int(conn.execute(
-                    f'SELECT count(*) FROM job_item WHERE job_id=? AND observation_id IS NOT NULL',
+                    'SELECT count(*) FROM job_item WHERE job_id=? AND observation_id IS NOT NULL',
                     (job.id,)).fetchone()[0])
                 self._put_checkpoint(conn, job.id, 'interrupt',
                                      {'at': stamp, 'reason': 'heartbeat_timeout',

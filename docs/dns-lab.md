@@ -593,6 +593,7 @@ approval](#prepare-desktop-and-mihomo-together). Repeat the exact selected
 `INPUT` from `--local-profile` and the same `DATA` as `--data`. The installed
 preset must be in that existing Desktop data folder. Use your separately
 approved PEM digest for Mihomo and your retained **original** binding.
+On Windows, check the [private storage requirements](#regional-dns-pairs-on-windows) first.
 
 ```sh
 proxy-workbench dns-lab run-region --data ./data --region-preset DE \
@@ -625,8 +626,9 @@ The files are a snapshot. Installing or expiring a release leaves them intact.
 Stop the Desktop personal gateway and Mihomo. Leave your local DNS stand
 running. Keep the original export, CA, installed release history and private
 `dns-lab` folder together on this host. You can now update both client files
-in place with a single confirmed run on macOS or Linux where the filesystem
-supports atomic directory exchange.
+in place with a single confirmed run. macOS and Linux require atomic
+directory exchange. [Windows](#regional-dns-pairs-on-windows) requires
+the complete release digest and uses a recoverable two-step move.
 
 For example, suppose you recorded revision 7 for DE and its Desktop
 `binding_sha256` as `DESKTOP_BINDING`. You have since installed revision 8.
@@ -666,6 +668,36 @@ proxy-workbench dns-lab run-region --data ./data --region-preset DE \
   For `previous_pair_retained`, inspect private `.pwb-dns-*` leftovers in
   the data directory. They may contain a login.
 
+### Regional DNS pairs on Windows
+
+Run as an ordinary user with Python 3.13 or newer. Use a private data
+directory on a fixed local drive with Windows permissions. Check **Properties
+→ Security → Advanced** for the data directory, `region-presets`, the local
+profile, selection and CA, and the Desktop `dns-region` and `dns-lab`
+folders and their contents. Your account must own them. Only your account,
+SYSTEM and local Administrators may have access. Ensure private permissions
+pass to new folders and files. Shared grants, links, junctions, network
+paths or unverifiable permissions can block the operation. Workbench
+does not change permissions. Keep both clients stopped during the update.
+
+Use the normal first save above. For a CLI refresh, add
+`--region-sha256 "$RELEASE_SHA"` with the independently verified digest
+as in the [transfer example](#apply-a-transferred-release). Desktop uses
+`release_sha256` from the local approval. All four new files are staged
+and checked before moving the old directory aside. There can be a short
+interval without `dns-lab`. If the second move fails, Workbench attempts
+to restore the verified original without overwriting an existing folder.
+
+After an interruption, leave any `.pwb-dns-previous-*` directory in place.
+Repeat the same refresh with the same approval, inputs and signed history.
+In Desktop, review and confirm again. Fresh measurements must pass.
+With `dns-lab` missing, Workbench verifies the saved original and finishes
+the update. With the new pair already present, it checks all four files
+and returns `unchanged`. A conflicting backup or a changed pair blocks
+recovery. Keep both clients stopped in this case and check the original
+records. Never use a first save to bypass recovery. Protect any remaining
+`.pwb-dns-*` folders, which may contain a plaintext Mihomo login.
+
 ### Apply a transferred release
 
 After [importing a signed release](region-presets.md#transfer-a-signed-dns-reference-to-another-computer),
@@ -691,7 +723,9 @@ proxy-workbench dns-lab run-region --data ./data --region-preset DE \
 ```
 
 If the command was interrupted, repeat it with the same digest and inputs.
-Before the exchange, the working pair remains in place. If all four files
+On macOS and Linux the working pair remains in place until the exchange.
+For Windows follow the [recovery steps above](#regional-dns-pairs-on-windows).
+If all four files
 already match the new selection byte for byte, the pinned refresh checks
 fresh answers and returns `profile.status` of `unchanged` without rewriting
 them. This confirms the current contents only. A replacement still requires
@@ -738,7 +772,8 @@ ordinary files owned by your account. Copy the following inputs intact.
 ```
 
 For a first save, `dns-lab` must be absent. For a
-[refresh](#refresh-a-saved-regional-pair) on macOS or Linux, retain
+[refresh](#refresh-a-saved-regional-pair) on macOS, Linux or
+[Windows](#regional-dns-pairs-on-windows), retain
 the old signed history and all four old files. Update the approved
 inputs for the newer release and add two fields to `approval.json`,
 for example `"previous_revision": 7` and

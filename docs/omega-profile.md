@@ -6,8 +6,31 @@ location for recovery. Changes made after the snapshot will be lost on restore.
 
 Check that your own HTTP gateway is running on **this computer** and confirm
 its current loopback port in Workbench. A listener can change ports on restart.
-The examples use port 8899. Workbench never probes the port, opens a browser
-or modifies the extension.
+The CLI examples use port 8899. The CLI writes a local file without checking
+the port. Desktop checks the running listener before downloading the file.
+Neither export modifies the extension.
+
+## Download from Desktop
+
+In the development checkout, start a checked personal HTTP gateway on
+`127.0.0.1` without a listener password. Its upstream credentials stay
+in Workbench. Keep the port private and use trusted HTTPS destinations.
+
+1. Save your existing settings with **Import/Export → Make backup** in
+   ZeroOmega. A standalone backup replaces all extension settings.
+2. Open **Gateway → Developer tools**, select **ZeroOmega** and press
+   **Download ZeroOmega backup**. Desktop selects the personal gateway.
+   Check its port before confirming within 60 seconds. A gateway restart
+   invalidates the confirmation even if the port number stayed the same.
+3. Save `workbench-zeroomega.bak` privately. Use **Import/Export → Restore
+   from file** in ZeroOmega and select **Workbench**. Localhost, `127.0.0.1`
+   and `::1` bypass the profile. Check the current port again before use.
+4. Restore the original backup when you stop the gateway. To keep supported
+   settings and add a single profile, use the [CLI merge](#add-a-gateway-to-your-existing-settings).
+
+The download was exercised in Chrome and matched the CLI file byte for
+byte. The pinned ZeroOmega parser was tested separately in memory. An
+installed extension was not changed.
 
 ## Add a gateway to your existing settings
 

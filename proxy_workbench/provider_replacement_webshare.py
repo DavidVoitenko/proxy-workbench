@@ -23,6 +23,7 @@ from .provider_replacement import (
     _index,
     _paused_origins,
     _plan,
+    _plan_id,
     _policy,
     _record,
     _Refused,
@@ -30,6 +31,8 @@ from .provider_replacement import (
     _request_code,
     _require,
     _submission,
+    _validate as _validate_policy,
+    _valid_entry,
     _webshare_job,
 )
 
@@ -457,7 +460,7 @@ def prepare_or_submit(data, path, plan_id, item, revision, approval, *, step=Non
             if approval is not None:
                 _require(hmac.compare_digest(approval, digest), 'approval_conflict')
             conn.execute('BEGIN IMMEDIATE')
-            policy = _policy(path) if step else path
+            policy = _policy(path) if step and not isinstance(path, dict) else path
             current = _selection(conn, policy, item, revision, plan_id, reserve=approval is not None)
             _require(selection == current, 'revision_conflict')
             _require(preview_id == _validated_preview(conn, address, binding, revision), 'preview_required')
@@ -521,7 +524,7 @@ def _queue_clear(conn, plan_id):
         _require(not pending, 'queue_pending')
 
 
-def _queue_step(conn, path, plan_id, revision, order):
+def _queue_step(conn, path, plan_id, revision, order, *, inspect=False):
     key = _digest(['webshare-queue/1', plan_id, revision, order])
     history = []
     terms = available = None
@@ -539,12 +542,23 @@ def _queue_step(conn, path, plan_id, revision, order):
     if len(history) == len(order):
         return 'completed', history, None
     _queue_clear(conn, plan_id)
-    policy = _policy(path)
+    policy = path if isinstance(path, dict) else _policy(path)
     _require(policy['source'] == 'webshare' and 'proposal_hours' in policy, 'queue_policy_required')
-    report = _plan(conn, policy, time.time())[0]
-    _require(report['revision'] == revision, 'revision_conflict')
     remaining = order[len(history):]
-    _require(set(remaining) <= set(report['proposals']), 'not_eligible')
+    try:
+        report, keys, _, _ = _plan(conn, policy, time.time())
+        _require(report['revision'] == revision, 'revision_conflict')
+        _require(set(remaining) <= set(report['proposals']), 'not_eligible')
+    except _Refused:
+        # Keep confirmed receipts visible after checks expire, without authorizing another step.
+        if inspect:
+            return 'stale', history, None
+        raise
+    if inspect and _has_ledger(conn, 'provider_webshare_preview'):
+        address = keys[policy['static'][remaining[0] - 1]['id']]
+        if conn.execute("SELECT 1 FROM provider_webshare_preview WHERE address_key=? AND state='unknown'",
+                        (address,)).fetchone():
+            return 'preview_unknown', history, None
     return 'ready', history, dict(key=key, revision=revision, position=len(history),
                                   remaining=len(remaining), item=remaining[0], terms=terms, available=available)
 
@@ -569,6 +583,9 @@ def _queue_binding(step, binding, plan, row, token):
 def _reserve_step(conn, policy, step, plan, token):
     # Recompute after _record in the same transaction. An unrelated local
     # change after this commit invalidates the next step, even if still eligible.
+    if step.get('desktop'):
+        # Another window may have replaced the saved selection during the GETs.
+        _require(_saved_key(conn) == step['key'], 'queue_conflict')
     next_revision = _plan(conn, policy, time.time())[0]['revision']
     conn.execute(_QUEUE)
     conn.execute('INSERT INTO provider_webshare_queue VALUES(?,?,?,?,?)',
@@ -584,6 +601,10 @@ def queue(data, path, plan_id, revision, items, item, estimate, approval):
     if item is None:
         return dict(schema='provider-webshare-queue/1', state=state, order=order, history=history,
                     next_item=step['item'] if step else None, dry_run=True, provider_changes=0)
+    return _queue_action(data, path, plan_id, revision, order, step, item, estimate, approval)
+
+
+def _queue_action(data, path, plan_id, revision, order, step, item, estimate, approval):
     _require(step and item == step['item'], 'queue_out_of_order')
     if estimate:
         with _online(data) as conn:
@@ -594,3 +615,92 @@ def queue(data, path, plan_id, revision, items, item, estimate, approval):
         result.update(revision=revision, step_revision=step['revision'])
     result.update(queue_order=order, queue_position=step['position'] + 1, queue_revision=revision)
     return result
+
+
+# Only the latest Desktop selection is retained. The append-only CLI ledger,
+# not this bookmark, determines the next item and survives a changed selection.
+_DESKTOP = """CREATE TABLE IF NOT EXISTS provider_webshare_selection(
+    slot INTEGER PRIMARY KEY CHECK(slot=1), queue_key TEXT NOT NULL, selection TEXT NOT NULL)"""
+
+
+def _saved_key(conn):
+    row = conn.execute('SELECT queue_key FROM provider_webshare_selection WHERE slot=1').fetchone()
+    return row and row[0]
+
+
+def _desktop_selection(selection):
+    _require(isinstance(selection, dict) and set(selection) == {'plan_id', 'revision', 'policy', 'order'},
+             'invalid_request')
+    policy = _validate_policy(selection['policy'])
+    plan_id = _plan_id(selection['plan_id'], 'invalid_request')
+    revision, order = selection['revision'], selection['order']
+    _require(policy['source'] == 'webshare' and 'proposal_hours' in policy
+             and isinstance(revision, str) and re.fullmatch('[a-f0-9]{64}', revision)
+             and isinstance(order, list) and 1 <= len(order) <= 10
+             and all(type(i) is int and 1 <= i <= len(policy['static']) for i in order)
+             and len(set(order)) == len(order), 'invalid_request')
+    return policy, plan_id, revision, order
+
+
+def desktop_queue(data, payload):
+    action = payload['action']
+    if action == 'webshare-status':
+        _require(set(payload) == {'action', 'code', 'confirm'} and payload['confirm'] is True
+                 and isinstance(payload['code'], str) and re.fullmatch('[a-f0-9]{12}', payload['code']),
+                 'invalid_request')
+        return status(data, payload['code'])
+    if action == 'queue-save':
+        _require(set(payload) == {'action', 'selection'}, 'invalid_request')
+        selection = payload['selection']
+        policy, plan_id, revision, order = _desktop_selection(selection)
+        with _index(data, write=True) as conn:
+            _, history, step = _queue_step(conn, policy, plan_id, revision, order)
+            _require(step and not history, 'queue_conflict')
+            conn.execute(_DESKTOP)
+            conn.execute('INSERT OR REPLACE INTO provider_webshare_selection VALUES(1,?,?)',
+                         (step['key'], json.dumps(selection, separators=(',', ':'))))
+            return dict(state='saved', provider_changes=0, dry_run=True)
+
+    opening = action == 'queue-open'
+    if opening:
+        _require(set(payload) == {'action', 'entries'} and isinstance(payload['entries'], list)
+                 and len(payload['entries']) <= personal.MAX_ROWS
+                 and all(_valid_entry(entry) for entry in payload['entries'])
+                 and len({entry['id'] for entry in payload['entries']}) == len(payload['entries']),
+                 'invalid_request')
+        if not (data / personal.PRIVATE_DB).exists():
+            return dict(state='empty')
+    else:
+        submit = action == 'queue-submit'
+        fields = {'action', 'queue_key', 'item', 'confirm', 'dry_run'}
+        if submit:
+            fields.update(('approval', 'confirm_zero_cost'))
+            _require(payload.get('confirm_zero_cost') is True and isinstance(payload.get('approval'), str)
+                     and re.fullmatch('[a-f0-9]{64}', payload['approval']), 'invalid_request')
+        _require(action in ('queue-estimate', 'queue-prepare', 'queue-submit') and set(payload) == fields
+                 and payload['confirm'] is True and payload['dry_run'] is (not submit)
+                 and type(payload['item']) is int and isinstance(payload['queue_key'], str)
+                 and re.fullmatch('[a-f0-9]{64}', payload['queue_key']), 'invalid_request')
+
+    with _index(data, write=False) as conn:
+        saved = None
+        if _has_ledger(conn, 'provider_webshare_selection'):
+            saved = conn.execute('SELECT * FROM provider_webshare_selection WHERE slot=1').fetchone()
+        if opening and not saved:
+            return dict(state='empty')
+        _require(saved and (opening or saved['queue_key'] == payload['queue_key']), 'queue_conflict')
+        policy, plan_id, revision, order = _desktop_selection(json.loads(saved['selection']))
+        state, history, step = _queue_step(conn, policy, plan_id, revision, order, inspect=opening)
+        _require(not step or step['key'] == saved['queue_key'], 'queue_conflict')
+        if opening:
+            # Bind display positions to exact revisions in the owner's current list.
+            positions = {(row['id'], row['revision']): i for i, row in enumerate(payload['entries'])}
+            entries = [policy['static'][i - 1] for i in order]
+            return dict(state=state, plan_id=str(plan_id), queue_key=saved['queue_key'],
+                        positions=[positions.get((e['id'], e['revision'])) for e in entries],
+                        history=history, next_item=step['item'] if step else None,
+                        revision=step['revision'] if step else None)
+        _require(step, 'queue_out_of_order')
+        step['desktop'] = True
+    return _queue_action(data, policy, plan_id, revision, order, step, payload['item'],
+                         action == 'queue-estimate', payload.get('approval'))

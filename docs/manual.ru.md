@@ -74,6 +74,10 @@ proxy-workbench
 
 ## Первая проверка
 
+**Рабочая ветка.** В Desktop можно [просмотреть и импортировать несколько подписанных профилей](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/asset-catalog.md#import-selected-profiles-in-desktop) одной операцией. Для замены адресов [сохраните очередь Webshare](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/provider-replacement.md#work-through-a-webshare-queue-in-desktop). Самостоятельно проверьте стоимость и подтвердите каждую необратимую замену отдельно. При потере ответа сначала уточните состояние заявки.
+
+**Рабочая ветка.** В **Результатах** сравните задания, чтобы [отличить сбой DNS от потери связи](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/target-health.md#distinguish-dns-failures-from-connection-loss). Нужны две независимые прямые проверки в течение минуты. Перед изменениями повторите устаревшие замеры.
+
 **Рабочая ветка.** При переносе из Scrapoxy можно [приостановить отсутствующую запись или вернуть прежний срок](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/migration-from-scrapoxy.md#приостановка-отсутствующей-записи-и-возврат-срока). Для Webshare [составьте очередь замен](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/provider-replacement.md#work-through-a-webshare-queue) и подтвердите каждую отдельно. При перебоях [дождитесь стабильного домашнего IP](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/provider-allowlist.md#wait-for-a-stable-home-connection).
 
 **Рабочая ветка.** В CLI можно [установить сразу несколько подписанных профилей](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/asset-catalog.md#install-selected-profiles-offline). Если проверки завершились ошибкой, [сравните результаты DNS и соединения](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/target-health.md#distinguish-dns-failures-from-connection-loss) и уточните давность последнего замера.
@@ -185,6 +189,10 @@ proxy-workbench run --no-sources --input ./my-proxies.txt --url https://example.
 
 Откройте свою страницу из подключённой программы. Если браузер не подключается, убедитесь, что шлюз запущен и есть хотя бы один свежий адрес. При остановке верните прежние настройки браузера. Для конфиденциальных данных используйте только доверенные выходы.
 
+**Рабочая ветка.** В Linux администратор может [разрешить восстановление домашней раздачи](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/vpn-linux-tun.md#restore-active-home-sharing) после краткого обрыва на том же подключении. Если раздачу остановили вручную, она останется выключенной. На Windows [применяйте региональные настройки DNS](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/dns-lab.md#regional-dns-pairs-on-windows) только после остановки обоих клиентов.
+
+**Рабочая ветка.** После активации приглашения [проверьте подписку целиком](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/device-invite.md#profile-check), чтобы скопировать ссылку или открыть приложение. Ограничение размера составляет 1 МиБ. При изменении профиля нужно новое приглашение. Импорт проверьте в самом приложении. Для автономного комплекта можно [проверить каждый клиент и протокол](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/device-bundle.md#test-a-local-server-and-client-together) перед записью.
+
 **Рабочая ветка.** Если получение доступа прервалось, [повторите активацию в той же вкладке](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/device-invite.md#claim-retry) в течение 30 секунд с первого нажатия. IP должен остаться прежним. В Desktop можно [измерить ответы DNS для подписанной ревизии](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/dns-lab.md#apply-a-signed-revision-in-desktop) перед обновлением двух остановленных клиентов.
 
 **Рабочая ветка.** В Windows [сверьте маршруты с экспортированным файлом](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/vpn-windows-status.md#compare-your-windows-export). На Mac с подписанным системным помощником заранее подготовьте команды для [включения и снятия фильтра PF](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/vpn-macos-service.md#optional-pf-filter) из локальной консоли. После остановки туннеля новые соединения могут остаться заблокированными. Действующие соединения могут сохраниться.
@@ -288,6 +296,10 @@ printf 'Authorization: Bearer %s\n' "${PROXY_WORKBENCH_KEY:?}" |
 
 При HTTP 403 проверьте права ключа и выбранную коллекцию. Если потерялся ответ на запуск задания, повторите тот же запрос с исходным ключом идемпотентности. [Описание API и примеры](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/api.md)
 
+**Рабочая ветка.** При [одновременном сборе и проверке](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/api.md#start-a-run) лимит очереди действует сразу для всех источников. В разных доверенных сетях можно [сохранить один порт для браузера](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/mcp-status.md#keep-one-browser-port-across-trusted-networks). Используйте идентификатор активного доступа. [Инструкция для Windows](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/mcp-windows.md) охватывает Playwright MCP и Browser Use. Нативный запуск на Windows ещё не проверен.
+
+**Рабочая ветка.** Перед запуском `proxybroker serve` для согласованного личного порта можно [задать размер очереди TCP и режим подключения HTTP](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/proxybroker.md#choose-the-tcp-queue-and-http-request-mode).
+
 **Рабочая ветка.** После закрытия прежнего соединения [подключите сохранённый SSH-профиль снова](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/ssh-port.md#reconnect-after-a-dropped-ssh-connection). Если прервалась серия проверок личных узлов TLS, подтвердите продолжение оставшихся строк в Desktop. При отказе сервиса серия прекращается. Для локального разбора ошибок в разрешённой сессии используйте [сохранённые квитанции](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/owner-fetch.md#review-a-session-offline).
 
 **Рабочая ветка.** В ProxyBroker можно [прочитать прежние поля очереди](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/proxybroker.md#read-a-legacy-queue-report) и [подключить старый скрипт к личному порту](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/proxybroker.md#serve-an-existing-personal-port) из процесса Desktop, которому принадлежит порт.
@@ -367,6 +379,8 @@ printf 'Authorization: Bearer %s\n' "${PROXY_WORKBENCH_KEY:?}" |
 ```sh
 proxy-workbench export --data ./my-run --top 20 --sort quality
 ```
+
+**Рабочая ветка.** Для работающего личного шлюза откройте **Шлюз → Инструменты разработчика → ZeroOmega** и [скачайте файл настроек](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/omega-profile.md#download-from-desktop). Сначала сохраните прежние настройки расширения. Восстановление из файла заменит их. Для периодических снимков локальных портов можно [создать отдельный частный репозиторий Git](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/export-events.md#private-git-repository-of-running-group-ports).
 
 **Рабочая ветка.** Для активированной ссылки Clash [сверьте установленный Mihomo](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/vpn-subscription.md#check-the-installed-mihomo-core-from-desktop) перед закреплением профиля. Смена выбранных выходов приостановит выдачу до повторной проверки. Версия приложения на телефоне не проверяется.
 

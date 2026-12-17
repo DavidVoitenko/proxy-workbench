@@ -32,6 +32,7 @@ def verify(path):
                        'browser_origin', 'desktop_updates_macos',
                        'gui_views', 'host_vpn_panel', 'wireguard_panel',
                        'vpn_windows_profile_status', 'dns_gateway_region', 'scrapoxy_inventory', 'owner_fetch_receipts',
+                       'vpn_linux_home_resume', 'dns_lab_windows', 'export_events_repo', 'mcp_playwright_windows',
                        'group_network_lab', 'network_lab', 'network_recovery', 'proposal_sample', 'source_sample',
                        'private_matches', 'phone_control_port', 'api_job_reads', 'corporate_pac_policy',
                        'route_policy', 'vpn_leaks', 'vpn_wake', 'vpn_observe_pair',

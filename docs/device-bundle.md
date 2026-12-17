@@ -30,7 +30,8 @@ Each row gives the client, the input types it can represent, the rejected
 record numbers with a reason and the proposed filename. Numbers start at
 one in the input member list or the decoded URI lines. The selector itself
 does not count as a member. One rejected record prevents that client's
-file from being written. Compatible clients still get the whole selection.
+file from being written. Compatible clients still get the whole selection
+unless you require the [whole bundle to pass on loopback](#test-a-local-server-and-client-together).
 
 Omit `--table` to receive JSON. The `clients` array contains
 `supported_input_types`, `rejected_records`, `rejected`, `ready` and
@@ -143,43 +144,64 @@ identify a running process, query a remote host or verify connectivity.
 
 On macOS, run as a regular user and add `--confirm-loopback-check` to
 the installed-core command. For example, to test the installed Mihomo
-server and a pinned sing-box client, run
+server with both pinned clients, run
 
 ```sh
 python -m proxy_workbench device-bundle \
   --input ./personal-device.yaml --input-format clash \
-  --server-data ./data --server-minimum sing-box 1.11.0 \
-  --client sing-box@1.14.0 --minimum-client sing-box@1.14.0 1.14.0 \
-  --check-client sing-box@1.14.0 /opt/clients/sing-box "$SING_BOX_SHA256" \
-  --confirm-client-check --confirm-loopback-check \
+  --server-data ./data --server-minimum mihomo 1.19.35 --server-minimum sing-box 1.11.0 \
+  --client clash --minimum-client clash 1.19.35 \
+  --check-client clash /opt/clients/mihomo "$MIHOMO_SHA256" \
+  --client sing-box@1.14.9 --minimum-client sing-box@1.14.9 1.11.0 \
+  --check-client sing-box@1.14.9 /opt/clients/sing-box "$SING_BOX_SHA256" \
+  --confirm-client-check --confirm-loopback-check --with-manifest \
   --output ./tested-devices --confirm-owner
 ```
 
-This also works for `clash` and for multiple clients. Keep the flag on
-the confirmed write. The preview, confirmed write and any `--recheck` or
-`--reissue` with this flag repeat the exchange. A snapshot alone cannot
-run a test and gives `server_probe_required`.
+Keep the flag on the confirmed write. Workbench automatically tests each
+distinct proxy protocol in each accepted profile after checking its exact
+bytes offline. Two clients with both HTTP and SOCKS5 require four successful
+exchanges in preview and four more on write. Repeated entries of the same
+protocol share one test per client.
 
-After the version, minimum and offline profile checks pass, Workbench
-starts fresh verified copies of the selected programs with synthetic
-settings and one-time logins. A local socket opens an HTTP CONNECT tunnel
-through the client and server to a temporary listener on `127.0.0.1`.
+| Client to Mihomo server | Loopback check |
+| --- | --- |
+| HTTP | Authenticated HTTP CONNECT over TCP |
+| SOCKS5 | Authenticated SOCKS5 CONNECT over TCP, with UDP disabled in the profile |
+| HTTPS | `loopback_unsupported` blocks the bundle. This test has no TLS server. |
+| SOCKS5h | Refused by the structured profile check before launch |
+
+For each supported protocol Workbench starts fresh verified copies of the
+selected programs. It generates a separate one-member `Personal` selector
+using the ordinary profile renderer, loopback addresses and one-time logins.
+A local socket issues HTTP CONNECT to the client. The client uses the
+protocol in the table to reach the server, which connects to a temporary
+listener on `127.0.0.1`.
 The macOS sandbox limits each program to its own listening port and the
 next local port. Workbench checks the socket owners, sends random bytes
 and requires a separate random reply through the same tunnel. It stops
 the temporary processes and removes their private directories. The
-running pair receives no profile data. This tests that local TCP exchange
-only. It cannot verify the user's endpoints, DNS, a remote deployment
-or other protocols.
+running pair receives no private profile data. The test cannot verify the
+user's endpoints, destination policy, credentials, DNS, a remote deployment
+or mobile import.
 
-Read `clients[].client_check.loopback_status` or use `--table`.
-`passed` means the complete exchange succeeded. `not_run` means an earlier
+Read `clients[].client_check.loopback_protocols` or use `--table` for the
+individual results. The overall `loopback_status` is `passed` only if all
+protocols passed. `not_run` means an earlier
 check blocked it. An unavailable platform or sandbox, a timeout, an
 unverified peer, a failed tunnel or incorrect bytes give
 `loopback_unavailable`, `loopback_timeout`, `loopback_unverified_peer`,
-`loopback_failed` or `loopback_mismatch`. The client remains `unverified`
-and its file is withheld. A single failure blocks a complete reissue.
-The usual offline checks remain available without this flag.
+`loopback_failed` or `loopback_mismatch`. The client remains `unverified`.
+One rejected or unverified client blocks the entire initial export
+(`loopback_incomplete`, no confirmation) and any reissue.
+
+With `--with-manifest`, the approved manifest records `loopback_required`.
+Each `--recheck` and `--reissue` of that bundle requires
+`--confirm-loopback-check` again, otherwise Workbench stops with
+`loopback_confirmation_required`. A snapshot alone cannot run a test and
+gives `server_probe_required`. Older manifests have no such requirement.
+Add the flag to a reissue to make it mandatory for the new bundle.
+Offline export remains available without the flag.
 
 ### Use a saved snapshot offline
 

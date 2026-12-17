@@ -51,7 +51,8 @@ def _parser():
     parser.add_argument('--confirm-client-check', action='store_true',
                         help='allow pinned local programs to check private profiles offline, even in preview')
     parser.add_argument('--confirm-loopback-check', action='store_true',
-                        help='with --server-data, run a synthetic local exchange per approved pair (macOS, even in preview)')
+                        help='with --server-data, require every client and protocol to pass a synthetic '
+                             'exchange (HTTP and SOCKS5 over TCP, macOS, even in preview)')
     parser.add_argument('--output', metavar='DIRECTORY', help='new private directory for export')
     parser.add_argument('--with-manifest', action='store_true',
                         help='include a manifest and server snapshot from --server-data or --server-requirements')
@@ -149,6 +150,10 @@ def _profile(data, kind):
     except (ValueError, KeyError, TypeError, IndexError, AttributeError, RecursionError,
             OverflowError, personal.PersonalError):
         raise VpnError('invalid_profile') from None
+
+
+def _protocols(pool):
+    return sorted({item.entry.endpoint.scheme for item in pool})
 
 
 def _target(value):
@@ -427,6 +432,8 @@ def _manifest(plan, files):
     # mistake a supplied snapshot for the result of a local installation probe.
     if plan['server_source'] == 'snapshot':
         doc['server_source'] = 'snapshot'
+    if plan.get('loopback_required'):
+        doc['loopback_required'] = True
     return vpn_core._encode(doc).to_bytes()
 
 
@@ -438,6 +445,9 @@ def _approved_profiles(raw, digest):
         source = 'installed_core'
         if type(doc) is dict and doc.get('server_source') == 'snapshot':
             source = doc.pop('server_source')
+        loopback = type(doc) is dict and doc.get('loopback_required') is True
+        if loopback and source == 'installed_core':
+            del doc['loopback_required']
         if (set(doc) != {'schema', 'profiles', 'server_sha256'} or doc['schema'] != 'device-bundle-check/1'
                 or not re.fullmatch('[a-f0-9]{64}', doc['server_sha256'])
                 or type(doc['profiles']) is not dict or not 1 <= len(doc['profiles']) <= _MAX_CLIENTS):
@@ -451,7 +461,7 @@ def _approved_profiles(raw, digest):
                 raise ValueError
             previous = device_bundle_check.approved_minimum(kind, item['installed'])
             profiles[kind, version] = previous, item['sha256']
-        return profiles, doc['server_sha256'], source
+        return profiles, doc['server_sha256'], source, loopback
     except (ValueError, KeyError, TypeError, RecursionError):
         raise VpnError('invalid_manifest') from None
 
@@ -492,7 +502,9 @@ def _recheck(args):
         raw = _read(folder / 'bundle.json', 8192)
     except FileNotFoundError:
         raise VpnError('missing_manifest') from None
-    profiles, snapshot_hash, previous_source = _approved_profiles(raw, args.manifest_sha256[0].lower())
+    profiles, snapshot_hash, previous_source, required = _approved_profiles(raw, args.manifest_sha256[0].lower())
+    if required and not args.confirm_loopback_check:
+        raise VpnError('loopback_confirmation_required')
     pins, minimums = _client_pins(args, profiles)
     names = {'bundle.json', 'server.json', *(_filename(*target) for target in profiles)}
     before = _inventory(folder, names)
@@ -505,6 +517,7 @@ def _recheck(args):
     # Validate the whole approved set before running even the first checker.
     # Always pass the bytes we inspected, never reopen a profile for the client.
     candidates = {}
+    protocols = {}
     for target, (previous, expected) in profiles.items():
         kind, version = target
         program = device_bundle_check.PROGRAMS[kind]
@@ -520,6 +533,7 @@ def _recheck(args):
         if version and not exportsvc.check_singbox(json.loads(data), version)[0]:
             raise VpnError('incompatible_target')
         candidates[target] = data
+        protocols[target] = _protocols(pool)
     server = _server(args, profiles, minimums)
     current_version = server.snapshot['serverVersion']
     if device_bundle_check.release(current_version) < device_bundle_check.release(snapshot['serverVersion']):
@@ -535,6 +549,7 @@ def _recheck(args):
         kind, version = target
         report = device_bundle_check.check(kind, version, pins[target], data, previous=profiles[target][0],
                                            approved=minimums[target], server=server.minimum(kind),
+                                           protocols=protocols[target],
                                            loopback_server=server.pin if args.confirm_loopback_check else None)
         rows.append(dict(client=kind, version=version, client_check=report))
     outcomes = {row['client_check']['compatibility'] for row in rows}
@@ -546,6 +561,8 @@ def _recheck(args):
     plan = dict(schema='device-bundle-recheck/1', ok=code == 'ok', code=code, written=False,
                 previous_server_version=snapshot['serverVersion'], previous_server_source=previous_source,
                 server_version=current_version, server_source=server.source, clients=rows, client_import='unknown')
+    if args.confirm_loopback_check:
+        plan['loopback_required'] = True
     if not args.reissue or not plan['ok'] or args.confirm is None:
         server.recheck()
         check_source()
@@ -591,7 +608,7 @@ def _bundle(args):
     original = _read(source)
     pool, tags, policy = _profile(original, args.input_format)
     plan = dict(schema='device-bundle/1', input_format=args.input_format, entries=len(pool),
-                input_types=sorted({item.entry.endpoint.scheme for item in pool}),
+                input_types=_protocols(pool),
                 credentials_present=sum(item.entry.username is not None for item in pool),
                 include_credentials=args.include_credentials, destination_restricted=policy is not None,
                 client_import='unknown', clients=[])
@@ -606,6 +623,7 @@ def _bundle(args):
             check = device_bundle_check.check(kind, version, pins[kind, version], data,
                                               approved=minimums.get((kind, version)),
                                               server=server.minimum(kind) if server else None,
+                                              protocols=plan['input_types'],
                                               loopback_server=server.pin if args.confirm_loopback_check else None)
             row['client_check'] = check
             if data is not None and check['status'] != 'passed':
@@ -617,6 +635,13 @@ def _bundle(args):
         plan['clients'].append(row)
         if data is not None:
             files[row['filename']] = data
+    if args.confirm_loopback_check:
+        plan['loopback_required'] = True
+        if any(not row['ready'] for row in plan['clients']):
+            # Keep each row's own diagnosis, but never offer partial approval.
+            if args.confirm is not None:
+                raise VpnError('loopback_incomplete')
+            return dict(plan, ok=True, written=False, confirmation=None, code='loopback_incomplete')
 
     def check_source():
         if _read(source) != original or _stamp(source) != source_stamp:
@@ -667,6 +692,11 @@ def _finish(plan, files, source, original, output, parent, server, pins, check_s
     return dict(plan, ok=True, written=True)
 
 
+def _loopback_label(check):
+    details = ', '.join(f'{name}={status}' for name, status in check['loopback_protocols'].items())
+    return f"{check['loopback_status']} [{details}]"
+
+
 def _show(plan):
     if 'previous_server_version' in plan:
         print('Server version', plan['previous_server_version'], '->', plan['server_version'])
@@ -678,7 +708,7 @@ def _show(plan):
             label = row['client'] + ('@' + row['version'] if row['version'] else '')
             print(' | '.join([label, check['previous_version'], check['installed_version'] or 'unknown',
                               check['minimum_version'], check['status'], check['compatibility']]) +
-                  (' | ' + check['loopback_status'] if loopback else ''))
+                  (' | ' + _loopback_label(check) if loopback else ''))
         if plan.get('reissue'):
             for row in plan['clients']:
                 print('Profile', row['filename'])
@@ -708,7 +738,7 @@ def _show(plan):
             label += (f" ({check['program']} {check['installed_version'] or 'unknown'}, "
                       f"min {check['minimum_version']}, {check['status']}, {check['compatibility']})")
             if 'loopback_status' in check:
-                label += f" (loopback {check['loopback_status']})"
+                label += f" (loopback {_loopback_label(check)})"
         issues = ' / '.join(reason + ' ' + ','.join(map(str, numbers))
                             for reason, numbers in sorted(row['rejected'].items()))
         print(' | '.join([label, ', '.join(row['supported_input_types']) or '-',
@@ -721,6 +751,8 @@ def _show(plan):
         print('Bundle written')
     elif plan['confirmation']:
         print('Preview only. Repeat with --confirm', plan['confirmation'])
+    elif plan.get('code') == 'loopback_incomplete':
+        print('Bundle withheld. Every client and protocol must pass.')
     else:
         print('No profiles ready to write')
 

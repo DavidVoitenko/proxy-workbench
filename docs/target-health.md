@@ -205,7 +205,7 @@ command never removes a proxy or changes a route.
 
 | `diagnosis.finding` | Interpretation and next step |
 | --- | --- |
-| `dns_failure` | In a version 2 history file, DNS lookups failed repeatedly while direct TCP by IP worked. Review the device DNS settings and resolver logs for that period. See [the required evidence](#distinguish-dns-failures-from-connection-loss). |
+| `dns_failure` | Saved jobs or a version 2 history file show repeated DNS failures while direct TCP by IP worked. Review the device DNS settings and resolver logs for that period. See [the required evidence](#distinguish-dns-failures-from-connection-loss). |
 | `target` | Every path and the matching direct check received the same rejected 502, 503 or 504. Other services passed. Check the service and gateway logs for `status` and zero-based `target`. |
 | `path` | Only one proxy path failed across services. Other paths and the direct check passed. Inspect the original one-based `failed_item` with `--item N --recovery --peers` in place of `--batch`. A history file gives `failed_rows` from the last window instead. |
 | `possible_internet_connection` | All measured paths failed, as did DNS, TCP and the direct request. Check the device connection first. One job can record only one direct check, even when many rows match it. |
@@ -579,6 +579,7 @@ peer window or file comparison.
 | `finding` | How to interpret it |
 | --- | --- |
 | `internet_connection` | Repeated failures on all measured paths suggest a shared connection problem. Check the device's network connection before removing addresses. |
+| `dns_failure` | In a batch or history file, DNS failed while direct TCP by IP worked. These windows do not count as internet connection failures. |
 | `target` | A service returned the same gateway error directly and through every measured address. Check the target number in the comparison. |
 | `path` | The failure was confined to one proxy path while the direct check and other paths passed. Review that address separately. |
 | `passed` | Every measured path and the direct check passed. |
@@ -739,13 +740,40 @@ current availability or a global outage.
 
 ### Distinguish DNS failures from connection loss
 
-Run `python -m proxy_workbench service-evidence --file ./history.json`
-on your saved version 2 measurements. Check `diagnosis.latest_window_fresh`
-first. It is true only when every row and paired control in the last
-chronological window is at most 60 seconds old at review time and no row
-has expired. A missing control makes it false. This flag describes age
-only. An old window can still explain a past failure if its controls were
-valid at the time.
+In Desktop, open **Results**, open the local failures report, select the
+saved job and compare the entire job. Choose **Compare connectivity across
+saved jobs**. When direct TCP by IP worked but all required DNS checks
+failed, Desktop shows a DNS finding separately from connection loss.
+An expiry warning marks historical evidence. Run fresh checks before
+acting on it. Reading this comparison makes no new network requests.
+
+Read your saved Workbench checks directly from the directory containing
+`proxies.sqlite3`. The command runs offline. It needs no export or DNS Lab
+report. Add `--job-id job-0123456789abcdef` to select an earlier check.
+
+```sh
+python -m proxy_workbench service-evidence --data ./data --batch
+```
+
+Look for `diagnosis.finding` equal to `dns_failure` and
+`diagnosis.reason` equal to `dns_failed_tcp_passed`. For example, two
+complete checks at offsets 0 and 20 seconds with matching
+[saved direct controls](#pair-a-saved-direct-control) at 5 and 25 seconds
+can confirm this finding. The two jobs must use the same profile revision,
+network ID and mode. Each queue must meet the coverage requirements below.
+Both checks and their controls must fit **one 60-second window**. A single
+job, even with many addresses, has only one control and leaves the diagnosis
+`unknown` with `insufficient_control_times`. A partial queue can contribute
+only to the separate [control history](#capture-a-control-during-a-long-check).
+An anonymous DNS Lab comparison cannot replace a job's own direct GET.
+
+Check `diagnosis.latest_window_fresh` before treating a finding as current.
+It is true only when every row and paired control in the selected comparison
+window is at most 60 seconds old at review time and no row has expired.
+A missing control makes it false. An old window can still explain a past
+failure if its controls were valid at the time. For a version 2 file, run
+`python -m proxy_workbench service-evidence --file ./history.json`. Its
+freshness flag covers the last chronological window.
 
 Read `connectivity.windows` in order. A broad `device_network` comparison
 becomes `dns_failure` with reason `dns_failed_tcp_passed` when all these

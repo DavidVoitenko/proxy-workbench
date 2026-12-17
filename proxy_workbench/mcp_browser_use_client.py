@@ -81,6 +81,11 @@ async def _run(data, pipe):
 
 
 if __name__ == '__main__':
+    # Windows inherits the same empty job environment as Playwright MCP.
+    # Set these before the first SDK import, including in the POSIX client.
+    os.environ.update(ANONYMIZED_TELEMETRY='false', BROWSER_USE_CLOUD_SYNC='false',
+                      BROWSER_USE_SETUP_LOGGING='false', BROWSER_USE_VERSION_CHECK='false',
+                      BROWSER_USE_DISABLE_EXTENSIONS='true', PYTHON_DOTENV_DISABLED='1')
     with os.fdopen(os.dup(1), 'wb', buffering=0) as output:
         os.dup2(2, 1)  # Keep SDK logs off the private protocol.
         data = json.loads(sys.stdin.buffer.readline(8192))

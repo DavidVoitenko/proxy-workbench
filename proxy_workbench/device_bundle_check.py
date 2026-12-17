@@ -203,7 +203,7 @@ def profile_limits(kind, *, typed_dns=False):
 
 
 def check(kind, requested, pin, data, *, approved=None, server=None, previous=None, typed_dns=False,
-          loopback_server=None):
+          loopback_server=None, protocols=()):
     minimum = max(_profile_minimum(kind, typed_dns), approved or (), server or (), previous or ())
     report = dict(profile_limits(kind, typed_dns=typed_dns), minimum_version='.'.join(map(str, minimum)),
                   versioned_fields=list(_FIELDS[kind]), installed_version=None, status='not_run',
@@ -218,6 +218,7 @@ def check(kind, requested, pin, data, *, approved=None, server=None, previous=No
         report['previous_version'] = '.'.join(map(str, previous))
     if loopback_server is not None:
         report['loopback_status'] = 'not_run'
+        report['loopback_protocols'] = dict.fromkeys(protocols, 'not_run')
     if data is None:
         return report
     try:
@@ -225,7 +226,11 @@ def check(kind, requested, pin, data, *, approved=None, server=None, previous=No
         if loopback_server is not None:
             from . import device_bundle_loopback
 
-            report['loopback_status'] = device_bundle_loopback.check(kind, pin, loopback_server)
+            results = report['loopback_protocols']
+            for protocol in results:
+                results[protocol] = device_bundle_loopback.check(kind, pin, loopback_server, protocol)
+            report['loopback_status'] = next((v for v in results.values() if v != 'passed'),
+                                              'passed' if results else 'loopback_unsupported')
             if report['loopback_status'] != 'passed':
                 raise VpnError(report['loopback_status'])
         report['status'] = 'passed'

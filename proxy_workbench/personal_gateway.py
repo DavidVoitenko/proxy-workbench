@@ -609,7 +609,14 @@ class PersonalListener(gateway.Background):
     def __init__(self, data, endpoint, access, vault, expires, *, port=0, traffic_budget=None, provider_budget=None,
                  provider_key='', provider_limit=None, media_filter=None, domain_blocklist=None, asset_cache=None,
                  device_limit=None, grant_guard=None, upstream_dns=None, network_handoff=None, udp_associate=None,
-                 protected=False, client_timeout=None, client_limit=None):
+                 protected=False, client_timeout=None, client_limit=None, backlog=100, prefer_connect=False):
+        if (type(backlog) is not int or not 1 <= backlog <= 100 or type(prefer_connect) is not bool
+                or prefer_connect and endpoint.scheme not in ('http', 'https')
+                or (backlog != 100 or prefer_connect) and (protected or network_handoff is not None
+                    or udp_associate is not None or grant_guard is not None or asset_cache is not None)):
+            raise ValueError('invalid_listener_options')
+        self.backlog = backlog
+        self._prefer_connect = prefer_connect
         if client_timeout is not None or client_limit is not None:
             if (udp_associate is not None or network_handoff is not None or protected
                     or client_timeout is not None and (type(client_timeout) is not int or not 1 <= client_timeout <= 8)
@@ -623,7 +630,8 @@ class PersonalListener(gateway.Background):
         self.protected_binding = secrets.token_hex(16) if protected else None
         # Bind explicit VPN replacement consent to this ordinary listener,
         # never to a reusable TCP port. Custom modes must be stopped at source.
-        self.replace_binding = secrets.token_hex(16) if not protected and port == 0 and all(
+        ordinary = not protected and port == 0 and not prefer_connect and backlog == 100
+        self.replace_binding = secrets.token_hex(16) if ordinary and all(
             option is None for option in (network_handoff, udp_associate, grant_guard, device_limit,
                                           upstream_dns, asset_cache, media_filter, domain_blocklist)
         ) else None
@@ -677,6 +685,7 @@ class PersonalListener(gateway.Background):
             server_gateway = await asyncio.to_thread(_PrivateGateway, data, bind, client_token=token, **options)
             # Configure the new service before binding even a predictable
             # fixed port. No already-running listener is ever modified.
+            server_gateway._prefer_connect = self._prefer_connect
             if self._client_limit is not None:
                 server_gateway.max_clients = self._client_limit
             if self._client_timeout is not None:
@@ -693,7 +702,8 @@ class PersonalListener(gateway.Background):
 
         loop = asyncio.get_running_loop()
         if network_handoff is None:
-            server = await loop.create_server(protocol, '127.0.0.1', bind.port, reuse_address=False)
+            server = await loop.create_server(protocol, '127.0.0.1', bind.port, reuse_address=False,
+                                              backlog=self.backlog)
         else:
             server_gateway.network_limit = network_handoff.limit
             server = await loop.create_server(protocol, sock=network_handoff.sock.dup())

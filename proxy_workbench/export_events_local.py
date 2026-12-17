@@ -145,12 +145,22 @@ def watch_ports(args, log):
     deadline = time.monotonic() + (until - started)
     schedule = dict(until=until, interval=interval)
 
+    if args.local_repo:
+        from . import export_events_repo
+
+        files = export_events_repo.templates(files, ports, interval, until)
+        checksums = {name: _digest(raw) for name, raw in files.items()}
+        schedule['format'] = 'local-repo/1'
+
     def plan(existing):
         return _plan(args.data, args.archive, ports, checksums, schedule=schedule, existing=existing)
 
     target, parent, token = plan(False)
     if args.confirm_local is None:
-        log('local_watch_preview', entries=entries, sha256=checksums, confirmation=token, **schedule)
+        if args.local_repo:
+            log('local_repo_preview', entries=entries, template_sha256=checksums, confirmation=token, **schedule)
+        else:
+            log('local_watch_preview', entries=entries, sha256=checksums, confirmation=token, **schedule)
         return
     if args.confirm_local != token:
         raise ValueError
@@ -165,10 +175,31 @@ def watch_ports(args, log):
         if plan(existing)[2] != token or remaining() <= 0:
             raise ValueError
 
+    def wait(verify, expires=None):
+        due = time.monotonic() + (interval if expires is None else expires - time.time())
+        while (delay := min(remaining(), due - time.monotonic())) > 0:
+            time.sleep(min(delay, 3))
+            if remaining() > 0:
+                recheck(True)
+                verify()
+
+    if args.local_repo:
+        export_events_repo.watch(target, parent, files, interval=interval, until=until, remaining=remaining,
+                                 recheck=recheck, wait=wait, log=log)
+        return
+
     consent = {'approval.json': _json(dict(schedule, confirmation=token, sha256=checksums))}
     history = consent.copy()
     proof = None
     destination = parent
+
+    def verify():
+        info = target.lstat()
+        vpn_distribution._safe(info, directory=True)
+        if (not os.path.samestat(info, destination) or
+                _verified(target / 'approval.json', consent['approval.json']) != proof['approval.json']):
+            raise ValueError
+
     while remaining() > 0:
         first = proof is None
         name = f'snapshot-{int(time.time())}'
@@ -199,14 +230,5 @@ def watch_ports(args, log):
             raise ValueError
         recheck(True)
         log('local_snapshot', snapshot=name, ports=len(ports), sha256=checksums)
-        due = time.monotonic() + interval
-        while (wait := min(remaining(), due - time.monotonic())) > 0:
-            time.sleep(min(wait, 3))
-            if remaining() > 0:
-                recheck(True)
-                info = target.lstat()
-                vpn_distribution._safe(info, directory=True)
-                if (not os.path.samestat(info, destination) or
-                        _verified(target / 'approval.json', consent['approval.json']) != proof['approval.json']):
-                    raise ValueError
+        wait(verify)
     log('local_expired')

@@ -373,9 +373,11 @@ off that port during the measurement.
    ```
 
 The module reads the owner session from a pipe on standard input.
-It asks Desktop for `playwright-meter` on `POST /api/developer-export`
-before launching, before navigation and after closing Chrome. It compares
-the export, access, metering session and finite allowance. Use absolute
+It reads the meter from `POST /api/developer-export` before launching,
+before navigation and after closing Chrome. A single fixed exit uses
+`playwright-meter` for all three reads. [Assigned exits](#keep-one-browser-port-across-trusted-networks)
+also require a reservation. The host compares the export, access,
+metering session and finite allowance. Use absolute
 local file paths. A missing listener or expired allowance can produce
 `desktop_unavailable`. A changed profile or session stops the test.
 
@@ -415,7 +417,7 @@ the official global npm installation of `@playwright/mcp` 0.0.86 with its
 bundled `playwright-core` 1.66.0-alpha-2026-11-18. On POSIX, Workbench
 checks the first package found under `lib/node_modules/@playwright/mcp`
 in `/opt/homebrew`, `/usr/local` or `/usr`, with `bin/node` under the same
-prefix. Keep that installation and its directories under trusted control.
+prefix. On Windows follow the [machine installation and job requirements](mcp-windows.md). Keep that installation and its directories under trusted control.
 Workbench checks the launcher, package metadata and core bundle hashes
 and verifies the Playwright server version at initialization. Repackaged
 or different builds may be refused. No installer, assistant, account
@@ -458,8 +460,9 @@ browser.
    and `pydantic-settings` (imported by this release). For example, run
    `python -m pip install "browser-use==0.11.9" pydantic-settings` inside
    that environment. Keep the environment and interpreter under your
-   control. This mode requires POSIX and sandboxed Google Chrome installed
-   in `/Applications`, `/opt/google/chrome/chrome` or `/usr/bin/google-chrome`.
+   control. Use sandboxed Google Chrome. On POSIX install it in
+   `/Applications`, `/opt/google/chrome/chrome` or `/usr/bin/google-chrome`.
+   On Windows use the [Browser Use setup](mcp-windows.md#use-browser-use-on-windows).
 3. From the trusted host, run the Workbench module with the client
    interpreter's absolute path. Supply the Desktop session only on stdin.
 
@@ -502,6 +505,51 @@ such as 302 and 429 return exit 1. Setup or measurement failures return
 exit 1 and a short `error` code. Check the client environment and Chrome
 for `browser_use_unavailable` or `browser_use_version_refused`. After a
 timeout or blocked navigation, check the meter even if no status appeared.
+
+### Keep one browser port across trusted networks
+
+For an owned site, you can reuse the same downloaded JSON after moving
+between two approved networks. The network watcher changes the private
+exit when it observes the approved connection. Neither browser selects
+an exit. A failed request never triggers a network change.
+
+1. Follow [Choose a private exit for each trusted network](trusted-networks.md#choose-a-private-exit-for-each-trusted-network).
+   Remember each checked exit with its own finite grant and identical rules
+   allowing just the one HTTPS hostname. Review the final port and confirm
+   the network assignments in Desktop.
+2. Download the browser settings for that final port. Run one of the
+   controlled probes above with the matching access ID and reviewed rules.
+   Let the client close before changing networks.
+3. After the watcher reports the expected exit and the port is unpaused,
+   verify the number is unchanged. For a new, separately approved probe,
+   pass the **new active access ID** in the trusted host's stdin session.
+   Keep the same JSON file, hostname and rules. The previous access ID,
+   a paused port or a replacement outside this assignment fails the check.
+   If you stop the gateway, download fresh settings before using it again.
+
+The new session's `limit_bytes` is capped by both its grant and the unused
+balance of the preceding exit. For example, with 40,000 bytes left and
+a second grant of 65,536 bytes, the second session starts with at most
+40,000 bytes. Account and provider limits still apply. A change during
+a probe invalidates the measurement.
+
+For assigned exits, Desktop uses `browser-begin` immediately before navigation
+and `browser-finish` after closing the client. The empty `mcp-browser.blocked`
+directory in the Desktop data folder reserves the probe for both clients.
+Only a measured 2xx on the same session clears it automatically. After a
+redirect, refusal such as 403 or 429, interrupted navigation or lost meter,
+the reservation blocks both probes and new browser exports even across
+network changes and restarts. A later probe can report `desktop_unavailable`.
+Stop the clients and check the site rules, permission and meter with the
+owner. Only after resolving the cause and receiving fresh permission should
+the owner close Desktop and remove that empty directory.
+
+On macOS the local test used two loopback CONNECT servers, synthetic
+network readings and the original exports with Playwright MCP 0.0.86 and
+Browser Use 0.11.9 in Chrome. It checked the request path and accounting
+on each exit and the shared stop after 429. It did not use a model, switch
+physical interfaces or measure a public IP. An independently launched
+browser using only the JSON does not participate in this probe protocol.
 
 ### What the limits cover
 

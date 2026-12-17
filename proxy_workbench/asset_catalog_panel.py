@@ -62,27 +62,34 @@ def _review(payload):
     doc = catalog._parse_catalog(raw, signature, public, version)
     catalog._confirm(doc, digest)
     assets = doc['assets']
-    _require(assets.keys() <= _SUMMARY_FIELDS.keys(), 'invalid_files')  # GeoIP stays on disk
+    _require(assets.keys() <= _SUMMARY_FIELDS.keys() | {'profile_bundle'}, 'invalid_files')  # GeoIP stays on disk
     _require(files.keys() == {catalog._CATALOG, catalog._SIGNATURE, *(k + '.json' for k in assets)},
              'invalid_files')
     _require(len(raw) + len(signature) + sum(pin['size'] for pin in assets.values()) <= _MAX_RELEASE,
              'release_too_large')
     options = SimpleNamespace(target=None, country=None)
     preview = {}
-    profile = None
+    profile = bundle = None
     for kind, pin in assets.items():
         data = _decode(files[kind + '.json'], pin['size'], 'asset_mismatch')
         parsed = catalog._checked_asset(kind, pin, data)
         if kind == 'profile':
             profile = data
         summary = catalog._preview(kind, parsed, options)
+        if kind == 'profile_bundle':
+            bundle = parsed
+            # Only the gallery fields needed to identify and review each choice.
+            preview[kind] = [dict(id=row['id'], name=row['name'], entry_class=row['entry_class'],
+                                  maintainer=row['maintainer'], digest=row['digest'], targets=row['targets'])
+                             for row in summary]
+            continue
         preview[kind] = {field: summary[field] for field in _SUMMARY_FIELDS[kind]}
         if kind == 'check_bundle':
             preview[kind]['types'] = len(summary['rule_types'])
     pipx_mirror.require_current(doc)
     report = dict(ok=True, code='catalog_verified', version=version, catalog_sha256=digest,
                   publisher=doc['publisher'], expires_at=doc['expires_at'], assets=assets, preview=preview)
-    return report, doc, profile
+    return report, doc, profile, bundle
 
 
 def _geoip(app, payload):
@@ -154,6 +161,13 @@ def _geoip(app, payload):
                     valid_seconds=min(_TTL, result['expires_at'] - int(review.wall)))
 
 
+def _issue_ticket(app, action, pin, doc):
+    review = SimpleNamespace(action=action, ticket=secrets.token_hex(32), pin=pin,
+                             mono=time.monotonic(), wall=time.time())
+    app._asset_profile_review = review
+    return dict(ticket=review.ticket, valid_seconds=min(_TTL, max(0, doc['expires_at'] - int(review.wall))))
+
+
 def _handle(app, payload):
     fields = {'action', 'public_key', 'version', 'confirm_sha256', 'files'}
     action = payload.get('action') if type(payload) is dict else None
@@ -164,45 +178,59 @@ def _handle(app, payload):
             return dict(ok=False, code='geoip_busy')
         except OSError:
             return dict(ok=False, code='geoip_unavailable')
-    _require(action in ('preview', 'plan', 'install'), 'invalid_request')
-    installing = action == 'install'
-    if installing:
+    batch = action in ('plan-profiles', 'install-profiles', 'archive-profiles')
+    _require(batch or action in ('preview', 'plan', 'install'), 'invalid_request')
+    archiving = action == 'archive-profiles'
+    applying = archiving or action in ('install', 'install-profiles')
+    if batch:
+        fields.add('profile_ids')
+    if applying:
         fields.update(('confirm', 'ticket'))
         token = payload.get('ticket')
         _require(payload.get('confirm') is True and type(token) is str
                  and re.fullmatch('[a-f0-9]{64}', token), 'invalid_request')
     _require(payload.keys() == fields, 'invalid_request')
-    if installing:
+    if applying:
         with app.mutex:
             pending = getattr(app, '_asset_profile_review', None)
             _require(pending and secrets.compare_digest(token, pending.ticket), 'install_plan_mismatch')
             app._asset_profile_review = None
+            _require(pending.action == action, 'install_plan_mismatch')
 
-    report, doc, profile = _review(payload)
+    report, doc, profile, bundle = _review(payload)
     if action == 'preview':
         return report
-    _require(profile is not None, 'profile_unavailable')
+    source = catalog._select_profiles(bundle, payload['profile_ids']) if batch else None
+    _require(batch or profile is not None, 'profile_unavailable')
 
     def current():
         # All input bytes were reverified in memory. The CLI plan binds the signed
         # manifest (including its publisher and every file digest) to this store.
         pipx_mirror.require_current(doc)
-        if installing:
+        if applying:
             _require(0 <= time.monotonic() - pending.mono < _TTL
                      and 0 <= time.time() - pending.wall < _TTL, 'install_plan_mismatch')
 
     args = SimpleNamespace(db=app.data / db.DB_FILENAME,
-                           install_profile=pending.pin if installing else None)
+                           install_profile=pending.pin if action == 'install' else None,
+                           install_profiles=pending.pin if action == 'install-profiles' else None,
+                           archive_profiles=pending.pin if archiving else None)
 
     def evaluate():
         current()
         return catalog._profile_import(args, profile, report['catalog_sha256'], current,
-                                       initialize=app.writable_connection)
+                                       initialize=app.writable_connection, source=source)
 
-    if installing:
+    if applying:
         with profile_gallery._desktop_lock(app):
             _require(not app.running(), 'profile_database_unavailable')
             result = evaluate()
+            if batch:
+                response = dict(ok=True, code=result['code'], applied=True, profiles=result['profiles'])
+                if not archiving:
+                    receipt = result['archive_sha256']
+                    response.update(archive_sha256=receipt, **_issue_ticket(app, 'archive-profiles', receipt, doc))
+                return response
         return dict(ok=True, code=result['code'], applied=True,
                     profile_id=result['profile_id'], profile_revision=result['profile_revision'])
 
@@ -210,11 +238,9 @@ def _handle(app, payload):
     # Only the latest plan is usable. Keep neither the release nor profile text.
     with app.mutex:
         current()
-        review = SimpleNamespace(ticket=secrets.token_hex(32), pin=result['install_sha256'],
-                                 mono=time.monotonic(), wall=time.time())
-        app._asset_profile_review = review
-    return dict(report, code=result['code'], applied=False, profile=result['profile'],
-                ticket=review.ticket, valid_seconds=min(_TTL, doc['expires_at'] - int(review.wall)))
+        approval = _issue_ticket(app, 'install-profiles' if batch else 'install', result['install_sha256'], doc)
+    key = 'profiles' if batch else 'profile'
+    return dict(report, code=result['code'], applied=False, **{key: result[key]}, **approval)
 
 
 def handler(app, payload):

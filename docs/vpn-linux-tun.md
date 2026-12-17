@@ -99,8 +99,9 @@ for administrators managing the lifecycle separately.
 Use this option only if you authorize the **running** service to reconnect
 through a different uplink using the same profile. This applies to every
 manual start of this installed pair, including starts from Desktop. It
-requires the separate output guard. It works with manual or boot protection
-and excludes home sharing. Add both flags to the preview and write commands.
+requires the separate output guard. It works with manual or boot protection.
+For a dedicated gateway use the [same-uplink procedure](#restore-active-home-sharing)
+below. For a host alone add both flags to the preview and write commands.
 
 ```sh
 set -- "$@" --resume-on-network-change --confirm-resume
@@ -169,7 +170,8 @@ proxy-workbench "$@"
 3. Check the gateway, LAN, device count, file hashes and boot policy.
    Use only the new approval from this preview. Run
    `proxy-workbench "$@" --confirm "${CONFIRMATION:?}"`. The command writes
-   ten files in a new private directory. It does not configure the machine.
+   ten files in a new private directory, eleven with recovery enabled.
+   It does not configure the machine.
    The files contain local network identifiers. Keep them private.
 4. Complete [administrator installation](#administrator-installation),
    including the three home files and their checksum, **before** starting
@@ -194,6 +196,45 @@ range. The LAN cannot reach host services. There is no NAT or proxy listener.
 IPv6, QUIC and other UDP traffic cannot be forwarded. The service is bound
 to both the guard and tunnel. A failure to start it can leave the host
 tunnel active with no client access.
+
+### Restore active home sharing
+
+To let a running gateway recover after a short outage, start with the home
+preview above. Keep the same approved devices. Add all three flags **before**
+confirming the new plan.
+
+```sh
+set -- "$@" --resume-on-network-change --confirm-resume --confirm-home-resume
+proxy-workbench "$@"
+```
+
+Check `home_resume`, `same_uplink_only`, the device count and the file hashes.
+Repeat the command with `--confirm` and the new digest. Install the entire
+reviewed set including `resume.py` and the updated home helper and pins.
+Use the normal manual start. Keep one IPv4 address per Ethernet link,
+separate LAN and uplink subnets and one on-link IPv4 default gateway.
+Use a trusted, fixed network. The checks cannot authenticate a network
+that reuses the same addresses and interface identifiers.
+
+The supervisor watches the main IPv4 default and both TUN routes. On loss
+it closes LAN forwarding first, then TUN forwarding and stops the old core.
+The nftables guard stays in place. Recovery requires the original uplink
+name, index, MAC, IPv4 address, prefix and gateway, plus the same LAN
+interface and address. The [attempt and time limits](#recover-after-a-network-change)
+apply. Changing uplinks requires a fresh manual start after local review.
+
+The supervisor checks the installed set, live firewall, new TUN routes,
+direct return path for every client and the running home service invocation.
+It enables forwarding on the new TUN first and the LAN last. Stopping
+sharing during the outage leaves it off when the host recovers. No system
+unit is started by the supervisor. If the service account cannot update
+per-interface forwarding, keep the guard and review the local service log.
+Do not enable global forwarding to compensate.
+
+Check `journalctl -u proxy-workbench-tun.service` for `Home forwarding recovered`.
+Run `proxy-workbench vpn-policy linux-status --home` and repeat the client
+checks above. The home unit can remain active while forwarding is suspended.
+Unit status alone cannot establish client access.
 
 ## Administrator installation
 
@@ -482,6 +523,21 @@ The [supervisor tests](../tests/test_linuxresume202.py) simulate short and
 long suspension on an unchanged link, altered files, a changed firewall,
 loss of the guard and retry exhaustion. A real laptop suspend, physical
 Wi-Fi and captive-portal sign-in were outside this guest.
+
+### Home recovery after route loss
+
+In a separate run with two isolated ARM64 Linux guests, removing the main
+IPv4 default route stopped the TUN and blocked the approved client. Returning
+the same route restored DNS and TCP through a fresh TUN under the same
+supervisor. The unlisted client address and LAN access to the gateway
+remained blocked. Stopping sharing through the Desktop controller during
+a second outage let only the host reconnect. The virtual uplink capture
+found no unexpected application packets. This test used systemd 257,
+a virtual Ethernet link and a local HTTPS proxy. It did not exercise a
+physical network, a public exit or real suspend.
+[Offline tests](../tests/test_linuxresume207.py) also cover route loss
+inside the TUN, changed links, service replacement, altered firewall rules
+and failure while enabling the LAN.
 
 ### Home gateway with a separate router client
 

@@ -6,11 +6,15 @@ import hashlib
 from . import vpn_linux_firewall
 
 
-def render(rules):
+def render(rules, *, home=None):
     table, lines = vpn_linux_firewall._approved_rules(
         rules['enable.nft'].decode('ascii'), rules['remove.nft'].decode('ascii'))
     expected = hashlib.sha256('\n'.join(lines).encode('ascii')).hexdigest()
-    return (f'TABLE = {table!r}\nEXPECTED = {expected!r}\n' + _PROGRAM).encode('ascii')
+    extra = ''
+    if home is not None:
+        from . import vpn_linux_home_resume
+        extra = vpn_linux_home_resume.render(home)
+    return (f'TABLE = {table!r}\nEXPECTED = {expected!r}\n' + _PROGRAM + extra + _MAIN).encode('ascii')
 
 
 # Installed without Workbench. Runs in the core's unit, UID, capabilities and
@@ -33,6 +37,7 @@ GUARD = 'proxy-workbench-guard.service'
 BINARY = Path('/usr/local/libexec/proxy-workbench/mihomo')
 START = [BINARY, '-d', '/run/proxy-workbench-tun', '-f', BASE / 'personal-default-tun.yaml']
 NET = Path('/sys/class/net')
+HOME = None
 
 
 def now():
@@ -87,7 +92,11 @@ def installed():
                 raise ValueError
     names = ('core.sha256', 'guard.sha256', 'ready.py', 'personal-default-tun.yaml',
              'enable.nft', 'remove.nft', 'resume.py')
-    return [stamp(BASE / name) for name in names] + [stamp(p) for p in (BINARY, UNITS / GUARD, UNITS / CORE)]
+    paths = (BINARY, UNITS / GUARD, UNITS / CORE)
+    if HOME:
+        names += ('home.sha256', 'home-ready.py')
+        paths += (UNITS / HOME,)
+    return [stamp(BASE / name) for name in names] + [stamp(p) for p in paths]
 
 
 def invocation(name, initial=False):
@@ -96,12 +105,15 @@ def invocation(name, initial=False):
                  name)
     unit = dict(line.split('=', 1) for line in data.splitlines())
     token = unit.get('InvocationID', '')
-    if (not re.fullmatch('[a-f0-9]{32}', token) or not int(token, 16)
-            or unit.get('FragmentPath') != str(UNITS / name) or unit.get('DropInPaths') != ''
+    if (unit.get('FragmentPath') != str(UNITS / name) or unit.get('DropInPaths') != ''
             or unit.get('NeedDaemonReload') != 'no'):
         raise ValueError
     state = (unit.get('ActiveState'), unit.get('SubState'))
-    if name == GUARD:
+    if name == HOME and state == ('inactive', 'dead') and unit.get('MainPID') == '0':
+        return None
+    if not re.fullmatch('[a-f0-9]{32}', token) or not int(token, 16):
+        raise ValueError
+    if name in (GUARD, HOME):
         if state != ('active', 'exited') or unit.get('MainPID') != '0':
             raise ValueError
     elif (token != os.environ.get('INVOCATION_ID') or unit.get('MainPID') != str(os.getpid())
@@ -131,13 +143,21 @@ def stop(child):
         child.wait(timeout=10)
 
 
+def network():
+    wan = uplink()
+    return home_network(wan) if HOME and wan else wan
+
+
 def supervise():
     session = installed(), invocation(GUARD)
     check(session, initial=True)
-    previous = uplink()
+    previous = network()
     if not previous:
         raise ValueError
+    sharing = None
     child = subprocess.Popen(START)
+    if HOME:
+        query('/usr/bin/python3', '-I', '-S', '-B', BASE / 'ready.py', timeout=15)
     attempts = 0
     healthy = now()
     pending = None
@@ -147,17 +167,22 @@ def supervise():
     sleep_offset = healthy - awake()
     while True:
         time.sleep(1)
-        current = uplink()
+        current = network()
         offset = now() - awake()
         if offset - sleep_offset >= 1:
             disconnected, pending = True, None
         sleep_offset = offset
-        if current == previous and not disconnected and pending is None and child.poll() is None:
+        if current == previous and not disconnected and pending is None and child.poll() is None and (
+                not HOME or tun_routes()):
             healthy = now()
             continue
+        if HOME and sharing is None:
+            sharing = pause_home(child)
+        if HOME and current is not None and current != previous:
+            raise ValueError
         if now() - healthy > 120 or attempts >= 3:
             raise SystemExit('TUN recovery expired or exhausted. Review and start locally.')
-        # Require two matching observations before disrupting the old core.
+        # Never replace the core on a single observation.
         if current is None:
             if disconnected:
                 # The guard stays active. Do not leave stale TUN routes
@@ -168,10 +193,11 @@ def supervise():
         if pending != current:
             pending = current
             continue
+        if not HOME:
+            check(session)
+            stop(child)
         check(session)
-        stop(child)
-        check(session)
-        if uplink() != current or now() - healthy > 120 or (NET / 'pwbtun0').exists():
+        if network() != current or now() - healthy > 120 or (NET / 'pwbtun0').exists():
             raise ValueError
         attempts += 1
         child = subprocess.Popen(START)
@@ -182,15 +208,19 @@ def supervise():
             pending = None
             continue
         check(session)
-        if child.poll() is not None or current != uplink():
+        if child.poll() is not None or current != network():
             stop(child)
             pending = None
             continue
+        if HOME:
+            restore_home(session, sharing, current, child)
+            sharing = None
         print('TUN recovered after uplink change' if previous != current else 'TUN recovered', flush=True)
         previous, pending, healthy = current, None, now()
         disconnected = False
+'''
 
-
+_MAIN = r'''
 if __name__ == '__main__':
     try:
         supervise()

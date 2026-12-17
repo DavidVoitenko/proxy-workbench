@@ -9,6 +9,7 @@ import selectors
 import signal
 import subprocess
 import tempfile
+import time
 from contextlib import suppress
 from pathlib import Path
 
@@ -27,7 +28,54 @@ def _chrome():
     raise MonitorError('browser_missing')
 
 
+def _windows(client_python, profile, url, preflight):
+    """Use the same bounded pipes, private scratch area and job as Playwright MCP."""
+    from . import mcp_playwright_windows as win
+
+    exe = Path(client_python)
+    if not exe.is_absolute() or exe.name.lower() != 'python.exe':
+        raise MonitorError('browser_use_unavailable')
+    try:
+        with win._workspace(python=exe) as (root, python, script, chrome):
+            message = json.dumps(dict(profile=profile, url=url, chrome=str(chrome), version=VERSION,
+                                      user_agent=branding.REQUEST_PROFILES['workbench']['User-Agent'])).encode() + b'\n'
+            if len(message) > 8192:
+                raise MonitorError('invalid_profile')
+            with win._server(root, [python, '-I', '-B', script]) as child:
+                if child.stdin.write(message) != len(message):
+                    raise MonitorError('browser_use_unavailable')
+                ready = win.read_block(child.stdout, time.monotonic() + 25)
+                if ready == b'V':
+                    raise MonitorError('browser_use_version_refused')
+                if ready != b'R':
+                    raise MonitorError('browser_use_unavailable')
+                before = preflight()
+                if child.stdin.write(b'go\n') != 3:
+                    raise MonitorError('navigation_blocked')
+                deadline = time.monotonic() + 20
+                answer = b''
+                while len(answer) < 3:
+                    part = win.read_block(child.stdout, deadline)
+                    if not part:
+                        raise MonitorError('navigation_blocked')
+                    answer += part
+                if not re.fullmatch(rb'[2-5][0-9]{2}', answer):
+                    raise MonitorError('navigation_blocked')
+            return before, int(answer)
+    except MonitorError as exc:
+        if str(exc) in ('mcp_timeout', 'mcp_shutdown_timeout'):
+            raise MonitorError('browser_use_timeout') from None
+        if str(exc).startswith('mcp_'):
+            raise MonitorError('browser_use_unavailable') from None
+        raise
+    except (win.Refusal, win.dns_lab_windows.lab.LabInputError, win.VpnError, win.c.ArgumentError,
+            AttributeError, OverflowError, win.vpn_local_routes.ExportError, ValueError):
+        raise MonitorError('browser_use_unavailable') from None
+
+
 def _probe(client_python, profile, url, preflight):
+    if os.name == 'nt':
+        return _windows(client_python, profile, url, preflight)
     if os.name != 'posix' or not Path(client_python).is_absolute():
         raise MonitorError('browser_use_unavailable')
     script = Path(__file__).with_name('mcp_browser_use_client.py')
@@ -85,30 +133,14 @@ def check(desktop, *, config, confirm_owner, path, robots, client_python):
     # The existing meter operation also binds access ID and live session revision.
     projection = developer_export._playwright_settings(proxy, [confirm_owner])
 
-    def meter():
-        return mcp_playwright._meter(desktop, projection, confirm_owner)
-
-    initial = meter()
-
-    def preflight():
-        if policy != mcp_playwright._approve(robots, origin, path):
-            raise MonitorError('robots_refused')
-        current = meter()
-        if current[:3] != initial[:3] or current[3] > initial[3]:
-            raise MonitorError('personal_route_changed')
-        return current
-
+    probe = mcp_playwright._Probe(desktop, projection, confirm_owner, robots, path, policy)
     try:
-        before, status = _probe(client_python, profile, origin + path, preflight)
+        before, status = _probe(client_python, profile, origin + path, probe.preflight)
     except subprocess.TimeoutExpired:
         raise MonitorError('browser_use_timeout') from None
     except (OSError, subprocess.SubprocessError):
         raise MonitorError('browser_use_unavailable') from None
-    after = meter()
-    if after[:3] != before[:3] or after[3] >= before[3]:
-        raise MonitorError('measurement_unavailable')
-    return {'ok': 200 <= status < 300, 'browser_use': VERSION, 'http_status': status, 'limit_bytes': after[2],
-            'remaining_bytes': after[3], 'measured_bytes': before[3] - after[3]}
+    return dict(probe.report(before, status), browser_use=VERSION)
 
 
 def main(argv=None):

@@ -26,6 +26,11 @@ class ServeError(ValueError):
 def _validate(args):
     if args.host != '127.0.0.1':
         raise ServeError('invalid_arguments')
+    if args.backlog is not None or args.prefer_connect or args.max_tries is not None:
+        if (args.list_accounts or args.udp_target or args.pac or args.preview_pac
+                or args.max_tries is not None and args.max_tries != 1
+                or args.backlog is not None and not 1 <= args.backlog <= 100):
+            raise ServeError('invalid_arguments')
     if args.timeout is not None or args.max_conn is not None:
         if (args.list_accounts or args.udp_target or args.preview_pac
                 or args.timeout is not None and not 1 <= args.timeout <= 8
@@ -119,8 +124,12 @@ def _serve(desk, args, stop):
         item, = desk._selected(request)
         if not _fresh(item):
             raise ServeError('check_first')
-        if not args.matches(item):
+        if not args.matches(item) or args.prefer_connect and not item['proxy'].startswith(('http://', 'https://')):
             raise ServeError('account_filter_mismatch')
+        if args.backlog is not None:
+            request['backlog'] = args.backlog
+        if args.prefer_connect:
+            request['prefer_connect'] = True
         vault = desk._file
         unlock = vault.unlock_id
         vault.require_current(unlock)
@@ -163,6 +172,8 @@ def _serve(desk, args, stop):
         # port. Keep every other readiness check, including the vault guard.
         binding = system_proxy_gateway._Selection(SimpleNamespace(personal=desk), True,
                                                  require_free_slot=args.max_conn is None)
+        if args.max_tries is not None and binding._service.attempts != args.max_tries:
+            raise ServeError('gateway_unavailable')
         if udp is not None:
             binding.probe(binding.port)
             try:

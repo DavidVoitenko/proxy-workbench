@@ -4,6 +4,12 @@
 
 ## New in the development checkout
 
+In Desktop, [import several profiles together](asset-catalog.md#import-selected-profiles-in-desktop),
+[resume a saved Webshare queue](provider-replacement.md#work-through-a-webshare-queue-in-desktop)
+or [export a personal gateway for ZeroOmega](omega-profile.md#download-from-desktop).
+After an outage, [compare saved DNS checks](target-health.md#distinguish-dns-failures-from-connection-loss).
+A dedicated Linux home gateway can [restore active sharing on the same uplink](vpn-linux-tun.md#restore-active-home-sharing).
+
 The [Windows tunnel service](vpn-windows-service.md) is experimental and
 requires a separate [administrator kit](windows-tunnel-kit.md). Keep
 [local recovery instructions](vpn-windows-service.md#local-recovery) offline.

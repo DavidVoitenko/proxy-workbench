@@ -211,16 +211,8 @@ def _verify(root, public, args, expected=None, *, guard=None, bundles=None):
         result.update(asset_catalog_geoip.install(args, public, doc, signature, country, unchanged))
     if args.command == 'verify' and args.db is not None:
         selected = getattr(args, 'profile_id', None)
-        source = None
-        if selected:
-            _require(profile_bundle is not None, 'profile_bundle_unavailable')
-            wanted = set(selected)
-            items = tuple(item for item in profile_bundle.items if item.entry.entry_id in wanted)
-            _require(len(items) == len(selected), 'invalid_profile_selection')
-            # Keep the full authenticated content hash. The gallery plan additionally
-            # binds the exact selected entries in publisher order.
-            source = replace(profile_bundle, items=items)
-        else:
+        source = _select_profiles(profile_bundle, selected) if selected else None
+        if source is None:
             _require(profile is not None, 'profile_unavailable')
         try:
             result.update(_profile_import(args, profile, digest, unchanged, source=source))
@@ -229,6 +221,17 @@ def _verify(root, public, args, expected=None, *, guard=None, bundles=None):
         except (db.DbError, sqlite3.Error):
             raise VpnError('profile_database_unavailable') from None
     return result
+
+
+def _select_profiles(bundle, selected):
+    _require(bundle is not None, 'profile_bundle_unavailable')
+    _require(type(selected) is list and 0 < len(selected) <= len(bundle.items)
+             and all(type(value) is str for value in selected), 'invalid_profile_selection')
+    wanted = set(selected)
+    items = tuple(item for item in bundle.items if item.entry.entry_id in wanted)
+    _require(len(items) == len(selected), 'invalid_profile_selection')
+    # Keep the full authenticated hash and bind the chosen entries in publisher order.
+    return replace(bundle, items=items)
 
 
 def _database_identity(path):
@@ -259,6 +262,7 @@ def _profile_import(args, raw, digest, unchanged, *, initialize=None, source=Non
     # Desktop can bootstrap its fixed database on explicit confirmation only.
     # A missing database and an existing empty database are distinct plans.
     fresh = initialize is not None and not os.path.lexists(target)
+    _require(not fresh or archive is None, 'archive_plan_mismatch')
     database = target if fresh else gallery_bundle._workbench_db(target)
     if initialize is not None:
         _require(database == target, 'profile_database_unavailable')
@@ -299,7 +303,7 @@ def _profile_import(args, raw, digest, unchanged, *, initialize=None, source=Non
     if fresh:
         empty = gallery_bundle.EMPTY_STORE_REVISION
         result = plan(empty, gallery_bundle._plan_digest(source, str(database.resolve()), empty,
-                                                         'db', 'fail', ['create']))
+                                                         'db', 'fail', ['create'] * len(source.items)))
     else:
         with closing(db.connect(database, read_only=True)) as reader:
             reader.execute('BEGIN')

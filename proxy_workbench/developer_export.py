@@ -5,8 +5,10 @@ import hashlib
 import json
 import os
 import re
+import secrets
 import threading
 import time
+import weakref
 
 from . import dev_clients, dev_user_check, dev_user_profile, system_proxy, system_proxy_gateway
 
@@ -91,7 +93,7 @@ def _browser_profile(tool, selection):
 
     guard = selection._guard
     usage = getattr(selection._owner, '_listener_usage', None)
-    if (not selection.personal or guard is None or selection._service._phone_paused
+    if (not selection.personal or guard is None or selection._service._admission_paused()
             or usage is None or not usage.controls_port(usage.device, guard)
             or selection._service.traffic_budget is None or selection._service.traffic_budget.exhausted):
         raise DeveloperExportError('device_denied')
@@ -121,26 +123,119 @@ def _browser_profile(tool, selection):
                 usage=filename, approved=approved)
 
 
+def _require_browser_clear(marker):
+    try:
+        marker.lstat()
+    except FileNotFoundError:
+        return
+    raise DeveloperExportError('device_denied')
+
+
+def _browser_meter(app, payload):
+    """Only a live, owner-assigned network route can inherit a reduced ceiling."""
+    operation = payload['action']
+    fields = {'action', 'access_id'}
+    if operation != 'playwright-meter':
+        fields.add('revision')
+    if operation == 'browser-finish':
+        fields.update(('ticket', 'status'))
+    if set(payload) != fields:
+        raise DeveloperExportError('invalid_request')
+    selection = system_proxy_gateway.select(app, allow_public=False)
+    runner, service = selection._runner, selection._service
+    if runner.access_id != payload['access_id']:
+        raise DeveloperExportError('device_denied')
+    profile = _browser_profile('playwright-mcp', selection)
+    usage = selection._owner._listener_usage
+    if usage is None or not usage.controls_port(usage.device, selection._guard):
+        raise DeveloperExportError('device_denied')
+    network = service.network_limit
+    routed = bool(network and network.routes)
+    if routed and (network.listener is not runner or not network.auto or not network.allowed()):
+        raise DeveloperExportError('device_denied')
+    budget = service.traffic_budget
+    meter = budget.snapshot() if runner._device_only else budget.session_snapshot()
+    if (not meter or meter['exhausted'] or type(meter['limit_bytes']) is not int
+            or not 0 < meter['remaining_bytes'] <= meter['limit_bytes'] <= usage.limit
+            or meter['limit_bytes'] != usage.limit and not routed):
+        raise DeveloperExportError('device_denied')
+    selection.probe(selection.port)
+    if network is not service.network_limit or service._admission_paused():
+        raise DeveloperExportError('device_denied')
+    revision = hashlib.sha256(usage.session.encode('ascii')).hexdigest()
+    result = dict(content=profile['content'], port=selection.port, limit_bytes=meter['limit_bytes'],
+                  remaining_bytes=meter['remaining_bytes'], revision=revision, routed=routed)
+    # Reserve before navigation. A crash, refusal or lost meter must never
+    # permit a second browser to retry the page through another exit.
+    marker = app.data / 'mcp-browser.blocked'
+    with _lock:
+        original, assignment = getattr(app, '_browser_export', (None, None))
+        if original != runner.phone_binding and not (routed and assignment == network.revocation):
+            raise DeveloperExportError('device_denied')
+        if operation == 'playwright-meter':
+            _require_browser_clear(marker)
+            # The operator may have downloaded the profile before assigning
+            # networks. Bind it while the original listener is still present.
+            if routed and original == runner.phone_binding:
+                app._browser_export = (original, network.revocation)
+            return result
+        if not routed or revision != payload['revision']:
+            raise DeveloperExportError('revision_changed')
+        if operation == 'browser-begin':
+            marker.mkdir(mode=0o700)
+            ticket = secrets.token_hex(32)
+            app._browser_pending = (ticket, revision, meter['remaining_bytes'], marker.lstat())
+            result['ticket'] = ticket
+        else:
+            pending = getattr(app, '_browser_pending', None)
+            status = payload['status']
+            if (not pending or pending[:2] != (payload['ticket'], revision)
+                    or type(status) is not int or not 200 <= status <= 599):
+                raise DeveloperExportError('invalid_request')
+            app._browser_pending = None
+            if (200 <= status < 300 and meter['remaining_bytes'] < pending[2]
+                    and os.path.samestat(marker.lstat(), pending[3])):
+                marker.rmdir()
+    return result
+
+
+def _omega(app, payload):
+    """Offer one local gateway without ever accepting an address or reading a browser profile."""
+    from . import omega_profile
+
+    if payload['action'] == 'omega-plan':
+        if set(payload) != {'action'}:
+            raise DeveloperExportError('invalid_request')
+        selection = system_proxy_gateway.select(app, allow_public=False)
+        revision = secrets.token_hex(32)
+        with _lock:
+            app._omega_plan = (revision, time.monotonic() + 60, weakref.ref(selection._runner), selection.port)
+        return dict(port=selection.port, revision=revision)
+    if (set(payload) != {'action', 'confirm', 'revision'} or payload['confirm'] is not True
+            or type(payload['revision']) is not str or not re.fullmatch('[a-f0-9]{64}', payload['revision'])):
+        raise DeveloperExportError('invalid_request')
+    with _lock:
+        plan = getattr(app, '_omega_plan', None)
+        if not plan or not secrets.compare_digest(plan[0], payload['revision']):
+            raise DeveloperExportError('revision_changed')
+        app._omega_plan = None
+    _, expiry, runner, port = plan
+    if time.monotonic() >= expiry:
+        raise DeveloperExportError('revision_changed')
+    selection = system_proxy_gateway.select(app, allow_public=False)
+    if selection._runner is not runner() or selection.port != port:
+        raise DeveloperExportError('revision_changed')
+    content = omega_profile.render(port, confirm_local=True).decode('utf-8')
+    selection.probe(port)
+    return dict(port=port, filename='workbench-zeroomega.bak', content=content)
+
+
 def _saved(app, payload):
     operation = payload['action']
-    if operation == 'playwright-meter' and set(payload) == {'action', 'access_id'}:
-        # Owner-only preflight. Keep meter identity out of downloadable files.
-        selection = system_proxy_gateway.select(app, allow_public=False)
-        if selection._runner.access_id != payload['access_id']:
-            raise DeveloperExportError('device_denied')
-        profile = _browser_profile('playwright-mcp', selection)
-        usage = selection._owner._listener_usage
-        if usage is None or not usage.controls_port(usage.device, selection._guard):
-            raise DeveloperExportError('device_denied')
-        budget = selection._service.traffic_budget
-        meter = budget.snapshot() if selection._runner._device_only else budget.session_snapshot()
-        if (not meter or meter['limit_bytes'] != usage.limit or meter['exhausted']
-                or selection._service._phone_paused):
-            raise DeveloperExportError('device_denied')
-        selection.probe(selection.port)
-        return dict(content=profile['content'], port=selection.port, limit_bytes=usage.limit,
-                    remaining_bytes=meter['remaining_bytes'],
-                    revision=hashlib.sha256(usage.session.encode('ascii')).hexdigest())
+    if operation in ('omega-plan', 'omega-download'):
+        return _omega(app, payload)
+    if operation in ('playwright-meter', 'browser-begin', 'browser-finish'):
+        return _browser_meter(app, payload)
     if operation == 'user-plan' and set(payload) == {'action', 'tools'}:
         tools = payload['tools']
         if (type(tools) is not list or not 1 <= len(tools) <= 5
@@ -210,6 +305,11 @@ def action(app, payload):
         # Recheck the same instance after preparing the export. A replacement
         # on the old port cannot silently become the selected destination.
         selection.probe(port)
+        if tool in _BROWSER_TOOLS:
+            network = selection._service.network_limit
+            with _lock:
+                _require_browser_clear(app.data / 'mcp-browser.blocked')
+                app._browser_export = (selection._runner.phone_binding, network.revocation if network else None)
     except (system_proxy.ProxyError, dev_clients.DevClientError, OSError):
         raise DeveloperExportError('gateway_unavailable') from None
     return dict(tool=tool, gateway=gateway, port=port, **result)

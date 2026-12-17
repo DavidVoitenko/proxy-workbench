@@ -793,11 +793,18 @@ def _prefer_protocol_index(conn, collection_id, patterns):
 def collection_queue(conn, collection_id, *, limit=None, protocol='all', exclude_job_id=None, rowid_window=None):
     """Freeze matching IDs in canonical order, applying the limit after selection."""
     from .jobs import QueueItem
+    keys = collection_queue_keys(conn, collection_id, limit=limit, protocol=protocol,
+                                 exclude_job_id=exclude_job_id, rowid_window=rowid_window)
+    return [QueueItem(key, key, PUBLIC_ACCESS_ID, 1) for key in keys]
+
+
+def collection_queue_keys(conn, collection_id, *, limit=None, protocol='all', exclude_job_id=None, rowid_window=None):
+    """Stream ordered membership IDs. Do not mutate the source tables while iterating."""
     maximum = -1 if limit is None else min(limit, 2**63 - 1)
     if protocol not in PROTOCOLS:
         raise ValueError('unsupported protocol')
     if maximum == 0 or (rowid_window is not None and rowid_window[0] >= rowid_window[1]):
-        return []
+        return
     patterns = []
     if protocol != 'all':
         patterns = [protocol + '://*']
@@ -813,7 +820,9 @@ def collection_queue(conn, collection_id, *, limit=None, protocol='all', exclude
             'CROSS JOIN membership m ON m.endpoint_id=e.id WHERE m.collection_id=? '
             'ORDER BY e.canonical LIMIT ?', (*patterns, max(32, maximum * 2), collection_id, maximum)).fetchall()
         if len(rows) == maximum:
-            return [QueueItem(row[0], row[0], PUBLIC_ACCESS_ID, 1) for row in rows]
+            for row in rows:
+                yield row[0]
+            return
 
     # A resumed stream already owns both finished and pending items.
     # Exclude them before sorting or applying the queue limit.
@@ -842,8 +851,8 @@ def collection_queue(conn, collection_id, *, limit=None, protocol='all', exclude
             query += ' AND (' + ' OR '.join(['e.canonical GLOB ?'] * len(patterns)) + ')'
         query += ' ORDER BY e.canonical LIMIT ?'
         params = [*args, *patterns]
-    return [QueueItem(row[0], row[0], PUBLIC_ACCESS_ID, 1)
-            for row in conn.execute(query, (*params, maximum))]
+    for row in conn.execute(query, (*params, maximum)):
+        yield row[0]
 
 
 def _publish_legacy_files(directory, generation, names, report, before_commit=None):

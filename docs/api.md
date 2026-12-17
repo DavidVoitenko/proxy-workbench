@@ -81,6 +81,10 @@ lost, resend the identical request with its original key.
   and deadline. When `budget.max_items` caps the queue, earlier batches
   can fill the available slots. Omit the field or send `false` to wait
   for collection to finish before selecting members.
+  The first large queue is committed as a single transaction, including
+  protocol-filtered runs. A failed write cannot leave a prefix admitted.
+  Resume skips committed sources and counts every already queued item
+  against the original cap. See [recovery details](run-stream-recovery.md#первая-партия-адресов).
 - `collect_budget` limits list requests, decoded bytes and **new members**.
   Existing members cost no item slots. A limited collection can still lead
   to checks of available members. For standalone `collect`, use `budget`.
@@ -936,6 +940,21 @@ order. It discards the array when the fresh set changes. Each page
 applies your current filters and access rights before counting or slicing
 the results. The list of matches lasts only for that request. Larger
 selections still support the same queries and cursors.
+
+For this combination of age and throughput limits, the server first
+checks whether more than one eighth of the candidates match. If so,
+it can read the sort fields and mark matching positions together.
+This applies when the key covers all fresh collections and there are
+no further filters beyond a protocol or a single country. The shared
+order includes rows outside the current limits, so you can start a
+new search with wider limits. Missing throughput never passes a positive
+minimum. The server discards the match mask after each request.
+
+On a local loopback test with 200,000 verified synthetic rows and
+195,633 matches, the median first page over nine runs fell from 188 to
+167 ms for `speed` and from 216 to 178 ms for `quality`. Each run started
+with the publication loaded and no cached sort order. The second page
+took 69 and 66 ms respectively.
 
 For a single page the server can collect matching positions in a
 request-local array and read just the rows at the requested positions.

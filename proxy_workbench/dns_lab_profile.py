@@ -14,6 +14,9 @@ from .dns_lab_baseline import MIN_COMPARISON_SAMPLES
 from .dns_servers import _build_exchange
 
 
+_WINDOWS = os.name == 'nt'
+
+
 def _profile(source, confirm_credentials):
     try:
         path = corporate_bundle.local_path(source)
@@ -102,6 +105,23 @@ def _region_choice(args):
 
 def run_profile(args, cases, *, rounds, timeout, qps, review_only=False, publication_guard=None):
     """Measure a saved selection. Only an explicit regional export may write a pair."""
+    options = dict(rounds=rounds, timeout=timeout, qps=qps, review_only=review_only,
+                   publication_guard=publication_guard)
+    if _WINDOWS and args.command == 'run-region' and (args.refresh_desktop_pair or args.save_desktop_pair):
+        from . import dns_lab_windows
+
+        try:
+            paths = [path for _, source, selection, _ in args.local_profile for path in (source, selection)]
+            with dns_lab_windows.storage(args.data, inputs=[args.ca_file, *paths]):
+                return _run_profile(args, cases, windows=True, **options)
+        except lab.LabInputError:
+            raise
+        except (ValueError, OSError):
+            raise lab.LabInputError('unsafe_storage') from None
+    return _run_profile(args, cases, windows=False, **options)
+
+
+def _run_profile(args, cases, *, rounds, timeout, qps, review_only, publication_guard, windows):
     if not args.confirm_owner:
         raise lab.LabInputError('profile_confirmation_required')
     regional = args.command == 'run-region'
@@ -130,7 +150,14 @@ def run_profile(args, cases, *, rounds, timeout, qps, review_only=False, publica
         inputs = _desktop_inputs(document, ca)
         if refresh:
             from . import dns_lab_refresh
-            previous = dns_lab_refresh.review(args, target, document, inputs, ca, (port, transport))
+            reviewer = dns_lab_refresh
+            if windows:
+                from . import dns_lab_windows as reviewer
+            previous = reviewer.review(args, target, document, inputs, ca, (port, transport))
+        elif windows:
+            from . import dns_lab_windows
+            if dns_lab_windows.pending(target):
+                raise lab.LabInputError('invalid_previous_pair')
     elif regional and args.confirm_mihomo_ca_sha256:
         raise lab.LabInputError('invalid_option')
 
@@ -186,7 +213,8 @@ def run_profile(args, cases, *, rounds, timeout, qps, review_only=False, publica
             recheck()
 
         report['profile'] = _write_profile(target, parent, document, f'{lab.HOST}:{port}', transport, ca,
-                                           before_publish, desktop_inputs=inputs, previous=previous)
+                                           before_publish, desktop_inputs=inputs, previous=previous,
+                                           windows=windows)
         if previous:
             if previous.already_current:
                 report['profile'].update(status='unchanged', revision=args.region_revision)
@@ -330,7 +358,7 @@ def _pair_files(content, endpoint, transport, ca, desktop_inputs, source_hash=No
 
 
 def _write_profile(target, parent, document, endpoint, transport, ca, recheck, *,
-                   source_hash=None, lab_only=False, pair=False, desktop_inputs=None, previous=None):
+                   source_hash=None, lab_only=False, pair=False, desktop_inputs=None, previous=None, windows=False):
     desktop = bool(desktop_inputs)
     if transport == 'auto':
         transport = 'udp'
@@ -342,7 +370,10 @@ def _write_profile(target, parent, document, endpoint, transport, ca, recheck, *
             content = _client_bytes(document, endpoint, transport)
         if pair or desktop:
             files = _pair_files(content, endpoint, transport, ca, desktop_inputs, source_hash)
-            if previous:
+            if windows:
+                from . import dns_lab_windows
+                warnings = dns_lab_windows.publish(target, parent, files, recheck, previous)
+            elif previous:
                 from . import dns_lab_refresh
                 warnings = dns_lab_refresh.replace(target, parent, files, recheck, previous)
             else:

@@ -28,6 +28,7 @@
     git: ['Git', 'pwb-git.conf'], curl: ['curl', 'pwb-curl.conf'],
     npm: ['npm', 'pwb-npmrc'], pip: ['pip', 'pwb-pip.conf'],
     gradle: ['Gradle', 'gradle.properties'], apt: ['APT', 'pwb-apt.conf'],
+    zeroomega: ['ZeroOmega', 'workbench-zeroomega.bak'],
     'playwright-mcp': ['Playwright MCP', 'workbench-playwright-mcp.json'],
     'browser-use': ['Browser Use 0.11.9', 'workbench-browser-use.json']
   };
@@ -61,9 +62,9 @@
   let busy = false;
   const forBrowser = () => ['playwright-mcp', 'browser-use'].includes(tool.select.value);
   function refresh() {
-    const browser = forBrowser();
-    if (browser) gateway.select.value = 'personal';
-    gateway.select.disabled = browser || busy;
+    const browser = forBrowser(), omega = tool.select.value === 'zeroomega';
+    if (browser || omega) gateway.select.value = 'personal';
+    gateway.select.disabled = browser || omega || busy;
     tool.select.disabled = busy;
     title.textContent = label('title');
     hint.textContent = label('hint');
@@ -72,12 +73,18 @@
     gateway.select.options[1].textContent = label('public');
     tool.caption.textContent = label('tool');
     copy.textContent = browser ? t('gateway.copyCode') : label('copy');
-    download.textContent = label('download');
+    copy.hidden = omega;
+    download.textContent = label(omega ? 'omegaFile' : 'download');
     warning.hidden = gateway.select.value !== 'public';
     warning.textContent = label('publicWarning');
     fileHint.textContent = (tool.select.value === 'gradle' ? label('gradleFile') + ' ' : '') + label('fileHint');
     undo.textContent = browser ? uiLabel('personal.grantLink') + ' · ' + uiLabel('vpn.domainNote') : label('undo');
-    copy.disabled = download.disabled = busy;
+    if (omega) {
+      fileHint.textContent = label('omegaHint');
+      undo.textContent = label('omegaRestore');
+    }
+    copy.disabled = busy || omega;
+    download.disabled = busy;
     panel.setAttribute('aria-busy', String(busy));
   }
   function reset() {
@@ -91,6 +98,27 @@
   function visible() {
     return currentTab === 'gateway' && !document.hidden;
   }
+  async function downloadOmega(ticket) {
+    const plan = await api('/api/developer-export', {action:'omega-plan'});
+    if (ticket !== generation || !visible()) return;
+    if (!Number.isInteger(plan.port) || plan.port < 1 || plan.port > 65535 ||
+        !/^[a-f0-9]{64}$/.test(plan.revision)) throw new Error();
+    const prompt = label('omegaHint') + '\n\nHTTP 127.0.0.1:' + plan.port + '\n' + label('omegaConfirm');
+    if (!window.confirm(prompt) || ticket !== generation || !visible()) return;
+    const result = await api('/api/developer-export', {
+      action:'omega-download', confirm:true, revision:plan.revision
+    });
+    if (ticket !== generation || !visible()) return;
+    const name = tools.zeroomega[1];
+    if (result.filename !== name || result.port !== plan.port ||
+        typeof result.content !== 'string' || result.content.length > 2048) throw new Error();
+    const profile = JSON.parse(result.content);
+    const proxy = profile['+Workbench']?.fallbackProxy;
+    if (profile.schemaVersion !== 2 || proxy?.scheme !== 'http' ||
+        proxy.host !== '127.0.0.1' || proxy.port !== plan.port) throw new Error();
+    await saveAsFallback(new Blob([result.content], {type:'application/octet-stream'}), name);
+    if (ticket === generation) status.textContent = name + ' · 127.0.0.1:' + plan.port;
+  }
   async function prepare(save) {
     if (busy || !visible()) return;
     reset();
@@ -100,6 +128,10 @@
     busy = true;
     refresh();
     try {
+      if (selected === 'zeroomega') {
+        if (save && route === 'personal') await downloadOmega(ticket);
+        return;
+      }
       const result = await api('/api/developer-export', {tool: selected, gateway: route});
       if (ticket !== generation || !visible()) return;
       const filename = tools[selected][1];

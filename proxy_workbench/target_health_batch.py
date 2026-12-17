@@ -5,7 +5,7 @@ import time
 
 from . import db, http_outcomes, local_failures, target_health as health, target_health_history as history
 from . import target_health_connectivity as connectivity, target_health_diagnosis
-from .proxytool import TARGET_OUTAGE_HOSTS, TARGET_OUTAGE_WINDOW_S, normalize_custom, snapshot_network
+from .proxytool import TARGET_OUTAGE_HOSTS, TARGET_OUTAGE_WINDOW_S, normalize_custom, row_fresh, snapshot_network
 
 
 _GATEWAYS = {'http_502', 'http_503', 'http_504'}
@@ -102,6 +102,8 @@ class _Window:
         self.peers = peers
         self.blocker = None
         self.direct_at = None
+        self.dns_only = False
+        self.fresh = True
         self.start = self.end = start
         self.hosts = set()
         self.capped = False
@@ -130,9 +132,12 @@ class _Window:
                 raise ValueError
             signals, paired = _signals(row, reports, pair, config['targets'])
             for window in windows:
+                if not pair or now - at > TARGET_OUTAGE_WINDOW_S or not row_fresh(row, now):
+                    window.fresh = False
                 window.add(position, record, config, row, reports, pair, host, signals, paired)
         except (ValueError, KeyError, TypeError, RecursionError, OverflowError):
             for window in windows:
+                window.fresh = False
                 window.reasons.add('unavailable')
                 for counts in window.counts:
                     counts['unavailable'] += 1
@@ -144,7 +149,12 @@ class _Window:
         if not self.blocker and paired in ('device_network', 'passed'):
             expected = 'passed' if paired == 'passed' else 'connection'
             if set(signals) == {expected}:
-                self.blocker = connectivity.blocker(row, pair['control'], paired == 'passed', config['targets'])
+                # All rows in a job share one bound control. Only a second
+                # independent job can corroborate a DNS failure.
+                self.dns_only = (not self.peers and paired == 'device_network'
+                                 and pair['control']['probes'][1]['ok'])
+                self.blocker = connectivity.blocker(row, pair['control'], paired == 'passed', config['targets'],
+                                                    dns_only=self.dns_only)
         if pair:
             self.direct_at = pair['control_at']
         self.pairs[paired or ('unusable' if record[6] is not None else 'missing')] += 1
@@ -268,7 +278,7 @@ def _job(conn, scope, config, now):
         summary = window.result(origin, hosts, config['attempts'], untimed)
         unavailable += window.counts[0]['unavailable']
         findings[summary['finding']] += 1
-        diagnosis.batch(summary, window.blocker)
+        diagnosis.batch(summary, window.blocker, dns_only=window.dns_only)
         windows.append(summary)
 
     for position, seq, at, start in _ordered(conn, scope['job_id'], now):
@@ -303,17 +313,20 @@ def _job(conn, scope, config, now):
                   target_hosts=len(hosts - {None}), window_seconds=TARGET_OUTAGE_WINDOW_S,
                   diagnosis=diagnosis.result(untimed=untimed),
                   findings=findings, omitted_windows=sum(findings.values()) - len(windows), windows=list(windows))
+    report['diagnosis']['latest_window_fresh'] = bool(window and window.fresh and not untimed)
     # Keep absolute times private. A control that covers only part of a job
     # cannot support that job as an independent observation.
     evidence = None
     if window and not untimed:
         direct = window.direct_at if report['diagnosis'].get('control_times') else None
-        evidence = dict(start=origin, end=window.end, direct=direct, diagnosis=report['diagnosis'])
+        evidence = dict(start=origin, end=window.end, direct=direct, diagnosis=report['diagnosis'],
+                        dns_only=window.dns_only and window.rows == total)
         if observed and observed.direct_at and (before or after):
             summary = observed.result(origin, hosts, config['attempts'], untimed)
             scoped = target_health_diagnosis.Diagnosis()
-            scoped.batch(summary, observed.blocker)
+            scoped.batch(summary, observed.blocker, dns_only=observed.dns_only)
             verdict = scoped.result()
+            verdict['latest_window_fresh'] = observed.fresh
             report['control_window'] = dict(summary, before=before, after=after,
                                             control_offset_s=anchor - origin, diagnosis=verdict)
             # Retain uncovered spans as barriers between independent controls.
@@ -323,6 +336,7 @@ def _job(conn, scope, config, now):
             if after:
                 gaps.append((first_after, window.end))
             evidence['observed'] = dict(start=observed.start, end=anchor, gaps=gaps, diagnosis=verdict,
+                                        dns_only=observed.dns_only,
                                         direct=anchor if verdict.get('control_times') else None)
     return report, evidence
 

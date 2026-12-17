@@ -43,7 +43,6 @@ import random
 import re
 import secrets
 import socket
-import ssl
 import struct
 import threading
 import time
@@ -1427,6 +1426,7 @@ def credential_state(source):
 
 
 class Gateway:
+    _prefer_connect = False  # Only an explicitly configured personal HTTP(S) listener.
     _media_filter = None  # Installed only by an opted-in personal listener.
     _domain_blocklist = None  # Installed only by an opted-in personal listener.
     _asset_cache = None  # Installed only by an explicit loopback opt-in.
@@ -1566,9 +1566,10 @@ class Gateway:
                                    credentials=credentials)
         return stream, credentials
 
-    async def _connect_request(self, host, port, **options):
+    async def _connect_request(self, host, port, *, http_tunnel=False, **options):
         """A failed request has no relay to record its final outcome."""
-        exchange = self._traffic.begin('forward' if options.get('forward') else 'tunnel')
+        # Plain HTTP remains visible to response accounting inside CONNECT.
+        exchange = self._traffic.begin('forward' if http_tunnel or options.get('forward') else 'tunnel')
         transfer = self.traffic_budget.attach() if self.traffic_budget is not None else None
         try:
             if transfer and transfer.stopped:
@@ -2288,6 +2289,12 @@ class Gateway:
                 host, port = split_target(authority, 80)
                 path = '/' + rest
                 absolute = url
+                if self._prefer_connect:
+                    # Origin form leaves the Host header as the only authority
+                    # visible inside the tunnel. Refuse missing or conflicting names.
+                    destination, header = route_policy.http_endpoints(authority, fields, host, port, 80)
+                    if header != destination:
+                        raise ValueError('invalid tunnel host')
         except (ValueError, UnicodeError, KeyError):
             writer.write(b'HTTP/1.1 400 Bad Request\r\nConnection: close\r\nContent-Length: 0\r\n\r\n')
             return await writer.drain()
@@ -2352,7 +2359,9 @@ class Gateway:
         try:
             sticky = 'strict' if (session and binding.option('sticky') == 'strict') else None
             try:
-                lease, upstream = await self._connect_request(host, port, forward=path is not None,
+                forward = path is not None and not self._prefer_connect
+                lease, upstream = await self._connect_request(host, port, forward=forward,
+                                                              http_tunnel=path is not None and not forward,
                                                               request=request, session=session, binding=binding,
                                                               sticky=sticky)
             except TrafficLimit:
@@ -2385,12 +2394,13 @@ class Gateway:
                 # Plain HTTP: one request per connection keeps rotation simple and
                 # predictable.  The request is written exactly once, after the tunnel
                 # is up, and only to the upstream that owns this lease.
-                target = absolute if lease.proxy.startswith(('http://', 'https://')) else path
-                # The client authenticates to this listener only. An HTTP proxy
-                # receives its own credentials, never the client's proxy password.
+                # A CONNECT already carried the login. Only an absolute-form
+                # request is addressed to the proxy itself, never the origin.
+                to_proxy = forward and lease.proxy.startswith(('http://', 'https://'))
+                target = absolute if to_proxy else path
                 kept = _forward_fields(fields, lease.credentials, lease.exchange)
-                extra = [header.encode('ascii') for header in
-                         filter(None, (authorization_header(lease.credentials),))]
+                authorization = authorization_header(lease.credentials) if to_proxy else ''
+                extra = [authorization.encode('ascii')] if authorization else []
                 payload = b'\r\n'.join([b' '.join([method, target.encode('ascii'), version or b'HTTP/1.1']),
                                         *kept, *extra, b'Connection: close']) + b'\r\n\r\n'
                 dest = _relay_destination('http', host, port, getattr(self.pool, 'route_policy', None))

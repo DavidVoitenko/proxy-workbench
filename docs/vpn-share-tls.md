@@ -211,7 +211,7 @@ end. The browser removes the invitation fragment from the address bar and
 waits for confirmation. Activation consumes the invitation once. Opening another
 invitation in the same tab clears the old page and requires a fresh
 activation click. This does not revoke the previous subscription. The recipient
-can then copy the private subscription URL or hand it to a compatible app.
+can check the profile, then copy the URL or open a compatible app.
 The activated URL is accepted only through the HTTPS listener. The
 private address range and possession of a URL cannot identify a physical
 device. Revoke a copied or lost URL in VPN setup.
@@ -277,13 +277,29 @@ blocks future downloads but cannot erase a configuration already imported.
 
 1. Choose the correct platform and client, or leave **Match the profile**
    selected. Tap **Activate invitation**.
-2. Tap **Check subscription**. The page requests the same private HTTPS URL
-   once and checks the status, address, content type and nonempty length.
-   It cancels the response body. This confirms the server's format declaration
-   only. It does not parse the profile or test VPN connectivity.
+2. Tap **Check subscription**. The page downloads the whole profile once
+   over private HTTPS, up to 1 MiB. It checks the address, status, format
+   header, exact length and every byte against the version at activation.
+   Keep the page open. **Forget URL now** cancels the check and clears
+   the link. A failed or repeated check disables copying, opening and
+   the optional Mihomo download until verification succeeds.
 3. For a matching profile, tap **Open in Clash** on Android or **Open in
    sing-box** on Android or iOS. Check the app named in the device prompt
    before accepting. Confirm the remote profile import inside the client.
+
+If the download was interrupted, try **Check subscription** again within
+the original minute. Use a current browser with Web Crypto. For a profile
+over 1 MiB or a changed revision, ask the owner to revoke this access and
+issue a new invitation with the intended selection. The app receives the URL
+and downloads its own copy. Later updates may differ. The check cannot
+confirm client compatibility, receipt, import or VPN connectivity.
+
+Activation supplies a private HMAC-SHA-256 value for each available file
+through the claim response. Recovery returns the same values. The browser
+compares the response ETag and computes the HMAC over the format and raw
+bytes with the device token. It discards the profile after checking. The
+page never prints the validators or saves them in browser storage. The
+separately confirmed Mihomo file has its own check before saving.
 
 The page uses the [Clash Meta for Android import scheme](https://github.com/MetaCubeX/ClashMetaForAndroid/blob/main/README.md)
 for Clash YAML and the [sing-box remote profile scheme](https://sing-box.sagernet.org/en/docs/clients/general/)

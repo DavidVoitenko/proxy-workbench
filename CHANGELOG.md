@@ -6,6 +6,12 @@ The format follows Keep a Changelog and semantic versioning.
 
 ### Integrated source changes awaiting acceptance
 
+- Admit filtered checks in bounded batches under one transaction and reduce first-page work for broad API queries. Distinguish a saved DNS failure from a connection outage in Desktop and the CLI.
+- Recover a dedicated Linux home gateway on the same verified uplink. Verify the entire activated subscription before enabling copy, download or app handoff. Test both HTTP and SOCKS5 for each selected local client.
+- Import and archive multiple signed profiles in Desktop. Review a saved Webshare queue and approve one replacement at a time. Recover an interrupted regional DNS update on Windows.
+- Export a ZeroOmega backup from the running personal gateway. Save private Git snapshots of approved local ports and set TCP queue options for ProxyBroker.
+- Carry the remaining device budget across approved network changes for Playwright MCP and Browser Use. Add Windows launch support for these two checks. Native Windows behavior remains unverified.
+
 - Add an experimental demand-start Windows TUN service for one administrator-installed personal profile, a CLI digest review and Desktop controls. Windows routing and driver operation remain unverified. The private kit now requires separate consent for persistent WFP rules. Local recovery can be necessary even after a reboot. Enforcement on Windows remains unverified.
 - Keep completed checks when the personal TLS core stops. Reconnect saved SSH accounts after confirmed cleanup. Review route changes, failures and recorded pauses from private session receipts offline.
 - Retry a failed Windows core with a rolling limit. Compare a profile against Windows IP Helper data and prepare an optional PF anchor for an installed Mac helper. The Mac filter requires separate activation and does not clear active PF states.

@@ -35,6 +35,7 @@ _FORMATS = ('default', 'text', 'txt', 'json')
 _MAX_PAGE = 100
 _CURSOR = re.compile(r'q1[0-9a-f]{84}')  # 10-byte position and SHA-256 checksum
 _LOOPBACK = '127.0.0.1'
+_UNSET = object()
 
 
 class BrokerError(ValueError):
@@ -166,7 +167,8 @@ def _check_defaults(timeout, max_conn, max_tries, judges, providers, verify_ssl,
     # can constrain its own loopback connections to tighter bounds.
     if (type(timeout) is not int or timeout != 8 and not (streams and 1 <= timeout <= 3)
             or type(max_conn) is not int or max_conn != 200 and not (streams and 1 <= max_conn <= 24)
-            or type(max_tries) is not int or max_tries != 3 or judges is not None
+            or type(max_tries) is not int or max_tries != 3 and not (personal and max_tries == 1)
+            or judges is not None
             or personal and providers is not None or verify_ssl is not False):
         raise BrokerError('unsupported_mode')
 
@@ -1096,7 +1098,8 @@ class Broker(_QueueProducer):
             self._lease.close()
 
     async def serve(self, host=_LOOPBACK, port=None, limit=100, *, types=None, countries=None, seconds=300,
-                    max_resp_time=None, prefer_connect=False, post=False, strict=False, dnsbl=None, data=None):
+                    max_resp_time=None, prefer_connect=_UNSET, backlog=None, max_tries=1,
+                    post=False, strict=False, dnsbl=None, data=None):
         """Publish one bounded personal lease, monitor its owner, then signal None."""
         if self._lease is not None or not self.queue.empty() or type(self.queue) is not asyncio.Queue:
             raise BrokerError('queue_busy')
@@ -1111,8 +1114,10 @@ class Broker(_QueueProducer):
                 raise BrokerError('invalid_listener')
             if type(seconds) is not int or not 1 <= seconds <= 900:
                 raise BrokerError('invalid_lifetime')
-            if (prefer_connect is not False or post is not False or strict is not False
-                    or dnsbl is not None or data is not None):
+            if (prefer_connect is not _UNSET and type(prefer_connect) is not bool
+                    or backlog is not None and (type(backlog) is not int or not 1 <= backlog <= 100)
+                    or type(max_tries) is not int or max_tries != 1
+                    or post is not False or strict is not False or dnsbl is not None or data is not None):
                 raise BrokerError('unsupported_mode')
             matches = _serve_filter(types, countries, limit, max_resp_time)
             lease = self._lease = PersonalLease(port, seconds, timeout=self._timeout, max_conn=self._max_conn)
@@ -1124,6 +1129,14 @@ class Broker(_QueueProducer):
                         # Keep the original witnesses through publication and monitoring.
                         lease._binding = self._selection
                         await lease._refresh()
+                    if lease.active:
+                        # The owner alone configures the socket before binding it.
+                        # A script may require matching settings, never alter them.
+                        service = lease._binding._service
+                        if (service.attempts != max_tries
+                                or backlog is not None and lease._binding._runner.backlog != backlog
+                                or prefer_connect is not _UNSET and service._prefer_connect is not prefer_connect):
+                            raise BrokerError('unsupported_mode')
                     if lease.active and (types is not None or countries is not None or max_resp_time is not None):
                         if not await asyncio.to_thread(lease._matches_account, matches):
                             raise BrokerError('account_filter_mismatch')
@@ -1319,11 +1332,11 @@ def local_proxybroker(*, file=None, source=None, app=None, port=None, confirm_ow
                         self.queue.task_done()
 
         def serve(self, host=_LOOPBACK, port=approved_port, limit=100, *, types=None, countries=None,
-                  seconds=300, max_resp_time=None, prefer_connect=False, post=False, strict=False, dnsbl=None,
-                  data=None, **options):
+                  seconds=300, max_resp_time=None, prefer_connect=_UNSET, backlog=None, max_tries=1,
+                  post=False, strict=False, dnsbl=None, data=None, **options):
             arguments = dict(host=host, port=port, limit=limit, types=types, countries=countries, seconds=seconds,
-                             max_resp_time=max_resp_time, prefer_connect=prefer_connect, post=post,
-                             strict=strict, dnsbl=dnsbl, data=data)
+                             max_resp_time=max_resp_time, prefer_connect=prefer_connect, backlog=backlog,
+                             max_tries=max_tries, post=post, strict=strict, dnsbl=dnsbl, data=data)
             if not self._sync:
                 return self._serve(arguments, options)
             # Legacy scripts call serve() before loop.run_until_complete(),
@@ -1526,6 +1539,8 @@ def _parser() -> argparse.ArgumentParser:
                         help='Personal CLI listener timeout in seconds (serve only)')
     parser.add_argument('--max-conn', dest='serve_connections', action='append', type=int,
                         help='Concurrent clients on the CLI listener (serve only)')
+    parser.add_argument('--max-tries', dest='serve_tries', action='append', choices=('1',),
+                        help='Require one upstream attempt per request (serve only)')
     commands = parser.add_subparsers(dest='command', required=True)
     launch = commands.add_parser('run', allow_abbrev=False,
                                  help='Run a trusted local Python script with the temporary proxybroker import')
@@ -1544,6 +1559,12 @@ def _parser() -> argparse.ArgumentParser:
                        help='Bound each handshake, upstream connection, HTTP response header and relay idle wait (1–8)')
     serve.add_argument('--max-conn', type=int, action='append', metavar='N',
                        help='Accept at most N concurrent TCP clients, including handshakes (1–24)')
+    serve.add_argument('--max-tries', action='append', choices=('1',),
+                       help='Require one upstream attempt per request')
+    serve.add_argument('--backlog', type=int, action='append', metavar='N',
+                       help='Requested TCP listen queue length (1–100, default 100)')
+    serve.add_argument('--prefer-connect', action='count',
+                       help='Require CONNECT for plain HTTP on this HTTP(S) account, with no fallback')
     serve.add_argument('--types', nargs='+', help='Require the selected account to use one of these upstream schemes')
     serve.add_argument('--max-resp-time', type=float, action='append', metavar='SECONDS',
                        help='Require the latest account check to be at or below this response time')
@@ -1604,7 +1625,7 @@ def main(argv=None, *, app=None):
             raise BrokerError('invalid_source')
         if args.provider_files and args.command not in ('find', 'grab'):
             raise BrokerError('invalid_arguments')
-        if args.command != 'serve' and (args.serve_timeout or args.serve_connections):
+        if args.command != 'serve' and (args.serve_timeout or args.serve_connections or args.serve_tries):
             raise BrokerError('invalid_arguments')
         if args.command == 'scopes':
             print(json.dumps(_scopes(args.data)))
@@ -1615,10 +1636,16 @@ def main(argv=None, *, app=None):
             from .proxybroker_serve import ServeError, run
             timeouts = (args.serve_timeout or []) + (args.timeout or [])
             limits = (args.serve_connections or []) + (args.max_conn or [])
-            if len(timeouts) > 1 or len(limits) > 1 or len(args.max_resp_time or []) > 1:
+            tries = (args.serve_tries or []) + (args.max_tries or [])
+            if ((args.prefer_connect or 0) > 1
+                    or any(len(values or ()) > 1 for values in (timeouts, limits, tries, args.max_resp_time,
+                                                               args.backlog))):
                 raise BrokerError('invalid_arguments')
             args.timeout = timeouts[0] if timeouts else None
             args.max_conn = limits[0] if limits else None
+            args.max_tries = int(tries[0]) if tries else None
+            args.backlog = args.backlog[0] if args.backlog else None
+            args.prefer_connect = bool(args.prefer_connect)
             if args.list_accounts and any(value is not None for value in
                                           (args.limit, args.types, args.countries, args.max_resp_time)):
                 raise BrokerError('invalid_arguments')

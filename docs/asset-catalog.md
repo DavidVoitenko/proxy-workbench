@@ -4,8 +4,9 @@ Use `asset-catalog` to distribute a numbered set of data files.
 `create` and `verify` work offline. `fetch` downloads the exact release you
 request into a private directory. Importing one gallery profile requires explicit
 confirmation in Desktop or `verify --install-profile` in the CLI.
-To [install selected profiles offline](#install-selected-profiles-offline),
-use a release with a `profile_bundle` and the CLI.
+For a `profile_bundle`, choose profiles in
+[Desktop](#import-selected-profiles-in-desktop) or
+[the CLI](#install-selected-profiles-offline).
 For a release containing GeoIP, use the [Desktop country database panel](#install-or-restore-geoip-in-desktop) or the CLI.
 You can also [select signed sources and checks](#select-signed-sources-and-checks)
 for explicit use in later commands. The `asset-catalog` commands never activate
@@ -39,7 +40,9 @@ time. Changing any input clears it.
 The browser may omit hidden files or empty directories and cannot prove
 that a selection is free of links. Use the CLI below to verify the folder
 on disk, for releases over 23 MiB total, or if your browser lacks folder
-selection. The Desktop limit leaves room for encoding within the local
+selection. For releases containing GeoIP, use the CLI for profile
+imports and the [GeoIP panel](#install-or-restore-geoip-in-desktop) for
+country data. The Desktop limit leaves room for encoding within the local
 32 MiB request limit. Both interfaces enforce the per-file limits below.
 
 ### Import one profile in Desktop
@@ -62,6 +65,37 @@ A matching or similar name, even an archived one, blocks the import.
 If a scan is running, wait for it to finish and start again. If the
 connection is interrupted after confirmation, check saved profiles
 before retrying.
+
+### Import selected profiles in Desktop
+
+1. [Verify the local release](#review-a-local-release-in-desktop). Under
+   `profile_bundle.json`, compare each entry’s ID, name, maintainer,
+   targets and settings digest with the file. Verify the maintainer
+   independently and inspect the actual settings before choosing entries.
+   No entry is selected initially. A separate `profile.json` has its own
+   import button and stays out of the batch.
+2. Select the profiles you want and choose **Preview selected profiles**.
+   Review the exact list in publisher order. A saved or archived name,
+   including a similar spelling, blocks the whole batch. If needed, use
+   **Verify and preview** again and change the selection.
+3. Choose **Import selected profiles** and confirm the count and IDs once
+   within two minutes, before expiry. Cancel to leave the workspace
+   unchanged. Desktop rechecks every file and the local profile library.
+   All selected profiles are saved in one transaction. This can initialize
+   the database on first use. Your default stays unchanged and no checks
+   run. If interrupted, check saved profiles before retrying.
+4. Save the gallery IDs, local profile IDs, revisions and **Archive
+   receipt** hash with your release details. To undo the import immediately,
+   choose **Archive this batch** and confirm. This option lasts up to two
+   minutes or until release expiry, while this result stays open. It
+   archives the entire selection together and retains history. Archived
+   names remain reserved.
+
+A new profile plan replaces the previous confirmation. After closing the
+panel, use the saved receipt as `ARCHIVE_SHA256` in the
+[CLI archive command](#undo-the-batch) with the same release, gallery IDs
+and workspace. If the library changed or the release expired, review the
+saved IDs and archive individual profiles as needed.
 
 ## Install or restore GeoIP in Desktop
 
@@ -396,8 +430,8 @@ A publisher can include a [gallery bundle](gallery-bundle.md) with
 Supply a UTF-8 JSON array of 1–64 approved gallery entries. Workbench
 checks every entry, including ones you leave out of the installation.
 Duplicate IDs, equivalent names and duplicate settings invalidate the
-whole bundle. Use the CLI for these releases. Desktop folder review
-does not support this file type.
+whole bundle. For a graphical selection, use
+[Desktop](#import-selected-profiles-in-desktop).
 
 1. Obtain the public key, version and `CATALOG_SHA256` independently.
    Use an existing Workbench database as described [above](#install-one-verified-profile-offline).

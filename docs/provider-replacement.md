@@ -4,9 +4,11 @@ Use this offline review before deciding whether to contact a provider. It reads
 the existing system-store index in your Workbench data directory. The offline planner never
 reads credentials, performs a check, submits a request, purchases anything, changes
 provider settings or selects a new address. A manual decision updates only the
-local decision history. The [Webshare estimate](#check-one-address-with-webshare) and the separate
-[CLI submission workflow](#submit-one-included-webshare-replacement) contact
-Webshare. Only `--webshare-submit` can replace an address.
+local decision history. Estimates, balance checks, submissions and online
+status checks contact Webshare. Only **Replace this IP permanently** in the
+[Desktop queue](#work-through-a-webshare-queue-in-desktop) or
+[`--webshare-submit` in the CLI](#submit-one-included-webshare-replacement)
+can replace an address.
 
 ## Review in Desktop
 
@@ -40,7 +42,8 @@ Webshare. Only `--webshare-submit` can replace an address.
    Reopen the panel after the private list changes.
 
 The form lives only in this panel. Changing provider or closing the panel
-clears it. For past requests open [Request history](#follow-up-in-desktop).
+clears unsaved choices. A saved Webshare queue survives a restart.
+For past requests open [Request history](#follow-up-in-desktop).
 The Desktop and CLI use the same local log and revision checks. Desktop
 shows private addresses from **My proxies** so you can identify the rows.
 The local replacement request uses entry IDs and revisions, profile IDs and
@@ -69,7 +72,8 @@ refusals but no slot left. With a zero balance, all entries appear here.
 Review each proposed address separately. A local decision updates the
 ranking. An [estimate](#estimate-one-replacement-in-desktop) still needs
 separate approval for one address. After an estimate, choose **Review saved
-checks** again. There is no batch submission. Clear the hours field to
+checks** again. For sequential approvals,
+[save a queue](#work-through-a-webshare-queue-in-desktop). Clear the hours field to
 return to ordinary review, which also considers TCP timeouts.
 
 ### Estimate one replacement in Desktop
@@ -93,6 +97,48 @@ return to ordinary review, which also considers TCP timeouts.
    Workbench never retries a lost creation request automatically and blocks
    another one for that IP when the job ID is unknown. See the
    [status and recovery instructions](#check-one-address-with-webshare).
+
+### Work through a Webshare queue in Desktop
+
+1. [Rank Webshare proposals](#rank-webshare-proposals-in-desktop), check the
+   [plan and account requirements](#submit-one-included-webshare-replacement)
+   and enter **Webshare plan ID**. Choose **Add to queue** for 1–10 proposals.
+   **Save Webshare queue** keeps them in ranked order, regardless of click
+   order. This replaces the last Desktop selection and leaves the request
+   history intact. Saving and reopening are offline.
+2. Check the plan, addresses, confirmed count and next step. Choose
+   **Estimate next replacement** and confirm the displayed address for
+   one online dry run. The ordinary **Estimate with Webshare** button
+   outside the queue cannot authorize a queue step.
+3. Choose **Check included balance online**. Compare the monthly price and
+   included replacements with Webshare. The remaining queue must fit the
+   balance. Workbench infers zero extra cost from the plan. The estimate
+   provides no binding quote. Stop unless you can independently verify that
+   there is no extra charge.
+4. Only after verifying, tick the box for this address, choose **Replace
+   this IP permanently** and confirm the exact IP and plan. This spends
+   one included replacement and accepts any new address. The country and
+   network may change. The local reservation is made before sending and
+   retained even on failure. Never also record this as an existing request.
+5. Check the request code and result. Only a verified pair unlocks the
+   next address. Repeat steps 2–4 separately for each one. Once complete,
+   refresh the same connection in **Providers** and [check and match the
+   new entries](#match-a-completed-replacement-in-desktop).
+
+After a restart or lost reply, choose **Review replacements → Open saved
+Webshare queue** in the same data directory. It reads the shared CLI log.
+For a pending request, choose **Check status with Webshare** and confirm the
+code. This uses GET requests only. You can also check it in **Request
+history** if the selection changed or the review expired. An unknown
+outcome means there is no trusted job ID. **Never send the request again.**
+Verify the result and balance directly with Webshare. A new review cannot
+bypass an unresolved request on the same plan. A failed job stops its queue.
+
+The private index saves the last selection, including policy IDs and
+revisions, plan ID, order and review digest. It does not save credentials
+or a standing authorization in the selection. Changed checks, entries,
+plan, balance or account can invalidate a step. Check the history and
+terms before making a fresh selection.
 
 ### Follow up in Desktop
 
@@ -302,7 +348,8 @@ to return to ordinary policy order and local review of TCP timeouts.
 
 ## Work through a Webshare queue
 
-**CLI only. Each submission permanently removes one IP.** The Webshare
+**Each submission permanently removes one IP.** These CLI steps use the same
+checks as the [Desktop queue](#work-through-a-webshare-queue-in-desktop). The Webshare
 estimate gives counts without a binding quote. Use this workflow only
 if you can independently confirm zero additional cost for each change.
 There is no unattended submission or purchase.
@@ -432,8 +479,8 @@ Keep this directory private and use the same one when resuming.
 
 ## Submit one included Webshare replacement
 
-**CLI only. This permanently removes one IP.** Use the same private data
-directory throughout. Confirm the plan, selected static entry and original
+**This single-address CLI command permanently removes one IP.** Use the
+same private data directory throughout. Confirm the plan, selected static entry and original
 IP privately. Workbench asks for one unrestricted replacement (`any`).
 The new address, country and network can change. Stop if your agreement
 or intended use requires a particular location or network.
@@ -616,8 +663,8 @@ a slot or makes an address eligible again. The reported `used` and
 Use this offline step after you have independently verified which address
 the provider issued for a specific request. Workbench never chooses a
 successor, contacts a provider or spends another slot during reconciliation.
-A match records your decision locally. For CLI submissions it also
-requires the previously verified Webshare pair. It cannot verify billing.
+A match records your decision locally. For requests sent through Workbench
+it also requires the previously verified Webshare pair. It cannot verify billing.
 
 1. Find the original `submitted` request's `source` and `code` in
    [the archive](#follow-up-on-submitted-requests). The period may have ended.
@@ -681,8 +728,8 @@ reply or `already_matched`, consult `--archive` or `--follow-up`. Each
 submission and replacement IP can be matched only once for this source.
 The original state and allowance keep their existing meanings. The
 additional `receipt` shows `operator_matched`, the match and sync times and
-the check result **at the time of matching**. Only a Webshare CLI submission
-with a verified pair has `provider_confirmed=true`.
+the check result **at the time of matching**. Only a submission through
+Workbench with a verified Webshare pair has `provider_confirmed=true`.
 It makes no claim about current health.
 
 Keep the data directory private. New submissions save digests of the

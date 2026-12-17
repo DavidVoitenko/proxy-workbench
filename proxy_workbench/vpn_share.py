@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 from collections import deque
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 import hmac
 import json
 import os
@@ -89,6 +89,9 @@ class _Claim:
     monotonic: float
     reply: str = 'waiting'
     metered: bool = True
+    revision: int = 0
+    # Private, per-URL validators only. No profile, token or plaintext digest.
+    snapshot: dict | None = field(default=None, repr=False)
 
 
 def _port_report(owner, key, since):
@@ -199,6 +202,10 @@ class DeviceShare:
                 try:
                     self.settings.context()
                     if self._shared:
+                        now = self.owner._monotonic()
+                        for claim in self._claims.values():
+                            if now - claim.monotonic >= 30:
+                                claim.snapshot = None
                         active = {r['grant']['id'] for r in self.owner.status()['served']}
                         for key in set(self._ledger.sweep()) | (self._shared - active):
                             self._forget(key)
@@ -428,6 +435,21 @@ class DeviceShare:
         if not (0 <= owner._monotonic() - claim.monotonic < 30 and 0 <= owner._clock() - claim.at < 30):
             raise VpnError('denied')
 
+    def _snapshot(self, served, grant, token):
+        """Under both locks, before the first claim. No GET, grant use or cache hit."""
+        owner = self.owner
+        selection = owner._store._public(grant, owner._clock())['selection']
+        rows = served.refresh.select(owner._pool, selection)
+        document = served.checked_policy(vpn_grants._checked_policy(grant))
+        exits, body = owner._resolve_profile(served, rows, document)
+        if exits is not None:
+            body = owner._render(exits, served.kind, served.credentials, document)
+        snapshot = {'profile': vpn_subscription._entity_tag(token, served.kind, body)}
+        if served.kind == 'clash' and served.country_plan is None:
+            startup = vpn_subscription._mihomo_profile(body, self.settings.origin, token, served.refresh.hours)
+            snapshot['startup'] = vpn_subscription._entity_tag(token, served.kind, startup)
+        return snapshot
+
     def _claim(self, ticket, *, peer=None, retry_key=None):
         with self.owner._lock:
             if (self.owner._closed or self._stopping.is_set() or not self.owner._permits_delivery()
@@ -447,7 +469,10 @@ class DeviceShare:
             try:
                 self.settings.context()
                 with self.owner._desk.lock:
-                    self.owner._check_shared(served)
+                    grant = self.owner._check_shared(served)
+                    if retry_deadline is None:
+                        snapshot = self._snapshot(served, grant, token)
+                        self.owner._check_shared(served)
                 if not self.owner._permits_delivery():
                     raise VpnError('denied')
             except Exception:
@@ -458,7 +483,9 @@ class DeviceShare:
             if retry_deadline is None:
                 if peer is not None:
                     self.phone.claimed(key, peer)
-                claim = self._claims[key] = _Claim(self.owner._clock(), self.owner._monotonic())
+                claim = self._claims[key] = _Claim(self.owner._clock(), self.owner._monotonic(),
+                                                   revision=served.refresh.revision,
+                                                   snapshot=snapshot if retry_key is not None else None)
                 if retry_key is not None:
                     with suppress(VpnError, OSError, LookupError):
                         claim.metered = self._device_access(key) is not None
@@ -467,7 +494,11 @@ class DeviceShare:
                 self._check_retry(key, peer, retry_deadline)
                 if self._stopping.is_set() or not self.owner._permits_delivery():
                     raise VpnError('denied')
-            result = dict(url=self.settings.origin + '/sub/' + token, kind=kind)
+                claim = self._claims[key]
+                snapshot, claim.snapshot = claim.snapshot, None
+                if snapshot is None:
+                    raise VpnError('denied')
+            result = dict(url=self.settings.origin + '/sub/' + token, kind=kind, snapshot=snapshot)
             if kind == 'clash' and served.country_plan is None:
                 result['mihomo_profile'] = True
             if pictures:
@@ -598,6 +629,14 @@ def _handler(share):
             self._send(204)
 
         def _reply(self, status, *args, **kwargs):
+            if status == 200 and 'X-PWB-Invite-Check' in self.headers:
+                # The owner may have changed the composition even if the new
+                # profile happens to encode the same bytes. Only gate the page.
+                token = vpn_subscription._PATH.fullmatch(self.path).group(1)
+                served = owner._served.get(vpn_subscription._digest(token))
+                claim = share._claims.get(served.grant_id) if served else None
+                if claim is None or served.refresh.revision != claim.revision:
+                    return super()._reply(409)
             sent = super()._reply(status, *args, **kwargs)
             # Called under the subscription lock for successful writes. Keep
             # only the last result outside the invitation page's own GET.
@@ -652,7 +691,9 @@ def _handler(share):
                         if self.server is not share._server:
                             raise VpnError('denied')
                         if self.path == '/invite/received':
-                            share._ledger.received(body['ticket'], body['retry_key'], self.client_address[0])
+                            key = share._ledger.received(body['ticket'], body['retry_key'], self.client_address[0])
+                            if key in share._claims:
+                                share._claims[key].snapshot = None
                             return self._send(204)
                         result = share._claim(body['ticket'], peer=self.client_address[0],
                                               retry_key=body.get('retry_key'))

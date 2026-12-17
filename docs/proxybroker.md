@@ -39,9 +39,9 @@ your own. The port commands require [an approved account](#start-a-personal-port
 
 Public providers, judges, anonymity levels, DNS blocklist lookups and POST
 checks remain unsupported. The adapter rejects `--judge`, `--lvl`,
-`--max-tries`, `--verify-ssl`, `--prefer-connect` and `--backlog`.
-`find` and `grab` reject connection tuning. The original package and
-its modules stay untouched.
+`--dnsbl`, `--post` and `--verify-ssl`. `find` and `grab` reject connection
+tuning. For `serve`, see [TCP settings](#choose-the-tcp-queue-and-http-request-mode).
+The original package and its modules stay untouched.
 
 ## Read a private collection directly
 
@@ -762,6 +762,34 @@ new selection. For automation, `--passphrase-stdin` accepts a single line
 from a private pipe that is then closed. Keep the passphrase out of
 arguments, environment variables, logs and shell history.
 
+### Choose the TCP queue and HTTP request mode
+
+Use these options on a new personal TCP listener. The example requires an
+HTTP or HTTPS proxy that accepts CONNECT to the intended destination port.
+
+```sh
+proxy-workbench proxybroker serve --data DATA --account ACCOUNT_ID \
+  --revision REVISION --confirm-owner --backlog 5 --max-conn 2 \
+  --prefer-connect --max-tries 1
+```
+
+- `--backlog N` passes the pending TCP queue length to the operating system
+  before accepting clients. Use 1–100, default 100. The OS may adjust it.
+  `--max-conn` separately limits clients already accepted by the gateway.
+- `--prefer-connect` requires a CONNECT handshake for plain HTTP requests
+  through this HTTP(S) account. The request must have exactly one Host
+  header matching the URL. The upstream login goes only in the handshake.
+  After a successful handshake the gateway sends the path and query to the
+  destination. HTTP inside the tunnel is still plaintext. For confidential
+  data use HTTPS. A refused CONNECT ends the request without a second
+  attempt. Without this option, plain HTTP uses normal proxy forwarding.
+  Client CONNECT requests retain their usual handling.
+- `--max-tries 1` requires the existing single-attempt policy. It also
+  works before `serve`. Larger values are rejected.
+
+Supply each option once and omit all three for account listing, UDP and
+corporate PAC modes. `--prefer-connect` rejects SOCKS accounts.
+
 ### Relay UDP to one application on your own server
 
 For the Linux AppImage, pass the echo endpoint and key through
@@ -890,9 +918,37 @@ With the temporary import only, `serve()` uses the approved port.
 Both imports accept `serve(host, port, limit, types=..., countries=..., max_resp_time=...)`
 with the same single-account admission rules as the CLI. The optional
 `max_resp_time` is in seconds. It compares the latest saved latency once
-at startup. Scripts can retain explicit `prefer_connect=False`, `post=False`,
-`strict=False`, `dnsbl=None` and `data=None`. Other values, a different
-host or port, provider options, `find` and `grab` are refused.
+at startup. Scripts can retain explicit `post=False`, `strict=False`,
+`dnsbl=None` and `data=None`. Other values for these four arguments, a
+different host or port, provider options, `find` and `grab` are refused.
+
+Both imports accept `backlog` and `prefer_connect` on `serve` as requirements
+on the existing port. Omitting either uses its owner's setting. The usual
+Desktop settings are `backlog=100` and `prefer_connect=False`. A mismatch
+returns `unsupported_mode` before publishing a lease. Neither call changes
+the running listener. `max_tries=1` is supported on the personal broker
+constructor and on `serve`. The legacy constructor default of 3 never
+enables retries.
+
+To run a script that requires different [TCP settings](#choose-the-tcp-queue-and-http-request-mode),
+the owner can start a new ordinary listener in the Desktop process with
+the same settings. Select the fresh approved account and its current storage
+and revision first. Leave any existing listener under its owner's control.
+The following example assumes the account is in the file vault.
+
+```python
+app.personal.handle("connect", dict(
+    ids=[account_id], expected_accesses=[["file", revision]], confirm=True,
+    backlog=5, prefer_connect=True,
+))
+selected_port = app.personal.listener.port
+```
+
+Use the selected port with the temporary import below. The legacy script
+can then call `broker.serve("127.0.0.1", selected_port, 10, backlog=5,
+prefer_connect=True, max_tries=1)`. The owner remains responsible for
+disconnecting the port in Desktop after clients finish. Custom settings
+cannot be combined with a device grant, asset cache or protected port.
 
 ### Launch a server script from Desktop
 
