@@ -72,6 +72,76 @@ result without another request. A resume after expiry can use the
 remaining allowance. Inspect the active publication separately. It is
 preserved when a check stops early.
 
+## Read a saved check from Workbench
+
+Use the existing Workbench data directory to inspect your own saved service
+checks. There is no need to export a report. The first command uses the latest
+eligible job. The second selects queue position 4 from a particular job.
+
+```sh
+python -m proxy_workbench service-evidence --data ./data
+python -m proxy_workbench service-evidence --data ./data --job-id job-0123456789abcdef --item 4
+```
+
+Use the same job ID and one-based position as in **Results → Local check
+failures**. The command opens `proxies.sqlite3` read-only and uses one
+snapshot of the original job, its profile revision and its own observations.
+It reads only the 20 most recent eligible finished checks of the public
+base. Choose a job with concrete saved URL rules. A named catalogue rule
+without its original URLs cannot be reconstructed reliably from today's
+catalogue. An unavailable job or profile returns `history_unavailable` and
+exit 2. A missing database is never created.
+
+`total` is the queue length. By default `measurements` covers the first 25
+positions. Use `--item` for any single position, including later ones.
+`first_item` and `sampled` describe the slice. An empty array keeps the
+position of a missing, mismatched, unreadable or oversized observation
+(over 512 KiB). `unavailable` counts these gaps. A saved series with
+missing attempts still shows its counts and `complete: false`. No address,
+job identifier, profile name, response text or absolute time is printed.
+
+### Pair a saved direct control
+
+A job does not store a separately timed direct check. If you already have
+the JSON output of a direct control for this measurement and know its
+original Unix time in seconds, supply both with an explicit job and item.
+
+```sh
+python -m proxy_workbench service-evidence --data ./data --job-id job-0123456789abcdef --item 4 --control ./control.json --control-at 1765800000
+```
+
+Use the original `ControlVerdict.to_dict()` JSON. The same file checks as
+for `--file` apply. As in version 2 history, the pair is assessed at its
+later observation. A control over 60 seconds apart or taken after expiry
+cannot corroborate the measurement. Omit both options if the time or
+source is uncertain. File modification time and job completion time cannot
+supply this evidence. A successful direct status alone cannot establish
+that the direct client read the entire body.
+
+## Interpret failed transfers
+
+Each service entry in `measurements` has a `transfer` object. Read its
+`finding` alongside the original attempt counts, `control` and
+`attribution`. This field describes one target within one measurement.
+
+| Finding | Evidence |
+| --- | --- |
+| `repeated_interruption` | At least two numbered attempts in a complete series. Every HTTPS GET reached an accepted 200, then recorded a read interruption at exactly the same positive `received_bytes` below `limit_bytes`. |
+| `client_limit` | The engine recorded `BODY_TOO_LARGE` at the effective response ceiling (`reason: body_limit`) or explicitly marked a smaller run allowance (`reason: run_budget`). A full buffer can also mean the reader could not establish EOF within its allowance. |
+| `service_response` | The same rejected 502, 503 or 504 was corroborated on the direct path under the independent control rules below. A gateway serving that URL may have sent the reply. |
+| `unknown` | The series is incomplete, inconsistent or lacks evidence for these findings. Timeouts, content differences, a byte count alone and a failed CONNECT cannot establish a repeated interruption. |
+
+For local Workbench observations, `verification: engine_policy` means the
+saved HTTPS response used the checker's certificate and hostname verification
+policy. The journal contains no certificate chain for independent revalidation.
+For imported evidence every attempt must explicitly record
+`"tls_verified": true` to report an interruption (`verification: recorded`).
+The profile must supply `max_bytes`. A smaller target `max_body_bytes` takes
+precedence. Byte counts are the body bytes delivered to the reader, which may
+be decoded. An interruption describes the observed read errors. It cannot
+locate their cause or establish service failure. If the run stopped before
+saving an attempt, there is no evidence of where its reader stopped.
+
 ## Review a local file
 
 Run the command from the repository root with an existing diagnostic bundle or an evidence file containing one original profile and its measurements.
