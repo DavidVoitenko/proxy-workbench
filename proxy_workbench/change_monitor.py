@@ -1,4 +1,4 @@
-"""Check an explicitly identified personal listener and export one changedetection.io proxy."""
+"""Check a personal listener, prepare changedetection.io or monitor one owned page with Crawl4AI."""
 from __future__ import annotations
 
 import argparse
@@ -121,24 +121,46 @@ class _Parser(argparse.ArgumentParser):
         self.exit(2, '{"ok":false,"code":"invalid_arguments"}\n')
 
 
+class _Once(argparse.Action):
+    def __call__(self, parser, namespace, values, option_string=None):
+        if getattr(namespace, self.dest) is not None:
+            parser.error('duplicate option')
+        setattr(namespace, self.dest, values)
+
+
 def _parser():
     parser = _Parser(prog='proxy-workbench change-monitor', description=__doc__, allow_abbrev=False)
-    parser.add_argument('--personal-port', type=int, required=True, help='Current port from My proxies')
+    parser.add_argument('--personal-port', type=int, action=_Once, required=True, help='Current port from My proxies')
     parser.add_argument('--confirm-personal', required=True, action='store_true',
                         help='I verified this port belongs to my dedicated personal gateway')
     destination = parser.add_mutually_exclusive_group()
-    destination.add_argument('--output', type=Path, help='New proxies.json. Omit both outputs to check only.')
+    destination.add_argument('--output', type=Path, help='New proxies.json. Omit all destinations to check only.')
     destination.add_argument('--compose-dir', type=Path,
                              help='Prepare the Linux Compose example in an empty private directory')
-    parser.add_argument('--reuse-seconds', type=int, default=300, help='Minimum reuse delay (60 to 86400)')
+    destination.add_argument('--crawl4ai', action=_Once, metavar='HTTPS_URL',
+                             help='Check one owned page with a local offline Crawl4AI worker on Linux')
+    parser.add_argument('--confirm-owner', action=_Once, metavar='HOST', help='Repeat the hostname you operate')
+    parser.add_argument('--owner-meta', action=_Once, help='Expected public proxy-workbench-owner meta value')
+    parser.add_argument('--baseline', action=_Once, metavar='SHA256', help='Previous Crawl4AI Markdown fingerprint')
+    parser.add_argument('--reuse-seconds', type=int, help='Minimum reuse delay (60 to 86400, default 300)')
     return parser
 
 
 def main(argv=None):
     args = _parser().parse_args(argv)
     try:
-        result = prepare(args.personal_port, confirmed=args.confirm_personal, output=args.output,
-                         reuse_seconds=args.reuse_seconds, compose_dir=args.compose_dir)
+        if args.crawl4ai is not None:
+            from .change_monitor_crawl4ai import monitor
+            if args.reuse_seconds is not None:
+                raise MonitorError('invalid_arguments')
+            result = monitor(args.crawl4ai, port=args.personal_port, confirmed=args.confirm_personal,
+                             owner=args.confirm_owner, marker=args.owner_meta, baseline=args.baseline)
+        else:
+            if any(value is not None for value in (args.confirm_owner, args.owner_meta, args.baseline)):
+                raise MonitorError('invalid_arguments')
+            result = prepare(args.personal_port, confirmed=args.confirm_personal, output=args.output,
+                             reuse_seconds=300 if args.reuse_seconds is None else args.reuse_seconds,
+                             compose_dir=args.compose_dir)
     except MonitorError as exc:
         print(json.dumps(dict(ok=False, code=str(exc))), file=sys.stderr)
         return 1
@@ -147,4 +169,6 @@ def main(argv=None):
 
 
 if __name__ == '__main__':
-    raise SystemExit(main())
+    # Use the same MonitorError class as the optional Crawl4AI module.
+    from .change_monitor import main as cli_main
+    raise SystemExit(cli_main())
