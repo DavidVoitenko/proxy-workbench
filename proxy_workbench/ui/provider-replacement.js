@@ -48,7 +48,13 @@
       node('thead', '', node('tr', '', ...titles.map(title => node('th', '', title)))), body));
   }
 
-  function showFollow(results, report, address) {
+  function available(row) {
+    return row.storage === 'system' && Number.isSafeInteger(row.revision) && row.revision > 0 &&
+      !['unavailable', 'expired', 'delete_pending'].includes(row.status) &&
+      /^(?:https?|socks5h?):\/\/(?:[a-z0-9.-]+|\[[a-f0-9:]+\]):\d+$/i.test(row.proxy);
+  }
+
+  function showFollow(results, report, address, openMatch) {
     const sync = report.last_sync == null ? '—' : utc(report.last_sync);
     results.append(node('p', '', label('followBudget', {...report, sync})),
       node('p', '', label('followCounts', report.counts)), hint('followNote'));
@@ -56,16 +62,86 @@
     const body = node('tbody');
     const titles = [address ? uiLabel('personal.address') : label('requestCode'),
       label('recordedAt'), label('result'), label('reason')];
-    if (!address) titles.push(label('failures'), label('times'));
+    if (!address) titles.push(label('failures'), label('times'), label('actions'));
     for (const row of report.rows) {
       const identifier = address ? (row.item == null ? '—' : address(row.item)) : row.code;
       const line = node('tr', '', node('td', 'mono', identifier), node('td', '', utc(row.recorded_at)),
         node('td', '', label('follow.' + row.state)), node('td', '', label('reason.' + row.reason)));
-      if (!address) line.append(node('td', '', String(row.failures)),
-        node('td', '', utc(row.first_at) + ' – ' + utc(row.last_at)));
+      if (row.receipt) {
+        line.lastElementChild.append(node('p', 'hint', label('matchReceipt', {
+          matched:utc(row.receipt.matched_at), sync:utc(row.receipt.last_sync)})));
+      }
+      if (!address) {
+        const actions = node('td');
+        if (row.state === 'missing' && !row.receipt) {
+          actions.append(button('matchOpen', () => openMatch(row.code)));
+        }
+        line.append(node('td', '', String(row.failures)),
+          node('td', '', utc(row.first_at) + ' – ' + utc(row.last_at)), actions);
+      }
       body.append(line);
     }
     results.append(table(titles, body));
+  }
+
+  function matchError(code) {
+    switch (code) {
+      case 'checks_required': return 'matchChecks';
+      case 'sync_required': return 'matchSync';
+      case 'missing_context': case 'account_changed': case 'account_unavailable':
+      case 'ambiguous_address': case 'incomplete_inventory': case 'entry_unavailable': return 'reason.' + code;
+      case 'identity_conflict': case 'original_present': case 'address_not_new':
+      case 'ownership_conflict': case 'revision_conflict': return 'matchConflict';
+      default: return 'failed';
+    }
+  }
+
+  function matchPanel(area, run, archive, code, render) {
+    const source = archive.source, provider = providers[source];
+    area.replaceChildren(node('h4', '', label('matchTitle', {provider, code})), hint('matchHint'));
+    run(() => api('/api/personal/list', {}), ({items}) => {
+      const entries = items.filter(row => available(row) && row.managed && row.managed_by === provider);
+      if (!entries.length) return area.append(hint('matchEmpty'));
+      const select = node('select'), result = node('div');
+      result.setAttribute('role', 'status');
+      select.append(new Option('—', ''));
+      for (const {proxy, revision} of entries) select.append(new Option(label('matchOption', {proxy, revision})));
+      const preview = button('matchPreview', () => {
+        const {id, revision, proxy} = entries[select.selectedIndex - 1];
+        const match = {schema:'provider-replacement-match/1', source, code, replacement:{id, revision}};
+        request({action:'reconcile', match}, report => {
+          result.append(node('p', '', label('matchDelta', {...report, sync:utc(report.last_sync)})),
+            hint(report.identity === 'retained' ? 'matchRetained' : 'matchNew'));
+          if (report.state !== 'confirmation_required' || report.replacement !== 'fresh_pass' ||
+              !/^[a-f0-9]{64}$/.test(report.revision)) return result.append(hint('matchChecks'));
+          const save = button('matchSave', () => {
+            if (!result.contains(save) ||
+                !confirm(label('matchConfirm', {provider, code, proxy, revision}))) return;
+            request({action:'confirm-replacement', match, revision:report.revision, confirm:true}, render);
+          });
+          result.append(hint('reason.fresh_pass'), save);
+        });
+      });
+      preview.disabled = true;
+      select.addEventListener('change', () => {
+        result.replaceChildren();
+        preview.disabled = select.selectedIndex < 1;
+      });
+      area.append(field(label('matchEntry'), select), preview, result);
+
+      function request(payload, done) {
+        result.replaceChildren();
+        run(async () => {
+          try {
+            const reply = await api('/api/personal/provider-replacement', payload);
+            if (payload.confirm) return await api('/api/personal/provider-replacement', archive);
+            return reply;
+          } catch (error) {
+            return {failure:matchError(error?.code)};
+          }
+        }, reply => reply.failure ? result.append(hint(reply.failure)) : done(reply));
+      }
+    });
   }
 
   function archivePanel(area, status, run) {
@@ -80,8 +156,14 @@
       const check = button('archiveOpen', () => {
         results.replaceChildren();
         const {source, period_start, period_end} = periods[select.selectedIndex];
-        run(() => api('/api/personal/provider-replacement', {action:'archive', source, period_start, period_end}),
-          report => showFollow(results, report));
+        const archive = {action:'archive', source, period_start, period_end};
+        function render(report) {
+          const match = node('div');
+          results.replaceChildren();
+          showFollow(results, report, null, code => matchPanel(match, run, archive, code, render));
+          results.append(match);
+        }
+        run(() => api('/api/personal/provider-replacement', archive), render);
       });
       area.append(field(label('archivePeriod'), select), check, results);
     });
@@ -90,9 +172,7 @@
   function panel(area, status, run, active, openPanel) {
     area.append(node('h3', '', label('open')), hint('scope'), button('archive', () => openPanel(archivePanel)));
     run(() => api('/api/personal/list', {}), ({items}) => {
-      const rows = items.filter(row => row.storage === 'system' &&
-        !['unavailable', 'expired', 'delete_pending'].includes(row.status) &&
-        /^(?:https?|socks5h?):\/\/(?:[a-z0-9.-]+|\[[a-f0-9:]+\]):\d+$/i.test(row.proxy));
+      const rows = items.filter(available);
       const source = node('select');
       for (const [id, name] of Object.entries(providers)) {
         if (rows.some(row => row.managed_by === name)) source.append(new Option(name, id));

@@ -187,6 +187,55 @@
     panel.append(preview, status);
     return panel;
   }
+  const batchLabel = (key, values) => uiLabel('batchHealth.' + key, values);
+  function batchSignal(key) {
+    if (/^http_50[234]$/.test(key)) return 'HTTP ' + key.slice(5);
+    if (['unknown', 'passed', 'unstable', 'connection', 'unavailable', 'device_network'].includes(key)) return text(key);
+    if (key === 'rate_limit') return t('targetHealth.rate_limit');
+    if (key === 'repeated_interruption') return text('interruption');
+    if (key === 'conflict' || key === 'inconsistent_observations') return text('unstable');
+    if (key === 'missing' || key === 'control_missing') return text('pairedMissing');
+    if (key.startsWith('control_')) return batchLabel('unusable');
+    return batchLabel(key);
+  }
+  function batchSummary(report) {
+    const counts = (values, paired = false) => Object.entries(values).map(([key, n]) => {
+      const match = paired && {connection:'pairedConnection', passed:'pairedPass'}[key];
+      return (match ? text(match) : batchSignal(key)) + ' × ' + fmt(n);
+    }).join(' · ');
+    const summary = node('div', '', node('p', 'hint', batchLabel('scope')),
+      node('p', '', batchLabel('total', {total:fmt(report.total), missing:fmt(report.unavailable),
+        untimed:fmt(report.untimed), hosts:fmt(report.target_hosts)})));
+    if (!report.windows.length) {
+      summary.append(node('p', '', text('unknown') + ' · ' + batchLabel('untimed_items')));
+      return summary;
+    }
+    summary.append(node('h4', '', batchLabel('windows', {seconds:fmt(report.window_seconds)})),
+      node('p', '', counts(report.findings)));
+    if (report.omitted_windows) summary.append(node('p', 'hint', batchLabel('omitted', {count:fmt(report.omitted_windows)})));
+    const service = target => t('targetHealth.service', {number:fmt(target + 1)});
+    for (const win of report.windows.slice().reverse()) {
+      const title = [batchSignal(win.finding)];
+      if (win.failed_item) title.push(text('item') + ' ' + fmt(win.failed_item));
+      if (win.failed_targets) title.push(win.failed_targets.map(service).join(', '));
+      const range = batchLabel('range', {start:fmt(win.start_offset_s), end:fmt(win.end_offset_s),
+        rows:fmt(win.rows), hosts:fmt(win.endpoint_hosts) + (win.hosts_capped ? '+' : '')});
+      const block = node('details', 'advanced-accordion', node('summary', '', title.join(' · '), node('br'), range));
+      block.open = win === report.windows.at(-1);
+      if (win.finding !== 'passed') {
+        const cause = {target:'pairedTarget', path:'pairedConnection', device_network:'pairedDevice'}[win.cause];
+        block.append(node('p', '', text(cause || 'pairedUnknown')));
+        if (!cause && win.corroborated_target === 0) block.append(node('p', '', service(0) + ' · ' + text('pairedTarget')));
+      }
+      if (win.reasons.length) block.append(node('p', 'hint', win.reasons.map(batchSignal).join(' · ')));
+      block.append(node('ul', '', ...win.targets.map(row => node('li', '', service(row.target) + ' · ' + counts(row.counts)))));
+      if (Object.keys(win.first_target_pairs).length) {
+        block.append(node('p', 'hint', batchLabel('pairs') + ' · ' + counts(win.first_target_pairs, true)));
+      }
+      summary.append(block);
+    }
+    return summary;
+  }
   async function show(initial = '') {
     const id = ++revision;
     const title = node('h2', '', text('title'));
@@ -197,9 +246,10 @@
     status.setAttribute('role', 'status');
     status.textContent = uiLabel('provider.loading');
     jobs.disabled = true;
+    const jobActions = node('div', 'button-row', node('label', '', text('job'), jobs),
+      button(t('common.refresh'), () => show(initial)));
     dialog.replaceChildren(node('div', 'dialog-heading', title, close), node('p', 'hint', controlLabel('hint')),
-      node('div', 'button-row', node('label', '', text('job'), jobs), button(t('common.refresh'), () => show(initial))),
-      controls, status, results, pager);
+      jobActions, controls, status, results, pager);
     if (!dialog.open) dialog.showModal();
     try {
       const report = await api(path, {});
@@ -220,23 +270,44 @@
     detail.hidden = true;
     results.before(detail);
     let request = 0;
+    function openDetail(trigger, title, ticket, job_id) {
+      const serial = ++request;
+      const current = () => serial === request && ticket === revision && dialog.open && jobs.value === job_id;
+      compare.disabled = trigger === compare;
+      const dismiss = button(t('common.close'), () => { hideAttempt(); trigger.focus(); });
+      const content = node('div', '', uiLabel('provider.loading'));
+      content.setAttribute('role', 'status');
+      detail.replaceChildren(node('div', 'dialog-heading', node('h3', '', title), dismiss), content);
+      detail.hidden = false;
+      detail.focus();
+      return {current, content};
+    }
+    const compare = button(batchLabel('open'), async () => {
+      if (compare.disabled || !dialog.open) return;
+      const job_id = jobs.value;
+      const {current, content} = openDetail(compare, batchLabel('open'), revision, job_id);
+      try {
+        const report = await api(path, {job_id, batch:true}, {timeoutMs:60000});
+        if (current()) content.replaceChildren(batchSummary(report));
+      } catch (error) {
+        if (current()) content.textContent = error?.code === 'batch_unavailable' ? batchLabel('profile') : text('failed');
+      } finally {
+        if (current()) compare.disabled = false;
+      }
+    });
+    compare.id = 'compare-local-job';
+    jobActions.append(compare);
     function hideAttempt() {
       ++request;
+      compare.disabled = false;
       detail.hidden = true;
       detail.replaceChildren();
     }
     function historyButton(row, ticket, job_id) {
       const label = (name, args) => uiLabel('failures.' + name, args);
       const show = button(text('history'), async () => {
-        const serial = ++request;
-        const current = () => serial === request && ticket === revision && dialog.open && jobs.value === job_id;
-        const title = node('h3', '', label('historyTitle', {item:fmt(row.item)}));
-        const dismiss = button(t('common.close'), () => { hideAttempt(); show.focus(); });
-        const content = node('div', '', uiLabel('provider.loading'));
-        content.setAttribute('role', 'status');
-        detail.replaceChildren(node('div', 'dialog-heading', title, dismiss), content);
-        detail.hidden = false;
-        detail.focus();
+        const title = label('historyTitle', {item:fmt(row.item)});
+        const {current, content} = openDetail(show, title, ticket, job_id);
         async function refresh(direct) {
           try {
             const report = await api(path, {job_id, item:row.item, recovery:true});
@@ -294,16 +365,9 @@
       numbers.setAttribute('aria-label', explainLabel('pick') + ' · ' + text('item') + ' ' + fmt(row.item));
       numbers.addEventListener('change', hideAttempt);
       const open = button(explainLabel('open'), async () => {
-        const serial = ++request;
         const attempt = Number(numbers.value);
-        const heading = node('h3', '', explainLabel('title', {row:fmt(row.item), attempt:fmt(attempt)}));
-        const dismiss = button(t('common.close'), () => { hideAttempt(); open.focus(); });
-        const content = node('div', '', uiLabel('provider.loading'));
-        content.setAttribute('role', 'status');
-        detail.replaceChildren(node('div', 'dialog-heading', heading, dismiss), content);
-        detail.hidden = false;
-        detail.focus();
-        const current = () => serial === request && ticket === revision && dialog.open && jobs.value === job_id;
+        const title = explainLabel('title', {row:fmt(row.item), attempt:fmt(attempt)});
+        const {current, content} = openDetail(open, title, ticket, job_id);
         try {
           const data = await api(path, {job_id, item:row.item, attempt});
           if (!current()) return;

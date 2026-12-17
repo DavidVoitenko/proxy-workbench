@@ -122,7 +122,21 @@ job identifier, profile name, response text or absolute time is printed.
 ### Compare the whole saved job
 
 Before removing an address, check whether other addresses saw the same
-failures during that job. Use the latest eligible check or name one.
+failures during that job. In **Results → Local check failures**, select a
+finished job and choose **Compare the whole job**. The report includes
+successful rows, even when the current filter or page shows no failures.
+Read the totals first, then expand a time window to see the service
+results, gaps and evidence for a cause. Start with the newest window,
+which opens automatically. Service 1 corresponds to target 0 in JSON.
+For a single failed address, find its original queue number in **All issues**
+and choose **Check recovery**.
+
+The authenticated Desktop request is `POST /api/results/local-failures`
+with only `{"job_id":"job-0123456789abcdef","batch":true}`. If the job
+has left the recent list, refresh and select another job. If the original
+service rules are missing, choose a job with saved URL rules. The reply
+uses the same anonymous report as the CLI. To compare in a terminal,
+use the latest eligible check or name one.
 
 ```sh
 python -m proxy_workbench service-evidence --data ./data --batch

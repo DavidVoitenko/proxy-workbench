@@ -97,23 +97,29 @@ def _save_phrases(doc):
             f"{doc['expires_at']} USD 0")
 
 
+def _connected(desk):
+    # Caller holds the desk lock. Local status never opens the vault.
+    conn = desk._db.get('system')
+    account = provider_sync._account(conn, 'webshare')
+    allow._require(not desk.closed and account and not account['failure']
+                   and not provider_sync._awaiting_review(conn, account)
+                   and provider_sync._account_id('system', 'webshare', account['ref']),
+                   'account_unavailable')
+    return account['ref']
+
+
 def _credential(desk, expected=None):
     with desk.lock:
-        conn = desk._db.get('system')
-        account = provider_sync._account(conn)
-        allow._require(not desk.closed and account and not account['failure']
-                       and not provider_sync._awaiting_review(conn, account)
-                       and provider_sync._account_id('system', 'webshare', account['ref']),
-                       'account_unavailable')
+        ref = _connected(desk)
         vault = desk._vault('system')
         allow._require(vault is not None, 'vault_unavailable')
         try:
-            token = vault.get(account['ref'])
+            token = vault.get(ref)
         except vaults.SecretError:
             raise allow._Refused('vault_unavailable') from None
         allow._require(token.username == 'webshare' and re.fullmatch(r'[!-~]{1,1024}', token.password)
                        and token.matches(token.password), 'account_unavailable')
-        binding = account['ref'], token.revision, allow._digest(token.verifier.encode())
+        binding = ref, token.revision, allow._digest(token.verifier.encode())
         allow._require(expected is None or binding == expected, 'account_unavailable')
         return token.password, binding
 
@@ -126,6 +132,10 @@ class _DesktopPlan(allow._HomePlan):
                        'invalid_snapshot')
         super().__init__(path)
         self.stop = threading.Event()
+
+    def removal_id(self, ref):
+        # A stale confirmation must not settle a later move or another connection.
+        return allow._digest(allow._encode(dict(scope=self.scope, ids=self.ids, pending=self.pending, ref=ref)))
 
     def before_write(self):
         _credential(self.desk, self.binding)
@@ -171,6 +181,8 @@ class HomeMaintenance:
                     return self._preview(body['scope'], seconds)
             if action == 'apply' and set(body) == {'action', 'confirm', 'ticket', 'ips', 'maintain'}:
                 return self._apply(body)
+            if action == 'reconcile' and set(body) == {'action', 'confirm', 'scope', 'removal'}:
+                return self._reconcile(body['scope'], body['removal'])
             if action in ('revoke', 'pause') and set(body) == {'action', 'confirm', 'scope'}:
                 with self.lock:
                     home = self.active or _DesktopPlan()
@@ -265,11 +277,19 @@ class HomeMaintenance:
                     data['stopping'] = True
                 return data
             try:
-                home.load()
-                data.update(remaining=home.remaining, record=str(home.ids[-1]))
+                home.load(inspect_pending=True)
+                if home.pending:
+                    data.update(state='removal_unconfirmed', blocked='sync_already_claimed')
+                    data.pop('record', None)
+                else:
+                    data.update(remaining=home.remaining, record=str(home.ids[-1]))
                 wait = math.ceil(max(self.retry_at, home.retry_at) - allow.time.time())
                 if wait > 0:
                     data.update(blocked='rate_limited', wait_seconds=wait)
+                elif home.pending:
+                    with self.desk.lock:
+                        data.update(removal=home.removal_id(_connected(self.desk)),
+                                    previous=str(home.ids[-1]), replacement=str(home.pending['id']))
                 elif data.get('error') == 'rate_limited':
                     data.pop('error')
                     data.pop('wait_seconds', None)
@@ -278,6 +298,51 @@ class HomeMaintenance:
                 if data['blocked'] == 'move_limit':
                     data.update(remaining=0, record=str(home.ids[-1]))
             return data
+
+    def _reconcile(self, scope, removal):
+        with self.lock:
+            allow._require(not self.closed and not self.previewing and not self.active, 'busy')
+            self.draft = self.preview = None
+            self.previewing = True
+        try:
+            home = _DesktopPlan()
+            allow._require(home.scope == scope, 'snapshot_changed')
+            with allow._watch_lock(home.source.path):
+                home.load(reconcile=True)
+                wait = math.ceil(max(self.retry_at, home.retry_at) - allow.time.time())
+                if wait > 0:
+                    return dict(error='rate_limited', wait_seconds=wait)
+                with self.desk.lock:
+                    ref = _connected(self.desk)
+                    allow._require(removal == home.removal_id(ref), 'state_changed')
+                    key, binding = _credential(self.desk)
+
+                def check():
+                    with self.lock, self.desk.lock:
+                        allow._require(not self.closed, 'paused')
+                        allow._require(_connected(self.desk) == ref, 'account_unavailable')
+                        home.check()
+                        home.claim.verify()
+
+                try:
+                    with httpx.HTTPTransport(trust_env=False, retries=0) as wire:
+                        api = allow._Webshare(wire, key, home.doc, before_request=check)
+                        added, records = home.verify_removal(api)
+                except allow._RateLimited as exc:
+                    home.retry_at = math.ceil(allow.time.time() + exc.delay)
+                    home.save()
+                    raise
+                with self.lock, self.desk.lock:
+                    allow._require(not self.closed, 'paused')
+                    _credential(self.desk, binding)
+                    home.claim.verify()
+                    progress = dict(scope=scope)
+                    home.finish(added, records, progress)
+                    self.last = progress
+            return self._status()
+        finally:
+            with self.lock:
+                self.previewing = False
 
     def _preview(self, scope, interval):
         with self.lock:

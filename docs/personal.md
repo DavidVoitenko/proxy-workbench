@@ -23,6 +23,8 @@ An omitted scheme defaults to HTTP. Encode reserved URI characters such as `@` a
 
 Each selected access gets a GET request. The checker allows eight concurrent checks and ten request starts per second in total. HTTP 407 and a SOCKS5 password refusal have a dedicated authentication status. A 429 stops the batch and preserves the previous result. Wait before retrying manually. The checker skips expired entries. A warning appears three days before expiry.
 
+When checking several providers manually, the desk alternates between them if one provider could occupy every slot. As long as another provider can start, it gets a turn before the first fills the last slot. Checks keep their selection order within each provider. Results appear in their original rows as they finish. [Provider limits](provider-limits.md) still apply.
+
 ## Manage a list together
 
 Open **Sources → My proxies**. The counters above the table cover all

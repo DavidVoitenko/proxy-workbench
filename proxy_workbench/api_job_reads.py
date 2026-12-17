@@ -6,6 +6,7 @@ for each batch and release it before yielding any events to the caller.
 """
 from __future__ import annotations
 
+from concurrent.futures import Future
 import json
 import os
 import sqlite3
@@ -35,6 +36,36 @@ class ProgressVersion:
         self._lock = threading.Lock()
         self._conn = None
         self._closed = False
+        self._counting = {}
+
+    def queues(self, version, ids, collections, pools, read):
+        """Share only an in-flight database read, never the rendered response."""
+        if version is None:
+            return read()
+        # The query returns a mapping, so the order of the requested IDs
+        # only matters when building each caller's response and validator.
+        key = (version, frozenset(ids),
+               None if collections is None else frozenset(collections),
+               None if pools is None else frozenset(pools))
+        with self._lock:
+            pending = self._counting.get(key)
+            owner = pending is None
+            if owner:
+                self._counting[key] = pending = Future()
+        if not owner:
+            rows = pending.result()
+            # A failed reader cannot supply a snapshot. Use the normal
+            # read path so each caller observes its own error or recovery.
+            return rows if rows is not None else read()
+
+        rows = None
+        try:
+            rows = read()
+            return rows
+        finally:
+            with self._lock:
+                del self._counting[key]
+            pending.set_result(rows)
 
     def _reset(self):
         if self._conn is not None:

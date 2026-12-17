@@ -555,6 +555,40 @@ release and your original approval before retrying. No other choice is tried.
 The usual lab limits and report apply. The updater never starts queries,
 and the lab run leaves system DNS, routes, gateways and scan settings alone.
 
+### Save a regional choice for Desktop and Mihomo
+
+By default, `run-region` only measures the selected server. To prepare both
+clients on this computer, first review the [Desktop prerequisites and CA
+approval](#prepare-desktop-and-mihomo-together). Repeat the exact selected
+`INPUT` from `--local-profile` and the same `DATA` as `--data`. The installed
+preset must be in that existing Desktop data folder. Use your separately
+approved PEM digest for Mihomo and your retained **original** binding.
+
+```sh
+proxy-workbench dns-lab run-region --data ./data --region-preset DE \
+  --region-key "$PUBLIC_KEY" --region-revision 7 --confirm-region \
+  --local-profile office personal-device.yaml selected-dns.json "$OFFICE_BINDING" \
+  --ca-file lab-ca.pem --cases cases.json --rounds 2 --confirm-owner \
+  --confirm-mihomo-ca-sha256 "$MIHOMO_CA_SHA256" \
+  --save-desktop-pair personal-device.yaml ./data
+```
+
+Add `--confirm-credentials` only if you approve copying a login from the
+private input into `mihomo.json` in plaintext. Every fresh query must match
+over the signed transport. The run needs at least two matches, including
+a positive A answer. Otherwise `profile.status` is `refused` and the command
+exits 1. DNS Lab rechecks the signed release, local binding and CA after
+measurement and again before publishing the folder. A changed revision,
+expired release or changed input stops publication with exit 2. Review
+the latest release and local files before retrying.
+
+Look for `profile.status` equal to `written` and `profile.target` equal to
+`mihomo_and_desktop`. The new `./data/dns-lab` folder never replaces an
+existing folder. Save the **new** binding from `gateway.json` for Desktop.
+It covers the redacted source and can differ from `OFFICE_BINDING`.
+[Review and start each client separately](#prepare-desktop-and-mihomo-together).
+The files are a snapshot. Later updates and expiry do not change them.
+
 ### Use the saved choice for a personal proxy
 
 After saving the selection, you can separately opt in to

@@ -297,6 +297,13 @@ missing from the owner's list cannot run. A new release without the reference
 disables this choice for subsequent regional runs. Desktop and scan commands
 continue to use only the five check options.
 
+To [prepare Desktop and Mihomo from the signed choice](dns-lab.md#save-a-regional-choice-for-desktop-and-mihomo),
+the owner must explicitly add `--save-desktop-pair INPUT DATA` and confirm
+Mihomo's existing CA trust. DNS Lab verifies the current release again
+before publishing the measured pair in a new `DATA/dns-lab` folder.
+Installing, updating or expiring a preset never starts a client or changes
+files already exported.
+
 ## Rollback protection
 
 Installations are serialized in the private `region-presets` subdirectory of

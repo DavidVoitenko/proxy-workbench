@@ -1,6 +1,7 @@
 """Save a measured loopback choice in Mihomo or in a TLS-bound DNS Lab selection."""
 from __future__ import annotations
 
+from contextlib import ExitStack
 import hashlib
 import json
 import os
@@ -96,25 +97,80 @@ def _region_choice(args):
     if ref['profile'] not in allowed:
         raise lab.LabInputError('dns_profile_unapproved')
     profile, binding = allowed[ref['profile']]
-    return profile, binding, ref['transport']
+    return profile, binding, ref
 
 
 def run_profile(args, cases, *, rounds, timeout, qps):
-    """Apply a saved selection to this DNS Lab run only."""
+    """Measure a saved selection. Only an explicit regional export may write a pair."""
     if not args.confirm_owner:
         raise lab.LabInputError('profile_confirmation_required')
     regional = args.command == 'run-region'
-    profile, binding, required_transport = _region_choice(args) if regional else (args.profile, None, None)
-    _, port, transport, ca = _load_selection(
-        profile, args.ca_file, confirm_credentials=args.confirm_credentials, expected_binding=binding)
-    if regional and required_transport != transport:
+    choice = _region_choice(args) if regional else (args.profile, None, None)
+    profile, binding, reference = choice
+
+    def load():
+        return _load_selection(profile, args.ca_file, confirm_credentials=args.confirm_credentials,
+                               expected_binding=binding)
+
+    document, port, transport, ca = load()
+    if regional and reference['transport'] != transport:
         raise lab.LabInputError('dns_transport_mismatch')
+    desktop = regional and args.save_desktop_pair
+    if desktop:
+        if len(desktop) != 1:
+            raise lab.LabInputError('profile_confirmation_required')
+        source, destination = desktop[0]
+        if source != profile[0] or destination != args.data:
+            raise lab.LabInputError('invalid_local_profile')
+        _require_mihomo_trust(args.confirm_mihomo_ca_sha256, ca)
+        target, parent = _output_target(args, destination, desktop=True)
+        inputs = _desktop_inputs(document, ca)
+    elif regional and args.confirm_mihomo_ca_sha256:
+        raise lab.LabInputError('invalid_option')
+
     cases = lab._validate(cases, rounds, timeout, qps, 1)
     exchange = _build_exchange(transport, ca)
     # The watcher can publish a new revision during file review or TLS setup.
-    if regional and _region_choice(args) != (profile, binding, transport):
+    if regional and _region_choice(args) != choice:
         raise lab.LabInputError('revision_changed')
-    return lab._run_single(port, exchange, transport, cases, rounds, timeout, qps)
+    report = lab._run_single(port, exchange, transport, cases, rounds, timeout, qps)
+    if not desktop:
+        return report
+    summary = report['summary']
+    if (report['verdict'] != 'pass' or summary['tcp_fallbacks']
+            or summary['sent'] != summary['matched'] or summary['matched'] != len(cases) * rounds):
+        report['profile'] = dict(status='refused', reason='no_eligible_server')
+        return report
+    if not _enough_samples(summary['matched'], cases):
+        report['profile'] = dict(status='refused', reason='insufficient_data')
+        return report
+
+    from . import region_presets
+
+    def recheck():
+        # The independent binding covers the original source bytes, CA,
+        # endpoint and transport. Check the signed reference last for expiry.
+        load()
+        if _region_choice(args) != choice:
+            raise lab.LabInputError('revision_changed')
+
+    recheck()
+    with ExitStack() as publication:
+        def before_publish():
+            # Hold the install lock from the staged check through the rename,
+            # never during TLS queries. A busy updater invalidates this attempt.
+            try:
+                folder = region_presets._directory(args.data)
+                publication.enter_context(region_presets._install_lock(folder, blocking=False))
+            except region_presets.PresetError as error:
+                raise lab.LabInputError(error.code) from None
+            except (OSError, RuntimeError):
+                raise lab.LabInputError('storage_error') from None
+            recheck()
+
+        report['profile'] = _write_profile(target, parent, document, f'{lab.HOST}:{port}', transport, ca,
+                                           before_publish, desktop_inputs=inputs)
+    return report
 
 
 def _desktop_inputs(document, ca):
@@ -141,6 +197,32 @@ def _desktop_inputs(document, ca):
     return {'device.yaml': source, 'lab-ca.pem': pem}
 
 
+def _enough_samples(samples, cases):
+    return samples >= MIN_COMPARISON_SAMPLES and any(case.qtype == 'A' and case.addresses for case in cases)
+
+
+def _require_mihomo_trust(approved, ca):
+    if not approved:
+        raise lab.LabInputError('unsupported_profile_transport')
+    if len(approved) != 1 or approved[0].lower() != ca.sha256:
+        raise lab.LabInputError('mihomo_ca_mismatch')
+
+
+def _output_target(args, destination, *, desktop):
+    try:
+        target = corporate_bundle.local_path(destination)
+        if desktop:
+            target = corporate_bundle.local_path(target / 'dns-lab')
+        parent = target.parent.lstat()
+        if desktop and ((os.name == 'posix' and (parent.st_uid != os.geteuid() or parent.st_mode & 0o022))
+                        or (os.name == 'nt' and sys.version_info < (3, 13))):
+            raise ValueError
+    except (OSError, ValueError):
+        raise lab.LabInputError('output_unwritable') from None
+    lab.validate_output_path(target, disallow=(args.output, args.cases))
+    return target, parent
+
+
 def compare_for_profile(args, cases, **options):
     """Bind the winner to this exact tuple. Never accept a saved report or an index from the caller."""
     pair = getattr(args, 'save_client_pair', None)
@@ -156,24 +238,14 @@ def compare_for_profile(args, cases, **options):
     approved = args.confirm_mihomo_ca_sha256
     if approved and (lab_only or not encrypted):
         raise lab.LabInputError('invalid_option')
-    if ((lab_only or pair or desktop) and not encrypted) or (encrypted and not lab_only and not approved):
+    if (lab_only or pair or desktop) and not encrypted:
         raise lab.LabInputError('unsupported_profile_transport')
     source, destination = exports[0]
     document, source_hash = _profile(source, args.confirm_credentials)
     ca = _pin(args.ca_file) if encrypted else args.ca_file
-    if approved and (len(approved) != 1 or approved[0].lower() != ca.sha256):
-        raise lab.LabInputError('mihomo_ca_mismatch')
-    try:
-        target = corporate_bundle.local_path(destination)
-        if desktop:
-            target = corporate_bundle.local_path(target / 'dns-lab')
-        parent = target.parent.lstat()
-        if desktop and ((os.name == 'posix' and (parent.st_uid != os.geteuid() or parent.st_mode & 0o022))
-                        or (os.name == 'nt' and sys.version_info < (3, 13))):
-            raise ValueError
-    except (OSError, ValueError):
-        raise lab.LabInputError('output_unwritable') from None
-    lab.validate_output_path(target, disallow=(args.output, args.cases))
+    if encrypted and not lab_only:
+        _require_mihomo_trust(approved, ca)
+    target, parent = _output_target(args, destination, desktop=desktop)
     desktop_inputs = _desktop_inputs(document, ca) if desktop else {}
 
     servers = tuple(args.server)
@@ -187,8 +259,7 @@ def compare_for_profile(args, cases, **options):
         return report
     # A sole eligible server can win a one-query run. For an IPv4 client
     # require enough evidence and at least one actual IPv4 answer.
-    if (selection['common_samples'] < MIN_COMPARISON_SAMPLES
-            or not any(case.qtype == 'A' and case.addresses for case in cases)):
+    if not _enough_samples(selection['common_samples'], cases):
         report['profile'] = dict(status='refused', reason='insufficient_data')
         return report
 
@@ -198,11 +269,22 @@ def compare_for_profile(args, cases, **options):
         report['profile'] = dict(status='refused', reason='mixed_transport')
         return report
     endpoint = servers[measured['index']]
+
     def recheck():
         if encrypted and (_pin(args.ca_file) != ca or _profile(source, args.confirm_credentials)[1] != source_hash):
             raise lab.LabInputError('profile_input_changed')
 
     recheck()
+    report['profile'] = _write_profile(target, parent, document, endpoint, transport, ca, recheck,
+                                       source_hash=source_hash, lab_only=lab_only, pair=pair,
+                                       desktop_inputs=desktop_inputs)
+    report['profile']['server'] = winner
+    return report
+
+
+def _write_profile(target, parent, document, endpoint, transport, ca, recheck, *,
+                   source_hash=None, lab_only=False, pair=False, desktop_inputs=None):
+    desktop = bool(desktop_inputs)
     if lab_only:
         document = _selection(endpoint, transport, source_hash, ca)
     else:
@@ -226,7 +308,7 @@ def compare_for_profile(args, cases, **options):
             selection = _selection(endpoint, transport, binding, ca)
             device_bundle._publish(target, parent, {
                 'mihomo.json': content, 'gateway.json': vpn_core._encode(selection).to_bytes(),
-                **desktop_inputs,
+                **(desktop_inputs or {}),
             }, recheck)
         else:
             corporate_bundle.publish_private_file(target, content, expected_parent=parent)
@@ -236,12 +318,12 @@ def compare_for_profile(args, cases, **options):
         raise lab.LabInputError('output_exists') from None
     except (OSError, ValueError, NotImplementedError):
         raise lab.LabInputError('output_unwritable') from None
-    report['profile'] = dict(status='written', server=winner, transport=transport)
+    result = dict(status='written', transport=transport)
     if pair or desktop:
-        report['profile'].update(target='mihomo_and_desktop' if desktop else 'mihomo_and_gateway',
-                                 trust='client_store_and_pinned_ca')
+        result.update(target='mihomo_and_desktop' if desktop else 'mihomo_and_gateway',
+                      trust='client_store_and_pinned_ca')
     elif lab_only:
-        report['profile']['target'] = 'dns_lab'
-    elif encrypted:
-        report['profile'].update(target='mihomo', trust='client_store')
-    return report
+        result['target'] = 'dns_lab'
+    elif transport in ('dot', 'doh'):
+        result.update(target='mihomo', trust='client_store')
+    return result

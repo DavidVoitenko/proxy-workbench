@@ -342,10 +342,17 @@ letters, digits or characters from `._:@-`.
 
 The server reads the current job states, queue counts and event positions
 in one SQLite read transaction. With the `job_item_state` index, SQLite
-counts each state in its own index range for each visible job. Older
-databases without that index use a grouped scan of the selected queues.
-Both paths include committed changes that produce no event. Neither
-loads measurements, profile configurations or event bodies.
+counts states in separate index ranges for each visible job. If one
+queue occupies nearly the entire table, SQLite can count by page and
+subtract the other items to get an exact count for one large state.
+Older databases without that index use a grouped scan of the selected
+queues. Both paths include committed changes that produce no event.
+Neither loads measurements, profile configurations or event bodies.
+
+Simultaneous requests for the same set of jobs can share a queue count
+while it is in progress if the database version and collection and pool
+access match. Each request still uses its own concurrency slot and
+returns items in the requested order with its own ETag.
 
 The response follows the input order. For example, if only the first job
 is visible, the response might be
