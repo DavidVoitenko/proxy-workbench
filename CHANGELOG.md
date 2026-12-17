@@ -7,7 +7,7 @@ The format follows Keep a Changelog and semantic versioning.
 ### Integrated source changes awaiting acceptance
 
 - Diagnose a saved check across all time windows and open the affected path's recovery history. Apply mixed Scrapoxy imports together, compare two owner-approved HAR measurements and prepare paused changedetection.io watches.
-- Add a self-updating Mihomo profile and a local client/server check on macOS. Recover interrupted system proxy writes and preserve the signed Windows executable before setup.
+- Add a self-updating Mihomo profile and a local client/server check on macOS. Reset the invitation page when a second QR link opens in the same tab. Recover interrupted system proxy writes and preserve the signed Windows executable before setup.
 - Sync a moderated gallery revision from a local clone and hand off aggregate reports through a separate local Git repository.
 
 - Compare IPv4 and IPv6 in Desktop, allow bounded private searches over MCP and require a finite device grant for agent browser settings. Improve legacy ProxyBroker script support.

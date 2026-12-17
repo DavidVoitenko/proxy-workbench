@@ -208,7 +208,9 @@ Show or print the one-time QR code. Treat the invitation and any printed
 copies as sensitive. The recipient must already trust the certificate issuer.
 The invitation expires at the earlier of ten minutes and the subscription's
 end. The browser removes the invitation fragment from the address bar and
-waits for confirmation. Activation consumes the invitation once. The recipient
+waits for confirmation. Activation consumes the invitation once. Opening another
+invitation in the same tab clears the old page and requires a fresh
+activation click. This does not revoke the previous subscription. The recipient
 can then copy the private subscription URL or hand it to a compatible app.
 The activated URL is accepted only through the HTTPS listener. The
 private address range and possession of a URL cannot identify a physical

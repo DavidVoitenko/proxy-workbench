@@ -540,6 +540,17 @@ _SCRIPT = r"""(() => {
         reviewStatus();
       });
     }
+    // A second invitation may navigate only the fragment of this spent page.
+    // Drop the previous claim and reload the static document. The fragment
+    // stays local and the new ticket still needs a separate activation click.
+    window.addEventListener('hashchange', () => {
+      clear();
+      if (/^#inv_[A-Za-z0-9_-]{43}$/.test(location.hash)) {
+        location.reload();
+      } else {
+        history.replaceState(null, '', '/invite');
+      }
+    });
     window.addEventListener('pagehide', clear, {once:true});
     document.addEventListener('visibilitychange', active);
     id('copy').addEventListener('click', async () => {

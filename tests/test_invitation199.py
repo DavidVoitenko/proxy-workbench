@@ -44,9 +44,14 @@ class Invitation(unittest.TestCase):
 
         def check(**settings):
             issued = self.post('invite', **dict(self.options, **settings), confirm_share=True)
-            # A fragment-only navigation would reuse the previous, spent page.
-            page.goto('about:blank')
+            # Reuse the same tab, after expiry and while a previous claim is live.
+            previous = len(requests)
             page.goto(issued['invitation'])
+            expect(page.locator('#claim')).to_be_enabled()
+            expect(page.locator('#claim')).to_be_visible()
+            expect(page.locator('#actions')).to_be_hidden()
+            self.assertTrue(page.url == self.tls.origin + '/invite')
+            self.assertEqual(len(requests), previous)
             page.locator('#claim').click()
             expect(page.locator('#check')).to_be_visible()
             expect(section).to_be_hidden()
