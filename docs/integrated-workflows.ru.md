@@ -6,6 +6,7 @@
 
 ## Новые команды и действия
 
+- [Отдельная сборка macOS для IKEv2](personal-vpn-macos.md) работает через NetworkExtension. Команда `host-vpn personal` проверяет приложение. Включение доступно только с разрешением Apple.
 - На [одном порту Scrapoxy](migration-from-scrapoxy.md#разные-клиенты-на-одном-защищённом-порту) можно закрепить разные личные доступы за клиентами. Для локальных клиентов доступна [выгрузка CSV](group-csv.md).
 - [Ожидание изменения поиска](watch-jobs.md#see-partial-results-of-one-private-search) уменьшает число обращений к API. Для своей цели можно [выбрать AAAA](personal-history.md#check-one-ipv6-destination-by-domain), [сопоставить результаты с контрольными запросами](target-health.md#compare-a-service-with-its-controls-and-follow-recovery) и [вести журнал HAR](owner-fetch.md#keep-and-repeat-several-verified-checks-in-one-har).
 - Доступны [продолжение проверки своей подписки](personal-nodes.md#check-and-resume-a-pinned-subscription-in-memory), [проверка запущенного ядра в Linux](device-bundle.md#send-a-test-through-the-running-server) и [обновление регионального DNS в локальном профиле](vpn-subscription.md#deliver-a-measured-regional-dns-revision-to-local-mihomo).

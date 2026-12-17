@@ -50,6 +50,15 @@ Windows dials by phone book and name. The dialog returns success without a conne
 
 `--timeout` sets the wait for the connection event after the modal dialog returns or the second terminal's wait for stop confirmation. It leaves the dialog and foreground session open. An unconfirmed stop may finish later. With `--json`, activation is flushed immediately and a later error can produce a second line.
 
+## Native IKEv2 app on macOS
+
+For a server you control, [Proxy Workbench VPN.app](personal-vpn-macos.md)
+uses Apple NetworkExtension and its own user-approved configuration.
+Use `host-vpn personal --app PATH --team-id TEAM` to check the installed
+app, then add `--open` to open it. Only the native window can request
+connection and disconnection. The saved-profile commands below remain
+separate.
+
 ## macOS Desktop
 
 Set `PROXY_WORKBENCH_HOST_VPN=1` in the environment of the Desktop process before starting it. Use the authenticated local Desktop on 127.0.0.1 with gateway LAN access off. No terminal needs to remain open.

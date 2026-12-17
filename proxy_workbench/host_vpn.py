@@ -16,6 +16,10 @@ from .vpn_exits import VpnError
 
 _RECEIPT = 'activation.json'
 _MESSAGES = {
+    'personal_bundle': 'Check the Personal VPN app, permissions and Workbench version.',
+    'personal_location': 'Install Proxy Workbench VPN.app under /Applications or ~/Applications.',
+    'personal_signature': 'Personal VPN publisher, capability or launch could not be verified.',
+    'personal_team': 'Supply the expected Apple Developer Team ID from a trusted source.',
     'invalid_uuid': 'Use the complete profile UUID from host-vpn list.',
     'invalid_timeout': 'Choose a timeout from 1 to 120 seconds.',
     'confirmation_required': 'Review the UUID and repeat with --confirm to change the connection.',
@@ -96,6 +100,12 @@ def _parser():
         if change:
             sub.add_argument('--confirm', action='store_true', help='confirm this network change')
             sub.add_argument('--timeout', action=_Once, type=int, help='wait for state change, 1–120 seconds (default 30)')
+    native = commands.add_parser('personal', allow_abbrev=False,
+                                 help='inspect or open the separate macOS IKEv2 app without connecting')
+    native.add_argument('--app', required=True, action=_Once, metavar='APP')
+    native.add_argument('--team-id', action=_Once, metavar='TEAM')
+    native.add_argument('--open', action='store_true', help='open a publisher-verified installed app')
+    native.add_argument('--json', action='store_true', default=argparse.SUPPRESS)
     return parser
 
 
@@ -275,6 +285,9 @@ def _disconnect(manager, directory, saved, uuid, timeout, *, expected_state=None
 
 
 def _execute(args):
+    if args.operation == 'personal':
+        from . import personal_vpn_macos
+        return personal_vpn_macos.inspect(args.app, team=args.team_id, launch=args.open)
     uuid = profile_uuid(args.uuid) if getattr(args, 'uuid', None) is not None else None
     change = args.operation in ('connect', 'disconnect')
     if change and args.confirm is not True:
@@ -311,6 +324,10 @@ def _print(report, as_json):
         print(json.dumps(report, sort_keys=True))
     elif not report['ok']:
         print(report['message'], file=sys.stderr)
+    elif report['operation'] == 'personal':
+        publisher = 'publisher verified' if report['publisher_verified'] else 'publisher not verified'
+        print(f"Proxy Workbench VPN {report['version']} (IKEv2), {publisher}.")
+        print('Open request sent.' if report['opened'] else 'Inspection only. No connection requested.')
     elif 'profiles' in report:
         print('UUID                                  TYPE        STATE           WORKBENCH SESSION')
         for row in report['profiles']:

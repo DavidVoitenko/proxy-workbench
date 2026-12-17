@@ -6,6 +6,7 @@ The format follows Keep a Changelog and semantic versioning.
 
 ### Integrated source changes awaiting acceptance
 
+- Build a separate universal macOS IKEv2 client using Apple Personal VPN. Inspect its bundle with `host-vpn personal`. Connecting requires Apple provisioning and user confirmation.
 - Let a private search wait for changed matches over HTTP and in watch-jobs. Compare service failures and recovery with timed controls. Choose an IPv6 destination from a reviewed domain lookup.
 - Bind separate personal accounts to clients on a shared protected port, export local HTTP ports as CSV and record a bounded diagnostic HAR for an approved test page.
 - Continue checks of a pinned subscription, verify an exchange through a running Linux core and apply a measured regional DNS revision to a local subscription.

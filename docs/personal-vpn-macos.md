@@ -1,0 +1,112 @@
+# Personal VPN on macOS
+
+This source-checkout option builds **Proxy Workbench VPN.app**, a separate
+native Swift client for an IKEv2 service you control. It uses
+[Apple Personal VPN](https://developer.apple.com/documentation/networkextension/personal-vpn)
+in NetworkExtension under your normal login. The system owns the tunnel.
+The client installs no root daemon. It requires a server that accepts
+EAP username and password authentication and presents a trusted certificate
+matching its DNS name. HTTP, SOCKS and Mihomo profiles cannot be used as
+IKEv2 credentials. For an existing system profile see [host VPN](host-vpn.md).
+
+## Use a signed app
+
+The public 3.1.0 downloads do not contain this app. A real connection
+requires a provisioned build with Apple's [Personal VPN capability](https://developer.apple.com/documentation/bundleresources/entitlements/com.apple.developer.networking.vpn.api).
+Keep another means of accessing the computer. Changing system routes can
+interrupt local services or a remote session. Avoid running two VPN clients
+at the same time.
+
+1. Install the trusted app in `/Applications` or `~/Applications`. Get the
+   ten-character Apple team identifier independently from the publisher.
+2. Inspect the matching build from a private terminal.
+
+   ```sh
+   APP="$HOME/Applications/Proxy Workbench VPN.app"
+   proxy-workbench host-vpn personal --app "$APP" --team-id "${TEAM:?}" --json
+   ```
+
+   Require `ok` and `publisher_verified`. Without a team ID, inspection
+   checks the local bundle and reports `publisher_verified: false`.
+   A valid signature alone cannot establish that the issuer is your vendor.
+3. Repeat with `--open` or open the trusted app in Finder. The command
+   checks the exact bundle identifier, signing team, entitlement and
+   Gatekeeper decision before requesting launch. Opening the window does
+   not start a VPN connection.
+4. Enter the full DNS name and your EAP username. The remote identifier
+   is the same DNS name. Select **Save VPN** and verify the replacement
+   details if an earlier profile exists. Review the system permission
+   request. macOS stores the server and username. The app manages only
+   its own configuration. Automatic activation is disabled.
+5. Select **Connect**, check the displayed server and enter the EAP
+   password in the secure field. The app passes it to NetworkExtension
+   for this attempt. It never writes the password to a file, command line,
+   log or Workbench database. Only the system status **Connected** indicates
+   an established session. A pending request does not prove connectivity.
+6. Use **Refresh** to reload the saved values. Choose **Disconnect** to
+   stop the VPN. Ordinary routing can resume. To forget the profile, wait
+   for disconnection and select **Remove**. Quitting the window leaves
+   the system connection alone. Use System Settings → VPN if the app is
+   unavailable or the system configuration changed outside the app.
+
+The client requests routing through the VPN with `includeAllNetworks`
+enabled and does not request a local network exception. Actual routes,
+DNS handling and operating system exceptions need to be tested on the
+target computer. A change to the saved account or connection state
+invalidates a pending approval. Refresh before trying again.
+
+## Build and inspect offline
+
+Use a regular login on macOS with Swift, the macOS SDK and project
+dependencies. Choose an existing output directory owned by you and a new
+destination. The script refuses to overwrite an app. This first command
+builds a universal binary for macOS 13 or later with local ad hoc signing
+and **no VPN permission**.
+
+```sh
+out="$(mktemp -d)"
+python3 packaging/build_personal_vpn.py --output "$out"
+python3 -m proxy_workbench host-vpn personal --app "$out/Proxy Workbench VPN.app" --json
+```
+
+The build checks both architectures, verifies the bundle seal and calls
+`--preflight` without opening a session or loading system preferences.
+The ad hoc build must report `capability: false`. Use the following test to
+exercise the native configuration and state changes without access to the
+system VPN manager.
+
+```sh
+PWB_TEST_SWIFT_PERSONAL=1 python3 -m unittest tests.test_personalvpn214
+```
+
+## Prepare a Developer ID build
+
+Use the explicit App ID `org.proxyworkbench.app.PersonalVPN`. Enable
+Personal VPN in the developer account and obtain a matching Developer ID
+provisioning profile. The [provisioning profile](https://developer.apple.com/documentation/technotes/tn3125-inside-code-signing-provisioning-profiles)
+must authorize this App ID, team and certificate. Keep the signing private
+key in the signing account's keychain. Use a separate new output directory.
+
+```sh
+python3 packaging/build_personal_vpn.py --output "${OUTPUT:?}" \
+  --identity "${CERTIFICATE_SHA1:?}" --team-id "${TEAM:?}" --profile "${PROFILE:?}"
+```
+
+The identity is the uppercase 40-digit certificate fingerprint used to
+select the signing identity. The build checks the profile, embeds it,
+signs with hardened runtime and timestamp, verifies the result and runs
+the capability preflight. Timestamping can contact Apple. Adding
+`--notary-profile NAME` explicitly submits the app to Apple using the
+named notarytool profile and staples an accepted ticket. Keep any
+unverified, rejected or incomplete build private.
+
+## Verification scope
+
+The local build ran the ARM64 preflight and checked both ARM64 and x86_64
+slices with lipo. [Offline Swift tests](../native/personal-vpn/OfflineTests.swift)
+created real IKEv2 protocol objects and exercised an in-memory implementation
+of the preferences and connection operations. [CLI tests](../tests/test_personalvpn214.py)
+covered publisher and path checks, a changed executable, missing capability
+and a tampered bundle. Developer ID, entitlement issuance, notarization,
+native authorization dialogs, an actual IKEv2 connection and Intel execution
+remain unverified.

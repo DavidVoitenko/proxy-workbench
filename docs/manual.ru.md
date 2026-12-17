@@ -233,6 +233,8 @@ proxy-workbench run --no-sources --input ./my-proxies.txt --url https://example.
 
 Откройте свою страницу из подключённой программы. Если браузер не подключается, убедитесь, что шлюз запущен и есть хотя бы один свежий адрес. При остановке верните прежние настройки браузера. Для конфиденциальных данных используйте только доверенные выходы.
 
+**Рабочая ветка.** Для своего сервера IKEv2 на Mac [проверьте отдельное приложение Personal VPN](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/personal-vpn-macos.md#use-a-signed-app) командой `host-vpn personal --app PATH --team-id TEAM`. Нужна сборка с разрешением Apple. Чтобы остановить туннель, нажмите **Отключить** до закрытия окна.
+
 **Рабочая ветка.** Откройте сохранённую группу Scrapoxy из зашифрованного файла и [назначьте клиентам разные доступы](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/migration-from-scrapoxy.md#разные-клиенты-на-одном-защищённом-порту). Номер порта общий, у каждого клиента свои временные логин и пароль. При отказе доступ не переключается.
 
 **Рабочая ветка.** Можно [проверить работающий сервер Mihomo в изолированной Linux](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/device-bundle.md#send-a-test-through-the-running-server) и [передать проверенный региональный DNS в локальную подписку](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/vpn-subscription.md#deliver-a-measured-regional-dns-revision-to-local-mihomo). При изменении выбора DNS повторите замер и подтверждение.

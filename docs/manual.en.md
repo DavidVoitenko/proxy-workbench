@@ -233,6 +233,8 @@ Open **Gateway**, start the local listener and copy its displayed address. Enter
 
 Test your own page from that application. If a browser cannot connect, check that the gateway has at least one current match and is still running. Restore the browser's previous proxy setting when you stop the listener. Route sensitive traffic only through trusted endpoints.
 
+**Source checkout.** For a private IKEv2 service on Mac, [inspect the separate Personal VPN app](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/personal-vpn-macos.md#use-a-signed-app) with `host-vpn personal --app PATH --team-id TEAM`. It requires a provisioned build. Choose **Disconnect** before quitting if you want to stop the tunnel.
+
 **Source checkout.** After reopening your encrypted Scrapoxy group, [assign clients to different accounts](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/migration-from-scrapoxy.md#assign-clients-to-different-accounts-on-one-protected-port). Keep one local port and give each client its own temporary credentials. A failure does not switch the account.
 
 **Source checkout.** You can [test a running Mihomo server in isolated Linux](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/device-bundle.md#send-a-test-through-the-running-server) and [deliver measured regional DNS to local Mihomo](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/vpn-subscription.md#deliver-a-measured-regional-dns-revision-to-local-mihomo). Remeasure and approve a changed DNS selection before refreshing the subscription.

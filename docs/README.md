@@ -110,6 +110,7 @@ The guides cover the current checkout. The downloadable 3.1.0 builds predate pri
 
 [Локальные проверки 22 направлений](acceptance-22.ru.md) · [Перенос зашифрованного рабочего пространства](workspace-transfer.md#scope) · [Private Find в n8n](n8n.md#find-approved-endpoints-by-country).
 
+- [Inspect the native IKEv2 app for Mac](personal-vpn-macos.md) · [Личный IKEv2 на Mac](vpn-preview.ru.md#личный-ikev2-на-mac).
 - [Пакетная проверка 31 направления](acceptance-31.ru.md) с результатами по каждому пункту и границами испытаний.
 - [Assign different personal accounts on one port](migration-from-scrapoxy.md#assign-clients-to-different-accounts-on-one-protected-port), [export local ports to CSV](group-csv.md) and [test a domain over IPv6](personal-history.md#check-one-ipv6-destination-by-domain).
 - [Review a service recovery](target-health.md#compare-a-service-with-its-controls-and-follow-recovery), [continue a pinned subscription check](personal-nodes.md#check-and-resume-a-pinned-subscription-in-memory) and [record several approved checks in HAR](owner-fetch.md#keep-and-repeat-several-verified-checks-in-one-har).
