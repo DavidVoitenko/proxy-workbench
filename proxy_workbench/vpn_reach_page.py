@@ -4,8 +4,11 @@ from __future__ import annotations
 from . import vpn_invite_page
 
 
-def page() -> bytes:
-    return _PAGE.encode('utf-8')
+def page(ports=(), connect='') -> bytes:
+    # Derived solely from listeners already owned by this Workbench.
+    values = ','.join(map(str, ports))
+    return (_PAGE.replace('data-ports=""', f'data-ports="{values}"')
+            .replace("connect-src 'self'", "connect-src 'self'" + connect).encode('utf-8'))
 
 
 def script() -> bytes:
@@ -37,7 +40,7 @@ _PAGE = """<!doctype html>
 </header>
 <h1 id="title">Check HTTPS access</h1>
 <p id="intro"></p>
-<p id="scope" class="note"></p>
+<p id="scope" class="note" data-ports=""></p>
 <noscript>Enable JavaScript for this check. Для проверки нужен JavaScript.</noscript>
 <div class="actions">
   <button type="button" class="primary" id="check" disabled>Check connection</button>
@@ -63,6 +66,9 @@ _SCRIPT = r"""(() => {
       intro: 'If you trust the sender, confirm a one-time exchange with the owner’s server. The owner can see the result and time on their computer.',
       scope: 'This only checks two-way HTTPS access. It does not test your VPN or internet connection or grant control of either device.',
       check: 'Check connection',
+      variants: 'Check all listed ports',
+      ports: 'Allow one check on each of these HTTPS ports on this server:',
+      partial: 'The main port responded. Some additional ports could not be confirmed.',
       invalid: 'Open the complete one-time link from the owner.',
       pending: 'Checking HTTPS access…',
       success: 'Two-way HTTPS access confirmed.',
@@ -73,6 +79,9 @@ _SCRIPT = r"""(() => {
       intro: 'Если вы доверяете отправителю, подтвердите разовый обмен с сервером владельца. Владелец увидит результат и время проверки на своём компьютере.',
       scope: 'Проверяется только двусторонняя связь по HTTPS. Проверка не тестирует VPN или доступ в интернет и не даёт прав управления устройствами.',
       check: 'Проверить связь',
+      variants: 'Проверить все указанные порты',
+      ports: 'Разрешите разовую проверку каждого из этих HTTPS-портов на этом сервере:',
+      partial: 'Основной порт ответил. Связь через часть дополнительных портов подтвердить не удалось.',
       invalid: 'Откройте полную одноразовую ссылку от владельца.',
       pending: 'Проверяем связь по HTTPS…',
       success: 'Двусторонняя связь по HTTPS подтверждена.',
@@ -81,6 +90,7 @@ _SCRIPT = r"""(() => {
   };
   const id = name => document.getElementById(name);
   const controller = new AbortController();
+  let ports = [];
   let state = ticket ? '' : 'invalid';
   function render() {
     const lang = id('language').value === 'ru' ? 'ru' : 'en';
@@ -88,6 +98,10 @@ _SCRIPT = r"""(() => {
     document.documentElement.lang = lang;
     document.title = text.title + ' · Proxy Workbench';
     for (const key of ['title','intro','scope','check']) id(key).textContent = text[key];
+    if (ports.length) {
+      id('scope').textContent += ' ' + text.ports + ' ' + [location.port, ...ports].join(', ') + '.';
+      id('check').textContent = text.variants;
+    }
     id('status').textContent = state ? text[state] : '';
     id('check').disabled = !ticket;
   }
@@ -99,23 +113,51 @@ _SCRIPT = r"""(() => {
     if (id('check')) render();
   }
   window.addEventListener('pagehide', stop, {once:true});
+  // A replacement QR opened in this tab may change only the fragment.
+  // Refresh the listener list and require another click before any POST.
+  window.addEventListener('hashchange', () => {
+    stop();
+    if (token(location.hash.slice(1))) location.reload();
+    else history.replaceState(null, '', '/check');
+  });
 
-  async function post(path, payload) {
-    // CORS mode preserves the POST Origin with no Referrer. Both endpoints
-    // are fixed to this origin, reinforced by the page's connect-src policy.
+  async function post(path, payload, port = null, signal = controller.signal) {
     const endpoint = new URL(path, location.origin);
     if (endpoint.origin !== location.origin) throw new Error();
+    if (port !== null) {
+      if (path !== '/check/proof' || !ports.includes(port)) throw new Error();
+      endpoint.port = String(port);
+    }
     const response = await fetch(endpoint, {
       method:'POST', mode:'cors', credentials:'omit', cache:'no-store',
-      redirect:'error', referrerPolicy:'no-referrer', signal:controller.signal,
+      redirect:'error', referrerPolicy:'no-referrer', signal,
       headers:{'Content-Type':'application/json'}, body:JSON.stringify(payload)
     });
-    if (controller.signal.aborted || response.status !== 200 || response.redirected ||
+    if (signal.aborted || response.status !== 200 || response.redirected ||
         response.url !== endpoint.href) throw new Error();
     const result = await response.json();
-    if (controller.signal.aborted || !result || typeof result !== 'object' ||
-        Array.isArray(result) || Object.keys(result).length !== 1) throw new Error();
+    const size = path === '/check/begin' && ports.length ? 2 : 1;
+    if (signal.aborted || !result || typeof result !== 'object' ||
+        Array.isArray(result) || Object.keys(result).length !== size) throw new Error();
     return result;
+  }
+
+  async function proof(port, id) {
+    // Only the public check ID travels to another port. The ticket and
+    // challenge stay on the primary origin, even in a partial exchange.
+    const request = new AbortController();
+    const cancel = () => request.abort();
+    controller.signal.addEventListener('abort', cancel, {once:true});
+    const timer = setTimeout(cancel, 5000);
+    try {
+      const result = await post('/check/proof', {id}, port, request.signal);
+      return token(result.proof) ? result.proof : null;
+    } catch {
+      return null;
+    } finally {
+      clearTimeout(timer);
+      controller.signal.removeEventListener('abort', cancel);
+    }
   }
 
   async function check(event) {
@@ -123,14 +165,20 @@ _SCRIPT = r"""(() => {
     state = 'pending';
     const timer = setTimeout(stop, 12000);
     try {
-      const first = post('/check/begin', {ticket});
+      const first = post('/check/begin', ports.length ? {ticket, confirm_variants:true} : {ticket});
       ticket = '';
       render();
-      const {challenge} = await first;
+      const {challenge, id} = await first;
       if (!token(challenge) || controller.signal.aborted) throw new Error();
-      const result = await post('/check/finish', {challenge});
+      const body = {challenge};
+      if (ports.length) {
+        if (typeof id !== 'string' || id.length !== 32 || !/^[a-f0-9]+$/.test(id)) throw new Error();
+        body.proofs = await Promise.all(ports.map(port => proof(port, id)));
+        if (controller.signal.aborted) throw new Error();
+      }
+      const result = await post('/check/finish', body);
       if (result.confirmed !== true || controller.signal.aborted) throw new Error();
-      state = 'success';
+      state = body.proofs?.includes(null) ? 'partial' : 'success';
     } catch {
       state = 'failed';
     } finally {
@@ -140,6 +188,16 @@ _SCRIPT = r"""(() => {
   }
 
   document.addEventListener('DOMContentLoaded', () => {
+    const raw = id('scope').dataset?.ports;
+    if (raw) {
+      const list = raw.split(',').map(Number);
+      if (list.length > 2 || new Set(list).size !== list.length || list.join(',') !== raw ||
+          list.some(p => !Number.isInteger(p) || p < 1024 || p > 65535 || p === Number(location.port))) {
+        stop();
+      } else {
+        ports = list;
+      }
+    }
     id('language').value = navigator.language.toLowerCase().startsWith('ru') ? 'ru' : 'en';
     id('language').addEventListener('change', render);
     id('check').addEventListener('click', check);

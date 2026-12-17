@@ -86,6 +86,7 @@ def _server_context(address, cert, key):
 class Settings:
     host: str
     port: int
+    check_ports: tuple[int, ...]
     _clients: ipaddress.IPv4Network
     _cert: tuple
     _key: tuple
@@ -93,7 +94,7 @@ class Settings:
     _start: datetime
     _end: datetime
 
-    def __init__(self, *, host, port, clients, cert, key):
+    def __init__(self, *, host, port, clients, cert, key, check_ports=()):
         try:
             address = _address(host)
             network = ipaddress.IPv4Network(clients, strict=True)
@@ -101,6 +102,11 @@ class Settings:
                     or not network.subnet_of(ipaddress.IPv4Network((address, 24), strict=False))
                     or type(port) is not int or not 1024 <= port <= 65535):
                 raise ValueError
+            if (type(check_ports) is not tuple or len(check_ports) > 2
+                    or any(type(p) is not int or not 1024 <= p <= 65535 for p in check_ports)
+                    or len({port, *check_ports}) != len(check_ports) + 1):
+                raise ValueError
+            object.__setattr__(self, 'check_ports', check_ports)
             cert, key = _file(cert, private=False), _file(key, private=True)
             tls, start, end = _server_context(address, cert, key)
             object.__setattr__(self, 'host', host)
@@ -145,8 +151,12 @@ class Settings:
 
 def load_settings() -> Settings | None:
     host, clients, port, cert, key = (os.environ.get(_PREFIX + name) for name in _NAMES)
-    if not any((host, clients, port, cert, key)):
+    extra = os.environ.get(_PREFIX + 'CHECK_PORTS', '')
+    if not any((host, clients, port, cert, key, extra)):
         return None
     if not port or not re.fullmatch('[1-9][0-9]{3,4}', port):
         raise VpnError(_INVALID)
-    return Settings(host=host, port=int(port), clients=clients, cert=cert, key=key)
+    if extra and not re.fullmatch('[1-9][0-9]{3,4}(,[1-9][0-9]{3,4})?', extra):
+        raise VpnError(_INVALID)
+    return Settings(host=host, port=int(port), clients=clients, cert=cert, key=key,
+                    check_ports=tuple(map(int, extra.split(','))) if extra else ())
