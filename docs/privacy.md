@@ -15,6 +15,20 @@ The recent error list stays in the current tab for up to 15 minutes.
 
 ## Local files and optional features
 
+The optional WhatsApp command uses a locally installed, digest-pinned
+`facebook/whatsapp_proxy` image. Starting the container allows it to
+contact WhatsApp and exposes chat and media ports on one private host
+address. Its local HTML guide renders without downloading scripts.
+Opening the setup link can disclose that address to `wa.me`.
+
+For public OCI images, `--public-bearer` allows a scoped pull challenge
+at `registry-1.docker.io` with `auth.docker.io`, or at `ghcr.io` with
+its own token endpoint. The additional `--docker-storage` permission
+allows a single verified blob transfer from `production.cloudfront.docker.com`.
+The storage request receives no registry authorization header. These
+requests use the selected private gateway. The remote services can see
+the repository or object requested and the connecting IP address.
+
 `har-export` uses `trace.invalid` as a placeholder in local files. It never
 resolves or contacts that name. Review exported traces before sharing them.
 

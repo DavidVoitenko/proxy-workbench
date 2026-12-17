@@ -97,6 +97,13 @@ class IntegratedCommands(unittest.TestCase):
         self.assertIn('--sync-ip', table['flags/provider-allowlist'])
         self.assertIn('--mirror', table['flags/region-presets/update'])
         self.assertIn('--enable-refresh', table['flags/router-profile'])
+        self.assertIn('--save-client-pair', table['flags/dns-lab/servers'])
+        self.assertIn('--dns-profile', table['flags/proxybroker/serve'])
+        self.assertIn('--docker-storage', table['flags/oci-cache/pull'])
+        self.assertIn('--archive', table['flags/export-events'])
+        self.assertIn('whatsapp-proxy', table['root'])
+        self.assertEqual(table['after/whatsapp-proxy'], ['guide','plan','start','status','stop'])
+        self.assertIn('--confirm', table['flags/whatsapp-proxy/start'])
         for action in ('pack', 'unpack'):
             self.assertIn('--allow', table[f'flags/oci-cache/{action}'])
         self.assertIn('--confirm-policy-sha256', self.help_text('route-policy', 'from-pac'))

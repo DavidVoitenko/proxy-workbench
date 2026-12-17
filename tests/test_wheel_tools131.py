@@ -52,7 +52,7 @@ class WheelResources(unittest.TestCase):
                 verify(sample_wheel(extra=f'proxy_workbench/{name}'))
 
     def test_rejects_missing_modules_and_assets(self):
-        for name in ('__main__.py', 'dev_clients.py', 'ui/client-examples.js', 'ui/i18n/uk.js', 'ui/wireguard-panel.js',
+        for name in ('__main__.py', 'dev_clients.py', 'ui/client-examples.js', 'ui/i18n/uk.js', 'ui/wireguard-panel.js', 'ui/asset-review.js',
                      'ui/collection-find.js', 'ui/allowlist-from-usage.js', 'ui/network-trust.js', 'ui/phone-control.js'):
             with self.subTest(name=name), self.assertRaisesRegex(ValueError, 'is absent'):
                 verify(sample_wheel(omit=f'proxy_workbench/{name}'))
@@ -78,6 +78,8 @@ class WheelResources(unittest.TestCase):
                        'desktop_updates_download', 'export_files',
                        'corporate_pac_status', 'dev_user_check', 'dev_user_profile', 'oci_cache', 'oci_fleet',
                        'proxybroker', 'proxybroker_serve', 'router_profile', 'router_profile_refresh',
+                       'asset_catalog_panel', 'dns_gateway', 'export_events_archive',
+                       'telegram_profile', 'whatsapp_proxy',
                        'region_presets', 'history_partition', 'grants_panel', 'export_events', 'web_bot_auth', 'signed_playwright', 'signed_scrapy'):
             with self.subTest(module=module), self.assertRaisesRegex(ValueError, module + r'\.py is absent'):
                 verify(sample_wheel(omit=f'proxy_workbench/{module}.py'))
