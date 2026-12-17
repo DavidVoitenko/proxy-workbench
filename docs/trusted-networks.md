@@ -69,6 +69,45 @@ stop remains in effect. Forgetting any selected rule, withdrawing consent or the
 hour ending permanently pauses admission for this session. Closing the
 gateway ends the restriction. No consent transfers to a replacement port.
 
+### Choose a private exit for each trusted network
+
+For example, you can use your first checked proxy at home and a second one
+at work, with the same local port in your application. Review both networks
+with the watcher running as described above.
+
+1. In **My proxies**, start the first checked proxy with its own finite
+   measured device grant. In **Trusted networks → Personal gateway**, check
+   the local port and confirm **Remember this exit**. Note its exit number.
+   Stop the gateway in **My proxies**. Repeat for each additional exit,
+   leaving the one for the current network running. Use grants with identical
+   destination rules. Gateways with an asset cache cannot switch exits.
+2. On the final port, select the current network and the other networks you
+   want and confirm **Pause this port when I leave**. Leave the ordinary
+   **Allow automatic return** action unused.
+3. Under **Automatic return with a separate exit for each network**, choose
+   the remembered exit number for each other network. The current network
+   keeps the running exit. Check each rule and exit number in **Confirm exits
+   and automatic return**. This authorizes return on every listed network
+   for the remainder of the original hour. For a single exit, use ordinary
+   automatic return instead.
+
+A network change interrupts existing connections, even if both networks
+use the same exit. Switching exits settles the previous meter and rechecks
+the exact saved proxy, check result, vault identity and grant. The gateway
+keeps the port reserved during the switch and carries over its filters,
+remaining byte ceiling and earliest deadline. Each exit also consumes its own
+grant and any account and provider budgets. **Refresh** shows the active
+exit number and assignments. Applications must reconnect after a change.
+
+An unknown connection pauses the port. If the assigned exit cannot be
+verified, traffic stops without trying another exit. An error opening the
+new meter can close the port. Check the proxy and grant and start a fresh
+session. A phone pause or stop prevents switching. Pair phone controls again
+after switching exits. Stopping the gateway ends automatic switching.
+Remembered numbers last only until Desktop closes and never authorize a new
+session by themselves. This affects only the personal loopback port.
+System VPN, routes and DNS settings stay unchanged.
+
 ### Limit an existing personal schedule to one network
 
 1. In **Sources → My proxies → Schedules**, check the position, interval

@@ -66,9 +66,49 @@
     }
     return row;
   }
+  function networkExits(state, description) {
+    const port = state.port;
+    const name = n => portText('exit') + ' #' + n;
+    const pair = (index, n) => '#' + (index + 1) + ' → ' + name(n);
+    if (port.routes?.length) {
+      content.append(hint(port.networks.map((index, i) => pair(index, port.routes[i])).join(' · ')));
+      return;
+    }
+    if (!port.can_route) return;
+    const group = node('fieldset', '', node('legend', '', portText('routeTitle')));
+    const selectors = port.networks.map(index => {
+      const field = node('select');
+      field.autocomplete = 'off';
+      const current = index === port.rule;
+      if (!current) field.add(new Option(portText('routeChoose'), ''));
+      for (const entry of port.exits) {
+        field.add(new Option(name(entry.number) + ' · 127.0.0.1:' + entry.port, String(entry.number)));
+      }
+      field.disabled = current;
+      if (current) field.value = String(port.exit);
+      group.append(node('label', '', '#' + (index + 1) + ' ', field));
+      return field;
+    });
+    const apply = button(portText('route'), () => {
+      const exits = selectors.map(field => Number(field.value));
+      const pairs = port.networks.map((index, i) => pair(index, exits[i]));
+      if (window.confirm([portText('routeConfirm'), description, ...pairs].join('\n'))) {
+        request({action:'route-port', confirm:true, revision:state.revision, port:port.number,
+          rules:port.networks, exits});
+      }
+    });
+    const update = () => {
+      apply.disabled = selectors.some(field => !field.value) || new Set(selectors.map(field => field.value)).size < 2;
+    };
+    for (const field of selectors) field.addEventListener('change', update);
+    update();
+    group.append(apply);
+    content.append(group);
+  }
   function personalPort(state) {
     content.append(node('h3', '', portText('title')));
     const port = state.port;
+    if (state.route_failed) content.append(hint(portText('routeFailed')));
     if (!port) {
       content.append(hint(portText('need')));
       return;
@@ -77,6 +117,7 @@
     const list = (key, indices) => portText(key) + ' ' + indices.map(i => '#' + (i + 1)).join(', ');
     if (port.rule !== null) parts.push(text('Current') + ' #' + (port.rule + 1));
     if (port.phone) parts.push(portText('phone'));
+    if (port.exit) parts.push(portText('exit') + ' #' + port.exit);
     if (port.remaining !== null) {
       if (port.networks?.length) parts.push(list('available', port.networks));
       if (port.returns?.length) parts.push(list('returns', port.returns));
@@ -119,6 +160,11 @@
         request({action:key + '-port', confirm:true, ...review});
       }
     });
+    if (port.can_save_exit) row.append(button(portText('saveExit'), () => {
+      if (window.confirm(portText('saveExitConfirm') + '\n' + description)) {
+        request({action:'save-exit', confirm:true, revision:state.revision, port:port.number});
+      }
+    }));
     if (port.can_limit) row.append(action('limit'));
     if (port.can_resume) {
       const resume = action('resume');
@@ -129,6 +175,8 @@
     }
     if (port.revocation) row.append(action('revoke'));
     content.append(row);
+    if (port.can_limit) content.append(hint(portText('exitHint')));
+    networkExits(state, description);
     if (port.remaining === 0) content.append(hint(portText('ended')));
     if (port.remaining === null && !port.can_limit && !port.phone) content.append(hint(portText('watch')));
   }
