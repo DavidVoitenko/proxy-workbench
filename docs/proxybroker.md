@@ -52,8 +52,37 @@ keeps up to 1,000 matches, longest remaining validity first, then by URI.
 Broker applies its supported schemes, 900-second age ceiling, filters and
 limit to that snapshot. Large collections can have further matches outside
 these bounds. Use a limit of 0–1,000. Country comes from stored endpoint
-metadata. The cache supplies no latency, so `avg_resp_time` is `None`
-in Python and `null` in JSON.
+metadata. Broker takes the timing directly from the same admitted result
+as the timestamps, including the selected profile and revision. It never
+borrows a value from another check of that address.
+
+## Select by recorded latency
+
+For example, to take the five fastest fresh results at or below 250 ms,
+reuse the collection arguments above or select a Fresh JSON file.
+
+```sh
+python -m proxy_workbench proxybroker find "$@" --max-latency-ms 250 --sort latency --limit 5 --json
+python -m proxy_workbench proxybroker grab --file my-fresh.json --max-latency-ms 250 --sort latency --limit 5
+python -m proxy_workbench proxybroker run "$@" --max-latency-ms 250 --sort latency examples/proxybroker/queue_app.py
+```
+
+- `--max-latency-ms` (also `--max-latency`) accepts a positive finite number
+  of **milliseconds**. A missing or invalid timing in the database, or
+  `null` in a Fresh export, means unknown. A maximum excludes unknowns.
+- `--sort latency` (also `--sort speed`) orders the selected snapshot
+  from fastest to slowest, with unknowns last. Ties keep their original
+  order. The first eligible occurrence of each URI wins before sorting.
+  The limit or page size applies after sorting.
+- The output field `avg_resp_time` uses **seconds**. A saved 125 ms becomes
+  `0.125`. Unknown timings remain `None` in Python and `null` in JSON.
+
+Both Python imports accept
+`await broker.find(max_latency_ms=250, sort='latency', limit=5)` and the
+same keywords on `grab`. Pass `max_latency_ms` and `sort` to
+`local_proxybroker()` or the two CLI options to `run` to apply them to
+all calls in an existing script. A call can tighten the launch maximum
+but cannot add a row that was excluded at launch.
 
 ## Prepare the input
 
@@ -132,8 +161,10 @@ The temporary module exports `Broker`, `Proxy` and `BrokerError`.
   `loop=` must be the same loop that runs the producer.
 - Use `await broker.find(types=['HTTP', 'HTTPS'], countries=['DE'], limit=10)`
   or `await broker.grab(countries=['NL'], limit=5)`. Either accepts all three
-  filters by keyword. Only the first argument of `find` (types) and the
-  first two of `grab` (countries, limit) can be positional.
+  filters by keyword. Positional calls can use
+  `find(types, None, countries, False, False, None, limit)` and
+  `grab(countries, limit)`. The placeholders keep data, post, strict and
+  dnsbl disabled.
 - Read through the final `None` and await the producer to catch errors.
   Calling `broker.stop()` on the producer loop withdraws pending results
   from an active queue and leaves a single `None`. Already consumed items
@@ -250,10 +281,12 @@ async def read_page(cursor=None):
     return next_cursor
 ```
 
+For both sources, keep the same latency ceiling and sort order. Changing
+either invalidates the cursor even if the same rows would still qualify.
 For a database, repeat all six collection options and the same filters on
 each page. Each request reads the current approved results again. A cursor
 is tied to the database, both IDs and revisions, and the complete ordered
-snapshot. A changed snapshot, including a result removed by expiry, gives
+snapshot. A changed timing on another page or a result removed by expiry gives
 `invalid_cursor`. Start over without the cursor and handle any repeats.
 The cursor cannot authorize a different selection.
 
