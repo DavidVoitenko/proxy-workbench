@@ -80,10 +80,16 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           MACOS_REPORT: ${{ needs.macos.outputs.report }}
-        run: python packaging/package_managers_release.py --out review
+        run: python packaging/package_managers_release.py --out review --catalogs catalogs
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
         with:
           name: package-managers-${{ needs.macos.outputs.tag }}-attempt-${{ github.run_attempt }}
           path: review/
+          if-no-files-found: error
+          retention-days: 30
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        with:
+          name: package-catalogs-${{ needs.macos.outputs.tag }}-attempt-${{ github.run_attempt }}
+          path: catalogs/
           if-no-files-found: error
           retention-days: 30
