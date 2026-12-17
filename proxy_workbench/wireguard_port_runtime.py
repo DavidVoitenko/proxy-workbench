@@ -24,6 +24,38 @@ def _guard_command(reader):
     return [sys.executable, '-I', '-S', str(script), str(reader)]
 
 
+def _parent_of(pid):
+    # The comm field in /proc/PID/stat can itself contain spaces and ')'.
+    return int(Path(f'/proc/{pid}/stat').read_bytes().rsplit(b')', 1)[1].split()[1])
+
+
+def launcher_alive():
+    """Track only our Linux bundle wrappers, never the calling shell."""
+    if not (sys.platform == 'linux' and getattr(sys, 'frozen', False)
+            and os.environ.get('APPDIR')):
+        return lambda: True
+    parent = os.getppid()
+    try:
+        image = os.environ.get('APPIMAGE')
+        # PyInstaller onefile forks a child. In extract-and-run mode the
+        # outer AppImage runtime also waits, but need not forward signals.
+        if not os.path.samefile(f'/proc/{parent}/exe', sys.executable):
+            if image and os.path.samefile(f'/proc/{parent}/exe', image):
+                return lambda: os.getppid() == parent
+            return lambda: True
+        outer = _parent_of(parent)
+        watch_outer = bool(image and outer > 1 and os.path.samefile(f'/proc/{outer}/exe', image))
+    except (OSError, ValueError, IndexError):
+        raise VpnError('launcher_unverified') from None
+
+    def alive():
+        try:
+            return os.getppid() == parent and (not watch_outer or _parent_of(parent) == outer)
+        except (OSError, ValueError, IndexError):
+            return False
+    return alive
+
+
 @contextmanager
 def verified_core(binary, digest, version, *, scheduled=False):
     base = None

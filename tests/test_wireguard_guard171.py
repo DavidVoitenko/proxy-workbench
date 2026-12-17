@@ -14,6 +14,20 @@ from proxy_workbench import __main__, wireguard_port_guard as guard, wireguard_p
 
 
 class GuardRoute(unittest.TestCase):
+    def test_extracted_appimage_stops_when_either_waiting_wrapper_exits(self):
+        with (patch.object(runtime, 'sys', SimpleNamespace(platform='linux', frozen=True, executable='/app')),
+              patch.dict(os.environ, APPDIR='/mount', APPIMAGE='/copy/image'),
+              patch.object(os, 'getppid', return_value=56) as parent,
+              patch.object(os.path, 'samefile', return_value=True),
+              patch.object(Path, 'read_bytes', return_value=b'56 (a ) b) S 49 37') as stat):
+            alive = runtime.launcher_alive()
+            self.assertTrue(alive())
+            stat.return_value = b'56 (a ) b) S 1 37'
+            self.assertFalse(alive())
+            stat.return_value = b'56 (a ) b) S 49 37'
+            parent.return_value = 1
+            self.assertFalse(alive())
+
     def test_internal_command_cannot_be_used_as_an_executable_launcher(self):
         with patch.object(guard.subprocess, 'Popen') as launch:
             for argv in ([], ['1'], ['123456789'], ['--help'], ['1', '/bin/sh'], ['-1']):

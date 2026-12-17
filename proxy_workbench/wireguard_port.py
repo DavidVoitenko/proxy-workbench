@@ -280,9 +280,10 @@ def _serve(args, groups):
     password = _password(args.password_stdin)
     if int(time.time()) - int(review.split('.')[1]) not in range(300):
         raise VpnError('review_expired')
-    from .wireguard_port_runtime import start, verified_core
+    from .wireguard_port_runtime import launcher_alive, start, verified_core
 
     with _signals() as stop, ExitStack() as stack:
+        still_running = launcher_alive()
         options = {'scheduled': True} if starts else {}
         core = stack.enter_context(verified_core(binary, digest, version, **options))
         reservations = []
@@ -296,7 +297,7 @@ def _serve(args, groups):
             reservations.append((sock, sock.getsockname()[1]))
         children = []
         for record, (sock, port) in zip(listeners, reservations):
-            if stop or not record.unchanged():
+            if stop or not still_running() or not record.unchanged():
                 raise VpnError('review_changed')
             if groups is not None:
                 groups._check_config()
@@ -316,7 +317,7 @@ def _serve(args, groups):
                 if desired != current:
                     schedule.switch(children[0], len(starts), current, desired)
                     current = desired
-        if stop or not all(r.unchanged() for r in records):
+        if stop or not still_running() or not all(r.unchanged() for r in records):
             raise VpnError('review_changed')
         if groups is not None:
             groups._check_config()
@@ -327,7 +328,7 @@ def _serve(args, groups):
         _output(ok=True, state='listening', host=_LOCAL, ports=[port for _, port in reservations],
                 username='workbench', seconds=args.seconds, delivery='unverified',
                 **({'current':current+1} if starts else {}))
-        while not stop and time.monotonic() < end and time.time() < wall:
+        while not stop and still_running() and time.monotonic() < end and time.time() < wall:
             if any(child.poll() is not None for child in children):
                 raise VpnError('core_stopped')
             if groups is not None:
