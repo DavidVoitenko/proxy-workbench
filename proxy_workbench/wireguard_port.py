@@ -39,6 +39,9 @@ class Port:
 
     def unchanged(self):
         try:
+            if sys.platform == 'win32':
+                from .wireguard_port_windows import read
+                return read(self.source)[1] == self.stamp
             return wireguard_nm._stamp(self.source.lstat()) == self.stamp
         except OSError:
             return False
@@ -74,7 +77,11 @@ def _destinations(values):
 
 def _read(source, port, targets):
     path = corporate_bundle.local_path(source)
-    raw, stamp = wireguard_nm._read(path)
+    if sys.platform == 'win32':
+        from .wireguard_port_windows import read
+        raw, stamp = read(path)
+    else:
+        raw, stamp = wireguard_nm._read(path)
     profile = wg.parse(raw)
     try:
         # A named peer must never trigger a lookup outside the tunnel.
@@ -211,7 +218,9 @@ def _review(args, groups=None):
             raise VpnError('review_expired')
         issued, nonce = int(match[1]), match[2]
     group_binding = [args.group, groups._config_stamp] if groups is not None else None
-    scope = ['workbench-wireguard-port-v1', issued, nonce, os.geteuid(), digest, version, group_binding,
+    # The Windows stamp already includes the verified owner SID and ACL.
+    identity = 'win32' if sys.platform == 'win32' else os.geteuid()
+    scope = ['workbench-wireguard-port-v1', issued, nonce, identity, digest, version, group_binding,
              [(str(row.source), row.stamp, row.port) for row in records],
              [(str(ip), number, name) for ip, number, name in targets], args.seconds]
     if starts:
@@ -256,6 +265,10 @@ def _output(**kwargs):
 
 
 def _run(args):
+    if sys.platform == 'win32':
+        from .wireguard_port_windows import supported
+        with supported(args):
+            return _serve(args, None)
     if sys.platform not in ('darwin', 'linux'):
         raise VpnError('unsupported_platform')
     if not os.getuid() or os.getuid() != os.geteuid() or os.getgid() != os.getegid():
@@ -280,7 +293,11 @@ def _serve(args, groups):
     password = _password(args.password_stdin)
     if int(time.time()) - int(review.split('.')[1]) not in range(300):
         raise VpnError('review_expired')
-    from .wireguard_port_runtime import launcher_alive, start, verified_core
+    from .wireguard_port_runtime import launcher_alive
+    if sys.platform == 'win32':
+        from .wireguard_port_windows import start, verified_core
+    else:
+        from .wireguard_port_runtime import start, verified_core
 
     with _signals() as stop, ExitStack() as stack:
         still_running = launcher_alive()
@@ -310,7 +327,8 @@ def _serve(args, groups):
             else:
                 config = _config(record, targets, port, password)
             sock.close()
-            children.append(stack.enter_context(start(core, port, config)))
+            credentials = {'password': password} if sys.platform == 'win32' else {}
+            children.append(stack.enter_context(start(core, port, config, **credentials)))
             if starts:
                 schedule.verify(children[0], len(starts), current, initial=True)
                 desired = schedule.active(starts, time.time())
