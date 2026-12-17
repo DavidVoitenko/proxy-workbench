@@ -110,8 +110,14 @@ def _write_new(path, specs):
         os.link(staged, path)
 
 
-def load_bundle(value):
+def load_bundle(value, *, options=None):
     """Check the same regular file before and after the bounded read."""
+    if value == '@signed':
+        from . import asset_catalog_bundles
+        try:
+            return parse_bundle(asset_catalog_bundles.read('source_bundle', options))
+        except asset_catalog_bundles.VpnError as exc:
+            raise BundleError(exc.code) from None
     path = _local_path(os.fspath(value))
     try:
         before = os.lstat(path)
@@ -142,7 +148,8 @@ def _parser():
     for name, help_text in [('check', 'validate the whole bundle'), ('preview', 'show formats and hosts'),
                             ('convert', 'create a new flat JSON file for --sources')]:
         command = commands.add_parser(name, help=help_text)
-        command.add_argument('bundle', help='local UTF-8 JSON bundle')
+        command.add_argument('bundle', help='local UTF-8 JSON bundle or @signed')
+        command.add_argument('--data', type=Path, help='Workbench data folder for @signed')
         if name == 'convert':
             command.add_argument('--output', required=True, help='new local file')
     return parser
@@ -151,7 +158,9 @@ def _parser():
 def main(argv=None):
     args = _parser().parse_args(argv)
     try:
-        specs, duplicates = load_bundle(args.bundle)
+        if args.data is not None and args.bundle != '@signed':
+            raise BundleError('--data requires @signed.')
+        specs, duplicates = load_bundle(args.bundle, options=args)
         summary = dict(unique=len(specs), duplicates=duplicates)
         if args.command == 'preview':
             summary['sources'] = [dict(kind=kind, host=issue_report._proposal_key(url)[1])
