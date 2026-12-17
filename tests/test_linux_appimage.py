@@ -19,6 +19,25 @@ with patch.object(sys, 'path', [str(BUILDER.parent), *sys.path]):
 
 @unittest.skipUnless(os.name == 'posix', 'AppDir requires POSIX file modes')
 class LinuxAppImageTests(unittest.TestCase):
+    def test_wireguard_worker_only_runs_in_its_own_image_without_a_second_profile(self):
+        image = self.base / 'mounted'
+        binary = image / 'usr/bin/proxy-workbench'
+        args = ['--wireguard-guard', '11']
+        with (patch.object(sys, 'executable', str(binary)),
+              patch.object(sys, 'frozen', True, create=True),
+              patch.object(os, 'geteuid', return_value=1000),
+              patch.dict(os.environ, {'APPDIR': str(image)}, clear=True),
+              patch.object(os, 'umask'),
+              patch('proxy_workbench.portable_profile.prepare') as prepare,
+              patch('proxy_workbench.portable_profile.failure', return_value=2),
+              patch('proxy_workbench.wireguard_port_guard.main', return_value=0) as guard):
+            self.assertEqual(linux_portable.frozen_main(args), 0)
+            guard.assert_called_once_with(['11'])
+            os.environ['APPDIR'] = str(self.base / 'other')
+            self.assertEqual(linux_portable.frozen_main(args), 2)
+            self.assertEqual(guard.call_count, 1)
+            prepare.assert_not_called()
+
     def setUp(self):
         self.base = Path(self.enterContext(tempfile.TemporaryDirectory())).resolve()
         self.home = self.base / 'original home'

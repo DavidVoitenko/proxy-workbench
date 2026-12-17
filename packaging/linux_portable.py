@@ -229,6 +229,11 @@ def frozen_main(argv):
         if (not os.environ.get('APPDIR') or Path(os.environ['APPDIR']).resolve() != appdir
                 or Path(sys.executable).resolve() != appdir / 'usr/bin/proxy-workbench'):
             raise ValueError('Start the AppImage or its extracted AppRun.')
+        if argv and argv[0] == '--wireguard-guard':
+            # A private re-exec reads the pinned core from its staging area.
+            # It must not open another portable profile inside the mounted image.
+            from proxy_workbench.__main__ import main as launch_guard
+            return launch_guard(argv)
         # A manually extracted AppRun has no APPIMAGE. Put its profile beside
         # the extracted tree, even if the unpacked program itself is writable.
         if os.environ.get('APPIMAGE'):

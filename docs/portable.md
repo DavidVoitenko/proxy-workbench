@@ -14,6 +14,10 @@ a privileged system helper still require their own setup.
 | Linux | Make the image executable and open it | The image and `<exact image filename>.profile` beside it |
 
 On Linux, using a stable name lets a replacement image find the same profile.
+For [a private WireGuard port](wireguard-port.md), run the image once with
+`--print-paths` and install the pinned core in its own data directory. Pass
+that same directory to `wireguard-port --data`. The child supervisor uses
+the current image without opening another portable profile.
 
 ```sh
 chmod u+x "Proxy Workbench.AppImage"

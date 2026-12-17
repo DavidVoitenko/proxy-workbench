@@ -1,4 +1,4 @@
-"""One supervised instance per loopback port. No host routing or controller API."""
+"""One supervised instance per loopback port. No host routing or TCP controller."""
 from __future__ import annotations
 
 from contextlib import contextmanager, suppress
@@ -98,6 +98,10 @@ def start(core, port, config):
         try:
             if getattr(sys, 'frozen', False):
                 environment['PYINSTALLER_RESET_ENVIRONMENT'] = '1'
+                if sys.platform == 'linux' and os.environ.get('APPDIR'):
+                    # The AppImage launcher checks this against its own executable.
+                    # Never inherit the user's profile, Python paths or secrets.
+                    environment['APPDIR'] = os.environ['APPDIR']
             guard = subprocess.Popen(_guard_command(reader),
                                      cwd=directory, env=environment, umask=0o077, stdin=subprocess.PIPE,
                                      stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
