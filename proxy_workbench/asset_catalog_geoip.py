@@ -220,7 +220,7 @@ def install(args, public, doc, signature, raw, unchanged):
     return dict(result, code='geoip_installed', applied=True, highest_version=args.version)
 
 
-def restore(args):
+def restore(args, *, guard=None, require_signed_live=False):
     target, history = _paths(args.data)
     public = pipx_mirror._key(history, args.public_key_file)
     highest, doc = _latest(history, public)
@@ -236,6 +236,11 @@ def restore(args):
     state, _, _ = _snapshot(target)
     _require(before['sha256'] != state['sha256'] or before['meta_sha256'] != state['meta_sha256'],
              'geoip_already_restored')
+    if require_signed_live:
+        # Desktop must not overwrite an unrelated local update. A previous
+        # interrupted restore may already have published the backup bytes.
+        _require(state['sha256'] == doc['assets']['geoip']['sha256']
+                 or _stamp(folder / 'restored') and state['sha256'] == before['sha256'], 'geoip_changed')
     pin = _sha(_json(dict(action='restore-geoip-v1', catalog=digest, state=state, before=before)))
     result = dict(ok=True, code='geoip_restore_planned', applied=False, publisher=doc['publisher'],
                   catalog_sha256=digest, highest_version=highest, current_sha256=state['sha256'],
@@ -245,6 +250,8 @@ def restore(args):
     _require(args.restore_sha256 == pin, 'install_plan_mismatch')
 
     def recheck():
+        if guard is not None:
+            guard()
         _check(target, state)
         _require(public == pipx_mirror._key(history, args.public_key_file)
                  and _latest(history, public) == (highest, doc) and before == _receipt(folder), 'changed_file')

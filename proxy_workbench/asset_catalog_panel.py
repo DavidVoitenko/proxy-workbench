@@ -1,4 +1,4 @@
-"""Owner-only local release review and optional, one-shot profile import."""
+"""Owner-only local release review and confirmed profile or offline GeoIP changes."""
 from __future__ import annotations
 
 import base64
@@ -39,14 +39,20 @@ def _decode(value, limit, code):
     return raw
 
 
-def _review(payload):
-    version, digest, files = payload['version'], payload['confirm_sha256'], payload['files']
+def _pins(payload):
+    version, digest = payload['version'], payload['confirm_sha256']
     _require(type(version) is str, 'invalid_version')
     try:
         version = catalog._version(version)
     except ValueError:
         raise VpnError('invalid_version') from None
     _require(type(digest) is str and re.fullmatch('[a-f0-9]{64}', digest), 'invalid_digest')
+    return version, digest
+
+
+def _review(payload):
+    version, digest = _pins(payload)
+    files = payload['files']
     key = _decode(payload['public_key'], 66, 'invalid_public_key')
     _require(delivery_signature._HEX.fullmatch(key), 'invalid_public_key')
     public = bytes.fromhex(key.decode('ascii'))
@@ -56,7 +62,7 @@ def _review(payload):
     doc = catalog._parse_catalog(raw, signature, public, version)
     catalog._confirm(doc, digest)
     assets = doc['assets']
-    _require(assets.keys() <= _SUMMARY_FIELDS.keys(), 'invalid_files')  # CLI-only kinds
+    _require(assets.keys() <= _SUMMARY_FIELDS.keys(), 'invalid_files')  # GeoIP stays on disk
     _require(files.keys() == {catalog._CATALOG, catalog._SIGNATURE, *(k + '.json' for k in assets)},
              'invalid_files')
     _require(len(raw) + len(signature) + sum(pin['size'] for pin in assets.values()) <= _MAX_RELEASE,
@@ -79,9 +85,85 @@ def _review(payload):
     return report, doc, profile
 
 
+def _geoip(app, payload):
+    from . import asset_catalog_geoip as country, vpn_distribution as dist
+
+    action = payload['action']
+    restore = action in ('geoip-restore-plan', 'geoip-restore')
+    applying = action in ('geoip-install', 'geoip-restore')
+    fields = {'action', 'version', 'confirm_sha256'}
+    if applying:
+        fields.update(('confirm', 'ticket'))
+    _require(payload.keys() == fields, 'invalid_request')
+    version, digest = _pins(payload)
+    if applying:
+        ticket = payload['ticket']
+        _require(payload['confirm'] is True and type(ticket) is str and re.fullmatch('[a-f0-9]{64}', ticket),
+                 'invalid_request')
+        with app.mutex:
+            pending = getattr(app, '_asset_geoip_review', None)
+            _require(pending and secrets.compare_digest(ticket, pending.ticket), 'install_plan_mismatch')
+            app._asset_geoip_review = None
+            _require((restore, version, digest) == pending.request, 'install_plan_mismatch')
+
+    data = dist._local(app.data)
+    key = data / 'asset-publisher.pub'
+    cache = data / 'signed-assets'
+    root = cache / f'v{version}'
+    args = SimpleNamespace(command='verify', version=version, confirm_sha256=digest, public_key_file=key,
+                           directory=root, data=data, db=None, preview=not applying, target=None, country=None,
+                           install_geoip=pending.pin if applying and not restore else None,
+                           restore_sha256=pending.pin if applying and restore else None)
+
+    def guard():
+        if applying:
+            _require(0 <= time.monotonic() - pending.mono < _TTL
+                     and 0 <= time.time() - pending.wall < _TTL, 'install_plan_mismatch')
+        _require(not app.running(), 'geoip_busy')
+        _require(country._stamp(key), 'public_key_missing')
+        if not restore:
+            for path in (cache, root):
+                dist._safe(dist._local(path).lstat(), directory=True)
+
+    # The app lock excludes workers and direct GeoIP downloads. The catalog
+    # writer also excludes signed CLI changes at publication time.
+    country._paths(data)
+    country._stamp(data / 'workbench.lock')
+    with profile_gallery._desktop_lock(app):
+        guard()
+        if restore:
+            result = country.restore(args, guard=guard, require_signed_live=True)
+        else:
+            result = catalog._verify(root, pipx_mirror._key(cache, key), args, guard=guard)
+        if applying:
+            app.geo_cache = (None, None)
+            return dict(ok=True, code=result['code'], applied=True, version=version)
+
+        guard()
+        review = SimpleNamespace(ticket=secrets.token_hex(32), request=(restore, version, digest),
+                                 pin=result['restore_sha256' if restore else 'install_sha256'],
+                                 mono=time.monotonic(), wall=time.time())
+        app._asset_geoip_review = review
+        report = dict(ok=True, code=result['code'], applied=False, ticket=review.ticket, valid_seconds=_TTL,
+                      version=version, catalog_sha256=digest, publisher=result['publisher'],
+                      highest_version=result['highest_version'], previous_sha256=result['previous_sha256'])
+        if restore:
+            return dict(report, current_sha256=result['current_sha256'], ranges=result['preview'])
+        return dict(report, expires_at=result['expires_at'], metadata_only=result['metadata_only'],
+                    resume=result['resume'], ranges=result['preview']['geoip'], asset=result['assets']['geoip'],
+                    valid_seconds=min(_TTL, result['expires_at'] - int(review.wall)))
+
+
 def _handle(app, payload):
     fields = {'action', 'public_key', 'version', 'confirm_sha256', 'files'}
     action = payload.get('action') if type(payload) is dict else None
+    if action in ('geoip-plan', 'geoip-install', 'geoip-restore-plan', 'geoip-restore'):
+        try:
+            return _geoip(app, payload)
+        except RuntimeError:
+            return dict(ok=False, code='geoip_busy')
+        except OSError:
+            return dict(ok=False, code='geoip_unavailable')
     _require(action in ('preview', 'plan', 'install'), 'invalid_request')
     installing = action == 'install'
     if installing:
