@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: MIT
-//! Direct child runtime for a cooperating, trusted, unprivileged executable.
+//! Supervised process runtime for a cooperating, trusted, unprivileged executable.
 #![forbid(unsafe_code)]
 
 use crate::{pair, Denied, Operation, Runtime, KERNEL_PEER_CHECK};
@@ -7,11 +7,14 @@ use std::io::{ErrorKind, Read, Write};
 use std::net::Shutdown;
 use std::os::fd::{AsFd, OwnedFd};
 use std::os::unix::net::UnixStream;
-use std::process::{Child, Command, Stdio};
+use std::process::{Child, Command, ExitStatus, Stdio};
 use std::sync::mpsc;
 use std::thread;
 use std::time::{Duration, Instant};
 
+const SUPERVISOR: &str = "vpn_helper_supervisor_v1";
+// Reserved supervisor exit after confirmed group cleanup of a failed worker.
+const CLEAN_FAILURE: i32 = 76;
 const WORKER: &str = "vpn_helper_worker_v1";
 pub(super) const MAX_PROFILE: usize = 8 * 1024 * 1024;
 const POLL: Duration = Duration::from_millis(5);
@@ -19,7 +22,11 @@ const REAP: Duration = Duration::from_secs(1);
 
 /// Check before initializing anything else in the executable.
 pub fn is_worker() -> bool {
-    std::env::args_os().skip(1).eq([WORKER])
+    is_supervisor() || std::env::args_os().skip(1).eq([WORKER])
+}
+
+fn is_supervisor() -> bool {
+    std::env::args_os().skip(1).eq([SUPERVISOR])
 }
 
 fn local_pair() -> Result<(UnixStream, UnixStream), Denied> {
@@ -40,7 +47,39 @@ fn read_operation(socket: &mut UnixStream) -> Result<(u8, Vec<u8>), Denied> {
     Ok((header[0], data))
 }
 
-/// Child entry point. The executable supplies a fixed, single-process runtime.
+// A separate lifetime channel stays outside the worker group. EOF allows
+// the worker to stop cooperatively. A byte requests immediate cancellation.
+fn supervise(input: UnixStream, uid: u32) -> Result<(), Denied> {
+    let output = std::io::stdout()
+        .as_fd()
+        .try_clone_to_owned()
+        .map_err(|_| Denied)?;
+    let mut control = UnixStream::from(output);
+    pair::check_pair(&control, uid)?;
+    control.set_nonblocking(true).map_err(|_| Denied)?;
+    let mut command = Command::new(std::env::current_exe().map_err(|_| Denied)?);
+    command
+        .arg(WORKER)
+        .env_clear()
+        .current_dir("/")
+        .stdin(Stdio::from(OwnedFd::from(input)))
+        .stdout(Stdio::null())
+        .stderr(Stdio::inherit());
+    let mut deadline = None;
+    let exit = vpn_helper_peer::group::supervise(&mut command, || match control.read(&mut [0]) {
+        Err(err) if err.kind() == ErrorKind::WouldBlock => false,
+        Ok(1) => true,
+        _ => Instant::now() >= *deadline.get_or_insert_with(|| Instant::now() + REAP),
+    })
+    .map_err(|_| Denied)?;
+    // Worker failure and failure to contain the group are different outcomes.
+    if !exit.success() {
+        std::process::exit(CLEAN_FAILURE);
+    }
+    Ok(())
+}
+
+/// Child entry point. The executable supplies a fixed, trusted runtime.
 /// Only a local peer of the same ordinary account can use this channel.
 pub fn serve_worker(mut runtime: impl Runtime) -> Result<(), Denied> {
     if !is_worker() {
@@ -52,7 +91,11 @@ pub fn serve_worker(mut runtime: impl Runtime) -> Result<(), Denied> {
         .map_err(|_| Denied)?;
     let mut socket = UnixStream::from(input);
     let (own, _peer) = local_pair()?;
-    pair::check_pair(&socket, KERNEL_PEER_CHECK(&own).ok_or(Denied)?)?;
+    let uid = KERNEL_PEER_CHECK(&own).ok_or(Denied)?;
+    pair::check_pair(&socket, uid)?;
+    if is_supervisor() {
+        return supervise(socket, uid);
+    }
     // The sole reader must keep watching for EOF even while the runtime is
     // blocked. A correct parent waits for each acknowledgment before writing
     // the next command. Never let a full queue block this monitor.
@@ -108,7 +151,18 @@ pub fn serve_worker(mut runtime: impl Runtime) -> Result<(), Denied> {
 struct Running {
     child: Child,
     socket: UnixStream,
+    control: UnixStream,
     terminating: bool,
+}
+
+impl Running {
+    fn try_wait(&mut self) -> Result<Option<ExitStatus>, Denied> {
+        let exit = self.child.try_wait().map_err(|_| Denied)?;
+        if exit.is_some_and(|status| !matches!(status.code(), Some(0 | CLEAN_FAILURE))) {
+            return Err(Denied);
+        }
+        Ok(exit)
+    }
 }
 
 /// Re-executes only this application. No program, arguments or environment
@@ -136,21 +190,24 @@ impl ProcessRuntime {
     fn spawn(&mut self) -> Result<(), Denied> {
         let (socket, worker) = local_pair()?;
         socket.set_nonblocking(true).map_err(|_| Denied)?;
+        let (control, supervisor) = local_pair()?;
+        control.set_nonblocking(true).map_err(|_| Denied)?;
         let stderr = Stdio::null();
         #[cfg(test)]
         let stderr = self.witness.take().map(Stdio::from).unwrap_or(stderr);
         let child = Command::new(std::env::current_exe().map_err(|_| Denied)?)
-            .arg(WORKER)
+            .arg(SUPERVISOR)
             .env_clear()
             .current_dir("/")
             .stdin(Stdio::from(OwnedFd::from(worker)))
-            .stdout(Stdio::null())
+            .stdout(Stdio::from(OwnedFd::from(supervisor)))
             .stderr(stderr)
             .spawn()
             .map_err(|_| Denied)?;
         self.running = Some(Running {
             child,
             socket,
+            control,
             terminating: false,
         });
         Ok(())
@@ -163,9 +220,12 @@ impl ProcessRuntime {
         };
         run.terminating = true;
         let deadline = Instant::now() + REAP;
-        if run.child.try_wait().map_err(|_| Denied)?.is_none() {
-            let _ = run.child.kill();
-            while run.child.try_wait().map_err(|_| Denied)?.is_none() {
+        if run.try_wait()?.is_none() {
+            // Never kill the supervisor. It must finish containing the group.
+            let _ = run.control.write_all(&[1]);
+            let _ = run.control.shutdown(Shutdown::Write);
+            let _ = run.socket.shutdown(Shutdown::Both);
+            while run.try_wait()?.is_none() {
                 if Instant::now() >= deadline {
                     return Err(Denied);
                 }
@@ -215,7 +275,7 @@ fn exchange(
     }
     loop {
         check(lost)?;
-        match (opcode, run.child.try_wait().map_err(|_| Denied)?) {
+        match (opcode, run.try_wait()?) {
             (2, Some(exit)) if exit.success() => return Ok(()),
             (2, None) => thread::sleep(POLL),
             (_, None) => return Ok(()),
@@ -238,9 +298,13 @@ impl Runtime for ProcessRuntime {
     }
 
     fn alive(&mut self) -> bool {
-        self.running
-            .as_mut()
-            .is_some_and(|run| matches!(run.child.try_wait(), Ok(None)))
+        let Some(run) = &mut self.running else {
+            return false;
+        };
+        // A later stop may collect the confirmed cleanup, but a worker
+        // that died between health check and Stop never acknowledged it.
+        run.terminating |= !matches!(run.try_wait(), Ok(None));
+        !run.terminating
     }
 
     fn invoke(&mut self, op: Operation<'_>, lost: &mut dyn FnMut() -> bool) -> Result<(), Denied> {
@@ -268,10 +332,6 @@ impl Runtime for ProcessRuntime {
             } else {
                 Err(Denied)
             };
-        }
-        if opcode == 2 && run.child.try_wait().map_err(|_| Denied)?.is_some() {
-            self.running = None;
-            return Ok(());
         }
         let result = exchange(run, opcode, data, deadline, lost);
         if result.is_err() {

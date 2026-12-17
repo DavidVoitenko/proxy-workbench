@@ -35,51 +35,73 @@ pass `ProcessRuntime::new(Duration::from_secs(2))?` as the runtime argument
 to `Session::new`. Bind the separate owner connection before the first
 command. The existing command protocol is unchanged.
 
-Only the current executable is launched, with one constant argument,
-a cleared environment, the filesystem root as working directory and
-discarded stdout and stderr. Both endpoints check the kernel UID on
-a private Unix socket pair. The child uses the inherited standard input
-descriptor for both directions. No shell is involved. The command client
+The controller re-executes the current application as a supervisor.
+The supervisor re-executes the same application as a worker. Each receives
+one fixed argument, a cleared environment and the filesystem root as working
+directory. `is_worker()` covers both roles. Construct an inert runtime in
+that branch and exit with success only when `serve_worker` succeeds.
+Reserve exit code 76 for the supervisor. It means the worker failed and
+the supervisor completed process cleanup. Other supervisor failures leave
+cleanup unconfirmed.
+
+The controller communicates directly with the worker through a private
+socket pair inherited on standard input. A second pair connects only the
+controller and supervisor through the supervisor's standard output. Both
+channels require a matching kernel UID. The worker's standard output and
+standard error are discarded. No shell is involved. The command client
 cannot supply an executable, arguments, working directory or environment.
-The child receives a bounded snapshot (at most 8 MiB) for start or apply.
-The child implementation must enforce its own accepted profile format and
-must not interpret bytes as paths or instructions.
+The worker receives a bounded snapshot (at most 8 MiB) for start or apply.
+It must enforce its own accepted profile format and must never interpret
+bytes as paths or instructions.
 
 A single positive timeout of at most 30 seconds covers each operation.
-The parent checks the owner signal and deadline while writing, waiting
+The controller checks for owner loss and expiry while writing, waiting
 for acknowledgment and waiting for normal exit on stop. Polling pauses
-are 5 ms. On owner loss or failure the parent terminates its direct child
-and allows one additional second to collect the exit status. It retains
-an unconfirmed child handle for cleanup retries. A timeout does not
-produce a successful operation receipt. The idle monitor also detects an
-unexpected child exit. A process that hangs without exiting is detected
-at its next operation or on owner loss.
-
-Use a trusted executable location that cannot change during the session.
-This is a same-user lifecycle mechanism. It neither pins an external VPN
-binary nor provides privilege separation. The worker must not start
-descendants or retain copies of other descriptors. The timeout cannot
-interrupt a blocked kernel process creation call.
+are 5 ms. On owner loss, failure or drop the controller requests immediate
+group termination and allows one additional second to collect the supervisor
+status. It retains an unconfirmed handle for cleanup retries. A timeout
+cannot produce a successful operation receipt. The idle monitor detects
+unexpected worker exit. A hang is detected at the next operation or on
+owner loss. A blocked kernel process creation call can exceed the deadline.
 
 ### Abrupt loss of the parent process
 
-Inside `serve_worker`, a dedicated thread is the sole reader of the
-inherited command socket. A bounded queue passes complete operations
-to the runtime. The reader keeps watching the socket while start,
-apply or stop runs. Losing the last parent descriptor, receiving an
-incomplete frame or losing the channel terminates command intake.
+Inside `serve_worker`, a dedicated reader watches the command socket
+during start, apply and stop. A bounded queue passes complete operations
+to the runtime. Losing the last controller descriptor, receiving an
+incomplete frame or losing the channel terminates intake. A responsive
+worker gets one second to stop on controller death. The supervisor
+independently watches its lifetime socket and enforces this deadline even
+if the worker is blocked. Normal stop requires a successful runtime call,
+a matching acknowledgment, successful worker exit and successful supervisor
+exit.
 
-A responsive worker gets one second to stop and finish cleanup. If a
-callback is still blocked at that deadline, the monitor exits its own
-process with failure. It never searches for a PID or signals another
-process. Forced exit cannot certify successful cleanup. A normal stop
-still requires the runtime to return success, a matching acknowledgment
-and a successful child exit collected by the parent.
+The [Unix supervision code](../native/vpn-helper/peer/src/group.rs)
+creates a fresh session with `setsid` and launches the worker in its
+own process group. Only the supervisor waits for the worker. It restores
+the default `SIGCHLD` disposition and observes exit with
+`waitid(WNOWAIT)`. Before reaping it sends `SIGKILL` to that private
+group, including any descendants still present after a normal or abnormal
+worker exit. The unreaped leader reserves the group ID. No signal is sent
+after reaping or to an ID from the wire. On macOS an exited leader alone
+can cause `EPERM`. The supervisor accepts this case only if
+`proc_listpgrppids` confirms that the leader is the sole member.
 
-Keep the command descriptor exclusive. A surviving copy of the parent
-endpoint can prevent EOF. This mechanism assumes the monitor thread can
-run. It does not cover a suspended process, a stalled kernel or resources
-outside the child process.
+This supports macOS and the Linux targets in [Peer identity](#peer-identity).
+The process tree tests ran on macOS arm64. Linux execution remains unverified
+here. Other Unix targets deny setup. Windows has no implementation.
+
+Use trusted executables under the same ordinary account. Keep both
+controller endpoints exclusive. The supervisor must remain runnable and
+have exclusive child reaping rights. Worker descendants must stay in the
+worker group, preserve credentials and use their own standard input.
+Detached groups, a separately killed supervisor, stalled kernel tasks and
+leaked control descriptors fall outside this guarantee. Confirmation
+covers group signal delivery or an empty group and collection of the worker
+and supervisor exit statuses. The OS reaps orphaned descendants. The
+controller cannot report each descendant's exit or certify cleanup of
+external resources. This mechanism provides no privilege separation or
+external VPN binary pinning.
 
 ## Bind one reviewed profile
 
@@ -299,7 +321,7 @@ Authorization alone gives no execution receipt or exactly-once guarantee.
 
 Stable `UnixStream::peer_cred` is still unavailable (error E0658 on
 Rust 1.99.1). The [`vpn-helper-peer`](../native/vpn-helper/peer/src/lib.rs)
-workspace member therefore declares one system call per platform by hand.
+workspace member therefore declares one peer identity call per platform by hand.
 The protocol crate stays `#![forbid(unsafe_code)]`. The seam uses the
 standard library only, so a fresh offline build needs no `libc`, registry
 or cached crate. Its constants and types match `libc` 0.2.189.
@@ -324,7 +346,7 @@ OS limits that remain:
   one-time token is still required.
 - In a different Linux user namespace, an unmapped peer appears as the overflow
   UID (usually 65534). Never configure a gate for the overflow UID.
-- PIDs and group IDs are not used. They are racy or not relevant to the gate.
+- The gate never accepts a PID or group ID as evidence of peer identity.
 
 ## Wire format
 
@@ -346,12 +368,15 @@ scans all bytes but has no audited constant-time guarantee.
 
 ## Verification and limits
 
-The process tests re-execute the local Rust test binary with the fixed
-worker argument. They exercise real child hangs and unexpected exits during
-start, apply and stop, an idle exit and owner loss during each blocked call.
-A three-process test also kills its own intermediate parent using its
-`Child` handle. A separate test-only socket witnesses cleanup in the idle
-worker and exit during each blocked operation.
+The process tests re-execute the local Rust test binary with fixed arguments.
+They exercise real hangs and unexpected exits during start, apply and stop,
+an idle exit and owner loss during each blocked call. One test kills its
+own controller using its `Child` handle. The worker has a child and a
+grandchild. Both signal readiness and retain a separate witness socket
+until exit. EOF verifies that the entire tree exited during each blocked
+operation and after cooperative idle cleanup. Other tests cover normal
+stop, cancellation, drop, worker crash, missing supervisor confirmation
+and an unrelated worker that must keep serving commands.
 The workspace tests also include the session transitions, refusal after close,
 cancellation, profile drift after confirmation, failed starts and applies,
 stop retry and cleanup on drop. SHA-256 checks include standard single-block,
