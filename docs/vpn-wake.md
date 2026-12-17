@@ -56,6 +56,23 @@ a reported switch between Wi-Fi and Ethernet with the same local address,
 revoke links. A wake without an earlier sleep event also revokes links.
 A network change or vault lock during sleep cannot resume delivery.
 
+On Windows, Desktop listens for [system sleep and resume](https://learn.microsoft.com/en-us/windows/win32/api/powerbase/nf-powerbase-powerregistersuspendresumenotification)
+without a tray or browser. A short sleep or an automatic wake without a
+recorded sleep ends delivery. A second notification that the user is
+present does not invalidate a new review. Turning off the screen alone
+has no effect.
+
+Windows also reports IPv4 and IPv6 [route](https://learn.microsoft.com/en-us/windows/win32/api/netioapi/nf-netioapi-notifyroutechange2)
+and [interface](https://learn.microsoft.com/en-us/windows/win32/api/netioapi/nf-netioapi-notifyipinterfacechange)
+changes. Even the first change ends delivery if the local addresses stay
+the same. Desktop groups bursts into at most four reports per second.
+Changes to a secondary route or adapter can also require a new review.
+Desktop does not read Wi-Fi names or save interface identifiers for these
+events. If a Windows notification is unavailable, the remaining notifications
+and the five-second checks continue. These cases were tested with simulated
+Windows notifications and a local subscription server. Physical sleep and
+network switching on Windows remain unverified.
+
 On Linux, Desktop also listens on the local system D-Bus when its Python
 runtime has PyGObject with Gio and GLib. This works without the tray or a
 browser. It uses whichever services are already running and starts neither.
