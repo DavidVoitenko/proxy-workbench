@@ -91,6 +91,19 @@ fresh consent. A committed attempt leaves the list. An interrupted request
 may reach the service again. A changed access or a newer measurement on a
 remaining entry requires a new selection.
 
+For an HTTPS site, three different proxy hosts returning the same HTTP
+error in a row within one minute (all 502 or all 504) pause the manual
+check. This can indicate a problem at the site or its gateway. Workbench
+shows the code and leaves those entries unfinished with their previous
+results intact. It keeps at most 16 such attempts in memory. An isolated
+error is recorded when the sequence breaks or the check ends normally.
+Plain HTTP replies and rejected proxy tunnels cannot establish this pattern.
+
+HTTP 429 and 503 still pause new requests on the first reply. A valid
+future **Retry-After** on 502 or 504 also pauses immediately. Wait for the
+requested delay and continue manually when the service recovers. No extra
+request is sent to confirm an outage.
+
 If the operating system reports a network loss, the check pauses immediately.
 There is also a precaution for a connection that goes silent. It applies
 after a successful check in this run, after a success for the same profile

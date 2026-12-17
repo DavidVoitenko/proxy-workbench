@@ -362,9 +362,10 @@ class _PrivateCheckRun(engine._CheckRun):
             if self.on_delay and self.backoff.get('next_attempt_at'):
                 self.on_delay(self.backoff['next_attempt_at'])
 
-    def pause_uncertain(self):
+    def pause_window(self, refusal):
         if not self.backoff:
-            self.backoff = dict(stop_reason='NETWORK_UNCERTAIN')
+            self.backoff = (dict(stop_reason='NETWORK_UNCERTAIN') if refusal is None else
+                            dict(stop_reason='TARGET_UNAVAILABLE', target_status=refusal))
             self.control.pause()
             self.want_reached()
 
@@ -1096,15 +1097,15 @@ class PersonalDesk:
                     self._commit_checks(queue, config, (row,))
 
         saved = queue.remaining.saved if queue.remaining is not None else None
-        if saved:
+        if queue.remaining is not None:
             def remember_delay(when):
                 # Persist the header immediately, even when stopping the
                 # response races the completion of a different worker.
                 with self.lock:
-                    if saved.storage in self._db:
+                    self.progress['retry_at'] = when
+                    if saved and saved.storage in self._db:
                         if queue.batch:
                             self._require_batch_vault(queue.batch)
-                        self.progress['retry_at'] = when
                         saved.delay(self, config, when)
             limiter.on_delay = remember_delay
         countries = quality = run = None
@@ -1185,8 +1186,13 @@ class PersonalDesk:
                     # A companion file can request a pause after the primary GET
                     # succeeded. Keep the service result and stop future dispatch.
                     pause = getattr(measurement, 'reference_pause', None)
-                    if network and (status == 'network_down' or pause == 'network_down'):
+                    if network and (limiter.backoff or status == 'network_down' or pause == 'network_down'):
+                        # The first explicit pause also protects pending
+                        # observations and later errors already in flight.
                         network.pause()
+                        if (not limiter.backoff.get('proxy_status') and limiter.backoff.get('target_status')
+                                and config['targets'][0]['url'].lower().startswith('https://')):
+                            self.progress['target_pause'] = limiter.backoff['target_status']
                     if limiter.backoff.get('proxy_status'):
                         self.progress['proxy_pause'] = limiter.backoff['proxy_status']
                     else:
@@ -1224,10 +1230,16 @@ class PersonalDesk:
                     rows = [receipt]
                     if network:
                         no_reply = getattr(measurement, 'no_reply', status in ('timeout', 'dns_error'))
-                        rows = network.observe(endpoint.host if no_reply else None, receipt, no_reply)
+                        refusal = getattr(measurement, 'target_refusal', None)
+                        host = endpoint.host if no_reply or refusal else None
+                        rows = network.observe(host, receipt, no_reply, refusal)
                         if network.paused and not limiter.backoff:
-                            limiter.pause_uncertain()
-                            self.progress['error'] = 'network_uncertain'
+                            limiter.pause_window(refusal)
+                            if refusal is None:
+                                self.progress['error'] = 'network_uncertain'
+                            else:
+                                self.progress.update(error='target_unavailable', target_pause=refusal,
+                                                     repeated_status=refusal)
                     record(rows)
 
         async with asyncio.TaskGroup() as group:
@@ -1245,6 +1257,9 @@ class PersonalDesk:
                         if queue.batch.due():
                             self._flush_checks(queue)
         with self.lock:
+            if reference is not None and network and network.deferred_replies:
+                self.progress['reference_skipped'] = (self.progress.get('reference_skipped', 0)
+                                                       + network.deferred_replies)
             if network and network.held and not self.closed and not self.stop.is_set():
                 if '_manual_ca' in config:
                     personal_check.require_current_ca(config)

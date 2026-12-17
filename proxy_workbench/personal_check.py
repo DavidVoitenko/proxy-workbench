@@ -9,7 +9,7 @@ from types import SimpleNamespace
 import httpcore
 import httpx
 
-from . import proxytool as engine, secrets as vaults
+from . import http_outcomes, proxytool as engine, secrets as vaults
 from .exit_country import Evidence
 
 
@@ -422,6 +422,10 @@ async def _single(store, access, endpoint, config, limiter, rules, *, countries=
     if evidence:
         country = evidence.country
     measurement = _Measurement((status, sample.get('ms'), country, observation, sample.get('bytes') or 0, family))
+    # A plain HTTP proxy can originate a gateway error itself. Count only
+    # target replies inside verified TLS, never errors negotiating the tunnel.
+    if observation == 'service_error' and target['url'].lower().startswith('https://'):
+        measurement.target_refusal = http_outcomes.temporary_refusal(sample)
     # A refused TCP dial, rejected tunnel, TLS error or partial HTTP reply
     # must not contribute to a streak of silent endpoints.
     wire = sample.get('wire') or {}
