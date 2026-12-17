@@ -431,7 +431,7 @@ Windows startup.
 | Scoop ZIP with portable mode off by default | existing (`packaging/build_windows.py`) |
 | Windows portable kit with the marker, verified contents, reproducible checksum | this tool |
 | Checked install and in-place update from the kit or the older zip, data kept | this tool (`install`) |
-| Kit built by `build_windows.py`, CI and release workflow | not yet connected |
+| Portable kit in pull requests | [Windows CI](ci-checks.md) stages and runs the kit. The release workflow still ships the previous ZIP. |
 | Reproducible Linux source ZIP | `--zip` and `--verify-zip` |
 | Verified Linux source folder | `packaging/build_linux_portable.py` |
 | Linux portable source launch | `packaging/linux_portable.py` |

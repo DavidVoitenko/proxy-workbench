@@ -52,7 +52,7 @@ class WheelResources(unittest.TestCase):
                 verify(sample_wheel(extra=f'proxy_workbench/{name}'))
 
     def test_rejects_missing_modules_and_assets(self):
-        for name in ('__main__.py', 'dev_clients.py', 'ui/client-examples.js', 'ui/i18n/uk.js', 'ui/wireguard-panel.js', 'ui/asset-review.js',
+        for name in ('__main__.py', 'dev_clients.py', 'ui/client-examples.js', 'ui/i18n/uk.js', 'ui/wireguard-panel.js', 'ui/wireguard-port.js', 'ui/asset-review.js',
                      'ui/provider-replacement.js', 'ui/collection-find.js', 'ui/allowlist-from-usage.js', 'ui/network-trust.js', 'ui/phone-control.js'):
             with self.subTest(name=name), self.assertRaisesRegex(ValueError, 'is absent'):
                 verify(sample_wheel(omit=f'proxy_workbench/{name}'))
@@ -78,10 +78,12 @@ class WheelResources(unittest.TestCase):
                        'desktop_updates_download', 'export_files',
                        'corporate_pac_status', 'dev_user_check', 'dev_user_profile', 'oci_cache', 'oci_fleet',
                        'proxybroker', 'proxybroker_serve', 'router_profile', 'router_profile_refresh',
-                       'asset_catalog_panel', 'dns_gateway', 'export_events_archive',
+                       'asset_catalog_panel', 'dns_gateway', 'export_events_archive', 'export_events_local',
+                       'change_monitor_crawl4ai', 'router_profile_home', 'desktop_updates_catalog',
+                       'network_trust_routes', 'vpn_app_routes_macos',
                        'telegram_profile', 'whatsapp_proxy', 'wireguard_port', 'wireguard_port_runtime',
                        'provider_replacement', 'provider_sync_pages', 'route_pac', 'owner_fetch_har',
-                       'wireguard_port_guard', 'wireguard_schedule', 'desktop_linux_events', 'desktop_windows_events',
+                       'wireguard_port_guard', 'wireguard_port_panel', 'wireguard_schedule', 'desktop_linux_events', 'desktop_windows_events',
                        'desktop_updates_windows', 'desktop_updates_install', 'target_health_history',
                        'target_health_transfer',
                        'update_preflight_mirrors',
