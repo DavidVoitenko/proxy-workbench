@@ -51,9 +51,11 @@ def _load(path):
     return record
 
 
-def _policy(wb, job):
+def _policy(wb, job, *, desktop=False):
     flags = job.scope.filters
-    if (job.kind != 'run' or flags.get('cli_run') != 'quick-find-v1' or flags.get('quick_find_plan') != 1
+    owner = (flags.get('desktop_find') is True and flags.get('desktop_queue') is True and not job.cli_owned
+             if desktop else flags.get('cli_run') == 'quick-find-v1' and flags.get('quick_find_plan') == 1)
+    if (job.kind != 'run' or not owner
             or flags.get('no_sources') is not True or job.collection_id != job.scope.collection_id
             or (job.profile_id, job.profile_revision) != (job.scope.profile_id, job.scope.profile_revision)
             or not wb.conn.execute("SELECT 1 FROM collections WHERE id=? AND kind='private' AND archived_at IS NULL",
@@ -195,12 +197,20 @@ def _advance(wb, history, job, plan, expected):
         raise Refusal('cannot_advance')
     if store.jobs(state='running', limit=1):
         raise Refusal('worker_busy')
+    child, new_plan = _successor(wb, job, members, state, left)
+    return queues, child, new_plan
+
+
+def _successor(wb, job, members, state, left, *, desktop=False):
+    """Seal one authorized address window and transfer cumulative costs atomically."""
+    store = wb.jobs()
     items = [jobs.QueueItem(endpoint, access_id=engine.PUBLIC_ACCESS_ID, access_revision=1) for endpoint in members]
     child = store.submit('run', job.scope, items, idempotency_key='quick-advance:' + job.id)
     if child.state != 'queued' or store.checkpoint(child.id, 'quick_plan'):
         raise Refusal('stale_advance')
-    child = store.pause(child.id)
-    new_plan = _policy(wb, child)
+    if not desktop:
+        child = store.pause(child.id)
+    new_plan = _policy(wb, child, desktop=desktop)
     marker = store.checkpoint(job.id, 'quick_plan')['state']
     store.save_checkpoint(job.id, 'quick_plan', dict(marker, next=child.id), emit=False)
     store.save_checkpoint(child.id, 'quick_plan', dict(digest=_digest(new_plan[0]), previous=job.id), emit=False)
@@ -210,7 +220,7 @@ def _advance(wb, history, job, plan, expected):
     store.save_checkpoint(child.id, 'execution', dict(requests=state['requests'], bytes=state['bytes'],
                           seconds=state['seconds'], budget_remaining=left, conservative=bool(state.get('conservative')),
                           checked=0, pending=len(items), found=0), emit=False)
-    return queues, child, new_plan
+    return child, new_plan
 
 
 def _prepare(wb, args, countries, path, started):
