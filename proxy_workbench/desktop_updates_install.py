@@ -103,8 +103,9 @@ def _handoff(data, catalog, state, pins, password, stopped):
     """The browser supplies neither paths nor commands. Repeat all checks against locked files."""
     data = transfer._local_path(data)
     key_path = data / updates.PUBLIC_KEY
-    pointer = data / updates.DIRECTORY / updates.CATALOG
-    package = pointer.parent / state['artifact']
+    remote = state.get('remote', False)
+    pointer = updates._catalog_path(data, remote)
+    package = data / updates.DIRECTORY / state['artifact']
     (app, app_stamp, app_digest), key_stamp, pointer_stamp, package_stamp = pins
     stamps = {app: app_stamp, key_path: key_stamp, pointer: pointer_stamp, package: package_stamp}
     _ready(stopped)
@@ -113,7 +114,7 @@ def _handoff(data, catalog, state, pins, password, stopped):
             stack.enter_context(_pin(transfer._local_path(path)))
             check._require_unchanged(path, stamp)
         _, key = updates._read_key(key_path)
-        _, signed = check._read_pointer(pointer)
+        _, signed = updates._read_catalog(pointer, remote)
         name, candidate = check._select_catalog(signed, key, require_newer=True)
         if signed != catalog or name != package.name or candidate.sha256 != state['sha256']:
             raise check.Refusal('changed_during_check')

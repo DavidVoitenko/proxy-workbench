@@ -8,7 +8,7 @@ import threading
 import time
 
 from . import db, desktop, desktop_updates_download, desktop_updates_macos, desktop_updates_windows
-from . import update_preflight as check, version_notice
+from . import desktop_updates_catalog, update_preflight as check, version_notice
 from .branding import PRODUCT_VERSION
 
 STATE_NAME = 'desktop-updates.json'
@@ -19,12 +19,19 @@ _NATIVE_ACTIONS = {'catalog-verify-macos': '.dmg', 'catalog-verify-windows': '-w
 
 
 def _load(path):
-    empty = dict(enabled=False, checked_at=None, catalog=None)
+    empty = dict(enabled=False, checked_at=None, catalog=None, remote=False, remote_at=None, highest='')
     try:
         _, state = check._read_pointer(path)
+        # A previous opt-in was explicitly offline. Never upgrade it to network access.
+        if type(state) is dict and set(state) == {'enabled', 'checked_at', 'catalog'}:
+            state = dict(empty, **state)
         if (type(state) is dict and state.keys() == empty.keys() and type(state['enabled']) is bool
-                and (state['checked_at'] is None or
-                     type(state['checked_at']) is int and 0 <= state['checked_at'] < 10**12)
+                and type(state['remote']) is bool
+                and (not state['remote'] or state['enabled'] and state['checked_at'] == state['remote_at'])
+                and all(t is None or type(t) is int and 0 <= t < 10**12
+                        for t in (state['checked_at'], state['remote_at']))
+                and isinstance(state['highest'], str)
+                and (not state['highest'] or check.VERSION.fullmatch(state['highest']))
                 and (state['catalog'] is None or type(state['catalog']) is dict)):
             return state
     except (OSError, ValueError, RecursionError, check.Refusal):
@@ -44,25 +51,47 @@ def _read_key(path):
     raise check.Refusal('trusted_public_key_required')
 
 
-def _inspect(data, current, *, cached=None, expected=None, download=None, native_active=None):
+def _catalog_path(data, remote):
+    return data / STATE_NAME if remote else data / DIRECTORY / CATALOG
+
+
+def _read_catalog(path, remote):
+    stamp, payload = check._read_pointer(path)
+    if remote:
+        if not isinstance(payload, dict) or payload.get('remote') is not True:
+            raise check.Refusal('changed_during_check')
+        payload = payload.get('catalog')
+    return stamp, payload
+
+
+def _inspect(data, current, *, cached=None, expected=None, download=None, native_active=None,
+             remote=False, fetch=None, highest=''):
     """Authenticate all pointers before deriving a filename. Only explicit actions access package bytes."""
     key_path = data / PUBLIC_KEY
     key_stamp, key = _read_key(key_path)
     folder = data / DIRECTORY
-    path = folder / CATALOG
-    if cached is None:
-        check._require_release_dir(folder)
-        stamp, catalog = check._read_pointer(path)
-    else:
+    path = _catalog_path(data, remote)
+    if fetch:
+        catalog, digests = fetch()
+    elif cached is not None:
         catalog = cached
+    else:
+        if remote and download:
+            folder.mkdir(mode=0o700, exist_ok=True)
+        check._require_release_dir(folder)
+        stamp, catalog = _read_catalog(path, remote)
     name, candidate = check._select_catalog(catalog, key, require_newer=False)
+    if remote and highest and desktop.compare_versions(candidate.version, highest) < 0:
+        raise check.Refusal('catalog_rollback')
+    if fetch and any(digests.get(file) != entry['sha256'] for file, entry in catalog['entries'].items()):
+        raise check.Refusal('artifact_mismatch')
     newer = desktop.compare_versions(candidate.version, current) > 0
     result = dict(version=candidate.version, artifact=name, sha256=candidate.sha256,
                   size=candidate.size, key_id=candidate.key_id, publisher_verified=True,
                   available=newer, code='available' if newer else 'current')
 
     def recheck():
-        if cached is None:
+        if cached is None and not fetch:
             check._require_release_dir(folder)
             check._require_unchanged(path, stamp)
         check._require_unchanged(key_path, key_stamp)
@@ -125,11 +154,18 @@ def _inspect(data, current, *, cached=None, expected=None, download=None, native
 class _Catalog(version_notice.VersionNotice):
     """Reuse the daily scheduler, condition, generation and shutdown contract."""
 
-    def __init__(self, data, *, clock, current_version):
-        super().__init__(data, clock=clock, current_version=current_version, state_name=STATE_NAME, load_state=_load)
+    def __init__(self, data, *, clock, current_version, transport):
+        super().__init__(data, clock=clock, current_version=current_version, transport=transport,
+                         state_name=STATE_NAME, load_state=_load)
         self._result = {}
         self._downloading = False
         self._host = self._pins = self._pending = None
+
+    def _remaining(self):
+        # A backwards clock must neither grant a new network slot nor extend trust.
+        if self._state['remote'] and (self._state['remote_at'] or 0) > self._clock():
+            return version_notice.DAY
+        return super()._remaining()
 
     def bind_installer(self, host):
         """Only the installed Desktop entry point can arrange an orderly shutdown."""
@@ -177,7 +213,7 @@ class _Catalog(version_notice.VersionNotice):
                 return 1
 
         def stopped():
-            if not self._remaining() or self._host.app.running():
+            if not self._remaining() or self._clock() < self._state['checked_at'] or self._host.app.running():
                 raise check.Refusal('instance_running')
 
         return installer.finish(*request, stopped)
@@ -201,12 +237,15 @@ class _Catalog(version_notice.VersionNotice):
                 return dict(enabled=self._state['enabled'], available=False, checking=False,
                             checked_at=None, code='closing', closing=True)
             checked = self._state['checked_at']
-            state = dict(enabled=self._state['enabled'], checking=self._checking, checked_at=checked,
+            state = dict(enabled=self._state['enabled'], remote=self._state['remote'],
+                         checking=self._checking, checked_at=checked,
                          available=False, version='', publisher_verified=False, package_verified=False,
                          code='checking' if self._checking else 'unchecked', downloading=self._downloading)
             if not self._checking and checked is not None:
-                if self._remaining():
+                if self._remaining() and self._clock() >= checked:
                     state.update(self._result or {'code': 'check_required'})
+                    if state['remote'] and self._state['catalog']:
+                        state['cached'] = True
                 else:
                     state.update(code='expired')
             return state
@@ -225,9 +264,25 @@ class _Catalog(version_notice.VersionNotice):
         def download(package, candidate, recheck):
             desktop_updates_download.download(package, candidate, recheck, active, publish)
 
+        with self._condition:
+            remote = self._state['remote']
+            highest = self._state['highest']
+
+        def fetch():
+            return desktop_updates_catalog.latest(self._transport, self._current, highest, active)
+
+        lookup = remote and cached is None and expected is None
         catalog = None
         try:
+            if lookup:
+                # Reserve the slot before any network I/O, even if the app exits mid-request.
+                with self._condition:
+                    active()
+                    now = int(self._clock())
+                    self._state.update(checked_at=now, remote_at=now, catalog=None)
+                    desktop._write_json(self._path, self._state)
             result, catalog = _inspect(self._path.parent, self._current, cached=cached, expected=expected,
+                                       remote=remote, fetch=fetch if lookup else None, highest=highest,
                                        download=download if downloading else None,
                                        native_active=active if native else None)
         except check.Refusal as exc:
@@ -245,34 +300,55 @@ class _Catalog(version_notice.VersionNotice):
             if self._pins and self._host is not None:
                 result['install_token'] = secrets.token_hex(16)
             self._result = result
-            if cached is None:
+            # Package actions never extend remote freshness or replace the pinned state file.
+            if lookup and catalog:
+                self._state.update(highest=result['version'], catalog=catalog)
+            elif not remote and cached is None:
                 self._state.update(checked_at=int(self._clock()), catalog=catalog)
-                try:
-                    desktop._write_json(self._path, self._state)
-                except OSError:
-                    self._result['save_failed'] = True
+            else:
+                return
+            try:
+                desktop._write_json(self._path, self._state)
+            except OSError:
+                if lookup:
+                    self._state['catalog'] = None
+                    self._result = {'code': 'file_unavailable'}
+                self._result['save_failed'] = True
+
+    def _reset(self, state):
+        self._generation += 1
+        self._state = state
+        self._result = {}
+        self._pins = None
+        self._condition.notify_all()
 
     def action(self, payload):
         with self._condition:
             if self._closed or self._pending:
                 raise ValueError('closed')
-            if (set(payload) == {'action', 'enabled'} and payload['action'] == 'catalog-configure'
+            if (set(payload) == {'action', 'enabled'} and payload['action'] in ('catalog-configure', 'catalog-remote')
                     and type(payload['enabled']) is bool):
-                state = dict(self._state, enabled=payload['enabled'])
-                if not state['enabled']:
-                    self._generation += 1
-                    state.update(checked_at=None, catalog=None)
-                    self._state = state
-                    self._result = {}
-                    self._condition.notify_all()
+                remote = payload['enabled'] and payload['action'] == 'catalog-remote'
+                state = dict(self._state, enabled=payload['enabled'], remote=remote)
+                reset = not state['enabled'] or remote != self._state['remote']
+                if reset:
+                    state.update(checked_at=state['remote_at'] if remote else None, catalog=None)
+                if state == self._state and state['enabled']:
+                    return
                 try:
                     desktop._write_json(self._path, state)
                 except OSError:
+                    if state['enabled']:
+                        raise ValueError('preferences unavailable') from None
+                    # Stop immediately even when we cannot persist the user's opt-out.
+                    self._reset(state)
                     raise ValueError('preferences unavailable') from None
+                if reset:
+                    self._reset(state)
                 self._state = state
                 self._schedule()
                 return
-            expected = None
+            expected = cached = None
             downloading = payload.get('action') == 'catalog-download'
             native = _NATIVE_ACTIONS.get(payload.get('action'))
             if downloading or native or payload.get('action') == 'catalog-preview':
@@ -290,11 +366,16 @@ class _Catalog(version_notice.VersionNotice):
                 expected = self._state['catalog'], status['artifact']
             elif payload != {'action': 'catalog-check'}:
                 raise ValueError('invalid catalog action')
+            elif self._state['remote']:
+                if not self.status().get('cached'):
+                    raise ValueError('no recent catalog')
+                cached = self._state['catalog']  # A manual check cannot initiate a remote request.
             if not self._checking:
                 self._checking = True
                 self._downloading = downloading
                 threading.Thread(target=self._fetch, args=(self._generation,),
-                                 kwargs={'expected': expected, 'downloading': downloading, 'native': bool(native)},
+                                 kwargs={'expected': expected, 'cached': cached,
+                                         'downloading': downloading, 'native': bool(native)},
                                  name='desktop-catalog', daemon=True).start()
 
 
@@ -303,7 +384,7 @@ class DesktopUpdates(version_notice.VersionNotice):
 
     def __init__(self, data, *, clock=time.time, current_version=PRODUCT_VERSION, transport=None):
         super().__init__(data, clock=clock, current_version=current_version, transport=transport)
-        self.catalog = _Catalog(data, clock=clock, current_version=current_version)
+        self.catalog = _Catalog(data, clock=clock, current_version=current_version, transport=transport)
 
     def start(self):
         super().start()
@@ -321,7 +402,8 @@ class DesktopUpdates(version_notice.VersionNotice):
             self.catalog.request_install(payload)
             return self.status()
         if isinstance(payload, dict) and payload.get('action') in (
-                'catalog-configure', 'catalog-check', 'catalog-preview', 'catalog-download', *_NATIVE_ACTIONS):
+                'catalog-configure', 'catalog-remote', 'catalog-check', 'catalog-preview', 'catalog-download',
+                *_NATIVE_ACTIONS):
             self.catalog.action(payload)
             return self.status()
         return super().action(payload)
