@@ -557,7 +557,13 @@
   window.addEventListener('offline', () => wakeSoon?.());
   document.addEventListener('visibilitychange', () => wakeSoon?.());
   let udpExpiryTimer;
-  let routerExpiryTimer;
+  let routerExpiryTimer, routerToken;
+  function cancelRouterReview(token = routerToken) {
+    if (!token) return;
+    if (routerToken === token) routerToken = null;
+    // The local review disappears immediately. The server also expires tokens independently.
+    post({action:'router-revoke', preview_token:token}).catch(() => {});
+  }
   let activeLink, disposeInvite;
   function clearLink() {
     disposeInvite?.();
@@ -573,6 +579,7 @@
     clearLink();
     clearTimeout(udpExpiryTimer);
     clearTimeout(routerExpiryTimer);
+    cancelRouterReview();
     generation++;
     root.replaceChildren(button(title('open'), load));
   }
@@ -581,6 +588,7 @@
     clearLink();
     clearTimeout(udpExpiryTimer);
     clearTimeout(routerExpiryTimer);
+    cancelRouterReview();
     const current = ++generation;
     const message = hint(uiLabel('provider.loading'));
     message.setAttribute('role', 'status');
@@ -1147,17 +1155,20 @@
     const routerTarget = node('select');
     routerTarget.id = 'vpn-router-target';
     routerTarget.autocomplete = 'off';
-    routerTarget.append(new Option('OpenClash', 'openclash'), new Option('HomeProxy', 'homeproxy'));
+    routerTarget.append(new Option('OpenClash', 'openclash'), new Option('HomeProxy', 'homeproxy'),
+      new Option('Passwall2', 'passwall2'));
+    const nodeTarget = () => ['homeproxy', 'passwall2'].includes(routerTarget.value);
+    const passwall = () => routerTarget.value === 'passwall2';
+    const importHint = () => passwall() ? uiLabel('passwall.import') : uiLabel('homeRouter.import');
+    const policyHint = () => passwall() ? uiLabel('passwall.policy') : uiLabel('homeRouter.policy');
     const homeConsent = checkbox(uiLabel('homeRouter.consent'));
     const homeChecks = checkbox(uiLabel('homeRouter.checks'));
-    homeChecks.input.id = 'vpn-homeproxy-checks';
     const homeReview = node('div'), routerExplanation = node('div');
     homeReview.setAttribute('role', 'status');
-    homeReview.id = 'vpn-homeproxy-review';
     let routerTicket = 0;
     const routerSecrets = checkbox(uiLabel('personal.includePasswords'));
     const routerSave = button(title('routerSave'), () => {
-      if (routerTarget.value === 'homeproxy') return previewHome();
+      if (nodeTarget()) return previewNodes();
       if (routerTarget.value === 'openclash') return submit('router-export');
     });
     const routerNote = hint('');
@@ -1175,19 +1186,23 @@
     function forgetHomeReview() {
       if (current !== generation) return;
       routerTicket++;
+      cancelRouterReview();
       clearTimeout(routerExpiryTimer);
       homeReview.replaceChildren();
     }
     function routerMode() {
-      const home = routerTarget.value === 'homeproxy';
-      routerSave.textContent = home ? uiLabel('homeRouter.preview') : title('routerSave');
-      routerExplanation.replaceChildren(...(home
+      const links = nodeTarget();
+      homeChecks.input.id = passwall() ? 'vpn-passwall2-checks' : 'vpn-homeproxy-checks';
+      homeReview.id = passwall() ? 'vpn-passwall2-review' : 'vpn-homeproxy-review';
+      routerSave.textContent = passwall() ? uiLabel('passwall.preview') :
+        links ? uiLabel('homeRouter.preview') : title('routerSave');
+      routerExplanation.replaceChildren(...(links
         ? [hint(uiLabel('homeRouter.loss')), homeConsent.label, homeChecks.label]
         : [hint(title('routerHint'))]));
     }
     function homeBlocker() {
       if (restrict.input.checked || byCountry.input.checked || application.active() || budget.value !== '') {
-        return uiLabel('homeRouter.policy');
+        return policyHint();
       }
       const unsupported = [...selected.keys()].filter(row => !['http','https','socks5'].includes(row.scheme));
       if (unsupported.length) {
@@ -1283,12 +1298,12 @@
       invite.disabled = status.share !== 'ready' || issue.disabled;
       application.update(selected.size === 1 ? selected.keys().next().value : null,
         !restrict.input.checked && !byCountry.input.checked && output.value === 'clash' && budget.value === '', confirmed);
-      const home = routerTarget.value === 'homeproxy';
-      const blocked = home ? homeBlocker() : hasApps ? title('routerNoApps') : direct ? title('directFileOnly') : '';
+      const links = nodeTarget();
+      const blocked = links ? homeBlocker() : hasApps ? title('routerNoApps') : direct ? title('directFileOnly') : '';
       homeConsent.input.disabled = !confirmed || !!blocked;
       homeChecks.input.disabled = !confirmed || !!blocked;
-      routerSecrets.input.disabled = home && !confirmed;
-      routerSave.disabled = !confirmed || !!blocked || (home && !homeConsent.input.checked);
+      routerSecrets.input.disabled = links && !confirmed;
+      routerSave.disabled = !confirmed || !!blocked || (links && !homeConsent.input.checked);
       routerNote.textContent = blocked;
       if (!confirmed) {
         forgetHomeReview();
@@ -1335,9 +1350,14 @@
     });
     function homeFailure(error) {
       switch (error?.code) {
-        case 'homeproxy_policy_not_representable': return uiLabel('homeRouter.policy');
+        case 'passwall2_address_unsupported': return uiLabel('passwall.address');
+        case 'passwall2_policy_not_representable':
+        case 'homeproxy_policy_not_representable': return policyHint();
+        case 'passwall2_remote_dns_unsupported':
+        case 'passwall2_scheme_unsupported':
         case 'homeproxy_remote_dns_unsupported':
         case 'homeproxy_scheme_unsupported': return uiLabel('homeRouter.unsupported');
+        case 'passwall2_duplicate_node':
         case 'homeproxy_duplicate_node': return uiLabel('homeRouter.duplicate');
         case 'checks_expired':
         case 'incomparable_checks': return homeChecks.input.checked ? uiLabel('homeRouter.noChecks') : title('rankUnavailable');
@@ -1378,7 +1398,7 @@
           }
           if (current === generation) {
             forgetHomeReview();
-            message.textContent = uiLabel('homeRouter.import');
+            message.textContent = importHint();
           }
         } catch (error) {
           if (writable) { try { await writable.abort(); } catch {} }
@@ -1387,24 +1407,24 @@
           controls.inert = restores.inert = save.disabled = false;
         }
       });
-      save.id = 'vpn-homeproxy-save-checks';
+      save.id = passwall() ? 'vpn-passwall2-save-checks' : 'vpn-homeproxy-save-checks';
       homeReview.append(hint(uiLabel('homeRouter.checksPrivate')), save);
     }
 
-    async function previewHome() {
+    async function previewNodes() {
       if (current !== generation || controls.inert || routerSave.disabled || homeBlocker() ||
-          routerTarget.value !== 'homeproxy' || !trust.input.checked || !homeConsent.input.checked ||
+          !nodeTarget() || !trust.input.checked || !homeConsent.input.checked ||
           !selected.size || selected.size > 30 || !routerSize.reportValidity() || !routerCount.reportValidity()) return;
       forgetHomeReview();
-      const ticket = routerTicket;
+      const ticket = routerTicket, target = routerTarget.value;
       const credentials = routerSecrets.input.checked;
       if (credentials && !confirm(title('passwordWarning'))) return;
-      const body = confirmed({action:'router-export', target:'homeproxy', step:'preview', confirm:true,
+      const body = confirmed({action:'router-export', target, step:'preview', confirm:true,
         selection:[...selected.values()], max_exits:routerCount.valueAsNumber, max_bytes:routerSize.valueAsNumber,
         confirm_nodes_only:true, include_credentials:credentials, confirm_credentials:credentials});
       if (homeChecks.input.checked) body.include_measurements = true;
       const active = () => current === generation && ticket === routerTicket && homeReview.isConnected &&
-        routerTarget.value === 'homeproxy' && trust.input.checked && homeConsent.input.checked && !homeBlocker() &&
+        routerTarget.value === target && trust.input.checked && homeConsent.input.checked && !homeBlocker() &&
         body.max_exits === routerCount.valueAsNumber && body.max_bytes === routerSize.valueAsNumber &&
         !!body.include_measurements === homeChecks.input.checked &&
         credentials === routerSecrets.input.checked && JSON.stringify(body.selection) === JSON.stringify([...selected.values()]);
@@ -1415,11 +1435,12 @@
       const started = performance.now();
       try {
         const preview = await post(body);
-        if (!active()) return;
+        if (!active()) return cancelRouterReview(preview.preview_token);
+        routerToken = preview.preview_token;
         const info = preview.report;
         if ('content' in preview || 'filename' in preview || 'measurements' in preview || typeof preview.preview_token !== 'string' ||
             !/^[0-9a-f]{64}$/.test(preview.preview_token) || preview.expires_in !== 120 ||
-            info.target !== 'homeproxy' || info.nodes_only !== true || info.rules_exported !== false ||
+            info.target !== target || info.nodes_only !== true || info.rules_exported !== false ||
             JSON.stringify(info.policy_omissions) !== '["routing","dns","udp_rejection","lan","ipv6"]' ||
             info.source_exits !== body.selection.length || !Number.isInteger(info.exits) ||
             info.exits < 1 || info.exits > body.max_exits || !Number.isInteger(info.bytes) ||
@@ -1452,12 +1473,13 @@
         if (info.credentials) homeReview.append(node('strong', '', uiLabel('homeRouter.plaintext')));
         if (body.include_measurements) homeReview.append(hint(uiLabel('homeRouter.checksPrivate')));
         const reviewed = checkbox(uiLabel('homeRouter.reviewed'));
-        const save = button(uiLabel('homeRouter.save'), saveHome);
-        save.id = 'vpn-homeproxy-save';
+        const save = button(passwall() ? uiLabel('passwall.save') : uiLabel('homeRouter.save'), saveNodes);
+        save.id = passwall() ? 'vpn-passwall2-save' : 'vpn-homeproxy-save';
         save.disabled = true;
         reviewed.input.addEventListener('change', () => { save.disabled = !reviewed.input.checked || !active(); });
         const deadline = started + preview.expires_in * 1000;
-        homeReview.append(hint(uiLabel('homeRouter.time')), reviewed.label, save);
+        homeReview.append(hint(uiLabel('homeRouter.time')), reviewed.label, save,
+          button(uiLabel('passwall.cancel'), policyChanged));
         routerExpiryTimer = setTimeout(() => {
           if (!active()) return;
           forgetHomeReview();
@@ -1465,18 +1487,18 @@
         }, Math.max(0, deadline - performance.now()));
         message.textContent = '';
 
-        async function saveHome() {
+        async function saveNodes() {
           if (controls.inert || save.disabled || !reviewed.input.checked || !active()) return;
           save.disabled = true;
           controls.inert = restores.inert = true;
-          const filename = 'homeproxy-links.txt';
+          const filename = target + '-links.txt';
           let writable, checksFile;
           try {
             let handle;
             if (typeof window.showSaveFilePicker === 'function') {
               // Ask during the click, before the second POST exposes any links.
               handle = await window.showSaveFilePicker({suggestedName:filename,
-                types:[{description:uiLabel('homeRouter.file'), accept:{'text/plain':['.txt']}}]});
+                types:[{description:passwall() ? uiLabel('passwall.file') : uiLabel('homeRouter.file'), accept:{'text/plain':['.txt']}}]});
               if (!handle || !/\.txt$/i.test(handle.name) || (await handle.getFile()).size !== 0) {
                 throw {code:'file_exists'};
               }
@@ -1487,13 +1509,19 @@
             if (!active() || performance.now() >= deadline) throw {code:'preview_expired'};
             message.textContent = uiLabel('personal.working');
             const result = await post({...body, step:'save', preview_token:preview.preview_token, confirm_export:true});
+            if (routerToken === preview.preview_token) routerToken = null;
             if (!active() || performance.now() >= deadline) throw {code:'preview_expired'};
             if (result.filename !== filename || typeof result.content !== 'string' ||
                 JSON.stringify(result.report) !== JSON.stringify(info)) throw new Error();
             const lines = result.content.split('\n');
             if (lines.pop() !== '' || lines.length !== info.exits ||
-                lines.some((line, i) => !/^(?:https?|socks5):\/\/[^\s#?]+:[0-9]{1,5}#PWB%20[0-9]{2}$/.test(line) ||
-                  !line.endsWith('#PWB%20' + String(i+1).padStart(2, '0'))) ||
+                lines.some((line, i) => {
+                  const scheme = candidateFor(status, body.selection[info.included_positions[i]]).scheme;
+                  const tls = target === 'passwall2' && scheme === 'https' ? '?allowinsecure=0' : '';
+                  const suffix = tls + '#PWB%20' + String(i+1).padStart(2, '0');
+                  return !line.startsWith(scheme + '://') || !line.endsWith(suffix) ||
+                    !/^(?:https?|socks5):\/\/[^\s#?]+:[0-9]{1,5}$/.test(line.slice(0, -suffix.length));
+                }) ||
                 lines.filter(line => line.includes('@')).length !== info.credentials_included) throw new Error();
             const file = new Blob([result.content], {type:'application/octet-stream'});
             if (file.size !== info.bytes) throw new Error();
@@ -1516,7 +1544,7 @@
               await saveAsFallback(file, filename);
             }
             if (current === generation) {
-              message.textContent = uiLabel('homeRouter.import');
+              message.textContent = importHint();
               if (body.include_measurements && active()) checksFile = new Blob([result.measurements], {type:'application/json'});
             }
           } catch (error) {
@@ -1749,7 +1777,7 @@
       node('label', '', node('span', '', title('duration')), minutes), issue);
     routerMode();
     controls.append(node('details', 'advanced-accordion',
-      node('summary', '', uiLabel('homeRouter.title')),
+      node('summary', '', uiLabel('passwall.title')),
       node('label', '', uiLabel('homeRouter.format'), routerTarget), routerExplanation,
       node('label', '', title('routerMaxExits'), routerCount),
       node('label', '', title('routerMaxBytes'), routerSize), routerSecrets.label, routerNote, routerSave, homeReview));

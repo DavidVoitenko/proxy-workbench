@@ -16,33 +16,39 @@ from .vpn_personal import MAX_AGE
 _CHECK_FIELDS = ('profile_id', 'status', 'checked_at', 'checks', 'success_rate', 'avg_latency_ms')
 
 
-def desktop_checks(pool, rendered):
-    """Use only the current revision's latest site result, in saved link order."""
+def desktop_checks(pool, rendered, *, include_measurements):
+    """Bind the entire selection to review. Only export checks for retained nodes."""
     grants = pool._approved
     available = pool._available({grant.key for grant in grants})
     if any(grant.key not in available or available[grant.key][0] != grant for grant in grants):
         raise VpnError('approval_expired')
+    report = rendered['report']
+    strict = include_measurements or (report['target'] == 'passwall2' and report['omitted'])
     results = []
-    for pos in rendered['report']['included_positions']:
-        item = available[grants[pos].key][1]
+    for grant in grants:
+        item = available[grant.key][1]
         history, stamp = item['history'], item['checked_at']
         sites = history.get('sites')
-        if (not sites or sites[0].get('checked_at') != stamp or sites[0].get('last_ok') != stamp
+        if strict and (not sites or sites[0].get('checked_at') != stamp or sites[0].get('last_ok') != stamp
                 or history.get('last_ok') != stamp or history.get('trimmed_at') == stamp
                 or (len(sites) > 1 and sites[1].get('checked_at') == stamp)):
             raise VpnError('incomparable_checks')
-        results.append({field: sites[0].get(field) for field in _CHECK_FIELDS})
-    raw = rendered['content'].encode('ascii')
-    document = dict(schema='homeproxy-checks/1', source_sha256=hashlib.sha256(raw).hexdigest(), results=results)
-    evidence = json.dumps(document, separators=(',', ':')) + '\n'
-    # Apply the same profile, age and numeric constraints as the consumer.
-    _ranking(raw, evidence.encode('ascii'), rendered['report']['exits'])
-    return evidence
+        results.append({field: sites[0].get(field) for field in _CHECK_FIELDS} if sites else None)
+    if strict:
+        # Apply the CLI constraints to all candidates, including omitted ones.
+        ranking, _, _ = _scores(results)
+        if report['omitted'] and ranking[:report['exits']] != report['included_positions']:
+            raise VpnError('selection_changed')
+    if include_measurements:
+        raw = rendered['content'].encode('ascii')
+        document = dict(schema='homeproxy-checks/1', source_sha256=hashlib.sha256(raw).hexdigest(),
+                        results=[results[i] for i in report['included_positions']])
+        rendered['measurements'] = json.dumps(document, separators=(',', ':')) + '\n'
+    return results
 
 
 def _ranking(raw, evidence, count):
     """Match every observation to its original position in one exact snapshot."""
-    now = time.time()
     try:
         doc = json.loads(evidence.decode('utf-8'), object_pairs_hook=route_policy.unique_fields)
         if (type(doc) is not dict or set(doc) != {'schema', 'source_sha256', 'results'}
@@ -50,8 +56,16 @@ def _ranking(raw, evidence, count):
                 or doc['source_sha256'] != hashlib.sha256(raw).hexdigest()
                 or type(doc['results']) is not list or len(doc['results']) != count):
             raise ValueError
+    except (ValueError, KeyError, TypeError, RecursionError, OverflowError):
+        raise VpnError('incomparable_checks') from None
+    return _scores(doc['results'])
+
+
+def _scores(results):
+    now = time.time()
+    try:
         scores, profile = [], None
-        for row in doc['results']:
+        for row in results:
             if (type(row) is not dict or row.keys() != set(_CHECK_FIELDS)
                     or row['status'] != 'passed' or not re.fullmatch('[a-f0-9]{24}', row['profile_id'])
                     or profile is not None and row['profile_id'] != profile):
@@ -67,7 +81,7 @@ def _ranking(raw, evidence, count):
                 raise VpnError('checks_expired')
             scores.append((-rate, latency, -checks, -stamp))
         # Match PersonalPool.rank, including stable owner order for ties.
-        return sorted(range(count), key=scores.__getitem__), profile, min(-s[3] for s in scores) + MAX_AGE
+        return sorted(range(len(scores)), key=scores.__getitem__), profile, min(-s[3] for s in scores) + MAX_AGE
     except VpnError:
         raise
     except (ValueError, KeyError, TypeError, RecursionError, OverflowError):
@@ -75,13 +89,19 @@ def _ranking(raw, evidence, count):
 
 
 def prepare(args, raw, source_info, evidence):
-    source = raw
+    source, labelled = raw, None
     if evidence is not None and args.input_format == 'links' and b'#' in raw:
         # A Desktop snapshot must round-trip byte for byte with the original
         # sequential labels. Keep the labelled bytes for the evidence digest.
         if len(raw) > MAX_BYTES or raw.count(b'\n') > MAX_SELECTION:
             raise VpnError('invalid_limit')
-        source = b''.join(line.partition(b'#')[0] + b'\n' for line in raw.removesuffix(b'\n').split(b'\n'))
+        urls = [line.partition(b'#')[0] for line in raw.removesuffix(b'\n').split(b'\n')]
+        # A legacy HomeProxy pair is also a valid input for Passwall2. Once
+        # any TLS flag appears, require the entire Passwall2 representation.
+        labelled = 'passwall2' if args.target == 'passwall2' and b'?' in raw else 'homeproxy'
+        if labelled == 'passwall2':
+            urls = [url.removesuffix(b'?allowinsecure=0') for url in urls]
+        source = b'\n'.join(urls) + b'\n'
     entries = _node_entries(source, args.input_format, args.target)
     if len(entries) > MAX_SELECTION:
         raise VpnError('invalid_limit')
@@ -90,9 +110,7 @@ def prepare(args, raw, source_info, evidence):
     if len({item.key for item in entries}) != len(entries):
         raise VpnError(f'{args.target}_duplicate_node')
     _, full = _node_links(entries, MAX_SELECTION, MAX_BYTES, args.include_credentials, target=args.target)
-    # The labelled input is always the Desktop HomeProxy file, even when
-    # a different importer needs additional fields in the output.
-    if source != raw and _node_links(entries, MAX_SELECTION, MAX_BYTES, True, target='homeproxy')[0] != raw:
+    if labelled is not None and _node_links(entries, MAX_SELECTION, MAX_BYTES, True, target=labelled)[0] != raw:
         raise VpnError('invalid_profile')
     trim = len(entries) > args.max_exits or full['bytes'] > args.max_bytes or full['omitted']
     order = list(range(len(entries)))

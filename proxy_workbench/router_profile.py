@@ -230,7 +230,7 @@ def _node_report(report, entries, order, max_exits, credentials):
     report['policy_omissions'] = ['routing', 'dns', 'udp_rejection', 'lan', 'ipv6']
 
 
-def _approved_links(pool, approved, max_exits, max_bytes, credentials):
+def _approved_links(pool, approved, max_exits, max_bytes, credentials, target):
     from .vpn_personal import _selection
 
     exits = tuple(pool.resolve())
@@ -240,28 +240,23 @@ def _approved_links(pool, approved, max_exits, max_bytes, credentials):
     # Keep the private desk's original schemes. In particular, never infer
     # SOCKS DNS behavior from a Clash rendering of the selection.
     ordered = vpn_devices._approved(exits)
+    # Validate every candidate before reducing the list. Even a discarded
+    # account must not collapse onto another one after password removal.
+    _, full = _node_links([item.entry for item in ordered], MAX_SELECTION, MAX_BYTES, credentials, target=target)
     selected = ordered
-    if len(ordered) > 1:
-        try:
-            _, first = _node_links([item.entry for item in ordered], max_exits, max_bytes, credentials)
-            needs_rank = first['omitted'] > 0
-        except VpnError as exc:
-            if exc.code != 'profile_too_large':
-                raise
-            needs_rank = True
-        if needs_rank:
-            ranking = _selection(pool.rank(approved, limit=len(approved)))
-            if set(ranking) != set(keys):
-                raise VpnError('approval_expired')
-            by_key = dict(zip(keys, exits, strict=True))
-            selected = [by_key[key] for key in ranking]
-    raw, report = _node_links([item.entry for item in selected], max_exits, max_bytes, credentials)
+    if len(ordered) > 1 and (len(ordered) > max_exits or full['bytes'] > max_bytes or full['omitted']):
+        ranking = _selection(pool.rank(approved, limit=len(approved)))
+        if set(ranking) != set(keys):
+            raise VpnError('approval_expired')
+        by_key = dict(zip(keys, exits, strict=True))
+        selected = [by_key[key] for key in ranking]
+    raw, report = _node_links([item.entry for item in selected], max_exits, max_bytes, credentials, target=target)
     if tuple(pool.resolve()) != exits:
         raise VpnError('approval_expired')
     positions = {item.id: i for i, item in enumerate(exits)}
     _node_report(report, [item.entry for item in exits], [positions[item.id] for item in selected],
                  max_exits, credentials)
-    return dict(filename='homeproxy-links.txt', content=raw.decode('ascii'), report=report)
+    return dict(filename=f'{target}-links.txt', content=raw.decode('ascii'), report=report)
 
 
 def export_selection(pool, approved, *, max_exits, max_bytes, include_credentials,
@@ -277,12 +272,12 @@ def export_selection(pool, approved, *, max_exits, max_bytes, include_credential
     if (type(include_credentials) is not bool or type(confirm_credentials) is not bool or
             include_credentials != confirm_credentials):
         raise VpnError('confirmation_required')
-    if target == 'homeproxy':
+    if target in ('homeproxy', 'passwall2'):
         if document is not None or country_plan is not None:
-            raise VpnError('homeproxy_policy_not_representable')
+            raise VpnError(f'{target}_policy_not_representable')
         if confirm_nodes_only is not True:
             raise VpnError('nodes_only_confirmation_required')
-        return _approved_links(pool, approved, max_exits, max_bytes, include_credentials)
+        return _approved_links(pool, approved, max_exits, max_bytes, include_credentials, target)
     if target != 'openclash' or confirm_nodes_only is not False:
         raise VpnError('invalid_arguments')
 
