@@ -213,6 +213,7 @@ def _compare(desk, storage, differences=None):
     """Compare only this destination. Never persist an import manifest or a password digest."""
     native, deadline, entries = desk.ticket
     pending = {entry.key: (line, entry) for line, entry in zip(desk.scrapoxy_lines, entries, strict=True)}
+    matched = set()
     endpoints = {entry.endpoint.canonical for entry in entries}
     counts = dict(unchanged=0, changed=0, missing=0, other=0)
     # Bind the review to this preview, destination and the saved rows it covered.
@@ -225,12 +226,17 @@ def _compare(desk, storage, differences=None):
         for row in personal._records(store.conn):
             tagged = row['provider'] == 'Scrapoxy'
             category = 'missing'
+            line = None
             if row['proxy'] in endpoints:
                 access = desk._access(store, row)
                 with store.resolve(access.id, access_revision=row['revision']) as saved:
                     key = (row['proxy'], saved.username if access.secret_ref else None)
+                    # Never choose between duplicate saved accounts by row order.
+                    if key in matched:
+                        raise personal.PersonalError('ambiguous_access')
                     match = pending.pop(key, None)
                     if match is not None:
+                        matched.add(key)
                         line, item = match
                         if not tagged:
                             category = 'other'
@@ -244,7 +250,7 @@ def _compare(desk, storage, differences=None):
             if category == 'missing' and not tagged:
                 continue
             counts[category] += 1
-            proof.update(json.dumps([row['id'], row['revision'], category]).encode('ascii'))
+            proof.update(json.dumps([row['id'], row['revision'], category, line]).encode('ascii'))
     if time.monotonic() >= deadline:
         raise personal.PersonalError('preview_expired')
     return dict(counts, new=len(pending), comparison=proof.hexdigest())
@@ -341,6 +347,19 @@ def selection(desk, payload):
     return differences[payload['line']]
 
 
+def _rotate(desk, payload):
+    """Use one verified difference and keep the preview for a fresh comparison."""
+    selected = selection(desk, {k: payload[k] for k in ('ticket', 'storage', 'comparison', 'line')})
+    entry = desk.ticket[2][desk.scrapoxy_lines.index(payload['line'])]
+    # Ordinary rotation checks the pinned revision again, rejects managed or
+    # connected accounts, invalidates the old check and saves an unlocked file.
+    result = desk.handle('rotate', dict(ids=[selected['id']], password=entry.password,
+                                       expected_accesses=[[selected['storage'], selected['revision']]]))
+    if result['failed'] or result['changed'] != [selected['id']]:
+        raise personal.PersonalError('unavailable')
+    return dict(changed=1, line=payload['line'])
+
+
 def handler(app, payload):
     """Owner-only POST. Only a fixed summary and a short-lived receipt leave the desk."""
     if type(payload) is not dict:
@@ -348,6 +367,11 @@ def handler(app, payload):
     action = payload.get('action')
     if action == 'preview' and payload.keys() == {'action', 'text'}:
         entries, lines, report = _parse(payload['text'])
+    elif action == 'rotate':
+        if payload.keys() != {'action', 'ticket', 'storage', 'comparison', 'line', 'confirm'}:
+            raise personal.PersonalError('invalid_request')
+        if payload['confirm'] is not True:
+            raise personal.PersonalError('confirmation_required')
     elif action in ('compare', 'import'):
         fields = {'action', 'ticket', 'storage'}
         if action == 'compare' and payload.get('include_lines') is True:
@@ -373,6 +397,8 @@ def handler(app, payload):
         with desk.lock:
             if action == 'preview':
                 return _preview(desk, entries, lines, report)
+            if action == 'rotate':
+                return _rotate(desk, payload)
             token = payload['ticket']
             if not _matches(desk, token):
                 if action == 'discard':

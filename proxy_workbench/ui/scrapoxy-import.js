@@ -24,6 +24,31 @@
     zh: ['文件中缺少的 Scrapoxy 条目（保留）', '匹配其他标签的条目（跳过）'],
     ja: ['ファイルにない Scrapoxy 項目（保持）', '別のラベルの一致項目（スキップ）']
   };
+  const rotationLabels = {
+    en: ['Replace password from file', 'Only this password will change. The account will need a new check.',
+      'Several saved accounts match one record. Review duplicates in My proxies.'],
+    ru: ['Заменить пароль из файла', 'Изменится только этот пароль. Запись нужно будет проверить заново.',
+      'Одной записи соответствуют несколько доступов. Сверьте повторы в «Моих прокси».'],
+    uk: ['Замінити пароль із файлу', 'Зміниться лише цей пароль. Запис потрібно буде перевірити знову.',
+      'Одному запису відповідають кілька доступів. Перегляньте дублікати в «Моїх проксі».'],
+    de: ['Passwort aus Datei übernehmen', 'Nur dieses Passwort wird geändert. Das Konto muss erneut geprüft werden.',
+      'Mehrere Konten passen zum selben Eintrag. Prüfen Sie die Duplikate unter „Meine Proxys“.'],
+    es: ['Reemplazar contraseña desde el archivo', 'Solo cambiará esta contraseña. Habrá que volver a comprobar la cuenta.',
+      'Varias cuentas coinciden con un registro. Revisa los duplicados en Mis proxies.'],
+    fr: ['Remplacer le mot de passe depuis le fichier', 'Seul ce mot de passe changera. Il faudra revérifier ce compte.',
+      'Plusieurs comptes correspondent à une entrée. Vérifiez les doublons dans Mes proxys.'],
+    pt: ['Substituir senha pelo arquivo', 'Só esta senha mudará. Será preciso verificar a conta novamente.',
+      'Várias contas correspondem a um registro. Confira as duplicatas em Meus proxies.'],
+    it: ['Sostituisci password dal file', 'Cambierà solo questa password. Occorrerà verificare di nuovo l’account.',
+      'Più account corrispondono a una voce. Controlla i duplicati in I miei proxy.'],
+    pl: ['Zastąp hasłem z pliku', 'Zmieni się tylko to hasło. Konto trzeba będzie ponownie sprawdzić.',
+      'Do jednego wpisu pasuje kilka kont. Sprawdź duplikaty w sekcji Moje proxy.'],
+    tr: ['Parolayı dosyadan değiştir', 'Yalnızca bu parola değişecek. Hesabın yeniden kontrol edilmesi gerekecek.',
+      'Bir kayıtla birden fazla hesap eşleşiyor. Proxylerim bölümünde yinelenen hesapları inceleyin.'],
+    zh: ['用文件中的密码替换', '仅更改此密码。需重新检查该账户。', '一条记录匹配多个账户。请在“我的代理”中检查重复项。'],
+    ja: ['ファイルのパスワードに変更', 'このパスワードのみ変更します。アカウントの再確認が必要です。',
+      '1 件のレコードに複数のアカウントが一致します。「マイプロキシ」で重複を確認してください。']
+  };
   function node(tag, name, ...children) {
     const item = document.createElement(tag);
     if (name) item.className = name;
@@ -137,7 +162,10 @@
       if (plan.file_unlocked) storage.append(new Option(personal('encryptedFile'), 'file'));
       const differences = node('div', 'imp-counters'), conflicts = node('div');
       differences.setAttribute('role', 'status');
-      let revision = 0, review;
+      const [replaceLabel, warning, ambiguous] = rotationLabels[lang] || rotationLabels.en;
+      const changed = hint(''), existing = hint(text('existing'));
+      changed.setAttribute('aria-live', 'polite');
+      let revision = 0, review, rotating = false;
       approve.type = 'checkbox';
       const save = button(text('import'), async () => {
         if (request !== current || !ticket || !approve.checked || !storage.value || save.disabled) return;
@@ -173,8 +201,15 @@
         }
       });
       function failure(error) {
-        return error?.code === 'preview_expired' ? uiLabel('provider.theListChangedOrThePreview')
-          : personal('actionFailedCheckTheInputAnd');
+        const code = error?.code;
+        if (code === 'ambiguous_access') return ambiguous;
+        if (code === 'busy') return personal('waitForTheCurrentCheckTo');
+        if (code === 'disconnect_first') return personal('stopThePrivateGatewayFirst');
+        if (code === 'provider_conflict') return personal('disconnectTheProviderBeforeChangingManaged');
+        if (code === 'vault_changed') return personal('theFileChangedOnDiskReopen');
+        if (code === 'vault_write') return personal('unableToSaveCheckDiskSpace');
+        return ['preview_expired','check_selection_changed'].includes(code)
+          ? uiLabel('provider.theListChangedOrThePreview') : personal('actionFailedCheckTheInputAnd');
       }
       function update() {
         approve.disabled = !review?.new || !review.comparison;
@@ -183,11 +218,12 @@
       function showConflicts(lines, version) {
         const line = node('select');
         line.autocomplete = 'off';
+        line.append(new Option('—', ''));
         for (const number of lines) line.append(new Option(String(number), String(number)));
         const locate = button(text('locate'), async () => {
           if (request !== current || version !== revision || !ticket || !review || locate.disabled) return;
           const number = Number(line.value);
-          line.disabled = locate.disabled = true;
+          line.disabled = locate.disabled = replace.disabled = true;
           status.textContent = personal('working');
           try {
             const item = await api('/api/personal/scrapoxy-selection', {
@@ -206,12 +242,40 @@
               conflicts.replaceChildren();
             }
           } finally {
-            line.disabled = locate.disabled = false;
+            line.disabled = locate.disabled = replace.disabled = false;
           }
         });
-        conflicts.append(node('label','',node('span','',text('difference')),line), locate);
+        const replace = button(replaceLabel, async () => {
+          if (request !== current || version !== revision || !ticket || !review || replace.disabled) return;
+          const number = Number(line.value);
+          if (!lines.includes(number) || !confirm([replaceLabel, storage.selectedOptions[0].textContent,
+              text('difference') + ' ' + number, warning, text('own')].join('\n'))) return;
+          const comparison = review.comparison;
+          rotating = file.disabled = storage.disabled = true;
+          review = null;
+          approve.checked = false;
+          update();
+          conflicts.replaceChildren();
+          changed.textContent = '';
+          status.textContent = personal('working');
+          try {
+            await post({action:'rotate', ticket, storage:storage.value, comparison, line:number, confirm:true});
+            changed.textContent = personal('line') + ' ' + number + ' · ' + personal('passwordsChanged') + ' 1';
+          } catch (error) {
+            if (request === current) status.textContent = failure(error);
+            return;
+          } finally {
+            rotating = file.disabled = storage.disabled = false;
+          }
+          // Refresh an open My proxies list as well as this comparison.
+          document.dispatchEvent(new Event('pwb:provider-change'));
+        });
+        locate.disabled = replace.disabled = true;
+        line.addEventListener('change', () => { locate.disabled = replace.disabled = !line.value; });
+        conflicts.append(node('label','',node('span','',text('difference')),line), locate, replace);
       }
       async function compare() {
+        if (rotating) return;
         const version = ++revision;
         review = null;
         approve.checked = false;
@@ -231,17 +295,21 @@
             counter(missing, result.missing), counter(other, result.other));
           status.textContent = '';
           review = result;
+          existing.hidden = !!result.changed_lines?.length;
           if (result.changed_lines?.length) showConflicts(result.changed_lines, version);
           update();
         } catch (error) {
           if (request === current && version === revision) status.textContent = failure(error);
         }
       }
-      storage.addEventListener('change', compare);
+      storage.addEventListener('change', () => {
+        changed.textContent = '';
+        compare();
+      });
       recompare = compare;
       approve.addEventListener('change', update);
       update();
-      summary.append(node('label','',node('span','',text('destination')),storage), differences, conflicts, hint(text('existing')),
+      summary.append(node('label','',node('span','',text('destination')),storage), differences, changed, conflicts, existing,
         hint(personal('sessionEntriesAndPasswordsAreLost')));
       if (!plan.system_available) summary.append(hint(personal('systemPasswordStoreUnavailable')));
       if (!plan.file_unlocked) summary.append(hint(personal('toSaveInAnEncryptedFile')));
@@ -250,7 +318,9 @@
   }
 
   document.addEventListener('pwb:language', reset);
-  document.addEventListener('pwb:personal-change', () => { if (ticket) recompare?.(); });
+  for (const name of ['pwb:personal-change', 'pwb:provider-change']) {
+    document.addEventListener(name, () => { if (ticket) recompare?.(); });
+  }
   document.addEventListener('pwb:vault-change', reset);
   document.addEventListener('pwb:tab', () => { if (currentTab !== 'sources') reset(); });
   window.addEventListener('pagehide', reset);
