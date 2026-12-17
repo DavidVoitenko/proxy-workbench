@@ -50,9 +50,26 @@ def _parser(*, resume=False):
     return parser
 
 
+# Strict subset of the local parser's plain form. A canonical dotted
+# address already has an explicit scheme, unpadded octets and port.
+_CANONICAL_V4 = re.compile(r'(?:' + '|'.join(sorted(engine.SCHEMES)) + r')://' + engine._IPV4_HOST
+                           + r':([1-9][0-9]{0,4})')
+
+
 def _valid_member(endpoint, address):
-    return (isinstance(address, str) and bool(address) and '@' not in address
-            and engine.normalize_custom(address) == address and db.endpoint_id(address) == endpoint)
+    if not isinstance(address, str) or not address or '@' in address:
+        return False
+    match = _CANONICAL_V4.fullmatch(address)
+    if match is not None:
+        canonical = int(match[1]) <= 65535
+    else:
+        canonical = engine.normalize_custom(address) == address
+    return canonical and db.endpoint_id(address) == endpoint
+
+
+def _protocol_prefixes(protocol):
+    return (protocol + '://', *(alias + '://' for alias, group in engine.PROTOCOL_ALIASES.items()
+                                if group == protocol))
 
 
 def _member_country(country):
@@ -277,9 +294,7 @@ def _cached_candidates(conn, args, countries, geo, cap, *, after=None, added_by=
     # protocol and canonical identity are still checked by _eligible_member.
     pattern = '*'
     if args.protocol != 'all':
-        schemes = [args.protocol]
-        schemes.extend(alias for alias, group in engine.PROTOCOL_ALIASES.items() if group == args.protocol)
-        pattern = commonprefix([scheme + '://' for scheme in schemes]) + '*'
+        pattern = commonprefix(_protocol_prefixes(args.protocol)) + '*'
     # Use canonical order directly for dense ranges. Small, sparse collections
     # should sort their own members instead of probing unrelated endpoints.
     metadata = 'LEFT JOIN candidate_meta c ON c.proxy=e.canonical'

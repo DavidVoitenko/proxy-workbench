@@ -75,18 +75,25 @@ def _members(wb, args, cap, deny, digest, deadline, *, geo=None, by_address=Fals
         skipped['previous'] = 0
     items, selected = [], {}
     total = 0
-    restricted_sql = quick_find._restricted_member_sql(wb.conn)
+    # The snapshot is pinned. An empty table cannot add a restriction or
+    # supply a country, even for an address beyond the selected prefix.
+    access, metadata = wb.conn.execute(
+        'SELECT EXISTS(SELECT 1 FROM accesses), EXISTS(SELECT 1 FROM candidate_meta)').fetchone()
+    restricted_sql = quick_find._restricted_member_sql(wb.conn) if access else '0'
+    declared_sql = 'c.country' if metadata else 'NULL'
+    join = 'LEFT JOIN candidate_meta c ON c.proxy=e.canonical' if metadata else ''
     source = ('endpoints e CROSS JOIN membership m' if by_address
               else 'membership m LEFT JOIN endpoints e')
     rows = wb.conn.execute(f"""
-        SELECT m.endpoint_id,e.canonical,m.origin,m.added_at,c.country,{restricted_sql}
+        SELECT m.endpoint_id,e.canonical,m.origin,m.added_at,{declared_sql},{restricted_sql}
         FROM {source} ON e.id=m.endpoint_id
-        LEFT JOIN candidate_meta c ON c.proxy=e.canonical
+        {join}
         WHERE m.collection_id=? ORDER BY e.canonical,m.endpoint_id""", (args.collection,))
+    rows.row_factory = None
     # Country metadata repeats across rows. GeoIP lookups remain address-specific.
     country_code = lru_cache(maxsize=256)(quick_find._member_country)
     countries = frozenset(args.countries)
-    protocol = args.protocol
+    prefixes = quick_find._protocol_prefixes(args.protocol) if args.protocol not in (None, 'all') else ()
     denied = deny.match if deny is not None and deny.rules else None
     # Bind ordered blocks including exclusions beyond the approved prefix.
     block = []
@@ -97,20 +104,21 @@ def _members(wb, args, cap, deny, digest, deadline, *, geo=None, by_address=Fals
         if len(block) == 256:
             digest.update(_encoded(block))
             block.clear()
-        member = [endpoint, origin, added, declared, restricted]
-        block.append(member)
         if origin not in ('manual', 'import'):
-            skipped['origin'] += 1
-            continue
-        if restricted:
-            skipped['restricted_access'] += 1
-            continue
-        if not quick_find._valid_member(endpoint, address):
-            skipped['invalid'] += 1
+            reason = 'origin'
+        elif restricted:
+            reason = 'restricted_access'
+        elif not quick_find._valid_member(endpoint, address):
+            reason = 'invalid'
+        else:
+            reason = None
+        if reason:
+            block.append([endpoint, origin, added, declared, restricted])
+            skipped[reason] += 1
             continue
         country = country_code(declared or (geo.country_of(address) if geo else None))
-        member.append(country)
-        if protocol not in (None, 'all') and engine.proxy_protocol(address) != protocol:
+        block.append([endpoint, origin, added, declared, restricted, country])
+        if prefixes and not address.startswith(prefixes):
             skipped['protocol'] += 1
         elif countries and country not in countries:
             skipped['unknown_country' if not country else 'country'] += 1
