@@ -378,12 +378,28 @@ def _write_export(destination, content):
     publish_private_file(path, content, expected_parent=original)
 
 
+def _save_report(destination, report, records, deadline):
+    content = (json.dumps(report, allow_nan=False, separators=(',', ':')) + '\n').encode('ascii')
+    if len(content) > _EXPORT_BYTES:
+        return {'error': 'export_limit'}
+    if time.monotonic() >= deadline:
+        return {'error': 'unavailable'}
+    try:
+        _write_export(destination, content)
+    except FileExistsError:
+        return {'error': 'export_exists'}
+    except (OSError, ValueError, NotImplementedError):
+        return {'error': 'export_unavailable'}
+    return dict(records=records, bytes=len(content))
+
+
 class Monitor:
     """Bounded access to fixed loopback listeners. No URL or port is a tool argument."""
 
     def __init__(self, *, api_port=8765, gateway_port=8899, group_metrics_port=None, queue_status=False,
                  job_summary=False, job_events=False, job_batch=False, country_status=False,
                  allow_matches=False, match_job=None, match_collection=None, match_countries=None,
+                 match_export_file=None, match_robots_data=None,
                  collection_health=False, health_collection=None, health_profile=None, health_revision=None,
                  health_minimum=None, health_max_age=None, health_job=None,
                  allow_run=False, run_collection=None, run_profile=None, run_revision=None, run_id=None, run_robots=False,
@@ -405,11 +421,20 @@ class Monitor:
         if type(country_status) is not bool:
             raise ValueError('invalid country monitor setting')
         self.country_status = country_status
-        if type(allow_matches) is not bool or not allow_matches and any(
+        self.export_matches = match_export_file is not None
+        if (type(allow_matches) is not bool or allow_matches and self.export_matches
+                or self.export_matches != (match_robots_data is not None)):
+            raise ValueError('use --allow-matches or both --match-export-file and --match-robots-data')
+        if not (allow_matches or self.export_matches) and any(
                 x is not None for x in (match_job, match_collection, match_countries)):
-            raise ValueError('match settings require --allow-matches')
+            raise ValueError('match settings require --allow-matches or --match-export-file')
         self.allow_matches = allow_matches
-        if allow_matches:
+        if self.export_matches:
+            if not isinstance(match_robots_data, (str, Path)) or not Path(match_robots_data).is_absolute():
+                raise ValueError('match robots data requires an absolute local directory')
+            self._match_data = Path(match_robots_data)
+            self._match_export = _export_destination(match_export_file)
+        if allow_matches or self.export_matches:
             from .geoip import parse_countries
             if (type(match_job) is not str or not _RUN_JOB.fullmatch(match_job)
                     or type(match_collection) is not str or not _RUN_NAME.fullmatch(match_collection)
@@ -713,6 +738,21 @@ class Monitor:
         """Read a single current verdict page for the operator's private search."""
         if not self.allow_matches:
             return {'error': 'disabled'}
+        return self._select_matches(country, limit)
+
+    def export_private_matches(self, country, limit=1):
+        """Publish only a complete selection, without sharing any addresses with the client."""
+        if not self.export_matches:
+            return {'error': 'disabled'}
+        deadline = time.monotonic() + _EXPORT_TIMEOUT
+        selected = self._select_matches(country, limit)
+        if 'error' in selected:
+            return selected
+        if selected['shortfall']:
+            return dict(records=0, found=selected['found'], shortfall=selected['shortfall'])
+        return _save_report(self._match_export, selected, limit, deadline)
+
+    def _select_matches(self, country, limit):
         if (type(country) is not str or not re.fullmatch('[A-Za-z]{2}', country)
                 or country.upper() not in self._match_countries):
             return {'error': 'invalid_country'}
@@ -728,7 +768,8 @@ class Monitor:
                 or scope.get('collection_id') != self._match_collection or type(matches) is not dict
                 or job.get('no_sources') is not True or job.get('state') not in JOB_STATES):
             return dict(_INVALID)
-        if job['state'] != 'succeeded' or job.get('stop_reason') in _PARTIAL_STOPS:
+        if (job['state'] != 'succeeded' or job.get('stop_reason') not in (None, *_SEARCH_STOPS)
+                or 'target_status' in job):
             return {'error': 'job_not_succeeded'}
         flags = scope.get('filters')
         if (type(flags) is not dict or flags.get('no_sources') is not True
@@ -740,26 +781,32 @@ class Monitor:
                 or not all(type(c) is str and re.fullmatch('[A-Z]{2}', c) for c in countries)):
             return {'error': 'invalid_country'}
         rows, stamp = matches.get('items'), matches.get('as_of')
-        now = time.time()
-        if (not _timestamp(stamp) or not 0 <= now - stamp <= _DASHBOARD_TIMEOUT
+        if (not _timestamp(stamp) or not 0 <= time.time() - stamp <= _DASHBOARD_TIMEOUT
                 or not _count(want) or not 1 <= want <= 5000 or type(rows) is not list
                 or not _count(matches.get('found')) or matches['found'] != len(rows) or len(rows) > want):
             return dict(_INVALID)
+        if self.export_matches:
+            from . import mcp_robots
+            if not mcp_robots.permits_export(self._match_data, job):
+                return {'error': 'robots_refused'}
         from .proxytool import normalize_custom
         items, seen = [], set()
         for row in rows:
-            if type(row) is not dict or row.get('country') not in countries:
+            if (type(row) is not dict or row.get('country') not in countries
+                    or row.get('passed', True) is not True or row.get('confirmed', True) is not True):
                 return dict(_INVALID)
-            if row['country'] != code:
-                continue
             address, checked, until = row.get('proxy'), row.get('checked_at'), row.get('valid_until')
             if (type(address) is not str or not 1 <= len(address) <= 512 or '@' in address
                     or address in seen or normalize_custom(address) != address
                     or not _timestamp(checked) or not _timestamp(until) or not checked <= stamp < until):
                 return dict(_INVALID)
             seen.add(address)
-            if until > now and len(items) < limit:
+            if row['country'] == code:
                 items.append(dict(proxy=address, country=code, checked_at=checked, valid_until=until))
+        now = time.time()
+        if not 0 <= now - stamp <= _DASHBOARD_TIMEOUT:
+            return dict(_INVALID)
+        items = [row for row in items if row['valid_until'] > now][:limit]
         return dict(items=items, found=len(items), shortfall=limit - len(items))
 
     def health(self):
@@ -998,19 +1045,8 @@ class Monitor:
             return current
         if current != first or job_id != self._run_job:
             return dict(_INVALID)
-        content = (json.dumps(dict(job_id=job_id, **self._run_scope, results=rows),
-                              allow_nan=False, separators=(',', ':')) + '\n').encode('ascii')
-        if len(content) > _EXPORT_BYTES:
-            return {'error': 'export_limit'}
-        if time.monotonic() >= until:
-            return {'error': 'unavailable'}
-        try:
-            _write_export(self._export, content)
-        except FileExistsError:
-            return {'error': 'export_exists'}
-        except (OSError, ValueError, NotImplementedError):
-            return {'error': 'export_unavailable'}
-        return dict(records=len(rows), bytes=len(content))
+        report = dict(job_id=job_id, **self._run_scope, results=rows)
+        return _save_report(self._export, report, len(rows), until)
 
     def summary(self, job_id):
         """Report one check queue from a single scoped snapshot, even without a checkpoint."""
@@ -1163,11 +1199,11 @@ def build_server(monitor):
                     or arguments.get('cursor') is not None and type(arguments['cursor']) is not str):
                 from mcp.server.mcpserver.exceptions import ToolError
                 raise ToolError('job_batch requires a job_ids list, optional cursor and numeric wait_s')
-            if name == 'private_matches' and (not isinstance(arguments, dict)
+            if name in ('private_matches', 'export_private_matches') and (not isinstance(arguments, dict)
                     or arguments.keys() - {'country', 'limit'} or type(arguments.get('country')) is not str
                     or type(arguments.get('limit', 1)) is not int):
                 from mcp.server.mcpserver.exceptions import ToolError
-                raise ToolError('private_matches requires country and an optional integer limit')
+                raise ToolError(name + ' requires country and an optional integer limit')
             if name in ('start_run', 'cancel_run', 'export_run', 'collection_health', 'budget_status') and arguments:
                 from mcp.server.mcpserver.exceptions import ToolError
                 raise ToolError(name + ' accepts no arguments')
@@ -1177,6 +1213,7 @@ def build_server(monitor):
                                 or getattr(monitor, 'budget_tool', False)
                                 or getattr(monitor, 'job_batch', False)
                                 or getattr(monitor, 'allow_matches', False)
+                                or getattr(monitor, 'export_matches', False)
                                 or getattr(monitor, 'collection_health', False)) else MCPServer
     server = server_type('Proxy Workbench status', version=PRODUCT_VERSION)
     policy = ToolAnnotations(readOnlyHint=True, destructiveHint=False, openWorldHint=False)
@@ -1262,6 +1299,15 @@ def build_server(monitor):
             """Read fresh owned proxies by endpoint country (e.g. DE) from one approved search. Limit 1–20."""
             return monitor.private_matches(country, limit)
 
+    if getattr(monitor, 'export_matches', False):
+        @server.tool(annotations=ToolAnnotations(readOnlyHint=False, destructiveHint=False,
+                                                idempotentHint=False, openWorldHint=False))
+        def export_private_matches(country: str, limit: int = 1) -> dict:
+            """Save exactly 1–20 fresh owned proxies from one approved search by endpoint country.
+            Enforces local robots rules before export. Returns counts only. No file on shortfall.
+            """
+            return monitor.export_private_matches(country, limit)
+
     if getattr(monitor, 'country_status', False):
         @server.tool(annotations=policy)
         def country_status(country: str, minimum: int = 1) -> dict:
@@ -1312,6 +1358,8 @@ def _parser():
     parser.add_argument('--match-job', help='approved private_find job ID')
     parser.add_argument('--match-collection', help='approved private collection ID')
     parser.add_argument('--match-countries', help='allowed endpoint countries, e.g. DE,NL')
+    parser.add_argument('--match-export-file', help='enable export_private_matches to one new absolute JSON file')
+    parser.add_argument('--match-robots-data', help='absolute local API data directory for export policy checks')
     parser.add_argument('--collection-health', action='store_true', help='enable fixed read-only collection_health')
     parser.add_argument('--health-collection', help='approved private collection ID')
     parser.add_argument('--health-profile', help='approved saved profile ID')
