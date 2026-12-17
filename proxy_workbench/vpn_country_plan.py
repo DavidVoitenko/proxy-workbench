@@ -26,10 +26,11 @@ def _bindings(pool, keys):
 
 @dataclass(frozen=True, repr=False, slots=True)
 class CountryPlan:
-    # Domain names are already protected by the destination policy. Keep only
-    # their ordered country codes and the exact access-to-country assignment.
+    # Persisted subscriptions use only codes and bindings. Direct approvals
+    # bind the exact normalized names for the duration of a one-shot export.
     codes: tuple
     bindings: tuple
+    approved_direct: tuple = ()
 
     def proof_bytes(self):
         return json.dumps((self.codes, self.bindings), separators=(',', ':')).encode('ascii')
@@ -51,11 +52,12 @@ class CountryPlan:
                 raise VpnError('invalid_policy')
             if len(document['rules']) != len(self.codes):
                 raise VpnError('invalid_policy')
-            assignments = tuple((rule['match'], by_country[code])
+            assignments = tuple((rule['match'], 'DIRECT' if code == 'DIRECT' else by_country[code])
                                 for rule, code in zip(document['rules'], self.codes, strict=True))
             result = vpn_country_routes.render(kind, members, assignments, include_credentials=credentials,
-                                                confirm=confirm).to_bytes()
-            if not country_route_review.verify(result, kind, members, assignments, include_credentials=credentials):
+                                                confirm=confirm, approved_direct=self.approved_direct).to_bytes()
+            if not country_route_review.verify(result, kind, members, assignments, include_credentials=credentials,
+                                               approved_direct=self.approved_direct):
                 raise VpnError('invalid_policy')
             self.check(pool)
             if pool._approved is not approval:
@@ -63,7 +65,7 @@ class CountryPlan:
             return result
 
 
-def prepare(pool, selection, rows, *, subscription=False):
+def prepare(pool, selection, rows, *, subscription=False, approved_direct=(), confirm_direct=False):
     """Validate the entire private mapping before requesting credentials."""
     if type(rows) is not list or not 1 <= len(rows) <= route_policy.MAX_RULES:
         raise VpnError('invalid_policy')
@@ -73,7 +75,7 @@ def prepare(pool, selection, rows, *, subscription=False):
             raise VpnError('invalid_policy')
         name, code = row['domain'], row['country']
         if (type(name) is not str or not name.isascii() or type(code) is not str
-                or not re.fullmatch('[A-Z]{2}', code) or code == 'ZZ'):
+                or not re.fullmatch('[A-Z]{2}|DIRECT', code) or code == 'ZZ'):
             raise VpnError('invalid_policy')
         try:
             name = vpn_sensitive._name(name)
@@ -83,6 +85,10 @@ def prepare(pool, selection, rows, *, subscription=False):
             raise VpnError('invalid_policy')
         domains[name] = code
         codes.append(code)
+    direct = tuple(name for name, code in domains.items() if code == 'DIRECT')
+    if (confirm_direct is not bool(direct) or type(approved_direct) not in (tuple, list)
+            or tuple(approved_direct) != direct or (subscription and direct)):
+        raise VpnError('invalid_policy')
     keys = vpn_personal._selection(selection)
     # A single-access grant could be opened on a local listener, which
     # understands site permissions but does not check changing exit regions.
@@ -90,7 +96,7 @@ def prepare(pool, selection, rows, *, subscription=False):
         raise VpnError('country_minimum')
     bindings = _bindings(pool, keys)
     countries = {code for _, code in bindings}
-    if len(countries) != len(bindings) or countries != set(codes):
+    if len(countries) != len(bindings) or countries != set(codes) - {'DIRECT'}:
         raise VpnError('country_unverified')
     policy = dict(schema=1, rules=[dict(match=name, action='allow') for name in domains])
-    return policy, CountryPlan(tuple(codes), bindings)
+    return policy, CountryPlan(tuple(codes), bindings, direct)
