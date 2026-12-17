@@ -187,14 +187,15 @@
       }
     }
 
-    function showTabReading(sample) {
+    function showTabReading(sample, phase) {
       const counts = ['ipv4','ipv6'].map(family => 'IPv' + family.slice(-1) + ' · ' + sample[family]);
       if (sample.state !== 'visible') counts.push(text('missing'));
-      output.append(hint(counts.join(' · ')));
+      output.append(hint([uiLabel('evidence.' + phase), ...counts].join(' · ')));
     }
     function showReport() {
       status.textContent = verdict(report.verdict);
-      output.replaceChildren();
+      const local = report.tab_webrtc;
+      output.replaceChildren(hint(text(local.status || 'inconclusive')));
       for (const [channel, caption] of [['ipv4','IPv4'], ['ipv6','IPv6'], ['dns','DNS'], ['webrtc',text('remote')]]) {
         const result = report.checks[channel];
         output.append(node('h3', '', caption), hint(verdict(result.verdict)),
@@ -202,11 +203,13 @@
         if (result.outside_count > 0) output.append(hint(text('outside') + ' · ' + result.outside_count));
       }
       output.append(node('h3', '', text('browser')));
-      const local = report.tab_webrtc;
-      showTabReading(local.before);
-      showTabReading(local.after);
+      showTabReading(local.before, 'before');
+      showTabReading(local.after, 'after');
       for (const key of ['ipv4','ipv6']) {
-        output.append(hint('IPv' + key.slice(-1) + ' · ' + uiLabel('vpn.' + local.after.comparison[key])));
+        const line = ['IPv' + key.slice(-1), uiLabel('vpn.' + local.after.comparison[key])];
+        const matches = local.after.baseline_matches?.[key];
+        if (Number.isInteger(matches)) line.push(text('matches'), matches);
+        output.append(hint(line.join(' · ')));
       }
     }
 
@@ -252,7 +255,7 @@
             if (!reply.measured.includes(channel)) output.append(hint(caption + ' · ' + text('missing')));
           }
           output.append(node('h3', '', text('browser')));
-          showTabReading(reply.tab);
+          showTabReading(reply.tab, 'before');
           status.textContent = text(uuid ? 'pairWait' : 'switch') + ' ' + text('until') + ' · ' +
             new Date(session.until * 1000).toLocaleString(document.documentElement.lang);
         } else {

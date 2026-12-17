@@ -1,8 +1,8 @@
 # OpenClash, HomeProxy and Passwall2 exports for OpenWrt
 
 OpenClash is the default target for a Mihomo rule-mode profile. HomeProxy
-and [Passwall2](#prepare-passwall2-links-from-the-cli) accept node lists.
-Use the CLI for Passwall2. VPN setup also supports OpenClash and HomeProxy.
+and [Passwall2](#save-passwall2-links-directly-from-vpn-setup) accept node lists.
+VPN setup and the CLI support all three formats.
 The CLI can update an approved local file for any of the three targets.
 It never fetches a subscription, installs a profile, changes router settings
 or contacts a proxy.
@@ -10,6 +10,72 @@ or contacts a proxy.
 **Compatibility is checked at the file-structure level only.** The tests
 use synthetic Workbench data. They do not run the router software,
 validate firmware or test a live connection.
+
+## Save Passwall2 links directly from VPN setup
+
+1. In **My proxies**, check your own HTTP, HTTPS or SOCKS5 accesses with
+   one check profile. In **VPN setup**, select the ones you approve. Open
+   **Router export** and choose **Passwall2** under **Router format**.
+   Workbench uses saved checks and makes no new connections.
+2. Use this transfer only if you manage routing, DNS, UDP blocking, LAN
+   access and IPv6 separately on your router. Site or country rules,
+   application lists and a device data limit block export. Workbench
+   refuses SOCKS5h, the address `127.0.0.1` and accounts that would become
+   identical after password removal, even outside the final selection.
+3. Set the node and byte limits. The defaults are 8 and 65,536. The maxima
+   are 30 and 262,144. If the selection exceeds either limit, Workbench
+   [ranks the entire group](#choose-the-best-measured-nodes) before cutting
+   it down. If you want the CLI to choose among all candidates later,
+   make sure **every node** fits this first export.
+4. Confirm ownership and separate router policy. Choose **Prepare checks.json**
+   for CLI ranking. Passwords are off by default. To include them, use
+   the router's own password checkbox and confirm plaintext exposure.
+   This requires a browser with a Save As dialog.
+5. Choose **Preview Passwall2 nodes**. Review the retained and omitted
+   nodes, the reason for exclusions, bytes, credentials and missing rules.
+   The preview contains no links or passwords. **Cancel preview**, changing
+   the selection or options, or clearing consent invalidates the review.
+6. Confirm the review and choose **Save Passwall2 links** within two
+   minutes. Workbench rechecks the full selection, including omitted
+   candidates, and allows one save. Choose a new empty file named
+   `passwall2-links.txt` in a private folder. If requested, choose
+   **Save checks.json** before leaving the panel. A browser without a
+   save picker can download password-free files after a warning.
+7. For manual import, follow [step 4 below](#prepare-passwall2-links-from-the-cli).
+   Keep the HTTPS parameter `?allowinsecure=0` and verify certificate
+   checking on your router. Keep `checks.json` on your computer.
+
+### Refresh the downloaded Passwall2 selection
+
+The download authorizes no future updates. Keep the two original files
+together in a private folder. Use mode `0700` for the folder and `0600`
+for both files on POSIX, or restrict access to your account on Windows.
+The checks cover the exact links, numbering, order and line endings.
+They must be less than 15 minutes old. For example, to keep the best
+two nodes from a larger selection, preview a **new output file**.
+
+```sh
+proxy-workbench router-profile --target passwall2 --input-format links \
+  --input passwall2-links.txt --measurements checks.json --output best.txt \
+  --max-exits 2 --confirm-owner --confirm-nodes-only --preview-refresh
+```
+
+Review the receipt. Repeat the command with `--enable-refresh --confirm-preview CODE`
+in place of `--preview-refresh`, using its `preview_token` within 120 seconds.
+To include passwords present in the input, add both `--include-credentials`
+and `--confirm-credentials` throughout. After fresh checks with the same
+profile, save another pair for the same complete selection. Replace only
+`checks.json` if the links are byte-identical. Run the same command with
+`--refresh` in place of `--preview-refresh`. Follow the
+[local refresh rules](#refresh-homeproxy-from-local-files) for expiry,
+watch mode and conflicts. To withdraw approval, run
+
+```sh
+proxy-workbench router-profile --target passwall2 --input passwall2-links.txt \
+  --output best.txt --confirm-owner --revoke-refresh
+```
+
+Revocation leaves the last file and any installed nodes in place.
 
 ## Prepare Passwall2 links from the CLI
 
@@ -72,7 +138,7 @@ remove required policies to make a node-only transfer possible.
 The maximum is 262,144 bytes. If trimming is needed, add
 `--measurements checks.json` and the desired limits to both commands.
 Use the [same measurements and ranking rules](#choose-the-best-measured-nodes)
-as HomeProxy. You can use the exact Desktop HomeProxy links file together
+as HomeProxy. You can use the exact Desktop Passwall2 or HomeProxy links file together
 with its matching `checks.json` as input. Keep all candidates in that
 pair. Use a separate destination for the Passwall2 file.
 
@@ -90,7 +156,7 @@ avoid duplicates.
 
 1. In **My proxies**, check your own accesses with a common check profile.
    Open **VPN setup** and choose the eligible personal exits. Under
-   **Router export · OpenClash or HomeProxy**, select **HomeProxy**.
+   **Router export**, select **HomeProxy**.
    The router selector is separate from the device format selector.
 2. Set the node count and byte limits before confirming ownership.
    A change of format, selection or limits clears the existing approval.
@@ -347,7 +413,7 @@ never substitutes an unchecked node.
    restrictions or exact site-to-country assignments you want to keep.
    An application list cannot be exported to this router format. Clear it
    only if you intend to use a profile without application restrictions.
-2. Open **Router export · OpenClash or HomeProxy** and keep **OpenClash**
+2. Open **Router export** and keep **OpenClash**
    selected. Set the number of exits (1–30)
    and the UTF-8 byte limit (1–262144). The defaults are 8 and 65536.
    This choice produces a Clash file independently of the device format selector.

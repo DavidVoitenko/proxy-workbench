@@ -1,0 +1,247 @@
+"""Owner Desktop only. A fixed local profile names one pinned SSH service."""
+
+from __future__ import annotations
+
+import argparse
+import json
+import os
+from pathlib import Path
+import re
+import secrets
+import select
+import signal
+import stat
+import sys
+import threading
+import time
+
+from . import backup_guard, ssh_port, wireguard_nm, wireguard_port_guard, wireguard_port_panel
+from .vpn_exits import VpnError
+
+
+_NAME = re.compile('[a-z][a-z0-9_-]{0,31}')
+_FIELDS = {'server', 'ssh_port', 'user', 'allow', 'seconds'}
+
+
+def _root():
+    import pwd
+
+    home = Path(pwd.getpwuid(os.getuid()).pw_dir)
+    info = home.lstat()
+    if (not home.is_absolute() or home.resolve(strict=True) != home or info.st_uid != os.getuid()
+            or info.st_mode & 0o022):
+        raise VpnError('private_directory_required')
+    return home / '.proxy-workbench-ssh'
+
+
+def _directory(folder):
+    info = folder.lstat()
+    if (not stat.S_ISDIR(info.st_mode) or info.st_uid != os.getuid()
+            or stat.S_IMODE(info.st_mode) != 0o700 or folder.resolve(strict=True) != folder):
+        raise VpnError('private_directory_required')
+    return wireguard_nm._stamp(info)
+
+
+def _profiles():
+    root = _root()
+    try:
+        _directory(root)
+    except FileNotFoundError:
+        return []
+    names = []
+    for path in root.iterdir():
+        if _NAME.fullmatch(path.name):
+            try:
+                _directory(path)
+            except (OSError, VpnError):
+                continue
+            names.append(path.name)
+    return sorted(names)
+
+
+def _read(name, ticket=None):
+    if type(name) is not str or not _NAME.fullmatch(name) or name not in _profiles():
+        raise VpnError('invalid_request')
+    root = _root()
+    folder = root / name
+    # Bind the directory as well. In particular OpenSSH must not discover an
+    # unreviewed certificate or public key beside the dedicated identity.
+    folders = ((str(root), _directory(root)), (str(folder), _directory(folder)))
+    if {entry.name for entry in folder.iterdir()} != {'profile.json', 'identity', 'host.pub'}:
+        raise VpnError('invalid_profile')
+    path = folder / 'profile.json'
+    data, stamp = ssh_port._input(path, private=True)
+    spec = json.loads(data.decode('utf-8'), object_pairs_hook=backup_guard.unique_members)
+    if (type(spec) is not dict or set(spec) != _FIELDS
+            or any(type(spec[k]) is not int for k in ('ssh_port', 'seconds'))
+            or any(type(spec[k]) is not str or not spec[k].isascii() or not spec[k].isprintable()
+                   or len(spec[k]) > 280 for k in ('server', 'user', 'allow'))):
+        raise VpnError('invalid_profile')
+    args = argparse.Namespace(**spec, identity=str(folder / 'identity'), server_key=str(folder / 'host.pub'),
+                              port=0, confirm=ticket, confirm_owner=ticket is not None, password_stdin=True)
+    plan = ssh_port._plan(args)
+    plan['stamps'] += (*folders, (str(path), stamp))
+    if not ssh_port._same(plan):
+        raise VpnError('review_changed')
+    return args, plan
+
+
+def worker(argv):
+    """Private re-exec. Receive the selection and password through stdin only."""
+    if sys.platform not in ('darwin', 'linux') or len(argv) != 1:
+        return 2
+    try:
+        owner = int(argv[0])
+        if owner <= 2:
+            return 2
+        for fd in (0, 1, owner):
+            wireguard_port_guard._check_pipe(fd)
+        name, stamps, ticket = json.loads(sys.stdin.readline(4096))
+        if not isinstance(ticket, str):
+            return 2
+        args, plan = _read(name, ticket)
+        if ([list(stamp) for _, stamp in plan['stamps']] != stamps or select.select([owner], [], [], 0)[0]):
+            return 2
+
+        def watch():
+            # EOF includes a hard exit of Desktop. If normal CLI teardown
+            # stalls, exiting also closes the pipe to the SSH supervisor.
+            select.select([owner], [], [])
+            os.kill(os.getpid(), signal.SIGTERM)
+            time.sleep(12)
+            os._exit(2)
+
+        threading.Thread(target=watch, daemon=True).start()
+        ssh_port._start(args, plan)
+        return 0
+    except Exception:
+        return 2
+
+
+class _Child(wireguard_port_panel._Child):
+    worker_flag = '--ssh-desktop'
+    closed_event = {'state': 'closed'}
+    count = 1
+
+    def launch(self, review, password, check_owner):
+        name, stamps, seconds = review.selection
+        with self.process.stdin as pipe:
+            pipe.write(json.dumps([name, stamps, review.token]).encode('ascii') + b'\n')
+            pipe.write(password.encode('ascii') + b'\n')
+        self.events = self._events()
+        deadline = time.monotonic() + 35
+        for row in self.events:
+            check_owner()
+            if time.monotonic() >= deadline:
+                raise VpnError('ssh_unavailable')
+            if row is not None:
+                break
+        port = row.get('port')
+        if (type(port) is not int or not 1024 <= port <= 65535 or type(row.get('seconds')) is not int
+                or row != dict(state='listening', host='127.0.0.1', username='workbench', port=port,
+                               seconds=seconds, delivery='unverified')
+                or self.process.poll() is not None):
+            raise VpnError('listener_unverified')
+        self.watch(check_owner)
+        return port
+
+
+class Panel(wireguard_port_panel.Panel):
+    """Share the Desktop shutdown lock, child ownership and cleanup protocol."""
+
+    def __init__(self, host):
+        super().__init__(host)
+        self._server = host.server
+
+    def _owner(self, app, review=None):
+        with app.mutex:
+            if (self.closed or self.host.app is not app or self.host._quitting
+                    or getattr(app, '_ssh_port', None) is not self
+                    or self.host.server is not self._server or self._server.app is not app
+                    or self._server.server_address[0] != '127.0.0.1' or self._server.server_port != app._gui_port):
+                raise VpnError('disabled')
+            gateway, generation = wireguard_port_panel._local(app)
+            if review and (gateway is not review.gateway or generation != review.generation):
+                raise VpnError('stale_review')
+            return gateway, generation
+
+    def request(self, app, payload):
+        if self.child and (self.child.failed or self.child.process.poll() is not None):
+            ended = self._stop()
+            if not ended['ok']:
+                return ended
+        if payload == {'action': 'status'}:
+            return self._status()
+        review, self.review = self.review, None
+        action = payload.get('action')
+        if action == 'stop' and set(payload) == {'action', 'session'}:
+            if not self.session or self.session['session'] != payload['session']:
+                raise VpnError('stale_review')
+            return self._stop()
+        if self.child:
+            raise VpnError('busy')
+        gateway, generation = self._owner(app)
+        if payload == {'action': 'list'}:
+            return dict(ok=True, profiles=_profiles())
+        if action == 'preview' and set(payload) == {'action', 'profile'}:
+            name = payload['profile']
+            args, plan = _read(name)
+            selection = (name, [list(stamp) for _, stamp in plan['stamps']], args.seconds)
+            pending = wireguard_port_panel._Review(
+                selection, plan['review'], secrets.token_urlsafe(32), time.monotonic() + 60, gateway, generation)
+            self._owner(app, pending)
+            self.review = pending
+            return dict(ok=True, state='preview', profile=name, server=args.server, ssh_port=args.ssh_port,
+                        user=args.user, allow=args.allow, seconds=args.seconds, fingerprint=plan['fingerprint'],
+                        confirmation=self.review.handle, expires_in=60)
+        if action != 'apply' or set(payload) != {'action', 'confirmation', 'confirm'}:
+            raise VpnError('invalid_request')
+        handle = payload['confirmation']
+        if (not review or payload['confirm'] is not True or type(handle) is not str or not handle.isascii()
+                or not secrets.compare_digest(review.handle, handle) or time.monotonic() >= review.expires):
+            raise VpnError('stale_review')
+        self._owner(app, review)
+        name, stamps, seconds = review.selection
+        _, plan = _read(name, review.token)
+        if [list(stamp) for _, stamp in plan['stamps']] != stamps:
+            raise VpnError('review_changed')
+
+        def check_owner():
+            self._owner(app, review)
+
+        password = secrets.token_urlsafe(24)
+        with app.mutex:
+            check_owner()
+            self.child = child = _Child()
+        try:
+            port = child.launch(review, password, check_owner)
+            with app.mutex:
+                check_owner()
+                if child.failed or child.process.poll() is not None or not ssh_port._same(plan):
+                    raise VpnError('ssh_unavailable')
+                self.session = dict(ok=True, state='listening', session=secrets.token_hex(16),
+                                    profile=name, port=port, expires=int(time.time()) + seconds)
+                return dict(self.session, password=password)
+        except (BrokenPipeError, EOFError):
+            raise VpnError('ssh_unavailable') from None
+        finally:
+            if not self.session:
+                self._stop()
+
+
+def handler(app, payload):
+    panel = app._ssh_port
+    if not panel.lock.acquire(blocking=False):
+        return dict(ok=False, code='busy')
+    try:
+        return panel.request(app, payload)
+    except VpnError as exc:
+        if exc.code in ('invalid_request', 'disabled', 'stale_review', 'busy', 'lan_enabled', 'review_changed',
+                        'review_expired', 'cleanup_unconfirmed', 'listener_unverified', 'ordinary_user_required',
+                        'openssh_required', 'ssh_unavailable'):
+            return dict(ok=False, code=exc.code)
+    except Exception:
+        pass
+    finally:
+        panel.lock.release()
+    return dict(ok=False, code='unavailable')

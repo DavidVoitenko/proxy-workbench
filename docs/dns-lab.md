@@ -523,31 +523,45 @@ has the correct records for your proxy.
 
 #### Start the personal gateway in Desktop
 
-1. In the Workbench data directory, create `dns-lab`. Copy the original
-   **credential-free** Workbench Clash export to `device.yaml`, the saved
-   DNS Lab choice to `gateway.json` and the public CA file to `lab-ca.pem`.
-   Use ordinary files. Keep `gateway.json` private to your user (0600 on
-   macOS and Linux). The choice may come from `--save-lab-profile` or
-   the gateway half of `--save-client-pair`. Keep the original bytes intact.
-2. In **My proxies**, unlock the file vault. Use a recently checked,
+1. In **My proxies**, unlock the file vault. Use a recently checked,
    authenticated HTTP, HTTPS or SOCKS5H account with the matching proxy
    hostname. Ordinary account checks use their own DNS settings.
-3. Open **Gateway → DNS Lab for a personal gateway → Check status**.
+2. Open **Gateway → DNS Lab for a personal gateway → Check status**.
    Choose one account and enter the 64 hexadecimal characters of
    `binding_sha256` recorded independently when you approved the selection.
    If you lack that trusted value, repeat the comparison before proceeding.
+3. For a first import, choose three local files in the browser. Keep the
+   original bytes intact. Select the **credential-free** Workbench Clash
+   export (up to 8 MiB), the JSON selection from `--save-lab-profile` or
+   `gateway.json` from `--save-client-pair` (up to 1 KiB), and the public
+   CA certificate file (PEM, up to 256 KiB). Never select a private key.
+   The browser sends the contents to the local Desktop service. You do not
+   need to rename or move the files.
 4. Choose **Review without DNS queries**. Verify the account ID and
-   revision, server, transport and both SHA-256 values. Confirm and select
-   **Start personal gateway** within two minutes. Desktop checks the files
-   and account again. The review works only once, in this vault session.
-5. Use the displayed loopback address in your client. The first client
+   revision, server, transport, binding and SHA-256 of the entire CA file.
+   Desktop checks the original files together in a private temporary
+   directory. To keep them, confirm and choose **Save and verify files**
+   within two minutes. Desktop creates a private `dns-lab` folder in its
+   data directory, publishes all three files together and reads them back.
+   The gateway remains stopped.
+5. Review the saved selection. Confirm separately and choose **Start
+   personal gateway** within two minutes. Desktop checks the files and
+   account again. Each approval works once in this vault session.
+6. Use the displayed loopback address in your client. The first client
    connection triggers the DNS queries. Failed validation or a DNS failure
    blocks the connection without a system DNS retry. Replacing a profile
    file blocks new connections. **Check status** checks local files only
    and does not probe server availability.
-6. Choose **Stop this personal gateway** to close the listener. Repeat
+7. Choose **Stop this personal gateway** to close the listener. Repeat
    the review for each new session. This leaves system trust, system DNS
    and the rotating gateway unchanged.
+
+If `dns-lab` already exists, Desktop skips import and reviews the existing
+`device.yaml`, `gateway.json` and `lab-ca.pem` in place. Keep `gateway.json`
+private to your user (0600 on macOS and Linux). Import refuses even an
+empty folder or a link. To replace a selection, stop the gateway, move the
+old folder aside and check status again. If saving was interrupted, first
+check status and verify any saved selection against your independent record.
 
 ## Single-server transport options
 

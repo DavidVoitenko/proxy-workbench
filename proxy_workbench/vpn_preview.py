@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import base64
 from contextlib import suppress
+import hashlib
 import hmac
 import json
 import secrets
@@ -257,13 +258,16 @@ class Preview:
         finally:
             pool.revoke()
 
-    def _home_router(self, pool, body):
+    def _router_links(self, pool, body):
         """A single short-lived review under Preview.lock. Never retain the rendered links."""
         from . import router_profile
+        from .router_profile_home import desktop_checks
 
         pending, self._router_review = self._router_review, None
-        if set(body).intersection(('apps', 'country_routes', 'destination_policy', 'device_limit_mb')):
-            raise VpnError('homeproxy_policy_not_representable')
+        target = body['target']
+        if set(body).intersection(('apps', 'direct_apps', 'blocked_apps', 'country_routes',
+                                   'destination_policy', 'device_limit_mb')):
+            raise VpnError(f'{target}_policy_not_representable')
         fields = {'action', 'selection', 'confirm', 'target', 'step', 'max_exits', 'max_bytes',
                   'include_credentials', 'confirm_credentials', 'confirm_nodes_only'}
         if 'include_measurements' in body:
@@ -293,24 +297,20 @@ class Preview:
                 rendered = router_profile.export_selection(
                     pool, approved, max_exits=body['max_exits'], max_bytes=body['max_bytes'],
                     include_credentials=body['include_credentials'], confirm_credentials=body['confirm_credentials'],
-                    target='homeproxy', confirm_nodes_only=body['confirm_nodes_only'])
-                if body.get('include_measurements'):
-                    from .router_profile_home import desktop_checks
-                    # The review proof covers the exact companion file too.
-                    # Neither file leaves the server until the confirmed save.
-                    rendered['measurements'] = desktop_checks(pool, rendered)
+                    target=target, confirm_nodes_only=body['confirm_nodes_only'])
+                checks = desktop_checks(pool, rendered, include_measurements=body.get('include_measurements', False))
                 # Bind even omitted rows and vault replacements. Neither the
                 # approval state nor the preview response contains a password.
                 grants = [(grant.identity.hex(), grant.connection) for grant in pool._approved]
                 if self.desk.running or self.desk.sync.busy or len(grants) != len(approved):
                     raise VpnError('preview_expired')
                 context = [self.delivery.state()['revision'], grants, approved, body['max_exits'],
-                           body['max_bytes'], body['include_credentials'], rendered]
+                           body['max_bytes'], body['include_credentials'], checks, rendered]
                 key = secrets.token_bytes(32) if step == 'preview' else pending[1]
                 proof = hmac.new(key, json.dumps(context, sort_keys=True, separators=(',', ':')).encode(),
                                  'sha256').hexdigest()
                 if step == 'preview':
-                    self._router_review = time.monotonic() + 120, key
+                    self._router_review = time.monotonic() + 120, key, hashlib.sha256(proof.encode()).digest()
                     return dict(report=rendered['report'], preview_token=proof, expires_in=120)
                 if time.monotonic() >= pending[0] or not hmac.compare_digest(token, proof):
                     raise VpnError('preview_expired')
@@ -382,9 +382,19 @@ class Preview:
             return dict(version=1, can_enable_tunnel=False, checks=checks)
         pool = PersonalPool(self.desk, clock=self._now)
         data = self.desk.path.parent
+        if action == 'router-revoke':
+            token = body.get('preview_token')
+            if (set(body) != {'action', 'preview_token'} or type(token) is not str
+                    or len(token) != 64 or not token.isascii()):
+                raise VpnError('invalid_request')
+            # A late cancellation must never clear a newer review in another window.
+            digest = hashlib.sha256(token.encode()).digest()
+            if self._router_review and hmac.compare_digest(self._router_review[2], digest):
+                self._router_review = None
+            return dict(ok=True)
         if action == 'router-export':
-            if body.get('target') == 'homeproxy':
-                return self._home_router(pool, body)
+            if body.get('target') in ('homeproxy', 'passwall2'):
+                return self._router_links(pool, body)
             self._router_review = None
         if action in ('udp-template', 'udp-import', 'udp-probe', 'udp-export'):
             return self._udp_action(pool, body)

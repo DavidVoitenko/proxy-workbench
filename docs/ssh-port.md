@@ -1,10 +1,10 @@
 # One application through your own SSH server
 
-On Linux or macOS with `/usr/bin/ssh`, run `ssh-port` as an ordinary user.
+On Linux or macOS with `/usr/bin/ssh`, use Desktop or `ssh-port` as an ordinary user.
 It exposes an authenticated SOCKS5 listener on `127.0.0.1` for one approved
 TCP service. Use a server and destination that you own or have permission
 to use. Clients outside that listener keep their normal network settings.
-This command never creates cloud resources, installs software on the server
+Workbench never creates cloud resources, installs software on the server
 or changes the system proxy.
 
 ## Prepare the server and key files
@@ -31,6 +31,62 @@ The client uses [OpenSSH local forwarding](https://man.openbsd.org/ssh)
 through a private Unix socket. It uses a pinned host key and ignores
 personal SSH client configuration. No remote command, shell or agent
 forwarding is requested.
+
+## Desktop Gateway
+
+Desktop on macOS and Linux reads profiles only from
+`~/.proxy-workbench-ssh/` in the login account's home directory. This
+location also applies to portable builds. The standalone GUI and public
+API cannot start or manage these ports.
+
+Prepare one folder per service. Use a short name such as `files`, starting
+with a lowercase ASCII letter and continuing with lowercase ASCII letters,
+digits, underscores or hyphens, up to 32 characters total. Use mode `0700`
+for both `.proxy-workbench-ssh` and the profile folder. Your login must own
+both folders and all three files. Keep the home directory free of group
+and other write permissions. Avoid symlinks throughout the path.
+
+Put exactly three regular files in `~/.proxy-workbench-ssh/files/`.
+
+- `identity` contains the dedicated private client key described above.
+- `host.pub` contains the pinned Ed25519 public key of the server. Keep
+  group and other write permissions off.
+- `profile.json` contains the five fields below. Set its mode and the
+  identity file's mode to `0400` or `0600`.
+
+```json
+{
+  "server": "192.0.2.10",
+  "ssh_port": 22,
+  "user": "workbench",
+  "allow": "files.example.test=192.0.2.20:443",
+  "seconds": 600
+}
+```
+
+Replace the reserved examples with the public IPv4 addresses you verified.
+Use one `IPV4:PORT` or `HOST=IPV4:PORT` in `allow` and a lifetime of 1–86,400
+seconds. Enter the SSH login in `user`.
+
+1. Disable Gateway LAN access. Open **Gateway → Private SSH port** and
+   select **Load profiles**. Choose the profile and click **Review SSH
+   connection**. These steps do not connect to the server.
+2. Check both endpoints, login, duration and the server fingerprint against
+   your trusted records. Confirm permission and click **Connect and open
+   port** within 60 seconds. Any change requires a new review.
+3. Set the client to SOCKS5 on the displayed `127.0.0.1` port, username
+   `workbench`. Select **Show temporary password**. Only the launching tab
+   receives the generated password. For named services, forward the name
+   through SOCKS5. Check the service response in your client.
+4. Disconnect the client and select **Close port**. Closing or reloading
+   the tab forgets the password. Reopen Gateway to check or stop the port,
+   then start a new session if necessary. Only one Desktop SSH port can
+   run at a time.
+
+The port closes on timeout, Desktop exit, loss of the owner process, a
+Gateway change, or a change to the reviewed files or folders. Leave these
+folders unchanged during a session. The browser cannot provide SSH paths,
+key material, server addresses or additional destinations.
 
 ## Review and connect
 
@@ -88,3 +144,7 @@ The approved service received a random marker and sent back the expected
 reply. Killing the CLI closed the connection and cleaned up the private
 socket directory. Real VPS accounts, cloud costs and Windows were outside
 this check.
+
+Desktop tests use synthetic key data and a local Unix echo socket in place
+of an SSH server. They exercise the Gateway controls, authenticated SOCKS5
+on loopback, peer process checks, refusal of another name and teardown.
