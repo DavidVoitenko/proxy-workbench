@@ -373,7 +373,14 @@ def _index(data, *, write):
         yield conn
 
 
-def _run(data, p, *, record=None, item=None, revision=None, follow_up=False):
+def _refused_series(row, events):
+    # personal_check._tcp_failure maps ConnectionRefusedError to proxy_error.
+    # A timeout can qualify for offline review only.
+    series = [e for e in events if e.at >= row['first_at']]
+    return series if all(e.status in ('proxy_error', 'connect_refused') for e in series) else []
+
+
+def _run(data, p, *, record=None, item=None, revision=None, follow_up=False, desktop_view=False):
     with _index(data, write=bool(record)) as conn:
         now = time.time()
         if follow_up:
@@ -392,26 +399,46 @@ def _run(data, p, *, record=None, item=None, revision=None, follow_up=False):
                           row['failures'], row['first_at'], row['last_at']))
             if record == 'submitted':
                 _remember(conn, p, p['static'][item - 1], revision, row, samples)
-            report, _, _, _ = _plan(conn, p, now)
+            report, _, _, samples = _plan(conn, p, now)
             report['recorded'] = dict(item=item, decision=record)
+        if desktop_view and p['source'] == 'webshare':
+            # Display hint only. Preserve the CLI digest and independently
+            # recheck eligibility before every online operation.
+            for row, entry in zip(report['rows'], p['static']):
+                if row['state'] == 'review':
+                    row['webshare_eligible'] = bool(_refused_series(row, samples[entry['id']]))
         return dict(report, generated_at=now, dry_run=not record)
+
+
+def _plan_id(value, reason):
+    _require(isinstance(value, str) and re.fullmatch('[1-9][0-9]{0,18}', value)
+             and int(value) < 2**63, reason)
+    return int(value)
 
 
 def desktop(data: Path, payload):
     """The owner route supplies the data root. No client file or path is accepted."""
     try:
         _require(type(payload) is dict, 'invalid_request')
-        if payload.get('action') == 'preview':
+        action = payload.get('action')
+        if action in ('preview', 'follow-up'):
             _require(set(payload) == {'action', 'policy'}, 'invalid_request')
-            return _run(data, _validate(payload['policy']))
-        _require(set(payload) == {'action', 'policy', 'decision', 'item', 'revision', 'confirm'}
-                 and payload['action'] == 'record' and payload['confirm'] is True
-                 and payload['decision'] in ('kept', 'submitted')
-                 and type(payload['item']) is int and 1 <= payload['item'] <= 500
-                 and isinstance(payload['revision'], str) and re.fullmatch('[a-f0-9]{64}', payload['revision']),
-                 'invalid_request')
+            return _run(data, _validate(payload['policy']), follow_up=action == 'follow-up', desktop_view=True)
+        _require(payload.get('confirm') is True and type(payload.get('item')) is int
+                 and 1 <= payload['item'] <= 500 and isinstance(payload.get('revision'), str)
+                 and re.fullmatch('[a-f0-9]{64}', payload['revision']), 'invalid_request')
+        selection = {'action', 'policy', 'item', 'revision', 'confirm'}
+        if action == 'webshare-preview':
+            from . import provider_replacement_webshare
+            _require(set(payload) == selection | {'plan_id', 'dry_run'} and payload['dry_run'] is True,
+                     'invalid_request')
+            plan_id = _plan_id(payload['plan_id'], 'invalid_request')
+            policy = _validate(payload['policy'])
+            return provider_replacement_webshare.preview(data, policy, plan_id, payload['item'], payload['revision'])
+        _require(action == 'record' and set(payload) == selection | {'decision'}
+                 and payload['decision'] in ('kept', 'submitted'), 'invalid_request')
         return _run(data, _validate(payload['policy']), record=payload['decision'],
-                    item=payload['item'], revision=payload['revision'])
+                    item=payload['item'], revision=payload['revision'], desktop_view=True)
     except _Refused as exc:
         raise personal.PersonalError(str(exc)) from None
     except (OSError, sqlite3.Error, ValueError, TypeError, IndexError, RecursionError, ArithmeticError,
@@ -454,9 +481,8 @@ def main(argv=None):
                  and bool(args.webshare_preview) == (args.plan_id is not None), 'invalid_arguments')
         if args.webshare_preview:
             from . import provider_replacement_webshare
-            _require(re.fullmatch('[1-9][0-9]{0,18}', args.plan_id) and int(args.plan_id) < 2**63,
-                     'invalid_arguments')
-            result = provider_replacement_webshare.preview(args.data, args.policy, int(args.plan_id),
+            plan_id = _plan_id(args.plan_id, 'invalid_arguments')
+            result = provider_replacement_webshare.preview(args.data, args.policy, plan_id,
                                                            args.item, args.revision)
         else:
             result = _run(args.data, _policy(args.policy), record=args.record, item=args.item,

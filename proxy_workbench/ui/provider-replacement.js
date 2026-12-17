@@ -30,18 +30,21 @@
     return control;
   }
 
-  function errorKey(code) {
+  function errorKey(code, online) {
     switch (code) {
       case 'period_conflict': case 'outside_period': case 'invalid_policy': case 'duplicate_decision': return code;
       case 'literal_address_required': case 'duplicate_address': return 'address';
-      case 'account_unavailable': case 'ownership_conflict': return 'account';
-      case 'revision_conflict': case 'not_eligible': return 'stale';
-      default: return 'failed';
+      case 'account_unavailable': case 'ownership_conflict': case 'vault_unavailable':
+      case 'provider_denied': case 'inventory_conflict': return 'account';
+      case 'revision_conflict': case 'not_eligible': case 'refusal_required': return 'stale';
+      case 'plan_conflict': case 'provider_limit': return 'checkPlan';
+      case 'provider_rate': case 'check_cooldown': return 'pause';
+      default: return online ? 'unknown' : 'failed';
     }
   }
 
   function panel(area, status, run, active) {
-    area.append(node('h3', '', label('open')), hint('intro'));
+    area.append(node('h3', '', label('open')), hint('scope'));
     run(() => api('/api/personal/list', {}), ({items}) => {
       const rows = items.filter(row => row.storage === 'system' &&
         !['unavailable', 'expired', 'delete_pending'].includes(row.status) &&
@@ -89,7 +92,8 @@
         const results = node('div');
         const message = node('p', 'hint');
         message.setAttribute('role', 'status');
-        const preview = button('preview', () => {
+        const addresses = new Map(entries.map(entry => [entry.id, entry.proxy]));
+        function review(action) {
           if (![start, end, limit, used].every(control => control.reportValidity())) return;
           const refs = roles => entries.filter(entry => roles.includes(entry.role.value))
             .map(({id, revision}) => ({id, revision}));
@@ -98,9 +102,11 @@
             owned_profiles:checks.filter(({check}) => check.checked).map(({id}) => id),
             period_start:start.value, period_end:end.value, limit:limit.valueAsNumber, prior_used:used.valueAsNumber,
             already_submitted:refs(['prior']).map(entry => entry.id)};
-          return submit({action:'preview', policy});
-        });
-        form.replaceChildren(policyFields, preview, message, results);
+          return submit({action, policy});
+        }
+        const preview = button('preview', () => review('preview'));
+        const follow = button('follow', () => review('follow-up'));
+        form.replaceChildren(policyFields, hint('followHint'), preview, follow, message, results);
         let version = 0;
         function invalidate() {
           ++version;
@@ -114,29 +120,78 @@
           if (!active() || preview.disabled || !form.contains(preview)) return;
           invalidate();
           const ticket = version;
-          preview.disabled = true;
+          const online = request.action === 'webshare-preview';
+          preview.disabled = follow.disabled = true;
           policyFields.inert = source.disabled = true;
           message.textContent = uiLabel('personal.working');
           try {
-            const report = await api('/api/personal/provider-replacement', request);
+            const report = await api('/api/personal/provider-replacement', request, {timeoutMs: online ? 45000 : 30000});
             if (!active() || version !== ticket || !form.contains(preview)) return;
             message.textContent = report.recorded ? label('saved') : '';
+            if (online) {
+              const proxy = addresses.get(request.policy.static[request.item - 1].id);
+              const outcome = report.state === 'validated' ? 'validated' : 'declined';
+              message.textContent = label(outcome, {proxy, plan:request.plan_id}) +
+                (report.cached ? ' ' + label('cached') : '');
+              return;
+            }
+            if (request.action === 'follow-up') return showFollow(report, request.policy);
             show(report, request.policy, ticket);
           } catch (error) {
-            if (active() && version === ticket) message.textContent = label(errorKey(error?.code));
+            if (active() && version === ticket) message.textContent = label(errorKey(error?.code, online));
           } finally {
-            preview.disabled = policyFields.inert = source.disabled = false;
+            preview.disabled = follow.disabled = policyFields.inert = source.disabled = false;
           }
         }
 
-        function show(report, policy, ticket) {
-          const addresses = new Map(entries.map(entry => [entry.id, entry.proxy]));
+        function table(titles, body) {
+          return node('div', 'table-wrap', node('table', 'imp-table',
+            node('thead', '', node('tr', '', ...titles.map(title => node('th', '', title)))), body));
+        }
+
+        function showFollow(report, policy) {
+          const sync = report.last_sync == null ? '—' : utc(report.last_sync);
+          results.append(node('p', '', label('followBudget', {...report, sync})),
+            node('p', '', label('followCounts', report.counts)), hint('followNote'));
+          if (!report.rows.length) return results.append(hint('noRecords'));
           const body = node('tbody');
-          const titles = [uiLabel('personal.address'), label('result'), label('failures'), label('times'), label('decision')];
+          for (const row of report.rows) {
+            const proxy = row.item == null ? '—' : addresses.get(policy.static[row.item - 1].id);
+            body.append(node('tr', '', node('td', 'mono', proxy), node('td', '', utc(row.recorded_at)),
+              node('td', '', label('follow.' + row.state)), node('td', '', label('reason.' + row.reason))));
+          }
+          results.append(table([uiLabel('personal.address'), label('recordedAt'), label('result'), label('reason')], body));
+        }
+
+        function show(report, policy, ticket) {
+          const body = node('tbody');
+          const titles = [uiLabel('personal.address'), label('result'), label('failures'), label('times'), label('actions')];
+          results.append(node('p', '', label('budget', report)), hint('evidence'));
+          // Decimal text preserves Webshare IDs beyond Number.MAX_SAFE_INTEGER.
+          const plan = input('text');
+          plan.inputMode = 'numeric';
+          if (policy.source === 'webshare' && report.rows.some(row => row.webshare_eligible)) {
+            results.append(hint('onlineHint'), field(label('plan'), plan));
+          }
           for (const row of report.rows) {
             const proxy = addresses.get(policy.static[row.item - 1].id);
             const actions = node('td');
             if (row.state === 'review') {
+              if (policy.source === 'webshare' && row.webshare_eligible) {
+                actions.append(button('online', () => {
+                  if (!active() || ticket !== version) return;
+                  const value = plan.value;
+                  if (!/^[1-9][0-9]{0,18}$/.test(value) || (value.length === 19 && value > '9223372036854775807')) {
+                    message.textContent = label('badPlan');
+                    plan.focus();
+                    return;
+                  }
+                  const revision = report.revision;
+                  if (!confirm(label('approve', {proxy, plan:value, revision}))) return;
+                  return submit({action:'webshare-preview', policy, plan_id:value, item:row.item, revision,
+                    dry_run:true, confirm:true});
+                }));
+              }
               for (const decision of ['kept','submitted']) {
                 actions.append(button(decision, () => {
                   if (!active() || ticket !== version ||
@@ -149,9 +204,7 @@
               node('td', '', String(row.failures)), node('td', '', row.first_at == null ? '—' :
                 utc(row.first_at) + ' – ' + utc(row.last_at)), actions));
           }
-          results.append(node('p', '', label('budget', report)), hint('evidence'),
-            node('div', 'table-wrap', node('table', 'imp-table',
-              node('thead', '', node('tr', '', ...titles.map(title => node('th', '', title)))), body)));
+          results.append(table(titles, body));
         }
       }
     });

@@ -33,7 +33,7 @@ import time
 from contextlib import contextmanager
 from http.server import BaseHTTPRequestHandler
 from array import array
-from bisect import bisect_right
+from bisect import bisect_left, bisect_right
 from collections.abc import Sequence
 from itertools import compress, islice
 import math
@@ -273,6 +273,11 @@ _STR_TYPES = frozenset((str,))
 _MAX_SORT_ROWS = 131_072
 _MAX_COUNTRY_ALIASES = 512
 
+# Only repeated large three-bound queries justify sorting three columns.
+_MIN_RANK_ROWS = 4096
+_MAX_SCOPE_GROUPS = 64
+_SCOPE_FIELDS = ('collection_id', 'profile_id', 'profile_revision', 'anonymity')
+
 
 class _ExportView:
     """One generation between two freshness transitions. Borrow rows for reads only."""
@@ -297,6 +302,10 @@ class _ExportView:
         self._latencies = {}
         self._measurements = None
         self._checked_at = None
+        self._rank_lock = threading.Lock()
+        self._rank_key = None
+        self._ranks = None
+        self._scope_groups = None
         # A token cannot alias a newer view, even when Python reuses a row id.
         # Holding just the token in an ETag cache never retains the publication.
         self.page_epoch = object()
@@ -781,6 +790,27 @@ class _ExportView:
             self._country_union = key, selected
         return selected
 
+    def ranked_matches(self, rows, key, columns, timestamps, bound, ceiling, cutoff, scoped):
+        """One order per window. Never retain a caller, cutoff or combined mask."""
+        with self._rank_lock:
+            if key != self._rank_key:
+                # A single page pays only the existing scan. Defer the extra
+                # indexes until another page requests the same order.
+                self._rank_key = key
+                self._ranks = self._scope_groups = None
+                return None
+            if scoped and self._scope_groups is None:
+                self._scope_groups = _scope_groups(rows)
+            if scoped and not self._scope_groups:
+                return None
+            latency, bandwidth = columns
+            if self._ranks is None:
+                self._ranks = tuple(_RankPrefix(column) for column in (latency, bandwidth, timestamps))
+            ms, throughput, age = self._ranks
+            matches = ms.prefix(latency, bound) & throughput.prefix(bandwidth, ceiling)
+            matches &= ~age.prefix(timestamps, cutoff, inclusive=False)
+            return _MaskedRows(rows, matches, self._scope_groups if scoped else None)
+
     def _uniform_field(self, field):
         """One boolean per requested schema field for this freshness window."""
         with self._lock:
@@ -951,6 +981,92 @@ class _LatencyBound(Sequence):
         if not 0 <= position < size:
             raise IndexError(index)
         return self._rows[position] if self._ordered else next(islice(iter(self), position, None))
+
+
+class _RankPrefix:
+    """Positions by measurement and one prefix in the original row order.
+
+    Each prefix costs one bit per row plus a 32-bit permutation. Comparing
+    ranks instead of cutoffs admits ties exactly and lets a moving clock
+    toggle only the positions that crossed the boundary since the last read.
+    All updates run under the view's rank lock.
+    """
+
+    def __init__(self, column):
+        self.order = array('I', sorted(range(len(column)), key=column.__getitem__))
+        self.count = self.mask = 0
+
+    def prefix(self, column, bound, *, inclusive=True):
+        search = bisect_right if inclusive else bisect_left
+        count = search(self.order, bound, key=column.__getitem__)
+        if count != self.count:
+            start, end = sorted((count, self.count))
+            changes = bytearray((len(column) + 7) // 8)
+            for position in self.order[start:end]:
+                changes[position >> 3] |= 1 << (position & 7)
+            self.mask ^= int.from_bytes(changes, 'little')
+            self.count = count
+        return self.mask
+
+
+def _scope_groups(rows):
+    """Disjoint bitmaps by published fields. No key-specific group is stored."""
+    masks = {}
+    for i, row in enumerate(rows):
+        fields = (row.get('collection_id'), row.get('profile_id'),
+                  row.get('profile_revision'), row.get('anonymity'))
+        try:
+            bits = masks.get(fields)
+        except TypeError:  # malformed unhashable profile, revision or level
+            return ()
+        if bits is None:
+            if len(masks) >= _MAX_SCOPE_GROUPS:
+                return ()
+            bits = masks[fields] = bytearray((len(rows) + 7) // 8)
+        bits[i >> 3] |= 1 << (i & 7)
+    return tuple(dict(zip(_SCOPE_FIELDS, fields), mask=int.from_bytes(bits, 'little'))
+                 for fields, bits in masks.items())
+
+
+class _MaskedRows(Sequence):
+    """One request's matches. Skip blocks by population count on deep pages."""
+
+    def __init__(self, rows, mask, groups):
+        self.rows, self.mask, self.groups = rows, mask, groups
+
+    def __len__(self):
+        return self.mask.bit_count()
+
+    def __getitem__(self, index):
+        if not isinstance(index, slice):
+            position = index + len(self) if index < 0 else index
+            if not 0 <= position < len(self):
+                raise IndexError(index)
+            return self[position:position + 1][0]
+        start, stop, step = index.indices(len(self))
+        if step != 1:
+            return self[:][index]
+        if start >= stop:
+            return []
+        remaining = stop - start
+        items = []
+        data = self.mask.to_bytes((self.mask.bit_length() + 7) // 8, 'little')
+        for offset in range(0, len(data), 128):
+            block = int.from_bytes(data[offset:offset + 128], 'little')
+            count = block.bit_count()
+            if start >= count:
+                start -= count
+                continue
+            while start:
+                block &= block - 1
+                start -= 1
+            while block:
+                items.append(self.rows[offset * 8 + (block & -block).bit_length() - 1])
+                remaining -= 1
+                if not remaining:
+                    return items
+                block &= block - 1
+        return items
 
 
 class _AgeBound(Sequence):
@@ -1925,7 +2041,10 @@ class WorkbenchService(apiv1.Service):
                 rows = view.selection(query.get('sort'), indexed, country)
             if indexed:
                 query = dict(query, protocol=None)
-            if rows and in_scope:
+            combined = (len(rows) >= _MIN_RANK_ROWS and status.get('reader_state') == 'ok'
+                        and query.get('max_age_seconds') is not None and query.get('min_mbps')
+                        and query.get('max_latency_ms') is not None)
+            if rows and in_scope and (not combined or view.uniform_scope_match(query) is True):
                 bounded = self._latency_bound(view, rows, query, indexed, countries, clock=clock)
                 if bounded is not None:
                     return bounded, view, now
@@ -1933,11 +2052,18 @@ class WorkbenchService(apiv1.Service):
                 # The numeric index is always the full published order. Apply
                 # this request's scope to surviving positions before counting
                 # or slicing, even if none of the numeric bounds removed rows.
-                fields = ('collection_id', 'profile_id', 'profile_revision', 'anonymity')
-                numeric = {k: v for k, v in query.items() if k not in fields}
-                bounded = self._latency_bound(view, rows, numeric, indexed, countries, clock=clock)
+                scope = {field: query[field] for field in _SCOPE_FIELDS if field in query}
+                numeric = {k: v for k, v in query.items() if k not in _SCOPE_FIELDS}
+                bounded = self._latency_bound(view, rows, numeric, indexed, countries, clock=clock,
+                                              scoped=True)
                 if bounded is not None:
-                    scope = {field: query.get(field) for field in fields}
+                    if isinstance(bounded, _MaskedRows):
+                        # Apply the same guard to each distinct group, before
+                        # counting even a single match. Only this request owns
+                        # the intersection. The groups are disjoint.
+                        groups = self._filter_rows(bounded.groups, scope, now=clock, allowed_collections=allowed)
+                        bounded.mask &= sum(group['mask'] for group in groups)
+                        return bounded, view, now
                     rows = self._filter_rows(bounded, scope, now=clock, allowed_collections=allowed)
                     return rows, view, now
             countries = ()
@@ -1985,7 +2111,7 @@ class WorkbenchService(apiv1.Service):
         return self._guard_objects(rows, call, 'collection_id', 'collections'), view, now
 
     @staticmethod
-    def _latency_bound(view, rows, query, protocol, countries, clock=None):
+    def _latency_bound(view, rows, query, protocol, countries, clock=None, *, scoped=False):
         """Apply bounds to a fresh order. Callers must still enforce any remaining scope."""
         bound = query.get('max_latency_ms')
         minimum = query.get('min_mbps')
@@ -2061,6 +2187,11 @@ class WorkbenchService(apiv1.Service):
                                                    exclude_hosting=exclude_hosting)
             if columns is None:
                 return None
+            if bound is not None and cutoff is not None and len(rows) >= _MIN_RANK_ROWS:
+                key = (sort if sort in _SORT_KEYS else None, protocol, countries, exclude_hosting)
+                ranked = view.ranked_matches(rows, key, columns, column, bound, ceiling, cutoff, scoped)
+                if ranked is not None:
+                    return ranked
             latency, bandwidth = columns
             ordered = sort == 'bandwidth' and not exclude_hosting
             if checked is None:
