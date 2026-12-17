@@ -1,0 +1,11 @@
+FROM docker.io/library/golang:1.26 AS build
+WORKDIR /src
+COPY go.mod go.sum worker.go ./
+RUN go mod download && CGO_ENABLED=0 go build -mod=readonly -trimpath -o /worker . && \
+    test "$(printf '%s' '<html><body>Local probe</body></html>' | /worker)" = \
+    "a868b380244f28d2f8b4493275467bd3ffd71488ff36e742bc64e458c568d5b6"
+
+FROM scratch
+COPY --from=build /worker /worker
+USER 65534:65534
+ENTRYPOINT ["/worker"]

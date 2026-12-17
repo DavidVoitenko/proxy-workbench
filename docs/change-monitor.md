@@ -1,4 +1,4 @@
-# Monitor your own pages with changedetection.io or Crawl4AI
+# Monitor your own pages with changedetection.io, Crawl4AI or Firecrawl
 
 Use a dedicated **personal gateway** for an authorized monitoring job on a
 trusted machine. Workbench keeps the upstream password. The exported
@@ -6,7 +6,7 @@ trusted machine. Workbench keeps the upstream password. The exported
 contains one fixed HTTP loopback endpoint. It contains no upstream addresses,
 credentials, watched pages or direct fallback. A monitor still needs to
 select that entry for each watch. For a single static page with no UI or scheduler,
-use the [Crawl4AI command](#crawl4ai) after verifying the listener.
+verify the listener and choose [Crawl4AI](#crawl4ai) or [Firecrawl](#firecrawl).
 
 ## Verify the listener
 
@@ -183,31 +183,70 @@ or rate limits. Each invocation makes at most one page request, without
 retries, direct fallback, linked resources or an automatic schedule.
 `--reuse-seconds` is for changedetection.io only.
 
-## Reuse the same listener
+## Firecrawl
 
-For **self-hosted Firecrawl** workers that already share the same loopback
-namespace, supply the [proxy server setting](https://github.com/firecrawl/firecrawl/blob/main/apps/api/.env.example)
-to the API and Playwright processes that use it. Keep their listeners private.
-The [upstream Compose file](https://github.com/firecrawl/firecrawl/blob/main/docker-compose.yaml)
-shows which services consume this setting. Its default bridge cannot use the
-host's loopback address.
+Use the [Firecrawl HTML-to-Markdown library](https://github.com/firecrawl/html-to-markdown/tree/1af9901a5d61)
+locally on Linux. The worker uses the [converter and plugins from Firecrawl v2.10](https://github.com/firecrawl/firecrawl/tree/v2.10/apps/api/sharedLibs/go-html-to-md).
+Workbench handles the single HTTPS request through the checked personal port
+and verifies the owner marker before sending HTML to the worker on stdin.
+The worker runs with networking disabled. No API key, Firecrawl server,
+browser or `PROXY_SERVER` setting is needed.
+
+Build the [worker](../integrations/firecrawl/Containerfile) once as the same
+non-root user with local Podman. The build downloads a Go image and modules,
+then checks a synthetic conversion. Probe the local image before use.
 
 ```sh
-python -m proxy_workbench change-monitor --personal-port "$personal_port" --confirm-personal &&
-  export PROXY_SERVER="http://127.0.0.1:$personal_port"
+/usr/bin/podman --remote=false build --http-proxy=false \
+  -t localhost/workbench-firecrawl:1af9901a5d61 integrations/firecrawl
+printf '%s' '<html><body>Local probe</body></html>' | \
+  /usr/bin/podman --remote=false run --rm -i --pull=never --network=none \
+    --http-proxy=false --log-driver=none --read-only --cap-drop=all \
+    --security-opt=no-new-privileges --timeout=45 localhost/workbench-firecrawl:1af9901a5d61
 ```
 
-Use a dedicated shell and clear `PROXY_SERVER` after launching those processes.
-No proxy username or password is required.
+Expect `a868b380244f28d2f8b4493275467bd3ffd71488ff36e742bc64e458c568d5b6`.
+Stop if the build or probe fails. Keep this local image tag under your control.
+
+[Verify the listener](#verify-the-listener), publish the [same public ownership
+marker](#compare-one-page) and set `page`, `owner` and `marker` for your service.
+The same page restrictions, response limits and refusal rules apply. Skip
+the Crawl4AI build and command.
+
+```sh
+check_firecrawl() {
+  python -m proxy_workbench change-monitor --personal-port "$personal_port" \
+    --confirm-personal --firecrawl "$page" --confirm-owner "$owner" \
+    --owner-meta "$marker" "$@"
+}
+check_firecrawl
+```
+
+Save `markdown_sha256` when `changed` is null. For a later check, enter that
+digest from the same page and worker. The digest covers the converter's raw
+Markdown before any Firecrawl API post-processing. Start a fresh baseline
+when switching converters.
+
+```sh
+read -r baseline
+check_firecrawl --baseline "$baseline"
+```
+
+Treat a nonzero exit as a failed check. For `firecrawl_unavailable`, check
+the local image and Podman with the probe above. Workbench never pulls an
+image or tries another converter or route.
 
 ## Verification scope
 
-`python -m unittest tests.test_change_monitor138 tests.test_change_monitor162 tests.test_monitor175`
+`python -m unittest tests.test_change_monitor138 tests.test_change_monitor162 tests.test_monitor175 tests.test_monitor182`
 checks file contents, permissions, refusal of unsafe destinations and CLI
 preparation against a live loopback personal listener. The Crawl4AI tests
 exercise an actual HTTPX CONNECT refusal on loopback, use synthetic responses
 and substitute the worker and SDK interfaces. The Podman probe above is
-the separate check for the installed SDK.
+the separate check for the installed SDK. The Firecrawl tests terminate a
+real HTTPS tunnel on loopback with a temporary test CA, serve synthetic HTML
+and substitute the Podman process. The image build and probe check the Go
+converter separately.
 
 A separate ARM64 Linux guest with only loopback ran Compose 2.40.3 and
 changedetection.io 0.71.3. After `up --wait`, the monitor API confirmed the
