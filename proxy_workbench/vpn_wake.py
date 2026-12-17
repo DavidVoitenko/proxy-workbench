@@ -9,6 +9,7 @@ from .trusted_networks import NetworkTracker
 from .vpn_exits import VpnError
 
 
+NETWORK_HOLDS = frozenset({'captive_portal', 'network_limited', 'network_unsettled'})
 _NETWORK_ONLINE = frozenset({'satisfied', 'online', 'connected'})
 _NETWORK_OFFLINE = frozenset({'unsatisfied', 'offline', 'none', 'disconnected', 'lost'})
 _NETWORK_REQUIRES = frozenset({'requires_connection', 'requiresconnection', 'requires connection'})
@@ -31,6 +32,8 @@ def _normalize_network_state(network_state=None, online=None):
         elif cleaned in _NETWORK_OFFLINE:
             normalized_state = 'unsatisfied' if cleaned == 'unsatisfied' else 'offline'
             implied_online = False
+        elif cleaned in NETWORK_HOLDS:
+            normalized_state, implied_online = cleaned, False
         elif cleaned in _NETWORK_REQUIRES:
             normalized_state, implied_online = 'requires_connection', False
         else:
@@ -78,6 +81,8 @@ class DeliveryGuard:
     def _connectivity_locked(self):
         # A local route can disappear before a native path notification, or
         # return while the OS still requires a connection. Respect both holds.
+        if self._network_state in NETWORK_HOLDS:
+            return False, self._network_state
         if self._route_available is False:
             return False, 'offline'
         return self._network_online, self._network_state
@@ -130,7 +135,8 @@ class DeliveryGuard:
         listener. It cannot finish until that listener has closed.
         """
         with self._lock:
-            return not (self._stopping or self._sleeping or self._failed)
+            return not (self._stopping or self._sleeping or self._failed
+                        or self._network_state in NETWORK_HOLDS)
 
     def interrupt(self, reason, close, *, online=None, network_state=None, route_available=None):
         if reason not in ('sleep', 'wake', 'network', 'vault-lock'):
@@ -184,6 +190,7 @@ class DeliveryGuard:
             if self._stopping or self._failed:
                 raise VpnError('busy')
             revision = self._revision
+            held = self._network_state in NETWORK_HOLDS
             if action == 'restore-status' and 'delivery_revision' in body:
                 # A late review from before the transition must not replace a
                 # newer window's confirmation. Older clients omit this field.
@@ -196,11 +203,13 @@ class DeliveryGuard:
                     raise VpnError('preview_expired')
                 if body.get('confirm') is not True:
                     raise VpnError('confirmation_required')
+                if held and action in ('issue', 'restore-issue', 'invite', 'reach-issue', 'renew', 'udp-probe'):
+                    raise VpnError(self._network_state)
 
         # Poll only the local delivery guard. Preparing a restore review here
         # would replace the single-use confirmation in every other window.
         result = {} if action == 'wake-status' else dispatch(body)
-        if action == 'wake-status' or (action == 'status' and result.get('restore', {}).get('has_pending')):
+        if action == 'wake-status' or (action == 'status' and (held or result.get('restore', {}).get('has_pending'))):
             from .vpn_restore import RestoreJournal
             try:
                 result['network_blockers'], _ = RestoreJournal._network_blockers(self)

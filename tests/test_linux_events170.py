@@ -245,7 +245,7 @@ class SignalTests(unittest.TestCase):
             manager.network(1, connectivity=2)
             clock.monotonic.return_value += 1
             events._flush()
-            emit.assert_called_with('network', {'status': 'requires_connection'})
+            emit.assert_called_with('network', {'status': 'captive_portal'})
 
     def test_two_services_must_both_return_before_recovery(self):
         bus = Bus()

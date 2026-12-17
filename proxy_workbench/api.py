@@ -273,7 +273,7 @@ _STR_TYPES = frozenset((str,))
 _MAX_SORT_ROWS = 131_072
 _MAX_COUNTRY_ALIASES = 512
 
-# Only repeated large three-bound queries justify sorting three columns.
+# Only repeated large three-bound queries justify sorting timestamps.
 _MIN_RANK_ROWS = 4096
 _MAX_SCOPE_GROUPS = 64
 _SCOPE_FIELDS = ('collection_id', 'profile_id', 'profile_revision', 'anonymity')
@@ -605,7 +605,8 @@ class _ExportView:
             self._checked_at = key, entry
         return entry
 
-    def _checked_and_measurements(self, rows, sort, protocol, countries, *, exclude_hosting, cutoff):
+    def _checked_and_measurements(self, rows, sort, protocol, countries, *, exclude_hosting, cutoff,
+                                  scoped=False):
         """Build checked_at and measurement columns in one pass when both caches are cold."""
         n = len(rows)
         if not n or n > _MAX_CHECKED_AT_ROWS or n > _MAX_MEASUREMENT_ROWS:
@@ -619,9 +620,10 @@ class _ExportView:
         age_hit = age_cached is not None and age_cached[0] == age_key
         meas_hit = meas_cached is not None and meas_cached[0] == meas_key
         if age_hit and meas_hit:
-            return age_cached[1], meas_cached[1]
+            return age_cached[1], meas_cached[1], None
         if age_hit or meas_hit:
             return None
+        scope_masks = _ScopeMasks(n) if scoped else None
         inf = math.inf
         ca_vals = [0.0] * n
         lat_vals = [inf] * n
@@ -632,6 +634,8 @@ class _ExportView:
                 if type(checked) not in _NUMERIC_TYPES:
                     return None
                 ca_vals[i] = checked
+                if scope_masks is not None:
+                    scope_masks.add(i, row)
                 ms = row['latency_ms']
                 if ms is not None:
                     if type(ms) not in _NUMERIC_TYPES:
@@ -669,7 +673,7 @@ class _ExportView:
             self._checked_at = age_key, entry
             if cutoff <= newest:
                 self._measurements = meas_key, columns
-        return entry, columns
+        return entry, columns, scope_masks.groups() if scope_masks is not None else None
 
     def _checked_and_latencies(self, rows, sort, protocol, countries, *, cutoff):
         """Build checked_at and latency columns in one pass when both caches are cold."""
@@ -790,25 +794,41 @@ class _ExportView:
             self._country_union = key, selected
         return selected
 
-    def ranked_matches(self, rows, key, columns, timestamps, bound, ceiling, cutoff, scoped):
+    def ranked_matches(self, rows, key, columns, timestamps, bound, ceiling, cutoff, scoped,
+                       groups=None):
         """One order per window. Never retain a caller, cutoff or combined mask."""
         with self._rank_lock:
-            if key != self._rank_key:
-                # A single page pays only the existing scan. Defer the extra
-                # indexes until another page requests the same order.
+            first = key != self._rank_key
+            if first:
                 self._rank_key = key
                 self._ranks = self._scope_groups = None
-                return None
+                if not scoped:
+                    return None
             if scoped and self._scope_groups is None:
-                self._scope_groups = _scope_groups(rows)
+                if groups is None:
+                    scope_masks = _ScopeMasks(len(rows))
+                    for i, row in enumerate(rows):
+                        scope_masks.add(i, row)
+                        if scope_masks.masks is None:
+                            break
+                    groups = scope_masks.groups()
+                self._scope_groups = groups
             if scoped and not self._scope_groups:
                 return None
             latency, bandwidth = columns
+            if first:
+                # The groups replace the first page's per-row access scan.
+                # Only a repeat needs a sorted timestamp column.
+                bits = bytearray((len(rows) + 7) // 8)
+                for i, stamp in enumerate(timestamps):
+                    if stamp >= cutoff and latency[i] <= bound and bandwidth[i] <= ceiling:
+                        bits[i >> 3] |= 1 << (i & 7)
+                return _MaskedRows(rows, int.from_bytes(bits, 'little'), self._scope_groups)
             if self._ranks is None:
-                self._ranks = tuple(_RankPrefix(column) for column in (latency, bandwidth, timestamps))
+                self._ranks = _ThresholdMask(), _ThresholdMask(), _AgePrefix(timestamps)
             ms, throughput, age = self._ranks
-            matches = ms.prefix(latency, bound) & throughput.prefix(bandwidth, ceiling)
-            matches &= ~age.prefix(timestamps, cutoff, inclusive=False)
+            matches = ms.match(latency, bound) & throughput.match(bandwidth, ceiling)
+            matches &= ~age.expired(timestamps, cutoff)
             return _MaskedRows(rows, matches, self._scope_groups if scoped else None)
 
     def _uniform_field(self, field):
@@ -983,22 +1003,43 @@ class _LatencyBound(Sequence):
         return self._rows[position] if self._ordered else next(islice(iter(self), position, None))
 
 
-class _RankPrefix:
-    """Positions by measurement and one prefix in the original row order.
+class _ThresholdMask:
+    """One inclusive upper bound per measurement, protected by the view's rank lock.
 
-    Each prefix costs one bit per row plus a 32-bit permutation. Comparing
-    ranks instead of cutoffs admits ties exactly and lets a moving clock
-    toggle only the positions that crossed the boundary since the last read.
-    All updates run under the view's rank lock.
+    Store only observed values bracketing the bound. Any limit in this
+    interval selects the same rows, including ties and missing values (+inf).
     """
+
+    def __init__(self):
+        self.lower = self.upper = self.mask = 0
+
+    def match(self, column, bound):
+        if not self.lower <= bound < self.upper:
+            lower, upper = -math.inf, math.inf
+            # Pack the binary digits in C. Row zero is the least significant bit.
+            digits = bytearray(b'0') * len(column)
+            for i, value in enumerate(column):
+                if value <= bound:
+                    digits[i] = 49  # ASCII '1'
+                    if value > lower:
+                        lower = value
+                elif value < upper:
+                    upper = value
+            self.lower, self.upper = lower, upper
+            digits.reverse()
+            self.mask = int(digits, 2)
+        return self.mask
+
+
+class _AgePrefix:
+    """Sorted positions and a bitmap of timestamps strictly before the cutoff."""
 
     def __init__(self, column):
         self.order = array('I', sorted(range(len(column)), key=column.__getitem__))
         self.count = self.mask = 0
 
-    def prefix(self, column, bound, *, inclusive=True):
-        search = bisect_right if inclusive else bisect_left
-        count = search(self.order, bound, key=column.__getitem__)
+    def expired(self, column, cutoff):
+        count = bisect_left(self.order, cutoff, key=column.__getitem__)
         if count != self.count:
             start, end = sorted((count, self.count))
             changes = bytearray((len(column) + 7) // 8)
@@ -1009,23 +1050,32 @@ class _RankPrefix:
         return self.mask
 
 
-def _scope_groups(rows):
-    """Disjoint bitmaps by published fields. No key-specific group is stored."""
-    masks = {}
-    for i, row in enumerate(rows):
-        fields = (row.get('collection_id'), row.get('profile_id'),
-                  row.get('profile_revision'), row.get('anonymity'))
+class _ScopeMasks:
+    """Collect disjoint bitmaps while the cold measurement scan already has each row."""
+
+    def __init__(self, size):
+        self.width = (size + 7) // 8
+        self.masks = {}
+
+    def add(self, i, row):
+        if self.masks is None:
+            return
         try:
-            bits = masks.get(fields)
-        except TypeError:  # malformed unhashable profile, revision or level
-            return ()
+            fields = (row['collection_id'], row['profile_id'], row['profile_revision'], row['anonymity'])
+            bits = self.masks.get(fields)
+        except (KeyError, TypeError):
+            self.masks = None
+            return
         if bits is None:
-            if len(masks) >= _MAX_SCOPE_GROUPS:
-                return ()
-            bits = masks[fields] = bytearray((len(rows) + 7) // 8)
+            if len(self.masks) >= _MAX_SCOPE_GROUPS:
+                self.masks = None
+                return
+            bits = self.masks[fields] = bytearray(self.width)
         bits[i >> 3] |= 1 << (i & 7)
-    return tuple(dict(zip(_SCOPE_FIELDS, fields), mask=int.from_bytes(bits, 'little'))
-                 for fields, bits in masks.items())
+
+    def groups(self):
+        return tuple(dict(zip(_SCOPE_FIELDS, fields), mask=int.from_bytes(bits, 'little'))
+                     for fields, bits in (self.masks or {}).items())
 
 
 class _MaskedRows(Sequence):
@@ -2149,6 +2199,7 @@ class WorkbenchService(apiv1.Service):
         cutoff = None
         columns = None
         lat_column = None
+        groups = None
         if max_age is not None:
             if clock is None:
                 return None
@@ -2163,9 +2214,10 @@ class WorkbenchService(apiv1.Service):
                     rows, sort, protocol, countries,
                     exclude_hosting=exclude_hosting if minimum else False,
                     cutoff=cutoff,
+                    scoped=scoped and minimum and bound is not None and len(rows) >= _MIN_RANK_ROWS,
                 )
                 if fused is not None:
-                    timestamps, columns = fused
+                    timestamps, columns, groups = fused
             elif bound is not None:
                 fused = view._checked_and_latencies(rows, sort, protocol, countries, cutoff=cutoff)
                 if fused is not None:
@@ -2189,7 +2241,8 @@ class WorkbenchService(apiv1.Service):
                 return None
             if bound is not None and cutoff is not None and len(rows) >= _MIN_RANK_ROWS:
                 key = (sort if sort in _SORT_KEYS else None, protocol, countries, exclude_hosting)
-                ranked = view.ranked_matches(rows, key, columns, column, bound, ceiling, cutoff, scoped)
+                ranked = view.ranked_matches(rows, key, columns, column, bound, ceiling, cutoff, scoped,
+                                             groups)
                 if ranked is not None:
                     return ranked
             latency, bandwidth = columns
