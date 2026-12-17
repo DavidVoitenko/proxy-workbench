@@ -108,7 +108,7 @@ def _entry(row):
 def _parse(text):
     try:
         fmt, rows = _records(text)
-        unique, issues, duplicates, total = {}, [], 0, 0
+        unique, lines, issues, duplicates, total = {}, [], [], 0, 0
         for line, row in rows:
             total += 1
             if total > personal.MAX_ROWS:
@@ -118,6 +118,7 @@ def _parse(text):
                 prior = unique.get(entry.key)
                 if prior is None:
                     unique[entry.key] = entry
+                    lines.append(line)
                 elif prior.password != entry.password:
                     raise personal_import.FormatError('conflicting_password')
                 else:
@@ -134,7 +135,7 @@ def _parse(text):
     columns = ['protocol', 'host', 'port']
     if authenticated:
         columns.extend(('username', 'password'))
-    return entries, dict(format=fmt, columns=columns, valid=len(entries), authenticated=authenticated,
+    return entries, tuple(lines), dict(format=fmt, columns=columns, valid=len(entries), authenticated=authenticated,
                          duplicates=duplicates, rejected=len(issues), issues=issues[:50],
                          protocols=dict(Counter(item.endpoint.scheme for item in entries)))
 
@@ -144,7 +145,7 @@ def _binding(token):
     return hashlib.sha256(b'workbench-scrapoxy-v1\0' + token.encode('ascii')).hexdigest()
 
 
-def _preview(desk, entries, report):
+def _preview(desk, entries, lines, report):
     if not entries or report['rejected']:
         return dict(report, ticket=None, system_available=False, file_unlocked=False)
     text = '\n'.join(item.endpoint.url(item if item.username is not None else None) for item in entries)
@@ -153,14 +154,15 @@ def _preview(desk, entries, report):
     if not plan['ticket'] or not desk.ticket or desk.ticket[2] != entries:
         desk.handle('discard', dict(ticket=plan['ticket']))
         raise personal.PersonalError('invalid_table')
+    desk.scrapoxy_lines = lines
     return dict(report, ticket=_binding(plan['ticket']), system_available=plan['system_available'],
                 file_unlocked=plan['file_unlocked'])
 
 
-def _compare(desk, storage):
+def _compare(desk, storage, differences=None):
     """Compare only this destination. Never persist an import manifest or a password digest."""
     native, deadline, entries = desk.ticket
-    pending = {entry.key: entry for entry in entries}
+    pending = {entry.key: (line, entry) for line, entry in zip(desk.scrapoxy_lines, entries, strict=True)}
     endpoints = {entry.endpoint.canonical for entry in entries}
     counts = dict(unchanged=0, changed=0, missing=0, other=0)
     # Bind the review to this preview, destination and the saved rows it covered.
@@ -177,13 +179,16 @@ def _compare(desk, storage):
                 access = desk._access(store, row)
                 with store.resolve(access.id, access_revision=row['revision']) as saved:
                     key = (row['proxy'], saved.username if access.secret_ref else None)
-                    item = pending.pop(key, None)
-                    if item is not None:
+                    match = pending.pop(key, None)
+                    if match is not None:
+                        line, item = match
                         if not tagged:
                             category = 'other'
                         elif access.secret_ref and not hmac.compare_digest(
                                 item.password.encode('utf-8'), saved.password.encode('utf-8')):
                             category = 'changed'
+                            if differences is not None:
+                                differences[line] = dict(id=row['id'], revision=row['revision'], storage=storage)
                         else:
                             category = 'unchanged'
             if category == 'missing' and not tagged:
@@ -195,15 +200,45 @@ def _compare(desk, storage):
     return dict(counts, new=len(pending), comparison=proof.hexdigest())
 
 
+def _matches(desk, token):
+    return (desk.ticket and desk.scrapoxy_lines and type(token) is str
+            and re.fullmatch('[a-f0-9]{64}', token)
+            and hmac.compare_digest(token, _binding(desk.ticket[0])))
+
+
+def _verify(desk, payload, differences=None):
+    proof = payload['comparison']
+    if (type(proof) is not str or not re.fullmatch('[a-f0-9]{64}', proof)
+            or not hmac.compare_digest(proof, _compare(desk, payload['storage'], differences)['comparison'])):
+        raise personal.PersonalError('preview_expired')
+
+
+def selection(desk, payload):
+    """Resolve one changed line inside the locked private desk, never in the preview response."""
+    if (payload.keys() != {'ticket', 'storage', 'comparison', 'line'}
+            or payload['storage'] not in ('session', 'system', 'file')
+            or type(payload['line']) is not int or payload['line'] < 1):
+        raise personal.PersonalError('invalid_request')
+    if not _matches(desk, payload['ticket']) or time.monotonic() >= desk.ticket[1]:
+        raise personal.PersonalError('preview_expired')
+    differences = {}
+    _verify(desk, payload, differences)
+    if payload['line'] not in differences:
+        raise personal.PersonalError('preview_expired')
+    return differences[payload['line']]
+
+
 def handler(app, payload):
     """Owner-only POST. Only a fixed summary and a short-lived receipt leave the desk."""
     if type(payload) is not dict:
         raise personal.PersonalError('invalid_request')
     action = payload.get('action')
     if action == 'preview' and payload.keys() == {'action', 'text'}:
-        entries, report = _parse(payload['text'])
+        entries, lines, report = _parse(payload['text'])
     elif action in ('compare', 'import'):
         fields = {'action', 'ticket', 'storage'}
+        if action == 'compare' and payload.get('include_lines') is True:
+            fields.add('include_lines')
         if action == 'import':
             fields.add('confirm')
             # Keep accepting the original add-only import from older desktops.
@@ -222,10 +257,9 @@ def handler(app, payload):
     try:
         with desk.lock:
             if action == 'preview':
-                return _preview(desk, entries, report)
+                return _preview(desk, entries, lines, report)
             token = payload['ticket']
-            if (not desk.ticket or type(token) is not str or not re.fullmatch('[a-f0-9]{64}', token)
-                    or not hmac.compare_digest(token, _binding(desk.ticket[0]))):
+            if not _matches(desk, token):
                 if action == 'discard':
                     return {}
                 raise personal.PersonalError('preview_expired')
@@ -235,12 +269,13 @@ def handler(app, payload):
             if time.monotonic() >= desk.ticket[1]:
                 raise personal.PersonalError('preview_expired')
             if action == 'compare':
-                return _compare(desk, payload['storage'])
+                differences = {} if payload.get('include_lines') else None
+                result = _compare(desk, payload['storage'], differences)
+                if differences is not None:
+                    result['changed_lines'] = sorted(differences)
+                return result
             if 'comparison' in payload:
-                proof = payload['comparison']
-                if (type(proof) is not str or not re.fullmatch('[a-f0-9]{64}', proof)
-                        or not hmac.compare_digest(proof, _compare(desk, payload['storage'])['comparison'])):
-                    raise personal.PersonalError('preview_expired')
+                _verify(desk, payload)
             result = desk.handle('import', dict(ticket=native, storage=payload['storage'], provider='Scrapoxy'))
             return dict(added=result['added'], skipped=result['skipped'])
     except (sqlite3.Error, vaults.SecretError, OSError, ValueError):

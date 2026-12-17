@@ -439,6 +439,7 @@ class PersonalDesk:
         # These events carry no account details or references to a controller.
         self._pool_wakes = {}
         self.ticket = None
+        self.scrapoxy_lines = ()
         self.timer = None
         self.worker = None
         self._provider_limits = {}
@@ -482,6 +483,7 @@ class PersonalDesk:
         if self.timer is not None:
             self.timer.cancel()
         self.timer = self.ticket = None
+        self.scrapoxy_lines = ()
 
     def _expire(self, ticket):
         with self.lock:
@@ -1549,6 +1551,9 @@ class PersonalDesk:
             return dict(listener=self.listener.info() if self.listener else None)
         if action == 'list':
             return self.listing()
+        if action == 'scrapoxy-selection':
+            from . import scrapoxy_import
+            return scrapoxy_import.selection(self, body)
         if action in ('provider-usage', 'provider-budget'):
             storage = body.get('storage')
             if storage not in ('session', 'system', 'file'):
