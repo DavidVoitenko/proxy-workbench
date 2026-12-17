@@ -1,4 +1,4 @@
-"""Offline OpenClash profiles and HomeProxy node links from reviewed personal exports."""
+"""Offline OpenClash profiles and HomeProxy or Passwall2 node links from reviewed personal exports."""
 from __future__ import annotations
 
 import argparse
@@ -28,18 +28,20 @@ class _Parser(argparse.ArgumentParser):
 def _parser() -> argparse.ArgumentParser:
     parser = _Parser(prog='proxy-workbench router-profile', allow_abbrev=False,
                      description='Prepare an approved personal export without network or router access.')
-    parser.add_argument('--target', choices=('openclash', 'homeproxy'), default='openclash')
+    parser.add_argument('--target', choices=('openclash', 'homeproxy', 'passwall2'), default='openclash')
     parser.add_argument('--input-format', choices=('clash', 'links'), default='clash',
-                        help='Workbench personal export format. Links are only accepted for HomeProxy.')
+                        help='Workbench personal export format. Links are accepted for HomeProxy and Passwall2.')
     parser.add_argument('--input', required=True, metavar='FILE', help='reviewed Workbench personal export')
     parser.add_argument('--output', required=True, metavar='FILE', help='private destination, new unless refreshing')
     mode = parser.add_mutually_exclusive_group()
+    mode.add_argument('--preview', action='store_true', help='preview a one-time Passwall2 export for 120 seconds')
+    mode.add_argument('--save', action='store_true', help='save a confirmed Passwall2 preview without refresh')
     mode.add_argument('--preview-refresh', action='store_true',
-                      help='review a new HomeProxy approval for 120 seconds')
+                      help='review a new HomeProxy or Passwall2 approval for 120 seconds')
     parser.add_argument('--confirm-preview', metavar='CODE',
-                        help='HomeProxy only, confirm the preview with --enable-refresh')
+                        help='confirm the preview with --save or --enable-refresh')
     parser.add_argument('--measurements', metavar='FILE',
-                        help='private local HomeProxy check results, required for ranked selection')
+                        help='private local check results, required for ranked selection')
     mode.add_argument('--enable-refresh', action='store_true',
                       help='approve a new local router file for refresh')
     mode.add_argument('--refresh', action='store_true',
@@ -52,7 +54,7 @@ def _parser() -> argparse.ArgumentParser:
     parser.add_argument('--max-bytes', type=int, default=DEFAULT_BYTES, help='output byte cap, default 65536')
     parser.add_argument('--confirm-owner', action='store_true', help='I reviewed and own all exits in this file')
     parser.add_argument('--confirm-nodes-only', action='store_true',
-                        help='HomeProxy only: I manage routing, DNS, UDP refusal and LAN/IPv6 policy separately')
+                        help='HomeProxy or Passwall2: I manage routing, DNS, UDP refusal and LAN/IPv6 policy separately')
     parser.add_argument('--include-credentials', action='store_true', help='keep credentials already in the input')
     parser.add_argument('--confirm-credentials', action='store_true', help='I accept writing plaintext credentials')
     return parser
@@ -134,7 +136,7 @@ def _prepare(content, max_exits, max_bytes, credentials, *, priority=None):
                      credentials=any('username' in row for row in rows))
 
 
-def _homeproxy_entries(content, source_format):
+def _node_entries(content, source_format, target):
     """Parse node inputs only. Never flatten a destination or application policy."""
     try:
         if source_format == 'links':
@@ -144,7 +146,7 @@ def _homeproxy_entries(content, source_format):
             entries = []
             for line in lines:
                 if line.startswith('socks4://'):
-                    raise VpnError('homeproxy_scheme_unsupported')
+                    raise VpnError(f'{target}_scheme_unsupported')
                 entry = personal.parse_entry(line)
                 canonical = entry.endpoint.url(entry if entry.username is not None else None)
                 if line != canonical:
@@ -155,7 +157,7 @@ def _homeproxy_entries(content, source_format):
         obj = json.loads(content.decode('utf-8'), object_pairs_hook=route_policy.unique_fields)
         if (type(obj) is not dict or set(obj) != _FIELDS | {'proxy-groups'}
                 or obj.get('rules') != ['NETWORK,UDP,REJECT', 'MATCH,Personal']):
-            raise VpnError('homeproxy_policy_not_representable')
+            raise VpnError(f'{target}_policy_not_representable')
         doc = _review(content)
         entries = []
         for row in doc['proxies']:
@@ -170,7 +172,7 @@ def _homeproxy_entries(content, source_format):
                 # the plain SOCKS5 identity, never guess its DNS semantics.
                 identity = vpn_exits.Exit(entry, vpn_exits.Source.IMPORT)
                 if row['name'] != 'exit-' + identity.id:
-                    raise VpnError('homeproxy_socks_dns_unproven')
+                    raise VpnError(f'{target}_socks_dns_unproven')
             entries.append(entry)
         return entries
     except VpnError:
@@ -179,17 +181,23 @@ def _homeproxy_entries(content, source_format):
         raise VpnError('invalid_profile') from None
 
 
-def _homeproxy(entries, max_exits, max_bytes, credentials):
+def _node_links(entries, max_exits, max_bytes, credentials, *, target='homeproxy'):
     """One explicit-port share link per line. Labels carry no source identifiers."""
     if any(entry.endpoint.scheme == 'socks5h' for entry in entries):
-        raise VpnError('homeproxy_remote_dns_unsupported')
+        raise VpnError(f'{target}_remote_dns_unsupported')
     if any(entry.endpoint.scheme not in ('http', 'https', 'socks5') for entry in entries):
-        raise VpnError('homeproxy_scheme_unsupported')
+        raise VpnError(f'{target}_scheme_unsupported')
+    # Passwall2's manual importer discards this literal address.
+    if target == 'passwall2' and any(entry.endpoint.host == '127.0.0.1' for entry in entries):
+        raise VpnError('passwall2_address_unsupported')
     lines, seen, exposed = [], set(), False
     size = 0
     for pos, entry in enumerate(entries, 1):
         auth = entry if credentials and entry.username is not None else None
         url = entry.endpoint.url(auth)
+        if target == 'passwall2' and entry.endpoint.scheme == 'https':
+            # subscribe.lua defaults to accepting unverified certificates.
+            url += '?allowinsecure=0'
         label = quote(f'PWB {pos:02d}', safe='')
         line = f'{url}#{label}\n'.encode('ascii')
         if len(lines) >= max_exits or size + len(line) > max_bytes:
@@ -197,19 +205,19 @@ def _homeproxy(entries, max_exits, max_bytes, credentials):
         # Do not silently merge two distinct accounts after omitting secrets.
         identity = entry.endpoint.canonical, auth.username if auth is not None else None
         if identity in seen:
-            raise VpnError('homeproxy_duplicate_node')
+            raise VpnError(f'{target}_duplicate_node')
         seen.add(identity)
         lines.append(line)
         size += len(line)
         exposed |= auth is not None
     if not lines:
         raise VpnError('profile_too_large')
-    return b''.join(lines), dict(target='homeproxy', nodes_only=True, rules_exported=False,
+    return b''.join(lines), dict(target=target, nodes_only=True, rules_exported=False,
                                  exits=len(lines), source_exits=len(entries), omitted=len(entries) - len(lines),
                                  bytes=size, credentials=exposed)
 
 
-def _homeproxy_report(report, entries, order, max_exits, credentials):
+def _node_report(report, entries, order, max_exits, credentials):
     """Use the same zero-based positions in desktop and disk review receipts."""
     count = report['exits']
     included = order[:count]
@@ -235,7 +243,7 @@ def _approved_links(pool, approved, max_exits, max_bytes, credentials):
     selected = ordered
     if len(ordered) > 1:
         try:
-            _, first = _homeproxy([item.entry for item in ordered], max_exits, max_bytes, credentials)
+            _, first = _node_links([item.entry for item in ordered], max_exits, max_bytes, credentials)
             needs_rank = first['omitted'] > 0
         except VpnError as exc:
             if exc.code != 'profile_too_large':
@@ -247,12 +255,12 @@ def _approved_links(pool, approved, max_exits, max_bytes, credentials):
                 raise VpnError('approval_expired')
             by_key = dict(zip(keys, exits, strict=True))
             selected = [by_key[key] for key in ranking]
-    raw, report = _homeproxy([item.entry for item in selected], max_exits, max_bytes, credentials)
+    raw, report = _node_links([item.entry for item in selected], max_exits, max_bytes, credentials)
     if tuple(pool.resolve()) != exits:
         raise VpnError('approval_expired')
     positions = {item.id: i for i, item in enumerate(exits)}
-    _homeproxy_report(report, [item.entry for item in exits], [positions[item.id] for item in selected],
-                      max_exits, credentials)
+    _node_report(report, [item.entry for item in exits], [positions[item.id] for item in selected],
+                 max_exits, credentials)
     return dict(filename='homeproxy-links.txt', content=raw.decode('ascii'), report=report)
 
 
@@ -315,14 +323,20 @@ def _export(args):
     if args.watch is not None and (not args.refresh or not 1 <= args.watch <= 86400):
         raise VpnError('invalid_arguments')
     refresh = args.preview_refresh or args.enable_refresh or args.refresh or args.revoke_refresh
-    if args.target == 'homeproxy' and not args.revoke_refresh and not args.confirm_nodes_only:
+    if args.target != 'openclash' and not args.revoke_refresh and not args.confirm_nodes_only:
         raise VpnError('nodes_only_confirmation_required')
-    if args.target == 'openclash' or not refresh:
+    once = args.preview or args.save
+    if once and args.target != 'passwall2':
+        raise VpnError('invalid_arguments')
+    if args.target == 'passwall2' and not (once or refresh):
+        raise VpnError('confirmation_required')
+    if args.target == 'openclash' or not (once or refresh):
         if args.preview_refresh or args.confirm_preview is not None or args.measurements is not None:
             raise VpnError('invalid_arguments')
-    elif args.enable_refresh != (args.confirm_preview is not None) or (args.revoke_refresh and args.measurements):
+    elif ((args.save or args.enable_refresh) != (args.confirm_preview is not None)
+          or (args.revoke_refresh and args.measurements is not None)):
         raise VpnError('invalid_arguments')
-    if refresh:
+    if once or refresh:
         from . import router_profile_refresh
         return router_profile_refresh.run(args)
     try:
@@ -336,8 +350,8 @@ def _export(args):
     except (OSError, ValueError):
         raise VpnError('input_unavailable') from None
     if args.target == 'homeproxy':
-        entries = _homeproxy_entries(content, args.input_format)
-        content, report = _homeproxy(entries, args.max_exits, args.max_bytes, args.include_credentials)
+        entries = _node_entries(content, args.input_format, args.target)
+        content, report = _node_links(entries, args.max_exits, args.max_bytes, args.include_credentials)
     else:
         content, report = _prepare(content, args.max_exits, args.max_bytes, args.include_credentials)
     try:

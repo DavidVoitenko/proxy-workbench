@@ -14,7 +14,7 @@ from .vpn_grants import DEFAULT_TTL
 
 
 _SCHEMA = 'openclash-refresh/1'
-_HOME = 'homeproxy-refresh/1'
+_LINK_SCHEMAS = {'homeproxy': 'homeproxy-refresh/1', 'passwall2': 'passwall2-refresh/1'}
 _PREVIEW_TTL = 120
 _STATE_LIMIT = 8192
 
@@ -130,14 +130,14 @@ def _load(state, binding, schema):
     try:
         record = json.loads(raw.decode('ascii'), object_pairs_hook=route_policy.unique_fields)
         checksum = record.pop('checksum')
-        if checksum != _digest(record) or record['schema'] not in (_SCHEMA, _HOME):
+        if checksum != _digest(record) or record['schema'] not in (_SCHEMA, *_LINK_SCHEMAS.values()):
             raise ValueError
         if record['schema'] != schema or record['binding'] != binding:
             raise VpnError('approval_mismatch')
         if record.get('revoked') is True:
             raise VpnError('refresh_revoked')
         fields = {'schema', 'binding', 'options', 'policy', 'members', 'count', 'outputs'}
-        if schema == _HOME:
+        if schema in _LINK_SCHEMAS.values():
             if type(record['issued']) is not int:
                 raise ValueError
             if set(record) == {'schema', 'binding', 'preview', 'issued'} and type(record['preview']) is str:
@@ -163,23 +163,28 @@ def _save(fd, parent, state, previous, record):
 
 
 def _pass(args, source, target, state, fd, parent, measurements):
-    home = args.target == 'homeproxy'
-    schema = _HOME if home else _SCHEMA
+    links = args.target in _LINK_SCHEMAS
+    schema = _LINK_SCHEMAS.get(args.target, _SCHEMA)
+    preview = args.preview or args.preview_refresh
+    confirming = args.save or args.enable_refresh
+    once = args.preview or args.save
     binding = _digest([str(source), str(target), parent.st_dev, parent.st_ino])
     settings = [args.max_exits, args.max_bytes, args.include_credentials]
-    if home:
+    if links:
         settings.extend([args.input_format, str(measurements)])
+    if once:
+        settings.append('one-time')
     options = _digest(settings)
     previous = current = old_state = None
-    enrolling = args.enable_refresh or args.preview_refresh
+    enrolling = preview or confirming
     if enrolling:
-        if os.path.lexists(target) or (not home and os.path.lexists(state)):
+        if os.path.lexists(target) or (not links and os.path.lexists(state)):
             raise VpnError('output_exists')
-        if home and (args.enable_refresh or os.path.lexists(state)):
+        if links and (confirming or os.path.lexists(state)):
             pending, old_state = _load(state, binding, schema)
             if 'preview' not in pending:
                 raise VpnError('output_exists')
-            if args.enable_refresh and not pending['issued'] <= time.time() < pending['issued'] + _PREVIEW_TTL:
+            if confirming and not pending['issued'] <= time.time() < pending['issued'] + _PREVIEW_TTL:
                 raise VpnError('preview_expired')
     else:
         record, old_state = _load(state, binding, schema)
@@ -190,7 +195,7 @@ def _pass(args, source, target, state, fd, parent, measurements):
             raise VpnError('confirmation_required')
         if options != record['options']:
             raise VpnError('approval_mismatch')
-        if home and not record['issued'] <= time.time() < record['issued'] + DEFAULT_TTL:
+        if links and not record['issued'] <= time.time() < record['issued'] + DEFAULT_TTL:
             raise VpnError('approval_expired')
         current, current_info = _read(target, MAX_BYTES, 'refresh_conflict')
         previous = _revision(current_info)
@@ -199,7 +204,7 @@ def _pass(args, source, target, state, fd, parent, measurements):
 
     raw, source_info = _read(source, device_policy_review._MAX_BYTES, 'input_unavailable')
     inputs = {source: _revision(source_info)}
-    if home:
+    if links:
         from . import router_profile_home
 
         evidence = None
@@ -220,13 +225,13 @@ def _pass(args, source, target, state, fd, parent, measurements):
             raise VpnError('policy_changed')
         if not set(members).issubset(record['members']):
             raise VpnError('unapproved_exit')
-        # A partial HomeProxy input could drop the best candidates before
+        # A partial node list could drop the best candidates before
         # ranking. A shortened selector is an OpenClash-only feature.
-        if len(members) != len(record['members']) and (home or len(members) != record['count']):
+        if len(members) != len(record['members']) and (links or len(members) != record['count']):
             raise VpnError('incomplete_selection')
-        if home and measurements and members != record['members']:
+        if links and measurements and members != record['members']:
             raise VpnError('selection_changed')
-    if not home:
+    if not links:
         output, report = _prepare(raw, args.max_exits, args.max_bytes, args.include_credentials)
     if enrolling:
         record = dict(schema=schema, binding=binding, options=options, policy=policy,
@@ -234,21 +239,21 @@ def _pass(args, source, target, state, fd, parent, measurements):
     elif report['exits'] != record['count']:
         raise VpnError('profile_too_large')
 
-    if home and enrolling:
+    if links and enrolling:
         # Keep the proof private. The receipt only carries a random review
         # code, never a public digest of credentials or of the source file.
-        token = os.urandom(16).hex() if args.preview_refresh else args.confirm_preview
-        issued = int(time.time()) if args.preview_refresh else pending['issued']
+        token = os.urandom(16).hex() if preview else args.confirm_preview
+        issued = int(time.time()) if preview else pending['issued']
         proof = _digest([token, issued, record, report, list(inputs.values()), hashlib.sha256(output).hexdigest(),
                          hashlib.sha256(evidence).hexdigest() if evidence else None])
-        if args.enable_refresh and proof != pending['preview']:
+        if confirming and proof != pending['preview']:
             raise VpnError('preview_expired')
         record['issued'] = issued
 
     def check_inputs():
         for path, stamp in inputs.items():
             _check(path, stamp)
-        if home:
+        if links:
             now = time.time()
             if enrolling and not issued <= now < issued + _PREVIEW_TTL:
                 raise VpnError('preview_expired')
@@ -260,15 +265,23 @@ def _pass(args, source, target, state, fd, parent, measurements):
     check_inputs()
     _check(target, previous)
     _check(state, old_state)
-    if home:
+    if links and not once:
         report['expires_at'] = record['issued'] + DEFAULT_TTL
-    if args.preview_refresh:
+    if preview:
         _save(fd, parent, state, old_state, dict(schema=schema, binding=binding, preview=proof, issued=issued))
         return dict(report, code='preview', preview_token=token, preview_expires_at=issued + _PREVIEW_TTL)
     if output == current:
         return dict(report, code='unchanged')
 
     with _stage(fd, target, output) as staged:
+        if args.save:
+            # Consume only our pending review. A one-time export never creates
+            # a refresh grant, even if publishing fails and must be retried.
+            check_inputs()
+            _check(state, old_state)
+            os.unlink(state if fd is None else state.name, dir_fd=fd)
+            _publish(fd, parent, staged, target, previous)
+            return dict(report, code='saved')
         # Journal both sides before the single atomic profile commit. If
         # replacement fails, the exact old file remains eligible for retry.
         record['outputs'] = [_stamp(output, staged[1])]

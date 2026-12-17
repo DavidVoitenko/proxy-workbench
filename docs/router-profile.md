@@ -1,17 +1,90 @@
-# OpenClash profiles and HomeProxy nodes for OpenWrt
+# OpenClash, HomeProxy and Passwall2 exports for OpenWrt
 
-Use this offline export for an OpenClash installation that accepts the
-Mihomo rule-mode profile produced by Workbench. **Compatibility is checked
-at the file-structure level only.** The tests use synthetic Workbench data.
-They do not run OpenClash, validate router firmware or test a live connection.
-The CLI can update an approved [HomeProxy file](#refresh-homeproxy-from-local-files)
-or [OpenClash file](#refresh-openclash-from-a-local-subscription) from disk.
+OpenClash is the default target for a Mihomo rule-mode profile. HomeProxy
+and [Passwall2](#prepare-passwall2-links-from-the-cli) accept node lists.
+Use the CLI for Passwall2. VPN setup also supports OpenClash and HomeProxy.
+The CLI can update an approved local file for any of the three targets.
 It never fetches a subscription, installs a profile, changes router settings
 or contacts a proxy.
 
-OpenClash remains the default. For HomeProxy, VPN setup and the CLI can
-prepare a local text file for **Import share links**. This mode transfers
-nodes only. It cannot carry routing, DNS, UDP, IPv6 or LAN policy.
+**Compatibility is checked at the file-structure level only.** The tests
+use synthetic Workbench data. They do not run the router software,
+validate firmware or test a live connection.
+
+## Prepare Passwall2 links from the CLI
+
+1. Save a fresh personal links export containing only your own reviewed
+   HTTP, HTTPS or SOCKS5 nodes. For an unrestricted Workbench Clash
+   selector, use `--input-format clash` instead. Use a private folder
+   and a new destination. On POSIX use mode `0700` for the folder and
+   `0600` for input files. On Windows restrict access to your account.
+2. Confirm that you manage routing, DNS, UDP rejection, LAN access and
+   IPv6 policy separately. Preview before saving. Without measurements,
+   all nodes must fit and the source must have been saved less than
+   15 minutes ago.
+
+```sh
+proxy-workbench router-profile --target passwall2 --input-format links \
+  --input personal-device.txt --output passwall2-links.txt \
+  --confirm-owner --confirm-nodes-only --preview
+```
+
+3. Review the zero-based positions kept and omitted, output size,
+   credential counts and policy omissions. The private preview record
+   beside the destination expires after 120 seconds. Copy its
+   `preview_token` from the receipt in place of `CODE`. Keep all other
+   options and inputs unchanged. A new preview replaces the previous one.
+
+```sh
+proxy-workbench router-profile --target passwall2 --input-format links \
+  --input personal-device.txt --output passwall2-links.txt \
+  --confirm-owner --confirm-nodes-only --save --confirm-preview CODE
+```
+
+4. In Passwall2 LuCI, open the node list and choose
+   [Add the node via the link](https://github.com/Openwrt-Passwall/openwrt-passwall2/blob/16297c037ff35ef8e3e2295aafeb33276234c383/luci-app-passwall2/luasrc/view/passwall2/node_list/node_list.htm#L1787-L1804).
+   Paste the file contents and choose **Add**. Use an installation with
+   a compatible sing-box or Xray core. Check that the imported count,
+   endpoints, ports and credentials match. For HTTPS, verify TLS is on
+   and insecure certificates are disabled. Keep nodes inactive until
+   you have reviewed the router policies.
+
+The [manual importer](https://github.com/Openwrt-Passwall/openwrt-passwall2/blob/16297c037ff35ef8e3e2295aafeb33276234c383/luci-app-passwall2/root/usr/share/passwall2/subscribe.lua#L2175-L2220)
+accepts one URI per line. Workbench gives each an explicit port and a
+neutral label. For HTTPS it adds `?allowinsecure=0` before the label to
+request certificate verification in the
+[Passwall2 parser](https://github.com/Openwrt-Passwall/openwrt-passwall2/blob/16297c037ff35ef8e3e2295aafeb33276234c383/luci-app-passwall2/root/usr/share/passwall2/subscribe.lua#L1590-L1634).
+Check compatibility with your installed version before using the file.
+Credentials are omitted unless you add both `--include-credentials` and
+`--confirm-credentials` throughout. Percent-encoded credentials are
+readable. Protect the file, clipboard and router access.
+
+Every node must be representable, including candidates outside the
+limits. The importer discards `127.0.0.1` and treats SOCKS5h like SOCKS5,
+so Workbench refuses both that literal address and SOCKS5h. It also
+refuses SOCKS4, duplicate identities after credential removal, additional
+or pinned Clash policies and unverifiable SOCKS5 identities in Clash.
+Use canonical personal links to retain the original DNS scheme. Do not
+remove required policies to make a node-only transfer possible.
+
+**Selecting the best nodes.** Use up to 30 candidates. The defaults are
+8 nodes and 65,536 bytes including TLS parameters, labels and newlines.
+The maximum is 262,144 bytes. If trimming is needed, add
+`--measurements checks.json` and the desired limits to both commands.
+Use the [same measurements and ranking rules](#choose-the-best-measured-nodes)
+as HomeProxy. You can use the exact Desktop HomeProxy links file together
+with its matching `checks.json` as input. Keep all candidates in that
+pair. Use a separate destination for the Passwall2 file.
+
+**Refreshing from disk.** A one-time save consumes the preview and grants
+no refresh permission. For a refreshable file, start at a new destination
+with `--preview-refresh` in place of `--preview`, then use
+`--enable-refresh --confirm-preview CODE` in place of the save options.
+Continue with [the local refresh and revocation steps](#refresh-homeproxy-from-local-files)
+using `--target passwall2` and the same paths. Keep the approved settings
+and full selection for `--refresh`. The 30-day approval is specific to
+Passwall2. Import desired updates manually and review existing nodes to
+avoid duplicates.
 
 ## Save HomeProxy links directly from VPN setup
 
@@ -356,8 +429,7 @@ valid YAML. Arbitrary YAML, remote providers, controllers, automatic tests
 and unsupported fields are rejected. The output preserves the UDP refusal,
 TLS verification, original rule order, exact destination assignments and
 final action. A restricted profile keeps its final rejection, including
-when its allow list is empty. The tool does not generate formats for
-Passwall2 or Podkop.
+when its allow list is empty. Podkop export is unavailable.
 
 ## Refresh OpenClash from a local subscription
 
