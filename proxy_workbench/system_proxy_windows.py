@@ -9,6 +9,7 @@ from contextlib import ExitStack, contextmanager
 import ctypes as c
 from ctypes import wintypes as w
 import sys
+import time
 
 from .system_proxy import ProxyError, Snapshot, Windows
 
@@ -47,7 +48,8 @@ def _decode(name, value):
     return text[:-1]
 
 
-def _snapshot(tx):
+def _views(tx) -> tuple[Snapshot, bool]:
+    """Read the guarded snapshot and flag a manual proxy mismatch with WinINet."""
     fields = {}
     for name in _OWNED:
         raw = tx.read(name)
@@ -59,11 +61,11 @@ def _snapshot(tx):
     _require(type(flags) is int and flags > 0 and not flags & ~15)
     pac = bool(flags & 4) or tx.has('AutoConfigURL')
     detect = bool(flags & 8) or (auto is not None and _decode('AutoDetect', auto) == 1)
-    if not (pac or detect):
-        _require(bool(flags & 2) == bool(fields.get('ProxyEnable')))
-        if flags & 2:
-            _require(server == fields['ProxyServer'])
-    return Snapshot(tx.scope, fields, tx.managed(), pac, detect, any(tx.has(name) for name in _AUTH))
+    state = Snapshot(tx.scope, fields, tx.managed(), pac, detect, any(tx.has(name) for name in _AUTH))
+    enabled = bool(flags & 2)
+    mismatch = not (pac or detect) and (
+        enabled != bool(fields.get('ProxyEnable')) or (enabled and server != fields.get('ProxyServer')))
+    return state, mismatch
 
 
 def _supported(state):
@@ -82,8 +84,22 @@ class Operations:
 
     def read(self) -> Snapshot:
         try:
-            with _Native().transaction(write=False) as tx:
-                return _snapshot(tx)
+            native = _Native()
+            previous = None
+            # WinINet may still report the last route after a registry commit.
+            # Release every handle before waiting and recheck all guards. Never
+            # adopt a different snapshot or retry a write during propagation.
+            for delay in (0, 0.05, 0.1, 0.2):
+                if delay:
+                    time.sleep(delay)
+                with native.transaction(write=False) as tx:
+                    state, mismatch = _views(tx)
+                _require(previous is None or state == previous)
+                if not mismatch:
+                    return state
+                _require(_supported(state))
+                previous = state
+            raise ProxyError('read_failed')
         except Exception:
             raise ProxyError('read_failed') from None
 
@@ -98,7 +114,8 @@ class Operations:
                 return False
             native = _Native()
             with native.transaction(write=True) as tx:
-                current = _snapshot(tx)
+                current, mismatch = _views(tx)
+                _require(not mismatch)
                 if (not _supported(current) or current.scope != expected.scope
                         or current.fields != before):
                     return False

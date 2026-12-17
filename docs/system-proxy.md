@@ -81,6 +81,12 @@ contents. It can contain the previous manual proxy host and port.
   and retires the journal. If the session route remains in the same scope,
   it attempts to restore the previous fields, including absent keys.
   A lost acknowledgement triggers a read-back instead of a blind retry.
+- On Windows, WinINet can briefly report a different manual proxy address
+  or enable flag from the registry. Workbench allows up to three extra
+  checks per read, reopening the registry transaction each time. It stops
+  the check if the account, proxy fields or safeguards change. A persistent
+  mismatch during recovery leaves the journal in place. No write is retried
+  while waiting for the two views to agree.
 - A different service, a conflicting user edit, unsupported settings or an
   unverified restore blocks automatic replacement. The journal remains
   available for review and prevents a new session. Check the current
@@ -158,5 +164,6 @@ edits, listener replacement and recovery after a simulated crash.
 
 ```sh
 python -m unittest tests.test_system_proxy tests.test_system_proxy_recovery136 tests.test_system_proxy_gateway136
-python -m unittest tests.test_system_proxy_macos136 tests.test_system_proxy_windows136 tests.test_system_proxy_tray136
+python -m unittest tests.test_system_proxy_macos136 tests.test_system_proxy_tray136
+python -m unittest tests.test_system_proxy_windows136 tests.test_system_proxy_windows195
 ```
