@@ -7,7 +7,7 @@ import time
 import unittest
 from unittest.mock import patch
 
-from proxy_workbench import personal_history as history, provider_replacement as review
+from proxy_workbench import __main__, personal_history as history, provider_replacement as review
 from tests import test_provider_sync as fixture
 from tests.offline_guard import offline_network
 
@@ -53,7 +53,7 @@ class ProviderReplacementTests(unittest.TestCase):
         self.file.write_text(raw if raw is not None else json.dumps(self.policy), encoding='utf-8')
         out = StringIO()
         with redirect_stdout(out):
-            rc = review.main(['--data', str(self.home), '--policy', str(self.file), *args])
+            rc = __main__.main(['provider-replacement', '--data', str(self.home), '--policy', str(self.file), *args])
         value = out.getvalue()
         self.account.redacted(value)
         for marker in ('acc_', 'sec_', PROFILE, 'owned.invalid', '11.22.', 'private-path', str(self.home)):

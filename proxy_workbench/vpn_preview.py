@@ -235,11 +235,11 @@ class Preview:
             if action == 'udp-export':
                 kind = body['format']
                 with self.desk.lock:
-                    exits = tuple(self._udp.resolve(pool))
+                    exits = tuple(self._udp.resolve(pool, pin=True))
                     profile = vpn_devices.render_udp_selection(
                         exits, kind, destination_policy=document, include_credentials=body['include_credentials'],
                         confirm=body['confirm_credentials'])
-                    if tuple(self._udp.resolve(pool)) != exits:
+                    if tuple(self._udp.resolve(pool, pin=True)) != exits:
                         raise VpnError('approval_expired')
                     filename = 'udp-only.yaml' if kind == 'clash' else vpn_devices.FILENAMES[kind]
                     return dict(filename=filename, content=profile.to_bytes().decode('utf-8'))

@@ -8867,7 +8867,10 @@ class Handler(BaseHTTPRequestHandler):
                 status = {'invalid_request':400, 'scope_refused':403, 'busy':409,
                           'group_changed':409, 'group_unavailable':409, 'service_pause':429,
                           'timeout':504, 'signer_unavailable':503}.get(exc.code, 502)
-                return self.respond(status, dict(code=exc.code))
+                error = dict(code=exc.code)
+                if exc.attempts is not None:
+                    error['attempts'] = exc.attempts
+                return self.respond(status, error)
             except Exception:
                 return self.respond(502, dict(code='fetch_failed'))
             return self.respond(200, reply)
