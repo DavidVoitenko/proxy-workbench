@@ -316,12 +316,19 @@ class Preview:
         if body == {'action':'inventory'}:
             return vpn_distribution.inventory(self.desk.path.parent)
         if body == {'action':'reach-status'}:
-            return self.share.check_status()
+            result = self.share.check_status()
+            if result['state'] == 'idle' and self.delivery.state()['reason'] in ('network', 'sleep', 'wake'):
+                result['interrupted'] = True
+            return result
         if action in ('reach-issue', 'reach-revoke'):
             if body.get('confirm') is not True:
                 raise VpnError('confirmation_required')
             if action == 'reach-issue' and set(body) == {'action', 'confirm'}:
                 return self.share.check_link()
+            if action == 'reach-issue' and set(body) == {'action', 'confirm', 'confirm_variants'}:
+                if body['confirm_variants'] is not True:
+                    raise VpnError('confirmation_required')
+                return self.share.check_link(variants=True)
             if action == 'reach-revoke' and set(body) == {'action', 'confirm', 'id'}:
                 return self.share.cancel_check(body['id'])
             raise VpnError('invalid_request')

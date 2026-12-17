@@ -2,8 +2,10 @@
   'use strict';
   const label = (name, values) => uiLabel('reach.' + name, values);
   const post = body => api('/api/personal/vpn-preview', body);
-  const states = ['idle', 'pending', 'confirmed', 'expired', 'revoked'];
-  let dispose;
+  const states = ['idle', 'pending', 'confirmed', 'expired', 'revoked', 'partial'];
+  // VPN setup remounts this panel on a delivery revision change. Retain
+  // only the port numbers long enough to show which checks were cancelled.
+  let dispose, pendingPorts = null;
 
   function validLink(link) {
     if (typeof link !== 'string') return false;
@@ -41,14 +43,18 @@
     qr.id = 'reach-qr';
     const controls = node('div', 'button-row');
     const issue = button('issue', () => update('issue'));
+    const variants = button('variants', () => update('issue', true));
+    const details = node('ul', 'hint');
+    details.id = 'reach-entries';
     const refresh = button('refresh', () => update('status'));
     const revoke = button('revoke', () => update('revoke'));
     const copy = button('copy', copyLink);
     const feedback = node('span', 'hint');
     feedback.setAttribute('role', 'status');
-    controls.append(issue, refresh, revoke, copy, feedback);
-    panel.append(node('h3', '', label('name')), node('p', 'hint', label('hint')), status, qr, controls);
+    controls.append(issue, variants, refresh, revoke, copy, feedback);
+    panel.append(node('h3', '', label('name')), node('p', 'hint', label('hint')), status, details, qr, controls);
 
+    let configured = [], entries = [];
     let phase = 'idle', id = null, link = null, until = 0, interval = null;
     let poll, expiry, writing = false, reading = false, sequence = 0;
     const open = () => !events.signal.aborted && panel.isConnected && !document.hidden;
@@ -57,6 +63,7 @@
       clearTimeout(expiry);
       id = link = interval = null;
       until = 0;
+      entries = [];
       feedback.textContent = '';
       qr.replaceChildren();
     }
@@ -64,8 +71,13 @@
       status.dataset.state = phase;
       const seconds = Math.max(0, Math.ceil((until - Date.now()) / 1000));
       status.textContent = label(phase, {seconds}) +
-        (phase === 'confirmed' && interval !== null ? ' · ' + label('rtt', {ms:interval}) : '');
-      issue.disabled = writing;
+        (['confirmed', 'partial'].includes(phase) && interval !== null ? ' · ' + label('rtt', {ms:interval}) : '');
+      details.hidden = !entries.length;
+      details.replaceChildren(...entries.map(({port, state}) =>
+        node('li', '', 'HTTPS ' + port + ' · ' + label(state, {seconds}))));
+      issue.disabled = variants.disabled = writing;
+      variants.hidden = !configured.length;
+      variants.textContent = label('variants') + (configured.length ? ' (' + configured.join(', ') + ')' : '');
       refresh.disabled = writing || reading;
       revoke.hidden = phase !== 'pending' || !id;
       revoke.disabled = writing || revoke.hidden;
@@ -75,9 +87,12 @@
     function expire() {
       ++sequence;
       writing = reading = false;
+      const expired = entries.map(({port}) => ({port, state:'expired'}));
       clear();
+      entries = expired;
       phase = 'expired';
       render();
+      if (expired.length && open()) update('status');
     }
     async function copyLink() {
       if (!open() || !link || writing) return;
@@ -109,9 +124,23 @@
           (result.id !== null && (typeof result.id !== 'string' || !/^[a-f0-9]{32}$/.test(result.id))) ||
           (result.rtt_ms != null && (!Number.isSafeInteger(result.rtt_ms) || result.rtt_ms < 0)) ||
           (action === 'issue' && result.state !== 'pending')) throw new Error();
+      if (action === 'status') {
+        const ports = result.configured_ports ?? [];
+        if (!Array.isArray(ports) || ports.length === 1 || ports.length > 3 ||
+            ports.some(p => !Number.isInteger(p) || p < 1024 || p > 65535) ||
+            new Set(ports).size !== ports.length) throw new Error();
+        configured = ports;
+      }
+      const rows = result.entries ?? [];
+      if (!Array.isArray(rows) || (rows.length && rows.length !== configured.length) ||
+          rows.some((row, i) => row?.port !== configured[i] ||
+            !['pending','confirmed','failed','expired','revoked'].includes(row.state))) throw new Error();
+      const cancelled = result.state === 'idle' && result.interrupted && pendingPorts;
       if (result.state !== 'pending' || id !== result.id) clear();
-      phase = result.state;
-      if (phase === 'confirmed') interval = result.rtt_ms ?? null;
+      entries = cancelled ? pendingPorts.map(port => ({port, state:'revoked'})) : rows;
+      phase = cancelled ? 'interrupted' : result.state;
+      if (!cancelled) pendingPorts = phase === 'pending' ? rows.map(row => row.port) : null;
+      if (['confirmed', 'partial'].includes(phase)) interval = result.rtt_ms ?? null;
       if (phase !== 'pending') return;
       if (!result.id) throw new Error();
       id = result.id;
@@ -124,12 +153,15 @@
       expiry = setTimeout(expire, until - Date.now());
       poll = setTimeout(() => update('status'), 2000);
     }
-    async function update(action) {
+    async function update(action, allPorts = false) {
       if (!open() || writing || (action === 'status' && reading)) return;
       const body = {action:'reach-' + action};
       if (action !== 'status') {
         if (action === 'revoke' && (!id || phase !== 'pending')) return;
-        if (!window.confirm(label(action === 'issue' ? 'confirm' : 'askRevoke'))) return;
+        if (allPorts) {
+          if (!configured.length || !window.confirm(label('askVariants', {ports:configured.join(', ')}))) return;
+          body.confirm_variants = true;
+        } else if (!window.confirm(label(action === 'issue' ? 'confirm' : 'askRevoke'))) return;
         if (action === 'revoke') body.id = id;
         if (action === 'issue' && deliveryRevision) body.delivery_revision = deliveryRevision;
         body.confirm = true;
@@ -145,10 +177,11 @@
       try {
         const result = await post(body);
         if (ticket === sequence && open()) accept(result, action, sentAt);
-      } catch {
+      } catch (error) {
         if (ticket === sequence) {
           clear();
-          phase = 'unavailable';
+          phase = error?.code === 'preview_expired' ? 'interrupted' :
+            ['invalid_share_settings','share_unavailable'].includes(error?.code) ? 'portsUnavailable' : 'unavailable';
         }
       } finally {
         if (ticket === sequence) {

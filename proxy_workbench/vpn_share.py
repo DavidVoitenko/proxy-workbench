@@ -38,10 +38,13 @@ class _Server(ThreadingHTTPServer):
     allow_reuse_address = os.name == 'posix'
     allow_reuse_port = False
 
-    def __init__(self, settings, handler):
+    def __init__(self, settings, handler, *, check_port=None):
+        self.proof_only = check_port is not None
+        if self.proof_only and check_port not in settings.check_ports:
+            raise VpnError('invalid_share_settings')
         self.settings = settings
         self.slots = threading.BoundedSemaphore(12)
-        super().__init__((settings.host, settings.port), handler)
+        super().__init__((settings.host, check_port if self.proof_only else settings.port), handler)
 
     def server_bind(self):
         # The configured IP is already canonical. Avoid a reverse lookup.
@@ -78,7 +81,7 @@ class _Server(ThreadingHTTPServer):
 
 
 class DeviceShare:
-    """One bounded listener for a Preview, bound only after explicit user approval."""
+    """One primary listener and up to two temporary proof-only listeners."""
 
     def __init__(self, owner):
         self.owner = owner
@@ -95,6 +98,7 @@ class DeviceShare:
         self._reach = Reach(clock=owner._clock, monotonic=owner._monotonic)
         self._reach_failures = deque(maxlen=vpn_subscription.FAIL_LIMIT)
         self._server = None
+        self._checks = {}
         self._stopping = threading.Event()
         self.phone = phone_control.Controls(self)
 
@@ -152,7 +156,31 @@ class DeviceShare:
         if not any(item.grant_id == key for item in self.owner._served.values()):
             self.owner._https_only.discard(key)
 
+    def _open_checks(self):
+        if self._checks:
+            return
+        for port in self.settings.check_ports:
+            try:
+                server = _Server(self.settings, _handler(self), check_port=port)
+                try:
+                    threading.Thread(target=server.serve_forever, kwargs={'poll_interval': .1},
+                                     name='pwb-check-https', daemon=True).start()
+                except Exception:
+                    server.server_close()
+                    raise
+                self._checks[port] = server
+            except Exception:
+                self._close_checks()
+                raise VpnError('share_unavailable') from None
+
+    def _close_checks(self):
+        checks, self._checks = self._checks, {}
+        for server in checks.values():
+            server.shutdown()
+            server.server_close()
+
     def _close_listener(self):
+        self._close_checks()
         server, self._server = self._server, None
         if server is not None:
             self._stop_timer.set()
@@ -178,19 +206,29 @@ class DeviceShare:
             self._close_if_idle()
 
     def _close_if_idle(self):
-        if self._shared or self._reach.status()['state'] == 'pending':
+        if self._reach.status()['state'] == 'pending':
+            return False
+        self._close_checks()
+        if self._shared:
             return False
         self._close_listener()
         return True
 
-    def check_link(self):
+    def check_link(self, *, variants=False):
         """One pending exchange per owner. This creates no subscription or proxy access."""
         with self.owner._lock:
             if self.owner._closed or not self.owner._permits_delivery():
                 raise VpnError('preview_expired')
+            if variants and not getattr(self.settings, 'check_ports', ()):
+                raise VpnError('invalid_share_settings')
             self._open()
             try:
-                issued = self._reach.issue()
+                if variants:
+                    self._open_checks()
+                else:
+                    self._close_checks()
+                ports = (self.settings.port, *self._checks) if variants else ()
+                issued = self._reach.issue(ports=ports)
                 issued['url'] = self.settings.origin + '/check#' + issued.pop('ticket')
                 return issued
             except Exception:
@@ -200,7 +238,10 @@ class DeviceShare:
 
     def check_status(self):
         with self.owner._lock:
-            return self._reach.status()
+            status = self._reach.status()
+            if getattr(self.settings, 'check_ports', ()):
+                status['configured_ports'] = [self.settings.port, *self.settings.check_ports]
+            return status
 
     def cancel_check(self, identifier):
         with self.owner._lock:
@@ -208,11 +249,12 @@ class DeviceShare:
             self._close_if_idle()
             return result
 
-    def _exchange(self, server, path, body):
+    def _exchange(self, server, path, body, peer):
         # The request may have been held open across a listener restart.
         # The guard is checked again after the complete body has arrived.
         with self.owner._lock:
-            if (self._stopping.is_set() or self.owner._closed or server is not self._server
+            active = self._checks.get(server.server_port) if server.proof_only else self._server
+            if (self._stopping.is_set() or self.owner._closed or server is not active
                     or not self.owner._permits_delivery()):
                 raise VpnError('denied')
             now = self.owner._monotonic()
@@ -222,10 +264,20 @@ class DeviceShare:
             if len(failures) >= vpn_subscription.FAIL_LIMIT:
                 raise VpnError('denied')
             try:
-                if path == '/check/begin' and set(body) == {'ticket'}:
-                    return {'challenge': self._reach.begin(body['ticket'])}
-                if path == '/check/finish' and set(body) == {'challenge'}:
-                    self._reach.finish(body['challenge'])
+                if server.proof_only:
+                    if path != '/check/proof' or set(body) != {'id'}:
+                        raise VpnError('denied')
+                    return {'proof': self._reach.proof(body['id'], server.server_port, peer)}
+                if path == '/check/begin':
+                    if set(body) == {'ticket'}:
+                        return {'challenge': self._reach.begin(body['ticket'], peer=peer)}
+                    if set(body) == {'ticket', 'confirm_variants'} and body['confirm_variants'] is True:
+                        challenge = self._reach.begin(body['ticket'], peer=peer, variants=True)
+                        return {'challenge': challenge, 'id': self._reach.status()['id']}
+                if path == '/check/finish':
+                    if set(body) != ({'challenge', 'proofs'} if self._checks else {'challenge'}):
+                        raise VpnError('denied')
+                    self._reach.finish(body['challenge'], peer=peer, proofs=body.get('proofs'))
                     return {'confirmed': True}
                 raise VpnError('denied')
             except VpnError:
@@ -325,30 +377,58 @@ def _handler(share):
     owner = share.owner
 
     class Handler(vpn_subscription._handler(owner)):
-        def _send(self, status, content=b'', mime=None):
+        def _send(self, status, content=b'', mime=None, *, connect=''):
             self.close_connection = True
             self._reply_started = True
             self.send_response_only(status)
+            if self.server.proof_only and status in (200, 204):
+                # Only a successful proof or its CORS preflight can be read
+                # by the primary origin. Never reflect a caller-supplied value.
+                self.send_header('Access-Control-Allow-Origin', share.settings.origin)
+                if status == 204:
+                    self.send_header('Access-Control-Allow-Methods', 'POST')
+                    self.send_header('Access-Control-Allow-Headers', 'Content-Type')
+                    self.send_header('Access-Control-Max-Age', '0')
             self.send_header('Cache-Control', 'no-store')
             images = 'img-src data:; ' if self.path == '/invite' else ''
             self.send_header('Content-Security-Policy', images + "default-src 'none'; script-src 'self'; style-src 'self'; "
-                             "connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'")
+                             f"connect-src 'self'{connect}; base-uri 'none'; form-action 'none'; frame-ancestors 'none'")
             self.send_header('Referrer-Policy', 'same-origin')
             self.send_header('X-Content-Type-Options', 'nosniff')
             self.send_header('Cross-Origin-Resource-Policy', 'same-origin')
             if mime:
                 self.send_header('Content-Type', mime)
             self.send_header('Connection', 'close')
-            self.send_header('Content-Length', str(len(content)))
+            if status != 204:
+                self.send_header('Content-Length', str(len(content)))
             self.end_headers()
             if content:
                 self.wfile.write(content)
 
         def _addressed(self):
+            if self.server.proof_only:
+                port = self.server.server_port
+                return (share._checks.get(port) is self.server and not share._stopping.is_set()
+                        and self.path == '/check/proof'
+                        and self.headers.get_all('Host') == [f'{share.settings.host}:{port}']
+                        and self.headers.get_all('Origin') == [share.settings.origin]
+                        and self.headers.get_all('Sec-Fetch-Site') in (None, ['same-site'])
+                        and self.headers.get_all('Sec-Fetch-Mode') in (None, ['cors'])
+                        and not any(name in self.headers for name in (
+                            'Transfer-Encoding', 'Expect', 'Cookie', 'Authorization', 'Proxy-Authorization')))
             return (self.server is share._server and not share._stopping.is_set()
                     and self.headers.get_all('Host') == [share.settings.origin[8:]]
                     and self.headers.get_all('Sec-Fetch-Site') in (None, ['none'], ['same-origin'])
                     and 'Transfer-Encoding' not in self.headers and 'Expect' not in self.headers)
+
+        def do_OPTIONS(self):
+            if (not self.server.proof_only or not self._addressed()
+                    or self.headers.get_all('Content-Length') not in (None, ['0'])
+                    or self.headers.get_all('Access-Control-Request-Method') != ['POST']
+                    or [h.lower() for h in self.headers.get_all('Access-Control-Request-Headers', [])]
+                    != ['content-type']):
+                return self._send(403)
+            self._send(204)
 
         def do_GET(self):
             if (not self._addressed() or self.headers.get_all('Content-Length') not in (None, ['0'])
@@ -356,6 +436,11 @@ def _handler(share):
                 return self._send(403)
             if self.path in _ASSETS:
                 mime, asset = _ASSETS[self.path]
+                if self.path == '/check':
+                    with owner._lock:
+                        ports = tuple(share._checks)
+                    connect = ''.join(f' https://{share.settings.host}:{p}/check/proof' for p in ports)
+                    return self._send(200, asset(ports, connect), mime, connect=connect)
                 return self._send(200, asset(), mime)
             if not vpn_subscription._PATH.fullmatch(self.path):
                 return self._send(404)
@@ -367,7 +452,9 @@ def _handler(share):
                     self._send(404)
 
         def do_POST(self):
-            if (not self._addressed() or self.path not in ('/claim', '/check/begin', '/check/finish', *phone_control.ROUTES)
+            allowed = (('/check/proof',) if self.server.proof_only else
+                       ('/claim', '/check/begin', '/check/finish', *phone_control.ROUTES))
+            if (not self._addressed() or self.path not in allowed
                     or self.headers.get_all('Origin') != [share.settings.origin]
                     or self.headers.get_all('Content-Type') != ['application/json']
                     or len(self.headers.get_all('Content-Length', [])) != 1
@@ -397,7 +484,7 @@ def _handler(share):
                             result = share.phone.exchange(self.server, self.client_address[0], self.path, body)
                             payload = json.dumps(result).encode('ascii')
                             return self._send(200, payload, 'application/json; charset=utf-8')
-                    result = share._exchange(self.server, self.path, body)
+                    result = share._exchange(self.server, self.path, body, self.client_address[0])
                 payload = json.dumps(result).encode('ascii')
             except Exception:
                 if getattr(self, '_reply_started', False):

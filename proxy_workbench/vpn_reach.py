@@ -44,6 +44,10 @@ class Reach:
         raise TypeError('Reach cannot be serialized')
 
     def _end(self, state, rtt=None):
+        self._peer = None
+        self._proofs = {}
+        if state not in ('confirmed', 'partial'):
+            self._failed = set()
         self._state = state
         self._rtt = rtt
         self._verifier = self._began = None
@@ -79,15 +83,21 @@ class Reach:
         if self._state == 'pending':
             limit = _REPLY_WINDOW if self._began is not None else _LIFETIME
             seconds = min(limit, math.ceil(self._deadline - self._mono))
-        return dict(id=self._id, state=self._state, seconds=seconds, rtt_ms=self._rtt)
+        status = dict(id=self._id, state=self._state, seconds=seconds, rtt_ms=self._rtt)
+        if self._ports:
+            state = 'confirmed' if self._state == 'partial' else self._state
+            status['entries'] = [dict(port=p, state='failed' if p in self._failed else state)
+                                 for p in self._ports]
+        return status
 
-    def issue(self):
+    def issue(self, *, ports=()):
         with self._lock:
             self._end('revoked' if self._id else 'idle')
             wall, mono = self._time()
             ticket = secrets.token_urlsafe(32)
             self._verifier = _digest(b'ticket', ticket)
             self._id = secrets.token_hex(16)
+            self._ports = ports
             self._state = 'pending'
             self._wall, self._mono = wall, mono
             self._deadline = mono + _LIFETIME
@@ -99,13 +109,16 @@ class Reach:
             self._advance()
             return self._status()
 
-    def begin(self, ticket):
+    def begin(self, ticket, *, peer=None, variants=False):
         digest = _digest(b'ticket', ticket)
         with self._lock:
             self._advance()
             if (self._state != 'pending' or self._began is not None
                     or not hmac.compare_digest(self._verifier, digest)):
                 raise VpnError('denied')
+            if variants is not bool(self._ports) or (variants and not peer):
+                raise VpnError('denied')
+            self._peer = peer
             challenge = secrets.token_urlsafe(32)
             self._verifier = _digest(b'challenge', challenge)
             self._began = self._mono
@@ -113,14 +126,39 @@ class Reach:
             self._wall_until = min(self._wall_until, self._wall + _REPLY_WINDOW)
             return challenge
 
-    def finish(self, challenge):
+    def proof(self, identifier, port, peer):
+        """One opaque reply per extra listener, accepted only back on the primary."""
+        with self._lock:
+            self._advance()
+            if (self._began is None or self._peer != peer or self._id != identifier
+                    or port not in self._ports[1:] or port in self._proofs):
+                raise VpnError('denied')
+            proof = secrets.token_urlsafe(32)
+            self._proofs[port] = _digest(b'proof', proof)
+            return proof
+
+    def finish(self, challenge, *, peer=None, proofs=None):
         digest = _digest(b'challenge', challenge)
         with self._lock:
             self._advance()
             if (self._state != 'pending' or self._began is None
                     or not hmac.compare_digest(self._verifier, digest)):
                 raise VpnError('denied')
-            self._end('confirmed', round((self._mono - self._began) * 1000))
+            if self._peer != peer:
+                raise VpnError('denied')
+            failed = set()
+            if self._ports:
+                if type(proofs) is not list or len(proofs) != len(self._ports) - 1:
+                    raise VpnError('denied')
+                for port, proof in zip(self._ports[1:], proofs):
+                    if proof is None:
+                        failed.add(port)
+                    elif not hmac.compare_digest(self._proofs.get(port, b''), _digest(b'proof', proof)):
+                        raise VpnError('denied')
+            elif proofs is not None:
+                raise VpnError('denied')
+            self._failed = failed
+            self._end('partial' if failed else 'confirmed', round((self._mono - self._began) * 1000))
 
     def revoke(self, id):
         with self._lock:
@@ -132,5 +170,6 @@ class Reach:
 
     def clear(self):
         with self._lock:
+            self._ports = ()
             self._id = None
             self._end('idle')

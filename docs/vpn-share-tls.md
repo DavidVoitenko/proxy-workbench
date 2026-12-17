@@ -3,7 +3,7 @@
 `proxy_workbench.vpn_share_tls.load_settings()` validates the owner's
 environment and builds a server TLS context. Loading the settings does
 not open a socket, change routing, modify system trust or grant access.
-With all five values unset or empty it returns `None`. A partial or
+With all settings unset or empty it returns `None`. A partial or
 invalid configuration raises `VpnError('invalid_share_settings')` without
 including the supplied values or filenames.
 
@@ -67,6 +67,63 @@ verify a VPN exit, measure internet speed or test other addresses. Sleep,
 network changes and closing the application invalidate pending links.
 The recipient never supplies a server address. The owner status response
 contains no ticket, challenge, peer address or subscription credentials.
+
+### Check up to three ports on the same server
+
+For a single check, leave `PROXY_WORKBENCH_SHARE_CHECK_PORTS` unset.
+To offer the separate **Check all ports** action, set it before starting
+Workbench. For example, with `PROXY_WORKBENCH_SHARE_PORT=8443`, use
+`PROXY_WORKBENCH_SHARE_CHECK_PORTS=8444,8445`. Supply one or two distinct
+decimal ports from 1024 through 65535, without spaces, leading zeros or
+the primary port. An invalid list disables HTTPS sharing until corrected.
+
+1. Choose **Check all ports** and review the numbers. **Create check link**
+   still uses just the primary port. Workbench must bind every listed port
+   on the configured private IPv4 address before it issues the new QR code.
+   If a port is busy, leave the other service alone and choose a different
+   unused port in the settings. Restart Workbench after editing settings.
+2. Open the link on the phone and review the ports before selecting
+   **Check all listed ports**. Opening the link and returning the results
+   require the primary port. Each additional port uses the same server
+   certificate and client range. It accepts a single proof request for
+   this check from the same phone address. It serves no subscriptions,
+   invitations or management commands.
+3. Read the result beside each port on the desktop. The phone waits up
+   to five seconds for each additional reply in parallel. A missing reply
+   remains unconfirmed, even if other ports worked. Check network access,
+   browser restrictions and certificate trust. The overall time includes
+   waiting for those replies. If the final report never arrives, the
+   check expires without a conclusion.
+
+Only the primary origin receives the ticket and challenge. The browser
+sends the check ID to each extra listener and returns each one-time proof
+to the primary listener. The browser cannot supply a destination to
+Workbench. Revoking or replacing the link cancels the previous exchange.
+A network change or sleep cancels pending checks and closes the temporary
+listeners. Reopen VPN setup and confirm a fresh link after the change.
+
+### Проверка нескольких портов с телефона
+
+Чтобы проверить два или три входа одного сервера, перед запуском укажите
+один или два дополнительных порта. Например, для основного порта
+`8443` задайте `PROXY_WORKBENCH_SHARE_CHECK_PORTS=8444,8445`. Допустимы
+разные номера от 1024 до 65535 без пробелов, начальных нулей и повторения
+основного порта. Неверный список отключает раздачу по HTTPS до исправления.
+
+В разделе **Источники → Настройки VPN → Проверка связи с телефона**
+нажмите **Проверить все порты** и сверьте номера. Обычная кнопка
+**Создать ссылку для проверки** использует только основной порт.
+Workbench выдаст QR для всех входов, только если сможет занять все порты
+на настроенном адресе. При ошибке проверьте сертификат и выберите свободные
+порты в настройках. После исправления перезапустите Workbench.
+
+На телефоне откройте ссылку и нажмите **Проверить все указанные порты**.
+Для открытия ссылки и возврата результата нужен основной порт. У всех
+входов один сертификат и один диапазон разрешённых адресов. Дополнительные
+порты выдают только разовое подтверждение. На компьютере сверьте результат
+каждого входа. Телефон ждёт ответы параллельно до пяти секунд. Отсутствие
+ответа не доказывает блокировку. При смене сети или переходе в сон
+проверка отменяется. Откройте настройки VPN заново и создайте новую ссылку.
 
 ## Invite one device
 
