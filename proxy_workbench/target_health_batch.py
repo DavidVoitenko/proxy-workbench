@@ -1,7 +1,9 @@
 """Compare complete saved paths in one job, without retaining its measurements."""
 from collections import Counter, deque
+import re
+import time
 
-from . import http_outcomes, target_health as health, target_health_history as history
+from . import db, http_outcomes, local_failures, target_health as health, target_health_history as history
 from .proxytool import TARGET_OUTAGE_HOSTS, TARGET_OUTAGE_WINDOW_S, normalize_custom, snapshot_network
 
 
@@ -9,6 +11,23 @@ _GATEWAYS = {'http_502', 'http_503', 'http_504'}
 _COMPARABLE = _GATEWAYS | {'passed', 'connection', 'unstable'}
 _MAX_HOSTS = 4096
 _MAX_WINDOWS = 20
+
+
+def desktop(conn, body):
+    """Use only the selected public job in the GUI's read-only transaction."""
+    if (type(body) is not dict or set(body) != {'job_id', 'batch'} or body['batch'] is not True
+            or type(body['job_id']) is not str or not re.fullmatch('job-[0-9a-f]{16}', body['job_id'])):
+        raise local_failures.LocalFailureError('invalid_request')
+    key = body['job_id']
+    if (conn is None or db.read_header(conn)[1] != db.APPLICATION_ID
+            or not any(job['job_id'] == key for job in local_failures.recent(conn)['jobs'])):
+        raise local_failures.LocalFailureError('job_unavailable')
+    try:
+        scope, raw = history._profile(conn, key)
+        config = health._decode(raw)
+        return review(conn, scope, config, time.time())
+    except (ValueError, KeyError, TypeError, RecursionError, OverflowError, AttributeError, IndexError):
+        raise local_failures.LocalFailureError('batch_unavailable') from None
 
 
 def _ordered(conn, key, now):
