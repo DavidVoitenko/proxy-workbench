@@ -3,16 +3,18 @@ from __future__ import annotations
 
 import argparse
 import asyncio
-from contextlib import asynccontextmanager
+from contextlib import asynccontextmanager, contextmanager
 from dataclasses import dataclass
 import hashlib
 import json
 import os
 import re
 import socket
+import stat
 import struct
 import sys
 import time
+from types import ModuleType
 from typing import NamedTuple
 
 from . import core, personal
@@ -83,12 +85,19 @@ def _number(value):
     return type(value) in (float, int) and 0 <= value <= sys.float_info.max
 
 
-def _read(file):
+def _local_path(file):
     try:
         path = os.fspath(file)
         if type(path) is not str or '://' in path or path.replace('\\', '/').startswith('//'):
             raise ValueError
-        raw = read_export(path)
+        return path
+    except (ValueError, TypeError):
+        raise BrokerError('invalid_file') from None
+
+
+def _read(file):
+    try:
+        raw = read_export(_local_path(file))
     except (OSError, ValueError, TypeError):
         raise BrokerError('invalid_file') from None
     try:
@@ -305,6 +314,16 @@ class PersonalLease:
                 writer.close()
 
 
+async def _put_fresh(queue, row):
+    now = time.time()
+    if row.checked_at <= now < row.valid_until:
+        try:
+            async with asyncio.timeout(row.valid_until - now):
+                await queue.put(row)
+        except TimeoutError:
+            pass
+
+
 class Broker:
     """One local producer. Consume the supplied asyncio.Queue through its None marker."""
 
@@ -326,14 +345,7 @@ class Broker:
             rows, next_cursor = await asyncio.to_thread(
                 _results, self.file, types, countries, limit, page_size, cursor)
             for row in rows:
-                now = time.time()
-                if not row.checked_at <= now < row.valid_until:
-                    continue
-                try:
-                    async with asyncio.timeout(row.valid_until - now):
-                        await self.queue.put(row)
-                except TimeoutError:
-                    continue
+                await _put_fresh(self.queue, row)
         except Exception:
             await self.queue.put(None)
             raise
@@ -403,6 +415,117 @@ class Broker:
                 self.queue.put_nowait(None)
 
 
+@contextmanager
+def local_proxybroker(*, file, confirm_owner=False):
+    """Temporarily provide 'import proxybroker' for a trusted, single-process script."""
+    if confirm_owner is not True:
+        raise BrokerError('owner_confirmation_required')
+    if any(key == 'proxybroker' or key.startswith('proxybroker.') for key in sys.modules.copy()):
+        raise BrokerError('module_in_use')
+    # Pin only the authorised results already fresh at entry. Neither replacing
+    # the file nor waiting for a future observation can add more addresses.
+    _, rows = _read(file)
+    now = time.time()
+    snapshot = tuple(row for row in rows if row.checked_at <= now < row.valid_until)
+    module = ModuleType('proxybroker')
+    active = set()
+
+    class Broker:
+        def __init__(self, queue, *, loop=None, providers=None, judges=None, **options):
+            if type(queue) is not asyncio.Queue:
+                raise BrokerError('invalid_queue')
+            if options or providers is not None or judges is not None:
+                raise BrokerError('unsupported_mode')
+            self.queue = queue
+            self._loop = loop
+            self._producer = None
+
+        async def _publish(self, selected):
+            for row in selected:
+                await _put_fresh(self.queue, row)
+                # Even an unbounded consumer must have an opportunity to stop.
+                await asyncio.sleep(0)
+            await self.queue.put(None)
+
+        async def find(self, types=None, *, countries=None, limit=0, data=None, post=False,
+                       strict=False, dnsbl=None, **options):
+            if self._producer is not None or not self.queue.empty():
+                raise BrokerError('queue_busy')
+            try:
+                if sys.modules.get('proxybroker') is not module:
+                    raise BrokerError('scope_closed')
+                if self._loop is not None and self._loop is not asyncio.get_running_loop():
+                    raise BrokerError('wrong_loop')
+                if options or data is not None or post is not False or strict is not False or dnsbl is not None:
+                    raise BrokerError('unsupported_mode')
+                if type(limit) is not int or limit < 0:
+                    raise BrokerError('invalid_limit')
+                selected = _matches(snapshot, _codes(types), _codes(countries, countries=True), limit)
+            except BrokerError:
+                self.queue.put_nowait(None)
+                raise
+            active.add(self)
+            self._producer = asyncio.create_task(self._publish(selected))
+            try:
+                await self._producer
+            except asyncio.CancelledError:
+                # Withdraw unclaimed rows so a full queue cannot block shutdown.
+                while not self.queue.empty():
+                    self.queue.get_nowait()
+                    self.queue.task_done()
+                self.queue.put_nowait(None)
+                if asyncio.current_task().cancelling():
+                    raise
+            finally:
+                self._producer = None
+                active.discard(self)
+
+        async def grab(self, countries=None, limit=0, *, types=None, **options):
+            await self.find(types, countries=countries, limit=limit, **options)
+
+        def stop(self):
+            if self._producer is not None:
+                self._producer.cancel()
+
+        async def serve(self, *args, **kwargs):
+            raise BrokerError('unsupported_mode')
+
+    module.Broker = Broker
+    module.Proxy = Proxy
+    module.BrokerError = BrokerError
+    module.WORKBENCH_LOCAL = True
+    if sys.modules.setdefault('proxybroker', module) is not module:
+        raise BrokerError('module_in_use')
+    try:
+        yield module
+    finally:
+        for broker in active:
+            broker.stop()
+        snapshot = ()
+        if sys.modules.get('proxybroker') is module:
+            del sys.modules['proxybroker']
+
+
+def _run_script(args):
+    import runpy
+
+    with local_proxybroker(file=args.file, confirm_owner=args.confirm_owner):
+        try:
+            script = _local_path(args.script)
+            if not script.endswith('.py') or not stat.S_ISREG(os.lstat(script).st_mode):
+                raise ValueError
+        except (OSError, ValueError):
+            raise BrokerError('invalid_script') from None
+        argv, path = sys.argv, sys.path
+        try:
+            sys.argv = [script, *args.script_args]
+            sys.path = [os.path.dirname(os.path.abspath(script)), *path]
+            runpy.run_path(script, run_name='__main__')
+        finally:
+            sys.argv, sys.path = argv, path
+    return 0
+
+
 class _Parser(argparse.ArgumentParser):
     def error(self, message):
         raise BrokerError('invalid_arguments')
@@ -411,6 +534,13 @@ class _Parser(argparse.ArgumentParser):
 def _parser() -> argparse.ArgumentParser:
     parser = _Parser(prog='proxy-workbench proxybroker', description=__doc__, allow_abbrev=False)
     commands = parser.add_subparsers(dest='command', required=True)
+    launch = commands.add_parser('run', allow_abbrev=False,
+                                 help='Run a trusted local Python script with the temporary proxybroker import')
+    launch.add_argument('--file', required=True, help='Workbench Fresh JSON for your own endpoints')
+    launch.add_argument('--confirm-owner', required=True, action='store_true',
+                        help='Confirm permission to use every endpoint in the export')
+    launch.add_argument('script', help='Trusted local .py script, executed with your normal Python permissions')
+    launch.add_argument('script_args', nargs=argparse.REMAINDER, help='Arguments passed to the script')
     serve = commands.add_parser('serve', allow_abbrev=False,
                                 help='Serve one recently checked account from your encrypted file on loopback')
     serve.add_argument('--data', required=True, help='Private Workbench data directory, with Desktop stopped')
@@ -450,6 +580,8 @@ def _parser() -> argparse.ArgumentParser:
 def main(argv=None):
     try:
         args = _parser().parse_args(argv)
+        if args.command == 'run':
+            return _run_script(args)
         if args.command == 'serve':
             from .proxybroker_serve import ServeError, run
             try:
