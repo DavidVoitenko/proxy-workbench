@@ -88,7 +88,8 @@ pub fn confirm_pair(stream: UnixStream, uid: u32, expected: Command) -> Result<u
 // depends on the supervisor controlling descriptor ownership.
 pub(super) fn check_pair(stream: &UnixStream, uid: u32) -> Result<(), Denied> {
     check_user(stream, uid)?;
-    if !stream.local_addr().map_err(|_| Denied)?.is_unnamed()
+    if !vpn_helper_peer::is_stream(stream)
+        || !stream.local_addr().map_err(|_| Denied)?.is_unnamed()
         || !stream.peer_addr().map_err(|_| Denied)?.is_unnamed()
     {
         return Err(Denied);
