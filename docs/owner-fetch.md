@@ -390,7 +390,8 @@ This setting is off by default. It affects only the signed GET service.
    groups for the same HTTPS origin in this working directory.
 
 Workbench keeps up to 32 live receipt hashes in memory, each with its
-expiration, scope digest, listener digest when available and site status.
+expiration, scope digest, listener digest when available, site status
+and [optional exit tag](#match-an-exit-to-a-receipt).
 A successful report invalidates all outstanding receipts. They cannot
 be used after restart. A receipt does not replace caller authentication.
 A report never issues another GET, selects a different address, changes
@@ -448,3 +449,49 @@ For example, the third incomplete report for this route can return
   A new listener has separate counts. Restarting Desktop clears local
   diagnostics. No URL, address, raw listener ID, receipt, credential
   or content is kept in the diagnostic history or returned in the report.
+
+### Match an exit to a receipt
+
+To compare the addresses your service saw on two signed requests without
+revealing them to local callers, configure the page to send one
+[`X-Workbench-Client-IP` header](#optional-exit-ip-reported-by-your-service)
+from its connection peer. Disable caching and keep the address out of the
+body and other returned headers. Before starting Desktop, set
+
+~~~sh
+export PROXY_WORKBENCH_FETCH_FEEDBACK=1
+export PROXY_WORKBENCH_FETCH_EXIT_TAG=1
+unset PROXY_WORKBENCH_FETCH_EXIT_IP
+~~~
+
+For either authenticated caller, add `"request_receipt":true` to the usual
+POST. On a complete 2xx response with a valid address and a verified
+listener, the result includes two fields alongside `receipt`.
+
+~~~json
+{
+  "exit_tag": "c1b759607b3b0d7b6ac338033aafece6",
+  "exit_tag_source": "response_header:x-workbench-client-ip"
+}
+~~~
+
+If you report an issue, send only the receipt, feedback and
+`"diagnostics":true` as [above](#check-the-reported-route). The two fields
+in `diagnostics` match the original response even if another request used
+a different exit or the listener restarted. The caller cannot supply a
+tag. Missing, invalid or duplicate headers and non-2xx responses yield
+no tag. A failed transfer or a service pause yields no receipt.
+
+- Matching tags mean the page reported the same normalized IP within
+  one listener run and comparison window. The site may see a shared
+  address or reverse proxy. Desktop cannot independently verify its
+  report or identify an individual proxy behind that address.
+- Desktop uses an in-memory HMAC key for a 120-second window starting
+  with the first tag. The next window uses a fresh key. After a window
+  change or restart, even the same address gets a different tag. Each
+  receipt retains its original 120-second reporting deadline.
+- Tags stay out of the diagnostic history, HAR and saved pause. Counts
+  and additional waits still apply to the listener as a whole. Always
+  honor the full HTTP `Retry-After`. Enabling tags makes no extra requests
+  and grants no permission to read raw IPs. Unset
+  `PROXY_WORKBENCH_FETCH_EXIT_TAG` and restart to disable tagging.

@@ -4,6 +4,7 @@ from __future__ import annotations
 import asyncio
 import base64
 from collections import deque
+from functools import partial
 import hashlib
 import hmac
 import ipaddress
@@ -28,6 +29,8 @@ _MAX_RETRIES = 2
 _GROUP = re.compile('[a-f0-9]{16}')
 _FIELDS = ('content-type', 'content-language')
 _CLIENT_IP = 'x-workbench-client-ip'
+_IP_SOURCE = 'response_header:' + _CLIENT_IP
+_RECEIPT_TTL = 120
 _LABEL = re.compile('[a-z][a-z0-9-]{0,23}')
 _LANGUAGES = ('en', 'de', 'es', 'fr', 'it', 'pl', 'pt', 'ru', 'uk')
 _ACCEPT = ('application/json', 'text/html', 'text/plain')
@@ -41,6 +44,7 @@ class _Receipt(NamedTuple):
     scope: bytes
     route: bytes | None
     status: int
+    exit_tag: str | None
 
 
 def _scope(target, group):
@@ -190,7 +194,7 @@ class _Transfer:
                     raise
 
 
-async def _read(target, transfer, signer, max_bytes, timeout, on_pause, include_exit_ip):
+async def _read(target, transfer, signer, max_bytes, timeout, on_pause, include_exit_ip, tag_exit):
     gateway = transfer.gateway
     proxy = httpx.Proxy(gateway.server, headers=gateway.headers())
     deadline = asyncio.get_running_loop().time() + timeout
@@ -241,8 +245,11 @@ async def _read(target, transfer, signer, max_bytes, timeout, on_pause, include_
                     headers[name] = values[0]
             result = dict(status=status, headers=headers, bytes=len(data),
                           body_base64=base64.b64encode(data).decode('ascii'))
-            if include_exit_ip and (address := _reported_ip(fields)):
-                result.update(exit_ip=address, exit_ip_source='response_header:' + _CLIENT_IP)
+            if (include_exit_ip or tag_exit is not None) and (address := _reported_ip(fields)):
+                if include_exit_ip:
+                    result.update(exit_ip=address, exit_ip_source=_IP_SOURCE)
+                if tag_exit is not None:
+                    result.update(exit_tag=tag_exit(address), exit_tag_source=_IP_SOURCE)
             return result
         finally:
             if transfer.capture is not None:
@@ -251,7 +258,7 @@ async def _read(target, transfer, signer, max_bytes, timeout, on_pause, include_
 
 
 def fetch(target, *, port, signer, max_bytes=MAX_BODY, timeout=_MAX_TIME, binding=None, on_pause=None,
-          include_exit_ip=False, retries=0, reauthorize=None, _capture=None, _preset=None):
+          include_exit_ip=False, retries=0, reauthorize=None, _capture=None, _preset=None, _tag_exit=None):
     """Fetch only through the specified loopback route. Never return response data on refusal."""
     if (type(port) is not int or not 1 <= port <= 65535 or type(max_bytes) is not int or not 1 <= max_bytes <= MAX_BODY
             or type(timeout) not in (int, float) or not 0 < timeout <= _MAX_TIME or type(include_exit_ip) is not bool
@@ -269,7 +276,7 @@ def fetch(target, *, port, signer, max_bytes=MAX_BODY, timeout=_MAX_TIME, bindin
         _check_bound(binding)
         gateway.available()
         _check_bound(binding)
-        result = asyncio.run(_read(target, transfer, signer, max_bytes, timeout, on_pause, include_exit_ip))
+        result = asyncio.run(_read(target, transfer, signer, max_bytes, timeout, on_pause, include_exit_ip, _tag_exit))
         _check_bound(binding)
         if retries:
             result['attempts'] = transfer.attempts
@@ -303,15 +310,19 @@ class OwnerFetch:
                    allow_exit_ip=os.environ.get('PROXY_WORKBENCH_FETCH_EXIT_IP') == '1',
                    presets=os.environ.get('PROXY_WORKBENCH_FETCH_PRESETS'),
                    allow_feedback=os.environ.get('PROXY_WORKBENCH_FETCH_FEEDBACK') == '1',
+                   allow_exit_tag=os.environ.get('PROXY_WORKBENCH_FETCH_EXIT_TAG') == '1',
                    allow_har=os.environ.get('PROXY_WORKBENCH_FETCH_HAR') == '1')
 
     def __init__(self, url, group, agent, key, *, token_hash=None, allow_exit_ip=False, max_retries=0,
-                 allow_har=False, data=None, presets=None, allow_feedback=False):
+                 allow_har=False, data=None, presets=None, allow_feedback=False, allow_exit_tag=False):
         self._data = data
         self._presets = _presets(presets)
         self._memory_key = os.urandom(32) if data is None and allow_har is True else None
         self._allow_har = allow_har is True
         self._allow_feedback = allow_feedback is True
+        self._allow_exit_tag = allow_exit_tag is True
+        self._tag_key = None
+        self._tag_until = 0
         self._receipts = {}
         self._reports = deque(maxlen=32)
         self._interruptions = deque(maxlen=32)
@@ -382,7 +393,16 @@ class OwnerFetch:
         finally:
             self._retry_at = max(self._retry_at, tick + (until - now))
 
-    def _receipt(self, target, group, route, status):
+    def _tag_exit(self, route, address):
+        # Called under the submission lock only for a complete response.
+        # Rotate independently of receipts. Older live receipts keep their own tag.
+        now = time.monotonic()
+        if self._tag_key is None or now >= self._tag_until:
+            self._tag_key = os.urandom(32)
+            self._tag_until = now + _RECEIPT_TTL
+        return hmac.digest(self._tag_key, route + address.encode('ascii'), 'sha256')[:16].hex()
+
+    def _receipt(self, target, group, route, status, exit_tag):
         # A receipt is not a bearer credential. A separately authenticated
         # caller has two minutes to report an issue with this one response.
         now = time.monotonic()
@@ -390,7 +410,7 @@ class OwnerFetch:
         if len(self._receipts) >= 32:
             del self._receipts[next(iter(self._receipts))]
         token = os.urandom(32)
-        item = _Receipt(now + 120, _scope(target, group), route, status)
+        item = _Receipt(now + _RECEIPT_TTL, _scope(target, group), route, status, exit_tag)
         self._receipts[hashlib.sha256(token).digest()] = item
         return token.hex()
 
@@ -438,6 +458,8 @@ class OwnerFetch:
                 raise
             reply = dict(paused=True, retry_after=delay)
             if body.get('diagnostics'):
+                if item.exit_tag is not None:
+                    summary.update(exit_tag=item.exit_tag, exit_tag_source=_IP_SOURCE)
                 reply['diagnostics'] = summary
             return reply, delay
         finally:
@@ -519,10 +541,14 @@ class OwnerFetch:
             capture = None
             if record_har:
                 capture = self._capture(target, group, country, agent, signer._id, preset_name, preset)
+            tag_exit = None
+            if receipt and self._allow_exit_tag and route is not None:
+                tag_exit = partial(self._tag_exit, route)
+
             try:
                 result = fetch(target, port=bound.port, signer=signer, binding=current, on_pause=pause,
                                include_exit_ip=include_exit_ip, retries=retries, reauthorize=reauthorize,
-                               _capture=capture, _preset=preset)
+                               _capture=capture, _preset=preset, _tag_exit=tag_exit)
             except OwnerFetchError as exc:
                 if receipt and route is not None and exc.interrupted and current():
                     self._interruptions.append((time.monotonic(), route))
@@ -536,7 +562,8 @@ class OwnerFetch:
             if not current():
                 raise OwnerFetchError('group_changed', attempts=result.get('attempts'))
             if receipt and retry_after is None:
-                result = dict(result, receipt=self._receipt(target, group, route, result['status']))
+                token = self._receipt(target, group, route, result['status'], result.get('exit_tag'))
+                result = dict(result, receipt=token)
             return (capture.document() if capture is not None else result), retry_after
         except group_ports.GroupPortError:
             raise OwnerFetchError('group_unavailable') from None
