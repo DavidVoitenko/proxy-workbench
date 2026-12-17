@@ -2,7 +2,9 @@
 
 Use `provider-allowlist` in a private terminal to monitor **your own public
 IPv4 address** or review a one-time move. You can apply the move immediately
-or [schedule one approved move](#schedule-one-approved-move). Monitoring
+or [schedule one approved move](#schedule-one-approved-move). For a finite
+set of exclusively owned home IPv4 addresses you can also
+[maintain one authorization](#maintain-approved-home-addresses). Monitoring
 with `--watch-ip` stays read-only. These commands are separate from
 [automatic provider refresh](provider-adapters.md). Only a synthetic
 Webshare transport has been tested.
@@ -232,10 +234,103 @@ cannot protect copies in other directories or on other machines.
 Verify both entries in the dashboard before any further action. A future
 move needs the current authorization ID and a new approval.
 
+## Maintain approved home addresses
+
+Use this only if every listed public IPv4 stays exclusively under your
+control for the entire approval period. A dynamically assigned address that
+can be reassigned to another customer is unsafe. Check the plan, ownership
+and zero extra cost for **every** possible move, including a return to the
+initial address. Only the current owner record may already be authorized.
+
+Create a separate private `home.json` in a dedicated local directory using
+the permissions above. Copy the plan's exact `updated_at` into
+`plan_updated_at` and copy its `proxy_type`. Include the initial address
+and approve each address individually with `true`. Choose 2–8 distinct
+public IPv4 addresses, 1–16 moves and an expiry at most seven days after
+approval. Replace all example values, including the reserved addresses.
+
+```json
+{
+  "schema": "webshare-home/1",
+  "approved_at": "2026-12-16T10:00:00Z",
+  "expires_at": "2026-12-19T10:00:00Z",
+  "max_moves": 2,
+  "plan_id": 71,
+  "plan_updated_at": "2026-03-01T10:00:00Z",
+  "proxy_type": "dedicated",
+  "monthly_price_usd": 9.99,
+  "additional_cost_usd": 0,
+  "owned_authorization": {
+    "id": 42,
+    "ip_address": "192.0.2.1",
+    "created_at": "2026-03-01T10:00:00Z",
+    "last_used_at": null
+  },
+  "exclusive_ips": {
+    "192.0.2.1": true,
+    "192.0.2.2": true
+  }
+}
+```
+
+Preview first. Complete initial approval within ten minutes of
+`approved_at`. Keep the second command running in a private terminal.
+
+```sh
+python -m proxy_workbench provider-allowlist --snapshot home.json --maintain-ip
+python -m proxy_workbench provider-allowlist --snapshot home.json --maintain-ip --apply --interval 300
+```
+
+Read the preview and type both displayed phrases. `IPS` lists each
+approved IP in file order. `MAINTAIN` confirms the plan, current record
+ID, remaining moves, expiry and poll interval. No more prompts appear
+during that run. Automatic moves require two consecutive matching Webshare
+observations at least one interval apart, followed by a fresh check of the
+individual record, complete list, public IP, plan revision, price and
+capacity. Each verified move uses the add-first sequence above. Only the
+verified new ID can become the next owner record. A return costs one move.
+Usage timestamps may advance between idle polls. A change during a pending
+move, an unapproved IP, another authorization for a listed IP or a changed
+list of record identities stops the command.
+
+The interval defaults to 300 seconds and accepts 60–86400. Add `--checks N`
+to cap polls for one run, including its preview. Exit 0 reports `monitoring`
+for no move, `pending` for one unconfirmed observation or `verified` for
+a completed move. Check `remaining` for the plan's unused moves. The
+command stops at zero. Expiry stops further writes with `stale_snapshot`.
+
+**Pause and resume.** Press Ctrl+C between polls. Repeat the same command,
+enter your key and confirm both phrases again. Keep the original file
+unchanged. Each launch requires two fresh matching polls. No key or typed
+confirmation is saved. The private sibling `webshare-*.home.json` holds
+fingerprints, the sequence of authorization IDs and any saved retry
+deadline. Once enrolled, an HTTP 429 during maintenance saves a wait that
+survives restart. Respect `wait_seconds` even during preview or enrollment.
+Each attempted move also uses the one-shot `.sync.json` marker described
+above. Keep all files together. Never edit, roll back or copy the state.
+The safeguards are local to this directory and depend on its integrity.
+
+**Revoke permanently.** Run this in the same directory, even while the
+first terminal is waiting. It writes a local `.revoked` marker and requires
+no key. A successful command returns `revoked`.
+
+```sh
+python -m proxy_workbench provider-allowlist --snapshot home.json --revoke-ip
+```
+
+The running command checks revocation before each poll and each write.
+Revocation cannot cancel an in-flight request or undo a completed move.
+It leaves the current Webshare authorization in place. If interrupted
+during a move or if a claim blocks restart, check the dashboard before
+acting. No partial move is resumed. For a new plan, review the live record
+again and use a fresh approval time.
+
 ## If interrupted
 
-The JSON result contains fixed states and error codes. Exit 0 means
-`preview` or `verified`. Exit 2 with `no_write` means no write was issued.
+The JSON result contains fixed states and error codes. For a single move,
+exit 0 means `preview` or `verified`. Exit 2 with `no_write` means no write
+was issued in this invocation. During maintenance, exit 2 may also follow
+earlier verified moves. Check `remaining` and the dashboard.
 Exit 3 requires manual reconciliation in the dashboard.
 
 | State | What to check |

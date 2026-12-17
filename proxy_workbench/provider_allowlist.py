@@ -305,23 +305,31 @@ def _run(args, progress):
             # automatic resume can distinguish a lost reply from a lost POST.
             publish_private_file(marker, _encode({'schema': 'webshare-sync-claim/1'}), expected_parent=parent)
             _require(_snapshot(args.snapshot) == snapshot, 'snapshot_changed')
-        # From here, a lost response means an unknown outcome. Never retry
-        # a write or compensate by deleting an address from a fresh list.
-        progress['state'] = 'add_unconfirmed'
-        added = api.add()
-        _require(added['ip_address'] == snapshot['new_ip'] and added['id'] not in records
-                 and added['last_used_at'] is None, 'unexpected_add')
-        both = dict(records)
-        both[added['id']] = added
-        _require(api.state() == (plan, both), 'state_changed')
-        progress['state'] = 'added_no_delete'
-        api.check_owned()
-        _require(_snapshot(args.snapshot) == snapshot, 'snapshot_changed')
-        progress['state'] = 'removal_unconfirmed'
-        api.remove_owned()
-        del both[old['id']]
-        _require(api.state() == (plan, both), 'state_changed')
+        def recheck():
+            _require(_snapshot(args.snapshot) == snapshot, 'snapshot_changed')
+
+        _move(api, plan, records, progress, recheck)
         progress['state'] = 'verified'
+
+
+def _move(api, plan, records, progress, recheck, *, retired=()):
+    # From here, a lost response means an unknown outcome. Never retry
+    # a write or compensate by deleting an address from a fresh list.
+    progress['state'] = 'add_unconfirmed'
+    added = api.add()
+    _require(added['ip_address'] == api.snapshot['new_ip'] and added['id'] not in records
+             and added['id'] not in retired and added['last_used_at'] is None, 'unexpected_add')
+    both = dict(records)
+    both[added['id']] = added
+    _require(api.state() == (plan, both), 'state_changed')
+    progress['state'] = 'added_no_delete'
+    api.check_owned()
+    recheck()
+    progress['state'] = 'removal_unconfirmed'
+    api.remove_owned()
+    del both[api.snapshot['owned_authorization']['id']]
+    _require(api.state() == (plan, both), 'state_changed')
+    return added, both
 
 
 def _encode(document):
@@ -573,6 +581,206 @@ def _poll(args, snapshot):
             time.sleep(delay)
 
 
+def _home_snapshot(raw):
+    doc = _json(raw, 'invalid_snapshot')
+    fields = (_FIELDS - {'new_ip', 'exclusive_ip'}) | {
+        'exclusive_ips', 'expires_at', 'max_moves', 'plan_updated_at', 'proxy_type'}
+    _require(set(doc) == fields and doc['schema'] == 'webshare-home/1', 'invalid_snapshot')
+    old = _record(doc['owned_authorization'])
+    _require(_number(doc['plan_id']) and _price(doc['monthly_price_usd'])
+             and type(doc['additional_cost_usd']) is int and doc['additional_cost_usd'] == 0,
+             'cost_unconfirmed')
+    ips = doc['exclusive_ips']
+    _require(type(ips) is dict and 2 <= len(ips) <= 8 and old['ip_address'] in ips
+             and all(_ip(ip) and approved is True for ip, approved in ips.items()),
+             'ownership_unconfirmed')
+    approved, expires = _time(doc['approved_at']), _time(doc['expires_at'])
+    _require(doc['proxy_type'] in ('shared', 'semidedicated', 'dedicated')
+             and _time(doc['plan_updated_at']) <= approved and _time(old['created_at']) <= approved
+             and doc['expires_at'].isascii() and doc['expires_at'].isprintable()
+             and 0 < expires - approved <= 7 * 86400
+             and _number(doc['max_moves']) and doc['max_moves'] <= 16, 'invalid_snapshot')
+    return doc
+
+
+def _identities(records):
+    # Usage may advance while idle. During a move compare the full rows instead.
+    rows = [(i, records[i]['ip_address'], records[i]['created_at']) for i in sorted(records)]
+    return _digest(json.dumps(rows).encode())
+
+
+class _HomePlan:
+    """Only an exact, verified creation can advance the authorized record ID."""
+
+    def __init__(self, path):
+        self.source = _WatchFile(path, resume=True)
+        _require(self.source.previous is not None, 'invalid_snapshot')
+        self.doc = _home_snapshot(self.source.previous)
+        self.scope = _digest(self.source.previous)
+        self.revoked = self.source.path.with_name(f'webshare-{self.scope}.revoked')
+        self.approved = _time(self.doc['approved_at'])
+        self.expires = _time(self.doc['expires_at'])
+        self.deadline = time.monotonic() + (self.expires - time.time())
+
+    def revoke(self):
+        self.source.verify()
+        if not os.path.lexists(self.revoked):
+            publish_private_file(self.revoked, _encode({'schema': 'webshare-revocation/1'}),
+                                 expected_parent=self.source.parent)
+
+    def load(self):
+        scope = [self.doc['plan_id'], self.doc['owned_authorization']['id'], self.approved]
+        name = 'webshare-' + _digest(json.dumps(scope).encode()) + '.home.json'
+        self.state = _WatchFile(self.source.path.with_name(name), resume=True)
+        self.ids = [self.doc['owned_authorization']['id']]
+        self.records = None
+        self.retry_at = 0
+        if self.state.previous is not None:
+            data = _json(self.state.previous, 'invalid_home_state')
+            checksum = data.pop('checksum', None)
+            _require(set(data) == {'schema', 'scope', 'ids', 'records', 'retry_at'}
+                     and data['schema'] == 'webshare-home-state/1'
+                     and checksum == _digest(_encode(data)), 'invalid_home_state')
+            _require(data['scope'] == self.scope, 'snapshot_changed')
+            ids = data['ids']
+            _require(type(ids) is list and 1 <= len(ids) <= self.doc['max_moves'] + 1
+                     and all(map(_number, ids)) and len(ids) == len(set(ids)) and ids[:1] == self.ids
+                     and type(data['records']) is str and re.fullmatch('[a-f0-9]{64}', data['records'])
+                     and type(data['retry_at']) is int and data['retry_at'] >= 0, 'invalid_home_state')
+            self.ids, self.records, self.retry_at = ids, data['records'], data['retry_at']
+        self.check()
+        self.unclaimed()
+        _require(self.remaining > 0, 'move_limit')
+
+    @property
+    def remaining(self):
+        return self.doc['max_moves'] + 1 - len(self.ids)
+
+    def check(self):
+        self.source.verify()
+        self.state.verify()
+        _require(not os.path.lexists(self.revoked), 'revoked')
+        now = time.time()
+        _require(self.approved <= now < self.expires and time.monotonic() < self.deadline
+                 and (self.state.previous is not None or now - self.approved <= _MAX_AGE),
+                 'stale_snapshot')
+
+    def unclaimed(self):
+        target = dict(self.doc, owned_authorization={'id': self.ids[-1]})
+        marker = _sync_marker(self.source.path, target)
+        _require(not os.path.lexists(marker), 'sync_already_claimed')
+        return marker
+
+    def save(self):
+        data = dict(schema='webshare-home-state/1', scope=self.scope, ids=self.ids,
+                    records=self.records, retry_at=self.retry_at)
+        self.state.publish(_encode(dict(data, checksum=_digest(_encode(data)))))
+
+    def observe(self, api):
+        self.check()
+        self.unclaimed()
+        api.deadline = min(self.deadline, time.monotonic() + 120)
+        plan, records, current = api.inspect()
+        self.check()
+        _require(plan == (self.doc['proxy_type'], self.doc['plan_updated_at']), 'plan_changed')
+        _require(len(records) < 100, 'incomplete_list')
+        owned = records.get(self.ids[-1])
+        _require(owned and (len(self.ids) > 1 or _same_owner(owned, self.doc['owned_authorization'])),
+                 'authorization_changed')
+        _require(self.records is None or self.records == _identities(records), 'state_changed')
+        ips = self.doc['exclusive_ips']
+        _require(current in ips and owned['ip_address'] in ips, 'ip_changed')
+        _require(all(r['ip_address'] not in ips for i, r in records.items() if i != owned['id']),
+                 'already_authorized')
+        return plan, records, current
+
+    def confirm(self, args, owned, current):
+        ips = ' '.join(self.doc['exclusive_ips'])
+        plan = self.doc['plan_id']
+        until = self.doc['expires_at']
+        print(f"Webshare plan {plan} · {self.doc['proxy_type']} · USD {self.doc['monthly_price_usd']}/month\n"
+              f"Current authorization {owned['id']} ({owned['ip_address']}). Observed {current}.\n"
+              f"Up to {self.remaining} moves "
+              f"until {until}. Two readings {args.interval}s apart, then add and remove without prompting.\n"
+              f"Verify exclusive control of every address, unused elsewhere, and zero extra cost.\n"
+              f"Approved home addresses: {ips}", file=sys.stderr)
+        if args.apply:
+            for phrase in (f'IPS {ips}', f"MAINTAIN {plan} {owned['id']} {self.remaining} {until} {args.interval}"):
+                print(f'Type {phrase} to proceed.', file=sys.stderr)
+                _require(sys.stdin.readline(256).rstrip('\r\n') == phrase, 'cancelled')
+                self.check()
+
+    def transfer(self, api, observation, progress):
+        plan, records, current = observation
+        old = records[self.ids[-1]]
+        _require(self.remaining > 0 and current != old['ip_address']
+                 and current in self.doc['exclusive_ips'], 'ip_changed')
+        # Give write capability only to this specific, twice-observed pair.
+        pair = dict(self.doc, schema='webshare-allowlist/1', new_ip=current, owned_authorization=old)
+        move = _Webshare(api.wire, api.key, pair)
+        move.deadline = api.deadline
+        move.check_owned()
+        _require(move.state() == (plan, records), 'state_changed')
+        self.check()
+        marker = self.unclaimed()
+        publish_private_file(marker, _encode({'schema': 'webshare-sync-claim/1'}),
+                             expected_parent=self.source.parent)
+        self.check()
+        added, final = _move(move, plan, records, progress, self.check, retired=self.ids)
+        self.ids.append(added['id'])
+        self.records = _identities(final)
+        self.save()
+        progress.update(state='verified', remaining=self.remaining)
+
+
+def _maintain(args, progress):
+    home = _HomePlan(args.snapshot)
+    if args.revoke_ip:
+        home.revoke()
+        progress['state'] = 'revoked'
+        return
+    home.load()
+    if home.retry_at > time.time():
+        progress['wait_seconds'] = math.ceil(home.retry_at - time.time())
+        raise _Refused('rate_limited')
+    key = _key()
+    with httpx.HTTPTransport(trust_env=False, retries=0) as wire:
+        api = _Webshare(wire, key, home.doc)
+        try:
+            previous = None
+            checks = 0
+            while True:
+                reading = home.observe(api)
+                _, records, current = reading
+                owner = records[home.ids[-1]]
+                if not checks:
+                    home.confirm(args, owner, current)
+                    if not args.apply:
+                        progress['state'] = 'preview'
+                        return
+                    home.records, home.retry_at = _identities(records), 0
+                    home.save()
+                    progress.update(state='monitoring', remaining=home.remaining)
+                if previous is not None:
+                    _require(reading == previous, 'state_changed')
+                    home.transfer(api, reading, progress)
+                    previous = None
+                elif current != owner['ip_address']:
+                    previous = reading
+                checks += 1
+                if not home.remaining or checks == args.checks:
+                    if previous is not None:
+                        progress['state'] = 'pending'
+                    return
+                home.check()
+                time.sleep(min(args.interval, home.deadline - time.monotonic()))
+        except _RateLimited as exc:
+            if args.apply and home.state.previous is not None:
+                home.retry_at = math.ceil(time.time() + exc.delay)
+                home.save()
+            raise
+
+
 class _Parser(argparse.ArgumentParser):
     def error(self, message):
         raise _Refused('invalid_arguments')
@@ -587,10 +795,14 @@ def _parser():
     parser.add_argument('--watch-ip', action='store_true', help='poll read-only with a webshare-watch/1 snapshot')
     parser.add_argument('--sync-ip', action='count', default=0,
                         help='with --apply, schedule one confirmed move to the exact approved IPv4')
+    parser.add_argument('--maintain-ip', action='count', default=0,
+                        help='preview or, with --apply, follow an expiring webshare-home/1 plan')
+    parser.add_argument('--revoke-ip', action='count', default=0,
+                        help='locally stop and revoke the specified home plan')
     parser.add_argument('--interval', action='append', type=int, metavar='SECONDS',
-                        help='watch 60–86400 (default 300), sync 60–300 (default 60)')
+                        help='watch or maintain 60–86400 (default 300), sync 60–300 (default 60)')
     parser.add_argument('--checks', action='append', type=int, metavar='N',
-                        help='watch polls (default until Ctrl+C), sync checks 2–10 (default 3)')
+                        help='limit watch or maintenance polls, sync checks 2–10 (default 3)')
     parser.add_argument('--draft', action='append', metavar='FILE', help='keep an unapproved private draft')
     parser.add_argument('--watch-state', action='append', metavar='FILE',
                         help='start or resume this watch using a private local checkpoint')
@@ -613,6 +825,20 @@ def main(argv=None):
             if values is not None:
                 _require(len(values) == 1 and values[0] and args.watch_ip, 'invalid_arguments')
                 setattr(args, name, values[0])
+        if args.maintain_ip or args.revoke_ip:
+            _require(args.maintain_ip + args.revoke_ip == 1 and not args.watch_ip and not args.sync_ip
+                     and not (args.revoke_ip and args.apply)
+                     and (args.apply or args.interval is None and args.checks is None), 'invalid_arguments')
+            args.interval = 300 if args.interval is None else args.interval
+            _require(60 <= args.interval <= 86400 and (args.checks is None or args.checks > 0),
+                     'invalid_arguments')
+            if args.revoke_ip:
+                _maintain(args, progress)
+            else:
+                with _watch_lock(args.snapshot):
+                    _maintain(args, progress)
+            print(json.dumps(progress, sort_keys=True))
+            return 0
         if args.watch_ip:
             args.interval = 300 if args.interval is None else args.interval
             _require(not args.apply and 60 <= args.interval <= 86400
@@ -635,7 +861,7 @@ def main(argv=None):
             _run(args, progress)
     except _RateLimited as exc:
         progress['error'] = str(exc)
-        if args.sync_ip:
+        if args.sync_ip or args.maintain_ip:
             progress['wait_seconds'] = exc.delay
     except _Refused as exc:
         progress['error'] = str(exc)
@@ -644,7 +870,8 @@ def main(argv=None):
     except (httpx.HTTPError, httpx.StreamError, OSError, ValueError, RuntimeError, ArithmeticError):
         progress['error'] = 'unavailable'
     print(json.dumps(progress, sort_keys=True))
-    return 0 if 'error' not in progress else (2 if progress['state'] == 'no_write' else 3)
+    uncertain = progress['state'] in ('add_unconfirmed', 'added_no_delete', 'removal_unconfirmed')
+    return 0 if 'error' not in progress else (3 if uncertain else 2)
 
 
 if __name__ == '__main__':
