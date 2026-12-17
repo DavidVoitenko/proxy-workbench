@@ -3282,6 +3282,9 @@ class DesktopHost:
                 from . import host_vpn_panel, vpn_wake
                 vpn_wake.interrupt(self.app, 'sleep')
                 host_vpn_panel.power(self.app, 'sleep')
+        if self.app is not None and self.platform in ('darwin', 'linux') and self.platform == sys.platform:
+            from .wireguard_port_panel import Panel
+            self.app._wireguard_port = Panel(self)
         if self.app is not None and self.platform in ('win32', 'linux'):
             self.app._desktop_host = self
             if self.platform == 'win32' and frozen() and not self.layout.portable:
