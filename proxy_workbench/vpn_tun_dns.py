@@ -1,10 +1,15 @@
-"""Opt-in split IPv4 TUN with one DNS-over-TLS upstream, without bootstrap DNS."""
+"""Opt-in split TUN with one IPv4 or IPv6 DNS destination and one numeric DoT upstream."""
 from __future__ import annotations
 
 from dataclasses import dataclass
-from ipaddress import IPv4Address
+from ipaddress import IPv4Address, IPv6Address, IPv6Interface, IPv6Network
 
 from .vpn_exits import VpnError
+
+
+_TUN6 = IPv6Interface('fd00:7777::1/126')
+_UNICAST6 = IPv6Network('2000::/3')
+_LOCAL6 = IPv6Network('fc00::/7')
 
 
 def _ipv4(value, *, loopback=False):
@@ -16,13 +21,29 @@ def _ipv4(value, *, loopback=False):
         else:
             if (str(ip) == value and ip.packed[0] != 0 and not ip.is_multicast and not ip.is_reserved
                     and not ip.is_link_local and (loopback or not ip.is_loopback)):
-                return
+                return ip
     raise VpnError('invalid_tun_dns')
+
+
+def _dns_address(value):
+    if type(value) is str and len(value) <= 39 and ':' in value and '%' not in value:
+        try:
+            ip = IPv6Address(value)
+        except ValueError:
+            pass
+        else:
+            # One native unicast address. Never accept a zone, translated IPv4
+            # address, transition tunnel, or an alias of the connected TUN link.
+            if (str(ip) == value and (ip in _UNICAST6 or ip in _LOCAL6)
+                    and ip.sixtofour is None and ip.teredo is None and ip not in _TUN6.network):
+                return ip
+        raise VpnError('invalid_tun_dns')
+    return _ipv4(value)
 
 
 @dataclass(frozen=True, slots=True, repr=False)
 class TunDns:
-    """Capture a designated DNS address and route only explicit TCP targets via Personal."""
+    """Capture a designated DNS address and route only explicit IPv4 TCP targets via Personal."""
 
     upstream_ip: str
     dns_ip: str
@@ -30,7 +51,7 @@ class TunDns:
 
     def __post_init__(self):
         _ipv4(self.upstream_ip, loopback=True)
-        _ipv4(self.dns_ip)
+        _dns_address(self.dns_ip)
         if type(self.targets) is not tuple or not 1 <= len(self.targets) <= 256:
             raise VpnError('invalid_tun_dns')
         for address in self.targets:
@@ -46,9 +67,13 @@ class TunDns:
                 raise VpnError('invalid_tun_dns')
 
     def apply(self, config):
-        routes = (self.dns_ip, *self.targets)
+        dns = _dns_address(self.dns_ip)
+        ipv6 = dns.version == 6
+        host = f'[{dns}]' if ipv6 else str(dns)
         # The TUN is the only traffic input. Keep the authenticated control API.
         del config['mixed-port'], config['authentication']
+        # IPv6 transport to the TUN is independent of AAAA resolution.
+        config['ipv6'] = ipv6
         upstream = f'tls://{self.upstream_ip}:853'
         config['dns'] = {
             'enable': True, 'ipv6': False, 'enhanced-mode': 'normal',
@@ -60,9 +85,11 @@ class TunDns:
         config['tun'] = {
             'enable': True, 'device': 'pwbtun0', 'stack': 'gvisor',
             'auto-route': True, 'auto-detect-interface': False, 'auto-redirect': False,
-            'route-address': [address + '/32' for address in routes],
-            'dns-hijack': [f'udp://{self.dns_ip}:53'],
+            'route-address': [f'{dns}/{dns.max_prefixlen}', *(f'{ip}/32' for ip in self.targets)],
+            'dns-hijack': [f'udp://{host}:53'],
         }
+        if ipv6:
+            config['tun']['inet6-address'] = [str(_TUN6)]
         config['rules'] = [
             'NETWORK,UDP,REJECT', 'DST-PORT,53,REJECT',
             *(f'IP-CIDR,{address}/32,Personal,no-resolve' for address in self.targets),

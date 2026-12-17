@@ -288,35 +288,70 @@ Exit `0` from `verify_console.py --dns-check` emits a redacted `proxy-workbench.
 
 ## Personal split TUN with DNS over TLS
 
-The private Python renderer supports an opt-in IPv4 profile. Without
-`tun_dns`, both DNS and TUN stay disabled. Rendering creates private bytes
-and starts no service. The following example uses the disposable guest's
-addresses and an already approved pool of exits with numeric IPv4 addresses.
+Choose **one** client DNS destination per profile, either an IPv4 /32 or
+an IPv6 /128. Without `tun_dns`, both DNS and TUN stay disabled. Rendering
+creates private bytes and starts no service. This example uses the disposable
+guest's addresses and an already approved pool of exits with numeric IPv4
+addresses.
 
 ```python
 from proxy_workbench.vpn_core import TunDns, render_supervised
 
-profile = TunDns(upstream_ip="127.0.0.1", dns_ip="192.0.2.53", targets=("192.0.2.1",))
+profile = TunDns(upstream_ip="127.0.0.1", dns_ip="2001:db8::53", targets=("192.0.2.1",))
 config, provider = render_supervised(exits, bindings, tun_dns=profile)
 ```
 
-The same keyword works with `render_config` for inline exits. For a provider
-replacement use `render_provider(exits, tun_dns=profile)` to check the new
-addresses against the active routes. Keep all output private. A supervised
-session reads its provider from `./approved.json`.
+Use `dns_ip="192.0.2.53"` for the IPv4 experiment below. Pass a canonical
+address without brackets, port, prefix or zone. IPv6 accepts unicast
+addresses in `2000::/3` or `fc00::/7`, excluding Teredo, 6to4 and the TUN
+link `fd00:7777::/126`. A mapped IPv4 address is invalid.
+
+The same keyword works with `render_config` for inline exits. In the isolated
+test environment, `checker.check(exits, tun_dns=profile)` on a pinned
+`Mihomo` instance tests inline syntax only. For a provider replacement use
+`render_provider(exits, tun_dns=profile)` to check the new addresses against
+the active routes. Keep all output private. A supervised session reads its
+provider from `./approved.json`.
 
 - The profile opens only the authenticated loopback controller. It routes
-  the chosen DNS IP and 1–256 distinct target addresses as individual /32s.
+  the chosen DNS IP and 1–256 distinct IPv4 targets as individual host routes.
   TCP traffic to those targets uses Personal. Other traffic entering this
   TUN is rejected, including TCP/53 and UDP outside the DNS interception.
 - Clients must send UDP/53 to `dns_ip`. The core intercepts those questions
   and contacts one resolver directly over TLS on port 853. Its certificate
   must cover `upstream_ip` and chain to a trusted root. All resolver lists
   use that numeric endpoint. There is no plaintext bootstrap or fallback.
-  The resolver and exits must be reachable outside the captured routes.
+  The resolver and exits must be reachable over IPv4 outside the captured
+  routes. Selecting IPv6 changes only how the client reaches DNS in the TUN.
+  AAAA resolution and IPv6 forwarding through Personal stay disabled.
 - This profile does not select the system resolver, change DNS files, send
-  DNS through a proxy, or capture all traffic. Queries addressed elsewhere,
-  IPv6 and traffic after core exit are outside this guarantee.
+  DNS through a proxy, or capture all traffic. Queries addressed elsewhere
+  and traffic after core exit are outside this guarantee.
+
+### Check the IPv6 destination in a disposable guest
+
+The generated profile pairs `2001:db8::53/128` with
+`udp://[2001:db8::53]:53`. Check the **effective route** before sending any
+query. In the [earlier Linux experiment](#repeat-the-offline-tun-experiment)
+automatic routing alone left the IPv6 destination unreachable. With a
+NIC-less guest and the generated TUN already up, the guest harness can add
+the one explicit route if needed. Run these commands **only inside that
+guest**, using `pwbtest0` if the harness renamed the device.
+
+```sh
+dev=pwbtun0
+ip -6 route get 2001:db8::53 >/dev/null 2>&1 ||
+    ip -6 route add 2001:db8::53/128 dev "$dev" || exit 1
+ip -6 route get 2001:db8::53 | grep -Eq " dev $dev( |$)" || exit 1
+```
+
+Use an IPv6 UDP client to send one A query per stage to
+`[2001:db8::53]:53` through that device. Count these packets and apply
+the four checks below with fresh names. Match the exact reply address and
+port, require TUN traffic in both directions and reject **any** other
+UDP/53 or TCP/53 packet in either family. Verify the route disappears
+when the guest TUN is removed.
+The IPv4 `--dot-check` receipt alone provides no IPv6 evidence.
 
 ### Verify the profile in the isolated ARM64 guest
 

@@ -231,7 +231,8 @@ class Mihomo:
     expected_version: str | None = field(default=None, kw_only=True)
     timeout: float = field(default=5, kw_only=True)
 
-    def check(self, exits) -> CheckStatus:
+    def check(self, exits, *, tun_dns: TunDns | None = None) -> CheckStatus:
+        """Check the selected inline profile. A syntax check does not exercise routes or TLS."""
         if type(self.sha256) is not str or not re.fullmatch('[a-fA-F0-9]{64}', self.sha256):
             return CheckStatus.INVALID_PIN
         if (os.name != 'posix' or not hasattr(os, 'O_NOFOLLOW') or
@@ -240,7 +241,7 @@ class Mihomo:
         pin = self.sha256.lower()
         try:
             with reserve_ports() as bindings:
-                config = render_config(exits, bindings)
+                config = render_config(exits, bindings, tun_dns=tun_dns)
                 with tempfile.TemporaryDirectory(prefix='pwb-core-') as name:
                     base = Path(name)
                     if stat.S_IMODE(base.stat().st_mode) != 0o700:
