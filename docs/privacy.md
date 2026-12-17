@@ -4,6 +4,19 @@
 
 **Proxy Workbench sends no usage analytics or automatic crash reports to the project.** You do not need a project account. Network checks still contact other people’s servers. Their operators may keep logs.
 
+The [home gateway files](vpn-linux-tun.md)
+include the LAN address, approved IP and MAC addresses and exit details.
+Keep them private. [WebRTC samples](vpn-leaks.md)
+can identify a network. Protect the file and remove it when finished.
+A [direct PAC rule](corporate-pac.md) can expose your own
+address to the destination and the name to your resolver. Review each
+exception before enabling it.
+
+[MCP private search](mcp-status.md) lets a local agent request checks of
+the configured collection under approved rules and limits. [Crawlee](crawlee.md)
+uses the selected personal port. The target and proxy can record these
+requests. Review the permitted names, credentials and traffic budget.
+
 The optional blocklist command contacts `adguardteam.github.io` only with
 `domain-blocklist preset --download`. This is a direct HTTPS request and the
 list provider can see your network address. The family help page links to

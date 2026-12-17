@@ -462,6 +462,7 @@ class PersonalDesk:
         self.stop = threading.Event()
         self.progress = {}
         self._remaining = None
+        self._family_preview = None
         self._check_seed = secrets.token_bytes(32)
         self._check_waits = {}
         self.closed = False
@@ -1095,9 +1096,9 @@ class PersonalDesk:
                     wake.set()
             self.trial.on_recorded(row.identifier, row.stamp)
 
-    def _worker(self, items, config, rules):
+    def _worker(self, items, config, rules, *, check=None):
         try:
-            asyncio.run(self._check(items, config, rules))
+            asyncio.run((check or self._check)(items, config, rules))
         except Exception:
             # Never carry a raw transport exception out of this thread.
             with self.lock:
@@ -1493,6 +1494,7 @@ class PersonalDesk:
             self._check_queue.batch.drain()
         if self._remaining and any(value[0] == 'file' for value in self._remaining.pending.values()):
             self._remaining = None
+        self._family_preview = None
         self._file.close()
         self._file = None
         self._db.pop('file').close()
@@ -1784,6 +1786,9 @@ class PersonalDesk:
             batch, items = scrapoxy_import.check_items(self, body)
         else:
             items = self._selected(body)
+        if action in ('family-check', 'family-history'):
+            from . import personal_family_check
+            return personal_family_check.action(self, items, action, body)
         if action == 'family-report':
             from . import personal_history_family
             return personal_history_family.report(self._db, items, body)

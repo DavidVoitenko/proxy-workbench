@@ -1,0 +1,231 @@
+"""One owner-reviewed pair of fixed HTTPS targets through selected private accesses."""
+from __future__ import annotations
+
+import asyncio
+from collections import Counter
+from datetime import date
+from functools import partial
+import hashlib
+import json
+import secrets
+import threading
+import time
+
+import httpx
+
+from . import ipv6_pair, personal, personal_check, personal_history_family, personal_recovery
+from . import proxytool as engine, secrets as vaults
+from .personal import PersonalError
+
+
+_SELECTION = {'ids', 'expected_accesses'}
+_FIELDS = _SELECTION | {'action', 'target', 'ipv4', 'ipv6'}
+
+
+def action(desk, items, name, body):
+    """Called under the desk lock after checking the exact selection and revisions."""
+    if len(items) > ipv6_pair.MAX_ROWS or not _SELECTION <= body.keys():
+        raise PersonalError('family_selection')
+    if name == 'family-history':
+        if body.keys() != _SELECTION:
+            raise PersonalError('invalid_request')
+        return personal_history_family.paired_runs(desk._db, items)
+    preview = body.get('action') == 'preview'
+    if (not preview and body.get('action') != 'start'
+            or body.keys() != (_FIELDS if preview else _FIELDS | {'ticket', 'trust_proxies', 'confirm_owned'})):
+        raise PersonalError('invalid_request')
+    if any(item['status'] in ('expired', 'delete_pending') for item in items):
+        raise PersonalError('family_selection')
+    if desk.listener and desk.listener.access_id in body['ids']:
+        raise PersonalError('disconnect_first')
+    values = [body[k] for k in ('target', 'ipv4', 'ipv6')]
+    if not preview and (body['trust_proxies'] is not True or body['confirm_owned'] != values):
+        raise PersonalError('family_stale')
+    try:
+        configs = ipv6_pair.configs_for(*values, values if preview else body['confirm_owned'])
+    except ValueError:
+        raise PersonalError('family_target') from None
+    personal_recovery.check_delay(desk, items, configs[0])
+    rules = engine.load_local_denylist(desk.path.parent)
+    if rules.error or rules.invalid:
+        raise PersonalError('invalid_denylist')
+    bindings = [(row['storage'], row['id'], row['revision'], row['proxy']) for row in items]
+    scope = hashlib.sha256(json.dumps([bindings, values]).encode()).digest()
+    v6 = configs[1]['targets'][0]['ipv6_pin']['address']
+    code = hashlib.sha256(json.dumps([*values[:2], v6]).encode()).hexdigest()[:12]
+    if preview:
+        ticket = secrets.token_hex(16)
+        desk._family_preview = ticket, scope, time.monotonic() + personal.PREVIEW_SECONDS
+        return dict(ticket=ticket, code=code, requests=2 * len(items))
+    plan, desk._family_preview = desk._family_preview, None
+    if not plan or body['ticket'] != plan[0] or scope != plan[1] or time.monotonic() >= plan[2]:
+        raise PersonalError('family_stale')
+
+    desk._refresh_listener_limit()
+    queue = personal._CheckQueue(items, desk._admission_limits(items), desk.listener.slots if desk.listener else None,
+                                 launch_limits=dict(workers=1, rate=ipv6_pair.RATE))
+    queue.scheduled = queue.batch = queue.remaining = None
+    if any(item['storage'] == 'file' for item in items):
+        queue.unlock_id = desk._file.unlock_id
+        desk._require_batch_vault(queue)
+    queue.run = secrets.token_hex(16)
+    queue.code = code
+    queue.started = time.time()
+    desk.stop.clear()
+    desk.progress = dict(checked=0, total=len(items), skipped=0, family_run=queue.run)
+    desk.outcomes = Counter()
+    desk._check_queue = queue
+    desk.worker = threading.Thread(target=desk._worker, args=(items, configs, rules),
+                                   kwargs=dict(check=partial(_check, desk)),
+                                   name='private-family-check', daemon=True)
+    try:
+        desk.worker.start()
+    except RuntimeError:
+        desk.worker = desk._check_queue = None
+        desk.progress = {}
+        raise PersonalError('unavailable') from None
+    return dict(started=True, run=queue.run)
+
+
+class _Limiter(personal._PrivateCheckRun):
+    """One sequential provider slot. Mark only an actual transport handoff."""
+
+    dispatched_side = False
+
+    def dispatched(self):
+        super().dispatched()
+        self.dispatched_side = True
+
+
+async def _check(desk, items, configs, rules):
+    queue = desk._check_queue
+    targets = [config['targets'][0] for config in configs]
+    limiter = _Limiter(queue.rate, dict(configs[0], targets=targets), desk.stop, items)
+
+    def delay(when):
+        with desk.lock:
+            if desk.closed:
+                return
+            desk.progress['retry_at'] = when
+            for storage in {item['storage'] for item in items}:
+                personal_recovery.record_delay(desk, storage, secrets.token_bytes(16), configs[0], when)
+
+    limiter.on_delay = delay
+
+    async def consume():
+        while not limiter.backoff and not desk.stop.is_set():
+            with desk.lock:
+                selected = queue.take(desk.progress)
+                if selected is None and not queue.ready:
+                    return
+            if selected is None:
+                await asyncio.sleep(.05)
+                continue
+            key, item = selected
+            try:
+                with desk.lock:
+                    if desk.closed or desk.stop.is_set():
+                        return
+                    if item['expires'] and date.fromisoformat(item['expires']) < date.today():
+                        personal._skip_checks(desk.progress, 'expired_skipped')
+                        continue
+                    if item['storage'] == 'file':
+                        desk._require_batch_vault(queue)
+                    store = desk._store(item['storage'])
+                    access = desk._access(store, item)
+                    endpoint = vaults.parse_endpoint(item['proxy'], normalizer=engine.normalize_custom)
+                stop = await _pair(desk, queue, item, store, access, endpoint, configs, limiter, rules)
+                with desk.lock:
+                    desk.progress['checked'] += 1
+                if stop:
+                    return
+            finally:
+                with desk.lock:
+                    queue.release(key)
+
+    try:
+        async with asyncio.timeout(ipv6_pair.DEADLINE):
+            async with asyncio.TaskGroup() as group:
+                task = group.create_task(consume())
+                while not task.done():
+                    if desk.stop.is_set():
+                        task.cancel()
+                        break
+                    await asyncio.wait([task], timeout=.05)
+    except TimeoutError:
+        with desk.lock:
+            desk.progress['family_deadline'] = True
+    with desk.lock:
+        if desk.stop.is_set():
+            desk.progress['family_stopped'] = True
+        if limiter.backoff:
+            detail = limiter.backoff
+            if detail['stop_reason'] == 'LOCAL_NETWORK_UNAVAILABLE':
+                desk.progress.update(error='network_down', local_resource=detail.get('local_resource'))
+            else:
+                desk.progress.update(error='target_unavailable', target_pause=detail.get('target_status'),
+                                     proxy_pause=detail.get('proxy_status'))
+
+
+async def _pair(desk, queue, item, store, access, endpoint, configs, limiter, rules):
+    def save(version, status, ms=None, size=0):
+        with desk.lock:
+            if desk.closed:
+                return
+            personal_history_family.save_attempt(store.conn, item, queue.run, queue.started, queue.code,
+                                                 version, status, ms, size)
+            if item['storage'] == 'file':
+                desk._save_file()
+
+    # Pin a single validated proxy address for both sequential requests.
+    # An admission failure never triggers another lookup or another login.
+    if rules.match(endpoint.canonical):
+        save(4, 'local_denied')
+        return False
+    try:
+        async with asyncio.timeout(configs[0]['connect_timeout']):
+            address = await personal_check.resolve_address(endpoint)
+    except ValueError:
+        save(4, 'local_denied')
+        return False
+    except OSError as exc:
+        if (local := engine.local_os_error(exc)) is not None:
+            personal_check._network_down(limiter, local)
+            save(4, 'network_down')
+            return True
+        save(4, 'dns_error')
+        return False
+
+    for version, config in zip((4, 6), configs):
+        if desk.stop.is_set() or limiter.backoff:
+            return True
+        if item['storage'] == 'file':
+            with desk.lock:
+                desk._require_batch_vault(queue)
+        limiter.dispatched_side = False
+        refusal = None
+        try:
+            result = await personal_check._single(store, access, endpoint, config, limiter, rules, address=address)
+            state, ms, _, status, size, _ = result
+            lesson = getattr(result, 'lesson', None) or {}
+            if lesson.get('status') in (401, 403, 451) and not lesson.get('proxy_status'):
+                refusal = lesson['status']
+            if state == 'timeout' or status == 'proxy_timeout':
+                status = 'timeout'
+        except asyncio.CancelledError:
+            if limiter.dispatched_side:
+                save(version, 'interrupted')
+            raise
+        except (OSError, httpx.TransportError) as exc:
+            status = 'timeout' if isinstance(exc, (TimeoutError, httpx.TimeoutException)) else 'unknown'
+            ms, size = None, 0
+        save(version, status, ms, size)
+        if refusal or limiter.backoff or status in ('target_unavailable', 'network_down', 'blocked', 'verification_required'):
+            with desk.lock:
+                desk.progress['error'] = 'network_down' if status == 'network_down' else 'target_unavailable'
+                if refusal:
+                    desk.progress['target_pause'] = refusal
+            return True
+        if status in ('auth_required', 'auth_failed', 'local_denied', 'vault_locked', 'proxy_error'):
+            return False
+    return False

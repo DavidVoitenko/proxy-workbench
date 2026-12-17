@@ -90,6 +90,62 @@ no login or password. It does contain the exit address. Protect the whole
 directory. Omitting `--systemd` produces only `enable.nft` and `remove.nft`
 for administrators managing the lifecycle separately.
 
+## Use a dedicated home gateway
+
+**Use an isolated Ethernet segment on a dedicated Linux machine with a
+local administrator console.** These rules drop all other forwarding on
+the gateway. They can interrupt other users, SSH, DHCP and container
+networking. Do not use a router serving other networks or a remote-only
+machine. Prepare the recovery steps offline first.
+
+1. Prepare the personal default-route profile and service account as above.
+   Give the dedicated LAN interface one static private IPv4 address with a
+   prefix between `/24` and `/30`. Bring the link up. Each approved client
+   must have a direct return route on this link. Start with global and
+   per-interface IPv4 forwarding off. Leave `pwbtun0` free.
+2. Adapt the preview below. Repeat `--home-client` for up to 16 of your own
+   devices. Use a distinct fixed host address on this subnet and the device's
+   lower-case unicast MAC. IP and MAC addresses can be imitated. Keep
+   untrusted devices off the segment. Choose the correct CPU architecture.
+
+```sh
+set -- vpn-policy linux-guard --profile ./personal-default-tun.yaml \
+  --output ./home-rules --core-uid "${TUN_UID:?}" --systemd arm64 \
+  --confirm-owner --always-on --confirm-network-loss \
+  --home-link homewan0 --home-address 192.168.65.1/24 \
+  --home-client 192.168.65.10@02:05:04:03:02:01 --confirm-home
+proxy-workbench "$@"
+```
+
+3. Check the gateway, LAN, device count, file hashes and boot policy.
+   Use only the new approval from this preview. Run
+   `proxy-workbench "$@" --confirm "${CONFIRMATION:?}"`. The command writes
+   ten files in a new private directory. It does not configure the machine.
+   The files contain local network identifiers. Keep them private.
+4. Complete [administrator installation](#administrator-installation),
+   including the three home files and their checksum, **before** starting
+   any service. [Enable the guard at boot](#enable-the-guard-at-boot).
+   Start the tunnel as usual. It requests the home service. Check
+   `proxy-workbench vpn-policy linux-status --home` separately. A working
+   host tunnel alone does not establish a working gateway.
+5. On each approved client set the fixed address, prefix and gateway
+   (here `192.168.65.1`). Choose a public IPv4 DNS destination you trust
+   for the tunnel to intercept. The LAN address does not serve DNS or DHCP.
+   Keep other routes, Wi-Fi, mobile data and alternative IPv6 connectivity
+   off during verification. Test DNS and your own HTTPS service from the
+   client, including with the tunnel stopped. A different uplink on the
+   client is outside this guard's control.
+
+The service checks the live table and link before changing
+[per-interface forwarding](https://docs.kernel.org/networking/ip-sysctl.html)
+on the LAN and TUN. It leaves global forwarding off. Only approved IPv4
+TCP and UDP port 53 traffic can pass between the two links. The rules
+reject local and reserved destinations except the profile's synthetic DNS
+range. The LAN cannot reach host services. There is no NAT or proxy listener.
+IPv6, QUIC and other UDP traffic cannot be forwarded. The service is bound
+to both the guard and tunnel. A failure to start it can leave the host
+tunnel active with no client access.
+
 ## Administrator installation
 
 Review each file in a private staging directory under administrator control.
@@ -111,6 +167,8 @@ Use the service's dedicated group wherever the table specifies **service**.
 | `core.sha256`, `ready.py` | `/etc/proxy-workbench/` | root, service group, 0640 |
 | `guard.sha256`, `enable.nft`, `remove.nft` | `/etc/proxy-workbench/` | root, 0600 |
 | `proxy-workbench-guard.service`, `proxy-workbench-tun.service` | `/etc/systemd/system/` | root, 0644 |
+| Home only · `home-ready.py`, `home.sha256` | `/etc/proxy-workbench/` | root, 0600 |
+| Home only · `proxy-workbench-home.service` | `/etc/systemd/system/` | root, 0644 |
 
 Grant the service account read/write access to `/dev/net/tun` under the
 machine's device policy. An openable device and the capabilities of the
@@ -122,7 +180,9 @@ select `pwbtun0`. Keep other VPNs off and that interface name free.
 
 Check the installed files and service definitions from the local administrator
 console. Stop if validation fails. Keep the reviewed files unchanged until
-both units have stopped.
+all installed units have stopped. For the home gateway, first run
+`sha256sum --strict -c /etc/proxy-workbench/home.sha256` and check
+the result before proceeding.
 
 ```sh
 sha256sum --strict -c /etc/proxy-workbench/core.sha256
@@ -135,7 +195,7 @@ systemctl start proxy-workbench-tun.service
 The [nftables](https://netfilter.org/projects/nftables/manpage.html) table
 uses a drop policy for local output. It allows loopback, the named TUN
 interface and TCP from the service UID to the exact exit IP and port.
-This is not a forwarded-traffic policy. The rules have no generic exception
+The default pair leaves forwarding alone. The home variant also restricts LAN input and forwarding. The rules have no generic exception
 for established connections. Another firewall can still block these paths.
 If the table already exists, creation fails instead of replacing it.
 
@@ -226,7 +286,14 @@ If the desktop command times out, refresh status before taking further action.
 
 ## Local recovery
 
-As administrator, stop the core first. Verify that it is down. Stop the
+For a home gateway first disconnect clients, stop
+`proxy-workbench-home.service` locally with `systemctl stop` and verify
+that the LAN and TUN forwarding flags have returned to zero. If an
+interface is missing or a check fails, keep the guard and investigate
+from the local console. Desktop keeps **Remove traffic block** unavailable
+while the home unit depends on the guard, even after disabling boot startup.
+
+As administrator, stop the core. Verify that it is down. Stop the
 guard separately only if direct traffic is acceptable.
 
 ```sh
@@ -292,6 +359,17 @@ starting. This used systemd with a stand-in service and no physical NIC.
 Real network managers, early network boot and other firewalls still need
 host-specific review. [Offline tests](../tests/test_guard197.py) also
 check consent and confirmation binding.
+
+In a separate run, a guest LAN client reached an HTTPS exit by address
+and name. A client with a different address and a request for a local
+service were denied. The allowed path stopped while the core was down
+and recovered after restart. A unique query reached the test DNS server
+through the exit. A real [QUIC client](https://aioquic.readthedocs.io/en/latest/asyncio.html)
+sent its initial packet into the TUN before and after the crash. Neither
+attempt reached the uplink. The same test service completed the handshake
+and echoed data after guard removal. The links were virtual.
+[Gateway tests](../tests/test_home_gateway198.py) cover the preview,
+selection, installed status and recovery constraints.
 
 [Browser tests](../tests/test_linux_controls193.py) used a substitute
 service manager for the buttons. The [profile export](../tests/test_default_tun193.py)

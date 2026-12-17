@@ -8,7 +8,8 @@ import re
 import time
 
 from . import route_policy, vpn_core, vpn_devices
-from .router_profile import MAX_BYTES, MAX_SELECTION, _node_links, _node_entries, _node_report, _node_schemes, _review
+from .router_profile import (MAX_BYTES, MAX_SELECTION, _node_entries, _node_links, _node_report,
+                             _node_schemes, _render_node_links, _review)
 from .vpn_exits import Exit, Source, VpnError
 from .vpn_personal import MAX_AGE
 
@@ -137,7 +138,9 @@ def candidates(args, raw, *, measured):
     else:
         _, full = _node_links(entries, MAX_SELECTION, MAX_BYTES, args.include_credentials, target=args.target)
         trim = len(entries) > args.max_exits or full['bytes'] > args.max_bytes or full['omitted']
-    if labelled is not None and _node_links(entries, MAX_SELECTION, MAX_BYTES, True, target=labelled)[0] != raw:
+    # Without HTTPS both formats have identical bytes. Only the actual
+    # export target above determines which client's address rules apply.
+    if labelled is not None and _render_node_links(entries, MAX_SELECTION, MAX_BYTES, True, target=labelled)[0] != raw:
         raise VpnError('invalid_profile')
     return entries, trim
 

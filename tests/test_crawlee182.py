@@ -17,6 +17,19 @@ TOKEN = 'synthetic_' + 'a' * 33
 ACCESS = 'acc_' + 'a' * 24
 
 
+def metered_selection(port, policy, probe):
+    from proxy_workbench.listener_usage import GrantGuard, ListenerUsage
+    from proxy_workbench.traffic_budget import TrafficBudget
+
+    usage = ListenerUsage(None, 'fixture')
+    usage.limit = 10000
+    usage.guard = GrantGuard('.', (usage.device, None), session=usage.session, meter=usage.meter,
+                             destination_document=policy.document())
+    service = SimpleNamespace(_phone_paused=False, traffic_budget=TrafficBudget(usage.limit))
+    return SimpleNamespace(personal=True, port=port, _guard=usage.guard, _service=service,
+                           _owner=SimpleNamespace(_listener_usage=usage), probe=probe)
+
+
 def ready(handler):
     handler.server.checks.append((handler.path, handler.headers))
     handler.send_response(200)
@@ -52,8 +65,7 @@ class DesktopRoutes(sdk.CrawleeSDK):
             self.port = self.port % 65535 + 1
         names = ['site.test', 'other.test'] if self.state == 'extra-host' else ['site.test']
         policy = route_policy.Policy(dict(schema=1, rules=[dict(match=n, action='allow') for n in names]))
-        return SimpleNamespace(personal=True, port=self.port, _guard=SimpleNamespace(destination_policy=policy),
-                               _service=SimpleNamespace(_phone_paused=False), probe=lambda p: self.assertEqual(p, self.port))
+        return metered_selection(self.port, policy, lambda p: self.assertEqual(p, self.port))
 
     def personal(self, action, body):
         self.assertEqual((action, body), ('listener-status', {}))

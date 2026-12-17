@@ -41,13 +41,18 @@ def _parser():
 def _configs(args):
     if not args.trust_proxies or args.confirm_owned != [args.target, args.ipv4, args.ipv6]:
         raise ReferenceError('confirmation_mismatch')
-    if '?' in args.target:
-        raise ReferenceError('invalid_target')
     try:
-        config = personal_check.check_config(args.target, status=200)
-        rules = personal_check_ipv6.pair_rules(config['targets'][0], args.ipv4, args.ipv6, args.confirm_owned)
+        return configs_for(args.target, args.ipv4, args.ipv6, args.confirm_owned)
     except ValueError:
         raise ReferenceError('invalid_target') from None
+
+
+def configs_for(target, ipv4, ipv6, confirmation):
+    """Apply the same URL, pin, body and TLS requirements on both entry points."""
+    if type(target) is not str or '?' in target:
+        raise ValueError('invalid_target')
+    config = personal_check.check_config(target, status=200)
+    rules = personal_check_ipv6.pair_rules(config['targets'][0], ipv4, ipv6, confirmation)
     return [dict(config, targets=[rule], max_bytes=BODY_BYTES, exit_lookup=False) for rule in rules]
 
 

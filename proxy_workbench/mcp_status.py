@@ -1,9 +1,10 @@
-"""Local Workbench status over MCP. Job submission requires an explicit fixed run."""
+"""Local Workbench status over MCP. Job submission requires explicit approval."""
 from __future__ import annotations
 
 import argparse
 from collections import OrderedDict, deque
 from http.client import HTTPConnection, HTTPException
+import hashlib
 import hmac
 import json
 import os
@@ -398,8 +399,8 @@ class Monitor:
 
     def __init__(self, *, api_port=8765, gateway_port=8899, group_metrics_port=None, queue_status=False,
                  job_summary=False, job_events=False, job_batch=False, country_status=False,
-                 allow_matches=False, match_job=None, match_collection=None, match_countries=None,
-                 match_export_file=None, match_robots_data=None,
+                 allow_private_search=False, allow_matches=False, match_job=None, match_collection=None,
+                 match_countries=None, match_export_file=None, match_robots_data=None,
                  collection_health=False, health_collection=None, health_profile=None, health_revision=None,
                  health_minimum=None, health_max_age=None, health_job=None,
                  allow_run=False, run_collection=None, run_profile=None, run_revision=None, run_id=None, run_robots=False,
@@ -422,21 +423,30 @@ class Monitor:
             raise ValueError('invalid country monitor setting')
         self.country_status = country_status
         self.export_matches = match_export_file is not None
-        if (type(allow_matches) is not bool or allow_matches and self.export_matches
-                or self.export_matches != (match_robots_data is not None)):
+        self.allow_private_search = allow_private_search
+        self._searches = {}
+        if type(allow_private_search) is not bool or type(allow_matches) is not bool:
+            raise ValueError('invalid private search setting')
+        if allow_private_search:
+            if (allow_run or match_job is not None or match_collection is not None or match_robots_data is not None
+                    or not (allow_matches or self.export_matches) or budget_file is None):
+                raise ValueError('private search requires a shared budget and an output, without a fixed run or job')
+            match_collection = run_collection
+        elif (allow_matches and self.export_matches or self.export_matches != (match_robots_data is not None)):
             raise ValueError('use --allow-matches or both --match-export-file and --match-robots-data')
         if not (allow_matches or self.export_matches) and any(
                 x is not None for x in (match_job, match_collection, match_countries)):
             raise ValueError('match settings require --allow-matches or --match-export-file')
         self.allow_matches = allow_matches
-        if self.export_matches:
+        if self.export_matches and not allow_private_search:
             if not isinstance(match_robots_data, (str, Path)) or not Path(match_robots_data).is_absolute():
                 raise ValueError('match robots data requires an absolute local directory')
             self._match_data = Path(match_robots_data)
+        if self.export_matches:
             self._match_export = _export_destination(match_export_file)
         if allow_matches or self.export_matches:
             from .geoip import parse_countries
-            if (type(match_job) is not str or not _RUN_JOB.fullmatch(match_job)
+            if (not allow_private_search and (type(match_job) is not str or not _RUN_JOB.fullmatch(match_job))
                     or type(match_collection) is not str or not _RUN_NAME.fullmatch(match_collection)
                     or match_collection == 'public-base' or type(match_countries) is not str
                     or not re.fullmatch('[A-Za-z]{2}(,[A-Za-z]{2})*', match_countries)):
@@ -470,26 +480,27 @@ class Monitor:
             raise ValueError('invalid job batch setting')
         self.job_batch = job_batch
         self._batch_tags = OrderedDict()
-        if type(allow_run) is not bool or (not allow_run and any(
+        if type(allow_run) is not bool or (not (allow_run or allow_private_search) and any(
                 x is not None for x in (run_collection, run_profile, run_revision, run_id))):
-            raise ValueError('run settings require --allow-run')
+            raise ValueError('run settings require --allow-run or --allow-private-search')
         if type(run_robots) is not bool or run_robots and not allow_run:
             raise ValueError('--run-robots requires --allow-run')
         self.allow_run = allow_run
-        self.run_robots = run_robots
+        self.run_robots = run_robots or allow_private_search
         self._run_job = None
         self._run_binding = None
         if type(allow_cancel) is not bool or allow_cancel and not allow_run:
             raise ValueError('--allow-cancel requires --allow-run')
         self.allow_cancel = allow_cancel
         self._run_identity = None
-        if allow_run:
+        if allow_run or allow_private_search:
             if (not all(type(x) is str and _RUN_NAME.fullmatch(x) for x in (run_collection, run_profile))
                     or run_profile == 'unprofiled' or type(run_revision) is not int or not 1 <= run_revision < 2**53
                     or type(run_id) is not str or not _RUN_ID.fullmatch(run_id)):
                 raise ValueError('specify --run-collection, --run-profile, --run-revision and --run-id')
-            self._run_key = 'mcp-run:' + run_id
+            self._run_key = ('mcp-search:' if allow_private_search else 'mcp-run:') + run_id
             self._run_scope = dict(collection_id=run_collection, profile_id=run_profile, profile_revision=run_revision)
+        if allow_run:
             self._run_body = json.dumps(dict(
                 **self._run_scope, **({'require_robots': True} if run_robots else {}),
                 no_sources=True, want=1, cancel_on_goal=True, reuse_fresh=True,
@@ -501,7 +512,7 @@ class Monitor:
             raise ValueError('export requires --allow-run, --allow-export and --export-file')
         self.allow_export = allow_export
         self._export = _export_destination(export_file) if allow_export else None
-        self._cursor_key = os.urandom(32) if job_events or job_batch or allow_cancel else None
+        self._cursor_key = os.urandom(32) if job_events or job_batch or allow_cancel or allow_private_search else None
         if type(budget_tool) is not bool:
             raise ValueError('invalid budget tool setting')
         self.budget_tool = budget_tool
@@ -509,8 +520,10 @@ class Monitor:
         self._lock = threading.Lock()
 
     def _read(self, path, *, gateway=False, key=False, dashboard=False, strict=False, stream=None, submit=False,
-              until=None, batch=None, cancel=False, run_read=False):
-        if submit and not (self.allow_run and path == _RUN_PATH and key and strict
+              until=None, batch=None, cancel=False, run_read=False, search=None):
+        if search is not None and not (submit and self.allow_private_search):
+            return {'error': 'disabled'}
+        if submit and not ((self.allow_run or search is not None) and path == _RUN_PATH and key and strict
                            and not gateway and not dashboard and stream is None):
             return {'error': 'disabled'}
         if cancel and not (self.allow_cancel and self._run_job and path == f'/v1/jobs/{self._run_job}/cancel'
@@ -527,7 +540,10 @@ class Monitor:
         if not self._lock.acquire(timeout=max(0, deadline - time.monotonic()) if strict else -1):
             return {'error': 'unavailable'}
         try:
-            if not self._budget.request(check_only=batch is not None):
+            reserved = search['budget'] if search is not None else {}
+            if not self._budget.request(check_only=batch is not None,
+                                        worker_requests=reserved.get('max_requests', 0),
+                                        worker_bytes=reserved.get('max_bytes', 0)):
                 return {'error': 'monitor_limit'}
             media = 'text/event-stream' if stream is not None else 'application/json'
             headers = {'Accept': media, 'Accept-Encoding': 'identity'}
@@ -535,7 +551,7 @@ class Monitor:
                 token = os.environ.get('PROXY_WORKBENCH_MCP_KEY', '')
                 if not re.fullmatch(r'[!-~]{1,4096}', token):
                     return {'error': 'job_key_required'}
-                if self.allow_cancel and (submit or cancel or run_read):
+                if (self.allow_cancel or self.allow_private_search) and (submit or cancel or run_read):
                     # Pin the credential used on the actual submission, including a lost 202.
                     identity = hmac.digest(self._cursor_key, token.encode(), 'sha256')
                     if submit and self._run_identity is None:
@@ -573,8 +589,13 @@ class Monitor:
                     if secret:
                         headers['Proxy-Authorization'] = proxy_authorization('workbench', secret)
                 if submit:
-                    headers.update({'Content-Type': 'application/json', 'Idempotency-Key': self._run_key})
-                    conn.request('POST', _RUN_PATH, body=self._run_body, headers=headers)
+                    if search is None:
+                        operation, body = self._run_key, self._run_body
+                    else:
+                        operation = self._run_key + ':' + search['countries']
+                        body = json.dumps(search, sort_keys=True, separators=(',', ':')).encode('ascii')
+                    headers.update({'Content-Type': 'application/json', 'Idempotency-Key': operation})
+                    conn.request('POST', _RUN_PATH, body=body, headers=headers)
                 elif cancel:
                     headers.update({'Content-Type': 'application/json',
                                     'Idempotency-Key': 'mcp-cancel:' + self._run_job})
@@ -588,7 +609,7 @@ class Monitor:
                         return {'error': 'service_limit'}
                     if stream is not None and response.status == 409:
                         return {'error': 'invalid_cursor'}
-                    if submit and self.run_robots and response.status == 412:
+                    if (submit or run_read) and self.run_robots and response.status == 412:
                         return {'error': 'robots_refused'}
                     if (submit or cancel) and response.status == 409:
                         return {'error': 'run_conflict'}
@@ -676,7 +697,7 @@ class Monitor:
             # Even a successful HTTP response can contain untrusted content.
             code = value['error']
             allowed = ('monitor_limit', 'access_denied', 'service_limit', 'service_unavailable',
-                       'response_limit', 'invalid_response', 'unavailable', 'job_key_required')
+                       'response_limit', 'invalid_response', 'unavailable', 'job_key_required', 'robots_refused')
             return {'error': code if code in allowed else 'invalid_response'}
         return {k:value[k] for k in fields if type(value.get(k)) is int and 0 <= value[k] <= 2**63 - 1}
 
@@ -752,18 +773,61 @@ class Monitor:
             return dict(records=0, found=selected['found'], shortfall=selected['shortfall'])
         return _save_report(self._match_export, selected, limit, deadline)
 
-    def _select_matches(self, country, limit):
+    def _selection_error(self, country, limit):
         if (type(country) is not str or not re.fullmatch('[A-Za-z]{2}', country)
                 or country.upper() not in self._match_countries):
             return {'error': 'invalid_country'}
         if not _count(limit) or not 1 <= limit <= _RUN_ITEMS:
             return {'error': 'invalid_limit'}
+
+    def start_private_search(self, country, limit=1):
+        if not self.allow_private_search:
+            return {'error': 'disabled'}
+        if error := self._selection_error(country, limit):
+            return error
         code = country.upper()
-        job = self._read(f'/v1/jobs/{self._match_job}?matches=true', key=True, strict=True)
+        # The engine marks reaching a ceiling (even on the last response)
+        # partial. Charge one spare slot so a fully confirmed queue can finish.
+        cap = dict(max_items=limit, max_requests=2 * limit + 1, max_bytes=1048576)
+        body = dict(**self._run_scope, private_find=True, no_sources=True, require_robots=True,
+                    countries=code, want=limit, workers=1, rate=2, max_seconds=30, budget=cap)
+        receipt = self._read(_RUN_PATH, key=True, strict=True, submit=True, search=body)
+        if 'error' in receipt:
+            if receipt['error'] in ('run_conflict', 'run_refused'):
+                return {'error': receipt['error']}
+            return self._project(receipt, ())
+        job_id = receipt.get('job_id')
+        if (type(job_id) is not str or not _RUN_JOB.fullmatch(job_id)
+                or receipt.get('kind') != 'run' or receipt.get('state') not in JOB_STATES
+                or receipt.get('no_sources') is not True or receipt.get('private_find') is not True
+                or any(receipt.get(k) != v for k, v in self._run_scope.items())
+                or receipt.get('countries') != [code] or not _count(receipt.get('want')) or receipt['want'] != limit
+                or not _count(receipt.get('items')) or receipt['items'] > limit
+                or receipt.get('budget') != dict(cap, workers=1, rate=2, max_seconds=30)):
+            return dict(_INVALID)
+        digest = hashlib.sha256(json.dumps(body, sort_keys=True, separators=(',', ':')).encode()).hexdigest()
+        with self._lock:
+            self._searches[code] = (job_id, digest, limit)
+        # Replayed receipts have the original state. Ask job_status for current progress.
+        return dict(job_id=job_id, accepted=True)
+
+    def _select_matches(self, country, limit):
+        if error := self._selection_error(country, limit):
+            return error
+        code = country.upper()
+        job_id = self._match_job
+        if self.allow_private_search:
+            with self._lock:
+                search = self._searches.get(code)
+            if not search:
+                return {'error': 'search_required'}
+            job_id, digest, requested = search
+        job = self._read(f'/v1/jobs/{job_id}?matches=true', key=True, strict=True,
+                         run_read=self.allow_private_search)
         if 'error' in job:
             return self._project(job, ())
         scope, matches = job.get('scope'), job.get('matches')
-        if (job.get('id') != self._match_job or job.get('kind') != 'run'
+        if (job.get('id') != job_id or job.get('kind') != 'run'
                 or job.get('collection_id') != self._match_collection or type(scope) is not dict
                 or scope.get('collection_id') != self._match_collection or type(matches) is not dict
                 or job.get('no_sources') is not True or job.get('state') not in JOB_STATES):
@@ -785,7 +849,13 @@ class Monitor:
                 or not _count(want) or not 1 <= want <= 5000 or type(rows) is not list
                 or not _count(matches.get('found')) or matches['found'] != len(rows) or len(rows) > want):
             return dict(_INVALID)
-        if self.export_matches:
+        if self.allow_private_search:
+            if (flags.get('require_robots') is not True or flags.get('reuse_fresh') is not False
+                    or countries != [code] or want != requested or flags['find_request'] != digest
+                    or not re.fullmatch('[a-f0-9]{64}', str(flags.get('robots_digest')))
+                    or any(scope.get(k) != v for k, v in self._run_scope.items())):
+                return dict(_INVALID)
+        elif self.export_matches:
             from . import mcp_robots
             if not mcp_robots.permits_export(self._match_data, job):
                 return {'error': 'robots_refused'}
@@ -793,6 +863,7 @@ class Monitor:
         items, seen = [], set()
         for row in rows:
             if (type(row) is not dict or row.get('country') not in countries
+                    or self.allow_private_search and row.get('reused') is not False
                     or row.get('passed', True) is not True or row.get('confirmed', True) is not True):
                 return dict(_INVALID)
             address, checked, until = row.get('proxy'), row.get('checked_at'), row.get('valid_until')
@@ -1199,7 +1270,8 @@ def build_server(monitor):
                     or arguments.get('cursor') is not None and type(arguments['cursor']) is not str):
                 from mcp.server.mcpserver.exceptions import ToolError
                 raise ToolError('job_batch requires a job_ids list, optional cursor and numeric wait_s')
-            if name in ('private_matches', 'export_private_matches') and (not isinstance(arguments, dict)
+            if name in ('start_private_search', 'private_matches', 'export_private_matches') and (
+                    not isinstance(arguments, dict)
                     or arguments.keys() - {'country', 'limit'} or type(arguments.get('country')) is not str
                     or type(arguments.get('limit', 1)) is not int):
                 from mcp.server.mcpserver.exceptions import ToolError
@@ -1293,6 +1365,15 @@ def build_server(monitor):
             """Read up to 50 committed check events grouped by job state. Resume with next_cursor."""
             return monitor.events(job_id, cursor, limit)
 
+    if getattr(monitor, 'allow_private_search', False):
+        @server.tool(annotations=ToolAnnotations(readOnlyHint=False, destructiveHint=False,
+                                                idempotentHint=True, openWorldHint=True))
+        def start_private_search(country: str, limit: int = 1) -> dict:
+            """Check and confirm 1–20 owned members in one approved country. Reserves quota per call.
+            Poll job_status with the returned ID. Use private_matches or export_private_matches on success.
+            """
+            return monitor.start_private_search(country, limit)
+
     if getattr(monitor, 'allow_matches', False):
         @server.tool(annotations=policy)
         def private_matches(country: str, limit: int = 1) -> dict:
@@ -1354,6 +1435,8 @@ def _parser():
                         help='enable queue_status for a local API key with read.status')
     parser.add_argument('--country-status', action='store_true',
                         help='enable country_status for a scoped local API key with read.results')
+    parser.add_argument('--allow-private-search', action='store_true',
+                        help='check and confirm private members by country under a shared budget and site policy')
     parser.add_argument('--allow-matches', action='store_true', help='enable read-only private_matches')
     parser.add_argument('--match-job', help='approved private_find job ID')
     parser.add_argument('--match-collection', help='approved private collection ID')
@@ -1368,8 +1451,8 @@ def _parser():
     parser.add_argument('--health-max-age', type=int, help='maximum age in seconds, 1 through 2592000')
     parser.add_argument('--health-job', help='optional approved job ID for success rate (jobs.read)')
     parser.add_argument('--allow-run', action='store_true', help='enable one fixed start_run operation')
-    parser.add_argument('--run-collection', help='existing collection ID for start_run')
-    parser.add_argument('--run-profile', help='approved existing profile ID for start_run')
+    parser.add_argument('--run-collection', help='existing collection ID for a run or private search')
+    parser.add_argument('--run-profile', help='saved profile ID for a run or private search')
     parser.add_argument('--run-revision', type=int, help='approved positive profile revision')
     parser.add_argument('--run-id', help='nonsecret operation label, reused for identical submissions')
     parser.add_argument('--run-robots', action='store_true',

@@ -114,6 +114,8 @@ def _serve(desk, args, stop):
         item, = desk._selected(request)
         if not _fresh(item):
             raise ServeError('check_first')
+        if not args.matches(item):
+            raise ServeError('account_filter_mismatch')
         vault = desk._file
         unlock = vault.unlock_id
         vault.require_current(unlock)

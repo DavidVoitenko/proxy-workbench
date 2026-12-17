@@ -1,4 +1,4 @@
-# Local status and an optional approved run over MCP
+# Local status and approved private checks over MCP
 
 An optional local process lets an MCP client read aggregate health and progress from a running Proxy Workbench instance. Nothing starts with the desktop app. Installing this extra does not configure any assistant or operating system service.
 
@@ -36,7 +36,7 @@ For a client supporting [standard input and output](https://modelcontextprotocol
 }
 ```
 
-The [Python SDK](https://github.com/modelcontextprotocol/python-sdk) handles the stdio transport. The server opens no listening socket. By default it only makes GET requests to distinct ports on `127.0.0.1`. The optional `start_run` tool can submit a fixed job to the same API port. A separate opt-in adds `cancel_run` for that job. Verify which programs own those ports before providing credentials.
+The [Python SDK](https://github.com/modelcontextprotocol/python-sdk) handles the stdio transport. The server opens no listening socket. By default it only makes GET requests to distinct ports on `127.0.0.1`. With explicit permission, `start_private_search` can check owned members by country or `start_run` can submit a fixed job to the same API port. A separate opt-in adds `cancel_run` for that job. Verify which programs own those ports before providing credentials.
 
 | Tool | Information returned | Authentication |
 | --- | --- | --- |
@@ -143,6 +143,85 @@ A missing or unreadable budget or a clock behind the last recorded request
 returns `{"error":"unavailable"}`. The monitor never substitutes a cached
 balance. The report omits file paths, exact timestamps and client identities.
 
+## Let an agent check its own collection
+
+Use this mode when a trusted local agent should choose the country and
+number of members to check. The owner selects the private collection,
+permitted countries, profile revision, output and budget. No job ID is
+needed at setup.
+
+1. In a running local API with job execution enabled, use your own manual
+   or imported members. Use a saved URL profile with one HTTPS target you
+   control, one attempt, 2xx success statuses and `confirm_passed=true`.
+   [Save current site rules](#require-the-owners-local-robotstxt-rules)
+   in the API data directory using the `origins` format with an explicit
+   Allow for that path.
+2. Give this server a dedicated API key through `PROXY_WORKBENCH_MCP_KEY`,
+   scoped to that collection with `jobs.submit`, `jobs.read`, `read.results`
+   and `read.results.detail`. [Initialize a budget](#share-one-agent-budget-across-restarts)
+   per agent, for example 60 requests per minute and 8,000,000 bytes.
+3. Replace the paths, IDs and countries in this client entry. Keep the
+   budget file across restarts. Pick a new, private export filename.
+
+```json
+{"mcpServers":{"workbench":{"command":"/absolute/path/to/venv/bin/python","args":["-m","proxy_workbench","mcp-status","--budget-file","/private/agent-a.sqlite3","--budget-tool","--allow-private-search","--run-collection","my-private","--run-profile","my-https-check","--run-revision","1","--run-id","batch-001","--match-countries","DE,NL","--allow-matches","--match-export-file","/private/selected.json"]}}}
+```
+
+With only `--match-export-file`, the agent gets counts and the owner gets
+the file. Add `--allow-matches` only to share addresses with this client.
+Omit the export option for an address-only client. Use a separate process
+for a fixed job. The API enforces the site policy for this mode, so omit
+`--match-robots-data` and `--run-robots`.
+
+* Call `gateway_status()` and `budget_status()` to inspect current capacity.
+* Call `start_private_search(country="DE", limit=5)`. It returns
+  `accepted` and `job_id`. The two-letter country refers to the endpoint.
+  The integer limit defaults to 1 and ranges from 1 to 20. The worker
+  checks up to that many eligible members in canonical order, including
+  a second measurement for each success. It never loads sources or reuses
+  earlier checks. One worker starts at most two requests per second.
+  The job has a 30-second deadline and a 1 MiB body allowance.
+* Poll `job_status(job_id)` until `succeeded`. Stop on failure or a partial
+  result. Then call `private_matches(country="DE", limit=5)` for the
+  fresh addresses, or `export_private_matches(country="DE", limit=5)`
+  for a [private file](#export-an-exact-count-without-showing-addresses-to-the-client).
+  A shortfall produces no file. The API rechecks membership, expiry,
+  the saved profile and site approval. The client cannot change the path,
+  job, targets, limits or collection.
+
+Each submission reserves the POST plus `2 × limit + 1` worker request
+slots and 1 MiB from the agent's shared file before contacting the API.
+The spare slot keeps the final confirmation below the engine's partial
+completion threshold. A request for five reserves 12 slots in all.
+The API response, polling and subsequent reads also consume quota.
+Reservations count in the minute of submission. The worker can run
+later. Refused, interrupted or repeated submissions retain their charges.
+A repeated call with the same key, operation label, country and limit
+recovers the original job even after restart. Changing the limit for
+that country returns `run_conflict`. Use a new owner-selected label
+for a new check.
+
+The API requires `private_find`, `no_sources` and `require_robots` together
+for this operation on `POST /v1/checks/run`. It accepts a direct request
+with an idempotency key and rejects plan confirmation or advancement
+in this mode. Workbench checks the exact rules on submission, dispatch,
+resume, immediately before each request and when reading matches.
+A change can stop the next request, including the confirmation. It
+cannot recall a request already sent. HTTP 3xx, 4xx or 5xx and recognized
+verification challenges stop the search without trying another member.
+The worker creates `mcp-robots.blocked` in the API data directory to
+suspend further agent searches and their results. Keep that stop in
+place until the owner has reviewed the refusal, verified permission
+and refreshed the rules. Only the owner should move the marker aside.
+If storage fails, the worker retains the stop in memory. In that case
+check the site's policy and restore writable storage before restarting.
+
+These limits cover local API reads and the worker allowance reserved
+by this MCP mode. The MCP server cannot control how a separate client
+uses addresses after disclosure. For browser traffic use the
+[measured personal port](#connect-a-local-ai-browser-to-one-metered-personal-port)
+and respect the site's rules independently.
+
 ## Give an agent fresh results from one private search
 
 First complete an [API private search](api.md) with `private_find=true`,
@@ -190,7 +269,7 @@ python -m proxy_workbench.mcp_status --api-port 8765 \
   --per-minute 10 --max-bytes 1000000
 ```
 
-Both paths must be absolute. Omit `--allow-matches` here. The server
+Both paths must be absolute. Omit `--allow-matches` here. For this fixed-job workflow, the server
 refuses to combine the two modes. A client with separate access to the
 filesystem could still read the file. Keep its file permissions limited.
 
@@ -229,7 +308,8 @@ Use a separate grant and a separate operator-approved site list per
 client. The upstream proxy stays inside Workbench.
 
 1. In **VPN setup**, issue a single-access grant with an exact destination
-   list and a traffic allowance. Use only sites you own and have permission
+   list and a finite traffic allowance. An unlimited grant cannot be exported.
+   Use only sites you own and have permission
    to automate. Restrict automated use to actions permitted by the site.
 2. In **My proxies**, start the local gateway for that grant. The
    [destination policy](listener-usage.md#destination-rules-for-this-grant)
@@ -471,7 +551,7 @@ A missing, invalid, stale or mismatched policy, no applicable group,
 or one forbidden target returns `robots_refused` at submission. The
 client receives no origin, paths or rules. A later refusal at dispatch
 or resume fails the queued job. Changing the file cannot interrupt a
-running check. This opt-in applies only to the configured run. It does
+running check. This fixed-run opt-in applies only to the configured run. It does
 not control separate API clients, browser traffic or personal ports.
 
 ## Optional local export of the approved run
@@ -799,4 +879,4 @@ Names, network destinations, tokens, rules, identifiers and exact timestamps
 are excluded. Stable pseudonyms still let the client correlate groups
 over time. Keep the local server and MCP client under your control.
 
-Only the optional `private_matches` tool returns proxy addresses directly. No tool returns credentials, changes a route or modifies settings. Job submission is disabled unless the operator enables the fixed run described above. To stop the service, close the stdio connection. For the SDK integration test use `PWB_TEST_MCP=1 python -m unittest tests.test_mcp_status tests.test_mcp_jobs tests.test_mcp_group_dashboard tests.test_mcp_budget156 tests.test_mcp_usage167 tests.test_mcp_matches192` in the environment with the optional extra installed.
+Only the optional `private_matches` tool returns proxy addresses directly. No tool returns credentials, changes a route or modifies settings. Job submission requires opt-in to a private search or a fixed run. To stop the service, close the stdio connection. For the SDK integration test use `PWB_TEST_MCP=1 python -m unittest tests.test_mcp_status tests.test_mcp_jobs tests.test_mcp_group_dashboard tests.test_mcp_budget156 tests.test_mcp_usage167 tests.test_mcp_matches192 tests.test_mcp_accept198` in the environment with the optional extra installed.

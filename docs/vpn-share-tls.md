@@ -130,6 +130,19 @@ the primary port. An invalid list disables HTTPS sharing until corrected.
    waiting for those replies. If the final report never arrives, the
    check expires without a conclusion.
 
+A family member can tap the link in a private message and open it in a
+browser. Opening the page alone leaves the link unused. Once the server
+accepts the first request after confirmation, Desktop hides the QR and
+copy button on the next status refresh. You can still revoke the check
+while waiting for the report. When the report is accepted, both screens
+show the result for each port.
+
+The phone must already have access to the private address from an allowed
+client address. A link cannot make the server reachable over the public
+internet. Even three confirmations only show HTTPS access from that
+browser. They do not prove a VPN profile connected. The check never
+changes the server address or selects another exit.
+
 Only the primary origin receives the ticket and challenge. The browser
 sends the check ID to each extra listener and returns each one-time proof
 to the primary listener. The browser cannot supply a destination to
@@ -159,6 +172,19 @@ Workbench выдаст QR для всех входов, только если с
 каждого входа. Телефон ждёт ответы параллельно до пяти секунд. Отсутствие
 ответа не доказывает блокировку. При смене сети или переходе в сон
 проверка отменяется. Откройте настройки VPN заново и создайте новую ссылку.
+
+Родственник может открыть ссылку из личного сообщения в браузере.
+Само открытие страницы не расходует ссылку. Когда сервер примет первый
+запрос после нажатия кнопки, при следующем обновлении статуса в Desktop
+исчезнут QR-код и кнопка копирования. Пока ожидаете отчёт, проверку ещё
+можно отменить. После приёма отчёта оба экрана покажут результат по
+каждому порту.
+
+С телефона уже должен быть доступен частный адрес сервера, а адрес
+телефона должен входить в разрешённый диапазон. Ссылка не открывает
+доступ из интернета. Даже три подтверждения показывают только доступность
+HTTPS из этого браузера. Подключение профиля VPN проверяйте отдельно.
+Проверка не меняет адрес сервера и не переключает выход.
 
 ## Invite one device
 

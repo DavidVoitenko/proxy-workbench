@@ -47,7 +47,7 @@ def _validate(body, key):
 
 
 def pair_rules(rule, ipv4, ipv6, confirmation):
-    """Only the paired CLI accepts the internal IPv4 pin. Validate both before I/O."""
+    """Only paired checks accept the internal IPv4 pin. Validate both before I/O."""
     if confirmation != [rule['url'], ipv4, ipv6]:
         raise ValueError('invalid_confirmation')
     result = []

@@ -104,6 +104,7 @@ def _status(desk):
             if _current(desk, guard):
                 return dict(active=dict(listener=guard.binding, url=desk.listener.info()['url'],
                                         remaining=math.ceil(guard.time_remaining()), count=len(guard.hosts),
+                                        direct_count=len(guard.direct),
                                         pac_sha256=guard.digest,
                                         account=dict(id=guard.account, proxy=guard.proxy, revision=guard.revision)))
         except Exception:
@@ -120,6 +121,12 @@ def _prepare(desk, body):
     fields = {'action', 'ids', 'expected_accesses', 'confirm_sha256', 'confirm_owned_host', 'seconds'}
     if start:
         fields.update(('review', 'confirm', 'confirm_pac'))
+    # A position is relative to the reviewed, ordered list of names. Sending
+    # indices keeps even 64 full-length names within the Desktop request limit.
+    direct_key = 'pac_confirm_direct_positions' if start else 'pac_direct_positions'
+    if direct_key in body:
+        fields.add(direct_key)
+    positions = body.get(direct_key, [])
     pin = body.get('confirm_sha256')
     hosts = body.get('confirm_owned_host')
     if (body.get('action') not in ('preview', 'start') or set(body) != fields
@@ -128,6 +135,10 @@ def _prepare(desk, body):
             or type(hosts) is not list or not 1 <= len(hosts) <= 64
             or any(type(name) is not str or not 1 <= len(name) <= 253 for name in hosts)
             or len(set(hosts)) != len(hosts)
+            or type(positions) is not list or len(positions) > len(hosts)
+            or (direct_key in body and not positions)
+            or any(type(i) is not int or not 1 <= i <= len(hosts) for i in positions)
+            or positions != sorted(set(positions))
             or type(body['seconds']) is not int or not 1 <= body['seconds'] <= 900):
         raise personal.PersonalError('invalid_request')
     if desk.listener is not None or desk.running or desk.sync.busy:
@@ -140,7 +151,7 @@ def _prepare(desk, body):
     vault = desk._file
     vault.require_current(vault.unlock_id)
     # An abandoned review must not keep the entered service names in the desk.
-    inputs = (_account(item), pin.lower(), hosts, body['seconds'])
+    inputs = (_account(item), pin.lower(), hosts, positions, body['seconds'])
     identity = (vault.unlock_id, hashlib.sha256(json.dumps(inputs).encode()).digest())
     if start and (body['confirm'] is not True or body['confirm_pac'] is not True
                   or not review or body['review'] != review[0] or identity != review[1]
@@ -151,18 +162,22 @@ def _prepare(desk, body):
         raise personal.PersonalError('blocked')
     args = SimpleNamespace(pac=[desk.path.parent / 'corporate-pac' / 'proxy.pac'],
                            approved_proxy=[item['proxy']], confirm_sha256=[pin.lower()],
-                           confirm_owned_host=hosts, seconds=body['seconds'])
+                           confirm_owned_host=hosts, seconds=body['seconds'],
+                           confirm_direct_host=[hosts[i - 1] for i in positions])
     try:
         guard = _DesktopGrant(args, item, vault, threading.Event())
-        guard.bind_rules(desk.path.parent, rules)
     except ValueError:
         raise personal.PersonalError('invalid_corporate_pac') from None
+    if any(rules.match(f'https://{host}:443') for host in guard.direct):
+        raise personal.PersonalError('blocked')
+    guard.bind_rules(desk.path.parent, rules)
+    plan = (guard.stamp, rules.digest, guard.rows)
     if not start:
         ticket = secrets.token_hex(16)
-        desk._pac_review = (ticket, identity, time.monotonic() + 120, guard.stamp)
+        desk._pac_review = (ticket, identity, time.monotonic() + 120, plan)
         return dict(review=ticket, account=_account(item), rows=guard.rows, pac_sha256=guard.digest,
                     upstream_pinned=True, applied=False)
-    if guard.stamp != review[3] or time.monotonic() >= review[2]:
+    if plan != review[3] or time.monotonic() >= review[2]:
         raise personal.PersonalError('preview_expired')
     guard.binding = secrets.token_hex(16)
     return item, guard

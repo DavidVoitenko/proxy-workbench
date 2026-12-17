@@ -71,6 +71,47 @@
     const home = node('span');
     home.hidden = true;
     let mode, instructions, independent, disclosure, delayed;
+    const canPick = typeof window.showOpenFilePicker === 'function';
+    let picker, fileHandle;
+    async function chooseEvidence() {
+      if (!mode.checked || pending || session || report || !panel.open) return;
+      consent.checked = false;
+      if (fileHandle) {
+        fileHandle = null;
+        return update();
+      }
+      const view = epoch;
+      pending = true;
+      update();
+      try {
+        const [handle] = await window.showOpenFilePicker({
+          multiple:false, types:[{accept:{'application/json':['.json']}}], excludeAcceptAllOption:true
+        });
+        if (live(view) && mode.checked && !document.hidden) fileHandle = handle;
+      } catch {
+        // Cancellation grants no access. Keep the original local-only mode.
+      } finally {
+        if (live(view)) {
+          pending = false;
+          update();
+        }
+      }
+    }
+
+    async function takeEvidence(handle) {
+      try {
+        const raw = await read(await handle.getFile());
+        // Reject unrelated contents locally. The server verifies the original
+        // bytes, including duplicate keys, phase, time, identity and addresses.
+        const doc = JSON.parse(raw);
+        const ips = doc.channels?.webrtc;
+        if (doc.phase === phase && doc.version === 1 && Object.keys(doc).length === 7 &&
+            Object.keys(doc.channels || {}).length === 1 && Array.isArray(ips) &&
+            ips.length && ips.length <= 64 &&
+            ips.every(ip => typeof ip === 'string' && /^[a-f0-9:.]{1,45}$/i.test(ip))) return raw;
+      } catch { /* Missing permission or a concurrent write leaves this phase unknown. */ }
+      return null;
+    }
     const selectedUuid = () => mode.checked && select?.dataset.inactiveUuid || '';
 
     // Keep both the connection confirmation and the cancel button in this
@@ -85,7 +126,10 @@
         host.before(home);
         instructions.after(host);
         evidence.value = '';
-      } else restoreHost();
+      } else {
+        fileHandle = null;
+        restoreHost();
+      }
       consent.checked = false;
       update();
     }
@@ -103,7 +147,7 @@
       restoreHost();
       rtc?.clear();
       if (session) post({action:'reset', ticket:session.ticket}).catch(() => {});
-      session = rtc = report = null;
+      session = rtc = report = fileHandle = null;
       phase = 'before';
       title.textContent = text('title');
       status.textContent = message;
@@ -116,7 +160,8 @@
       mode = input('checkbox');
       reveal = input('checkbox');
       mode.addEventListener('change', chooseMode);
-      instructions = hint(text('pairHint'));
+      instructions = hint(text(canPick ? 'pairEvidenceHint' : 'pairHint'));
+      picker = button('pairEvidence', chooseEvidence);
       disclosure = node('span');
       independent = node('div', '',
         node('label', '', node('span', '', text('external')), evidence), hint(text('externalHint')));
@@ -129,7 +174,7 @@
         node('label', '', node('span', '', text('origin')), origin),
         node('label', '', node('span', '', text('policy')), policy),
         ...(select ? [node('label', 'check-label', mode, node('span', '', text('pairMode')))] : []),
-        instructions, node('div', 'button-row', review), independent,
+        instructions, node('div', 'button-row', picker, review), independent,
         node('label', 'check-label', consent, disclosure),
         node('label', 'check-label', reveal, node('span', '', text('reveal'))),
         hint(text('revealHint')), addresses,
@@ -142,7 +187,11 @@
       reveal.disabled = mode.disabled = policy.disabled = origin.disabled = pending || !!session || !!report;
       instructions.hidden = !paired || !!report;
       independent.hidden = paired;
-      disclosure.textContent = text(paired ? 'pairConsent' : 'consent');
+      picker.hidden = !canPick || !paired || !!report;
+      picker.disabled = origin.disabled;
+      picker.textContent = text(fileHandle ? 'pairEvidenceClear' : 'pairEvidence');
+      disclosure.textContent = text(paired ? 'pairConsent' : 'consent') +
+        (fileHandle ? ' ' + text('pairEvidenceConsent') : '');
       if (home.isConnected) host.inert = pending || (!!session && phase === 'before') || !!delayed;
       review.disabled = origin.disabled || !origin.value || !policy.files.length || (paired && !selectedUuid());
       evidence.disabled = !session || pending || paired;
@@ -163,6 +212,7 @@
         const request = uuid ? {action:'pair-review', uuid, origin:selected, policy:raw}
           : {action:'review', origin:selected, policy:raw};
         if (reveal.checked) request.display_addresses = true;
+        if (uuid && fileHandle) request.external_file = true;
         const reply = await post(request);
         if (!live(view)) {
           if (reply.ok) post({action:'reset', ticket:reply.ticket}).catch(() => {});
@@ -198,8 +248,10 @@
       output.replaceChildren(hint(text(local.status || 'inconclusive')));
       for (const [channel, caption] of [['ipv4','IPv4'], ['ipv6','IPv6'], ['dns','DNS'], ['webrtc',text('remote')]]) {
         const result = report.checks[channel];
+        const counts = ['before', 'after'].map(key =>
+          result[key + '_state'] === 'unknown' ? text('missing') : result[key + '_count']);
         output.append(node('h3', '', caption), hint(verdict(result.verdict)),
-          hint(text('counts') + ' · ' + result.before_count + ' → ' + result.after_count));
+          hint(text('counts') + ' · ' + counts.join(' → ')));
         if (result.outside_count > 0) output.append(hint(text('outside') + ' · ' + result.outside_count));
       }
       output.append(node('h3', '', text('browser')));
@@ -223,6 +275,7 @@
         const prompt = uuid ? [text('pairConfirm'), session.origin, uuid,
           new Date(session.until * 1000).toLocaleString(document.documentElement.lang)] :
           [text('confirm'), session.origin];
+        if (fileHandle) prompt.push(text('pairEvidenceConsent'));
         if (!window.confirm(prompt.join('\n'))) return;
       }
       if (Date.now() >= session.until * 1000) return reset(text('expired'));
@@ -232,19 +285,32 @@
       status.textContent = text('busy');
       update();
       try {
-        const external = evidence.files.length ? await read(evidence.files[0]) : null;
+        let external = evidence.files.length ? await read(evidence.files[0]) : null;
         if (!live(view)) return;
         evidence.value = '';
         if (automatic) {
           const ready = await post({action:'pair-ready', ticket:session.ticket});
           if (!live(view)) return;
           if (!ready.ok || document.hidden) return stopPair();
+          if (fileHandle) {
+            // Give the independent writer a whole second after verification.
+            await new Promise(resolve => setTimeout(resolve, 1500));
+            if (!live(view) || document.hidden) return;
+          }
         }
         const tab = await rtc.capture(phase);
         if (!live(view) || !tab) return;
+        if (fileHandle) {
+          external = await takeEvidence(fileHandle);
+          if (!live(view) || document.hidden) return;
+        }
         const data = {action:uuid ? 'pair-' + phase : phase, ticket:session.ticket, tab};
         if (!uuid) Object.assign(data, {confirm:true, external});
         else if (phase === 'before') Object.assign(data, {confirm_pair:true, origin:session.origin, uuid});
+        if (uuid && fileHandle) {
+          data.external = external;
+          if (phase === 'before') data.confirm_external = true;
+        }
         const reply = await post(data);
         if (!live(view)) return;
         if (!reply.ok) throw reply;
@@ -261,7 +327,7 @@
         } else {
           clearTimeout(timer);
           restoreHost();
-          session = null;
+          session = fileHandle = null;
           rtc.clear();
           rtc = null;
           origin.value = policy.value = '';
@@ -301,7 +367,7 @@
           change?.operation !== 'connect' || change.uuid !== session.uuid ||
           change.state !== 'activated' || change.managed_by_workbench !== true) return stopPair();
       // The second tab timestamp must be strictly later than the baseline.
-      delayed = setTimeout(() => capture(true), 1100);
+      delayed = setTimeout(() => capture(true), fileHandle ? 0 : 1100);
       update();
     });
     document.addEventListener('visibilitychange', () => {

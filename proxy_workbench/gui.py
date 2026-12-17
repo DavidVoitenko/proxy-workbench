@@ -8700,7 +8700,7 @@ class Handler(BaseHTTPRequestHandler):
 
     def _ssh_port_enabled(self):
         panel = getattr(self.app, '_ssh_port', None)
-        return (sys.platform in ('darwin', 'linux') and panel is not None
+        return (sys.platform in ('darwin', 'linux', 'win32') and panel is not None
                 and panel.host.server is self.server and panel.host.app is self.app
                 and self.server.server_address[0] == '127.0.0.1' and self.server.server_port == self.app._gui_port
                 and not panel.host._quitting and not panel.closed)

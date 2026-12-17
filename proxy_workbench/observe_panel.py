@@ -75,7 +75,7 @@ def _include_tab(report, before, after):
         report['verdict'] = 'incomplete'
 
 
-def _external(raw, policy, phase, now, first):
+def _external(raw, policy, phase, now, first, *, earliest=0):
     if raw is None:
         return 'unknown'
     doc = leaks._decode(_raw(raw))
@@ -83,7 +83,7 @@ def _external(raw, policy, phase, now, first):
              and all(doc[key] == policy[key] for key in leaks._COMMON))
     stamp = doc['captured_at']
     _require(type(stamp) is int and policy['valid_from'] <= stamp <= now and now - stamp <= 60
-             and (first is None or first['captured_at'] < stamp))
+             and stamp >= earliest and (first is None or first['captured_at'] < stamp))
     fields = doc['channels']
     _require(type(fields) is dict and fields.keys() == {'webrtc'})
     kind, ips = leaks._sample(fields['webrtc'], phase, 'webrtc')
@@ -101,7 +101,9 @@ def _display(snapshot):
 
 
 class _Pair:
-    def __init__(self, origin, policy, now, watch=None, *, display_addresses=False):
+    def __init__(self, origin, policy, now, watch=None, *, display_addresses=False, external_file=False):
+        self.external_file = external_file
+        self.ready_at = 0
         self.display_addresses = display_addresses
         self.watch = watch
         self.ready = False
@@ -152,6 +154,10 @@ class _Panel:
     def _review(self, app, payload):
         paired = payload['action'] == 'pair-review'
         fields = _REVIEW | {'uuid'} if paired else _REVIEW
+        external_file = payload.get('external_file', False)
+        if 'external_file' in payload:
+            _require(paired and external_file is True)
+            fields.add('external_file')
         show = payload.get('display_addresses', False)
         _require(type(show) is bool and payload.keys() - {'display_addresses'} == fields)
         observe._origin(payload['origin'])
@@ -168,7 +174,8 @@ class _Panel:
         with self.lock:
             _require(not self.busy and self.current is previous)
             now = time.time()
-            pair = _Pair(payload['origin'], policy, now, watch, display_addresses=show)
+            pair = _Pair(payload['origin'], policy, now, watch, display_addresses=show,
+                         external_file=external_file)
             if not policy['valid_from'] <= now < pair.until:
                 return dict(ok=False, code='expired')
             self._clear()
@@ -204,6 +211,11 @@ class _Panel:
                     keys.update(('confirm_pair', 'origin', 'uuid'))
                     _require(payload['confirm_pair'] is True and payload['origin'] == pair.origin
                              and payload['uuid'] == pair.watch.uuid)
+                if pair.external_file:
+                    keys.add('external')
+                    if phase == 'before':
+                        keys.add('confirm_external')
+                        _require(payload.get('confirm_external') is True)
                 _require(payload.keys() == keys)
             else:
                 _require(action == phase and payload.keys() == _CAPTURE and payload['confirm'] is True)
@@ -215,7 +227,15 @@ class _Panel:
                 tab = _tab(payload['tab'], pair.policy, pair.tab, now)
                 if pair.first is not None:
                     _require(pair.first['captured_at'] < payload['tab']['captured_at'])
-                external = _external(payload.get('external'), pair.policy, phase, now, pair.first)
+                try:
+                    external = _external(payload.get('external'), pair.policy, phase, now, pair.first,
+                                         earliest=pair.ready_at)
+                except (ValueError, TypeError, RecursionError):
+                    if not pair.external_file:
+                        raise
+                    # A writer may have left the previous phase or an unfinished
+                    # file. Never reuse that evidence or suppress a network signal.
+                    external = 'unknown'
             self.busy = True
 
         # A reset must be able to cancel the next step while a socket or
@@ -229,6 +249,9 @@ class _Panel:
                 with self.lock:
                     if self.current is not pair or not pair.active():
                         return dict(ok=False, code='expired')
+                    # Whole-second snapshots cannot order an observation
+                    # made in the same second as activation verification.
+                    pair.ready_at = int(time.time()) + 1
                     keep = pair.ready = True
                     return dict(ok=True)
             try:

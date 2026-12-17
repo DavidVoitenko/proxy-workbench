@@ -50,7 +50,7 @@
   if ($('gateway-traffic')) $('gateway-traffic').before(panel);
   else page.append(panel);
 
-  let busy = false, note = '', review, active, poll, expiry, secret = '', visible = false, epoch = 0;
+  let windows = false, busy = false, note = '', review, active, poll, expiry, secret = '', visible = false, epoch = 0;
   const lan = () => Boolean(state?.gateway?.lan);
   function dismiss() {
     clearTimeout(expiry);
@@ -80,7 +80,7 @@
   }
   function render() {
     title.textContent = label('title');
-    intro.textContent = label('intro');
+    intro.textContent = label(windows ? 'windowsIntro' : 'intro');
     load.textContent = label('load');
     caption.textContent = label('profile');
     preview.textContent = label('preview');
@@ -140,11 +140,12 @@
       const row = await api('/api/ssh-port', payload, {timeoutMs: 65000});
       if (generation !== epoch) return;
       if (!row?.ok) throw Object.assign(new Error(), {code: row?.code});
+      windows = row.windows === true;
       note = '';
       if (action === 'list') {
         select.replaceChildren(...row.profiles.map(name => new Option(name, name)));
         select.value = row.profiles[0] || '';
-        if (!select.value) note = 'sshPort.empty';
+        if (!select.value) note = windows ? 'sshPort.windowsEmpty' : 'sshPort.empty';
       } else if (action === 'preview') {
         if (lan() || row.profile !== select.value) return;
         review = row;
@@ -169,7 +170,8 @@
       if (error.code === 'lan_enabled') note = 'wireguardPort.lan';
       else if (['stale_review', 'review_changed', 'review_expired'].includes(error.code)) note = 'wireguardPort.changed';
       else if (error.code === 'ssh_unavailable') note = 'sshPort.failed';
-      else note = ['preview', 'list'].includes(action) ? 'sshPort.invalid' : 'wireguardPort.unknown';
+      else if (['preview', 'list'].includes(action)) note = windows ? 'sshPort.windowsInvalid' : 'sshPort.invalid';
+      else note = 'wireguardPort.unknown';
     } finally {
       if (generation === epoch) {
         busy = false;

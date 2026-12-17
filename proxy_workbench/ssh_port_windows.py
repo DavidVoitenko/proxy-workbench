@@ -1,9 +1,10 @@
-"""Private Windows OpenSSH channels for the one-purpose ssh-port CLI process."""
+"""Private Windows OpenSSH channels for the dedicated CLI or Desktop worker."""
 
 from __future__ import annotations
 
 import asyncio
 import ctypes as c
+import ntpath
 import os
 import re
 import stat
@@ -28,7 +29,7 @@ def _path(raw):
         and len(path.parts) > 1 and raw.isprintable()
         and all(not part.endswith((' ', '.')) and not re.search(r'[:%"$*?<>|]', part)
                 for part in path.parts[1:])
-        and not path.is_reserved()
+        and not (ntpath.isreserved(raw) if hasattr(ntpath, 'isreserved') else path.is_reserved())
     )
     return path
 
@@ -76,11 +77,11 @@ def _descriptor(advapi, kernel, handle):
 
 
 def _own_children(kernel):
-    """Run this dedicated CLI and its descendants in a kill-on-close job.
+    """Run the dedicated worker and its descendants in a kill-on-close job.
 
     Attach before creation of any SSH process. The job handle is not
     inheritable and must live until OS process teardown (closing it earlier
-    would terminate this CLI too). Do not use this in Desktop.
+    would terminate the worker too). Never attach the Desktop host.
     """
     class Limits(c.Structure):
         _fields_ = [('process_time', c.c_int64), ('job_time', c.c_int64), ('flags', w.DWORD),
@@ -115,29 +116,56 @@ class _Session:
         binary = Path(self.exe)
         _check(binary.is_file() and binary.resolve(strict=True) == binary, 'openssh_required')
 
-    def read(self, raw, *, private):
+    def profile_root(self):
+        # Resolve the current account, independent of portable data, HOME
+        # and USERPROFILE. Never enumerate a redirected or remote directory.
+        token = w.HANDLE()
+        _check(self.advapi.OpenProcessToken(w.HANDLE(-1), 8, c.byref(token)), 'ordinary_user_required')
+        try:
+            home = c.create_unicode_buffer(32768)
+            size = w.DWORD(len(home))
+            userenv = c.WinDLL('userenv.dll', winmode=0x800)
+            _check(userenv.GetUserProfileDirectoryW(token, home, c.byref(size)))
+            return Path(_path(home.value)) / '.proxy-workbench-ssh'
+        finally:
+            self.kernel.CloseHandle(token)
+
+    def _pin(self, raw, *, folder, code):
         path = Path(_path(raw))
         _check(self.kernel.GetDriveTypeW(path.anchor) == 3)  # DRIVE_FIXED
-        code = 'private_identity_required' if private else 'unsafe_host_key'
         for entry in (*reversed(path.parents[:-1]), path):
-            directory = entry != path
+            directory = folder or entry != path
             # Open each component without following reparse points. Hold the
-            # names against deletion and both leaf files against any writer.
+            # names against deletion and leaf files against any writer. For
+            # a profile directory also request READ_CONTROL to verify its DACL.
+            access = (0x20080 if entry == path else 0x80) if directory else 0x80000000
             handle = w.HANDLE(self.kernel.CreateFileW(
-                str(entry), 0x80 if directory else 0x80000000, 3 if directory else 1,
+                str(entry), access, 3 if directory else 1,
                 None, 3, 0x02200000 if directory else 0x00200000, None))
-            _check(handle.value != w.HANDLE(-1).value, code)
+            if handle.value == w.HANDLE(-1).value and folder and c.get_last_error() in (2, 3):
+                raise FileNotFoundError
+            _check(handle.value and handle.value != w.HANDLE(-1).value, code)
             self.stack.callback(self.kernel.CloseHandle, handle)
             attrs = self.kernel.GetFileAttributesW(str(entry))
             _check(not attrs & stat.FILE_ATTRIBUTE_REPARSE_POINT, code)
             info = entry.lstat()
             _check(stat.S_ISDIR(info.st_mode) if directory else stat.S_ISREG(info.st_mode), code)
-        _check(path.resolve(strict=True) == path and info.st_nlink == 1 and 0 < info.st_size <= 65536, code)
+        _check(path.resolve(strict=True) == path, code)
         _check(_private(_descriptor(self.advapi, self.kernel, handle), self.sid), code)
+        self.files.append(handle)
+        return path, handle, info
+
+    def directory(self, path):
+        _, _, info = self._pin(str(path), folder=True, code='private_directory_required')
+        return wireguard_nm._stamp(info)
+
+    def read(self, raw, *, private):
+        code = 'private_identity_required' if private else 'unsafe_host_key'
+        path, handle, info = self._pin(raw, folder=False, code=code)
+        _check(info.st_nlink == 1 and 0 < info.st_size <= 65536, code)
         data, count = c.create_string_buffer(info.st_size), w.DWORD()
         _check(self.kernel.ReadFile(handle, data, len(data), c.byref(count), None)
                and count.value == len(data), 'review_changed')
-        self.files.append(handle)
         if private:
             self.identity = path
         return data.raw, wireguard_nm._stamp(info)

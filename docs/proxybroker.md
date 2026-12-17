@@ -10,6 +10,26 @@ To [start one checked personal account](#start-a-personal-port-from-the-cli), us
 For a running personal gateway in the same process, use
 [Broker.serve](#serve-an-existing-personal-port). It takes no export.
 
+## What carries over
+
+The adapter covers a local subset of the [original commands](https://github.com/constverum/ProxyBroker/blob/master/proxybroker/cli.py)
+and [Python examples](https://proxybroker.readthedocs.io/en/latest/examples.html).
+Replace the executable with `proxy-workbench proxybroker` and supply the
+local source or account. Use `-v` or `--version` to see the Workbench version.
+
+| Original call | What Workbench does |
+|---|---|
+| `find --types HTTP HTTPS -c DE -l 10` | Select up to ten fresh records by scheme and country. Add `--file my-fresh.json` or specify a private collection. |
+| `grab -c DE -l 10 -f JSON` | Read the same checked sources. No unchecked addresses enter the queue. |
+| `serve --host 127.0.0.1 --port 8888 --types HTTP -l 10` | Require an approved HTTP account. The pool contains only this account. Supply the vault directory, account, revision and confirmation. |
+| `from proxybroker import Broker` | Launch a trusted queue script with `run`, or use the temporary import inside the owner process. |
+
+Public providers, judges, anonymity levels, DNS blocklist lookups, POST
+checks and network tuning are unsupported. The adapter rejects options
+such as `--provider`, `--judge`, `--lvl`, `--timeout`, `--max-conn`,
+`--max-tries`, `--verify-ssl`, `--prefer-connect` and `--backlog`.
+The original package and its modules stay untouched.
+
 ## Read a private collection directly
 
 Use the existing Workbench data directory. No export or running worker is
@@ -137,11 +157,13 @@ the whole request, even if other types are valid.
 
 For the CLI, put one entry per line in a private local ASCII file.
 Use `--input-file` (`-i`) alongside the collection arguments above or
-`--file` for Fresh JSON. The CLI's `--data` still names the Workbench
-directory.
+`--file` for Fresh JSON. On `find --file` only, the original
+`--data addresses.txt` spelling works in place of `-i addresses.txt`.
+Supply one list. In collection mode `--data` names the Workbench directory.
 
 ```sh
 python -m proxy_workbench proxybroker find "$@" -i addresses.txt --limit 10
+python -m proxy_workbench proxybroker find --file my-fresh.json --data addresses.txt --types HTTP
 python -m proxy_workbench proxybroker grab --file my-fresh.json -i addresses.txt
 python -m proxy_workbench proxybroker run "$@" -i addresses.txt examples/proxybroker/queue_app.py
 ```
@@ -233,6 +255,12 @@ python -m proxy_workbench proxybroker run --file my-fresh.json --confirm-owner e
 
 Replace the example path with your local `.py` file. Put any arguments for
 that script after its name. Place all Workbench options before the name.
+The launcher supplies an event loop when needed for older scripts that
+call `asyncio.gather(...)` at module level and then use
+`asyncio.get_event_loop().run_until_complete(...)`, including on Python 3.14.
+Use a current Python queue. The obsolete `asyncio.Queue(loop=...)` argument
+belongs to Python itself and still needs removing.
+
 `--confirm-owner` confirms you have permission to use **every** endpoint in
 the export or selected collection. The launcher validates the source before
 starting the script. It pins the rows already fresh at launch and checks
@@ -267,6 +295,11 @@ For a file or collection, use the following queue operations.
 - Pass an empty, dedicated `asyncio.Queue` to `Broker(queue)`. Omitting the
   queue creates an unbounded one available as `broker.queue`. An explicit
   `loop=` must be the same loop that runs the producer.
+- Both imports accept wrappers forwarding the original constructor defaults
+  in order, as in `Broker(queue, 8, 200, 3, None, None, False, loop)`, or by
+  keyword. Only `timeout=8`, `max_conn=200`, `max_tries=3`, `judges=None`,
+  `providers=None` and `verify_ssl=False` are accepted for those six options.
+  They configure no requests and change no certificate policy.
 - Use `await broker.find(types=['HTTP', 'HTTPS'], countries=['DE'], limit=10)`
   or `await broker.grab(countries=['NL'], limit=5)`. Either accepts all three
   filters by keyword. Positional calls can use
@@ -404,7 +437,8 @@ python -m proxy_workbench proxybroker grab --file my-fresh.json --format json --
 python -m proxy_workbench proxybroker find "$@" --page-size 10 -o first-page.json
 ```
 
-Choose one format with `-f` or `--format`. The file extension has no effect.
+Choose one format with `-f` or `--format`. CLI names are case-insensitive.
+The flag alone selects `default`. The file extension has no effect.
 
 | Format | Contents |
 | --- | --- |
@@ -536,6 +570,14 @@ IPv4 loopback only. Other processes on this computer can also reach
 that port without a local password. Use a trusted, single-user host.
 The upstream login stays in the vault. Relayed traffic counts against
 the account and provider budgets. There is no upstream rotation.
+
+Optional `--types` and `-c / --countries` filters check the upstream scheme
+and country recorded for the selected account before opening the port.
+A missing country fails a country filter. A mismatch returns
+`account_filter_mismatch`. The pool cap `-l / --limit` must be positive
+(default 100). Every positive cap admits at most the single approved
+account. It sets no client or request limit. Omit these filters with
+`--list-accounts`.
 
 Specify a free port from 1024 to 65535, or omit `--port` for an
 OS-assigned port. A busy port fails without trying another one. The
@@ -675,12 +717,34 @@ async def run_existing(app, selected_port):
         await main(selected_port)
 ```
 
-Inside `main`, start `broker.serve("127.0.0.1", selected_port)` as a task
-alongside the consumer, as in the direct example below. Keyword arguments
-also work. With this import only, `serve()` uses the approved port. A
-different host or port, provider options, result filters, `find` and `grab`
-are refused. This mode requires the Python owner process. The CLI launcher
-`proxybroker run` accepts saved results only.
+With an explicit queue, start `broker.serve("127.0.0.1", selected_port)`
+as a task alongside the consumer, as in the direct example below.
+With the temporary import only, `serve()` uses the approved port.
+Both imports accept `serve(host, port, limit, types=..., countries=...)`
+with the same single-account admission rules as the CLI. A different host
+or port, provider options, `find` and `grab` are refused. This mode requires
+the Python owner process. The CLI launcher `proxybroker run` accepts saved
+results only.
+
+For old **synchronous** server scripts using `Broker()` without a queue,
+provide a current, idle event loop before loading the script. The owner
+can run a trusted file unchanged inside the block.
+
+```python
+import asyncio
+import runpy
+from proxy_workbench.proxybroker import local_proxybroker
+
+with asyncio.Runner(), local_proxybroker(app=app, port=selected_port, confirm_owner=True):
+    runpy.run_path("my_server.py", run_name="__main__")
+```
+
+In this form `broker.serve(...)` waits for admission and returns before
+the script runs its clients with `loop.run_until_complete(...)`. Call
+`broker.stop()` on the idle loop before closing it. The monitor runs when
+the script drives that loop. Stopping this lease leaves the owner's
+listener open. Stop clients before ending the lease. To have Workbench
+open and close the port itself, use [CLI serve](#start-a-personal-port-from-the-cli).
 
 Entering the block verifies the personal HTTP listener and pins its identity.
 Each call checks readiness again. Even a replacement on the same port
@@ -726,8 +790,8 @@ that listener still counts toward its limits. No traffic is produced by
 publishing or monitoring a lease.
 
 Use one dedicated, initially empty `asyncio.Queue` and one producer on
-the same asyncio loop. `serve` accepts keyword-only `port` (required),
-`host` (only `127.0.0.1`) and `seconds` (1–900, default 300). The queue
+the same asyncio loop. Pass `port` explicitly with the direct import,
+`host` (only `127.0.0.1`) and optional `seconds` (1–900, default 300). The queue
 receives a `PersonalLease` and, on shutdown, `None`. A lease still waiting
 in the queue at shutdown is withdrawn. Await the producer to observe
 admission failures, even if the first item is `None`. Do not block this

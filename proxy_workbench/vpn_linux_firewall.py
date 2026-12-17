@@ -25,7 +25,7 @@ def _trusted(path):
             raise ValueError
     info = path.lstat()
     if (not stat.S_ISREG(info.st_mode) or info.st_uid != 0 or info.st_mode & 0o6022
-            or info.st_nlink != 1 or info.st_size > 4096):
+            or info.st_nlink != 1 or info.st_size > (16384 if path.name == 'enable.nft' else 4096)):
         raise ValueError
     return info
 
@@ -33,7 +33,7 @@ def _trusted(path):
 def _read(path):
     info = _trusted(path)
     with os.fdopen(os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK), 'rb') as stream:
-        raw = stream.read(4097)
+        raw = stream.read(info.st_size + 1)
         after = _trusted(path)
         if (len(raw) != info.st_size or not os.path.samestat(info, os.fstat(stream.fileno()))
                 or not os.path.samestat(info, after) or after.st_ctime_ns != info.st_ctime_ns):
@@ -65,6 +65,69 @@ def _binding():
     return hashlib.sha256(json.dumps(parts).encode('ascii')).hexdigest()
 
 
+def home_selection(link, gateway, clients):
+    """Fixed-format data shared by the offline generator and standalone verifier."""
+    if (type(link) is not str or not re.fullmatch('[a-zA-Z][a-zA-Z0-9_-]{0,14}', link)
+            or link in ('lo', 'default', 'all') or link.startswith(('tun', 'tap', 'wg', 'tailscale', 'pwb', 'ppp'))
+            or type(gateway) is not str
+            or type(clients) not in (list, tuple) or not 1 <= len(clients) <= 16):
+        raise ValueError
+    address = ipaddress.IPv4Interface(gateway)
+    network = address.network
+    if (str(address) != gateway or not 24 <= network.prefixlen <= 30
+            or address.ip in (network.network_address, network.broadcast_address)
+            or not any(network.subnet_of(ipaddress.IPv4Network(prefix)) for prefix in
+                       ('10.0.0.0/8', '172.16.0.0/12', '192.168.0.0/16'))):
+        raise ValueError
+    taken = {network.network_address, network.broadcast_address, address.ip}
+    devices = {}
+    for value in clients:
+        if type(value) is not str:
+            raise ValueError
+        host, _, mac = value.partition('@')
+        ip = ipaddress.IPv4Address(host)
+        if (ip not in network or ip in taken or str(ip) != host
+                or not re.fullmatch(r'[0-9a-f]{2}(:[0-9a-f]{2}){5}', mac)
+                or mac == '00:00:00:00:00:00' or int(mac[:2], 16) & 1 or mac in devices.values()):
+            raise ValueError
+        devices[ip] = mac
+        taken.add(ip)
+    return link, gateway, tuple((str(ip), devices[ip]) for ip in sorted(devices))
+
+
+def home_rules(table, selection):
+    """No other interface pair can forward, even while the core is absent."""
+    link, gateway, peers = selection
+    header = '# pwb-home ' + ' '.join([link, gateway, *(ip + '@' + mac for ip, mac in peers)])
+    commands, rendered = [header], []
+
+    def chain(name, hook, policy, entries):
+        kind = f'type filter hook {hook} priority 0; policy {policy};'
+        commands.append(f'add chain inet {table} {name} {{ {kind} }}')
+        commands.extend(f'add rule inet {table} {name} {rule}' for rule in entries)
+        rendered.extend([f'chain {name} {{', kind, *entries, '}'])
+
+    chain('local_in', 'input', 'accept', [f'iifname "{link}" counter drop'])
+    rules = []
+    # Exclude non-public destinations, including cloud metadata. Keep
+    # 198.19.0.0/16 available to the reviewed profile's synthetic DNS pool.
+    for prefix in ('0.0.0.0/8', '10.0.0.0/8', '100.64.0.0/10', '127.0.0.0/8', '169.254.0.0/16',
+                   '172.16.0.0/12', '192.0.0.0/24', '192.0.2.0/24', '192.88.99.0/24', '192.168.0.0/16',
+                   '198.18.0.0/16', '198.51.100.0/24', '203.0.113.0/24', '224.0.0.0/4', '240.0.0.0/4',
+                   '168.63.129.16'):
+        rules.append(f'iifname "{link}" ip daddr {prefix} counter drop')
+    for ip, mac in peers:
+        outgoing = f'iifname "{link}" oifname "pwbtun0" ether saddr {mac} ip saddr {ip}'
+        incoming = f'iifname "pwbtun0" oifname "{link}" ip daddr {ip}'
+        rules.extend([outgoing + ' meta l4proto 6 counter accept',
+                      outgoing + ' udp dport 53 counter accept',
+                      incoming + ' meta l4proto 6 counter accept',
+                      incoming + ' udp sport 53 counter accept'])
+    rules.append('counter drop')
+    chain('transit', 'forward', 'drop', rules)
+    return '\n'.join(commands) + '\n', rendered
+
+
 def _approved():
     """Only the exact reviewed pair from vpn_linux_guard.plan, including both pins."""
     enable, remove = (_read(_BASE / name) for name in ('enable.nft', 'remove.nft'))
@@ -72,6 +135,10 @@ def _approved():
                    for name, data in (('enable.nft', enable), ('remove.nft', remove)))
     if _read(_BASE / 'guard.sha256') != pins:
         raise ValueError
+    return _approved_rules(enable, remove)
+
+
+def _approved_rules(enable, remove):
     match = re.search(r' meta skuid ([1-9][0-9]{0,9}) ip daddr ([0-9.]{7,15}) tcp dport ([1-9][0-9]{0,4}) ', enable)
     if not match:
         raise ValueError
@@ -88,9 +155,16 @@ def _approved():
              f'meta skuid {uid} ip daddr {host} tcp dport {port} counter accept', 'counter drop']
     expected = (f'create table inet {table}\nadd chain inet {table} output {{ {chain} }}\n'
                 + ''.join(f'add rule inet {table} output {rule}\n' for rule in rules))
+    extra = []
+    if enable.startswith(expected + '# pwb-home '):
+        header = enable[len(expected):].splitlines()[0].split()
+        if len(header) < 5:
+            raise ValueError
+        text, extra = home_rules(table, home_selection(header[2], header[3], header[4:]))
+        expected += text
     if enable != expected or remove != f'delete table inet {table}\n':
         raise ValueError
-    return table, [f'table inet {table} {{', 'chain output {', chain, *rules, '}', '}']
+    return table, [f'table inet {table} {{', 'chain output {', chain, *rules, '}', *extra, '}']
 
 
 def _check_table():

@@ -6,6 +6,10 @@
 
 ## Новые команды и действия
 
+- В Desktop доступны [парная проверка IPv4 и IPv6](personal-history.md#check-both-families-in-desktop), [защищённый личный порт VPN](vpn-devices.md#open-a-password-protected-personal-port) и [подключение независимого замера WebRTC](vpn-leaks.md#use-an-updating-webrtc-file).
+- На отдельном компьютере Linux администратор может подготовить [домашний шлюз](vpn-linux-tun.md#use-a-dedicated-home-gateway). Для роутера есть [четыре формата](router-profile.md#offline-import-tests) с отбором по измерениям.
+- [Поиск в MCP](mcp-status.md#let-an-agent-check-its-own-collection) работает в пределах разрешённой коллекции. [Crawlee](crawlee.md#verify-live-desktop-accounting-on-loopback) использует отдельный учёт трафика для каждого разрешённого порта.
+- В [правилах PAC](corporate-pac.md#запуск-из-desktop) прямое подключение требует согласия на конкретные имена. В Windows добавлено управление портом [SSH из Desktop](ssh-port.md#desktop-gateway).
 - В **Источниках** доступны [обновление IPRoyal по файлу](iproyal.md) и [сравнение показаний Decodo](provider-invoice.md#compare-two-saved-decodo-readings). Команда [ipv6-pair](personal-history.md#run-both-checks-now-from-the-cli) проверяет один домен по обоим адресам.
 - [Crawlee](crawlee.md#use-a-native-crawlee-configuration) получает готовый объект настройки прокси от Desktop. [Два конвертера](change-monitor.md#run-the-converters-with-docker-compose) получают страницу от Workbench через стандартный ввод. Проверяется исходный порт.
 - [Автоматическая защита Linux](vpn-linux-tun.md#enable-the-guard-at-boot) требует отдельного согласия. [Windows](vpn-wake.md#events-and-limits) может возвращать тот же личный порт после сна при подтверждённой связности.

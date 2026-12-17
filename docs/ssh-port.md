@@ -1,7 +1,8 @@
 # One application through your own SSH server
 
 On Linux or macOS with `/usr/bin/ssh`, use Desktop or `ssh-port` as an ordinary user.
-On Windows use the [command line](#windows-command-line) with the system OpenSSH client.
+On Windows use [Desktop](#desktop-gateway) or the [command line](#windows-command-line)
+with the system OpenSSH client. Run both without elevation.
 Workbench exposes an authenticated SOCKS5 listener on `127.0.0.1` for one approved
 TCP service. Use a server and destination that you own or have permission
 to use. Clients outside that listener keep their normal network settings.
@@ -71,25 +72,33 @@ HTTPS result to verify delivery. Closing the CLI ends its SSH children.
 
 ## Desktop Gateway
 
-Desktop on macOS and Linux reads profiles only from
-`~/.proxy-workbench-ssh/` in the login account's home directory. This
-location also applies to portable builds. The standalone GUI and public
+Desktop reads profiles only from `.proxy-workbench-ssh` in the current
+login account's home directory. On Windows this is the Windows user
+profile, for example `C:\Users\Ava\.proxy-workbench-ssh`. Portable
+builds use the same location. The standalone GUI and public
 API cannot start or manage these ports.
 
 Prepare one folder per service. Use a short name such as `files`, starting
 with a lowercase ASCII letter and continuing with lowercase ASCII letters,
-digits, underscores or hyphens, up to 32 characters total. Use mode `0700`
-for both `.proxy-workbench-ssh` and the profile folder. Your login must own
-both folders and all three files. Keep the home directory free of group
-and other write permissions. Avoid symlinks throughout the path.
+digits, underscores or hyphens, up to 32 characters total. Your account
+must own both folders and all three files. Avoid links throughout the path.
 
-Put exactly three regular files in `~/.proxy-workbench-ssh/files/`.
+- **Windows** — Use a fixed local drive and the system OpenSSH client.
+  Follow the [Windows permissions and key format](#windows-command-line).
+  Disable inheritance on `.proxy-workbench-ssh`, the profile folder and
+  each file. Give only your login one explicit entry for each item.
+  For both folders use **Full control → This folder only**. Use **Read**
+  or **Full control** on the files. Put exactly one known_hosts line
+  for the reviewed address and port in `host.pub`.
+- **macOS and Linux** — Use mode `0700` for both folders. Keep the home
+  directory and `host.pub` free of group and other write permissions.
+  Use mode `0400` or `0600` for `profile.json` and `identity`.
+
+For a profile called `files`, put exactly three regular files in that folder.
 
 - `identity` contains the dedicated private client key described above.
-- `host.pub` contains the pinned Ed25519 public key of the server. Keep
-  group and other write permissions off.
-- `profile.json` contains the five fields below. Set its mode and the
-  identity file's mode to `0400` or `0600`.
+- `host.pub` contains the pinned Ed25519 key in the platform's format.
+- `profile.json` contains the five fields below, encoded as UTF-8 without a BOM.
 
 ```json
 {
@@ -110,7 +119,9 @@ seconds. Enter the SSH login in `user`.
    connection**. These steps do not connect to the server.
 2. Check both endpoints, login, duration and the server fingerprint against
    your trusted records. Confirm permission and click **Connect and open
-   port** within 60 seconds. Any change requires a new review.
+   port** within 60 seconds. Any change requires a new review. On Windows
+   this starts the listener in a dedicated worker. OpenSSH connects only
+   when a client or the HTTPS check requests the approved service.
 3. For an HTTPS service that accepts a request to its root, select
    **Check now · HTTPS GET / → 200**. Wait for the result next to the port.
    You can repeat the check while the reviewed session is open. The
@@ -216,7 +227,7 @@ reply. Killing the CLI closed the connection and cleaned up the private
 socket directory. Real VPS accounts, cloud costs and Windows were outside
 this check.
 
-Windows CLI tests substitute synthetic files and a local stdio process,
+Windows CLI and Desktop tests substitute synthetic files and a local stdio process,
 simulate the TLS handshake and use loopback SOCKS5. Native Windows file
 permissions, process ownership and Windows OpenSSH still require a Windows
 run.

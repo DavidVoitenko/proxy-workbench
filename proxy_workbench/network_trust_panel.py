@@ -314,21 +314,28 @@ class _Panel:
             raise VpnError('sample_mode')
         return tracker
 
-    def _policy(self, tracker):
+    def _read_policy(self, expected):
+        # Called under the delivery lock, including the final check before
+        # a policy write. A damaged or unreadable file also breaks consent.
         try:
             policy = tn.TrustPolicy.loads(_private(self.path))
-        except FileNotFoundError:
-            if tracker is None or not tracker.policy.summary():
-                return tracker.policy if tracker is not None else None
-            policy = None
-        if tracker is not None and (policy is None or tracker.policy.dumps() != policy.dumps()):
-            # Called under the delivery lock. A deleted or externally replaced
-            # rule must not regain its old authority if the file is restored.
+            if expected is not None and policy.dumps() != expected.dumps():
+                raise VpnError('policy_changed')
+            return policy
+        except (OSError, ValueError, RuntimeError) as error:
+            missing = isinstance(error, FileNotFoundError)
+            if missing and (expected is None or not expected.summary()):
+                return None
             limit = self._port_limit()
             if limit:
                 limit.pause(permanent=True)
-            raise VpnError('policy_changed')
-        return policy
+            if missing:
+                raise VpnError('policy_changed') from None
+            raise
+
+    def _policy(self, tracker):
+        expected = tracker.policy if tracker is not None else None
+        return self._read_policy(expected) or expected
 
     def _windows_events(self):
         host = getattr(self.app, '_desktop_host', None)
@@ -876,16 +883,8 @@ class _Panel:
                             raise VpnError('unknown_rule')
                         removed = rules[index]['label']
                         updated = policy.without(removed)
-                    try:
-                        current = tn.TrustPolicy.loads(_private(self.path))
-                    except FileNotFoundError:
-                        if policy.summary():
-                            raise VpnError('policy_changed') from None
-                        tn._write_policy(self.path, updated, create=True)
-                    else:
-                        if current.dumps() != policy.dumps():
-                            raise VpnError('policy_changed')
-                        tn._write_policy(self.path, updated)
+                    create = self._read_policy(policy) is None
+                    tn._write_policy(self.path, updated, create=create)
                     if tracker:
                         tracker.policy = updated
                         if payload['action'] == 'trust':

@@ -166,13 +166,23 @@ _CLIENT_SANDBOX = """(version 1)
 """
 
 
+def _identify(children, source, port):
+    # Restrict lsof and proc_pidpath to the launcher and its named children.
+    matches = [child for child in children if _owns(child.pid, source, port)]
+    if len(matches) != 1 or not _owns(os.getpid(), port, source):
+        raise VpnError('unverified_client')
+    child, = matches
+    if child.poll() is not None:
+        raise VpnError('unverified_client')
+    return child, _process_path(child.pid)
+
+
 def _verify_client(child, client, port):
     # Check only our child and our own socket. Never look up the PID of a
     # stranger connecting first, and never replace the accepted socket.
     address, source = client.getpeername()
     if (address != _HOST or client.getsockname() != (_HOST, port) or child.poll() is not None
-            or not _owns(child.pid, source, port) or not _owns(os.getpid(), port, source)
-            or _process_path(child.pid) != _CURL or child.poll() is not None):
+            or _identify([child], source, port) != (child, _CURL) or child.poll() is not None):
         raise VpnError('unverified_client')
 
 

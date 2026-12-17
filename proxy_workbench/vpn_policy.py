@@ -462,6 +462,8 @@ def main(argv=None):
     commands = parser.add_subparsers(dest='command', required=True)
     linux = commands.add_parser('linux-status', allow_abbrev=False,
                                 help='Read Linux units, interface and route status without sending network traffic')
+    linux.add_argument('--home', action='store_true',
+                       help='Require the active dedicated home forwarding service')
     linux.add_argument('--verify-firewall', action='store_true',
                        help='Require the matching fresh administrator snapshot')
     windows = commands.add_parser('windows-status', allow_abbrev=False,
@@ -491,6 +493,12 @@ def main(argv=None):
                             '--confirm-network-loss. The tunnel still starts manually')
     guard.add_argument('--confirm-network-loss', action='store_true',
                        help='I have local console access and accept losing network access for all users on every boot')
+    guard.add_argument('--home-link', help='Dedicated LAN interface (Ethernet only)')
+    guard.add_argument('--home-address', help='Static LAN gateway IPv4/prefix, /24 to /30')
+    guard.add_argument('--home-client', action='append', metavar='IP@MAC',
+                       help='One authorized device by private IPv4 and lower-case MAC, repeat up to 16 times')
+    guard.add_argument('--confirm-home', action='store_true',
+                       help='I control this dedicated LAN. Block all other forwarding. Requires --always-on')
     guard.add_argument('--confirm', help='Write only the reviewed files. Does not change network settings')
     validate = commands.add_parser('validate', allow_abbrev=False)
     validate.add_argument('file', type=Path, help='Local JSON file or - for stdin')
@@ -520,7 +528,9 @@ def main(argv=None):
             from . import vpn_linux_guard
             plan = vpn_linux_guard.plan(args.profile, args.output, args.core_uid,
                                         confirm_owner=args.confirm_owner, confirm=args.confirm, systemd=args.systemd,
-                                        always_on=args.always_on, confirm_network_loss=args.confirm_network_loss)
+                                        always_on=args.always_on, confirm_network_loss=args.confirm_network_loss,
+                                        home_link=args.home_link, home_address=args.home_address,
+                                        home_clients=args.home_client, confirm_home=args.confirm_home)
             print(json.dumps(plan))
             return 0
         if args.blocklist and len(args.blocklist) != 1:

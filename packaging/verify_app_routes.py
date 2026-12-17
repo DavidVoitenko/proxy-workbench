@@ -1,12 +1,14 @@
 """Opt-in offline acceptance of app profiles with the pinned Mihomo releases."""
 import argparse
-from contextlib import closing
+from contextlib import ExitStack, closing, contextmanager
 import gzip
 from http.client import HTTPConnection, HTTPException, HTTPResponse
 import io
 import json
+import os
 from pathlib import Path
 import secrets
+import socket
 import stat
 import struct
 import subprocess
@@ -64,7 +66,8 @@ def _macos_app():
     return Path(path.value.decode()).resolve().name
 
 
-def _macos_request(child, ports, target):
+@contextmanager
+def _macos_connection(child, ports):
     with closing(HTTPConnection(HOST, ports.mixed_port, timeout=5)) as client:
         deadline = time.monotonic() + 8
         while True:
@@ -79,6 +82,12 @@ def _macos_request(child, ports, target):
                 time.sleep(.04)
         if not owns(child, Peer(client.sock.getsockname()[1], ports.mixed_port)):
             raise VpnError('unverified_inbound')
+        client.auto_open = False
+        yield client
+
+
+def _macos_request(child, ports, target):
+    with _macos_connection(child, ports) as client:
         client.request('GET', f'http://{target}/fixture', headers={
             'Host': target, 'Connection': 'close', 'Proxy-Authorization': _auth('workbench', ports.password)})
         with client.getresponse() as response:
@@ -103,6 +112,27 @@ def _macos_verdict(log, relays, app, reply):
     raise VpnError('macos_process_check_failed')
 
 
+@contextmanager
+def _macos_core(directory, log, runtime, exit_port):
+    # The sandbox can reach only the non-forwarding exit. The target
+    # address is a separate local trap and never an allowed destination.
+    restrictions = PROFILE + f'(allow network-outbound (remote ip "localhost:{exit_port}"))\n'
+    binary, _, _ = vpn_distribution.resolve_pinned(directory / 'data')
+    command = ['/usr/bin/sandbox-exec', '-D', 'LAB=' + str(directory), '-p', restrictions,
+               binary, '-d', directory, '-f', '-']
+    env = {key: str(directory) for key in ('HOME', 'TMPDIR', 'XDG_CONFIG_HOME')}
+    child = subprocess.Popen(command, env=env, cwd=directory, umask=0o077, stdin=subprocess.PIPE,
+                             stdout=log, stderr=log)
+    try:
+        with child.stdin:
+            child.stdin.write(json.dumps(runtime).encode())
+        yield child
+        if child.poll() is not None:
+            raise VpnError('core_exited')
+    finally:
+        _stop(child)
+
+
 def _macos_process(directory):
     app = _macos_app()
     with local_relays(True) as relays, tempfile.TemporaryFile(dir=directory) as log:
@@ -112,25 +142,104 @@ def _macos_process(directory):
             runtime.update({'port': ports.mixed_port, 'bind-address': HOST, 'log-level': 'debug',
                             'authentication': ['workbench:' + ports.password], 'tun': {'enable': False},
                             'dns': {'enable': False}, 'geo-auto-update': False})
-        # The sandbox can reach only the non-forwarding exit. The target
-        # address is a separate local trap and never an allowed destination.
-        restrictions = PROFILE + f'(allow network-outbound (remote ip "localhost:{relays.first.server_port}"))\n'
-        binary, _, _ = vpn_distribution.resolve_pinned(directory / 'data')
-        command = ['/usr/bin/sandbox-exec', '-D', 'LAB=' + str(directory), '-p', restrictions,
-                   binary, '-d', directory, '-f', '-']
-        env = {key: str(directory) for key in ('HOME', 'TMPDIR', 'XDG_CONFIG_HOME')}
-        child = subprocess.Popen(command, env=env, cwd=directory, umask=0o077, stdin=subprocess.PIPE,
-                                 stdout=log, stderr=log)
-        try:
-            with child.stdin:
-                child.stdin.write(json.dumps(runtime).encode())
+        with _macos_core(directory, log, runtime, relays.first.server_port) as child:
             reply = _macos_request(child, ports, relays.target)
-            if child.poll() is not None:
-                raise VpnError('core_exited')
-        finally:
-            _stop(child)
         log.seek(0)
         return _macos_verdict(log.read(), relays, app, reply)
+
+
+def _child_requests(directory, core, ports, target):
+    # Both programs send the same bytes to one port. Neither gets a password.
+    head = (f'GET http://{target}/fixture HTTP/1.1\r\nHost: {target}\r\n'
+            'Connection: close\r\n').encode()
+    request = head + b'\r\n'
+    results = {}
+    with socket.socket() as listener, ExitStack() as stack:
+        listener.bind((HOST, 0))
+        listener.listen(2)
+        listener.settimeout(8)
+        port = listener.getsockname()[1]
+        profile = vpn_app_routes_macos._CLIENT_SANDBOX.format(port=port)
+        children = {}
+        for executable, args in (
+            (Path('/usr/bin/nc'), ['-n', '-w', '15', HOST, str(port)]),
+            (Path('/usr/bin/curl'), ['--disable', '--silent', '--include', '--http1.1', '--max-time', '15',
+                                     '--header', 'Accept:', '--header', 'User-Agent:', '--header', 'Connection: close',
+                                     '--header', 'Proxy-Connection:', '--proxy', f'http://{HOST}:{port}',
+                                     f'http://{target}/fixture']),
+        ):
+            child = subprocess.Popen(['/usr/bin/sandbox-exec', '-D', 'LAB=' + str(directory),
+                                      '-p', profile, executable, *args], cwd=directory, umask=0o077,
+                                     env={'HOME': str(directory), 'TMPDIR': str(directory)},
+                                     stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
+            stack.callback(child.stdin.close)
+            stack.callback(child.stdout.close)
+            stack.callback(_stop, child)
+            children[child] = executable
+            if executable.name == 'nc':
+                child.stdin.write(request)
+                child.stdin.flush()
+
+        while children:
+            with listener.accept()[0] as client:
+                client.settimeout(5)
+                child, app = vpn_app_routes.verified_child(client, children)
+                with client.makefile('rb') as stream:
+                    received = stream.read(len(request))
+                if received != request:
+                    raise VpnError('unexpected_client_request')
+                # Only forward this exact fixture request after confirming both
+                # socket owners. Credentials stay on the private core connection.
+                with _macos_connection(core, ports) as proxy:
+                    if vpn_app_routes.verified_child(client, children) != (child, app):
+                        raise VpnError('unverified_client')
+                    auth = _auth(app, ports.password)
+                    proxy.sock.sendall(head + f'Proxy-Authorization: {auth}\r\n\r\n'.encode())
+                    with proxy.sock.makefile('rb') as response:
+                        payload = response.read(4097)
+                    if len(payload) > 4096:
+                        raise VpnError('unexpected_core_response')
+                    client.sendall(payload)
+            if child.wait(timeout=3):
+                raise VpnError('client_failed')
+            results[app] = child.stdout.read(4096)
+            del children[child]
+    return results
+
+
+def _macos_children(directory):
+    if os.geteuid() == 0:
+        raise VpnError('macos_user_required')
+    checks = []
+    for allowed, other, blocked in (('curl', 'nc', True), ('nc', 'curl', False)):
+        with local_relays(True) as relays, tempfile.TemporaryFile(dir=directory) as log:
+            owner = relays.exits[0]
+            profile = vpn_app_routes.render([owner], [allowed], blocked_apps=[other] if blocked else [],
+                                            include_credentials=True, confirm=True)
+            runtime = json.loads(profile.to_bytes())
+            with vpn_core.reserve_ports() as ports:
+                runtime.update({'port': ports.mixed_port, 'bind-address': HOST, 'log-level': 'info',
+                                'authentication': [app + ':' + ports.password for app in ('curl', 'nc')],
+                                'find-process-mode': 'off', 'tun': {'enable': False},
+                                'dns': {'enable': False}, 'geo-auto-update': False,
+                                'rules': [r.replace('PROCESS-NAME,', 'IN-USER,', 1) for r in runtime['rules']]})
+            with _macos_core(directory, log, runtime, relays.first.server_port) as core:
+                results = _child_requests(directory, core, ports, relays.target)
+            log.seek(0)
+            verdicts = [line.rstrip() for line in log if b'[TCP]' in line]
+            matches = {allowed: f'InUser({allowed}) using exit-{owner.id}',
+                       other: f'InUser({other}) using REJECT' if blocked else 'Match using REJECT'}
+            if (len(verdicts) != 2 or results.keys() != matches.keys()
+                    or any(not line.endswith(f'--> {relays.target} match {matches[app]}"'.encode())
+                           for app, line in zip(results, verdicts))
+                    or not results[allowed].startswith(b'HTTP/1.1 200 ')
+                    or results[allowed].partition(b'\r\n\r\n')[2] != relays.first.marker
+                    or not results[other].startswith(b'HTTP/1.1 502 ') or relays.first.marker in results[other]
+                    or relays.first.seen != 1 or relays.first.invalid
+                    or any(s.invalid or s.seen or s.tunnel for s in (relays.trap, relays.second))):
+                raise VpnError('macos_children_check_failed')
+            checks.append({allowed: 200, other: 502, 'rejected_by': 'IN-USER' if blocked else 'MATCH'})
+    return dict(rule='IN-USER', checks=checks, verified_owners=True, direct_requests=0)
 
 
 def _macos_bound(directory):
@@ -274,7 +383,7 @@ def _guest(directory, boot, archive):
                 process_name=['exit', 'direct', 'reject'], unmatched='reject')
 
 
-def run(archive, *, boot=None, linux_archive=None, macos_process=False, macos_bound=False):
+def run(archive, *, boot=None, linux_archive=None, macos_process=False, macos_bound=False, macos_children=False):
     if (boot is None) != (linux_archive is None):
         raise VpnError('incomplete_guest_inputs')
     if sys.platform != 'darwin' or not Path('/usr/bin/sandbox-exec').exists():
@@ -287,6 +396,8 @@ def run(archive, *, boot=None, linux_archive=None, macos_process=False, macos_bo
         result['ok'] = True
         if macos_process:
             result.update(_macos_process(directory))
+        if macos_children:
+            result['macos_children'] = _macos_children(directory)
         if macos_bound:
             result['macos_bound'] = _macos_bound(directory)
         if boot is not None:
@@ -301,6 +412,8 @@ def main(argv=None):
     parser.add_argument('--archive', type=Path, required=True, help='Pinned local macOS archive.')
     parser.add_argument('--macos-process', action='store_true',
                         help='Require a local TCP request from this program to match its exported process rule.')
+    parser.add_argument('--macos-children', action='store_true',
+                        help='Verify two owned applications against the same authenticated loopback core.')
     parser.add_argument('--macos-bound', action='store_true',
                         help='Verify an explicitly bound caller socket and reject a second socket on macOS.')
     parser.add_argument('--boot', type=Path, help='Local Alpine Virt boot inputs for the optional Linux guest.')

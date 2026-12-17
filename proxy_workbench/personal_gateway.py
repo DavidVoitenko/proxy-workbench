@@ -613,6 +613,12 @@ class PersonalListener(gateway.Background):
                 port != 0 or network_handoff is not None or udp_associate is not None or grant_guard is not None):
             raise ValueError('incompatible_private_port')
         self.protected_binding = secrets.token_hex(16) if protected else None
+        # Bind explicit VPN replacement consent to this ordinary listener,
+        # never to a reusable TCP port. Custom modes must be stopped at source.
+        self.replace_binding = secrets.token_hex(16) if not protected and port == 0 and all(
+            option is None for option in (network_handoff, udp_associate, grant_guard, device_limit,
+                                          upstream_dns, asset_cache, media_filter, domain_blocklist)
+        ) else None
         if udp_associate is not None and any(option is not None for option in
                 (grant_guard, device_limit, upstream_dns, network_handoff, asset_cache, media_filter, domain_blocklist)):
             raise ValueError('incompatible_udp_mode')

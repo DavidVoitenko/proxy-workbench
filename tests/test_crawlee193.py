@@ -66,8 +66,7 @@ class TieredSessions(desktop.DesktopRoutes):
             return super().select(app, allow_public=allow_public)
         self.assertFalse(allow_public)
         policy = desktop.route_policy.Policy({'schema': 1, 'rules': [{'match': 'site.test', 'action': 'allow'}]})
-        return SimpleNamespace(personal=True, port=app.port, _guard=SimpleNamespace(destination_policy=policy),
-                               _service=SimpleNamespace(_phone_paused=False), probe=lambda p: self.assertEqual(p, app.port))
+        return desktop.metered_selection(app.port, policy, lambda p: self.assertEqual(p, app.port))
 
     def assert_exchange(self):
         self.assertEqual(self.observations, [])

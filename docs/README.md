@@ -10,6 +10,9 @@ The guides cover the current checkout. The downloadable 3.1.0 builds predate pri
 | --- | --- |
 | Install the desktop app and verify a download | [Quick start](guide.md#-quick-start) · [Signatures and checksums](signing.md) |
 | Import your own proxies and connect Webshare, Proxy-Cheap, Proxy-Seller or Decodo Residential | [Private accounts](personal.md) · [Свои прокси](personal.ru.md) |
+| Check a personal exit | [Desktop IPv4 and IPv6](personal-history.md#check-both-families-in-desktop) · [WebRTC file](vpn-leaks.md#use-an-updating-webrtc-file) · [Network changes](trusted-networks.md#choose-a-private-exit-for-each-trusted-network) |
+| Route traffic on your own devices | [Protected VPN port](vpn-devices.md#open-a-password-protected-personal-port) · [Home gateway on Linux](vpn-linux-tun.md#use-a-dedicated-home-gateway) · [Router compatibility](router-profile.md#offline-import-tests) |
+| Set limits for a client | [MCP private search](mcp-status.md#let-an-agent-check-its-own-collection) · [Crawlee traffic accounting](crawlee.md#verify-live-desktop-accounting-on-loopback) |
 | Follow an owner export or compare usage | [IPRoyal Datacenter](iproyal.md#connect-a-local-export) · [Decodo readings](provider-invoice.md#compare-two-saved-decodo-readings) · [Paired HTTPS checks](personal-history.md#run-both-checks-now-from-the-cli) |
 | Use an approved gateway with a client | [Crawlee packages](crawlee.md#use-a-native-crawlee-configuration) · [Compose converters](change-monitor.md#run-the-converters-with-docker-compose) · [Native client settings](change-monitor.md#pass-one-approved-port-to-a-local-application) |
 | Prepare for a restart | [Linux startup guard](vpn-linux-tun.md#enable-the-guard-at-boot) · [Wi-Fi return](vpn-wake.md#events-and-limits) · [Check a download signature](update-preflight.md#check-the-platform-signature-before-saving-a-download) |

@@ -107,3 +107,64 @@ def report(connections, items, body):
                          truncated=cut is not None and cut >= since))
     return dict(as_of=now, window=body['window'], max_gap_s=_MAX_GAP,
                 counts=dict(Counter(row['verdict'] for row in rows)), rows=rows)
+
+
+def save_attempt(conn, item, run, started, code, version, status, ms, size):
+    """Keep the two sides together, even across cancellation or a later partial run.
+
+    These are paired diagnostics, not two independent votes on access stability.
+    Never put pins or the URL in the private index.
+    """
+    with conn:
+        conn.execute('BEGIN IMMEDIATE')
+        if not conn.execute("""SELECT 1 FROM personal p JOIN accesses a ON a.id=p.id
+                               WHERE p.id=? AND p.revision=? AND a.access_revision=p.revision
+                               AND p.status!='delete_pending'""", (item['id'], item['revision'])).fetchone():
+            raise PersonalError('check_selection_changed')
+        conn.execute("""CREATE TABLE IF NOT EXISTS private_family_checks(
+            id TEXT NOT NULL REFERENCES personal(id) ON DELETE CASCADE, revision INTEGER NOT NULL,
+            run TEXT NOT NULL, started REAL NOT NULL, code TEXT NOT NULL, version INTEGER NOT NULL,
+            stamp REAL NOT NULL, status TEXT NOT NULL, ms REAL, size INTEGER NOT NULL,
+            PRIMARY KEY(id,run,version))""")
+        conn.execute('INSERT INTO private_family_checks VALUES(?,?,?,?,?,?,?,?,?,?)',
+                     (item['id'], item['revision'], run, started, code, version, time.time(), status, ms, size))
+        conn.execute("""DELETE FROM private_family_checks WHERE id=? AND
+                        (revision!=? OR started<? OR run IN
+                         (SELECT DISTINCT run FROM private_family_checks WHERE id=?
+                          ORDER BY started DESC,run LIMIT -1 OFFSET 8))""",
+                     (item['id'], item['revision'], started - history.WEEK, item['id']))
+
+
+def paired_runs(connections, items):
+    """Scope every read to selected revisions. Never fill gaps from another run."""
+    import re
+    now = time.time()
+    runs = {}
+    for position, item in enumerate(items, 1):
+        conn = connections[item['storage']]
+        if not conn.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='private_family_checks'").fetchone():
+            continue
+        for run, started, code, version, stamp, status, ms, size in conn.execute(
+                """SELECT run,started,code,version,stamp,status,ms,size FROM private_family_checks
+                   WHERE id=? AND revision=? AND started BETWEEN ? AND ? AND stamp<=?
+                   ORDER BY started DESC LIMIT 16""", (item['id'], item['revision'], now - history.WEEK, now, now)):
+            if (version not in (4, 6) or status not in history.STATUSES | {'interrupted'}
+                    or not history._number(started) or not history._number(stamp)
+                    or ms is not None and not history._number(ms) or type(size) is not int or size < 0
+                    or not re.fullmatch('[a-f0-9]{32}', run) or not re.fullmatch('[a-f0-9]{12}', code)):
+                raise PersonalError('invalid_record')
+            entry = runs.setdefault(run, dict(run=run, started=started, code=code, rows={}))
+            if entry['started'] != started or entry['code'] != code:
+                raise PersonalError('invalid_record')
+            row = entry['rows'].setdefault(position, dict(position=position))
+            row[f'ipv{version}'] = dict(outcome(status, stamp), ms=ms, body_bytes=size)
+    for entry in runs.values():
+        rows = entry['rows']
+        for position in range(1, len(items) + 1):
+            row = rows.setdefault(position, dict(position=position))
+            for side in ('ipv4', 'ipv6'):
+                row.setdefault(side, dict(result='missing', checked_at=None, exit_family=None))
+            row['verdict'] = verdict(row['ipv4'], row['ipv6'])
+        entry['rows'] = [rows[i] for i in sorted(rows)]
+        entry['counts'] = dict(Counter(row['verdict'] for row in rows.values()))
+    return dict(runs=sorted(runs.values(), key=lambda entry: entry['started'], reverse=True))

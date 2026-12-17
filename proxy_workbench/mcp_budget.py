@@ -148,14 +148,19 @@ class Budget:
                               max_body_bytes=min(self.remaining, _BODY_CAP), stop_reasons=reasons)
             return result
 
-    def request(self, *, check_only=False):
+    def request(self, *, check_only=False, worker_requests=0, worker_bytes=0):
+        # A queued check can outlive stdio. Debit its entire allowance
+        # atomically with the POST, even if the receipt is later lost.
+        if any(type(n) is not int or n < 0 for n in (worker_requests, worker_bytes)):
+            raise BudgetUnavailable
         with self._locked():
             now = self.now()
             recent = self._recent(now)
-            if len(recent) >= self.rate or self.remaining <= 0:
+            if len(recent) + worker_requests >= self.rate or self.remaining <= worker_bytes:
                 return False
             if not check_only:
-                self.requests = [*recent, now]
+                self.requests = recent + [now] * (1 + worker_requests)
+                self.remaining -= worker_bytes
             return True
 
     def reserve(self, length=None):

@@ -104,10 +104,14 @@ class Reach:
             self._wall_until = wall + _LIFETIME
             return dict(self._status(), ticket=ticket)
 
-    def status(self):
+    def status(self, *, desktop=False):
         with self._lock:
             self._advance()
-            return self._status()
+            status = self._status()
+            if desktop and self._began is not None:
+                # The ticket is already spent, but no proof is final yet.
+                status['checking'] = True
+            return status
 
     def begin(self, ticket, *, peer=None, variants=False):
         digest = _digest(b'ticket', ticket)

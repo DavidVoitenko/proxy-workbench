@@ -12,6 +12,7 @@ from .route_policy import unique_fields
 
 _CORE = 'proxy-workbench-tun.service'
 _GUARD = 'proxy-workbench-guard.service'
+_HOME = 'proxy-workbench-home.service'
 _INTERFACE = 'pwbtun0'
 _ENV = {'LC_ALL': 'C', 'PATH': '/usr/sbin:/usr/bin:/sbin:/bin', 'SYSTEMD_COLORS': '0'}
 _PROPERTIES = 'LoadState,ActiveState,SubState,MainPID'
@@ -56,7 +57,7 @@ def _unit(name):
         return 'stopped', None
     if state != 'active' or not pid.isdecimal() or len(pid) > 10:
         return 'unknown', None
-    if name == _GUARD:
+    if name in (_GUARD, _HOME):
         return ('active' if sub == 'exited' and pid == '0' else 'unexpected'), None
     if pid == '0':
         return 'no_process', None
@@ -119,13 +120,14 @@ def _snapshot():
 def main(argv=None):
     args = list(sys.argv[1:] if argv is None else argv)
     if args in (['--help'], ['-h']):
-        print('usage: proxy-workbench vpn-policy linux-status [--verify-firewall]\n'
+        print('usage: proxy-workbench vpn-policy linux-status [--verify-firewall] [--home]\n'
               'Check local Linux units, interface and both route families as an ordinary user.\n'
               'By default the firewall is unchecked. --verify-firewall also requires a matching\n'
               'administrator snapshot of the nftables guard at most 30 seconds old.\n'
+              '--home also requires the dedicated home forwarding service to be active.\n'
               'No live firewall guarantee or connectivity test.')
         return 0
-    if args and args != ['--verify-firewall']:
+    if len(set(args)) != len(args) or set(args) - {'--verify-firewall', '--home'}:
         error = 'invalid_arguments'
     elif sys.platform != 'linux':
         error = 'unsupported_platform'
@@ -133,7 +135,10 @@ def main(argv=None):
         error = 'ordinary_user_required'
     else:
         report = _snapshot()
-        if args:
+        if '--home' in args:
+            home, _ = _unit(_HOME)
+            report.update(home_unit=home, ready=report['ready'] and home == 'active')
+        if '--verify-firewall' in args:
             from .vpn_linux_firewall import snapshot
             result, age = snapshot()
             report.update(firewall_source='admin_snapshot', firewall_result=result,

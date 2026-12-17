@@ -463,14 +463,27 @@ before relying on the profile.
 Open **Sources → VPN setup** for this session and select one checked
 personal proxy with credentials. Leave application and destination rules
 and invitation limits off. Confirm trust and choose **Open password-protected
-port**. If another personal port is open, close it first.
+port**.
+
+If a regular **My proxies** gateway is open, a second prompt asks to
+disconnect it. Cancel to leave it running. Confirm to close the old port
+and its connections, settle their usage and open the protected port.
+Approval applies only to the gateway you reviewed. If another window
+replaced it, refresh **VPN setup** and review again. If the new port fails
+to start, the app leaves the stopped gateway off.
+
+Stop a gateway with its own filters, cache, DNS, UDP or device settings
+in its original panel first. VPN setup cannot replace those settings.
+Only one personal gateway can run at a time.
 
 The app selects a temporary port on `127.0.0.1` and generates a new password.
 Use the address shown, user name `workbench` and **Show temporary password**
-in the opening tab. Both HTTP and SOCKS5 require authentication. The
-password is separate from the upstream login. It also protects local
-status and metrics. The gateway applies the existing provider and traffic
-limits. A confirmed transfer can consume the provider allowance.
+in the opening tab. Both HTTP and SOCKS5 require authentication. Enter the
+temporary password in the client's proxy settings. The gateway uses
+the saved upstream login for the next hop and keeps the proxy password
+local. The same local password protects status and metrics. The gateway
+applies the existing provider and traffic limits. A confirmed transfer can
+consume the provider allowance.
 
 The visible password is hidden after 30 seconds. Reloading the page
 discards it. Reopen VPN setup to close the original port and create
@@ -478,6 +491,12 @@ another with a new password. Closing the tab alone does not stop the
 listener. Sleep, network interruption, vault lock and Desktop shutdown
 stop it. A stale close command cannot stop a later session.
 
-This operation does not enable TUN, UDP or LAN sharing. Existing personal
-gateway integrations that require an unauthenticated local port must use
-the separate, explicitly approved **My proxies** workflow.
+Opening this port does not start the external core, TUN, UDP or LAN
+sharing. In a separate supervised core session, the mixed HTTP/SOCKS5
+port and the control API bind to distinct temporary ports on
+`127.0.0.1`. Each launch generates a fresh proxy password and a separate
+API secret. Supervised TUN omits the mixed port. Exported TUN files
+include neither listener.
+
+For existing integrations that require an unauthenticated local port,
+use the separate **My proxies** workflow and confirm the connection.

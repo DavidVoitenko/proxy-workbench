@@ -46,6 +46,7 @@ _PAGE = """<!doctype html>
   <button type="button" class="primary" id="check" disabled>Check connection</button>
 </div>
 <p id="status" role="status" aria-live="polite"></p>
+<ul id="results" hidden></ul>
 </main>
 </body>
 </html>
@@ -68,6 +69,8 @@ _SCRIPT = r"""(() => {
       check: 'Check connection',
       variants: 'Check all listed ports',
       ports: 'Allow one check on each of these HTTPS ports on this server:',
+      confirmed: 'Confirmed',
+      missing: 'No confirmation',
       partial: 'The main port responded. Some additional ports could not be confirmed.',
       invalid: 'Open the complete one-time link from the owner.',
       pending: 'Checking HTTPS access…',
@@ -81,6 +84,8 @@ _SCRIPT = r"""(() => {
       check: 'Проверить связь',
       variants: 'Проверить все указанные порты',
       ports: 'Разрешите разовую проверку каждого из этих HTTPS-портов на этом сервере:',
+      confirmed: 'Связь подтверждена',
+      missing: 'Нет подтверждения',
       partial: 'Основной порт ответил. Связь через часть дополнительных портов подтвердить не удалось.',
       invalid: 'Откройте полную одноразовую ссылку от владельца.',
       pending: 'Проверяем связь по HTTPS…',
@@ -90,7 +95,7 @@ _SCRIPT = r"""(() => {
   };
   const id = name => document.getElementById(name);
   const controller = new AbortController();
-  let ports = [];
+  let ports = [], results = [];
   let state = ticket ? '' : 'invalid';
   function render() {
     const lang = id('language').value === 'ru' ? 'ru' : 'en';
@@ -101,6 +106,12 @@ _SCRIPT = r"""(() => {
     if (ports.length) {
       id('scope').textContent += ' ' + text.ports + ' ' + [location.port, ...ports].join(', ') + '.';
       id('check').textContent = text.variants;
+      id('results').hidden = !results.length;
+      id('results').replaceChildren(...results.map(({port, confirmed}) => {
+        const row = document.createElement('li');
+        row.textContent = 'HTTPS ' + port + ' · ' + (confirmed ? text.confirmed : text.missing);
+        return row;
+      }));
     }
     id('status').textContent = state ? text[state] : '';
     id('check').disabled = !ticket;
@@ -178,6 +189,10 @@ _SCRIPT = r"""(() => {
       }
       const result = await post('/check/finish', body);
       if (result.confirmed !== true || controller.signal.aborted) throw new Error();
+      if (ports.length) {
+        results = [{port:location.port, confirmed:true},
+          ...ports.map((port, i) => ({port, confirmed:body.proofs[i] !== null}))];
+      }
       state = body.proofs?.includes(null) ? 'partial' : 'success';
     } catch {
       state = 'failed';

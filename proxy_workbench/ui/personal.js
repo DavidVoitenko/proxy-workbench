@@ -49,6 +49,10 @@
     invalid_credentials: reasons.invalid_credentials,
     invalid_target: 'personal.enterAnHttpOrHttpsAddress',
     invalid_family_pair: 'family.invalid',
+    family_selection: 'family.selection',
+    family_target: 'family.badCheck',
+    family_stale: 'family.stale',
+    invalid_denylist: 'blocklist.failed',
     vault_unavailable: 'personal.passwordStoreUnavailable',
     busy: 'personal.waitForTheCurrentCheckTo',
     check_first: 'personal.checkThisProxyFirst',
@@ -121,7 +125,7 @@
   }
 
   // A new panel owns each visit. Late responses cannot repopulate a closed view.
-  let panel, timer, ticket, usageTimer;
+  let panel, timer, ticket, usageTimer, showingList = false;
   function discard(token) {
     if (token) post('discard', {ticket:token}).catch(() => {});
   }
@@ -131,6 +135,7 @@
     discard(ticket);
     ticket = null;
     panel = null;
+    showingList = false;
     root.replaceChildren(node('div', 'button-row',
       button(uiLabel('personal.addMyProxies'), () => openPanel(add), 'primary'),
       button(uiLabel('personal.myProxies'), () => openPanel(list)),
@@ -424,6 +429,7 @@
   }
 
   function list(area, status, run, active, initialSelection = null) {
+    showingList = true;
     const selected = new Set(), target = input('url'), echo = input('checkbox');
     const pinIPv6 = input('checkbox'), pinAddress = input('text');
     pinIPv6.id = 'personal-ipv6-pin';
@@ -809,7 +815,21 @@
     }
     target.required = true;
     target.placeholder = 'https://example.org/';
-    const refresh = () => run(() => post(networks ? 'network-inventory' : 'list', {}), render);
+    let pendingFamily;
+    const refresh = () => run(async () => {
+      const data = await post(networks ? 'network-inventory' : 'list', {});
+      if (pendingFamily && !data.running) {
+        const {selection, id} = pendingFamily;
+        pendingFamily = null;
+        try {
+          const history = await post('family-history', selection);
+          data.familyResult = {selection, report:history.runs.find(entry => entry.run === id)};
+        } catch {
+          data.familyResult = {selection, stale:true};
+        }
+      }
+      return data;
+    }, render);
     // While a run is in progress, avoid rereading and rebuilding all private histories.
     // Keep Stop usable during a poll. Ignore any late response after leaving this panel.
     let pollVersion = 0;
@@ -1186,6 +1206,8 @@
       }
       if (progress?.total || progress?.skipped || progress?.reference_skipped) {
         area.append(counter(uiLabel('personal.lastCheck'), progress.checked + ' / ' + progress.total));
+        if (progress.family_deadline) area.append(hint(uiLabel('family.deadline')));
+        if (progress.family_stopped) area.append(hint(uiLabel('family.stopped')));
         if (progress.reference_matched) area.append(counter(uiLabel('personal.referenceMatched'), progress.reference_matched));
         if (progress.reference_changed) area.append(counter(uiLabel('personal.referenceChanged'), progress.reference_changed));
         if (progress.reference_skipped) area.append(counter(uiLabel('personal.referenceSkipped'), progress.reference_skipped));
@@ -1851,6 +1873,116 @@
           save('delete', {});
         }
       }, 'danger');
+      function familyTable(output, report, positions, ...controls) {
+        function attempt(probe, version) {
+          const cell = node('td', '', probe.result === 'passed'
+            ? uiLabel('personal.targetFamily', {version}) : uiLabel('family.' + probe.result));
+          if (probe.checked_at !== null) cell.append(hint(new Date(probe.checked_at * 1000).toLocaleString(lang)));
+          if (Number.isFinite(probe.ms)) cell.append(hint(Math.round(probe.ms) + ' ' + uiLabel('personal.ms')));
+          if (probe.status === 'interrupted') cell.append(hint(uiLabel('family.interrupted')));
+          else if (Object.hasOwn(statuses, probe.status) && probe.result !== 'passed')
+            cell.append(hint(uiLabel(statuses[probe.status])));
+          if (probe.result === 'passed') cell.append(hint(probe.exit_family
+            ? uiLabel('personal.profileExitFamily', {version:probe.exit_family}) : uiLabel('family.noExit')));
+          return cell;
+        }
+        const totals = node('div', 'imp-counters');
+        for (const [result, count] of Object.entries(report.counts))
+          totals.append(counter(uiLabel('family.' + result), count));
+        const rows = node('tbody');
+        for (const row of report.rows) {
+          row.list_row = positions[row.position - 1];
+          const result = node('td', '', uiLabel('family.' + row.verdict));
+          if (row.truncated) result.append(hint(uiLabel('family.truncated')));
+          rows.append(node('tr', '', node('td', '', String(row.list_row)), attempt(row.ipv4, 4),
+            attempt(row.ipv6, 6), result));
+        }
+        const head = node('tr');
+        for (const title of [uiLabel('family.rows'), 'IPv4', 'IPv6', uiLabel('personal.status')])
+          head.append(node('th', '', title));
+        output.append(totals, ...controls,
+          node('div', 'table-wrap', node('table', 'imp-table', node('thead', '', head), rows)));
+      }
+      function familySelection() {
+        const chosen = items.filter(item => selected.has(item.id));
+        return {ids:chosen.map(item => item.id),
+          expected_accesses:chosen.map(item => [item.storage, item.revision])};
+      }
+      function familyPositions(selection) {
+        return selection.ids.map(key => ids.indexOf(key) + 1);
+      }
+      function familyHistory(selection, runs) {
+        const output = node('div'), picker = node('select');
+        edit.replaceChildren(hint(uiLabel('family.historyHelp')), output);
+        if (!runs.length) {
+          output.append(hint(uiLabel('family.no_checks')));
+          return;
+        }
+        for (const entry of runs)
+          picker.append(new Option(new Date(entry.started * 1000).toLocaleString(lang) + ' · ' + entry.code, entry.run));
+        function show() {
+          output.replaceChildren();
+          familyTable(output, runs.find(entry => entry.run === picker.value), familyPositions(selection));
+        }
+        picker.addEventListener('change', show);
+        edit.replaceChildren(label(uiLabel('family.history'), picker), hint(uiLabel('family.historyHelp')), output);
+        show();
+      }
+      const checkFamilies = button(uiLabel('family.check'), () => {
+        if (selected.size > 20) {
+          edit.replaceChildren(hint(uiLabel('family.selection')));
+          return;
+        }
+        const selection = familySelection();
+        const history = button(uiLabel('family.history'), () => run(() => post('family-history', selection),
+          data => familyHistory(selection, data.runs)));
+        if (selection.ids.some(id => !checkable.includes(id))) {
+          edit.replaceChildren(hint(uiLabel('family.selection')), history);
+          return;
+        }
+        const url = input('url'), ipv4 = input('text'), ipv6 = input('text'), review = node('div');
+        url.maxLength = 2048;
+        ipv4.maxLength = 15;
+        ipv6.maxLength = 45;
+        const fields = [url, ipv4, ipv6];
+        for (const field of fields) {
+          field.required = true;
+          field.spellcheck = false;
+          field.addEventListener('input', () => review.replaceChildren());
+        }
+        const preview = button(uiLabel('family.preview'), () => {
+          review.replaceChildren();
+          if (!fields.every(field => field.reportValidity())) return;
+          const values = fields.map(field => field.value);
+          const spec = {...selection, target:values[0], ipv4:values[1], ipv6:values[2]};
+          run(() => post('family-check', {...spec, action:'preview'}), plan => {
+            const owned = input('checkbox');
+            const start = button(uiLabel('family.start'), () => {
+              if (!owned.checked || !review.contains(start) || fields.some((field, i) => field.value !== values[i])) return;
+              review.replaceChildren();
+              run(() => post('family-check', {...spec, action:'start', ticket:plan.ticket,
+                confirm_owned:values, trust_proxies:true}), result => {
+                if (!result.started) throw new Error();
+                pendingFamily = {selection, id:result.run};
+                observedRunning = true;
+                status.textContent = uiLabel('personal.checkingProxies');
+                nextProgress(500);
+                renderBusy();
+              });
+            }, 'primary');
+            start.disabled = true;
+            owned.addEventListener('change', () => { start.disabled = !owned.checked; });
+            const summary = node('div', 'mono', ...values.map(value => node('div', '', value)));
+            if (summary.style) summary.style.overflowWrap = 'anywhere';
+            review.replaceChildren(hint(uiLabel('family.review', {count:plan.requests})),
+              hint(uiLabel('family.rows') + ' · ' + familyPositions(selection).join(', ') + ' · ' + plan.code),
+              summary, label(uiLabel('family.owned'), owned), start);
+          });
+        });
+        edit.replaceChildren(hint(uiLabel('family.checkHelp')), label('HTTPS URL', url),
+          node('div', 'field-grid two', label('IPv4', ipv4), label('IPv6', ipv6)),
+          node('div', 'button-row', preview, history), review);
+      });
       const compareFamilies = button(uiLabel('family.compare'), () => {
         const ipv4 = node('select'), ipv6 = node('select'), period = node('select'), output = node('div');
         // Keep the profile names, which can contain addresses, out of this panel.
@@ -1870,40 +2002,15 @@
         clear();
         edit.replaceChildren(hint(uiLabel('family.help')), node('div', 'button-row',
           label('IPv4', ipv4), label('IPv6', ipv6), label(uiLabel('personal.checked'), period), show), output);
-        function attempt(probe, version) {
-          const cell = node('td', '', probe.result === 'passed'
-            ? uiLabel('personal.targetFamily', {version}) : uiLabel('family.' + probe.result));
-          if (probe.checked_at !== null) cell.append(hint(new Date(probe.checked_at * 1000).toLocaleString(lang)));
-          if (probe.result === 'passed') cell.append(hint(probe.exit_family
-            ? uiLabel('personal.profileExitFamily', {version:probe.exit_family}) : uiLabel('family.noExit')));
-          return cell;
-        }
         function compare(save) {
           clear();
           if (show.disabled) return;
-          const chosen = items.filter(item => selected.has(item.id));
-          const positions = ids.flatMap((id, i) => selected.has(id) ? [i + 1] : []);
-          const body = {ids:chosen.map(item => item.id),
-            expected_accesses:chosen.map(item => [item.storage, item.revision]),
-            ipv4_profile:ipv4.value, ipv6_profile:ipv6.value, window:period.value};
+          const selection = familySelection();
+          const positions = familyPositions(selection);
+          const body = {...selection, ipv4_profile:ipv4.value, ipv6_profile:ipv6.value, window:period.value};
           run(() => post('family-report', body), report => {
             if (!area.contains(output)) return;
-            const totals = node('div', 'imp-counters');
-            for (const [result, count] of Object.entries(report.counts))
-              totals.append(counter(uiLabel('family.' + result), count));
-            const rows = node('tbody');
-            for (const row of report.rows) {
-              row.list_row = positions[row.position - 1];
-              const result = node('td', '', uiLabel('family.' + row.verdict));
-              if (row.truncated) result.append(hint(uiLabel('family.truncated')));
-              rows.append(node('tr', '', node('td', '', String(row.list_row)), attempt(row.ipv4, 4),
-                attempt(row.ipv6, 6), result));
-            }
-            const head = node('tr');
-            for (const title of [uiLabel('family.rows'), 'IPv4', 'IPv6', uiLabel('personal.status')])
-              head.append(node('th', '', title));
-            output.append(totals, button(uiLabel('family.save'), () => compare(true)),
-              node('div', 'table-wrap', node('table', 'imp-table', node('thead', '', head), rows)));
+            familyTable(output, report, positions, button(uiLabel('family.save'), () => compare(true)));
             if (save) saveText(JSON.stringify(report, null, 2), 'ipv4-ipv6.json');
           });
         }
@@ -2168,7 +2275,7 @@
           uiLabel('personal.delete');
         all.checked = selected.size === items.length;
         all.indeterminate = !!selected.size && !all.checked;
-        for (const b of [change, remove, download, compareFamilies, rotate]) b.disabled = !selected.size;
+        for (const b of [change, remove, download, checkFamilies, compareFamilies, rotate]) b.disabled = !selected.size;
         syncChecks();
         rotate.disabled ||= items.some(item => selected.has(item.id) && (!item.auth || item.managed || item.status === 'delete_pending'));
         updateMeter();
@@ -2191,7 +2298,7 @@
         chooseReference.disabled = true;
         filters.inert = true;
         for (const control of [all, ...boxes, target, pinIPv6, pinAddress, echo, expected, contains, interval, hardLimit, checkAll,
-          checkChosen, change, rotate, download, compareFamilies, remove, saver, domains, review, applyList, useCache, origins, metered, grant, connect]) control.disabled = true;
+          checkChosen, change, rotate, download, checkFamilies, compareFamilies, remove, saver, domains, review, applyList, useCache, origins, metered, grant, connect]) control.disabled = true;
       }
       if (ids.length !== checkable.length) area.append(hint(uiLabel('personal.checksSkipTheActiveGatewayExpired')));
       if (!data.listener) area.append(hint(uiLabel('personal.forChromePlaywrightOrPacSelect')),
@@ -2199,7 +2306,7 @@
         label(uiLabel('assetCache.enable'), useCache), cacheOptions,
         label(uiLabel('personal.grantLink'), metered), grantBox, connect, udpPanel);
       management.append(node('strong', '', uiLabel('ownDesk.manage')), count,
-        node('div', 'button-row', change, rotate, download, compareFamilies, remove), bulkHint, edit,
+        node('div', 'button-row', change, rotate, download, checkFamilies, compareFamilies, remove), bulkHint, edit,
         hint(warning()), label(uiLabel('personal.siteToCheck'), target),
         label(uiLabel('personal.pinIPv6'), pinIPv6), pinFields, referenceRow, savedNotice, integrityControls, pairControls,
         label(uiLabel('keepCheck.enable'), keep), hint(uiLabel('keepCheck.help')),
@@ -2210,6 +2317,13 @@
         label(uiLabel('personal.strictLimit'), hardLimit), hint(uiLabel('personal.capHint')));
       sync();
       if (running) renderBusy();
+      else if (data.familyResult) {
+        const {selection, report, stale} = data.familyResult;
+        delete data.familyResult;
+        if (stale || JSON.stringify(selection) !== JSON.stringify(familySelection()))
+          edit.append(hint(uiLabel('family.stale')));
+        else familyHistory(selection, report ? [report] : []);
+      }
       if (requested) {
         const checkbox = boxes[ids.indexOf(requested.id)];
         const canEdit = requested.edit && !running && !change.disabled;
@@ -2324,6 +2438,9 @@
         !/^\d{4}-\d{2}-\d{2}$/.test(item.expires) || typeof item.edit !== 'boolean') return;
     openPanel((area, status, run, active) => list(area, status, run, active, item));
   });
+  // Replace the panel to invalidate every old listener poll and copy action.
+  // Leave the import and vault forms alone.
+  document.addEventListener('pwb:private-port-changed', () => { if (showingList) openPanel(list); });
   document.addEventListener('pwb:provider-change', () => { if (panel) openPanel(list); });
   document.addEventListener('pwb:tab', () => { if (currentTab !== 'sources') reset(); });
   window.addEventListener('pagehide', reset);

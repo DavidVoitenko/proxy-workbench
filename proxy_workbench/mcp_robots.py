@@ -1,4 +1,4 @@
-"""Offline robots.txt approval for a fixed run or a private search export."""
+"""Offline robots.txt approval for fixed runs, private searches and exports."""
 import hashlib
 import json
 import os
@@ -14,6 +14,8 @@ from .corporate_bundle import local_path
 
 
 _LIMIT = 128 * 1024
+# A full disk must not let the next queued job retry a refused site.
+_UNSAVED_STOPS = set()
 _PATH = re.compile(r'/[A-Za-z0-9._~/-]*')
 _PATTERN = re.compile(r'/[A-Za-z0-9._~/*-]*\$?')
 _INVALID_TEXT = re.compile(r'[\x00-\x08\x0b\x0c\x0e-\x1f\x7f-\x9f\u2028\u2029\ud800-\udfff]')
@@ -214,3 +216,59 @@ def permits_export(data, snapshot):
     except (OSError, sqlite3.Error, db.DbError, jobs.JobError, apiv1.ApiError,
             ValueError, TypeError, RecursionError, AttributeError, KeyError, OverflowError):
         return False
+
+
+def require_search(data, collection, profile, revision, config, *, expected=None):
+    """One HTTP measurement plus a confirmation, with a current explicit Allow."""
+    digest = require(data, collection, profile, revision, config)
+    try:
+        # A site refusal applies across jobs, restarts and agent identities.
+        # Only the owner can clear this stop after reviewing permission.
+        if Path(data).resolve() in _UNSAVED_STOPS:
+            raise ValueError
+        try:
+            (Path(data) / 'mcp-robots.blocked').lstat()
+        except FileNotFoundError:
+            pass
+        else:
+            raise ValueError
+        statuses = config['targets'][0]['statuses']
+        if (not digest or expected is not None and digest != expected
+                or config.get('confirm_passed') is not True
+                or type(config.get('attempts')) is not int or config['attempts'] != 1
+                or len(config['targets']) != 1 or type(statuses) is not list or not statuses
+                or not all(type(n) is int and 200 <= n < 300 for n in statuses)):
+            raise ValueError
+        return digest
+    except (OSError, ValueError, TypeError, KeyError):
+        raise apiv1.ApiError('E_VALIDATION_FIELD', status=412,
+                             details={'field': 'require_robots', 'reason': 'robots_refused'}) from None
+
+
+class SearchGuard:
+    """Check policy after pacing, immediately before each HTTP attempt."""
+
+    def __init__(self, data, job, config):
+        self.data, self.job, self.config = data, job, config
+        self.refused = False
+
+    def before_request(self, rate):
+        job = self.job
+        try:
+            require_search(self.data, job.collection_id, job.profile_id, job.profile_revision, self.config,
+                           expected=job.scope.filters['robots_digest'])
+        except apiv1.ApiError:
+            self.stop(rate)
+
+    def stop(self, rate, *, site=False):
+        self.refused = True
+        try:
+            if site:
+                # Create only a marker, never follow or replace an existing entry.
+                path = Path(self.data) / 'mcp-robots.blocked'
+                os.close(os.open(path, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600))
+        except OSError:
+            _UNSAVED_STOPS.add(Path(self.data).resolve())
+        rate.backoff = dict(stop_reason='stopped')
+        rate.control.pause()
+        rate.check()

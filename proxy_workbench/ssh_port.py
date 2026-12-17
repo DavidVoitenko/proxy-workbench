@@ -428,11 +428,15 @@ async def _listen(args, plan, password, supervisor, channel, stop, alive):
         await server.wait_closed()
 
 
-def _start(args, plan):
+def _start(args, plan, *, alive=None, password=None):
     from .wireguard_port_runtime import launcher_alive
 
-    alive = launcher_alive()
-    password = wireguard_port._password(args.password_stdin).encode('ascii')
+    if alive is None:
+        alive = launcher_alive()
+    if password is None:
+        password = wireguard_port._password(args.password_stdin)
+    _require(wireguard_port._PASSWORD.fullmatch(password), 'invalid_password')
+    password = password.encode('ascii')
     _require(_same(plan) and alive(), 'review_changed')
     with wireguard_port._signals() as stop:
         if windows := plan.get('windows'):

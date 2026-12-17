@@ -168,7 +168,8 @@ def _search_limits(args, max_items):
 
 
 def _queue(wb, args, countries, geo, started, *, desktop=False, planned=False,
-           api_request=None, idempotency_key=None, max_items=None, prepared=None, find_parent=None):
+           api_request=None, idempotency_key=None, max_items=None, prepared=None, find_parent=None,
+           require_robots=False):
     if max_items is None:
         max_items = getattr(args, 'max_items', None)
     store = wb.jobs()
@@ -186,6 +187,11 @@ def _queue(wb, args, countries, geo, started, *, desktop=False, planned=False,
         limits = _search_limits(args, max_items)
         filters = dict(no_sources=True, reuse_fresh=True, max_per_host=1, protocol=args.protocol,
                        countries=countries, want=args.want, count_what='endpoint', cancel_on_goal=True)
+        if require_robots:
+            from . import mcp_robots
+            digest = mcp_robots.require_search(wb.data, args.collection, args.profile, args.profile_revision, raw)
+            filters.update(require_robots=True, robots_digest=digest, reuse_fresh=False)
+            limits['workers'] = 1
         if api_request:
             filters['find_request'] = api_request
             if find_parent is not None:

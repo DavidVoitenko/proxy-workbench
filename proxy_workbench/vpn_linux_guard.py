@@ -21,7 +21,7 @@ def _endpoint(raw):
 _MANAGERS = 'systemd-networkd.service NetworkManager.service networking.service'
 
 
-def _service_files(arch, uid, profile, rules, *, always_on):
+def _service_files(arch, uid, profile, rules, *, always_on, home=None):
     if arch not in ('arm64', 'amd64'):
         raise VpnError('invalid_target')
     core = next(iter(vpn_distribution._pins('linux-' + arch).values()))
@@ -122,14 +122,112 @@ while time.monotonic() < deadline:
     time.sleep(0.2)
 raise SystemExit('TUN routes unavailable')
 """
-    return {'proxy-workbench-tun.service': service.encode('ascii'),
+    files = {'proxy-workbench-tun.service': service.encode('ascii'),
             'proxy-workbench-guard.service': guard.encode('ascii'),
             'core.sha256': pins.encode('ascii'), 'guard.sha256': guard_pins.encode('ascii'),
             'ready.py': ready}
 
+    if home is not None:
+        link, gateway, peers = home
+        # The LAN grant belongs to the reviewed service pair. Keep the
+        # forwarding drop chain installed even if the TUN disappears.
+        service = service.replace('[Unit]\n', '[Unit]\nWants=proxy-workbench-home.service\n', 1)
+        guard = guard.replace('ExecStop=/usr/sbin/nft', (
+            f'ExecStop=/usr/bin/grep -qx 0 /proc/sys/net/ipv4/conf/{link}/forwarding\n'
+            'ExecStop=/usr/sbin/nft'))
+        files['proxy-workbench-tun.service'] = service.encode('ascii')
+        files['proxy-workbench-guard.service'] = guard.encode('ascii')
+        files['proxy-workbench-home.service'] = f"""[Unit]
+Description=Forward the approved dedicated LAN to the personal TUN
+BindsTo=proxy-workbench-tun.service proxy-workbench-guard.service
+PartOf=proxy-workbench-tun.service
+After=proxy-workbench-tun.service proxy-workbench-guard.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+UMask=0077
+NoNewPrivileges=yes
+CapabilityBoundingSet=CAP_NET_ADMIN
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+ExecStartPre=/usr/bin/grep -qx 0 /proc/sys/net/ipv4/ip_forward
+ExecStartPre=/usr/bin/grep -qx 0 /proc/sys/net/ipv4/conf/{link}/forwarding
+ExecStartPre=/usr/bin/sha256sum --strict --status -c {base}/home.sha256
+ExecStart=/usr/bin/python3 -I -S -B {base}/home-ready.py start
+ExecStop=/usr/bin/sha256sum --strict --status -c {base}/home.sha256
+ExecStop=/usr/bin/python3 -I -S -B {base}/home-ready.py stop
+TimeoutStartSec=15
+TimeoutStopSec=10
+""".encode('ascii')
+        from . import vpn_linux_firewall
+        table, lines = vpn_linux_firewall._approved_rules(
+            rules['enable.nft'].decode('ascii'), rules['remove.nft'].decode('ascii'))
+        expected = hashlib.sha256('\n'.join(lines).encode('ascii')).hexdigest()
+        files['home-ready.py'] = f"""import hashlib
+import json
+import re
+import subprocess
+import sys
+from pathlib import Path
+
+link = {link!r}
+gateway = {gateway!r}
+lan_flag = Path('/proc/sys/net/ipv4/conf') / link / 'forwarding'
+tun_flag = Path('/proc/sys/net/ipv4/conf/pwbtun0/forwarding')
+def set_flag(path, value):
+    path.write_text(value)
+    if path.read_text().strip() != value:
+        raise SystemExit('Forwarding state unknown')
+
+if sys.argv[1:] == ['stop']:
+    for path in (lan_flag, tun_flag):
+        if path.exists():
+            set_flag(path, '0')
+    raise SystemExit(0)
+if sys.argv[1:] != ['start'] or Path('/proc/sys/net/ipv4/ip_forward').read_text().strip() != '0':
+    raise SystemExit('Expected a dedicated gateway with global forwarding off')
+
+def query(*args):
+    output = subprocess.check_output(['/usr/sbin/ip', '-j', *args], timeout=2)
+    row, = json.loads(output)
+    return row
+
+lan = query('addr', 'show', 'dev', link)
+if 'UP' not in lan['flags'] or 'LOOPBACK' in lan['flags'] or lan.get('link_type') != 'ether':
+    raise SystemExit('Dedicated Ethernet link required')
+local, = [item for item in lan['addr_info'] if item['family'] == 'inet']
+if local['local'] + '/' + str(local['prefixlen']) != gateway:
+    raise SystemExit('Gateway address changed')
+for client in {tuple(ip for ip, _ in peers)!r}:
+    route = query('-4', 'route', 'get', client)
+    if route.get('dev') != link or 'gateway' in route:
+        raise SystemExit('Unexpected return path')
+raw = subprocess.check_output(['/usr/sbin/nft', '-n', 'list', 'table', 'inet', {table!r}], timeout=3).decode('ascii')
+lines = [re.sub(r'counter packets [0-9]+ bytes [0-9]+ ', 'counter ', line.strip())
+         for line in raw.splitlines() if line.strip()]
+if hashlib.sha256('\\n'.join(lines).encode('ascii')).hexdigest() != {expected!r}:
+    raise SystemExit('Forwarding guard changed')
+if any(p.read_text().strip() != '0' for p in (lan_flag, tun_flag)):
+    raise SystemExit('Existing forwarding setting')
+try:
+    set_flag(tun_flag, '1')
+    set_flag(lan_flag, '1')
+except BaseException:
+    for path in (lan_flag, tun_flag):
+        if path.exists():
+            set_flag(path, '0')
+    raise
+""".encode('ascii')
+        digest = hashlib.sha256(files['home-ready.py']).hexdigest()
+        files['home.sha256'] = f"{digest}  {base}/home-ready.py\n".encode('ascii')
+    return files
+
 
 def plan(profile, output, uid, *, confirm_owner, confirm=None, systemd=None,
-         always_on=False, confirm_network_loss=False):
+         always_on=False, confirm_network_loss=False, home_link=None,
+         home_address=None, home_clients=None, confirm_home=False):
     if confirm_owner is not True:
         raise VpnError('confirmation_required')
     if type(always_on) is not bool or (always_on and systemd is None):
@@ -140,6 +238,15 @@ def plan(profile, output, uid, *, confirm_owner, confirm=None, systemd=None,
         raise VpnError('invalid_arguments')
     if type(uid) is not int or not 1 <= uid < 2**32 - 1 or uid == 65534:
         raise VpnError('invalid_core_uid')
+    home = None
+    if any(v is not None for v in (home_link, home_address, home_clients)) or confirm_home is not False:
+        from . import vpn_linux_firewall as firewall
+        if not always_on or confirm_home is not True:
+            raise VpnError('home_confirmation_required')
+        try:
+            home = firewall.home_selection(home_link, home_address, home_clients)
+        except (ValueError, TypeError):
+            raise VpnError('invalid_home_selection') from None
     source = corporate_bundle.local_path(profile)
     directory = corporate_bundle.local_path(output)
     if os.path.lexists(directory):
@@ -152,7 +259,7 @@ def plan(profile, output, uid, *, confirm_owner, confirm=None, systemd=None,
     tag = hashlib.sha256(f'{uid}/{exit_.authority}'.encode('ascii')).hexdigest()[:20]
     table = 'pwb_' + tag
     # Output policy only. Keep the table alive when the core or device exits.
-    # No flush, no forwarding/NAT, no established-connection or direct DNS exception.
+    # No flush, NAT, established-connection or direct DNS exception. Forwarding is opt-in.
     rules = (
         f'create table inet {table}\n'
         f'add chain inet {table} output {{ type filter hook output priority 0; policy drop; }}\n'
@@ -161,9 +268,12 @@ def plan(profile, output, uid, *, confirm_owner, confirm=None, systemd=None,
         f'add rule inet {table} output meta skuid {uid} ip daddr {exit_.host} tcp dport {exit_.port} counter accept\n'
         f'add rule inet {table} output counter drop\n'
     ).encode('ascii')
+    if home is not None:
+        commands, _ = firewall.home_rules(table, home)
+        rules += commands.encode('ascii')
     files = {'enable.nft': rules, 'remove.nft': f'delete table inet {table}\n'.encode('ascii')}
     if systemd is not None:
-        files.update(_service_files(systemd, uid, raw, files, always_on=always_on))
+        files.update(_service_files(systemd, uid, raw, files, always_on=always_on, home=home))
     hashes = {k: hashlib.sha256(v).hexdigest() for k, v in files.items()}
     review = dict(ok=True, scope='linux_local_output_all_users', applied=False, core_uid=uid,
                   table=table, sha256=hashes, blocks_other_uplinks=True, requires_local_console=True)
@@ -172,6 +282,10 @@ def plan(profile, output, uid, *, confirm_owner, confirm=None, systemd=None,
     if always_on:
         review.update(always_on=True, core_autostart=False, network_managers=_MANAGERS.split(),
                       warning='Enabling this guard can disconnect all users and block network access on every boot.')
+    if home is not None:
+        review.update(scope='linux_home_gateway', devices=len(home[2]), gateway=home[1],
+                      link=home[0], forwarding='ipv4_tcp_dns_only', other_forwarding='blocked',
+                      warning='Dedicated LAN only. Installing this guard can disconnect all users and other routers.')
     digest = hashlib.sha256(b'pwb-linux-guard-v1')
     for data in (os.fsencode(source), os.fsencode(directory), raw, *files.values()):
         digest.update(hashlib.sha256(data).digest())

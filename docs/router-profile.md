@@ -11,9 +11,9 @@ The command never installs a profile, changes router settings or contacts a prox
 All four formats can [follow fresh personal checks](#follow-my-proxies-without-re-exporting-checks)
 from the local index. For Podkop you can also [validate the outbound in a pinned
 sing-box](#check-the-podkop-outbound-with-sing-box). Without that option
-Workbench checks file structure only. The tests use synthetic Workbench
-data. They do not run router software, validate firmware or test a live
-connection.
+Workbench checks file structure only. Separate [offline import tests](#offline-import-tests)
+exercise upstream parsers with synthetic data. They do not validate firmware
+or connect to a proxy.
 
 ## Follow My proxies without re-exporting checks
 
@@ -177,8 +177,10 @@ proxy-workbench router-profile --target homeproxy --input-format links \
    Do not paste it in logs or use a public subscription converter. Use a
    client that verifies HTTPS. OpenClash receives YAML, HomeProxy and
    Passwall2 receive the approved links, and Podkop receives one sing-box
-   outbound in JSON. Firmware without native URL import needs a separate
-   download and import. The command cannot install or activate it.
+   outbound in JSON. For HomeProxy and Passwall2, download the text over
+   verified HTTPS and use the manual link import instructions below. A
+   subscription downloader may expect a different format or skip certificate
+   checks. The command cannot install or activate the result.
 5. Press Ctrl+C to stop serving. Moving the link file or using the existing
    `--revoke-refresh` command with the original input and output also stops
    delivery. Idle sessions check for revocation every two seconds. A new
@@ -199,8 +201,42 @@ served on a failed check.
 a verified TLS connection and simulated LAN addresses. They received all
 four payloads, selected a new winner and exercised conditional GET and
 revocation. Mihomo 1.19.35 accepted the delivered OpenClash file. Sing-box
-1.14.9 accepted the delivered Podkop outbound with a local tag. Import
-and automatic updates on physical routers still need confirmation.
+1.14.9 accepted the delivered Podkop outbound with a local tag.
+
+## Offline import tests
+
+The [manual import tests](../tests/test_router_accept198.py) pass both CLI
+files and the bytes downloaded over loopback HTTPS to the upstream importers.
+They check the nodes before and after a ranking change, including the label,
+host, port, protocol and TLS flags. Private file cases also check escaped
+credentials, IPv4 and IPv6. No test supplies real accounts or activates a node.
+
+HomeProxy runs its share-link parser and import button handler in Node.js.
+Passwall2 runs its Lua `add` command with sing-box and Xray availability
+simulated separately. The tests capture UCI writes in memory. They simulate
+the UI, firmware services and native IP checks for the sample addresses.
+They run without the optional Lua YAML converter module. No physical router,
+persistent UCI storage, existing node conflicts, native URL subscriptions,
+automatic router updates or live forwarding are covered.
+
+To reproduce on macOS or Linux with network isolation available, put trusted
+`node` and `lua5.1` executables on PATH. Save the following upstream files
+by basename in one private directory outside the checkout.
+
+- HomeProxy [node.js](https://github.com/immortalwrt/homeproxy/blob/fadaa676104f59ff6ace480a780a258d846d0aec/htdocs/luci-static/resources/view/homeproxy/node.js)
+- Passwall2 [api.lua](https://github.com/Openwrt-Passwall/openwrt-passwall2/blob/16297c037ff35ef8e3e2295aafeb33276234c383/luci-app-passwall2/luasrc/passwall2/api.lua),
+  [subscribe.lua](https://github.com/Openwrt-Passwall/openwrt-passwall2/blob/16297c037ff35ef8e3e2295aafeb33276234c383/luci-app-passwall2/root/usr/share/passwall2/subscribe.lua)
+  and [clash_subconverter.lua](https://github.com/Openwrt-Passwall/openwrt-passwall2/blob/16297c037ff35ef8e3e2295aafeb33276234c383/luci-app-passwall2/root/usr/share/passwall2/clash_subconverter.lua)
+- LuCI [datatypes.lua](https://github.com/openwrt/luci/blob/eaef67d4d58af31a11921c70f887b542a2b7654e/modules/luci-compat/luasrc/cbi/datatypes.lua)
+
+```sh
+PROXY_WORKBENCH_TEST_ROUTER_SOURCES=/path/to/private/sources \
+  python -m unittest -v tests.test_router_accept198
+```
+
+The test checks SHA-256 digests before running either importer in a fresh
+temporary directory without network access. Without the source directory
+setting, only the Workbench address checks run in this module.
 
 ## Check the Podkop outbound with sing-box
 
@@ -445,7 +481,9 @@ Credentials are omitted unless you add both `--include-credentials` and
 readable. Protect the file, clipboard and router access.
 
 Every node must be representable, including candidates outside the
-limits. The importer discards `127.0.0.1` and treats SOCKS5h like SOCKS5,
+limits. Use canonical IPv4, IPv6 or a hostname. Numeric names such as
+`127.1` or `010.0.0.1` trigger `passwall2_ambiguous_address` because LuCI
+can discard them. The importer discards `127.0.0.1` and treats SOCKS5h like SOCKS5,
 so Workbench refuses both that literal address and SOCKS5h. It also
 refuses SOCKS4, duplicate identities after credential removal, additional
 or pinned Clash policies and unverifiable SOCKS5 identities in Clash.
@@ -504,9 +542,10 @@ avoid duplicates.
    or leaving the panel can dismiss this button. If you cancel the second
    save, the links remain on disk. A browser without a save picker may
    place each file in Downloads. Verify both files and their permissions.
-8. In HomeProxy, open **Nodes → Import share links** and paste the lines
-   from the saved file. Review the node settings and separately configure
-   routing, DNS, UDP, LAN and IPv6 restrictions before activating any node.
+8. In HomeProxy, disable **Allow insecure** under subscription settings.
+   Open **Nodes → Import share links** and paste the lines from the file.
+   Review the node settings and separately configure routing, DNS, UDP,
+   LAN and IPv6 restrictions before activating any node.
 
 The preview contains counts and positions, without links, usernames,
 passwords or addresses. The short-lived approval is held in memory for
@@ -541,15 +580,17 @@ proxy-workbench router-profile --target homeproxy --input-format links \
 ```
 
 4. Review the counts in the JSON receipt. In the installed HomeProxy LuCI
-   interface open the **Nodes** page, choose **Import share links** and
-   paste the lines from the private file. Review each imported scheme,
-   port, TLS setting and label. Add any deliberately omitted credentials
+   interface, disable **Allow insecure** under subscription settings.
+   This setting can disable certificate verification even for a manual import.
+   Open **Nodes**, choose **Import share links** and paste the lines from the
+   private file. Check that **Allow insecure** is off on each HTTPS node.
+   Review each scheme, port, TLS setting and label. Add omitted credentials
    privately. Keep the nodes inactive until the router's own access,
    DNS and UDP policies are in place.
 
 This targets HomeProxy's own
-[share-link parser](https://github.com/immortalwrt/homeproxy/blob/master/htdocs/luci-static/resources/view/homeproxy/node.js#L46-L122)
-and [manual import handler](https://github.com/immortalwrt/homeproxy/blob/master/htdocs/luci-static/resources/view/homeproxy/node.js#L1155-L1215).
+[share-link parser](https://github.com/immortalwrt/homeproxy/blob/fadaa676104f59ff6ace480a780a258d846d0aec/htdocs/luci-static/resources/view/homeproxy/node.js#L22-L134)
+and [manual import handler](https://github.com/immortalwrt/homeproxy/blob/fadaa676104f59ff6ace480a780a258d846d0aec/htdocs/luci-static/resources/view/homeproxy/node.js#L1230-L1288).
 Each line has an explicit scheme, host, port and neutral label such as
 `#PWB%2001`. IPv6 literals retain brackets. The accepted personal schemes
 are HTTP, HTTPS and SOCKS5. The HTTPS scheme requests TLS. The exporter
@@ -559,7 +600,10 @@ path does not accept SOCKS4. A SOCKS5h entry is refused with
 lose the remote DNS requirement.
 
 The file is **not a subscription or a full router configuration**.
-No HomeProxy installation or firmware was exercised for this mode.
+Use canonical IP literals or a hostname whose final label is neither
+decimal nor hexadecimal (including a bare `0x` prefix). HomeProxy can
+reinterpret `127.1` as `127.0.0.1` or reject the link. Workbench refuses
+ambiguous names with `homeproxy_ambiguous_address` before trimming the list.
 The CLI cannot establish provenance or freshness from a text file.
 Use only a recent Workbench personal export, with one canonical URI per
 line and no labels, comments, remote subscriptions or other additions.

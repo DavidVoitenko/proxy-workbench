@@ -269,6 +269,57 @@ The local `POST /api/personal/family-report` accepts `ids`, matching
 order. Each `position` starts at one. The desktop adds `list_row` to
 the download. Times are Unix seconds.
 
+### Check both families in Desktop
+
+1. Open **My proxies**, mark 1–20 trusted accesses, then choose **Check both
+   families**. Exclude the active gateway, expired entries and entries pending
+   deletion.
+2. Enter one HTTPS URL on a domain you operate and its two public addresses.
+   Use an ASCII domain, a path without a query or fragment and literal IPs
+   without brackets or ports. Choose **Preview both checks**. This step
+   validates locally and sends no probes.
+3. Review the list rows, URL, fixed IPv4 and IPv6 destinations and maximum
+   request count. Confirm that you control the domain and both addresses,
+   trust the selected proxies and have permission for both requests. Choose
+   **Start both checks**. Editing a value clears the confirmation. A preview
+   expires in two minutes and can start one run.
+4. Read the IPv4 and IPv6 columns. To revisit an earlier run, mark the rows,
+   open **Check both families** and choose **Paired check history**. Select
+   a time and short code. The same URL and address pair produces the same
+   code. You can preview the values again to check that code locally.
+
+Desktop uses one provider slot at a time. Each access uses the same proxy
+address and credentials for the two successive GETs. The proxy receives the
+numeric tunnel destination. Host, SNI and certificate verification use the
+original domain. Both checks require an uncompressed HTTP 200 response.
+There is no target DNS lookup, redirect, retry, direct fallback or exit
+lookup. A pass establishes neither an exit family nor identical page content.
+
+The limits are four request starts per second, eight seconds per request,
+64 KiB of content and 128 KiB of HTTP response per side, and 120 seconds
+for the run. **Stop check** keeps completed measurements. A cancelled
+request in flight is inconclusive. An unstarted side stays empty even
+when an earlier run passed. A rate limit, service pause, access denial
+by the site, verification page or local network outage stops new probes.
+Honor any requested delay before checking that service again.
+
+Each access revision has a separate paired history in its own store. The
+panel shows up to eight runs per access in the past seven days. It groups
+measurements by run and uses the same verdicts as the saved profile report.
+It stores the short code, run identifier, times, status, duration and byte
+count without target addresses, URL, credentials or response content.
+These diagnostics leave the normal access score, gateway eligibility,
+profiles and unfinished check queues unchanged. Session history ends when
+the application closes. Unlock the encrypted file to see its results.
+
+The local `POST /api/personal/family-check` accepts `action: "preview"`,
+`ids`, `expected_accesses` as above, `target`, `ipv4` and `ipv6`. To start,
+repeat the same fields with `action: "start"`, the preview's `ticket`,
+`confirm_owned` containing the exact URL, IPv4 and IPv6 strings in that
+order, and `trust_proxies: true`. Use the usual `check-progress` and
+`stop` actions. `POST /api/personal/family-history` takes only `ids` and
+`expected_accesses` and reads the selected revisions without network I/O.
+
 ### Run both checks now from the CLI
 
 Use `ipv6-pair` for one HTTPS endpoint you operate. Choose a small page

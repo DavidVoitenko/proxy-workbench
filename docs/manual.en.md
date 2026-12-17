@@ -66,6 +66,8 @@ This is the pinned install path for [issue 3](https://github.com/DavidVoitenko/p
 
 ## First check
 
+**Source checkout.** [Check IPv4 and IPv6 together](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/personal-history.md#check-both-families-in-desktop) for the same HTTPS name. For a VPN comparison, choose an [independent WebRTC file](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/vpn-leaks.md#use-an-updating-webrtc-file). Missing measurements leave the report incomplete.
+
 **Source checkout.** [Follow a private IPRoyal file](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/iproyal.md#connect-a-local-export) or [compare two Decodo readings](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/provider-invoice.md#compare-two-saved-decodo-readings). Use [ipv6-pair](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/personal-history.md#run-both-checks-now-from-the-cli) to check one HTTPS site on the two addresses you control.
 
 **Source checkout.** [Connect Decodo Residential](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/provider-adapters.md#decodo-residential) in Sources or [replace selected passwords from a Scrapoxy list](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/migration-from-scrapoxy.md#compare-and-reimport-a-fresh-list). A [local resource warning](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/personal-history.md#when-a-manual-check-stops-on-this-device) leaves the remaining checks pending. After an interruption, repeat the same [streaming CLI command](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/run-stream-recovery.md#очередь-cli-и-повторный-запуск-pipeline).
@@ -161,6 +163,8 @@ Open **Gateway**, start the local listener and copy its displayed address. Enter
 
 Test your own page from that application. If a browser cannot connect, check that the gateway has at least one current match and is still running. Restore the browser's previous proxy setting when you stop the listener. Route sensitive traffic only through trusted endpoints.
 
+**Source checkout.** [Replace a personal port with a password-protected VPN port](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/vpn-devices.md#open-a-password-protected-personal-port) after reviewing the connections that will close. A [Linux home gateway](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/vpn-linux-tun.md#use-a-dedicated-home-gateway) requires an isolated wired segment, a local administrator console and a dedicated machine. Its guard can disconnect every user.
+
 **Source checkout.** [Windows can resume the same personal port](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/vpn-wake.md#events-and-limits) on an approved network after wake. A reported sign-in portal requires manual confirmation. On Linux, [startup protection](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/vpn-linux-tun.md#enable-the-guard-at-boot) can interrupt all network access. Enable it only with access to a local console.
 
 **Source checkout.** For a [personal PAC port](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/corporate-pac.md#personal-pac-direct), approve each direct destination separately. Direct connections expose your local DNS lookup and outgoing IP. Use [OpenClash with fresh personal checks](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/router-profile.md#follow-personal-checks-with-openclash) to update an approved profile.
@@ -247,6 +251,8 @@ printf 'Authorization: Bearer %s\n' "${PROXY_WORKBENCH_KEY:?}" |
 ```
 
 For HTTP 403, check the key's permissions and collection. For a lost response to a job submission, repeat the same request with its original idempotency key. [API guide and examples](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/api.md)
+
+**Source checkout.** [Allow a private search over MCP](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/mcp-status.md#let-an-agent-check-its-own-collection) only for the chosen collection, profile, countries and traffic limits. For [Crawlee](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/crawlee.md#verify-live-desktop-accounting-on-loopback), assign levels to your own ports and check each device allowance.
 
 **Source checkout.** Install the [Python and JavaScript Crawlee adapters](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/crawlee.md#install-the-local-packages). To [choose among free, owned and paid routes](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/crawlee.md#use-a-native-crawlee-configuration), approve each listener and set a byte ceiling for paid access. To watch a page you control, use [Docker Compose](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/change-monitor.md#run-the-converters-with-docker-compose).
 
@@ -393,6 +399,8 @@ Compare your version with the [published releases](https://github.com/DavidVoite
 <a id="help"></a>
 
 ## Troubleshooting
+
+**Source checkout.** For a connection problem, check the [approved network and exit](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/trusted-networks.md#choose-a-private-exit-for-each-trusted-network). Before switching on [DIRECT in a PAC file](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/corporate-pac.md#запуск-из-desktop), confirm each name. The destination can see your direct address.
 
 **Source checkout.** Maintainers can [prepare a private Windows warning report](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/download-warnings.md#private-windows-alert-review-packet) and [check the WinGet installation result](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/package-managers.md#check-the-catalog-trees-from-actions). Neither action submits files to a vendor.
 

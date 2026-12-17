@@ -10,7 +10,6 @@ import contextlib
 import hashlib
 import json
 from pathlib import Path
-import re
 import threading
 import time
 from types import SimpleNamespace
@@ -905,7 +904,8 @@ class JobRunner:
                     if job.kind != 'run' or filters.get('no_sources') is not True:
                         raise jobs.Validation('invalid policy scope')
                     try:
-                        policy_digest = mcp_robots.require(workbench.data, job.collection_id, profile, revision, raw)
+                        approval = mcp_robots.require_search if private_find else mcp_robots.require
+                        policy_digest = approval(workbench.data, job.collection_id, profile, revision, raw)
                         if policy_digest != filters.get('robots_digest'):
                             raise jobs.Validation('local robots policy changed')
                     except apiv1.ApiError:
@@ -1056,6 +1056,8 @@ class JobRunner:
                               max_requests=limits.get('max_requests'), max_bytes=limits.get('max_bytes'),
                               workers=int(limits.get('workers') or 128), probe=probe,
                               progress=False, run_state=state)
+                if private_find and governed:
+                    kwargs['site_guard'] = mcp_robots.SearchGuard(workbench.data, job, raw)
                 if previous_cost:
                     kwargs['include_finished'] = True
                 if quarantine.get('quarantine_skipped'):
@@ -1086,6 +1088,8 @@ class JobRunner:
                 else:
                     with _batch_checkpoints(workbench.conn, store, job.id, 'execution') as save_batch:
                         asyncio.run(self._controlled(workbench, job, scanner(workbench.conn, config, **kwargs)))
+                if private_find and governed and kwargs['site_guard'].refused:
+                    raise jobs.Validation('private search stopped by site policy')
                 if named is None:
                     state['min_success'] = minimum
                 if (collected and collected.get('state') == 'partial'

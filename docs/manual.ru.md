@@ -66,6 +66,8 @@ proxy-workbench
 
 ## Первая проверка
 
+**Рабочая ветка.** [Сравните IPv4 и IPv6 в Desktop](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/personal-history.md#check-both-families-in-desktop) для одного HTTPS-домена. Для проверки VPN выберите [файл независимых замеров WebRTC](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/vpn-leaks.md#use-an-updating-webrtc-file). При нехватке данных отчёт останется неполным.
+
 **Рабочая ветка.** [Обновляйте записи из файла IPRoyal](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/personal.ru.md) или [сравнивайте показания Decodo](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/provider-invoice.md#compare-two-saved-decodo-readings). Команда [ipv6-pair](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/personal-history.md#run-both-checks-now-from-the-cli) проверяет один HTTPS-сайт по двум принадлежащим вам адресам IPv4 и IPv6.
 
 **Рабочая ветка.** В «Источниках» [подключите Decodo Residential](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/provider-adapters.md#decodo-residential) или [замените выбранные пароли из списка Scrapoxy](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/migration-from-scrapoxy.md#сверка-и-повторный-перенос). При [нехватке ресурсов устройства](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/personal-history.md#when-a-manual-check-stops-on-this-device) незавершённые проверки останутся в очереди. Если прервалась [потоковая проверка из CLI](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/run-stream-recovery.md#очередь-cli-и-повторный-запуск-pipeline), повторите прежнюю команду.
@@ -161,6 +163,8 @@ proxy-workbench run --no-sources --input ./my-proxies.txt --url https://example.
 
 Откройте свою страницу из подключённой программы. Если браузер не подключается, убедитесь, что шлюз запущен и есть хотя бы один свежий адрес. При остановке верните прежние настройки браузера. Для конфиденциальных данных используйте только доверенные выходы.
 
+**Рабочая ветка.** При [замене личного порта на вход VPN с паролем](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/vpn-devices.md#open-a-password-protected-personal-port) проверьте, какие соединения закроются. Для [домашнего шлюза Linux](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/vpn-linux-tun.md#use-a-dedicated-home-gateway) нужны изолированная проводная сеть, локальная консоль администратора и отдельный компьютер. Защита может отключить сеть у всех пользователей.
+
 **Рабочая ветка.** После сна [Windows может возобновить работу того же порта](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/vpn-wake.md#events-and-limits) в согласованной сети. При обнаружении страницы входа нужно подтверждение. В Linux [защита при загрузке](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/vpn-linux-tun.md#enable-the-guard-at-boot) может отключить сеть у всех пользователей. Включайте её только при доступе к локальной консоли.
 
 **Рабочая ветка.** Для [личного порта с PAC](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/corporate-pac.md#personal-pac-direct) подтвердите каждое прямое назначение отдельно. При прямом подключении локальный DNS видит имя, а сервис видит ваш исходящий IP. [OpenClash](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/router-profile.md#follow-personal-checks-with-openclash) может обновлять согласованный профиль по свежим личным проверкам.
@@ -247,6 +251,8 @@ printf 'Authorization: Bearer %s\n' "${PROXY_WORKBENCH_KEY:?}" |
 ```
 
 При HTTP 403 проверьте права ключа и выбранную коллекцию. Если потерялся ответ на запуск задания, повторите тот же запрос с исходным ключом идемпотентности. [Описание API и примеры](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/api.md)
+
+**Рабочая ветка.** При [поиске через MCP](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/mcp-status.md#let-an-agent-check-its-own-collection) заранее выберите личную коллекцию, профиль, разрешённые страны и лимиты. Для [Crawlee](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/crawlee.md#verify-live-desktop-accounting-on-loopback) назначьте категории своим портам и проверьте лимиты устройств.
 
 **Рабочая ветка.** [Установите пакеты Crawlee для Python и JavaScript](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/crawlee.md#install-the-local-packages). Для [выбора бесплатного, собственного или платного подключения](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/crawlee.md#use-a-native-crawlee-configuration) подтвердите каждый порт и задайте верхнюю границу платного лимита в байтах. Для наблюдения за своим сайтом доступен [Docker Compose](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/change-monitor.md#run-the-converters-with-docker-compose).
 
@@ -393,6 +399,8 @@ proxy-workbench export --data ./my-run --top 20 --sort quality
 <a id="help"></a>
 
 ## Решение проблем
+
+**Рабочая ветка.** Если пропала связь, проверьте [доверенную сеть и выход](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/trusted-networks.md#choose-a-private-exit-for-each-trusted-network). Перед включением [DIRECT в PAC](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/corporate-pac.md#запуск-из-desktop) подтвердите каждое имя. Сервис сможет увидеть ваш прямой адрес.
 
 **Рабочая ветка.** Перед выпуском можно [составить приватный отчёт о предупреждении Windows](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/download-warnings.md#приватный-пакет-для-разбора-предупреждения-windows) и [проверить результат установки через WinGet](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/package-managers.md#check-the-catalog-trees-from-actions). Файлы вендорам не отправляются.
 

@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import re
 import sys
 import time
 from urllib.parse import quote
@@ -209,6 +210,20 @@ def _node_schemes(entries, target):
 def _node_links(entries, max_exits, max_bytes, credentials, *, target='homeproxy'):
     """One explicit-port share link per line. Labels carry no source identifiers."""
     _node_schemes(entries, target)
+    for entry in entries:
+        endpoint = entry.endpoint
+        if not endpoint.is_hostname:
+            continue
+        # LuCI rejects numeric names. HomeProxy's URL parser treats even
+        # a numeric final label as IPv4, rewriting e.g. 127.1 to 127.0.0.1.
+        if target == 'homeproxy' and re.fullmatch(r'[0-9]+|0x[0-9a-f]*', endpoint.host.rpartition('.')[2]):
+            raise VpnError('homeproxy_ambiguous_address')
+        if target == 'passwall2' and re.fullmatch(r'[0-9.]+', endpoint.host):
+            raise VpnError('passwall2_ambiguous_address')
+    return _render_node_links(entries, max_exits, max_bytes, credentials, target=target)
+
+
+def _render_node_links(entries, max_exits, max_bytes, credentials, *, target):
     # Passwall2's manual importer discards this literal address.
     if target == 'passwall2' and any(entry.endpoint.host == '127.0.0.1' for entry in entries):
         raise VpnError('passwall2_address_unsupported')

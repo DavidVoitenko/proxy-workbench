@@ -3,7 +3,12 @@ from __future__ import annotations
 
 import hmac
 import json
+import os
+from pathlib import PurePath
 import re
+import socket
+from subprocess import Popen, SubprocessError
+import sys
 
 from . import device_policy_review, personal, route_policy, vpn_core, vpn_devices
 from .vpn_exits import VpnError
@@ -105,3 +110,36 @@ def verify(content, exits, apps, *, direct_apps=None, blocked_apps=None, confirm
     except (ValueError, KeyError, TypeError, IndexError, AttributeError, RecursionError,
             OverflowError, personal.PersonalError):
         return False
+
+
+def verified_child(client, children):
+    """Match one accepted loopback socket to a live, explicitly launched child.
+
+    children maps retained Popen objects to approved absolute executable paths.
+    Never take a name, PID or path from the incoming request.
+    """
+    try:
+        local, peer = client.getsockname(), client.getpeername()
+        if (client.family != socket.AF_INET or local[0] != '127.0.0.1' or peer[0] != local[0]
+                or local == peer or client.getsockopt(socket.SOL_SOCKET, socket.SO_TYPE) != socket.SOCK_STREAM
+                or type(children) is not dict or not 1 <= len(children) <= MAX_APPS):
+            raise VpnError('unverified_client')
+        approved = dict(children)
+        for child, path in approved.items():
+            if (not isinstance(child, Popen) or not isinstance(path, PurePath)
+                    or not path.is_absolute() or '..' in path.parts or type(child.pid) is not int
+                    or not 0 < child.pid <= 0xffffffff or child.pid == os.getpid() or child.poll() is not None):
+                raise VpnError('unverified_client')
+        if sys.platform == 'darwin':
+            from .vpn_app_routes_macos import _identify
+        elif sys.platform == 'win32':
+            from .vpn_app_routes_windows import _identify
+        else:
+            raise VpnError('unverified_client')
+        child, executable = _identify(approved, peer[1], local[1])
+        if (str(executable) != str(approved[child]) or child.poll() is not None
+                or client.getsockname() != local or client.getpeername() != peer):
+            raise VpnError('unverified_client')
+        return child, approved[child].name
+    except (OSError, ValueError, TypeError, KeyError, AttributeError, OverflowError, SubprocessError):
+        raise VpnError('unverified_client') from None

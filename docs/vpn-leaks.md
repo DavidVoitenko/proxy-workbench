@@ -58,7 +58,9 @@ policy. Manual capture remains the default. The system VPN controls appear
 inside the observation panel for this run.
 
 1. Load your saved profiles and select one inactive VPN. Keep it disconnected.
-   Enter your observer origin, select the policy file and review locally.
+   Enter your observer origin and select the policy file. If you have an
+   [independently updated WebRTC file](#use-an-updating-webrtc-file), select
+   it now. Choose **Review policy locally**.
 2. Check the consent box and choose **Start both measurements**. Verify the
    origin, profile UUID and deadline in the confirmation. Approval covers
    one baseline now and one automatic measurement after connection, within
@@ -70,8 +72,9 @@ inside the observation panel for this run.
    successful connection action in this tab, then checks the saved profile
    revision and the single owned activation again before measuring.
 4. Review this tab’s WebRTC comparison and save the address-free report.
-   The external WebRTC channel remains incomplete in this mode. Use manual
-   capture to include independent WebRTC evidence.
+   A phase without independent WebRTC evidence shows **No confirmed
+   observation** for that channel. The other measurements keep their own
+   results. Missing evidence cannot establish a clean result.
 
 On Linux, use a saved NetworkManager profile. During a confirmed WireGuard
 connection, NetworkManager 1.52.1 can advance the profile's `VersionId` once.
@@ -89,6 +92,33 @@ or expiry can also stop the run. Even a VPN connection may trigger a network
 change on some systems. Use manual capture if that happens. There is no
 background polling, retry or automatic reconnection. Cancelling leaves any
 VPN connection you made in place. It cannot recall traffic already sent.
+
+### Use an updating WebRTC file
+
+In **Measure twice with one approval**, browsers with a local file picker
+(`showOpenFilePicker`) offer **Select an updating WebRTC file** before
+policy review. Select one dedicated JSON file written by your own independent
+browser connectivity test. Choose **Use no WebRTC file** to deselect it
+before review. To change it later, clear the run and review again. If this
+option is unavailable, you can still select separate files in manual mode.
+
+- Prepare a [WebRTC-only snapshot](#browser-evidence) for `before` in the
+  selected file. Verify the extra file permission in the confirmation.
+  The tab reads the file once after each local ICE check and sends the
+  snapshot to the local Workbench process. The HTTPS observer receives
+  neither the file nor its name.
+- After connecting, your independent test must update that same file with
+  the `after` snapshot. Its capture time must follow the baseline and be
+  at least the next whole Unix second after Workbench verifies the new
+  activation. Workbench waits 1.5 seconds after verification before
+  starting the second local ICE check. It reads the file once when that
+  check finishes. Use manual mode if your test needs more time.
+- A missing, unreadable, stale, malformed or unrelated snapshot leaves
+  that phase's external WebRTC state `unknown`. There is no polling or
+  retry. The saved report records which phases had usable files under
+  `external_webrtc`. The app drops its file handle on reset or completion.
+  It cannot verify the writer's identity or collect external WebRTC
+  addresses for you. Never point it at a file containing secrets.
 
 ### Browser evidence
 
@@ -286,6 +316,19 @@ choose another directory and run ID. To review an existing pair offline, use
 ```sh
 proxy-workbench vpn-leaks --before ./trial/before.json --after ./trial/after.json --policy ./trial/policy.json
 ```
+
+### What was measured with WireGuard
+
+In an isolated Linux guest the CLI compared two observations across a
+kernel WireGuard connection. The independent receiver saw changed IPv4,
+IPv6 and DNS origins. An [aiortc ICE client](https://aiortc.readthedocs.io/en/latest/api.html)
+gathered a server-reflexive candidate for each phase from a separate
+[STUN receiver](https://www.rfc-editor.org/rfc/rfc8489.html). Without
+the two WebRTC files the comparison returned incomplete (exit 2).
+With them all four channels passed (exit 0). The addresses and DNS zones
+belonged to the virtual lab. This result applies only to that link and
+client. [Desktop tests](../tests/test_leaks198.py) exercised the file
+picker and pairing separately with a simulated profile switch.
 
 ### Combine observer and WebRTC files offline
 

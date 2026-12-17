@@ -91,9 +91,11 @@ The gateway rechecks the device grant before accepting new connections.
 The same port, return networks, assigned exits, remaining traffic and
 original deadline still apply. A phone pause must be cleared separately.
 **Withdraw consent and pause**, forgetting a selected rule or reaching
-the deadline ends the option to resume. A missing or externally replaced
-policy detected during this session also cancels return, even if the
-original file is restored.
+the deadline ends the option to resume. If Desktop detects that the policy file is
+missing, unreadable, malformed or changed externally, it immediately
+pauses the restricted port and cancels automatic return. Restoring the
+file cannot restore consent. Stop the gateway, verify the rules and start a
+new session to authorize return again.
 
 ### Returning after sleep or a lost route
 

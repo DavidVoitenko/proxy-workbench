@@ -4544,8 +4544,14 @@ async def request_once(proxy, target, config, rate, *, client_factory=None, body
             if isinstance(proxy, str):
                 from . import wire_report
                 wire_report.watch(client, proxy, target, result)
+            guard = getattr(rate, 'site_guard', None)
+            if guard is not None:
+                guard.before_request(rate)
             async with client.stream(target['method'], target['url'], headers=headers) as response:
                 result['status'] = response.status_code
+                if guard is not None and (response.status_code >= 300
+                                          or response.headers.get('cf-mitigated') == 'challenge'):
+                    guard.stop(rate, site=True)
                 if response.status_code not in target['statuses']:
                     if isinstance(rate, Rate) and (
                             response.status_code == 429 or response.status_code in http_outcomes.TRANSIENT_TARGET_STATUSES):
@@ -4588,6 +4594,8 @@ async def request_once(proxy, target, config, rate, *, client_factory=None, body
                     result['bytes'] = usage['bytes']
                     if exact_length:
                         length = _reference_length(target, response, usage)
+                if guard is not None and http_outcomes.verification_form(body, response.headers.get('content-type', '')):
+                    guard.stop(rate, site=True)
                 if profile is not None:
                     from . import probes
                     answer = probes.ProbeResponse(
@@ -5836,7 +5844,7 @@ async def scan(db, config, *, workers=128, rate=100, recheck=False, probe=_HTTP_
                max_per_host=1, min_host_interval_s=0.0, target_inflight=2, expensive_probe=None,
                open_job=None, service_limits=None, include_finished=False, on_checkpoint=None,
                _batches=None, _gui_progress=False, _finished_only=False, _after_item_rowid=None,
-               _scheduled_quarantine=False):
+               _scheduled_quarantine=False, site_guard=None):
     """Check every pending candidate of the profile.
 
     The run *is* the chain of ``pipeline.py`` — the same ``Pipeline``,
@@ -5888,6 +5896,7 @@ async def scan(db, config, *, workers=128, rate=100, recheck=False, probe=_HTTP_
         if _batches is not None:
             _batches.limiter = limiter
     limiter.max_latency = max_latency
+    limiter.site_guard = site_guard
     denylist = denylist or Denylist.empty()
     policy = config.get('reputation', {})
     strict = bool(policy.get('strict', False))

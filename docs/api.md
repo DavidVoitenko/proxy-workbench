@@ -316,11 +316,19 @@ the last active profile.
 
 To require [the owner’s local robots.txt rules](mcp-status.md#require-the-owners-local-robotstxt-rules),
 include `"require_robots": true` in this request, with `no_sources: true` and an
-explicit stored profile ID and revision. The private search path is excluded.
-A missing, invalid, stale or disallowing policy returns HTTP 412 with reason
-`robots_refused`. The worker checks the profile digest and current policy
-again at dispatch and on resume. This option does not monitor a running
-job or control external applications.
+explicit stored profile ID and revision. A missing, invalid, stale or disallowing
+policy returns HTTP 412 with reason `robots_refused`. The worker checks the
+profile digest and current policy again at dispatch and on resume.
+
+For a [direct private search](mcp-status.md#let-an-agent-check-its-own-collection)
+with both `private_find` and `require_robots` enabled, send an idempotency
+key and use a collection-scoped API key with `jobs.submit`, `jobs.read`,
+`read.results` and `read.results.detail`. Use one HTTPS target, one attempt,
+2xx success statuses and `confirm_passed=true`. The `origins` policy must
+explicitly allow the path. This mode checks the rules before each request
+and on match reads, disables reuse and restricts execution to one worker.
+It rejects plan confirmation and advancement. Neither mode controls
+external applications.
 
 The acceptance response and job details both report `no_sources: true`.
 The worker freezes membership on its first handoff to the check queue.

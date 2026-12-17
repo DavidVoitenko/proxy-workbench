@@ -359,3 +359,27 @@ after API errors, revocation, gateway authentication failure or HTTP refusal.
 The installed-package tests import both adapters by package name. They
 verify the supplied hostname and port, the exact number of CONNECT and
 HEAD requests, closure after 429 and rejection of a changed access ID.
+
+### Verify live Desktop accounting on loopback
+
+With the same SDKs and local build tools, run the installed packages against
+three temporary Desktop instances. On Windows this check requires Python
+3.13 or later for private grant storage.
+
+```sh
+PROXY_WORKBENCH_TEST_CRAWLEE=1 python -m unittest -v tests.test_crawlee_accept198
+```
+
+Each instance checks a synthetic account, issues a grant for `site.test`
+and opens its own metered personal port with a 65,536-byte allowance.
+The upstream names resolve only to the loopback test server. It terminates
+the HTTPS connections locally. No provider account or payment is needed.
+
+Both adapters select `free` first and report the same URL on two native
+configuration lookups. Two health checks use the same Crawlee session and
+proxy credentials. The test reads the remaining allowance after each check,
+revokes the grant through Desktop and verifies that the next lookup and
+check fail even while the other two ports are available. New sessions
+explicitly select `owned` and then `paid`. A 65,535-byte ceiling rejects
+the paid route before use. After disconnect, the test compares each port's
+byte count with its settled device session and the access traffic total.

@@ -5,7 +5,6 @@ from __future__ import annotations
 import argparse
 import json
 import os
-from pathlib import Path
 import re
 import secrets
 import select
@@ -14,10 +13,18 @@ import stat
 import sys
 import threading
 import time
+from contextlib import nullcontext
+from pathlib import Path
+from typing import ClassVar
 
-from . import backup_guard, ssh_port, wireguard_nm, wireguard_port_guard, wireguard_port_panel
+from . import (
+    backup_guard,
+    ssh_port,
+    wireguard_nm,
+    wireguard_port_guard,
+    wireguard_port_panel,
+)
 from .vpn_exits import VpnError
-
 
 _NAME = re.compile('[a-z][a-z0-9_-]{0,31}')
 _FIELDS = {'server', 'ssh_port', 'user', 'allow', 'seconds'}
@@ -42,35 +49,50 @@ def _directory(folder):
     return wireguard_nm._stamp(info)
 
 
+def _session():
+    if sys.platform == 'win32':
+        from .ssh_port_windows import session
+        return session()
+    return nullcontext()
+
+
 def _profiles():
-    root = _root()
-    try:
-        _directory(root)
-    except FileNotFoundError:
-        return []
-    names = []
-    for path in root.iterdir():
-        if _NAME.fullmatch(path.name):
-            try:
-                _directory(path)
-            except (OSError, VpnError):
-                continue
-            names.append(path.name)
-    return sorted(names)
+    with _session() as windows:
+        root = windows.profile_root() if windows else _root()
+        try:
+            (windows.directory if windows else _directory)(root)
+        except FileNotFoundError:
+            return []
+        names = []
+        for path in root.iterdir():
+            if _NAME.fullmatch(path.name):
+                try:
+                    # Release per-profile handles before visiting the next name.
+                    with _session() as entry:
+                        (entry.directory if entry else _directory)(path)
+                except (OSError, VpnError):
+                    continue
+                names.append(path.name)
+        return sorted(names)
 
 
-def _read(name, ticket=None):
-    if type(name) is not str or not _NAME.fullmatch(name) or name not in _profiles():
+def _read(name, ticket=None, *, windows=None):
+    if type(name) is not str or not _NAME.fullmatch(name):
         raise VpnError('invalid_request')
-    root = _root()
+    root = windows.profile_root() if windows else _root()
+    directory = windows.directory if windows else _directory
+    root_stamp = directory(root)
+    if not any(path.name == name for path in root.iterdir()):
+        raise VpnError('invalid_request')
     folder = root / name
     # Bind the directory as well. In particular OpenSSH must not discover an
     # unreviewed certificate or public key beside the dedicated identity.
-    folders = ((str(root), _directory(root)), (str(folder), _directory(folder)))
+    folders = ((str(root), root_stamp), (str(folder), directory(folder)))
     if {entry.name for entry in folder.iterdir()} != {'profile.json', 'identity', 'host.pub'}:
         raise VpnError('invalid_profile')
     path = folder / 'profile.json'
-    data, stamp = ssh_port._input(path, private=True)
+    read = windows.read if windows else ssh_port._input
+    data, stamp = read(str(path), private=True)
     spec = json.loads(data.decode('utf-8'), object_pairs_hook=backup_guard.unique_members)
     if (type(spec) is not dict or set(spec) != _FIELDS
             or any(type(spec[k]) is not int for k in ('ssh_port', 'seconds'))
@@ -79,7 +101,7 @@ def _read(name, ticket=None):
         raise VpnError('invalid_profile')
     args = argparse.Namespace(**spec, identity=str(folder / 'identity'), server_key=str(folder / 'host.pub'),
                               port=0, confirm=ticket, confirm_owner=ticket is not None, password_stdin=True)
-    plan = ssh_port._plan(args)
+    plan = ssh_port._plan(args, windows)
     plan['stamps'] += (*folders, (str(path), stamp))
     if not ssh_port._same(plan):
         raise VpnError('review_changed')
@@ -88,6 +110,9 @@ def _read(name, ticket=None):
 
 def worker(argv):
     """Private re-exec. Receive the selection and password through stdin only."""
+    if sys.platform == 'win32':
+        from .ssh_port_desktop_windows import worker as run
+        return run(argv)
     if sys.platform not in ('darwin', 'linux') or len(argv) != 1:
         return 2
     try:
@@ -121,19 +146,22 @@ def worker(argv):
         threading.Thread(target=watch, daemon=True).start()
         ssh_port._start(args, plan)
         return 0
-    except Exception:
+    except Exception:  # noqa: BLE001 - keep private worker errors off the pipe
         return 2
 
 
 class _Child(wireguard_port_panel._Child):
     worker_flag = '--ssh-desktop'
-    closed_event = {'state': 'closed'}
+    closed_event: ClassVar = {'state': 'closed'}
     count = 1
 
     https = None
 
+    def _rows(self):
+        return super()._events()
+
     def _events(self):
-        for row in super()._events():
+        for row in self._rows():
             if row is not None and row.get('state') == 'https':
                 from .ssh_port_check import valid
 
@@ -156,11 +184,15 @@ class _Child(wireguard_port_panel._Child):
             self.failed = True
             raise VpnError('ssh_unavailable') from None
 
-    def launch(self, review, password, check_owner):
-        name, stamps, seconds = review.selection
+    def _send(self, review, password):
+        name, stamps, _ = review.selection
         with self.process.stdin as pipe:
             pipe.write(json.dumps([name, stamps, review.token]).encode('ascii') + b'\n')
             pipe.write(password.encode('ascii') + b'\n')
+
+    def launch(self, review, password, check_owner):
+        seconds = review.selection[-1]
+        self._send(review, password)
         self.events = self._events()
         deadline = time.monotonic() + 35
         for row in self.events:
@@ -171,8 +203,8 @@ class _Child(wireguard_port_panel._Child):
                 break
         port = row.get('port')
         if (type(port) is not int or not 1024 <= port <= 65535 or type(row.get('seconds')) is not int
-                or row != dict(state='listening', host='127.0.0.1', username='workbench', port=port,
-                               seconds=seconds, delivery='unverified')
+                or row != {'state': 'listening', 'host': '127.0.0.1', 'username': 'workbench', 'port': port,
+                           'seconds': seconds, 'delivery': 'unverified'}
                 or self.process.poll() is not None):
             raise VpnError('listener_unverified')
         self.check_owner = check_owner
@@ -236,18 +268,21 @@ class Panel(wireguard_port_panel.Panel):
             raise VpnError('busy')
         gateway, generation = self._owner(app)
         if payload == {'action': 'list'}:
-            return dict(ok=True, profiles=_profiles())
+            return {'ok': True, 'profiles': _profiles()}
         if action == 'preview' and set(payload) == {'action', 'profile'}:
             name = payload['profile']
-            args, plan = _read(name)
+            with _session() as windows:
+                args, plan = _read(name, windows=windows)
             selection = (name, [list(stamp) for _, stamp in plan['stamps']], args.seconds)
             pending = wireguard_port_panel._Review(
                 selection, plan['review'], secrets.token_urlsafe(32), time.monotonic() + 60, gateway, generation)
             self._owner(app, pending)
             self.review = pending
-            return dict(ok=True, state='preview', profile=name, server=args.server, ssh_port=args.ssh_port,
-                        user=args.user, allow=args.allow, seconds=args.seconds, fingerprint=plan['fingerprint'],
-                        confirmation=self.review.handle, expires_in=60)
+            return {
+                'ok': True, 'state': 'preview', 'profile': name, 'server': args.server, 'ssh_port': args.ssh_port,
+                'user': args.user, 'allow': args.allow, 'seconds': args.seconds, 'fingerprint': plan['fingerprint'],
+                'confirmation': self.review.handle, 'expires_in': 60,
+            }
         if action != 'apply' or set(payload) != {'action', 'confirmation', 'confirm'}:
             raise VpnError('invalid_request')
         handle = payload['confirmation']
@@ -256,27 +291,36 @@ class Panel(wireguard_port_panel.Panel):
             raise VpnError('stale_review')
         self._owner(app, review)
         name, stamps, seconds = review.selection
-        _, plan = _read(name, review.token)
+        with _session() as windows:
+            _, plan = _read(name, review.token, windows=windows)
         if [list(stamp) for _, stamp in plan['stamps']] != stamps:
             raise VpnError('review_changed')
 
         def check_owner():
             self._owner(app, review)
-            if not ssh_port._same(plan):
+            # The Windows worker independently pins and rechecks its handles
+            # for the whole session. Desktop's preview handles are closed.
+            if windows is None and not ssh_port._same(plan):
                 raise VpnError('review_changed')
 
         password = secrets.token_urlsafe(24)
         with app.mutex:
             check_owner()
-            self.child = child = _Child()
+            if windows is not None:
+                from .ssh_port_desktop_windows import WindowsChild
+                self.child = child = WindowsChild()
+            else:
+                self.child = child = _Child()
         try:
             port = child.launch(review, password, check_owner)
             with app.mutex:
                 check_owner()
-                if child.failed or child.process.poll() is not None or not ssh_port._same(plan):
+                if child.failed or child.process.poll() is not None or child.owner.closed:
                     raise VpnError('ssh_unavailable')
-                self.session = dict(ok=True, state='listening', session=secrets.token_hex(16),
-                                    profile=name, port=port, expires=int(time.time()) + seconds)
+                self.session = {
+                    'ok': True, 'state': 'listening', 'session': secrets.token_hex(16),
+                    'profile': name, 'port': port, 'expires': int(time.time()) + seconds,
+                }
                 return dict(self.session, password=password)
         except (BrokenPipeError, EOFError):
             raise VpnError('ssh_unavailable') from None
@@ -288,16 +332,19 @@ class Panel(wireguard_port_panel.Panel):
 def handler(app, payload):
     panel = app._ssh_port
     if not panel.lock.acquire(blocking=False):
-        return dict(ok=False, code='busy')
+        return {'ok': False, 'code': 'busy'}
     try:
-        return panel.request(app, payload)
+        row = panel.request(app, payload)
+        if sys.platform == 'win32':
+            return dict(row, windows=True)
+        return row
     except VpnError as exc:
         if exc.code in ('invalid_request', 'disabled', 'stale_review', 'busy', 'lan_enabled', 'review_changed',
                         'review_expired', 'cleanup_unconfirmed', 'listener_unverified', 'ordinary_user_required',
                         'openssh_required', 'ssh_unavailable'):
-            return dict(ok=False, code=exc.code)
-    except Exception:
-        pass
+            return {'ok': False, 'code': exc.code}
+    except Exception:  # noqa: BLE001 - never expose local exceptions in owner HTTP
+        return {'ok': False, 'code': 'unavailable'}
     finally:
         panel.lock.release()
-    return dict(ok=False, code='unavailable')
+    return {'ok': False, 'code': 'unavailable'}

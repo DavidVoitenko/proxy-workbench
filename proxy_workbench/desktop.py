@@ -3439,10 +3439,11 @@ class DesktopHost:
         if self.app is not None and self.platform in ('darwin', 'linux') and self.platform == sys.platform:
             from .wireguard_port_panel import Panel
             self.app._wireguard_port = Panel(self)
-            from .ssh_port_panel import Panel as SshPanel
-            self.app._ssh_port = SshPanel(self)
             if self.platform == 'darwin' and frozen() and macos_bundle() and not self.layout.portable:
                 self.app.version_notice.catalog.bind_installer(self)
+        if self.app is not None and self.platform in ('darwin', 'linux', 'win32') and self.platform == sys.platform:
+            from .ssh_port_panel import Panel as SshPanel
+            self.app._ssh_port = SshPanel(self)
         if self.app is not None and self.platform in ('win32', 'linux'):
             self.app._desktop_host = self
             if self.platform == 'linux' and sys.platform == 'linux' and os.getenv('PROXY_WORKBENCH_HOST_VPN') == '1':

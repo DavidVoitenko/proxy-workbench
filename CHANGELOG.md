@@ -6,6 +6,10 @@ The format follows Keep a Changelog and semantic versioning.
 
 ### Integrated source changes awaiting acceptance
 
+- Compare IPv4 and IPv6 in Desktop, allow bounded private searches over MCP and require a finite device grant for agent browser settings. Improve legacy ProxyBroker script support.
+- Offer an authenticated VPN port replacement, independent WebRTC samples during VPN checks and a dedicated Linux home gateway with a separate forwarding service. Check the home service with `vpn-policy linux-status --home`.
+- Add Windows SSH port controls, explicit direct PAC approvals and safer network resume. Refresh router profiles from new measurements and hide consumed invitation links.
+
 - Speed up first searches in large personal collections and filtered API pages. Compare the same HTTPS site over pinned IPv4 and IPv6 addresses. Follow a private IPRoyal export and compare saved Decodo readings.
 - Provide local Crawlee packages with a session-bound proxy configuration and a checked limit for paid routes. Run the Crawl4AI or Firecrawl converter in offline Docker Compose workers.
 - Add an optional Linux startup guard, restrict removal while other services depend on it and resume a previously approved Windows port after fresh network checks. Verify OS signatures before saving a Desktop download and prepare private alert review packets.

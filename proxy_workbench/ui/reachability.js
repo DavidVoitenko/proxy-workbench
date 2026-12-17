@@ -54,27 +54,33 @@
     controls.append(issue, variants, refresh, revoke, copy, feedback);
     panel.append(node('h3', '', label('name')), node('p', 'hint', label('hint')), status, details, qr, controls);
 
-    let configured = [], entries = [];
+    let configured = [], entries = [], checking = false;
     let phase = 'idle', id = null, link = null, until = 0, interval = null;
     let poll, expiry, writing = false, reading = false, sequence = 0;
     const open = () => !events.signal.aborted && panel.isConnected && !document.hidden;
-    function clear() {
-      clearTimeout(poll);
-      clearTimeout(expiry);
-      id = link = interval = null;
-      until = 0;
-      entries = [];
+    function forgetLink() {
+      link = null;
       feedback.textContent = '';
       qr.replaceChildren();
     }
+    function clear() {
+      clearTimeout(poll);
+      clearTimeout(expiry);
+      id = interval = null;
+      until = 0;
+      entries = [];
+      checking = false;
+      forgetLink();
+    }
     function render() {
-      status.dataset.state = phase;
+      const message = checking ? 'checking' : phase;
+      status.dataset.state = message;
       const seconds = Math.max(0, Math.ceil((until - Date.now()) / 1000));
-      status.textContent = label(phase, {seconds}) +
+      status.textContent = label(message, {seconds}) +
         (['confirmed', 'partial'].includes(phase) && interval !== null ? ' · ' + label('rtt', {ms:interval}) : '');
       details.hidden = !entries.length;
       details.replaceChildren(...entries.map(({port, state}) =>
-        node('li', '', 'HTTPS ' + port + ' · ' + label(state, {seconds}))));
+        node('li', '', 'HTTPS ' + port + (checking ? '' : ' · ' + label(state, {seconds})))));
       issue.disabled = variants.disabled = writing;
       variants.hidden = !configured.length;
       variants.textContent = label('variants') + (configured.length ? ' (' + configured.join(', ') + ')' : '');
@@ -144,6 +150,10 @@
       if (phase !== 'pending') return;
       if (!result.id) throw new Error();
       id = result.id;
+      if (result.checking === true) {
+        checking = true;
+        forgetLink();
+      }
       // The phone's first request shortens the deadline. A stale poll cannot extend it.
       const deadline = sentAt + result.seconds * 1000;
       until = until ? Math.min(until, deadline) : deadline;

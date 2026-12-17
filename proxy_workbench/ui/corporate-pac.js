@@ -39,17 +39,38 @@
     Object.assign(pin, {type:'text', autocomplete:'off', spellcheck:false, pattern:'[A-Fa-f0-9]{64}'});
     Object.assign(hosts, {rows:3, autocomplete:'off', spellcheck:false, maxLength:64 * 254});
     Object.assign(seconds, {type:'number', step:'1', min:'1', max:'900', value:'120'});
+    const direct = node('input'), exceptions = node('div'), names = hosts.cloneNode();
+    direct.type = 'checkbox';
+    direct.addEventListener('change', () => {
+      exceptions.replaceChildren();
+      names.value = '';
+      if (direct.checked) exceptions.append(node('p', 'hint', label('directRisk')),
+        node('label', '', label('directHosts'), names));
+    });
+    const lines = field => field.value.split(/\r?\n/).map(s => s.trim()).filter(Boolean);
     const preview = button('preview', () => {
       if (![select, pin, hosts, seconds].every(field => field.reportValidity())) return;
       const item = items[select.value];
-      const names = hosts.value.split(/\r?\n/).map(s => s.trim()).filter(Boolean);
-      run({action:'preview', ids:[item.id], expected_accesses:[['file', item.revision]],
-        confirm_sha256:pin.value, confirm_owned_host:names, seconds:Number(seconds.value)});
+      const owned = lines(hosts);
+      const body = {action:'preview', ids:[item.id], expected_accesses:[['file', item.revision]],
+        confirm_sha256:pin.value, confirm_owned_host:owned, seconds:Number(seconds.value)};
+      if (direct.checked) {
+        if (!names.reportValidity()) return;
+        // Never silently drop a duplicate or unmatched exception.
+        const positions = lines(names).map(name => owned.indexOf(name) + 1);
+        if (!positions.length || positions.includes(0) || new Set(positions).size !== positions.length) {
+          message.textContent = label('failed');
+          return;
+        }
+        body.pac_direct_positions = positions.sort((a, b) => a - b);
+      }
+      run(body);
     });
     content.append(node('p', 'hint', label('files')),
       node('label', '', label('proxy'), select), node('label', '', label('hash'), pin),
       node('div', 'field-grid two', node('label', '', label('hosts'), hosts),
-        node('label', '', label('seconds'), seconds)), preview);
+        node('label', '', label('seconds'), seconds)),
+      node('label', '', direct, ' ', label('enableDirect')), exceptions, preview);
   }
 
   function details(item, hash) {
@@ -59,18 +80,42 @@
     if (item.proxy.startsWith('http://')) content.append(node('p', 'hint', label('insecure')));
   }
 
-  function review(body, reply) {
+  function review({pac_direct_positions: positions = [], ...body}, reply) {
+    if (reply.rows.length !== body.confirm_owned_host.length ||
+        reply.rows.some((row, i) => row.position !== i + 1 ||
+          (row.route ?? 'proxy') !== (positions.includes(i + 1) ? 'direct' : 'proxy'))) {
+      throw new Error('invalid PAC review');
+    }
     details(reply.account, reply.pac_sha256);
-    const list = node('ol');
-    for (const row of reply.rows) list.append(node('li', '', node('code', '',
-      'CONNECT ' + body.confirm_owned_host[row.position - 1] + ':443'), ' · ', label('line'), ' ', row.rule_line));
+    const proxyRoute = reply.account.proxy.startsWith('https://') ? 'HTTPS' : 'PROXY';
+    const list = node('ol'), approvals = [];
+    if (positions.length) content.append(node('p', 'hint', label('directRisk')));
+    for (const row of reply.rows) {
+      const host = body.confirm_owned_host[row.position - 1];
+      const isDirect = row.route === 'direct';
+      const entry = node('li', '', node('code', '', 'CONNECT ' + host + ':443'), ' · ',
+        node('strong', '', isDirect ? 'DIRECT' : proxyRoute), ' · ', label('line'), ' ', row.rule_line);
+      if (isDirect) {
+        const check = node('input');
+        check.type = 'checkbox';
+        approvals.push({check, position:row.position});
+        entry.append(node('label', '', check, ' ', label('allowDirect'), ' ', host));
+      }
+      list.append(entry);
+    }
     const consent = node('input');
     consent.type = 'checkbox';
+    const ready = () => consent.checked && approvals.every(row => row.check.checked);
     const start = button('start', () => {
-      if (consent.checked) run({...body, action:'start', review:reply.review, confirm:true, confirm_pac:true});
+      if (!ready()) return;
+      const request = {...body, action:'start', review:reply.review, confirm:true, confirm_pac:true};
+      if (approvals.length) request.pac_confirm_direct_positions = approvals.map(row => row.position);
+      run(request);
     });
     start.disabled = true;
-    consent.addEventListener('change', () => { start.disabled = !consent.checked; });
+    for (const field of [consent, ...approvals.map(row => row.check)]) {
+      field.addEventListener('change', () => { start.disabled = !ready(); });
+    }
     content.append(list, node('p', '', label('seconds'), ' · ', body.seconds),
       node('label', '', consent, ' ', label('confirm')), node('div', 'button-row', start, button('cancel', reset)));
     timer = setTimeout(reset, 120000);
@@ -81,6 +126,8 @@
     message.textContent = label('running');
     content.append(node('code', '', item.url), remaining,
       button('stop', () => run({action:'stop', listener:item.listener, confirm:true})));
+    if (item.direct_count) content.append(node('p', '', label('directCount'), ' · ', item.direct_count),
+      node('p', 'hint', label('directRisk')));
     details(item.account, item.pac_sha256);
     // Keep the stop button and its focus stable. Never follow a replacement.
     async function update() {

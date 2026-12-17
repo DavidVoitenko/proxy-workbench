@@ -304,7 +304,7 @@ class DeviceShare:
 
     def check_status(self):
         with self.owner._lock:
-            status = self._reach.status()
+            status = self._reach.status(desktop=True)
             if getattr(self.settings, 'check_ports', ()):
                 status['configured_ports'] = [self.settings.port, *self.settings.check_ports]
             return status
@@ -535,9 +535,20 @@ def _handler(share):
                         and self.headers.get_all('Sec-Fetch-Mode') in (None, ['cors'])
                         and not any(name in self.headers for name in (
                             'Transfer-Encoding', 'Expect', 'Cookie', 'Authorization', 'Proxy-Authorization')))
+            # A link tapped in webmail is a cross-site navigation. Permit only
+            # the static landing document. The fragment and the subsequent
+            # same-origin POST still require explicit recipient confirmation.
+            site = self.headers.get_all('Sec-Fetch-Site')
+            check_link = (self.command == 'GET' and self.path == '/check'
+                          and site in (['cross-site'], ['same-site'])
+                          and self.headers.get_all('Sec-Fetch-Mode') == ['navigate']
+                          and self.headers.get_all('Sec-Fetch-Dest') == ['document']
+                          and self.headers.get_all('Sec-Fetch-User') == ['?1']
+                          and not any(name in self.headers for name in (
+                              'Cookie', 'Authorization', 'Proxy-Authorization')))
             return (self.server is share._server and not share._stopping.is_set()
                     and self.headers.get_all('Host') == [share.settings.origin[8:]]
-                    and self.headers.get_all('Sec-Fetch-Site') in (None, ['none'], ['same-origin'])
+                    and (site in (None, ['none'], ['same-origin']) or check_link)
                     and 'Transfer-Encoding' not in self.headers and 'Expect' not in self.headers)
 
         def do_OPTIONS(self):

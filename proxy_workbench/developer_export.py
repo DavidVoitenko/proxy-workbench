@@ -82,7 +82,10 @@ def _browser_profile(tool, selection):
     from .vpn_exits import VpnError
 
     guard = selection._guard
-    if not selection.personal or guard is None or selection._service._phone_paused:
+    usage = getattr(selection._owner, '_listener_usage', None)
+    if (not selection.personal or guard is None or selection._service._phone_paused
+            or usage is None or not usage.controls_port(usage.device, guard)
+            or selection._service.traffic_budget is None or selection._service.traffic_budget.exhausted):
         raise DeveloperExportError('device_denied')
     policy = guard.destination_policy
     if policy is None:

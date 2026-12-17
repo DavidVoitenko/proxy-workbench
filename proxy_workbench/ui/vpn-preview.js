@@ -1172,6 +1172,7 @@
           const result = await post({action:'private-port-close', binding, confirm:true});
           if (current !== generation) return;
           if (!result.closed) throw new Error();
+          document.dispatchEvent(new Event('pwb:private-port-changed'));
           await load();
         } catch {
           if (current === generation) message.textContent = portText('failed');
@@ -1195,12 +1196,21 @@
       if (current !== generation || controls.inert || startPort.disabled || !trust.input.checked ||
           !confirm(portText('approve'))) return;
       const body = confirmed({action:'private-port-open', confirm:true, confirm_port:true, selection:[...selected.values()]});
+      if (status.replace_port != null) {
+        if (!/^[0-9a-f]{32}$/.test(status.replace_port) || !confirm(portText('replace'))) {
+          resetConsents();
+          return;
+        }
+        body.replace_port = status.replace_port;
+      }
       message.textContent = uiLabel('personal.working');
       controls.inert = true;
       try {
         const response = await post(body);
         if (current !== generation) return;
         if (!response.password) throw new Error();
+        document.dispatchEvent(new Event('pwb:private-port-changed'));
+        delete status.replace_port;
         status.private_port = {port:response.port, binding:response.binding};
         displayPort(response);
         portBox.scrollIntoView({block:'nearest'});

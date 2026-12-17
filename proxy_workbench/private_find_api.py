@@ -78,6 +78,17 @@ def submit(workbench, call, *, service=None):
     started = time.monotonic()
     body = dict(call.body)
     confirmed = 'plan_id' in body or 'confirm_plan' in body or 'advance_from' in body
+    governed = body.get('require_robots') is True
+    if governed:
+        del body['require_robots']
+        # A plan or successor has its own approval contract. Never strip
+        # the policy flag and silently consume an ungoverned plan.
+        if confirmed or not call.idempotency_key:
+            raise apiv1.field_error('require_robots', 'requires a direct, idempotent private search')
+        from . import private_find_plan
+        private_find_plan.authorize(call, workbench.clock())
+        for permission in ('jobs.read', 'read.results.detail'):
+            apiv1.require_permission(call.principal, permission, workbench.clock())
     if confirmed:
         from . import private_find_plan
         private_find_plan.authorize(call, workbench.clock())
@@ -114,7 +125,7 @@ def submit(workbench, call, *, service=None):
             job, selected, _, _ = quick_find._queue(
                 workbench, args, args.countries, geo, started, api_request=request_hash,
                 idempotency_key=durable_key, max_items=cap, prepared=prepared,
-                find_parent=body.get('advance_from'))
+                find_parent=body.get('advance_from'), require_robots=governed)
             if confirmed:
                 private_find_advance.attach(store, job, marker, spent)
                 private_find_plan.before_commit(call, workbench, lease)
@@ -137,7 +148,14 @@ def matches(service, store, job):
             or job.scope.filters.get('no_sources') is not True):
         raise apiv1.field_error('matches', 'requires a private_find job')
     try:
-        return private_find_advance.matches(service, store, job)
+        result = private_find_advance.matches(service, store, job)
+        if job.scope.filters.get('require_robots'):
+            from . import mcp_robots
+            wb = engine.Workbench(service.data, conn=store._conn)
+            _, _, raw = jobrunner.resolve_profile(wb, job.profile_id, job.profile_revision, active=True)
+            mcp_robots.require_search(service.data, job.collection_id, job.profile_id, job.profile_revision,
+                                      raw, expected=job.scope.filters.get('robots_digest', ''))
+        return result
     except (Refusal, jobs.Validation, ValueError):
         raise apiv1.ApiError('E_CONFLICT_REVISION', status=409) from None
 

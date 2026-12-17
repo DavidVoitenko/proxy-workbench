@@ -13,6 +13,7 @@ import unittest
 from unittest.mock import patch
 
 from proxy_workbench import __main__ as entry, gui, route_policy, system_proxy_gateway
+from tests.test_crawlee182 import metered_selection
 from tests.test_monitor182 import ARGS, DIGEST, LocalPage
 
 
@@ -48,8 +49,7 @@ class DesktopTests(LocalPage, unittest.TestCase):
             self.port = 48001 if self.port != 48001 else 48002
         names = ['site.test', 'other.test'] if self.state == 'extra' else ['site.test']
         policy = route_policy.Policy(dict(schema=1, rules=[dict(match=n, action='allow') for n in names]))
-        return SimpleNamespace(personal=True, port=self.port, _guard=SimpleNamespace(destination_policy=policy),
-                               _service=SimpleNamespace(_phone_paused=False), probe=lambda p: self.assertEqual(p, self.port))
+        return metered_selection(self.port, policy, lambda p: self.assertEqual(p, self.port))
 
     def personal(self, action, body):
         self.assertEqual((action, body), ('listener-status', {}))

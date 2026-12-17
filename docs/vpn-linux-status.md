@@ -15,6 +15,12 @@ and asks the kernel to select a route to one fixed documentation address per
 family with `ip route get`. It sends no test traffic, performs no DNS lookup
 and changes no services, routes or firewall rules.
 
+On a [dedicated home gateway](vpn-linux-tun.md#use-a-dedicated-home-gateway)
+run `proxy-workbench vpn-policy linux-status --home`. The report adds
+`home_unit` and requires that unit to be active for `ready`. Add
+`--verify-firewall` to require a recent matching snapshot too. Test a real
+client separately. The command does not check the client's routes or DNS.
+
 A successful default check looks like this.
 
 ```json
@@ -102,8 +108,9 @@ the installation and compare the actual rules from the local console before
 resuming traffic. A matching snapshot can coexist with a failed core or a
 missing route. In that case `ready` stays false.
 
-This check covers local output in the dedicated table. It cannot certify
-other firewall components, forwarding, DNS or exit connectivity, protect
+The snapshot covers the dedicated table, including input and forwarding
+rules in the home variant. It cannot certify other firewall components,
+current forwarding settings, DNS or exit connectivity, protect
 against a privileged local process, or distinguish applications sharing
 the core UID. Keep that UID dedicated to the service.
 

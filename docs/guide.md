@@ -4,6 +4,13 @@
 
 ## New in the development checkout
 
+[Check both IP families in Desktop](personal-history.md#check-both-families-in-desktop),
+[choose a port for a trusted network](trusted-networks.md#choose-a-private-exit-for-each-trusted-network)
+or [allow private searches over MCP](mcp-status.md#let-an-agent-check-its-own-collection).
+Before setting up a [home gateway](vpn-linux-tun.md#use-a-dedicated-home-gateway)
+read the Linux installation and local recovery steps. The gateway can
+block all other forwarding on that machine.
+
 You can [compare IPv4 and IPv6 in one command](personal-history.md#run-both-checks-now-from-the-cli),
 [follow a local IPRoyal export](iproyal.md) or
 [compare saved Decodo counters](provider-invoice.md#compare-two-saved-decodo-readings).

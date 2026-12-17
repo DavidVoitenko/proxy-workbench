@@ -3860,7 +3860,7 @@ class WorkbenchService(apiv1.Service):
     def _op_checks_run(self, call):
         body = call.body or {}
         if body.get('require_robots') and (
-                body.get('private_find') or not body.get('no_sources') or not body.get('profile_revision')
+                not body.get('no_sources') or not body.get('profile_revision')
                 or not body.get('profile_id') or body['profile_id'] == 'unprofiled'):
             raise apiv1.field_error('require_robots', 'requires a stored-only run and a pinned revision')
         if body.get('private_find') is True:
