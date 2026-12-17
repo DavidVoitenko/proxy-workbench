@@ -627,7 +627,8 @@ def prepare(boot, archive, parent, *, firewall=None, recovery=None, udp_check=Fa
             transfer_check=False, lifecycle_check=False, auth_check=False, dns_check=False, pool_check=False,
             https_check=None, socks_check=False, link_check=None, link_supervisor=None, policy_check=False,
             policy_reload=False, country_check=False, pool_loss=False, process_check=False, service_check=False,
-            service_disconnect=False, service_apply=False, service_interactive=False, home_check=None, dot_check=None):
+            service_disconnect=False, service_apply=False, service_interactive=False, home_check=None, dot_check=None,
+            dot6_check=None):
     if type(udp_check) is not bool:
         raise ValueError('udp_check must be a bool')
     if type(transfer_check) is not bool:
@@ -660,14 +661,14 @@ def prepare(boot, archive, parent, *, firewall=None, recovery=None, udp_check=Fa
         raise ValueError('policy_check must be a bool')
     if type(socks_check) is not bool:
         raise ValueError('socks_check must be a bool')
-    if sum((dot_check is not None, home_check is not None, firewall is not None, recovery is not None,
+    if sum((dot6_check is not None, dot_check is not None, home_check is not None, firewall is not None, recovery is not None,
             link_check is not None, link_supervisor is not None,
             udp_check, transfer_check, policy_check, policy_reload, country_check, pool_loss, process_check, service_check,
             service_disconnect, service_apply, service_interactive,
             lifecycle_check, auth_check, dns_check, pool_check, https_check is not None, socks_check)) > 1:
         raise ValueError(
             'firewall, recovery, link-check, link-supervisor, udp-check, transfer-check, lifecycle-check, auth-check, '
-            'dns-check, dot-check, pool-check, https-check, socks-check, policy-check, policy-reload, '
+            'dns-check, dot-check, dot6-check, pool-check, https-check, socks-check, policy-check, policy-reload, '
             'country-check, pool-loss, process-check, service-check, service-disconnect, '
             'service-apply, service-interactive and home-check experiments are mutually exclusive'
         )
@@ -715,15 +716,15 @@ def prepare(boot, archive, parent, *, firewall=None, recovery=None, udp_check=Fa
                 payload = policy_check_files(token, password, reload=policy_reload)
             payload['dns-check-helper'] = dns_check_helper()
             programs.append('run/pwb/dns-check-helper')
-        elif dot_check is not None:
+        elif dot_check is not None or dot6_check is not None:
             if __package__:
                 from . import https_fixture
             else:
                 import https_fixture
-            iso, nft_root = dot_check
+            iso, nft_root = dot_check if dot6_check is None else dot6_check
             payload = firewall_files(nft_root)
             payload.update(https_fixture.build(iso, dot=True))
-            payload.update(https_fixture.dot_documents(password))
+            payload.update(https_fixture.dot_documents(password, ipv6=dot6_check is not None))
             token = json.loads(payload['config.json'])['secret']
             payload['dns-check-helper'] = dns_check_helper()
             programs.extend(('run/pwb/ld-musl-aarch64.so.1', 'run/pwb/https-fixture',
@@ -820,6 +821,8 @@ def _parser():
                              help='prepare the separate guest TUN SOCKS5 exit authorization allow/deny/restore test')
     experiments.add_argument('--dot-check', type=Path, nargs=2, metavar=('ALPINE_ISO', 'ALPINE_ROOT'),
                              help='exercise a personal split TUN with DNS over TLS and observe cleartext fallback')
+    experiments.add_argument('--dot6-check', type=Path, nargs=2, metavar=('ALPINE_ISO', 'ALPINE_ROOT'),
+                             help='exercise a single IPv6 DNS destination through the guest TUN and a TLS upstream')
     experiments.add_argument('--dns-check', action='store_true',
                              help='prepare the separate guest TUN DNS hijack positive/failure/restore test')
     experiments.add_argument('--pool-check', action='store_true',
@@ -861,7 +864,8 @@ def main(argv=None):
                   policy_check=args.policy_check, policy_reload=args.policy_reload, country_check=args.country_check,
                   pool_loss=args.pool_loss, process_check=args.process_check, service_check=args.service_check,
                   service_disconnect=args.service_disconnect, service_apply=args.service_apply,
-                  service_interactive=args.service_interactive, home_check=args.home_check, dot_check=args.dot_check))
+                  service_interactive=args.service_interactive, home_check=args.home_check,
+                  dot_check=args.dot_check, dot6_check=args.dot6_check))
     return 0
 
 

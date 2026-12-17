@@ -330,28 +330,20 @@ provider from `./approved.json`.
 
 ### Check the IPv6 destination in a disposable guest
 
-The generated profile pairs `2001:db8::53/128` with
-`udp://[2001:db8::53]:53`. Check the **effective route** before sending any
-query. In the [earlier Linux experiment](#repeat-the-offline-tun-experiment)
-automatic routing alone left the IPv6 destination unreachable. With a
-NIC-less guest and the generated TUN already up, the guest harness can add
-the one explicit route if needed. Run these commands **only inside that
-guest**, using `pwbtest0` if the harness renamed the device.
+Run the [guest commands below](#verify-the-profile-in-the-isolated-arm64-guest)
+with `--dot6-check` in **both** commands instead of `--dot-check`.
+The guest sends four different A questions over IPv6 UDP to
+`[2001:db8::53]:53`. It checks the destination route before each question
+and refuses any additional UDP/53 or TCP/53 packet in either IP family.
 
-```sh
-dev=pwbtun0
-ip -6 route get 2001:db8::53 >/dev/null 2>&1 ||
-    ip -6 route add 2001:db8::53/128 dev "$dev" || exit 1
-ip -6 route get 2001:db8::53 | grep -Eq " dev $dev( |$)" || exit 1
-```
-
-Use an IPv6 UDP client to send one A query per stage to
-`[2001:db8::53]:53` through that device. Count these packets and apply
-the four checks below with fresh names. Match the exact reply address and
-port, require TUN traffic in both directions and reject **any** other
-UDP/53 or TCP/53 packet in either family. Verify the route disappears
-when the guest TUN is removed.
-The IPv4 `--dot-check` receipt alone provides no IPv6 evidence.
+In the isolated Linux ARM64 run, automatic routing left the IPv6
+destination unreachable. The guest added only `2001:db8::53/128` to
+`pwbtest0`, confirmed the route and checked that it disappeared on exit.
+The receipt showed `dns_transport: ipv6`, `dns_route: explicit`, two
+correct answers, two SERVFAIL replies and no plaintext fallback.
+The IPv4 control used an automatic route. Receipts for the two modes
+are not interchangeable. The TLS resolver and personal TCP exit in
+both experiments used IPv4. Neither experiment changes the host network.
 
 ### Verify the profile in the isolated ARM64 guest
 

@@ -1,6 +1,6 @@
 /* Guest-only static AArch64 helper for the isolated --dns-check experiment.
  * Uses raw Linux AArch64 syscalls with no host sysroot, libc, or dynamic linker.
- * Exchanges synthetic .invalid DNS packets only with 192.0.2.53:53 (client)
+ * Exchanges synthetic .invalid DNS packets only with 192.0.2.53:53 or [2001:db8::53]:53 (client)
  * and 127.0.0.1:19888 (stub) inside the NIC-less disposable guest.
  */
 
@@ -28,6 +28,7 @@ enum {
 enum {
     AT_FDCWD = -100,
     AF_INET = 2,
+    AF_INET6 = 10,
     SOCK_DGRAM = 2,
     SOL_SOCKET = 1,
     SO_REUSEADDR = 2,
@@ -215,6 +216,27 @@ static uint16_t read_u16be(const uint8_t *p) {
 static const uint8_t TARGET_DNS_192_0_2_53[16] = {
     AF_INET, 0, 0x00, 0x35, 192, 0, 2, 53, 0, 0, 0, 0, 0, 0, 0, 0
 };
+/* sockaddr_in6 with no flow label or interface scope. */
+static const uint8_t TARGET_DNS_V6[28] = {
+    AF_INET6, 0, 0, 53, 0, 0, 0, 0,
+    0x20, 0x01, 0x0d, 0xb8, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0x53,
+    0, 0, 0, 0
+};
+static int use_v6;
+
+static long send_question(long fd, const uint8_t *query, size_t len) {
+    return sys_sendto((int)fd, query, len, 0,
+                      use_v6 ? TARGET_DNS_V6 : TARGET_DNS_192_0_2_53,
+                      use_v6 ? sizeof TARGET_DNS_V6 : sizeof TARGET_DNS_192_0_2_53);
+}
+
+static int is_target(const uint8_t *peer, uint32_t len) {
+    if (use_v6)
+        return len == sizeof TARGET_DNS_V6 && eq_bytes(peer, TARGET_DNS_V6, 4)
+               && eq_bytes(peer + 8, TARGET_DNS_V6 + 8, 20);
+    return len == sizeof TARGET_DNS_192_0_2_53 && eq_bytes(peer, TARGET_DNS_192_0_2_53, 8);
+}
+
 static const uint8_t STUB_DNS_127_0_0_1_19888[16] = {
     AF_INET, 0, 0x4d, 0xb0, 127, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0
 };
@@ -330,10 +352,10 @@ static size_t build_dns_query(uint8_t *out, uint16_t txid, const uint8_t *qname,
 static int cmd_direct_probe(void) {
     uint8_t pkt[64];
     size_t len = build_dns_query(pkt, 0x5051, QNAME_BEFORE, sizeof QNAME_BEFORE);
-    long fd = sys_socket(AF_INET, SOCK_DGRAM, 0);
+    long fd = sys_socket(use_v6 ? AF_INET6 : AF_INET, SOCK_DGRAM, 0);
     if (fd < 0)
         return 42;
-    long sent = sys_sendto((int)fd, pkt, len, 0, TARGET_DNS_192_0_2_53, 16);
+    long sent = send_question(fd, pkt, len);
     sys_close((int)fd);
     if (sent == -ENETUNREACH || sent == -EHOSTUNREACH) {
         write_str("unreachable\n");
@@ -483,12 +505,12 @@ static int parse_dns_reply(const uint8_t *buf, size_t len, uint16_t expected_txi
 static int run_client_answer(uint16_t txid, const uint8_t *qname, size_t qname_len,
                              const uint8_t expected_ip[4], const uint8_t *wrong_ip,
                              int expect_wrong) {
-    uint8_t query[64], rsp[512], peer[16];
+    uint8_t query[64], rsp[512], peer[28];
     size_t qlen = build_dns_query(query, txid, qname, qname_len);
-    long fd = sys_socket(AF_INET, SOCK_DGRAM, 0);
+    long fd = sys_socket(use_v6 ? AF_INET6 : AF_INET, SOCK_DGRAM, 0);
     if (fd < 0)
         return 50;
-    long sent = sys_sendto((int)fd, query, qlen, 0, TARGET_DNS_192_0_2_53, 16);
+    long sent = send_question(fd, query, qlen);
     if (sent != (long)qlen) {
         sys_close((int)fd);
         return 50;
@@ -504,7 +526,7 @@ static int run_client_answer(uint16_t txid, const uint8_t *qname, size_t qname_l
     sys_close((int)fd);
     if (n < 12)
         return 52;
-    if (peer_len != 16 || !eq_bytes(peer, TARGET_DNS_192_0_2_53, 8))
+    if (!is_target(peer, peer_len))
         return 53;
 
     /* The isolated SOCKS5h experiment expects one synthetic A record.
@@ -540,12 +562,12 @@ static int run_client_answer(uint16_t txid, const uint8_t *qname, size_t qname_l
 }
 
 static int cmd_client_down(const uint8_t *name, size_t length) {
-    uint8_t query[64], rsp[512], peer[16];
+    uint8_t query[64], rsp[512], peer[28];
     size_t qlen = build_dns_query(query, 0x5052, name, length);
-    long fd = sys_socket(AF_INET, SOCK_DGRAM, 0);
+    long fd = sys_socket(use_v6 ? AF_INET6 : AF_INET, SOCK_DGRAM, 0);
     if (fd < 0)
         return 50;
-    long sent = sys_sendto((int)fd, query, qlen, 0, TARGET_DNS_192_0_2_53, 16);
+    long sent = send_question(fd, query, qlen);
     if (sent != (long)qlen) {
         sys_close((int)fd);
         return 50;
@@ -567,7 +589,7 @@ static int cmd_client_down(const uint8_t *name, size_t length) {
     sys_close((int)fd);
     if (n < 12)
         return 52;
-    if (peer_len != 16 || !eq_bytes(peer, TARGET_DNS_192_0_2_53, 8))
+    if (!is_target(peer, peer_len))
         return 53;
 
     uint32_t rcode = 0, ancount = 0, amatch = 0, wmatch = 0;
@@ -603,6 +625,7 @@ _Noreturn void _start(void) {
         sys_faccessat(AT_FDCWD, "/run/pwb/nonce", 0) != 0)
         sys_exit(64);
 
+    use_v6 = !socks && sys_faccessat(AT_FDCWD, "/run/pwb/dot6-target", 0) == 0;
     char cmd[32];
     long n = sys_read(0, cmd, sizeof cmd);
     if (n <= 0 || n >= (long)sizeof cmd)

@@ -96,16 +96,18 @@ def documents(config, password):
     return files
 
 
-def dot_documents(password):
+def dot_documents(password, *, ipv6=False):
     from proxy_workbench.vpn_core import Bindings, TunDns, render_supervised
     from proxy_workbench.vpn_exits import Source, parse_exit
     entry = parse_exit(f'http://fixture:{password}@127.0.0.1:19881', source=Source.OWNER_APPROVED)
-    profile = TunDns('127.0.0.1', '192.0.2.53', ('192.0.2.1',))
+    profile = TunDns('127.0.0.1', '2001:db8::53' if ipv6 else '192.0.2.53', ('192.0.2.1',))
     config, provider = render_supervised([entry], Bindings(19885, 19886), tun_dns=profile)
     document = json.loads(config.to_bytes())
     # The guest's counters and cleanup checks use the same device name in every mode.
     document['tun']['device'] = 'pwbtest0'
     files = certificates()
+    if ipv6:
+        files['dot6-target'] = b'2001:db8::53\n'
     files.update({'config.json': json.dumps(document).encode(),
                   'provider-dns.json': provider.to_bytes(),
                   'basic': base64.b64encode(('fixture:' + password).encode()),

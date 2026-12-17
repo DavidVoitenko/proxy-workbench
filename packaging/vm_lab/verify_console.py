@@ -1208,30 +1208,33 @@ def _dot_stage(stage):
     )
 
 
-_DOT_CHECK = (
-    *_BOOT, (b'experiment', b'tun_dot_check'), *_SESSION_BASELINE,
-    (b'dot_observer', b'ready'), *_SESSION_CONTROLLER,
-    *(field for stage, _ in _DOT_STAGES for field in _dot_stage(stage)),
-    *_pair(b'provider'), *_pair(b'a'), (b'personal_exit', b'verified'),
-    (b'if_after_personal', None), (b'pid_after_personal', None), (b'controller_personal', b'verified'),
-    (b'dot_observer', b'removed'), *_SESSION_END,
-)
+def _dot_fields(ipv6):
+    experiment = b'tun_dot6_check' if ipv6 else b'tun_dot_check'
+    route = ((b'dot6_route', (b'explicit', b'automatic')),) if ipv6 else ()
+    return (
+        *_BOOT, (b'experiment', experiment), *_SESSION_BASELINE,
+        (b'dot_observer', b'ready'), *_SESSION_CONTROLLER, *route,
+        *(field for stage, _ in _DOT_STAGES for field in _dot_stage(stage)),
+        *_pair(b'provider'), *_pair(b'a'), (b'personal_exit', b'verified'),
+        (b'if_after_personal', None), (b'pid_after_personal', None), (b'controller_personal', b'verified'),
+        (b'dot_observer', b'removed'), *_SESSION_END,
+    )
 
 
 def _dot_error(code):
     return dict(_error(code), dot_check_verified=False)
 
 
-def _verify_dot(samples, counters, fds):
+def _verify_dot(samples, counters, fds, ipv6):
     if fds['baseline_fds'] != fds['fds_after']:
         return _dot_error('fd_count_changed')
     for stage, size in _DOT_STAGES:
-        # Minimum IPv4 + UDP + question. Successful replies contain a compressed A record.
+        # IPv4 or IPv6 + UDP + question. Successful replies also include a compressed A record.
         prefix = b'dns_' + stage
         for direction in (b'tx', b'rx'):
             answer = direction == b'rx' and stage in (b'before', b'restore')
             delta = counters[direction, prefix + b'_end'] - counters[direction, prefix + b'_start']
-            if delta < size + 28 + (16 if answer else 0):
+            if delta < size + (48 if ipv6 else 28) + (16 if answer else 0):
                 return _dot_error('tun_below_dns_exchange')
     for direction, minimum in ((b'rx', 58 + 40), (b'tx', 55 + 40)):
         if counters[direction, b'a'] - counters[direction, b'provider'] < minimum:
@@ -1243,6 +1246,8 @@ def _verify_dot(samples, counters, fds):
         return dict(code='changed', experiment_complete=True, dot_check_verified=False,
                     tun_continuous=tun, process_continuous=process)
     return dict(code='dot_check_verified', experiment_complete=True, dot_check_verified=True,
+                dns_transport='ipv6' if ipv6 else 'ipv4',
+                dns_route=samples[b'dot6_route'].decode('ascii') if ipv6 else 'automatic',
                 scope='disposable_offline_guest_lab_not_host_vpn', protection_confirmed=False,
                 tun_continuous=True, process_continuous=True, guest_controller_verified=True,
                 tls_answers=2, foreign_issuer_rejected=True, servfail_replies=2,
@@ -2135,7 +2140,8 @@ def verify_console(raw: bytes, nonce: str, *, firewall=False, firewall_ipv4_lega
                    transfer_check=False, lifecycle_check=False, auth_check=False, dns_check=False, pool_check=False,
                    https_check=False, socks_check=False, link_check=False, link_supervisor=False, policy_check=False,
                    policy_reload=False, country_check=False, pool_loss=False, process_check=False, service_check=False,
-                   service_disconnect=False, service_apply=False, service_interactive=False, home_check=False, dot_check=False):
+                   service_disconnect=False, service_apply=False, service_interactive=False, home_check=False, dot_check=False,
+                   dot6_check=False):
     """Return redacted conclusions and, only on success, guest interface deltas."""
     def fail(code, *, phase=None, reason=None):
         if recovery:
@@ -2176,7 +2182,7 @@ def verify_console(raw: bytes, nonce: str, *, firewall=False, firewall_ipv4_lega
             return _policy_check_error(code)
         if socks_check:
             return _socks_check_error(code)
-        if dot_check:
+        if dot_check or dot6_check:
             return _dot_error(code)
         if https_check:
             return _https_check_error(code)
@@ -2199,7 +2205,7 @@ def verify_console(raw: bytes, nonce: str, *, firewall=False, firewall_ipv4_lega
             return _dns_check_error('invalid_nonce', phase='capture')
         if pool_check is True:
             return _pool_check_error('invalid_nonce')
-        if dot_check is True:
+        if dot_check is True or dot6_check is True:
             return _dot_error('invalid_nonce')
         if https_check is True:
             return _https_check_error('invalid_nonce')
@@ -2233,7 +2239,7 @@ def verify_console(raw: bytes, nonce: str, *, firewall=False, firewall_ipv4_lega
     modes = (
         firewall, firewall_ipv4_legacy, firewall_tcp_legacy, tun_legacy, link_check, link_supervisor, policy_check, policy_reload,
         country_check, pool_loss, process_check, service_check, service_disconnect, service_apply, service_interactive, home_check,
-        recovery, udp_check, transfer_check, lifecycle_check, auth_check, dns_check, dot_check, pool_check, https_check, socks_check,
+        recovery, udp_check, transfer_check, lifecycle_check, auth_check, dns_check, dot_check, dot6_check, pool_check, https_check, socks_check,
     )
     if (any(type(value) is not bool for value in modes) or sum(modes) > 1
             or type(raw) is not bytes or len(raw) > MAX_BYTES):
@@ -2251,7 +2257,7 @@ def verify_console(raw: bytes, nonce: str, *, firewall=False, firewall_ipv4_lega
             return _dns_check_error('invalid_capture', phase='capture')
         if pool_check is True:
             return _pool_check_error('invalid_capture')
-        if dot_check is True:
+        if dot_check is True or dot6_check is True:
             return _dot_error('invalid_capture')
         if https_check is True:
             return _https_check_error('invalid_capture')
@@ -2327,8 +2333,8 @@ def verify_console(raw: bytes, nonce: str, *, firewall=False, firewall_ipv4_lega
         if trace is None:
             return _interactive_error('invalid_control_trace')
         fields, commands = trace
-    elif dot_check:
-        fields = _DOT_CHECK
+    elif dot_check or dot6_check:
+        fields = _dot_fields(dot6_check)
     elif https_check:
         fields = _HTTPS_CHECK
     elif socks_check:
@@ -2391,6 +2397,10 @@ def verify_console(raw: bytes, nonce: str, *, firewall=False, firewall_ipv4_lega
         elif name == b'refused_http':
             if value not in expected:
                 return fail('invalid_apply_refusal')
+            samples[name] = value
+        elif name == b'dot6_route':
+            if value not in expected:
+                return fail('invalid_dot6_route')
             samples[name] = value
         elif name == b'route_recovery':
             if value not in expected:
@@ -2520,8 +2530,8 @@ def verify_console(raw: bytes, nonce: str, *, firewall=False, firewall_ipv4_lega
     if socks_check or policy_check or policy_reload:
         return _verify_socks_check(samples, stage_bytes, auth_fds, policy=policy_check or policy_reload,
                                    reload=policy_reload)
-    if dot_check:
-        return _verify_dot(samples, stage_bytes, auth_fds)
+    if dot_check or dot6_check:
+        return _verify_dot(samples, stage_bytes, auth_fds, dot6_check)
     if https_check:
         return _verify_https_check(samples, stage_bytes, auth_fds)
     if home_check:
@@ -2811,6 +2821,7 @@ def main(argv=None):
     dns_check = bool(argv) and argv[0] == '--dns-check'
     pool_check = bool(argv) and argv[0] == '--pool-check'
     dot_check = bool(argv) and argv[0] == '--dot-check'
+    dot6_check = bool(argv) and argv[0] == '--dot6-check'
     https_check = bool(argv) and argv[0] == '--https-check'
     socks_check = bool(argv) and argv[0] == '--socks-check'
     policy_check = bool(argv) and argv[0] == '--policy-check'
@@ -2824,7 +2835,7 @@ def main(argv=None):
     service_interactive = bool(argv) and argv[0] == '--service-interactive'
     home_check = bool(argv) and argv[0] == '--home-check'
     if (firewall or legacy or tcp_legacy or tun_legacy or recovery or link_check or link_supervisor or udp_check
-            or transfer_check or lifecycle_check or auth_check or dns_check or dot_check or pool_check or https_check or socks_check
+            or transfer_check or lifecycle_check or auth_check or dns_check or dot_check or dot6_check or pool_check or https_check or socks_check
             or policy_check or policy_reload or country_check or pool_loss or process_check or service_check
             or service_disconnect or service_apply or service_interactive or home_check):
         argv = argv[1:]
@@ -2835,7 +2846,7 @@ def main(argv=None):
            else (lambda code: _auth_check_error(code, phase='capture')) if auth_check
            else (lambda code: _dns_check_error(code, phase='capture')) if dns_check
            else _pool_check_error if pool_check
-           else _dot_error if dot_check
+           else _dot_error if dot_check or dot6_check
            else _https_check_error if https_check
            else _socks_check_error if socks_check
            else _link_error if link_check
@@ -2871,7 +2882,7 @@ def main(argv=None):
                                     policy_check=policy_check, policy_reload=policy_reload, country_check=country_check, pool_loss=pool_loss,
                                     process_check=process_check, service_check=service_check, service_disconnect=service_disconnect,
                                     service_apply=service_apply, service_interactive=service_interactive,
-                                    home_check=home_check, dot_check=dot_check)
+                                    home_check=home_check, dot_check=dot_check, dot6_check=dot6_check)
     print(json.dumps(report, sort_keys=True))
     if not report['experiment_complete']:
         return 2

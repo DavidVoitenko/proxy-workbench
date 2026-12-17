@@ -3,7 +3,13 @@
     [ "$(ls /sys/class/net)" = lo ] && [ -f nonce ] && [ -x ./core ] || exit 64
 
 dot_prepare() {
-    dns_prepare tun_dot_check
+    dot_family=4
+    if [ -f dot6-target ]; then
+        dot_family=6
+        dns_prepare tun_dot6_check
+    else
+        dns_prepare tun_dot_check
+    fi
     mkdir empty-roots || fail dot_roots
     export SSL_CERT_FILE="$HOME/test-ca.pem" SSL_CERT_DIR="$HOME/empty-roots"
     if [ ! -d /sys/module/nf_tables ]; then
@@ -19,6 +25,7 @@ add rule ip pwb_dot out tcp dport 53 counter
 add rule ip pwb_dot out ip daddr 127.0.0.1 tcp dport 853 tcp flags syn counter
 create table ip6 pwb_dot
 add chain ip6 pwb_dot out { type filter hook output priority 0; policy accept; }
+add rule ip6 pwb_dot out oifname "pwbtest0" ip6 daddr 2001:db8::53 udp dport 53 counter accept
 add rule ip6 pwb_dot out udp dport 53 counter
 add rule ip6 pwb_dot out tcp dport 53 counter
 RULES
@@ -31,7 +38,7 @@ RULES
 dot_sample() {
     fw_nft list table ip pwb_dot >dot-counters &&
         fw_nft list table ip6 pwb_dot >>dot-counters || fail dot_read
-    dot_syn=$(awk -v expected="$1" '
+    dot_syn=$(awk -v expected="$1" -v family="$dot_family" '
         /counter packets/ {
             for (i=1; i<=NF; i++) if ($i=="packets") {
                 if ($(i+1) !~ /^[0-9]+$/) exit 1
@@ -39,14 +46,19 @@ dot_sample() {
             }
         }
         END {
-            if (n!=6 || hits[1]!=expected || hits[2] || hits[3] || hits[5] || hits[6]) exit 1
+            if (n!=7 || hits[2] || hits[3] || hits[6] || hits[7]) exit 1
+            if (hits[1]!=(family==4 ? expected : 0) || hits[5]!=(family==6 ? expected : 0)) exit 1
             print hits[4]
         }
     ' dot-counters) || fail dot_fallback
 }
 
 dot_stage() {
-    ip -4 route get 192.0.2.53 | grep -Eq ' dev pwbtest0( |$)' || fail dot_route
+    if [ "$dot_family" = 6 ]; then
+        ip -6 route get 2001:db8::53 | grep -Eq ' dev pwbtest0( |$)' || fail dot6_route
+    else
+        ip -4 route get 192.0.2.53 | grep -Eq ' dev pwbtest0( |$)' || fail dot_route
+    fi
     dns_no_direct_target || fail dot_direct
     if [ "$1" != down ]; then
         printf '%s' "$2" >dot-stage
@@ -91,6 +103,16 @@ dot_stage() {
 }
 
 dot_run() {
+    if [ "$dot_family" = 6 ]; then
+        # The guest has no default route. Only this test address may need a host route.
+        grep -q 'pwbtest0' /proc/net/if_inet6 || fail dot6_address
+        if ip -6 route get 2001:db8::53 2>/dev/null | grep -Eq ' dev pwbtest0( |$)'; then
+            note dot6_route automatic
+        else
+            ip -6 route replace 2001:db8::53/128 dev pwbtest0 || fail dot6_route
+            note dot6_route explicit
+        fi
+    fi
     dot_stage before A 1 0
     dot_stage foreign X 2 42
     dot_stage down - 3 -
