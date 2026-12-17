@@ -342,7 +342,7 @@ Compare your version with the [published releases](https://github.com/DavidVoite
 
 ## Troubleshooting
 
-**Source checkout.** Open [Recent errors](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/error-messages.md) to copy one translated report. In **Results**, [Explain check](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/check-explanation.md) uses saved evidence without repeating a request. To verify a local desktop update before installation, use [update-preflight](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/update-preflight.md) with a trusted publisher key.
+**Source checkout.** Open [Recent errors](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/error-messages.md) to copy one translated report. In **Results**, [Explain check](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/check-explanation.md) uses saved evidence without repeating a request. Close the details with Esc to open another result. To verify a local desktop update before installation, use [update-preflight](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/update-preflight.md) with a trusted publisher key.
 
 ### Progress stalls when I measure speed
 

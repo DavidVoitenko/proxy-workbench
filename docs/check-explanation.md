@@ -7,6 +7,8 @@ Open **Results**, open the details of the measurement you want and choose
 dialog. It uses the saved attempts for that row without contacting the
 proxy or target again. Both the dialog and its offline HTML copy use the
 interface language. After changing languages, reopen the report.
+Close the details with Esc and open another row to inspect that measurement.
+The next report uses only the newly selected row.
 
 For a saved check under **My proxies**, use **Explain check** in the
 status column. Select a site in the filter to see its latest measurement.

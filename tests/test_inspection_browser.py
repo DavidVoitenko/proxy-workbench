@@ -42,6 +42,34 @@ class FailureBrowser(unittest.TestCase):
     client = services.ServiceResults.client
     run_job = services.ServiceResults.run_job
 
+    def test_closing_one_result_does_not_clear_a_reopened_measurement(self):
+        from playwright.sync_api import expect
+        self.run_job(services.ARTICLE, services.ARTICLE)
+        page = chrome(self, 'results')
+        page.locator('#results-view-tabs [data-view="all"]').click()
+        rows = page.locator('#result-rows [data-details]')
+        expect(rows).to_have_count(2)
+        second = page.locator('#result-rows [data-proxy]').nth(1).get_attribute('data-proxy')
+        rows.first.click()
+        expect(page.locator('#attempt-report-open')).to_be_visible()
+        # Select the next row after the native close and before the browser
+        # delivers its queued close event. The previous row must not erase it.
+        page.evaluate("""() => {
+            const card = document.querySelector('#details-dialog')
+            const observer = new MutationObserver(() => {
+              if (card.open) return
+              observer.disconnect()
+              document.querySelectorAll('#result-rows [data-details]')[1].click()
+            })
+            observer.observe(card, {attributes:true, attributeFilter:['open']})
+        }""")
+        page.keyboard.press('Escape')
+        expect(page.locator('#details-title')).to_have_text(second)
+        expect(page.locator('#attempt-report-open')).to_be_visible()
+        page.locator('#attempt-report-open').click()
+        expect(page.locator('#attempt-report-body tbody tr')).to_have_count(7)
+        self.assertEqual(len(self.calls),2)
+
     def test_only_stable_download_after_five_real_queue_runs_and_clear(self):
         from playwright.sync_api import expect
         # The second address first appears on the final run. Its successful
@@ -81,7 +109,7 @@ class FailureBrowser(unittest.TestCase):
         page.locator('#open-local-failures').click()
         dialog = page.locator('#local-failures-dialog')
         dialog.locator('[data-reason="proxy_auth"]').click()
-        dialog.locator('[aria-controls="local-attempt-detail"]').click()
+        dialog.locator('[aria-controls="local-attempt-detail"]:not([data-recovery])').click()
         detail = dialog.locator('#local-attempt-detail')
         expect(detail.locator('li')).to_have_count(7)
         expect(detail).to_contain_text('Proxy authentication required')
@@ -91,8 +119,8 @@ class FailureBrowser(unittest.TestCase):
             self.assertNotIn(marker, detail.inner_html())
         detail.get_by_role('button', name='Close', exact=True).click()
         expect(detail).to_be_hidden()
-        expect(dialog.locator('[aria-controls="local-attempt-detail"]')).to_be_focused()
-        dialog.locator('[aria-controls="local-attempt-detail"]').click()
+        expect(dialog.locator('[aria-controls="local-attempt-detail"]:not([data-recovery])')).to_be_focused()
+        dialog.locator('[aria-controls="local-attempt-detail"]:not([data-recovery])').click()
         dialog.locator('[data-reason="blocked"]').click()
         expect(detail).to_be_hidden()
         expect(detail).to_be_empty()
@@ -109,7 +137,7 @@ class FailureBrowser(unittest.TestCase):
         page = chrome(self, 'results')
         page.locator('#open-local-failures').click()
         dialog = page.locator('#local-failures-dialog')
-        dialog.locator('[aria-controls="local-attempt-detail"]').click()
+        dialog.locator('[aria-controls="local-attempt-detail"]:not([data-recovery])').click()
         detail = dialog.locator('#local-attempt-detail')
         expect(detail).to_contain_text('The response is longer than expected.')
         expect(dialog).not_to_contain_text('private-text')

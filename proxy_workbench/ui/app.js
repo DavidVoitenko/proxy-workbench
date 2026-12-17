@@ -18558,6 +18558,8 @@ if (detailsDialog) {
     requestDetailsClose();
   });
   detailsDialog.addEventListener('close', () => {
+    // A close event is queued. A new measurement may already own the dialog.
+    if (detailsDialog.open) return;
     ++detailsRequestSeq;
     closeMarkEditor();
     detailRow = null;

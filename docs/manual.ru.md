@@ -342,7 +342,7 @@ proxy-workbench export --data ./my-run --top 20 --sort quality
 
 ## Решение проблем
 
-**Рабочая ветка.** Откройте [Недавние ошибки](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/error-messages.md), чтобы скопировать один переведённый отчёт. В **Результатах** команда [Разобрать проверку](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/check-explanation.md) работает с сохранёнными данными без повторного запроса. Для проверки локального обновления перед установкой используйте [update-preflight](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/update-preflight.md) с доверенным открытым ключом издателя.
+**Рабочая ветка.** Откройте [Недавние ошибки](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/error-messages.md), чтобы скопировать один переведённый отчёт. В **Результатах** команда [Разобрать проверку](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/check-explanation.md) работает с сохранёнными данными без повторного запроса. Нажмите Esc, чтобы закрыть карточку и перейти к другому результату. Для проверки локального обновления перед установкой используйте [update-preflight](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/update-preflight.md) с доверенным открытым ключом издателя.
 
 ### Прогресс останавливается при замере скорости
 
