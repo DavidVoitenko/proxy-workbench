@@ -205,6 +205,12 @@
     const label = batchSignal(code);
     return label.startsWith('workspace.') ? batchLabel('unsupported') : label;
   }
+  function gatewayResponse(data) {
+    if (!Number.isSafeInteger(data.target) || data.target <= 0 || ![502, 503, 504].includes(data.status))
+      return text('pairedUnknown');
+    return [t('targetHealth.service', {number:fmt(data.target + 1)}), 'HTTP ' + data.status,
+      batchLabel('gateway_response'), batchLabel('target_control_missing')].join(' · ');
+  }
   function verdict(data, total, recovery, history) {
     const fields = [];
     let action;
@@ -216,6 +222,8 @@
     } else if (data.finding === 'target') {
       fields.push(t('targetHealth.service', {number:fmt(data.target + 1)}),
         'HTTP ' + data.status, text('pairedTarget'));
+    } else if (data.finding === 'gateway_response') {
+      fields.push(gatewayResponse(data));
     } else if (data.finding === 'dns_failure') {
       fields.push(batchLabel('dns_failure'));
     } else if (data.finding === 'internet_connection') {
@@ -258,6 +266,8 @@
       if (win.event === 'recovery') {
         const delay = history.episodes[episode++]?.time_to_recovery_s;
         fields.push(delay == null ? text('recovery') : uiLabel('failures.recoveredAfter', {seconds:fmt(delay)}));
+      } else if (win.finding === 'gateway_response') {
+        fields.push(gatewayResponse(win));
       } else if (win.event) {
         fields.push(text(win.event));
       } else {

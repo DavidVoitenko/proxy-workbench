@@ -372,6 +372,99 @@
     }
   }
 
+  // Optional external lookups always require a separate user gesture.
+  const risk = node('section', 'card');
+  risk.id = 'exit-screen';
+  root.after(risk);
+  let riskGeneration = 0, riskTimer;
+  function resetRisk() {
+    clearTimeout(riskTimer);
+    const current = ++riskGeneration;
+    const active = () => risk.isConnected && current === riskGeneration && !document.hidden;
+    const status = hint();
+    status.setAttribute('role', 'status');
+    const listing = node('div');
+    const answers = {flagged:'riskFlagged', proxy:'riskProxy', compromised:'riskCompromised',
+      clear:'riskClear', unknown:'riskUnknown'};
+    const back = [];
+    let busy = false;
+
+    async function request(payload) {
+      if (busy || !active()) return null;
+      busy = true;
+      status.textContent = uiLabel('provider.loading');
+      risk.setAttribute('aria-busy', 'true');
+      for (const control of risk.querySelectorAll('button,select')) control.disabled = true;
+      try {
+        const reply = await post(payload);
+        if (!active()) return null;
+        if (!reply.ok) throw reply;
+        status.textContent = '';
+        return reply;
+      } catch (error) {
+        if (active()) status.textContent = label(error?.code === 'quota' ? 'riskQuota' : 'riskRefused');
+        return null;
+      } finally {
+        if (active()) {
+          for (const control of risk.querySelectorAll('button,select')) control.disabled = false;
+          risk.setAttribute('aria-busy', 'false');
+        }
+        busy = false;
+      }
+    }
+
+    async function lookup(row) {
+      const question = row ? row.proxy + ' · IPv' + row.family + '\n' + label('riskAsk') : label('riskOwnAsk');
+      if (!active() || busy || !window.confirm(question)) return;
+      if (row) listing.replaceChildren();
+      const reply = await request(row ? {action:'risk-exit', token:row.token, consent:true}
+        : {action:'risk-self', consent:true});
+      if (!reply || !active()) return;
+      const title = row ? row.proxy : label('riskOwn');
+      status.textContent = title + ' · IPv' + reply.family + ' · ' + label(answers[reply.finding] || 'riskUnknown');
+      if (reply.paused) status.append(' · ', label('riskPaused'), '. ', label('riskExisting'));
+      clearTimeout(riskTimer);
+      riskTimer = setTimeout(resetRisk, 60000);
+    }
+
+    async function list(page) {
+      const result = await request({action:'risk-page', page});
+      if (!active()) return;
+      listing.replaceChildren();
+      if (!result) return;
+      const controls = node('div', 'button-row');
+      if (result.items.length) {
+        const options = node('select');
+        options.autocomplete = 'off';
+        for (const row of result.items) {
+          options.add(new Option('#' + row.position + ' · ' + row.proxy + ' · IPv' + row.family +
+            (row.paused ? ' · ' + label('riskPaused') : ''), row.token));
+        }
+        controls.append(node('label', '', node('span', '', label('riskChoose')), options),
+          button('riskReview', () => lookup(result.items[options.selectedIndex])));
+      } else {
+        controls.append(hint(label('riskEmpty')));
+      }
+      if (back.length) controls.append(button('riskPrev', () => list(back.pop())));
+      if (result.next !== null) controls.append(button('riskNext', () => {
+        back.push(page);
+        list(result.next);
+      }));
+      listing.append(controls);
+      clearTimeout(riskTimer);
+      riskTimer = setTimeout(resetRisk, 60000);
+    }
+
+    risk.setAttribute('aria-busy', 'false');
+    risk.replaceChildren(node('h2', '', label('riskTitle')), hint(label('riskInfo')),
+      node('div', 'button-row', button('riskOwn', () => lookup(null)),
+        button('riskLoad', () => { back.length = 0; list(0); })), listing, status);
+  }
+  for (const name of ['pwb:language', 'pwb:tab', 'pwb:vault-change']) document.addEventListener(name, resetRisk);
+  document.addEventListener('visibilitychange', () => { if (document.hidden) resetRisk(); });
+  window.addEventListener('pagehide', resetRisk);
+  resetRisk();
+
   for (const name of ['pwb:language','pwb:tab','pwb:vault-change']) document.addEventListener(name, close);
   window.addEventListener('pagehide', close);
   document.addEventListener('visibilitychange', () => { if (document.hidden && controller) close(); });

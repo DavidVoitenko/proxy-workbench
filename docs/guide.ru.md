@@ -4,6 +4,8 @@
 
 ## Новые возможности рабочей ветки
 
+- В **Шлюзе** [проверьте свой IP или измеренный выход](connection-review.md#check-my-ip-or-a-measured-exit). Для передачи адреса внешнему сервису требуется отдельное согласие.
+- В **Результатах** [уточните номер сервиса с ошибкой шлюза](target-health.md#identify-a-gateway-error-when-the-direct-check-covered-another-service). В Linux можно [поставить новый AppImage рядом с прежним](portable.md#upgrade-a-linux-appimage-and-keep-the-previous-copy).
 - В Desktop доступны [пакетный импорт профилей](asset-catalog.md#import-selected-profiles-in-desktop), [очередь Webshare](provider-replacement.md#work-through-a-webshare-queue-in-desktop) и [выгрузка личного шлюза в ZeroOmega](omega-profile.md#download-from-desktop).
 - При обрыве связи [сравните результаты проверки DNS](target-health.md#distinguish-dns-failures-from-connection-loss). На выделенном шлюзе Linux можно [вернуть раздачу на том же подключении](vpn-linux-tun.md#restore-active-home-sharing).
 - [Служба Windows](vpn-preview.ru.md#установленная-служба-windows) экспериментальная. Для установки требуется [комплект администратора](windows-tunnel-kit.md). После сбоя компьютер может остаться без сети. Сохраните [инструкцию восстановления](vpn-windows-service.md#local-recovery) заранее. На Windows фильтрация ещё не проверена.

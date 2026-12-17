@@ -785,6 +785,10 @@ class _HomePlan:
         self.records, self.retry_at = _identities(records), 0
         self.save()
 
+    @property
+    def required_polls(self):
+        return self.stable_polls or 2
+
     def advance(self, api, reading, previous, progress):
         _, records, current = reading
         matches = 1
@@ -799,7 +803,7 @@ class _HomePlan:
                 _require(self.stable_polls, 'state_changed')
         if current == records[self.ids[-1]]['ip_address']:
             return None
-        if matches < (self.stable_polls or 2):
+        if matches < self.required_polls:
             return reading, matches
         try:
             self.transfer(api, reading, progress)

@@ -288,6 +288,10 @@ def action(desk, body):
                     raise personal.PersonalError('confirmation_required')
                 _finish(desk, active)
                 return dict(stopped=True)
+            if body.get('action') in ('rotation-preview', 'rotation-apply'):
+                from .corporate_pac_update import desktop_rotation
+                return desktop_rotation(desk, body)
+            desk._pac_rotation = None
             result = _prepare(desk, body)
             if body['action'] == 'preview':
                 return result

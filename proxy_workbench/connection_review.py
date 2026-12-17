@@ -254,9 +254,13 @@ def _capture(app, payload):
 
 
 def handler(app, payload) -> dict:
-    """Authenticated local GUI only. No raw address, owner URL or exception in responses."""
+    """Authenticated local GUI only. Never return the observed IP, owner URL or raw exception."""
     try:
         _check(type(payload) is dict)
+        if payload.get('action') in ('risk-page', 'risk-self', 'risk-exit'):
+            from . import exit_screen
+            screen = vars(app).setdefault('_exit_screen', exit_screen.for_folder(app.data))
+            return screen.check(app, payload)
         if payload == {'action': 'ports'}:
             return dict(ok=True, ports=_ports(app))
         _check(payload.get('action') == 'capture')

@@ -19,6 +19,7 @@
     return el;
   }
 
+  const lines = field => field.value.split(/\r?\n/).map(s => s.trim()).filter(Boolean);
   const content = node('div'), message = node('p', 'hint');
   message.setAttribute('role', 'status');
   let generation = 0, timer;
@@ -56,7 +57,6 @@
       if (direct.checked) exceptions.append(node('p', 'hint', label('directRisk')),
         node('label', '', label('directHosts'), names));
     });
-    const lines = field => field.value.split(/\r?\n/).map(s => s.trim()).filter(Boolean);
     const preview = button('preview', () => {
       const fields = windows ? [proxy, spn] : [select];
       if (![...fields, pin, hosts, seconds].every(field => field.reportValidity())) return;
@@ -87,10 +87,106 @@
       node('label', '', direct, ' ', label('enableDirect')), exceptions, preview);
   }
 
-  function details(item, hash) {
+  function rotation(restore) {
+    content.replaceChildren(node('h3', '', label(restore ? 'restore' : 'rotate')),
+      node('p', 'hint', label('rotationScope')));
+    message.textContent = '';
+    const field = (tag, props) => Object.assign(node(tag), {autocomplete:'off', spellcheck:false,
+      required:true}, props);
+    const proxy = () => field('input', {type:'url', maxLength:512,
+      pattern:'https?://[a-z0-9.\\-]+:[0-9]+', placeholder:'https://proxy.corp.example:8443'});
+    const pin = () => field('input', {pattern:'[A-Fa-f0-9]{64}'});
+    const names = required => field('textarea', {required, rows:2, maxLength:64 * 254});
+    const oldProxy = proxy(), nextProxy = proxy(), oldPin = pin(), nextPin = pin();
+    const file = field('input', {type:'file', accept:'.pac'});
+    const hosts = names(true), before = names(false), after = names(false);
+    const pair = (left, first, right, second) => node('div', 'field-grid two',
+      node('label', '', label(left), first), node('label', '', label(right), second));
+    content.append(pair('oldProxy', oldProxy, 'oldPin', oldPin),
+      pair('newProxy', nextProxy, restore ? 'backupPin' : 'newPin', nextPin));
+    if (!restore) content.append(node('label', '', label('newFile'), file));
+    content.append(node('label', '', label('hosts'), hosts), pair('oldDirect', before, 'newDirect', after));
+    const preview = button('preview', async () => {
+      if (![...content.querySelectorAll('input,textarea')].every(el => el.reportValidity())) return;
+      const owned = lines(hosts);
+      const positions = field => lines(field).map(name => owned.indexOf(name) + 1).sort((a, b) => a - b);
+      const body = {action:'rotation-preview', restore, expect_proxy:oldProxy.value, approved_proxy:nextProxy.value,
+        expect_pac_sha256:oldPin.value.toLowerCase(), confirm_sha256:nextPin.value.toLowerCase(),
+        confirm_owned_host:owned, previous_direct_positions:positions(before), direct_positions:positions(after)};
+      const id = generation;
+      root.inert = true;
+      try {
+        if (!restore) {
+          const source = file.files[0];
+          if (!source.size || source.size > 65536) throw new Error();
+          const bytes = new Uint8Array(await source.arrayBuffer());
+          let binary = '';
+          for (const byte of bytes) binary += String.fromCharCode(byte);
+          body.pac_base64 = btoa(binary);
+        }
+      } catch {
+        if (id === generation) message.textContent = label('rotationFailed');
+        return;
+      } finally {
+        if (id === generation) root.inert = false;
+      }
+      if (id === generation) run(body);
+    });
+    content.append(node('div', 'button-row', preview, button('cancel', reset)));
+  }
+
+  function rotationResult(body, reply) {
+    if (reply.pac_sha256 !== body.confirm_sha256) throw new Error();
+    if (body.action === 'rotation-apply') {
+      if (!reply.applied || reply.backup_sha256 !== body.expect_pac_sha256) throw new Error();
+      message.textContent = label(body.restore ? 'restored' : 'updated');
+      content.append(node('p', '', label('hash'), ' ', digest(reply.pac_sha256)),
+        node('p', '', label('backupPin'), ' ', digest(reply.backup_sha256)),
+        button('restore', () => rotation(true)));
+      return;
+    }
+    if (!reply.review || reply.previous_pac_sha256 !== body.expect_pac_sha256 ||
+        reply.rows.length !== body.confirm_owned_host.length) throw new Error();
+    const endpoint = (key, address, pin) => node('div', '', node('h3', '', label(key)),
+      node('code', '', address), node('p', 'hint', 'SHA-256 ', digest(pin)));
+    content.append(node('div', 'field-grid two',
+      endpoint('oldProxy', body.expect_proxy, reply.previous_pac_sha256),
+      endpoint('newProxy', body.approved_proxy, reply.pac_sha256)));
+    if ([body.expect_proxy, body.approved_proxy].some(url => url.startsWith('http://'))) {
+      content.append(node('p', 'hint', label('insecure')));
+    }
+    if (body.previous_direct_positions.length || body.direct_positions.length) {
+      content.append(node('p', 'hint', label('directRisk')));
+    }
+    const route = (address, line, direct) => !line ? '—' :
+      [direct ? 'DIRECT' : address.startsWith('https://') ? 'HTTPS' : 'PROXY', label('line'), line].join(' ');
+    const list = node('ol');
+    reply.rows.forEach((row, i) => {
+      if (row.position !== i + 1 || row.action !== 'allow') throw new Error();
+      list.append(node('li', '', node('code', '', 'CONNECT ' + body.confirm_owned_host[i] + ':443'), ' · ',
+        route(body.expect_proxy, row.previous_rule_line, row.previous_route === 'direct'), ' → ',
+        route(body.approved_proxy, row.rule_line, row.route === 'direct')));
+    });
+    const check = node('input');
+    check.type = 'checkbox';
+    const apply = button('install', () => {
+      if (check.checked) run({...body, action:'rotation-apply', review:reply.review, confirm:true});
+    });
+    apply.disabled = true;
+    check.addEventListener('change', () => { apply.disabled = !check.checked; });
+    content.append(list, node('label', '', check, ' ', label('rotateConsent')),
+      node('div', 'button-row', apply, button('cancel', reset)));
+    timer = setTimeout(reset, 120000);
+  }
+
+  function digest(hash) {
     const code = node('code');
     for (let i = 0; i < hash.length; i += 16) code.append(hash.slice(i, i + 16), node('wbr'));
-    content.append(node('p', '', account(item)), node('p', 'hint', label('hash'), ' ', code));
+    return code;
+  }
+
+  function details(item, hash) {
+    content.append(node('p', '', account(item)), node('p', 'hint', label('hash'), ' ', digest(hash)));
     if (item.proxy.startsWith('http://')) content.append(node('p', 'hint', label('insecure')));
   }
 
@@ -186,17 +282,23 @@
 
   async function run(body) {
     if (root.inert || currentTab !== 'gateway') return;
+    const rotating = body.action.startsWith('rotation-');
     const id = ++generation;
     clearTimeout(timer);
     root.inert = true;
     message.textContent = '';
-    content.replaceChildren();
+    if (body.action !== 'rotation-preview') content.replaceChildren();
     try {
       const reply = await post(body);
       if (id !== generation) return;
-      if (reply.active) active(reply.active, id, reply.local_key);
+      if (rotating) {
+        content.replaceChildren();
+        rotationResult(body, reply);
+      } else if (reply.active) active(reply.active, id, reply.local_key);
       else if (reply.review) review(body, reply);
-      else if (reply.accounts?.length || reply.kerberos) {
+      else if (reply.accounts) {
+        content.append(node('div', 'button-row', button('rotate', () => rotation(false)),
+          button('restore', () => rotation(true))));
         if (reply.kerberos) content.append(button('kerberos', () => {
           content.replaceChildren();
           choose([], true);
@@ -208,7 +310,7 @@
         reply.ended ? 'ended' : 'empty');
     } catch (error) {
       if (id === generation) message.textContent = label(error?.code === 'busy' ? 'busy' :
-        'approved_proxy' in body ? 'kerberosFailed' : 'failed');
+        rotating ? 'rotationFailed' : 'approved_proxy' in body ? 'kerberosFailed' : 'failed');
     } finally {
       if (id === generation) root.inert = false;
     }

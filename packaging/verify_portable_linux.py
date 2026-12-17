@@ -1,4 +1,4 @@
-"""Exercise a fresh source AppDir or probe a trusted frozen GNOME AppDir."""
+"""Check an AppDir or prepare a verified side-by-side AppImage upgrade."""
 import argparse
 import hashlib
 import json
@@ -117,12 +117,35 @@ def verify(source, work):
 
 
 if __name__ == '__main__':
-    parser = argparse.ArgumentParser(description=__doc__)
+    parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
     mode = parser.add_mutually_exclusive_group(required=True)
     mode.add_argument('--appdir', type=Path)
     mode.add_argument('--gnome-appdir', type=Path, help='trusted extracted GNOME AppDir')
+    mode.add_argument('--upgrade-appimage', type=Path, metavar='CURRENT', help='stopped AppImage to copy forward')
+    parser.add_argument('--current-sha256', help='trusted digest of CURRENT')
+    parser.add_argument('--image', type=Path, help='local replacement AppImage')
+    parser.add_argument('--sha256', help='trusted digest of the replacement')
+    parser.add_argument('--into', type=Path, help='new directory for the image and profile')
+    parser.add_argument('--confirm', help='apply the reviewed upgrade plan ID')
     args = parser.parse_args()
-    if args.gnome_appdir:
+    inputs = (args.current_sha256, args.image, args.sha256, args.into)
+    if args.upgrade_appimage:
+        if not all(inputs):
+            parser.error('upgrade requires --current-sha256, --image, --sha256 and --into')
+        import sqlite3
+        sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+        from proxy_workbench import portable_upgrade as upgrade
+        try:
+            os.umask(0o077)
+            print(json.dumps(upgrade.upgrade(args.upgrade_appimage, args.image, args.into,
+                                             args.current_sha256.lower(), args.sha256.lower(), args.confirm)))
+        except (upgrade.Refusal, upgrade.check.Refusal) as exc:
+            parser.error(str(exc))
+        except (OSError, sqlite3.Error, ValueError, RecursionError):
+            parser.error('portable_upgrade_failed')
+    elif any(value is not None for value in (*inputs, args.confirm)):
+        parser.error('upgrade options require --upgrade-appimage')
+    elif args.gnome_appdir:
         try:
             print(json.dumps(verify_gnome(args.gnome_appdir.resolve())))
         except ValueError as exc:

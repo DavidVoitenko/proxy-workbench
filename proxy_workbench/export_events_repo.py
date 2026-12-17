@@ -1,16 +1,19 @@
 """One private, time-limited Git history of approved loopback group ports."""
 from __future__ import annotations
 
+from dataclasses import dataclass
 import json
 import os
 from pathlib import Path
+import re
 import stat
 import tempfile
 import time
 
 from . import corporate_bundle, vpn_distribution
 from .export_events_archive import _commit_files, _digest, _git, _json, _replace
-from .export_events_local import _owner, _tree
+from .export_events_local import _owner, _tree, _verified
+from .maintenance import exclusive_lock
 
 _README = """# Private group ports
 
@@ -91,24 +94,123 @@ def _proof(folder, files):
     return _tree(folder, files, staging=folder / '.git'), _metadata(folder / '.git')
 
 
-def _commit(folder, files, checked, previous, verify):
-    # Only the clock fields of proxies.json change. Keep even those bytes
-    # out of the visible checkout until the final lease check succeeds.
+@dataclass
+class _History:
+    path: Path
+    tip: str | None = None
+    files: dict | None = None
+    proof: tuple | None = None
+    receipt: bytes | None = None
+
+    def check_receipt(self):
+        if self.receipt is None:
+            if os.path.lexists(self.path):
+                raise ValueError
+        else:
+            _verified(self.path, self.receipt)
+
+
+def _receipt(path, target, tip, files, proof):
+    # Store only digests, never addresses, listener leases or reusable consent.
+    return _json(dict(schema=1, tip=tip, state=_digest(_json([
+        _owner(path.parent.lstat()), str(target), _owner(target.parent.lstat()),
+        proof, {name: _digest(raw) for name, raw in files.items()},
+    ]))))
+
+
+def history(data, target, templates):
+    """Recognize only this data folder's exact checkout, without executing Git."""
+    path = data / ('export-local-repo-' + _digest(os.fsencode(target)) + '.json')
+    state = _History(path)
+    if os.path.lexists(path):
+        vpn_distribution._safe(target.lstat(), directory=True)
+        files = templates.copy()
+        # Stable URI lists pin every port and its order. The previous clock
+        # fields and validation example can differ across approved schedules.
+        for name in ('proxies.json', 'workflow.yml.example'):
+            with vpn_distribution._read(target / name) as (stream, info):
+                if info.st_size > 128 * 1024:
+                    raise ValueError
+                files[name] = stream.read()
+        proof = _proof(target, files)
+        with vpn_distribution._read(target / '.git/refs/heads/main', private=False) as (stream, _):
+            ref = stream.read(66)
+        if not re.fullmatch(rb'(?:[a-f0-9]{40}|[a-f0-9]{64})\n', ref):
+            raise ValueError
+        tip = ref[:-1].decode('ascii')
+        state = _History(path, tip, files, proof, _receipt(path, target, tip, files, proof))
+    elif os.path.lexists(target):
+        raise ValueError
+    state.check_receipt()
+    return state
+
+
+def _stage(folder, files, checked, history, verify):
+    # Git refreshes timestamps even on duplicate blobs. Build loose objects
+    # separately so losing a lease during commit-tree leaves the old proof valid.
+    with tempfile.TemporaryDirectory(dir=folder.parent) as scratch:
+        stage = Path(scratch)
+        _git(stage, 'init', '--quiet', '--template=', '--initial-branch=main')
+        objects = folder / '.git/objects'
+        new = stage / '.git/objects'
+        # commit-tree needs the parent commit, not a clone or an alternate.
+        prefix, suffix = history.tip[:2], history.tip[2:]
+        (new / prefix).mkdir()
+        with vpn_distribution._read(objects / prefix / suffix, private=False) as (stream, _):
+            corporate_bundle.publish_private_file(new / prefix / suffix, stream.read())
+        tip = _commit_files(stage, files, history.tip, checked, 'Verify local group ports')
+        verify()
+        if _proof(folder, history.files) != history.proof:
+            raise ValueError
+        for directory in new.iterdir():
+            if directory.name in ('info', 'pack'):
+                continue
+            if not re.fullmatch('[a-f0-9]{2}', directory.name):
+                raise ValueError
+            dest = objects / directory.name
+            dest.mkdir(exist_ok=True, mode=0o700)
+            vpn_distribution._safe(dest.lstat(), directory=True, private=False)
+            for path in directory.iterdir():
+                if not re.fullmatch('[a-f0-9]{38}|[a-f0-9]{62}', path.name):
+                    raise ValueError
+                if path.name not in history.proof[1]['objects'].get(directory.name, {}):
+                    with vpn_distribution._read(path, private=False) as (stream, _):
+                        corporate_bundle.publish_private_file(dest / path.name, stream.read())
+        return tip
+
+
+def _commit(folder, files, checked, history, verify):
+    previous = history.tip
     if previous is None:
         _git(folder, 'init', '--quiet', '--template=', '--initial-branch=main')
         for name, raw in files.items():
             corporate_bundle.publish_private_file(folder / name, raw)
-    tip = _commit_files(folder, files, previous, checked, 'Verify local group ports')
+        tip = _commit_files(folder, files, previous, checked, 'Verify local group ports')
+    else:
+        tip = _stage(folder, files, checked, history, verify)
     verify()
     _git(folder, '--git-dir=.git', 'update-ref', '--no-deref', 'refs/heads/main', tip, previous or '0' * len(tip))
     _git(folder, '--git-dir=.git', 'read-tree', tip)
     if previous:
-        _replace(folder / 'proxies.json', files['proxies.json'])
+        for name, raw in files.items():
+            if history.files[name] != raw:
+                _replace(folder / name, raw)
     return tip
 
 
-def watch(target, parent, templates, *, interval, until, remaining, recheck, wait, log):
-    previous = proof = None
+def watch(target, parent, templates, history, **options):
+    lock = history.path.with_suffix('.lock')
+    if not os.path.lexists(lock):
+        corporate_bundle.publish_private_file(lock, b'0')
+    _verified(lock, b'0')
+    with exclusive_lock(lock) as handle:
+        if not os.path.samestat(lock.lstat(), os.fstat(handle.fileno())):
+            raise ValueError
+        _watch(target, parent, templates, history, **options)
+
+
+def _watch(target, parent, templates, history, *, interval, until, remaining, recheck, wait, log):
+    previous, proof = history.tip, history.proof
     files = templates.copy()
 
     def verify_folder():
@@ -118,12 +220,14 @@ def watch(target, parent, templates, *, interval, until, remaining, recheck, wai
 
     def verify_time():
         recheck(previous is not None)
+        history.check_receipt()
         if not checked <= time.time() < expires:
             raise ValueError
 
     while remaining() > 0:
         recheck(previous is not None)
-        if previous and _proof(target, files) != proof:
+        history.check_receipt()
+        if previous and _proof(target, history.files) != proof:
             raise ValueError
         checked = int(time.time())
         expires = min(checked + interval, until)
@@ -135,7 +239,7 @@ def watch(target, parent, templates, *, interval, until, remaining, recheck, wai
             with tempfile.TemporaryDirectory(dir=target.parent) as scratch:
                 repo = Path(scratch) / 'repository'
                 repo.mkdir(mode=0o700)
-                tip = _commit(repo, files, checked, None, verify_time)
+                tip = _commit(repo, files, checked, history, verify_time)
                 proof = _proof(repo, files)
                 verify_time()
                 with corporate_bundle._directory(target.parent) as fd:
@@ -144,11 +248,17 @@ def watch(target, parent, templates, *, interval, until, remaining, recheck, wai
                     corporate_bundle._publish(fd, repo if fd is None else repo.relative_to(target.parent),
                                               target if fd is None else target.name)
         else:
-            tip = _commit(target, files, checked, previous, verify_time)
+            tip = _commit(target, files, checked, history, verify_time)
             proof = _proof(target, files)
         previous = tip
         verify_time()
         verify_folder()
+        receipt = _receipt(history.path, target, tip, files, proof)
+        if history.receipt is None:
+            corporate_bundle.publish_private_file(history.path, receipt)
+        else:
+            _replace(history.path, receipt)
+        history = _History(history.path, tip, files.copy(), proof, receipt)
         log('local_committed', commit=tip, checked_at=checked, expires_at=expires,
             sha256={name: _digest(raw) for name, raw in files.items()})
         wait(verify_folder, expires)

@@ -21,7 +21,7 @@ def _destination(path, source, existing):
         # Older Windows Python versions ignore owner-only directory permissions.
         raise ValueError
     target = corporate_bundle.local_path(path)
-    if os.path.lexists(target) != existing or target.name.casefold() == '.git':
+    if (existing is not None and os.path.lexists(target) != existing) or target.name.casefold() == '.git':
         raise ValueError
     for parent in target.parents:
         if (os.path.samestat(parent.lstat(), source) or parent.name.casefold() == '.git'
@@ -155,7 +155,15 @@ def watch_ports(args, log):
     def plan(existing):
         return _plan(args.data, args.archive, ports, checksums, schedule=schedule, existing=existing)
 
-    target, parent, token = plan(False)
+    if args.local_repo:
+        # Probe both paths only after the normal path and listener checks.
+        target, _, _ = plan(None)
+        history = export_events_repo.history(args.data, target, files)
+        if history.tip:
+            schedule.update(previous_commit=history.tip, repository_sha256=_digest(history.receipt))
+        target, parent, token = plan(history.tip is not None)
+    else:
+        target, parent, token = plan(False)
     if args.confirm_local is None:
         if args.local_repo:
             log('local_repo_preview', entries=entries, template_sha256=checksums, confirmation=token, **schedule)
@@ -184,7 +192,7 @@ def watch_ports(args, log):
                 verify()
 
     if args.local_repo:
-        export_events_repo.watch(target, parent, files, interval=interval, until=until, remaining=remaining,
+        export_events_repo.watch(target, parent, files, history, interval=interval, until=until, remaining=remaining,
                                  recheck=recheck, wait=wait, log=log)
         return
 

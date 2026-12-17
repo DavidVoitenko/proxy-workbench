@@ -28,6 +28,8 @@ proxy-workbench
 
 Это способ установки для [задачи №3](https://github.com/DavidVoitenko/proxy-workbench/issues/3). Если команда недоступна после установки, выполните `pipx ensurepath` и откройте новый терминал. В папке с исходниками используйте `Start.bat`, `Start.command` или `./run.sh`.
 
+**Рабочая ветка.** В Linux [обновите переносимый AppImage](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/portable.md#upgrade-a-linux-appimage-and-keep-the-previous-copy) в отдельной приватной папке. Остановите прежнюю копию и сверьте хеши обоих образов. Сохраните прежнюю программу и профиль для возврата.
+
 **Рабочая ветка.** Проверьте [установку pipx в Chrome](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/python-package.md#test-the-installed-interface-in-chrome) через локальный индекс. Если на Mac прервался возврат резервной копии, [сверьте данные и продолжите восстановление](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/update-preflight.md#retry-a-macos-desktop-restore-after-a-forced-exit).
 
 **Рабочая ветка.** В Desktop можно [проверить параметры и продолжить загрузку с зеркал](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/update-mirrors.md#download-in-desktop). Предварительно сверьте ключ издателя, выпуск и контрольную сумму. Установка выполняется отдельно.
@@ -73,6 +75,10 @@ proxy-workbench
 <a id="check"></a>
 
 ## Первая проверка
+
+**Рабочая ветка.** При одинаковом ответе **HTTP 502, 503 или 504** [сравнение заданий](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/target-health.md#identify-a-gateway-error-when-the-direct-check-covered-another-service) показывает номер сервиса. Если прямой запрос проверял другой сервис, причина остаётся неизвестной. Проверьте работу нужного сервиса перед удалением адресов.
+
+**Рабочая ветка.** Для домашнего плана Webshare можно [потребовать 3–10 одинаковых наблюдений](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/provider-allowlist.md#wait-for-a-stable-home-connection) перед переносом доступа. Незнакомый IP останавливает выполнение. До подтверждения уточните права и стоимость.
 
 **Рабочая ветка.** В Desktop можно [просмотреть и импортировать несколько подписанных профилей](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/asset-catalog.md#import-selected-profiles-in-desktop) одной операцией. Для замены адресов [сохраните очередь Webshare](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/provider-replacement.md#work-through-a-webshare-queue-in-desktop). Самостоятельно проверьте стоимость и подтвердите каждую необратимую замену отдельно. При потере ответа сначала уточните состояние заявки.
 
@@ -189,6 +195,10 @@ proxy-workbench run --no-sources --input ./my-proxies.txt --url https://example.
 
 Откройте свою страницу из подключённой программы. Если браузер не подключается, убедитесь, что шлюз запущен и есть хотя бы один свежий адрес. При остановке верните прежние настройки браузера. Для конфиденциальных данных используйте только доверенные выходы.
 
+**Рабочая ветка.** Откройте **Шлюз → Проверка по базам прокси**. После подтверждения [«Проверить мой IP»](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/connection-review.md#check-my-ip-or-a-measured-exit) обращается напрямую к ipify и proxycheck.io. «Показать измеренные выходы» работает без сети. При проверке выбранного выхода его IP передаётся proxycheck.io. Если сервис одновременно отметил прокси и возможную компрометацию, новые соединения через этот выход в общем шлюзе и на портах групп приостанавливаются на час в текущем сеансе Desktop. По одному отчёту нельзя установить заражение устройства.
+
+**Рабочая ветка.** Перед [сменой корпоративного прокси или возвратом PAC из копии](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/corporate-pac.md#смена-и-возврат-в-desktop) остановите личный порт. При [проверке клиентов на Mac](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/device-bundle.md#test-a-local-server-and-client-together) локальная проба HTTPS сверяет сертификат самого прокси.
+
 **Рабочая ветка.** В Linux администратор может [разрешить восстановление домашней раздачи](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/vpn-linux-tun.md#restore-active-home-sharing) после краткого обрыва на том же подключении. Если раздачу остановили вручную, она останется выключенной. На Windows [применяйте региональные настройки DNS](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/dns-lab.md#regional-dns-pairs-on-windows) только после остановки обоих клиентов.
 
 **Рабочая ветка.** После активации приглашения [проверьте подписку целиком](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/device-invite.md#profile-check), чтобы скопировать ссылку или открыть приложение. Ограничение размера составляет 1 МиБ. При изменении профиля нужно новое приглашение. Импорт проверьте в самом приложении. Для автономного комплекта можно [проверить каждый клиент и протокол](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/device-bundle.md#test-a-local-server-and-client-together) перед записью.
@@ -296,6 +306,8 @@ printf 'Authorization: Bearer %s\n' "${PROXY_WORKBENCH_KEY:?}" |
 
 При HTTP 403 проверьте права ключа и выбранную коллекцию. Если потерялся ответ на запуск задания, повторите тот же запрос с исходным ключом идемпотентности. [Описание API и примеры](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/api.md)
 
+**Рабочая ветка.** В Linux можно [ограничить число проверок своей страницы](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/change-monitor.md#run-a-bounded-series) и сохранить версии текста в changedetection.io. Для тестового сервиса [сравните разрешённые поля JSON из двух HAR](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/owner-fetch.md#compare-verified-json-fields) без сети. Нужны одна и та же подписанная страница, группа и настройки.
+
 **Рабочая ветка.** При [одновременном сборе и проверке](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/api.md#start-a-run) лимит очереди действует сразу для всех источников. В разных доверенных сетях можно [сохранить один порт для браузера](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/mcp-status.md#keep-one-browser-port-across-trusted-networks). Используйте идентификатор активного доступа. [Инструкция для Windows](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/mcp-windows.md) охватывает Playwright MCP и Browser Use. Нативный запуск на Windows ещё не проверен.
 
 **Рабочая ветка.** Перед запуском `proxybroker serve` для согласованного личного порта можно [задать размер очереди TCP и режим подключения HTTP](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/proxybroker.md#choose-the-tcp-queue-and-http-request-mode).
@@ -379,6 +391,8 @@ printf 'Authorization: Bearer %s\n' "${PROXY_WORKBENCH_KEY:?}" |
 ```sh
 proxy-workbench export --data ./my-run --top 20 --sort quality
 ```
+
+**Рабочая ветка.** [Выгрузите личные прокси для IPv6](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/personal-history.md#export-ipv6-matches-for-your-program) из закрытого зашифрованного хранилища после проверки выхода и адреса назначения. Если вы включили логины и пароли, они попадут в текстовый файл. Для локальных портов можно [продолжить историю Git](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/export-events.md#continue-the-same-history) после сверки последнего коммита.
 
 **Рабочая ветка.** Для работающего личного шлюза откройте **Шлюз → Инструменты разработчика → ZeroOmega** и [скачайте файл настроек](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/omega-profile.md#download-from-desktop). Сначала сохраните прежние настройки расширения. Восстановление из файла заменит их. Для периодических снимков локальных портов можно [создать отдельный частный репозиторий Git](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/export-events.md#private-git-repository-of-running-group-ports).
 

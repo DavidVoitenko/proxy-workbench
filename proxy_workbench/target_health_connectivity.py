@@ -171,7 +171,7 @@ def from_jobs(records, seconds):
         finding = verdict['finding']
         if finding == 'possible_internet_connection' or (record['dns_only'] and direct):
             finding = 'device_network'
-        elif finding == 'target':
+        elif finding in ('target', 'gateway_response'):
             finding = f"http_{verdict['status']}"
         elif finding == 'path':
             finding = 'connection'
@@ -206,6 +206,18 @@ def from_jobs(records, seconds):
     result = timeline(windows, [None] * len(records), controls, seconds, whole_jobs=True)
     result['jobs'] = len(records)
     for window in result['windows']:
+        if window['finding'] == 'target':
+            # Equal status codes alone cannot merge errors from different
+            # services or transfer a direct confirmation to an untested URL.
+            verdicts = (records[i - 1]['diagnosis'] for i in window['rows'])
+            patterns = {(v['finding'], v['target'], v['status']) for v in verdicts}
+            if len(patterns) != 1:
+                window.update(finding='unknown', reasons=['inconsistent_observations'])
+            else:
+                finding, target, status = patterns.pop()
+                window.update(finding=finding, target=target, status=status)
+                if finding == 'gateway_response':
+                    window['reasons'] = ['target_control_missing']
         if len(records) in window['rows']:
             window['selected'] = True
             window['latest_window_fresh'] = all(records[i - 1]['diagnosis']['latest_window_fresh']

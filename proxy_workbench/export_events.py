@@ -681,7 +681,7 @@ def _parser():
     parser.add_argument('--watch-local', action='store_true',
                         help='preview or run a time-limited archive of running local ports (macOS, Linux, Windows with Python 3.13+)')
     parser.add_argument('--local-repo', action='store_true',
-                        help='preview a dedicated local Git repository for --watch-local, or run with both confirmations')
+                        help='preview a new or continuing private Git history for --watch-local, or run with both confirmations')
     parser.add_argument('--local-until', type=int, metavar='UNIX',
                         help='exclusive Unix deadline for --watch-local, up to 24 hours ahead')
     parser.add_argument('--confirm-local', metavar='SHA256',

@@ -50,7 +50,7 @@ from collections import OrderedDict
 from datetime import date
 from pathlib import Path
 
-from . import gateway_quarantine, geoip, reputation, route_policy, secrets as secretstore, socks4, tls
+from . import exit_screen, gateway_quarantine, geoip, reputation, route_policy, secrets as secretstore, socks4, tls
 from .api import Exports, is_loopback, select
 from .auth_backoff import AuthBackoff
 from .gateway_stats import CountedWriter, GatewayStats, classify_target_host, openmetrics_requested
@@ -496,6 +496,9 @@ class Pool:
         self.lock = threading.RLock()
         self._refresh_lock = threading.Lock()
         self._quarantine_cache = gateway_quarantine.for_folder(self.data)
+        self._screen = exit_screen.for_folder(self.data)
+        self._screened = frozenset()
+        self._screen_seen = self._screen.blocked
         self._deferred = frozenset()
         self._quarantine_state = 'not_applicable'
         self._quarantine_checked_at = None
@@ -574,8 +577,10 @@ class Pool:
         tick where neither the export nor the rules moved - a single comparison
         instead of a rebuild.
         """
-        stamp = (self.exports.key, self.exports.revision, self.denylist.digest, self._deferred)
+        blocked = self._screen.snapshot()
+        stamp = (self.exports.key, self.exports.revision, self.denylist.digest, self._deferred, blocked)
         if stamp == self.rows_stamp:
+            self._screen_seen = blocked
             return self.denied
         denied = {row['proxy'] for row in self.source_rows
                   if self.denylist.match(row['proxy']) is not None}
@@ -583,10 +588,13 @@ class Pool:
         if added:
             self.revoked += len(added)
             self.stats['denied'] += len(added)
+        self._screened = self._screen.exclusions(self.source_rows, blocked)
+        self._screen_seen = blocked
         self.rows_stamp = stamp
         self.denied = denied
         self.rows = [row for row in self.source_rows
-                     if row['proxy'] not in denied and row['proxy'] not in self._deferred]
+                     if row['proxy'] not in denied and row['proxy'] not in self._deferred
+                     and row['proxy'] not in self._screened]
         self.quarantined = sum(row['proxy'] not in denied and row['proxy'] in self._deferred
                                for row in self.source_rows) if self._deferred else 0
         # Selection hands out addresses; a credential needs the row.  The index
@@ -606,7 +614,11 @@ class Pool:
 
     def allowed(self, proxy):
         """Check the local exclusions in memory, before any network call."""
-        return proxy not in self._deferred and proxy not in self.denied and self.denylist.match(proxy) is None
+        if self._screen_seen is not self._screen.blocked:
+            with self.lock:
+                self._apply_denylist()
+        return (proxy not in self._deferred and proxy not in self.denied and proxy not in self._screened
+                and self.denylist.match(proxy) is None)
 
     def revoke_streams(self, force=None):
         """The proxies whose open streams the caller should close, or an empty list.
@@ -689,6 +701,8 @@ class Pool:
         :meth:`arefresh` off the event loop), never here.
         """
         with self.lock:
+            if self._screen_seen is not self._screen.blocked:
+                self._apply_denylist()
             source = self._bound_rows(binding)
             if not request:
                 return [row['proxy'] for row in source]
@@ -721,6 +735,8 @@ class Pool:
         served, so a denied proxy resolves to nothing.
         """
         with self.lock:
+            if self._screen_seen is not self._screen.blocked:
+                self._apply_denylist()
             return self.index.get(proxy)
 
     def _limit(self, binding):

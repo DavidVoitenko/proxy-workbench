@@ -938,8 +938,7 @@ query can scan the rows in publication order and sort their positions.
 The server keeps one position array of up to 1 MiB alongside the shared
 order. It discards the array when the fresh set changes. Each page
 applies your current filters and access rights before counting or slicing
-the results. The list of matches lasts only for that request. Larger
-selections still support the same queries and cursors.
+the results. Larger selections still support the same queries and cursors.
 
 For this combination of age and throughput limits, the server first
 checks whether more than one eighth of the candidates match. If so,
@@ -948,13 +947,22 @@ This applies when the key covers all fresh collections and there are
 no further filters beyond a protocol or a single country. The shared
 order includes rows outside the current limits, so you can start a
 new search with wider limits. Missing throughput never passes a positive
-minimum. The server discards the match mask after each request.
+minimum.
+
+Subsequent pages can reuse one bitmap of matching positions, up to 32 KiB.
+The server keeps the measured values on either side of each cutoff.
+It checks the current time and limits against those values before reusing
+the bitmap for the same order. If a row crosses a cutoff, the server
+recalculates the selection. Expiry or a new publication discards the
+bitmap. A key with narrower access cannot use it. Displayed ages and
+page validators still reflect the current request.
 
 On a local loopback test with 200,000 verified synthetic rows and
-195,633 matches, the median first page over nine runs fell from 188 to
-167 ms for `speed` and from 216 to 178 ms for `quality`. Each run started
-with the publication loaded and no cached sort order. The second page
-took 69 and 66 ms respectively.
+195,633 matches, the median second page over nine runs fell from
+104 to 2.6 ms for `speed` and from 124 to 3.5 ms for `quality`.
+Each run started with the publication loaded and no cached sort order.
+The test followed the first cursor with the example limits above and
+compared the entire response body and ETag against the previous version.
 
 For a single page the server can collect matching positions in a
 request-local array and read just the rows at the requested positions.

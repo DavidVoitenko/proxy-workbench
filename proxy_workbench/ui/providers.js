@@ -1316,7 +1316,8 @@
       } else if (data.state === 'verified') area.append(hint(text('verified')));
       if (data.running) {
         area.append(hint(data.stopping ? t('phase.stopping') : text('running', data)));
-        if (data.state === 'pending') area.append(hint(text('pending')));
+        area.append(hint(text('stableProgress', data)));
+        if (data.state === 'pending' && data.required === 2) area.append(hint(text('pending')));
         if (!data.stopping) area.append(button(text('pause'), () => {
           request({action:'pause', scope, confirm:true}, render);
         }));
@@ -1341,7 +1342,9 @@
       }
     }
     function review(scope) {
-      const interval = el('input'), verify = el('input'), box = el('div');
+      const interval = el('input'), polls = el('select'), verify = el('input'), box = el('div');
+      for (let n = 2; n <= 10; n++) polls.add(new Option(String(n), String(n)));
+      polls.addEventListener('change', () => box.replaceChildren());
       verify.type = 'checkbox';
       verify.addEventListener('change', () => box.replaceChildren());
       interval.type = 'number';
@@ -1350,15 +1353,21 @@
       interval.value = '300';
       interval.required = true;
       interval.addEventListener('input', () => box.replaceChildren());
-      area.append(label(text('interval'), interval), label(verifyOnPoll, verify), hint(text('previewHint')),
+      area.append(label(text('interval'), interval), label(text('stablePolls'), polls), hint(text('stableHint')),
+        label(verifyOnPoll, verify), hint(text('previewHint')),
         button(text('preview'), () => {
           box.replaceChildren();
           if (!interval.reportValidity()) return;
-          const seconds = interval.valueAsNumber, verify_on_poll = verify.checked;
-          request({action:'preview', scope, interval:seconds, verify_on_poll, confirm:true}, data => {
-            box.append(hint(text('match', data)), hint(text('risk', {interval:seconds})));
+          const seconds = interval.valueAsNumber, verify_on_poll = verify.checked, required = Number(polls.value);
+          const preview = {action:'preview', scope, interval:seconds, verify_on_poll, confirm:true};
+          if (required !== 2) preview.stable_polls = required;
+          request(preview, data => {
+            if (data.required !== required) throw new Error();
+            box.append(hint(text('match', data)),
+              hint(text(required === 2 ? 'risk' : 'stableRisk', {interval:seconds, required})));
             confirmPhrases(box, data.phrases, 'apply', (ips, maintain) => {
-              if (interval.valueAsNumber !== seconds || verify.checked !== verify_on_poll) return;
+              if (interval.valueAsNumber !== seconds || verify.checked !== verify_on_poll ||
+                  Number(polls.value) !== required) return;
               request({action:'apply', ticket:data.ticket, ips, maintain, confirm:true}, homeIP);
             });
           });

@@ -28,6 +28,8 @@ proxy-workbench
 
 This is the pinned install path for [issue 3](https://github.com/DavidVoitenko/proxy-workbench/issues/3). If the executable is missing after installation, run `pipx ensurepath`, then open a new terminal. In an existing source checkout use `Start.bat`, `Start.command` or `./run.sh`.
 
+**Source checkout.** On Linux, [upgrade a portable AppImage](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/portable.md#upgrade-a-linux-appimage-and-keep-the-previous-copy) in a separate private folder. Stop the old copy first and verify both image hashes. Keep the original program and profile for rollback.
+
 **Source checkout.** Check a [pipx installation in Chrome](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/python-package.md#test-the-installed-interface-in-chrome) using a local index. On macOS, if a backup restore was interrupted, [review and resume the same restore](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/update-preflight.md#retry-a-macos-desktop-restore-after-a-forced-exit).
 
 **Source checkout.** You can [review and resume downloads from approved mirrors](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/update-mirrors.md#download-in-desktop) in Desktop. Review the publisher key, release and digest first. Installation is separate.
@@ -73,6 +75,10 @@ This is the pinned install path for [issue 3](https://github.com/DavidVoitenko/p
 <a id="check"></a>
 
 ## First check
+
+**Source checkout.** When one service returns **HTTP 502, 503 or 504**, the [saved job comparison](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/target-health.md#identify-a-gateway-error-when-the-direct-check-covered-another-service) identifies that service. If the direct check covered another service, the cause remains unknown. Review the affected service before removing an address.
+
+**Source checkout.** For an approved Webshare home plan, [require 3–10 matching observations](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/provider-allowlist.md#wait-for-a-stable-home-connection) before moving authorization. An unknown IP stops the run. Review the permissions and costs before confirming.
 
 **Source checkout.** In Desktop, [preview and import selected signed profiles](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/asset-catalog.md#import-selected-profiles-in-desktop) together. If a replacement is needed, [save the Webshare queue](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/provider-replacement.md#work-through-a-webshare-queue-in-desktop). Review the cost independently and confirm each permanent replacement separately. After a lost reply check its status before proceeding.
 
@@ -189,6 +195,10 @@ Open **Gateway**, start the local listener and copy its displayed address. Enter
 
 Test your own page from that application. If a browser cannot connect, check that the gateway has at least one current match and is still running. Restore the browser's previous proxy setting when you stop the listener. Route sensitive traffic only through trusted endpoints.
 
+**Source checkout.** Open **Gateway → Proxy network check**. [Check my IP](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/connection-review.md#check-my-ip-or-a-measured-exit) contacts ipify and proxycheck.io directly after confirmation. **Show measured exits** works offline. Checking a selected exit sends its IP to proxycheck.io. When both proxy and possible compromise are reported, Workbench pauses new connections through that exit in the common gateway and group ports for one hour in this Desktop session. A report cannot identify an infected device.
+
+**Source checkout.** Stop your personal port before [changing the corporate proxy or restoring a PAC backup](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/corporate-pac.md#смена-и-возврат-в-desktop). For [client checks on a Mac](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/device-bundle.md#test-a-local-server-and-client-together), the local HTTPS test verifies the certificate presented by the proxy.
+
 **Source checkout.** A Linux administrator can [restore active home sharing](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/vpn-linux-tun.md#restore-active-home-sharing) after a short outage on the same connection. Sharing that you stopped manually stays off. On Windows, [use the reviewed regional DNS pair](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/dns-lab.md#regional-dns-pairs-on-windows) only with both clients stopped.
 
 **Source checkout.** After activating an invitation, [check the entire subscription](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/vpn-share-tls.md#open-a-subscription-on-the-recipient-device) before copying or opening it. The limit is 1 MiB. A changed profile requires a new invitation. Client import remains a separate step. For an offline device bundle, [test each client and protocol](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/device-bundle.md#test-a-local-server-and-client-together) before saving.
@@ -296,6 +306,8 @@ printf 'Authorization: Bearer %s\n' "${PROXY_WORKBENCH_KEY:?}" |
 
 For HTTP 403, check the key's permissions and collection. For a lost response to a job submission, repeat the same request with its original idempotency key. [API guide and examples](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/api.md)
 
+**Source checkout.** Run [a limited series of approved page checks](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/change-monitor.md#run-a-bounded-series) on Linux to save text revisions in changedetection.io. For a test service, [compare approved JSON fields in two HAR files](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/owner-fetch.md#compare-verified-json-fields) offline. Use the same signed page, group and preset for both recordings.
+
 **Source checkout.** A [streaming run](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/api.md#start-a-run) keeps a single queue limit across sources. Use [one metered browser port across trusted networks](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/mcp-status.md#keep-one-browser-port-across-trusted-networks) with the current access ID. The [Windows instructions](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/mcp-windows.md) cover Playwright MCP and Browser Use. Native Windows operation remains unverified.
 
 **Source checkout.** For an approved personal port, [set the TCP backlog and HTTP connection mode](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/proxybroker.md#choose-the-tcp-queue-and-http-request-mode) before starting `proxybroker serve`.
@@ -379,6 +391,8 @@ To export existing measurements again without a new check, use the same director
 ```sh
 proxy-workbench export --data ./my-run --top 20 --sort quality
 ```
+
+**Source checkout.** [Export personal IPv6 matches](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/personal-history.md#export-ipv6-matches-for-your-program) from the stopped encrypted vault after checking both the exit and the target. An export with credentials contains plaintext secrets. For local port snapshots, [resume the same Git history](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/export-events.md#continue-the-same-history) after checking the previous commit.
 
 **Source checkout.** For a running personal gateway, choose **Gateway → Developer tools → ZeroOmega** to [download the backup](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/omega-profile.md#download-from-desktop). Save your original extension settings first. Restoring the file replaces them. To keep scheduled snapshots of local ports, [create a separate private Git repository](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/export-events.md#private-git-repository-of-running-group-ports).
 

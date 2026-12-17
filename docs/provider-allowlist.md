@@ -311,8 +311,11 @@ markers remain, creation is blocked. Preserve the files and
 ### Run a home plan in Desktop
 
 1. Open the same panel and verify the addresses, price, plan, expiry and
-   moves left. Choose the interval and select **Check with Webshare** for
-   a fresh read-only check. To [verify a lost removal reply at the next
+   moves left. Choose the interval and **Consecutive matching checks before
+   each move**. Leave **2** for the original behavior or choose **3–10** to
+   [wait for a stable connection](#wait-for-a-stable-home-connection).
+   Select **Check with Webshare** for a fresh read-only check. To
+   [verify a lost removal reply at the next
    poll](#verify-a-lost-reply-on-the-next-poll), first tick **Verify
    interrupted move · Automatic refresh while Workbench runs**. The box is
    off by default. You can inspect and revoke a local approval without
@@ -322,8 +325,12 @@ markers remain, creation is blocked. Preserve the files and
    moves**. First enrollment must finish within ten minutes of the initial
    plan review (`approved_at`). Desktop checks the connected account and the
    live preview again. Only observations after you start count toward a move.
-   The first possible move takes at least one interval.
+   Changing the interval, count or verification option clears the preview.
+   With three matches and a 60-second interval, the first possible move
+   takes at least two minutes.
 3. The panel updates local status every three seconds while running.
+   It shows consecutive matches for a new IP and the required count.
+   Refreshing this panel does not poll Webshare or increase the count.
    Leaving the page keeps the run active. **Pause moves** or quit Desktop
    to stop. A restart needs a fresh review and both confirmations. **Revoke
    this plan** permanently blocks the approval locally, including for the CLI
@@ -393,11 +400,11 @@ record again and use a fresh approval time.
 
 ### Wait for a stable home connection
 
-If your router briefly switches to a backup connection, use
+If your router briefly switches to a backup connection, choose 3–10
+consecutive matching checks in Desktop before the preview or use
 `--stable-polls N` with `--maintain-ip` in the terminal. Both connections
 must have exclusively owned addresses already approved in the home plan.
-Choose 3–10 consecutive matching polls. Omit `--apply` and `--interval` for
-a read-only preview.
+In the terminal, omit `--apply` and `--interval` for a read-only preview.
 
 ```sh
 python -m proxy_workbench provider-allowlist --snapshot home.json --maintain-ip --apply --stable-polls 3 --interval 60
@@ -407,14 +414,19 @@ Check the extra `STABLE 3` in the `MAINTAIN` phrase, before `VERIFY` if
 enabled. With A authorized, readings B, B, A, B, B, B move access to B
 only on the sixth poll, after the usual fresh checks. Returning to A
 clears the count. Switching to another approved destination starts its
-count at one. Neither reset spends a move. With the default settings or
-in Desktop, a switch during a pending move still stops the run.
+count at one. Neither reset spends a move. With the default two checks,
+a switch during a pending move still stops the run in both interfaces.
+The first check after starting must still match the approved preview
+in Desktop. A switch during the final checks always stops the move.
 
 An unapproved IP, a failed observation or a change to the plan or list
 during the count, including usage timestamps, still stops maintenance.
 If `--checks` ends mid-count, `pending` reports `matches` and `required`.
-The setting and count last only for this run. Repeat the option when
-restarting and allow a full series for each move, including a return.
+The setting and count last only for this run. After a pause or restart,
+select the count again and confirm a fresh preview. The plan keeps its
+original expiry, remaining moves and any saved retry deadline. Verifying
+an interrupted move supplies no readings for the next move. Each move,
+including a return, needs a full series.
 
 ### Verify a lost reply on the next poll
 

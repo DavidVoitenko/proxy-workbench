@@ -14,7 +14,7 @@ from tests import test_devicecompat199 as fixture
 class ProtocolTests(unittest.TestCase):
     def test_unsupported_protocol_never_falls_back_to_plain_http(self):
         with patch.object(subprocess, 'Popen', side_effect=AssertionError('unexpected process')):
-            for protocol in ('https', 'socks5h', 'unknown'):
+            for protocol in ('socks5h', 'unknown'):
                 self.assertEqual(loopback.check('clash', None, None, protocol), 'loopback_unsupported')
 
     def test_synthetic_socks_selector_is_tcp_only(self):
@@ -102,9 +102,16 @@ class ProfileMatrixTests(unittest.TestCase):
 
     def test_https_is_not_certified_by_an_http_probe(self):
         self.source.write_text('https://private-host.invalid:8443\n')
-        with patch.object(loopback, '_run', side_effect=AssertionError('unexpected launch')):
+        original = loopback._client
+
+        def downgrade(kind, ports, destination, protocol):
+            self.assertEqual(protocol, 'https')
+            return original(kind, ports, destination, 'http')
+
+        with (patch.object(loopback, '_client', side_effect=downgrade),
+              patch.object(loopback, '_run', side_effect=AssertionError('unexpected launch'))):
             plan = self.cli(*self.args)
         self.assertIsNone(plan['confirmation'])
         for row in plan['clients']:
-            self.assertEqual(row['client_check']['loopback_protocols'], {'https': 'loopback_unsupported'})
+            self.assertEqual(row['client_check']['loopback_protocols'], {'https': 'loopback_failed'})
             self.assertFalse(row['ready'])

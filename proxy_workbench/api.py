@@ -301,6 +301,7 @@ class _ExportView:
         self._country_union = None
         self._subset_sorts = {}
         self._broad_order = None
+        self._throughput_mask = None
         self._by_name = None
         self._collections = None
         self._collection_sample = None
@@ -784,11 +785,13 @@ class _ExportView:
         return (key, candidates) if len(candidates) > cap else None
 
     def throughput_matches(self, key, candidates, sort, minimum, age, clock):
-        """One scan of a full-scope partition, with request-local selection bits."""
+        """Scan a full-scope partition and bracket the cutoffs with observed values."""
         with self._lock:
             cached = self._broad_order
         cold = cached is None or cached[0] != key or cached[1] is not candidates
-        mask = bytearray(len(candidates))
+        digits = bytearray(b'0') * len(candidates)
+        newest_rejected = largest_rejected = -math.inf
+        oldest_kept = smallest_kept = math.inf
         # Always gather all keys on a cold order. Different limits on a
         # later page walk can admit rows excluded by this request.
         columns = None
@@ -800,13 +803,47 @@ class _ExportView:
                 proxies.append(row.get('proxy'))
                 values.append(row.get(field))
                 lats.append(row.get('latency_ms'))
-            if clock - row['checked_at'] <= age:
+            stamp = row['checked_at']
+            if clock - stamp <= age:
+                if stamp < oldest_kept:
+                    oldest_kept = stamp
                 mbps = row.get('mbps')
-                if mbps is not None and not float(mbps) < minimum:
-                    mask[i] = 1
-        return self.broad_matches(key, candidates, sort, mask=mask, columns=columns)
+                if mbps is None:
+                    continue
+                value = float(mbps)
+                if value < minimum:
+                    if value > largest_rejected:
+                        largest_rejected = value
+                else:
+                    digits[i] = 49
+                    if value < smallest_kept:
+                        smallest_kept = value
+            elif stamp > newest_rejected:
+                newest_rejected = stamp
+        matched = self.broad_matches(key, candidates, sort, digits=digits, columns=columns)
+        if matched is not None:
+            # One bit per position (32 KiB at the cap), no caller or request limits.
+            with self._lock:
+                self._throughput_mask = (matched.rows, oldest_kept, newest_rejected,
+                                         largest_rejected, smallest_kept, matched.mask)
+        return matched
 
-    def broad_matches(self, key, candidates, sort, selected=None, *, mask=None, columns=None):
+    def repeated_throughput(self, key, minimum, age, clock):
+        """Only for full access. A timestamp crossing invalidates both bounds.
+
+        Compare by subtraction in the same direction as the scan, including
+        rounding at ties. Only age-eligible rows contributed throughput bounds.
+        """
+        with self._lock:
+            cached = self._throughput_mask
+            if cached is None or cached[0] is not self._orders.get(key):
+                return None
+        rows, oldest, newest, lower, upper, mask = cached
+        if clock - oldest <= age < clock - newest and lower < minimum <= upper:
+            return _MaskedRows(rows, mask, None)
+        return None
+
+    def broad_matches(self, key, candidates, sort, selected=None, *, digits=None, columns=None):
         """Apply a publication-order subsequence to the full sorted partition."""
         with self._lock:
             cached = self._broad_order
@@ -814,29 +851,36 @@ class _ExportView:
                 try:
                     if sort == 'quality' and _quality_ordered(candidates):
                         self._orders[key] = tuple(candidates)
-                        return selected if mask is None else list(compress(candidates, mask))
-                    positions = _sort_order(candidates, sort, columns)
+                        if digits is None:
+                            return selected
+                        positions = range(len(candidates))
+                    else:
+                        positions = _sort_order(candidates, sort, columns)
                 except (KeyError, TypeError, ValueError, OverflowError):
                     return None
                 if positions is None:
                     return None
-                self._orders[key] = tuple(map(candidates.__getitem__, positions))
-                cached = self._broad_order = key, candidates, array('I', positions)
+                if not isinstance(positions, range):
+                    self._orders[key] = tuple(map(candidates.__getitem__, positions))
+                    positions = array('I', positions)
+                cached = self._broad_order = key, candidates, positions
             order = self._orders[key]
-        if mask is None:
-            if len(selected) == len(candidates):
-                return order
-            # The filter only drops rows. Merge by identity to avoid hashing
-            # addresses or conflating equal records. Never retain this mask.
-            mask = bytearray(len(candidates))
-            remaining = iter(selected)
-            wanted = next(remaining, None)
-            for index, row in enumerate(candidates):
-                if row is wanted:
-                    mask[index] = 1
-                    wanted = next(remaining, None)
-        elif 0 not in mask:
+        if digits is not None:
+            if not isinstance(cached[2], range):
+                digits = bytearray(map(digits.__getitem__, cached[2]))
+            digits.reverse()
+            return _MaskedRows(order, int(digits, 2), None)
+        if len(selected) == len(candidates):
             return order
+        # The filter only drops rows. Merge by identity to avoid hashing
+        # addresses or conflating equal records. Never retain this mask.
+        mask = bytearray(len(candidates))
+        remaining = iter(selected)
+        wanted = next(remaining, None)
+        for index, row in enumerate(candidates):
+            if row is wanted:
+                mask[index] = 1
+                wanted = next(remaining, None)
         return list(compress(order, map(mask.__getitem__, cached[2])))
 
     def country_union(self, sort, protocol, countries):
@@ -2242,6 +2286,10 @@ class WorkbenchService(apiv1.Service):
                             and query.get('max_latency_ms') is None and not _flag(query, 'exclude_hosting')
                             and not query.get('collection_id') and not query.get('profile_id')
                             and query.get('profile_revision') is None and query.get('anonymity') in (None, '', 'any'))
+                    if fuse:
+                        matched = view.repeated_throughput(key, float(query['min_mbps']), float(age), clock)
+                        if matched is not None:
+                            return matched, view, now
                     selected = self._filter_rows(candidates, filters, now=clock,
                                                  fresh_age=None if age is None else float(age),
                                                  allowed_collections=None if in_scope else allowed,

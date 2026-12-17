@@ -132,6 +132,7 @@ class _DesktopPlan(allow._HomePlan):
                        'invalid_snapshot')
         super().__init__(path)
         self.stop = threading.Event()
+        self.matches = 0
 
     def removal_id(self, ref):
         # A stale confirmation must not settle a later move or another connection.
@@ -175,11 +176,14 @@ class HomeMaintenance:
                 return self._create(body)
             if action == 'save' and set(body) == {'action', 'confirm', 'ticket', 'sha256', 'ips', 'save'}:
                 return self._create(body)
-            if action == 'preview' and set(body) - {'verify_on_poll'} == {'action', 'confirm', 'scope', 'interval'}:
+            if action == 'preview' and set(body) - {'verify_on_poll', 'stable_polls'} == {
+                    'action', 'confirm', 'scope', 'interval'}:
                 seconds = body['interval']
                 verify = body.get('verify_on_poll', False)
-                if type(seconds) is int and 60 <= seconds <= 86400 and type(verify) is bool:
-                    return self._preview(body['scope'], seconds, verify)
+                stable = body.get('stable_polls')
+                if (type(seconds) is int and 60 <= seconds <= 86400 and type(verify) is bool
+                        and ('stable_polls' not in body or type(stable) is int and 3 <= stable <= 10)):
+                    return self._preview(body['scope'], seconds, verify, stable)
             if action == 'apply' and set(body) == {'action', 'confirm', 'ticket', 'ips', 'maintain'}:
                 return self._apply(body)
             if action == 'reconcile' and set(body) == {'action', 'confirm', 'scope', 'removal'}:
@@ -274,6 +278,7 @@ class HomeMaintenance:
             if self.last.get('scope') == home.scope:
                 data.update(self.last)
             if self.active:
+                data.update(matches=home.matches, required=home.required_polls)
                 if home.stop.is_set():
                     data['stopping'] = True
                 return data
@@ -345,7 +350,7 @@ class HomeMaintenance:
             with self.lock:
                 self.previewing = False
 
-    def _preview(self, scope, interval, verify_on_poll):
+    def _preview(self, scope, interval, verify_on_poll, stable_polls):
         with self.lock:
             allow._require(not self.closed and not self.previewing and not self.active, 'busy')
             self.draft = self.preview = None
@@ -356,6 +361,7 @@ class HomeMaintenance:
             with allow._watch_lock(home.source.path):
                 home.load()
                 home.verify_on_poll = verify_on_poll
+                home.stable_polls = stable_polls
                 wait = math.ceil(max(self.retry_at, home.retry_at) - allow.time.time())
                 if wait > 0:
                     return dict(error='rate_limited', wait_seconds=wait)
@@ -370,7 +376,7 @@ class HomeMaintenance:
                     self.preview = ticket, home, interval, reading, allow.time.monotonic() + 120
                 owner = reading[1][home.ids[-1]]
                 return dict(ticket=ticket, owner=owner['ip_address'], observed=reading[2],
-                            remaining=home.remaining, phrases=home.phrases(interval))
+                            remaining=home.remaining, required=home.required_polls, phrases=home.phrases(interval))
         finally:
             with self.lock:
                 self.previewing = False
@@ -426,6 +432,7 @@ class HomeMaintenance:
                     else:
                         progress.update(record=str(home.ids[-1]), remaining=home.remaining)
                     with self.lock:
+                        home.matches = previous[1] if previous is not None else 0
                         self.last = dict(progress)
                     if home.remaining:
                         home.check()

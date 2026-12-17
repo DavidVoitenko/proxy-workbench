@@ -298,7 +298,7 @@ certify upstream availability or keep the port running after a check.
 
 ### Private Git repository of running group ports
 
-Use `--local-repo` for one **new, independent local checkout** on a trusted
+Use `--local-repo` to start or continue a private Git history on a trusted
 disk, outside Workbench data and all other repositories. Start the interface
 with archive support, start your own ports and set `until_time` as in
 [Periodic private snapshots](#periodic-private-snapshots-of-running-ports).
@@ -306,7 +306,8 @@ The same selection, storage, interval and session limits apply. Install Git
 locally before the confirmed run. Leave enough time for a commit between
 checks, for example 15 minutes.
 
-Preview the exact selection and schedule without invoking Git or writing files.
+Choose a **new directory** for the first session. Preview the exact selection
+and schedule without invoking Git or writing files.
 
 ```sh
 proxy-workbench export-events --data ./data --archive ./private-ports --watch-local --local-repo --local-port 8901 --interval 900 --local-until "$until_time"
@@ -323,7 +324,7 @@ proxy-workbench export-events --data ./data --archive ./private-ports --watch-lo
 
 Each `local_committed` gives a commit ID and SHA-256 checksums. Inspect the
 latest committed version with `git -C ./private-ports show HEAD:proxies.json`.
-The foreground watcher creates `main` immediately and adds a commit for each
+The first session creates `main` immediately. Each session adds a commit for each
 fresh observation, even if the addresses have stayed the same.
 
 - `all.txt`, `http.txt` and `socks5.txt` list the approved loopback URIs.
@@ -345,9 +346,35 @@ Keep the checkout private and unchanged while the watcher runs. Stop with
 Ctrl+C or stop a selected port. There is no separate approval file here.
 A stale or changed listener, modified checkout or Git metadata, or failed
 commit stops the run with exit code 2. Normal expiry prints `local_expired`.
-Existing history remains. If interrupted during an update, the checkout can
-lag the branch. Read the last reported commit ID and use a new directory and
-a fresh preview for the next session.
+Existing history remains.
+
+#### Continue the same history
+
+After expiry, Ctrl+C between checks or a reboot, start the interface with
+archive support again if needed. Start **every** selected port and review its
+group settings. Set a new future `until_time` and repeat the preview above
+with the same data directory, checkout and ports in the same order. You
+can change the interval. Check `previous_commit` against your last
+`local_committed` ID, then review the entries and new schedule. Run the
+confirmation command with the **new** digest and `--confirm-commit`.
+The next commit extends that exact tip on `main` and updates the offline
+validation example for the new schedule. No missed checks are backfilled.
+
+A private `export-local-repo-*.json` receipt under `--data` records the
+last tip and a fingerprint of all six files and the entire Git directory,
+including objects, configuration, refs and index. The preview binds the
+receipt (`repository_sha256`) and current listener identities to this
+approval. A restarted listener or a newer tip requires another preview.
+Only one confirmed watcher can hold the checkout's lock at a time.
+
+Keep both folders under your exclusive control between sessions. Even
+Git commands that refresh the index can invalidate the receipt. Use
+`git --no-optional-locks -C ./private-ports status` for inspection.
+The command refuses an existing checkout without a matching receipt,
+including older installations, manual edits, added hooks, symbolic links
+and interrupted writes that left partial state. It never resets or adopts
+such a checkout. Preserve the files and last reported ID, then start with
+a new directory if the state no longer matches or the port list changes.
 
 ## Enable local delivery explicitly
 

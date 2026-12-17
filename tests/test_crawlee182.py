@@ -5,6 +5,7 @@ import json
 from pathlib import Path
 import shutil
 import subprocess
+import tempfile
 import threading
 from types import SimpleNamespace
 from unittest.mock import patch
@@ -25,9 +26,11 @@ def metered_selection(port, policy, probe):
     usage.limit = 10000
     usage.guard = GrantGuard('.', (usage.device, None), session=usage.session, meter=usage.meter,
                              destination_document=policy.document())
-    service = SimpleNamespace(_phone_paused=False, traffic_budget=TrafficBudget(usage.limit))
+    service = SimpleNamespace(_phone_paused=False, network_limit=None, traffic_budget=TrafficBudget(usage.limit))
+    service._admission_paused = lambda: service._phone_paused
     return SimpleNamespace(personal=True, port=port, _guard=usage.guard, _service=service,
-                           _owner=SimpleNamespace(_listener_usage=usage), probe=probe)
+                           _owner=SimpleNamespace(_listener_usage=usage), _runner=SimpleNamespace(phone_binding=object()),
+                           probe=probe)
 
 
 def ready(handler):
@@ -44,7 +47,8 @@ class DesktopRoutes(sdk.CrawleeSDK):
         super().setUp()
         self.enterContext(patch.object(sdk.Listener, 'do_GET', ready))
         self.desktop = self.enterContext(ThreadingHTTPServer(('127.0.0.1', 0), gui.Handler))
-        self.desktop.app = SimpleNamespace(token=TOKEN, personal=SimpleNamespace(handle=self.personal))
+        data = Path(self.enterContext(tempfile.TemporaryDirectory()))
+        self.desktop.app = SimpleNamespace(token=TOKEN, data=data, personal=SimpleNamespace(handle=self.personal))
         self.enterContext(patch.object(system_proxy_gateway, 'select', self.select))
         # Two observations per call, except the last rejection at discovery.
         self.observations = ['ok', 'ok'] * len(sdk.CODES)

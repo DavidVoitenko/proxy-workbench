@@ -168,8 +168,17 @@ protocol share one test per client.
 | --- | --- |
 | HTTP | Authenticated HTTP CONNECT over TCP |
 | SOCKS5 | Authenticated SOCKS5 CONNECT over TCP, with UDP disabled in the profile |
-| HTTPS | `loopback_unsupported` blocks the bundle. This test has no TLS server. |
+| HTTPS | Authenticated HTTP CONNECT inside TLS to the local Mihomo proxy |
 | SOCKS5h | Refused by the structured profile check before launch |
+
+For HTTPS the selected client establishes TLS directly to a temporary
+Mihomo listener on `127.0.0.1`. Workbench generates a fresh, short-lived
+self-signed certificate for that IP for each pair. The Mihomo client checks
+its SHA-256 fingerprint. The sing-box client trusts that certificate for
+this outbound and checks the IP. Verification stays enabled. Workbench
+neither changes system trust nor saves test certificates, private keys or
+fingerprints in the exported files. The destination behind the proxy
+exchanges random bytes and does not have to serve HTTPS.
 
 For each supported protocol Workbench starts fresh verified copies of the
 selected programs. It generates a separate one-member `Personal` selector
@@ -192,6 +201,8 @@ check blocked it. An unavailable platform or sandbox, a timeout, an
 unverified peer, a failed tunnel or incorrect bytes give
 `loopback_unavailable`, `loopback_timeout`, `loopback_unverified_peer`,
 `loopback_failed` or `loopback_mismatch`. The client remains `unverified`.
+If the client rejects the certificate, the exchange can fail or time out.
+Workbench never retries HTTPS as plain HTTP.
 One rejected or unverified client blocks the entire initial export
 (`loopback_incomplete`, no confirmation) and any reissue.
 

@@ -393,9 +393,19 @@ class OwnerFetch:
             key = self._memory_key if self._data is None else owner_fetch_pause.comparison_key(self._data)
         except (ValueError, OSError):
             raise OwnerFetchError('har_unavailable') from None
-        raw = json.dumps(scope, separators=(',', ':')).encode('ascii')
-        return owner_fetch_har.Capture(hmac.digest(key, raw, 'sha256').hex(), paired=paired,
-                                       fixture_sha256=fixture_sha256)
+
+        def tag(fields):
+            raw = json.dumps(fields, separators=(',', ':')).encode('ascii')
+            return hmac.digest(key, raw, 'sha256').hex()
+
+        # Keep the original digest-bound scope. Only fixture comparisons may
+        # match across pins, still within this page, signer, group and preset.
+        fixture_scope = None
+        if fixture_sha256 is not None:
+            fixture_scope = tag((*scope, 'fixture-v1'))
+            scope += ('fixture-v1', fixture_sha256)
+        return owner_fetch_har.Capture(tag(scope), paired=paired, fixture_sha256=fixture_sha256,
+                                       fixture_scope=fixture_scope)
 
     def _pair_nonce(self, body):
         if 'repeat_scope' not in body:
@@ -655,8 +665,6 @@ class OwnerFetch:
                         raise OwnerFetchError('group_changed')
                     nonce = self._pair_nonce(body)
                     scope += (other, bindings[0].route_binding, bindings[1].route_binding, nonce)
-                if fixture_sha256 is not None:
-                    scope += ('fixture-v1', fixture_sha256)
                 capture = self._capture(*scope, paired=paired, fixture_sha256=fixture_sha256)
                 # Compare the approved request before opening a tunnel. Never derive it from a HAR.
                 if 'repeat_scope' in body and not hmac.compare_digest(capture.scope, body['repeat_scope']):

@@ -9,6 +9,57 @@ requires a new selection, even if it uses the same port number. If the check
 detects this change, the panel clears the selection and counters. Choose
 **Refresh ports** and select the running port again.
 
+## Check my IP or a measured exit
+
+**Development checkout, Desktop on 127.0.0.1.** On the **Gateway** tab,
+find **Proxy network check**. No lookup starts automatically. This check is
+separate from the port and WebRTC observations described below.
+
+- Choose **Check my IP** and review the disclosure. On confirmation, Workbench
+  makes one HTTPS request to [ipify](https://www.ipify.org/) and submits
+  the resulting address to [proxycheck.io v3](https://proxycheck.io/api/).
+  Both providers can see the public address of your connection. The requests
+  ignore proxy environment variables. A system VPN or NAT can still change
+  the address observed. This action never changes the gateway.
+- **Show measured exits** reads the latest local publication. Only current
+  public-base rows with an observed public exit address qualify. If the list
+  is empty, check that your authorized measurement recorded an exit IP and
+  publish the results locally. Browse the list in groups of up to 32. The
+  address shown in the selector is the published proxy. The family label
+  describes the measured exit, which can differ from the proxy itself.
+- Select an entry, choose **Check selected exit** and confirm only if you
+  have permission to share its measured address. One direct HTTPS POST goes
+  to proxycheck.io. The request sends the IP in the body. The proxy URL,
+  credentials, other records and service names are not sent. Review again
+  if the publication changes, the selection expires or you navigate away.
+
+Workbench distinguishes a proxy signal, a possible compromise signal,
+both, neither and insufficient information. It reads the provider's
+[separate detection flags](https://github.com/proxycheck/proxycheck-php).
+Only a positive result for **both** flags on a selected exit triggers a
+one-hour pause. This affects new connections through all published entries
+with that measured IP in the common gateway and group ports in this Desktop
+process. A new gateway in the same process observes the same pause.
+Open connections, personal ports, independent processes and exported files
+are unaffected. The current report does not lift an existing pause.
+The exclusion expires on refresh after one hour or when Desktop exits.
+For a lasting exclusion use your local denylist.
+
+A flag is a reason to investigate. It cannot establish which device was
+involved, whether it was infected or whether the owner consented. Check
+your own router, VPN and provider information before drawing conclusions.
+Shared or reassigned addresses can yield misleading results. Missing flags,
+a failed check or no match do not establish that a device is safe.
+
+The integration uses the [unregistered allowance](https://proxycheck.io/api/)
+without a key. The local process caps attempted lookups at 100 per rolling
+24 hours. Other clients on a shared address can exhaust the provider's quota
+earlier. Workbench never follows redirects or retries a failed request here.
+Lookup results and pauses stay in memory. The two providers may keep logs.
+The Desktop controls, HTTP request format, sticky sessions and actual local
+listeners were tested with synthetic provider responses. Current external
+coverage and detection accuracy were not measured.
+
 ## Run one check
 
 1. Enter the HTTPS URL of an echo server you operate and repeat the exact

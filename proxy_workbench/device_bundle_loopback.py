@@ -10,6 +10,13 @@ import subprocess
 import sys
 import time
 from contextlib import contextmanager
+from datetime import datetime, timedelta, timezone
+from ipaddress import IPv4Address
+
+from cryptography import x509
+from cryptography.exceptions import UnsupportedAlgorithm
+from cryptography.hazmat.primitives import hashes, serialization
+from cryptography.hazmat.primitives.asymmetric import ec
 
 from . import device_bundle_check, vpn_core, vpn_devices
 from . import vpn_app_routes_macos as mac
@@ -28,6 +35,45 @@ def _mihomo(inbound, password, destination, *, protocol='http', target='DIRECT')
         'find-process-mode': 'off', 'log-level': 'silent', 'mode': 'rule',
         'rules': ['NETWORK,UDP,REJECT', f'DST-PORT,{destination},{target}', 'MATCH,REJECT'],
     }
+
+
+def _identity():
+    """A fresh self-signed end certificate valid only for the loopback IP."""
+    key = ec.generate_private_key(ec.SECP256R1())
+    name = x509.Name([x509.NameAttribute(x509.NameOID.COMMON_NAME, _HOST)])
+    now = datetime.now(timezone.utc)
+    cert = (x509.CertificateBuilder().subject_name(name).issuer_name(name)
+            .public_key(key.public_key()).serial_number(x509.random_serial_number())
+            .not_valid_before(now - timedelta(minutes=1)).not_valid_after(now + timedelta(minutes=5))
+            .add_extension(x509.BasicConstraints(ca=False, path_length=None), critical=True)
+            .add_extension(x509.SubjectAlternativeName([x509.IPAddress(IPv4Address(_HOST))]), critical=False)
+            .add_extension(x509.ExtendedKeyUsage([x509.ExtendedKeyUsageOID.SERVER_AUTH]), critical=False)
+            .sign(key, hashes.SHA256()))
+    return cert, key
+
+
+def _https(kind, server, client, password):
+    cert, key = _identity()
+    certificate = cert.public_bytes(serialization.Encoding.PEM).decode('ascii')
+    # Use only the TLS listener. Never leave a second, plaintext port open.
+    server['listeners'] = [{
+        'name': 'workbench', 'type': 'http', 'listen': _HOST, 'port': server.pop('port'),
+        'users': [{'username': 'workbench', 'password': password}],
+        'certificate': certificate,
+        'private-key': key.private_bytes(serialization.Encoding.PEM, serialization.PrivateFormat.PKCS8,
+                                         serialization.NoEncryption()).decode('ascii'),
+    }]
+    if kind == 'clash':
+        proxy = client['proxies'][0]
+        if proxy.get('tls') is not True or proxy.get('skip-cert-verify') is not False:
+            raise VpnError('loopback_failed')
+        proxy['fingerprint'] = cert.fingerprint(hashes.SHA256()).hex()
+    else:
+        tls = client['outbounds'][1].get('tls')
+        if (not isinstance(tls, dict) or tls.get('enabled') is not True
+                or tls.get('insecure') is not False or tls.get('server_name') != _HOST):
+            raise VpnError('loopback_failed')
+        tls['certificate'] = certificate
 
 
 def _client(kind, ports, destination, protocol):
@@ -106,7 +152,7 @@ def _exchange(client, server, ports, listener, sock):
 
 
 def _probe(kind, client_pin, server_pin, protocol):
-    if protocol not in ('http', 'socks5'):
+    if protocol not in ('http', 'https', 'socks5'):
         raise VpnError('loopback_unsupported')
     if sys.platform != 'darwin' or os.geteuid() == 0:
         raise VpnError('loopback_unavailable')
@@ -123,6 +169,8 @@ def _probe(kind, client_pin, server_pin, protocol):
         with vpn_core.reserve_ports() as ports:
             server_config = _mihomo(ports.control_port, ports.secret, destination, protocol=protocol)
             client_config = _client(kind, ports, destination, protocol)
+            if protocol == 'https':
+                _https(kind, server_config, client_config, ports.secret)
         with (_run(server_dir, 'clash', ports.control_port, destination, server_config) as server,
               _run(client_dir, kind, ports.mixed_port, ports.control_port, client_config) as client):
             _exchange(client, server, ports, listener, sock)
@@ -135,6 +183,6 @@ def check(kind, client_pin, server_pin, protocol='http'):
         return exc.code if exc.code.startswith('loopback_') else 'loopback_failed'
     except (TimeoutError, subprocess.TimeoutExpired):
         return 'loopback_timeout'
-    except (OSError, ValueError, subprocess.SubprocessError, NotImplementedError):
+    except (OSError, ValueError, subprocess.SubprocessError, NotImplementedError, UnsupportedAlgorithm):
         return 'loopback_unavailable'
     return 'passed'

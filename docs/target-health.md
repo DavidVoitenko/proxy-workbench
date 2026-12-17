@@ -207,6 +207,7 @@ command never removes a proxy or changes a route.
 | --- | --- |
 | `dns_failure` | Saved jobs or a version 2 history file show repeated DNS failures while direct TCP by IP worked. Review the device DNS settings and resolver logs for that period. See [the required evidence](#distinguish-dns-failures-from-connection-loss). |
 | `target` | Every path and the matching direct check received the same rejected 502, 503 or 504. Other services passed. Check the service and gateway logs for `status` and zero-based `target`. |
+| `gateway_response` | In a saved job, every path got the same rejected 502, 503 or 504 on one later service. Other services passed. The direct check passed for the first service only. Check the affected service's logs. The cause is unknown. |
 | `path` | Only one proxy path failed across services. Other paths and the direct check passed. Inspect the original one-based `failed_item` with `--item N --recovery --peers` in place of `--batch`. A history file gives `failed_rows` from the last window instead. |
 | `possible_internet_connection` | All measured paths failed, as did DNS, TCP and the direct request. Check the device connection first. One job can record only one direct check, even when many rows match it. |
 | `internet_connection` | Saved jobs or a history file meet the [stricter connectivity requirements](#check-for-a-shared-internet-connection-failure), including at least two distinct control times. Check the device and local network before reviewing individual proxies. |
@@ -225,6 +226,27 @@ a matching profile with a different method or custom headers cannot
 establish a cause. In the diagnosis, `control_times` counts distinct
 times supporting the finding. These checks cannot prove an IP ban, a filtering
 policy or an outage across the wider internet.
+
+#### Identify a gateway error when the direct check covered another service
+
+For example, consider three services on different hosts. Each of three
+distinct proxy hosts returns 200, 504 and 200 respectively on both
+attempts. A saved direct GET of the first service returns 200 and both
+device checks pass. In `service-evidence --data ./data --batch`, look for
+`diagnosis.finding: gateway_response`, `target: 1` (service 2 in Desktop),
+`status: 504` and `reason: target_control_missing`. The underlying window
+still has `finding: target` and `cause: unknown`. No direct request to
+service 2 was recorded. Review that service and gateway at the recorded
+time. These replies cannot establish where the error originated.
+
+A direct check must cover every row in the comparison. If it covers just
+part of a long job, read `control_window.diagnosis` and, when available,
+`control_history.diagnosis` for that period only. A missing attempt,
+an unusable control or a second failing service prevents this finding.
+In a merged history window all checks must agree on both service number
+and HTTP status. `control_times` counts independent times of the first
+service's control. Even repeated agreements cannot confirm the other
+service directly, open a connection-loss incident or mark recovery.
 
 #### Read the individual windows
 
@@ -581,6 +603,7 @@ peer window or file comparison.
 | `internet_connection` | Repeated failures on all measured paths suggest a shared connection problem. Check the device's network connection before removing addresses. |
 | `dns_failure` | In a batch or history file, DNS failed while direct TCP by IP worked. These windows do not count as internet connection failures. |
 | `target` | A service returned the same gateway error directly and through every measured address. Check the target number in the comparison. |
+| `gateway_response` | A saved job recorded a consistent gateway response on a later service. The direct check covered the first service. Read `target` and `status` in the history window, also available for directly confirmed `target` findings in batch history. |
 | `path` | The failure was confined to one proxy path while the direct check and other paths passed. Review that address separately. |
 | `passed` | Every measured path and the direct check passed. |
 | `unknown` | Evidence is sparse or conflicts. Check `reasons` and the original comparison. |

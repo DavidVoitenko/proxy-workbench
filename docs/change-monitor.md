@@ -5,7 +5,8 @@ trusted machine. Workbench keeps the upstream password. The exported
 [changedetection.io proxy list](https://github.com/dgtlmoon/changedetection.io/wiki/Proxy-configuration)
 contains one fixed HTTP loopback endpoint. It contains no upstream addresses,
 credentials, watched pages or direct fallback. You can [prepare paused watches](#prepare-paused-watches)
-with that entry selected for each page, or choose it manually. For static pages with no UI or scheduler,
+with that entry selected for each page, or [run a bounded series](#run-a-bounded-series)
+with history for one page. For static pages with no UI or scheduler,
 verify the listener and choose [Crawl4AI](#crawl4ai) or [Firecrawl](#firecrawl).
 For a repeating job, either converter can [compare with the last successful
 check](#compare-with-the-last-successful-check) in a private local directory.
@@ -278,6 +279,53 @@ Keep other egress blocked on the trusted host. The process guard cannot
 isolate native code or prevent another program taking over a stopped port.
 Later scheduled checks run independently of Desktop and the ownership marker.
 Stop the monitor before changing the grant or restarting the listener.
+
+### Run a bounded series
+
+Use this option to check **one static HTTPS page you own** two to twelve
+times and view its text history in changedetection.io. Leave the client UI
+stopped until the command exits. Workbench runs in the foreground. The
+first GET counts toward the limit. Each later GET waits for the previous
+check to finish, then waits another 300 to 3600 seconds (`--reuse-seconds`,
+default 300). Review the metered allowance for the full series first.
+
+Use the [Desktop helper](#select-the-approved-port-through-desktop), the
+[ownership marker](#compare-one-page), a new empty private directory
+`monitor` and the [Linux Compose setup](#run-locally-with-compose). Your
+non-root account needs access to the trusted local Docker socket. Verify
+the installed image and keep its approved full `sha256:` ID as `image_id`.
+To see the local ID, run
+`docker image inspect --format '{{.Id}}' dgtlmoon/changedetection.io:0.71.3`.
+
+```python
+reply = run_monitor("--compose-dir", monitor, "--changedetection", page,
+                    "--owner-meta", marker, "--compose-worker", image_id,
+                    "--confirm-periodic", "--checks", "3", "--reuse-seconds", "600")
+reply.check_returncode()
+series = json.loads(reply.stdout)
+print(series["monitor_url"], series["checks"], series["changes"], series["paused"])
+```
+
+The example checks immediately and twice more at least ten minutes apart.
+`changes` counts text changes after the first snapshot. A completed series
+exits 0 even when the text changed. Start the [Compose UI](#run-locally-with-compose)
+with this project's `monitor.env` and the same trusted image to inspect the
+paused watch and compare versions. Leave both pauses enabled. Resuming the
+client's own scheduler bypasses this series limit and Desktop checks.
+
+Each GET uses the same verified personal port. Workbench rechecks Desktop,
+the allowance, the listener and page ownership. It passes verified HTML on
+stdin to a disposable, network-disabled changedetection.io processor. The
+processor saves the initial text and changed versions through the client's
+history API. Keep the project private and unmodified throughout the run.
+The datastore contains the page URL, snapshot text and local API credentials.
+
+A refusal, redirect, lost marker, changed route, exhausted allowance or
+worker error stops the series with exit 1. No direct retry or exit change
+follows. Previous snapshots can remain on disk. Investigate before starting
+a new series with fresh approval and a new directory. Omitting all three
+options `--checks`, `--confirm-periodic` and `--compose-worker` preserves
+[paused preparation](#prepare-paused-watches) without launching a worker.
 
 ## Native changedetection.io
 
@@ -577,3 +625,15 @@ exactly two watches via the local API, each paused and bound to
 `workbench-personal` with `html_requests`. The global pause remained on
 and the server observed only the two CLI marker checks. No scheduled
 fetch, notification or external network access was tested in that run.
+
+For the [bounded series](#run-a-bounded-series),
+`python -m unittest tests.test_desktopwatch208` checks consent, count,
+intervals, Desktop refusal, listener loss, a changed marker and HTTP 429.
+In a loopback-only Linux ARM64 guest the additional
+[installed test](../tests/test_desktopwatch208.py) used Docker 28.5.2,
+Compose 2.40.3 and changedetection.io 0.71.3. It used a synthetic Desktop
+selection, an actual Workbench personal listener and a local HTTPS fixture.
+After admission, three GETs returned two distinct versions. The client's
+API returned both expected text snapshots, one paused watch and a global
+pause. Bringing up the UI added no tunnel. The test intercepted the two
+300-second sleeps, so it did not measure elapsed scheduling time.

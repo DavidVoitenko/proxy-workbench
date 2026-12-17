@@ -227,6 +227,56 @@ For `/api/personal/check`, `/api/personal/check-resume` and
 `address`, repeating the full target URL and the IPv6 address being approved.
 Do not submit an earlier confirmation after changing either value.
 
+### Export IPv6 matches for your program
+
+Use `ipv6-pair export` to build a local list of proxy URLs from previous
+**My proxies** checks. The command reads the encrypted file only. It sends
+no requests, does no DNS lookup and leaves your network settings unchanged.
+The paired diagnostics described below have a separate history and cannot
+qualify an access for this export.
+
+1. In **My proxies**, use the encrypted file for both the accesses and a
+   saved HTTPS domain profile with a fixed IPv6 address. Check the profile
+   with exit lookup enabled against your own IP echo. Each required attempt
+   must have confirmed both an IPv6 destination and a public IPv6 exit.
+2. Close Workbench. Replace the example URL and documentation address with
+   your exact saved URL and pin. Run the preview and enter the vault password
+   at the prompt. For automation, `--passphrase-stdin` reads one line from
+   a private pipe.
+3. Pick one to twenty `token` values from the same `profile_id`. Each
+   `file_row` counts from one within the encrypted file. The report shows
+   the required check times in Unix seconds and whether the row needs
+   credentials (`auth`). A different response rule produces a separate
+   profile even with the same URL and address.
+4. Repeat the command with those tokens in the order your program needs.
+   Supply `--confirm-credentials` if any chosen proxy requires a login.
+   Choose a new `.txt` file in a directory you control outside the data
+   folder. Protect this file as a secret. It contains one plaintext proxy
+   URL per line, including any confirmed credentials.
+
+```sh
+proxy-workbench ipv6-pair export --data ./workbench-data \
+  --target https://status.example.org/ip --ipv6 2001:db8::10 --window two_24h
+
+proxy-workbench ipv6-pair export --data ./workbench-data \
+  --target https://status.example.org/ip --ipv6 2001:db8::10 --window two_24h \
+  --select TOKEN1 TOKEN2 --output ./client.txt --confirm-credentials
+```
+
+Choose `last_24h` (default), `two_24h`, `last_7d` or `two_7d`. A repeat
+requires two consecutive qualifying attempts. Expired accesses, pending
+deletions, outstanding proxy failures, exhausted budgets and proxies on the
+local denylist are excluded. The command checks the selection again before
+publishing the file. A changed vault, window or invalidated row cancels
+the entire export. Preview again after `selection_changed`. Existing files
+are preserved.
+
+Exit code 0 means the preview found matches or the export succeeded. Code
+3 means the preview was empty. Code 2 indicates an error. For
+`profile_not_found`, check the saved URL, path, port and pin. The exported
+URLs configure proxy access only. Your program controls its own destination
+and address selection. The checks cannot guarantee which family it will use.
+
 ## Compare IPv4 and IPv6
 
 In **My proxies**, mark the rows to compare. Choose **Compare IPv4 and IPv6**

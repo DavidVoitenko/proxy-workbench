@@ -10,6 +10,10 @@ _ADVICE = {
         'Review the device DNS settings and resolver logs for that period before changing any proxy.'),
     'target': ('The same gateway error occurred directly and through every measured proxy. Other services passed.',
                'Check the service and its gateway logs. Keep the proxy list unchanged.'),
+    'gateway_response': (
+        'Every measured proxy received the same gateway error for one service. Other services passed. '
+        'The direct check passed for the first service only. The cause remains unknown.',
+        'Compare the affected service and gateway logs with the saved status. Keep the proxy list unchanged.'),
     'path': ('One proxy path failed across services. Other paths and the direct check passed.',
              'Review the failed path and its saved recovery history before changing the proxy list.'),
     'possible_internet_connection': (
@@ -104,6 +108,10 @@ class Diagnosis:
             self.add(pattern, 'possible_internet_connection', 'insufficient_control_times', control_times=1)
         elif window['cause'] in ('target', 'path'):
             self.add(pattern, window['cause'], 'direct_and_peers_agree', control_times=1, **details)
+        elif finding == 'target' and details['target'] != 0 and pairs == {'passed': window['rows']}:
+            # One bound GET of the first URL can verify a healthy comparator,
+            # never a refusal on a different URL.
+            self.add(pattern, 'gateway_response', 'target_control_missing', control_times=1, **details)
         elif finding == 'passed' and pairs == {'passed': window['rows']}:
             self.add(pattern, 'passed', 'all_paths_passed', control_times=1)
         else:
@@ -174,6 +182,8 @@ def _selected(selected, window):
             details.update(event=window['event'], control_times=window['supporting_control_times'])
         review.add(None, window['finding'], window['reasons'][0], **details)
         return review.result()
+    if window['finding'] in ('target', 'gateway_response'):
+        return dict(selected, control_times=window['control_times'])
     if window['event'] == 'recovery':
         return dict(selected, event='recovery', reason='all_paths_recovered',
                     summary='All measured paths and the direct check passed after a shared connection loss.')

@@ -52,7 +52,7 @@ def _parser():
                         help='allow pinned local programs to check private profiles offline, even in preview')
     parser.add_argument('--confirm-loopback-check', action='store_true',
                         help='with --server-data, require every client and protocol to pass a synthetic '
-                             'exchange (HTTP and SOCKS5 over TCP, macOS, even in preview)')
+                             'exchange (HTTP, HTTPS and SOCKS5 over TCP, macOS, even in preview)')
     parser.add_argument('--output', metavar='DIRECTORY', help='new private directory for export')
     parser.add_argument('--with-manifest', action='store_true',
                         help='include a manifest and server snapshot from --server-data or --server-requirements')

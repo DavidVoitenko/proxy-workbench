@@ -6,6 +6,10 @@
 
 ## Новые команды и действия
 
+- В **Шлюзе** доступна [проверка IP по сведениям proxycheck.io](connection-review.md#check-my-ip-or-a-measured-exit). Двойной сигнал риска при проверке выбранного выхода ограничивает новые подключения в текущем процессе. Сетевой запрос возможен только после согласия.
+- В Desktop появились [смена и возврат корпоративного PAC](corporate-pac.md#смена-и-возврат-в-desktop), [порог подтверждения домашнего IP](provider-allowlist.md#wait-for-a-stable-home-connection) и номер сервиса при HTTP 502, 503 или 504 на нескольких маршрутах.
+- В CLI доступны [выборка по двум признакам IPv6](personal-history.md#export-ipv6-matches-for-your-program), [сверка полей двух HAR](owner-fetch.md#compare-verified-json-fields) и [продолжение архива локальных портов](export-events.md#continue-the-same-history).
+- В Linux проверены [серия снимков в changedetection.io](change-monitor.md#run-a-bounded-series) и [перенос профиля в новый AppImage](portable.md#upgrade-a-linux-appimage-and-keep-the-previous-copy).
 - [Домашняя раздача Linux](vpn-linux-tun.md#restore-active-home-sharing) может вернуться вместе с туннелем после потери маршрута. Ручная остановка раздачи сохраняется.
 - [Откройте настройки ZeroOmega](omega-profile.md#download-from-desktop) в «Инструментах разработчика», [сверьте профиль устройства](device-invite.md#profile-check) или [проверьте выбранные клиенты через локальный сервер](device-bundle.md#test-a-local-server-and-client-together).
 - В Desktop можно [за один раз добавить несколько подписанных профилей](asset-catalog.md#import-selected-profiles-in-desktop) и [продолжить очередь замен Webshare](provider-replacement.md#work-through-a-webshare-queue-in-desktop) после перезапуска.

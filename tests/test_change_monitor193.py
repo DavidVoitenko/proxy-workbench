@@ -28,7 +28,7 @@ class DesktopTests(LocalPage, unittest.TestCase):
         self.enterContext(patch.dict(os.environ, PROXY_WORKBENCH_GATEWAY_TOKEN=''))
         self.root = Path(self.enterContext(tempfile.TemporaryDirectory())).resolve()
         self.desktop = self.enterContext(ThreadingHTTPServer(('127.0.0.1', 0), gui.Handler))
-        self.desktop.app = SimpleNamespace(token=TOKEN, personal=SimpleNamespace(handle=self.personal))
+        self.desktop.app = SimpleNamespace(token=TOKEN, data=self.root, personal=SimpleNamespace(handle=self.personal))
         self.session = dict(api_port=self.desktop.server_port, api_token=TOKEN, access_id=ACCESS)
         self.enterContext(patch.object(system_proxy_gateway, 'select', self.select))
         self.changes = {}

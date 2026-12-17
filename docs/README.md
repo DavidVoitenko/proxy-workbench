@@ -10,6 +10,10 @@ The guides cover the current checkout. The downloadable 3.1.0 builds predate pri
 | --- | --- |
 | Install the desktop app and verify a download | [Quick start](guide.md#-quick-start) · [Signatures and checksums](signing.md) |
 | Import your own proxies and connect Webshare, Proxy-Cheap, Proxy-Seller or Decodo Residential | [Private accounts](personal.md) · [Свои прокси](personal.ru.md) |
+| Check proxy network reports | [Check your IP or a measured exit](connection-review.md#check-my-ip-or-a-measured-exit) · [Data sent to the providers](privacy.md) |
+| Review and export saved results | [Gateway errors on a second service](target-health.md#identify-a-gateway-error-when-the-direct-check-covered-another-service) · [Export IPv6 matches](personal-history.md#export-ipv6-matches-for-your-program) · [Continue local Git history](export-events.md#continue-the-same-history) |
+| Manage access | [Stable Webshare IP](provider-allowlist.md#wait-for-a-stable-home-connection) · [Замена и возврат PAC в Desktop](corporate-pac.md#смена-и-возврат-в-desktop) · [Linux AppImage upgrade](portable.md#upgrade-a-linux-appimage-and-keep-the-previous-copy) |
+| Monitor an approved page | [Periodic changedetection.io snapshots](change-monitor.md#run-a-bounded-series) · [Offline HAR field comparison](owner-fetch.md#compare-verified-json-fields) |
 | Check large collections | [First batch and recovery](run-stream-recovery.md#первая-партия-адресов) · [Diagnose DNS from saved jobs](target-health.md#distinguish-dns-failures-from-connection-loss) |
 | Export profiles and local ports | [ZeroOmega](omega-profile.md#download-from-desktop) · [Private Git snapshots](export-events.md#private-git-repository-of-running-group-ports) · [TCP listener options](proxybroker.md#choose-the-tcp-queue-and-http-request-mode) |
 | Manage signed files and access | [Import a profile batch](asset-catalog.md#import-selected-profiles-in-desktop) · [DNS on Windows](dns-lab.md#regional-dns-pairs-on-windows) · [Webshare queue in Desktop](provider-replacement.md#work-through-a-webshare-queue-in-desktop) |

@@ -5,6 +5,7 @@ from datetime import datetime, timezone
 import hashlib
 import hmac
 import json
+import re
 from time import monotonic_ns
 
 from . import branding
@@ -23,6 +24,7 @@ TIMELINE_COMMENT = ('Signed GETs. URL is a placeholder. Start is the local Deskt
                     'Durations measure the signed transfer only. Wait includes response headers.')
 PLACEHOLDER = 'https://owner.invalid/'
 SCOPE_FIELD = '_workbenchOwnerScope'
+FIXTURE_SCOPE_FIELD = '_workbenchFixtureScope'
 COMMENT = 'Signed GET. URL and date are placeholders. Wait includes response headers.'
 TRANSFER_ERRORS = frozenset({'timeout', 'fetch_failed', 'unsupported_encoding',
                              'incomplete_body', 'invalid_length', 'too_large'})
@@ -79,7 +81,8 @@ def verified_fixture(data, language, digest):
 class Capture:
     """Record scalar measurements and, only with explicit consent, verified test data."""
 
-    def __init__(self, scope, *, paired=False, fixture_sha256=None):
+    def __init__(self, scope, *, paired=False, fixture_sha256=None, fixture_scope=None):
+        self.fixture_scope = fixture_scope
         self.fixture_sha256 = fixture_sha256
         self.fixture = None
         self.scope = scope
@@ -161,6 +164,8 @@ class Capture:
             text, language = self.fixture
             if len(text) != size:
                 raise ValueError('invalid_fixture_size')
+            if self.fixture_scope is not None:
+                document['log'][FIXTURE_SCOPE_FIELD] = self.fixture_scope
             document['log']['comment'] = _FIXTURE_COMMENT
             entry['request']['headers'] = [
                 dict(name='Accept', value='application/json'),
@@ -189,6 +194,10 @@ def check_layout(document, *, fixture_sha256=None):
     response = entry['response']
     capture = Capture(log[SCOPE_FIELD], fixture_sha256=fixture_sha256)
     if fixture_sha256 is not None:
+        if FIXTURE_SCOPE_FIELD in log:
+            if not re.fullmatch('[a-f0-9]{64}', log[FIXTURE_SCOPE_FIELD]):
+                raise ValueError('invalid_fixture_scope')
+            capture.fixture_scope = log[FIXTURE_SCOPE_FIELD]
         text = response['content']['text']
         _, language, _ = entry['request']['headers']
         if type(text) is not str:
@@ -211,6 +220,25 @@ def check_layout(document, *, fixture_sha256=None):
     expected = capture._document(entry['_result'], duration, timings)
     if json.dumps(document, sort_keys=True, allow_nan=False) != json.dumps(expected, sort_keys=True):
         raise ValueError('invalid_layout')
+
+
+def compare_fixtures(before, after):
+    """Compare two complete, pinned samples already checked by check_layout."""
+    left, right = before['log'], after['log']
+    first, second = left['entries'][0], right['entries'][0]
+    if (before == after or not hmac.compare_digest(left[FIXTURE_SCOPE_FIELD], right[FIXTURE_SCOPE_FIELD])
+            or first['request']['headers'] != second['request']['headers']):
+        raise ValueError('incompatible_fixtures')
+    old = first['response']['content']['text']
+    new = second['response']['content']['text']
+    if (old == new) != (left[SCOPE_FIELD] == right[SCOPE_FIELD]):
+        raise ValueError('inconsistent_fixture_scope')
+    previous, current = json.loads(old), json.loads(new)
+    changes = [dict(field=name, before=previous.get(name), after=current.get(name))
+               for name in sorted(previous.keys() | current.keys())
+               if previous.get(name) != current.get(name)]
+    return dict(schema=1, kind='owner_fixture_compare', review_required=bool(changes),
+                bytes_changed=old != new, changes=changes)
 
 
 def utc_start():

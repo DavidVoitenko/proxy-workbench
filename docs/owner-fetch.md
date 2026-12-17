@@ -678,10 +678,61 @@ Open the file locally. Check `request.headers` for Accept, Accept-Language
 and Accept-Encoding, and `response.headers` for Content-Type,
 Content-Length and X-Workbench-HAR. The JSON is in `response.content.text`.
 The URL and date remain placeholders. No marker, credentials, signing
-headers, cookies or addresses are copied. Use a single recording without
-timeline, comparison or repeat flags. Omit `--fixture-sha256` for an
-ordinary redacted HAR. Unset the pin and restart Desktop to revoke this
-extra permission.
+headers, cookies or addresses are copied. Keep these recordings separate
+from timelines, sessions, ordinary `--before`, `--compare-group` and
+`--repeat`. Omit `--fixture-sha256` for an ordinary redacted HAR. Unset the
+pin and restart Desktop to revoke this extra permission.
+
+### Compare verified JSON fields
+
+Use two new, separately approved test responses to the **same** signed GET.
+Start with `test.har` from the example above. For a second example, have
+your service return the following 42 bytes, including the final LF, with
+the same recording headers. Verify its digest locally from the intended
+test data. Never take the expected pin from an untrusted recording.
+
+~~~sh
+printf '%s\n' '{"ok":true,"database":false,"queue":true}' | shasum -a 256
+export PROXY_WORKBENCH_FETCH_HAR_FIXTURE_SHA256=a540c87ecfbc1bbbe40a53a7c382e4730d7e92313bf04a21d8ff35ef464b912c
+~~~
+
+Restart Desktop with the new pin, the same data folder and the original
+page, group, signer and preset. Start the group again. Observe any service
+pause. In the client shell, supply the two approved pins and authorize
+one more GET.
+
+~~~sh
+first=828d2cfe4381b6da3978da5d7fa07ce1468563861111afa05a4a70dec1327efc
+second=a540c87ecfbc1bbbe40a53a7c382e4730d7e92313bf04a21d8ff35ef464b912c
+proxy-workbench owner-har --port 8765 --header-file "$HOME/wba-private/fetch.header" \
+  --preset health --country DE --confirm-get --output changed.har \
+  --fixture-before test.har "$first" --fixture-sha256 "$second"
+~~~
+
+The client checks the first file before contact. Only the current request
+and second pin go to Desktop. The client compares scope after the GET.
+On success it saves the second private HAR and prints a JSON report.
+To repeat the comparison offline, even after Desktop stops, run only
+
+~~~sh
+proxy-workbench owner-har --fixture-before test.har "$first" --fixture-after changed.har "$second"
+~~~
+
+- Exit 1 means a field was added, removed or changed. For the example,
+  `changes` lists `cache` from false to null, `database` from true to false
+  and `queue` from null to true. A null means the field was absent. Only
+  the five approved boolean fields can appear. No headers, raw body,
+  pins or scope tags appear in the report.
+- Exit 0 means the fields agree. `bytes_changed` can still be true when
+  field order or a final LF changed. Timings do not affect this result.
+- Exit 2 means the command failed. A scope mismatch after a live GET
+  discards the new sample. Check both pins, private file permissions and
+  scope. Use two distinct original files. The client
+  rechecks the entire layout and approved body of each. A new
+  `log._workbenchFixtureScope` HMAC matches the same configured request
+  across different pins. The original owner scope still includes the pin.
+  Older files lacking the new tag cannot be compared this way. The tags
+  cannot authenticate edited files or establish which exit delivered them.
 
 ## Read the response
 

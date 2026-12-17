@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 import argparse
-from contextlib import closing, suppress
+from contextlib import closing, ExitStack, suppress
 import hashlib
 import hmac
 from http.client import HTTPConnection, HTTPException
@@ -13,6 +13,7 @@ import re
 import socket
 import stat
 import sys
+import time
 
 from . import corporate_bundle, gateway, route_policy
 
@@ -65,13 +66,16 @@ def _compose_settings(root, parent, target, ui_port, pages, proxy_payload):
                 f"MONITOR_DATA='{root}/datastore'\nMONITOR_PROXIES='{target}'\n"
                 f"MONITOR_UID={os.geteuid()}\nMONITOR_GID={os.getegid()}\n"
                 f"MONITOR_UI_PORT={ui_port}\n")
+    digest = None
     if pages:
         seed = (json.dumps(pages) + '\n').encode('ascii')
         corporate_bundle.publish_private_file(root / 'datastore' / 'workbench-pages.json', seed,
                                               expected_parent=data)
-        settings += 'MONITOR_WATCH_SHA256=' + hashlib.sha256(proxy_payload + seed).hexdigest() + '\n'
+        digest = hashlib.sha256(proxy_payload + seed).hexdigest()
+        settings += 'MONITOR_WATCH_SHA256=' + digest + '\n'
     corporate_bundle.publish_private_file(root / 'monitor.env', settings.encode('utf-8'),
                                           expected_parent=parent)
+    return digest
 
 
 class _Route:
@@ -105,7 +109,7 @@ class _Route:
 
 
 def prepare(port: int | None = None, *, confirmed=False, output=None, reuse_seconds=300, compose_dir=None,
-            desktop=None, owner=None, pages=(), marker=None):
+            desktop=None, owner=None, pages=(), marker=None, checks=None, confirm_periodic=False, compose_worker=None):
     """Check readiness and optionally prepare a file or a local Compose project."""
     if pages:
         from .change_monitor_crawl4ai import checked_html, validate_pages
@@ -123,6 +127,14 @@ def prepare(port: int | None = None, *, confirmed=False, output=None, reuse_seco
         raise MonitorError('invalid_interval')
     if compose_dir is not None and output is not None:
         raise MonitorError('invalid_arguments')
+    periodic = checks is not None
+    if periodic or confirm_periodic or compose_worker is not None:
+        if (type(checks) is not int or not 2 <= checks <= 12 or confirm_periodic is not True
+                or len(pages) != 1 or compose_worker is None or not 300 <= reuse_seconds <= 3600):
+            raise MonitorError('invalid_arguments')
+        if sys.platform != 'linux':
+            raise MonitorError('linux_non_root_required')
+    stack = ExitStack()
     try:
         if compose_dir is not None:
             if os.name != 'posix' or os.geteuid() == 0:
@@ -142,10 +154,14 @@ def prepare(port: int | None = None, *, confirmed=False, output=None, reuse_seco
                 raise MonitorError('empty_private_directory_required')
             if os.path.lexists(target):
                 raise MonitorError('output_exists')
+        if periodic:
+            from .change_monitor_compose import worker
+            snapshot = stack.enter_context(worker('changedetection', 'dgtlmoon/changedetection.io:0.71.3',
+                                                  compose_worker, monitor_dir=root))
         route = _Route(port, confirmed, desktop, owner)
         if pages:
             for index, page in enumerate(pages):
-                checked_html(route, page, marker, delay=index > 0)
+                body = checked_html(route, page, marker, delay=index > 0)
         else:
             route.ready()
         result = dict(ok=True, url=route.url, written=output is not None, identity_verified=desktop is not None)
@@ -163,8 +179,23 @@ def prepare(port: int | None = None, *, confirmed=False, output=None, reuse_seco
             if pages:
                 route.verify()
                 result['watches'] = len(pages)
-            _compose_settings(root, parent, target, ui_port, pages, payload)
-        if output is not None:
+            digest = _compose_settings(root, parent, target, ui_port, pages, payload)
+            if periodic:
+                previous = None
+                changes = 0
+                for index in range(checks):
+                    if index:
+                        time.sleep(reuse_seconds)
+                        route.verify()
+                        body = checked_html(route, page, marker, delay=False)
+                    route.verify()
+                    header = json.dumps([digest, previous]).encode('ascii') + b'\n'
+                    current = snapshot(header + body)
+                    route.verify()
+                    changes += int(previous is not None and current != previous)
+                    previous = current
+                result.update(checks=checks, changes=changes, paused=True)
+        if output is not None and not periodic:
             route.verify()
         return result
     except MonitorError:
@@ -173,6 +204,8 @@ def prepare(port: int | None = None, *, confirmed=False, output=None, reuse_seco
         raise MonitorError('output_exists') from None
     except (ValueError, OSError, NotImplementedError):
         raise MonitorError('unsafe_output') from None
+    finally:
+        stack.close()
 
 
 def _record(config, digest):
@@ -291,6 +324,10 @@ def _parser():
                              help='Check one owned page with the offline Firecrawl Markdown converter on Linux')
     parser.add_argument('--changedetection', action=_Once, metavar='HTTPS_URL',
                         help='Prepare paused watches with --compose-dir, --desktop-stdin and --owner-meta')
+    parser.add_argument('--checks', action=_Once, type=int,
+                        help='Run 2 to 12 checks of one --changedetection page with --compose-worker')
+    parser.add_argument('--confirm-periodic', action='store_true',
+                        help='I approve repeated GETs and saving text history in this new private project')
     parser.add_argument('--compose-worker', action=_Once, metavar='IMAGE_ID',
                         help='Use local Docker Compose instead of Podman, with a reviewed sha256: image ID')
     parser.add_argument('--also-page', action='append', metavar='HTTPS_URL',
@@ -313,12 +350,16 @@ def main(argv=None):
         if args.desktop_stdin:
             from .change_monitor_desktop import DesktopSession
             desktop = DesktopSession.from_stdin()
+        if args.changedetection is None and (args.checks is not None or args.confirm_periodic):
+            raise MonitorError('invalid_arguments')
         if args.changedetection is not None:
             if (args.compose_dir is None or desktop is None or args.state_dir is not None
-                    or args.baseline is not None or args.compose_worker is not None):
+                    or args.baseline is not None):
                 raise MonitorError('invalid_arguments')
             result = prepare(confirmed=args.confirm_personal, compose_dir=args.compose_dir, desktop=desktop,
                              owner=args.confirm_owner, marker=args.owner_meta,
+                             checks=args.checks, confirm_periodic=args.confirm_periodic,
+                             compose_worker=args.compose_worker,
                              pages=(args.changedetection, *(args.also_page or ())),
                              reuse_seconds=300 if args.reuse_seconds is None else args.reuse_seconds)
         elif args.client_settings is not None:

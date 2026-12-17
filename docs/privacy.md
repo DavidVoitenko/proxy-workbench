@@ -77,6 +77,16 @@ The recent error list stays in the current tab for up to 15 minutes.
 
 ## Local files and optional features
 
+**Optional proxy network check.** Under Gateway, **Check my IP** sends
+a direct request to `api64.ipify.org` after confirmation and then sends
+the observed address to `proxycheck.io`. **Show measured exits** reads
+local results only. Confirming one selected exit sends that one measured
+IP to `proxycheck.io` directly. Both services can see your network address
+and may log requests. No API key, account details, proxy URLs or browser
+history are sent. There is no background polling. Do not confirm either
+action if this disclosure is unsuitable. The [temporary gateway pause](connection-review.md)
+is local to this Desktop process.
+
 On macOS, **Check GitHub once** uses the GitHub release API to compare
 a verified local catalog and DMG with the published metadata. It shares
 the daily request limit and does not enable scheduled checks.

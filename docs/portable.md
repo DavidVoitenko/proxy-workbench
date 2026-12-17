@@ -13,7 +13,7 @@ a privileged system helper still require their own setup.
 | Windows | Extract the whole kit to a fresh folder and open `proxy-workbench-gui.exe` | Both EXEs, the marker, `data`, `cache` and `logs` |
 | Linux | Make the image executable and open it | The image and `<exact image filename>.profile` beside it |
 
-On Linux, using a stable name lets a replacement image find the same profile.
+On Linux, use the [side-by-side upgrade](#upgrade-a-linux-appimage-and-keep-the-previous-copy) to retain the old image and its own profile.
 For [a private WireGuard port](wireguard-port.md), run the image once with
 `--print-paths` and install the pinned core in its own data directory. Pass
 that same directory to `wireguard-port --data`. The child supervisor uses
@@ -81,6 +81,58 @@ instead of the host keyring. Explicit exports, the system browser and
 operating-system temporary files have their own storage. A profile can still
 contain sensitive data. Its marker prevents accidental adoption and provides
 no proof of authorship or encryption.
+
+## Upgrade a Linux AppImage and keep the previous copy
+
+Use a trusted source checkout with Python 3.11+ and the project dependencies
+available. Neither AppImage needs installation. This offline utility prepares
+a new directory and leaves the original image and profile together for rollback.
+
+1. Choose a newer Workbench type-2 AppImage for the same architecture and
+   flavor. Obtain both whole-file SHA-256 values independently from trusted
+   release records. Verify any required signatures separately before proceeding.
+   The utility checks bytes and container headers. It cannot authenticate the
+   publisher, compare versions or predict the next build's schema support.
+2. Run `"$HOME/Current/Workbench.AppImage" --quit` if Desktop is open.
+   Stop all workers and close every writer. Keep a separate backup. Use
+   private local directories owned by your normal account and an unused
+   destination name. Allow space for both the new image and a full copy of
+   the profile, including caches, logs, vaults and credentials.
+3. From the checkout root, substitute both digests and preview the copy.
+
+   ```sh
+   python3 -B packaging/verify_portable_linux.py \
+     --upgrade-appimage "$HOME/Current/Workbench.AppImage" --current-sha256 OLD_HASH \
+     --image "$HOME/Downloads/New.AppImage" --sha256 NEW_HASH --into "$HOME/Next"
+   ```
+
+   Review `current`, `image`, both hashes, `arch`, `profile_bytes` and `launch`.
+   Repeat the command with `--confirm PLAN_ID` using the returned `plan_id`.
+   The utility checks the source again, copies the new image under the old
+   filename and verifies the copied files. It publishes the entire directory
+   with a single rename that refuses any existing destination. It never
+   runs either image.
+4. After `ready`, check the new data path and saved profiles before normal use.
+
+   ```sh
+   "$HOME/Next/Workbench.AppImage" --print-paths
+   "$HOME/Next/Workbench.AppImage" profile list --json
+   ```
+
+   The data path should end in `Next/Workbench.AppImage.profile/data`.
+   To **roll back**, quit the new copy, stop all its workers and reopen
+   `"$HOME/Current/Workbench.AppImage"`. Keep the newer profile separate.
+   Changes after the upgrade stay in that copy. Never open its migrated
+   database with the older program.
+
+The source must have a recognized profile marker and only `data/` under
+`.profile/`. The stopped-workspace checks allow 512 MiB, 2,048 entries
+and eight nested directory levels. Links, special files, pending journals,
+unfinished temporary files and active instance locks block the copy.
+On exit 2, leave both profiles intact. Close writers cleanly and preview
+again after resolving the refusal. If free space runs out during extraction
+on first launch, check the temporary filesystem as well. Never run from a
+partial staging directory.
 
 ## Transfer settings between Windows and Linux
 
@@ -583,6 +635,13 @@ executable ran from a read-only FUSE mount owned by UID 1000. Both launches
 returned HTTP 200 for the local interface and released the mount after
 `--quit`. The saved gallery profile retained its ID and contents.
 
+A separate offline Linux arm64 CLI check used two real AppImage builds with
+`APPIMAGE_EXTRACT_AND_RUN=1` as UID 1000. The confirmed upgrade preserved
+the gallery profile ID and contents in the new directory, left the original
+files unchanged and reopened the same profile with the original image.
+The upgrade utility ran from source with Python available. FUSE and desktop
+launch during this upgrade need separate checks.
+
 Both desktop checks used a program that recorded the browser URL. Rendering
 in a desktop browser, physical media and other Linux architectures need
 separate checks. The simulated Windows fixture does not verify native
@@ -599,7 +658,7 @@ Windows startup.
 | Verified Linux source folder | `packaging/build_linux_portable.py` |
 | Linux portable source launch | `packaging/linux_portable.py` |
 | AppDir and Linux type-2 AppImage builder | `packaging/build_linux_appimage.py` builds offline. Native arm64 CLI and desktop host verified with FUSE and extraction. |
-| Portable updates | Windows verified `install --update` preserves the marker decision. Replace Linux images under the same name while stopped. No unattended binary replacement. |
+| Portable updates | Windows verified `install --update` preserves the marker decision. Linux [confirmed side-by-side upgrade](#upgrade-a-linux-appimage-and-keep-the-previous-copy) keeps the old pair. No unattended binary replacement. |
 | Signed builds, antivirus false-positive work | separate tasks. The kit only records signing state |
 
 ## Pass an echo key to one AppImage session

@@ -6,6 +6,11 @@ The format follows Keep a Changelog and semantic versioning.
 
 ### Integrated source changes awaiting acceptance
 
+- Add opt-in checks for the current network IP and measured public exits. Temporarily exclude a measured exit in the local gateway and group ports when the provider flags both proxy activity and possible compromise.
+- Reuse the last broad throughput selection across API pages while all filter boundaries and permissions still match. Identify the affected service in a saved multi-target check even without a direct comparison for that service.
+- Check authenticated HTTPS proxy compatibility with local Mihomo and sing-box. Export personal entries with both exit and destination IPv6 evidence. Change or restore corporate PAC settings and configure stable home IP observations in Desktop.
+- Update a Linux AppImage in a new directory, resume a private Git archive, compare verified HAR fields and record a bounded series of changedetection.io snapshots on Linux.
+
 - Admit filtered checks in bounded batches under one transaction and reduce first-page work for broad API queries. Distinguish a saved DNS failure from a connection outage in Desktop and the CLI.
 - Recover a dedicated Linux home gateway on the same verified uplink. Verify the entire activated subscription before enabling copy, download or app handoff. Test both HTTP and SOCKS5 for each selected local client.
 - Import and archive multiple signed profiles in Desktop. Review a saved Webshare queue and approve one replacement at a time. Recover an interrupted regional DNS update on Windows.

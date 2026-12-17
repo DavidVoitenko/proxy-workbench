@@ -8148,7 +8148,7 @@ _OWNER_JSON_LIMITS = {
     '/api/personal/provider-replacement': 128 * 1024,
     '/api/personal/attempt-report': 4096,
     '/api/personal/check-progress': 1024, '/api/personal/check-resume': 32768,
-    '/api/personal/corporate-pac': 32768,
+    '/api/personal/corporate-pac': 131072,
     '/api/personal/pair-default': 16384, '/api/personal/dns-gateway': 12 * 1024 * 1024,
     '/api/personal/check-forget': 1024, '/api/personal/reference-store': 16384, '/api/network-trust': 16384,
     '/api/attempt-report': 4096, '/api/allowlist-from-usage': 128 * 1024,
@@ -8792,6 +8792,9 @@ class Handler(BaseHTTPRequestHandler):
                 return self.respond(404, dict(code='disabled'))
             from .tailnet_panel import handler
         elif path == '/api/connection-review':
+            if (isinstance(payload, dict) and payload.get('action') in ('risk-page', 'risk-self', 'risk-exit')
+                    and self.server.server_address[0] != '127.0.0.1'):
+                return self.respond(404, dict(code='disabled'))
             from .connection_review import handler
         elif path == '/api/observe-panel':
             if (isinstance(payload, dict) and 'display_addresses' in payload

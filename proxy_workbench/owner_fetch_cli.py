@@ -54,6 +54,10 @@ def _parser():
                         help='require a matching private HAR scope before the GET')
     source.add_argument('--fixture-sha256', action=_Selection, metavar='HEX',
                         help='save selected headers and verified test JSON for this one GET')
+    parser.add_argument('--fixture-before', nargs=2, metavar=('HAR', 'SHA256'), action=_Selection,
+                        help='compare verified test fields with an earlier private fixture and its approved pin')
+    parser.add_argument('--fixture-after', nargs=2, metavar=('HAR', 'SHA256'), action=_Selection,
+                        help='offline only, compare this pinned HAR with --fixture-before without a GET')
     parser.add_argument('--compare-group', metavar='ID', action=_Selection,
                         help='record the primary group, or with --repeat test the separately approved group once')
     parser.add_argument('--entry', type=int, metavar='N', action=_Selection,
@@ -170,6 +174,26 @@ def _sample(raw, *, timeline=False, entry=None, fixture_sha256=None):
     return doc, har_report_compare.analyze(sample, 'recording', {'owner.invalid'})
 
 
+def _read_fixture(source):
+    path, pin = source
+    try:
+        if not re.fullmatch('[0-9a-f]{64}', pin):
+            raise ValueError
+        document, _ = _sample(_read(path), fixture_sha256=pin)
+        if owner_fetch_har.FIXTURE_SCOPE_FIELD not in document['log']:
+            raise ValueError
+        return document
+    except (OSError, ValueError, TypeError, KeyError, RecursionError):
+        raise _Error('expected a new private 0600 fixture recording with its approved SHA-256') from None
+
+
+def _fixture_report(before, after):
+    try:
+        return owner_fetch_har.compare_fixtures(before, after)
+    except (ValueError, KeyError):
+        raise _Error('use two distinct fixture recordings with matching page, group, signer and preset') from None
+
+
 def _summary(item):
     return dict(result=item['_result'], status=item['response']['status'],
                 received_bytes=item['response']['_receivedBytes'], time_ms=item['time'])
@@ -255,6 +279,16 @@ def _run(args):
             raise _Error('check private 0600 receipts, start at the first request and keep one session in order') from None
         print(json.dumps(report))
         return int(report['review_required'])
+    if args.fixture_after is not None:
+        if args.fixture_before is None or any(
+                value is not None and value is not False for name, value in vars(args).items()
+                if name not in ('fixture_before', 'fixture_after')):
+            raise _Error('offline comparison requires only --fixture-before and --fixture-after')
+        report = _fixture_report(_read_fixture(args.fixture_before), _read_fixture(args.fixture_after))
+        print(json.dumps(report))
+        return int(report['review_required'])
+    if args.fixture_before is not None and args.fixture_sha256 is None:
+        raise _Error('--fixture-before requires --fixture-after or a recording with --fixture-sha256')
     if args.port is None or not args.header_file:
         raise _Error('Desktop operations require --port and --header-file')
     if args.save_receipt is not None and args.save_session is None and not args.report_unavailable:
@@ -287,6 +321,7 @@ def _run(args):
         with ExitStack() as stack:
             receipt = _destination(stack, args.save_receipt) if args.save_receipt is not None else None
             return _local(args, match[1].decode('ascii'), pair, receipt)
+    previous_fixture = _read_fixture(args.fixture_before) if args.fixture_before is not None else None
     before = None
     history = []
     source = args.repeat if args.repeat is not None else args.before
@@ -373,6 +408,9 @@ def _run(args):
                 raise _Error('missing or inconsistent delivery, check Desktop version')
             else:
                 report.update(session_saved=True, delivery=public)
+        if previous_fixture is not None:
+            report = _fixture_report(previous_fixture, document)
+            review = report['review_required']
         if args.compare_group is not None and before is None:
             report['comparison_ready'] = not review
         if before is not None:

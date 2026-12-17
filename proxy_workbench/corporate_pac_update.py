@@ -90,7 +90,7 @@ def _compare(previous, current, hosts, mixed, rotating):
     return rows, summary
 
 
-def _review(args, remote, path, proxy, old_proxy):
+def _review(args, remote, path, proxy, old_proxy, *, upload=None):
     hosts = args.confirm_owned_host
     direct = direct_hosts(hosts, args.confirm_direct_host)
     old_direct = direct_hosts(hosts, args.expect_direct_host)
@@ -111,7 +111,9 @@ def _review(args, remote, path, proxy, old_proxy):
     checks = []
     candidate = None
     source = args.pac_url
-    if remote is None:
+    if upload is not None:
+        source = ['desktop-upload', hashlib.sha256(upload).hexdigest()]
+    elif remote is None:
         if not Path(args.pac).is_absolute():
             raise pac.CorporatePACError('local_pac_required')
         candidate = corporate_bundle.local_path(args.pac)
@@ -127,7 +129,9 @@ def _review(args, remote, path, proxy, old_proxy):
                                 or not hmac.compare_digest(token, confirm.lower())):
         raise pac.CorporatePACError('pac_update_mismatch')
 
-    raw = pac._download(remote) if remote is not None else pac._read_local_bytes(candidate, 'pac')
+    raw = upload
+    if raw is None:
+        raw = pac._download(remote) if remote is not None else pac._read_local_bytes(candidate, 'pac')
     current = pac._program_bytes(raw, args.confirm_sha256, require_pin=True, only_proxy=None)
     after = connect_matches(current, proxy, hosts, direct, allow_missing=True)
     rows, summary = _compare(before, after, hosts, bool(direct or old_direct), old_proxy != proxy)
@@ -205,3 +209,78 @@ def update(args, remote):
         raise
     except (OSError, RuntimeError, ValueError):
         raise pac.CorporatePACError('private_pac_required') from None
+
+
+def desktop_rotation(desk, body):
+    """Run under the Desktop profile and personal desk locks. No paths or URLs from the UI."""
+    import secrets
+    import time
+    from types import SimpleNamespace
+    from . import personal
+    from .corporate_pac_desktop import _upload
+
+    ticket = getattr(desk, '_pac_rotation', None)
+    desk._pac_rotation = desk._pac_review = None
+    if desk.listener is not None or desk.running or desk.sync.busy:
+        raise personal.PersonalError('busy')
+    applying = body['action'] == 'rotation-apply'
+    fields = {'action', 'expect_proxy', 'approved_proxy', 'expect_pac_sha256', 'confirm_sha256',
+              'confirm_owned_host', 'previous_direct_positions', 'direct_positions', 'restore'}
+    if body.get('restore') is False:
+        fields.add('pac_base64')
+    if applying:
+        fields.update(('review', 'confirm'))
+    hosts = body.get('confirm_owned_host')
+    if (set(body) != fields or type(body['restore']) is not bool
+            or any(type(body[key]) is not str or not pac._SHA256_RE.fullmatch(body[key])
+                   for key in ('expect_pac_sha256', 'confirm_sha256'))
+            or type(hosts) is not list or not 1 <= len(hosts) <= 64
+            or any(type(name) is not str or not 1 <= len(name) <= 253 for name in hosts)
+            or len(set(hosts)) != len(hosts)):
+        raise personal.PersonalError('invalid_request')
+    if applying and (body['confirm'] is not True or not ticket or body['review'] != ticket[0]
+                     or time.monotonic() >= ticket[1]):
+        raise personal.PersonalError('confirmation_required')
+
+    def names(positions):
+        if (type(positions) is not list or len(positions) >= len(hosts)
+                or any(type(i) is not int or not 1 <= i <= len(hosts) for i in positions)
+                or positions != sorted(set(positions))):
+            raise personal.PersonalError('invalid_request')
+        return [hosts[i - 1] for i in positions]
+
+    try:
+        old_proxy = corporate_pac_policy.approved_proxy(body['expect_proxy'])
+        proxy = corporate_pac_policy.approved_proxy(body['approved_proxy'])
+        if old_proxy == proxy or old_proxy != body['expect_proxy'] or proxy != body['approved_proxy']:
+            raise ValueError
+        data = group_plan._check_folder(corporate_bundle.local_path(desk.path.parent))
+        path = data / 'corporate-pac' / 'proxy.pac'
+        pin = body['confirm_sha256'].lower()
+        # A restore always reopens the private snapshot, including on confirmation.
+        backup = path.with_name(f'previous-{pin}.pac') if body['restore'] else None
+        upload = None if backup else _upload(body['pac_base64'])
+        args = SimpleNamespace(confirm_owned_host=hosts, expect_direct_host=names(body['previous_direct_positions']),
+                               confirm_direct_host=names(body['direct_positions']), keep_previous=True,
+                               expect_pac_sha256=body['expect_pac_sha256'], confirm_sha256=pin,
+                               pac=backup, pac_url=None, confirm_update_sha256=ticket[2] if applying else None)
+        report = _review(args, None, path, proxy, old_proxy, upload=upload)
+        if applying:
+            if not report['applied']:
+                raise ValueError
+            return dict(applied=True, pac_sha256=report['pac_sha256'], backup_sha256=report['backup_sha256'])
+        if report['code'] != 'pac_update_preview':
+            raise ValueError
+        # Both supplied proxy addresses must actually serve a reviewed name.
+        rows = report['rows']
+        if not any(row['previous_rule_line'] and row['position'] not in body['previous_direct_positions']
+                   for row in rows):
+            raise ValueError
+        nonce = secrets.token_hex(16)
+        desk._pac_rotation = (nonce, time.monotonic() + 120, report['update_sha256'])
+        return dict(applied=False, review=nonce, rows=rows, previous_pac_sha256=report['previous_pac_sha256'],
+                    pac_sha256=report['pac_sha256'])
+    except (OSError, RuntimeError, ValueError) as exc:
+        if isinstance(exc, pac.CorporatePACError) and exc.code == 'pac_update_mismatch':
+            raise personal.PersonalError('preview_expired') from None
+        raise personal.PersonalError('invalid_corporate_pac') from None

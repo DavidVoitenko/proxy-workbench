@@ -4,6 +4,11 @@
 
 ## New in the development checkout
 
+In **Gateway**, [check your own IP or a published exit](connection-review.md#check-my-ip-or-a-measured-exit).
+Online lookups require explicit permission to share the address. In **Results**,
+[identify a service that returned a gateway error](target-health.md#identify-a-gateway-error-when-the-direct-check-covered-another-service)
+without repeating requests. On Linux you can [upgrade an AppImage alongside its previous version](portable.md#upgrade-a-linux-appimage-and-keep-the-previous-copy).
+
 In Desktop, [import several profiles together](asset-catalog.md#import-selected-profiles-in-desktop),
 [resume a saved Webshare queue](provider-replacement.md#work-through-a-webshare-queue-in-desktop)
 or [export a personal gateway for ZeroOmega](omega-profile.md#download-from-desktop).

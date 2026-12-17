@@ -1,0 +1,168 @@
+"""Restart a private group-port history via the actual CLI, listeners and Git."""
+from contextlib import redirect_stderr, redirect_stdout
+import io
+import json
+import os
+from pathlib import Path
+import shutil
+import subprocess
+import sys
+import tempfile
+import time
+from types import SimpleNamespace
+import unittest
+from unittest.mock import patch
+
+from proxy_workbench import __main__, export_events_local, export_events_repo, group_ports
+from tests.gateway_support import export_row
+from tests.offline_guard import offline_network
+from tests.test_group_ports import free_port
+
+
+@unittest.skipUnless(shutil.which('git') and (os.name != 'nt' or sys.version_info >= (3, 13)), 'private Git')
+class RestartTests(unittest.TestCase):
+    def setUp(self):
+        self.addCleanup(self.assertEqual, self.enterContext(offline_network()), [])
+        self.home = Path(self.enterContext(tempfile.TemporaryDirectory())).resolve()
+        self.target = self.home / 'history'
+        self.data = self.home / 'data'
+        exports = self.data / 'exports'
+        exports.mkdir(parents=True)
+        (exports / 'ranked.json').write_text(json.dumps([export_row('http://127.0.0.1:11000')]))
+        (exports / 'status.json').write_text('{}')
+        self.enterContext(patch.dict(os.environ, {'PROXY_WORKBENCH_LOCAL_ARCHIVE': '1'}))
+        self.manager = self.open_manager()
+        self.ids = []
+        self.ports = []
+        for name in ('SensitiveFirst', 'SensitiveSecond'):
+            port = free_port()
+            groups = self.manager.action(dict(action='save', name=name, port=port))['groups']
+            key = next(g['id'] for g in groups if g['port'] == port)
+            self.manager.action(dict(action='start', id=key))
+            self.ports.append(port)
+            self.ids.append(key)
+        # Keep the actual listener heartbeats and lock probes on real time.
+        self.now = int(time.time())
+        self.until = self.now + 300
+        self.clock = SimpleNamespace(time=lambda: self.now, monotonic=lambda: self.now, sleep=self.advance)
+        for module in (export_events_local, export_events_repo):
+            self.enterContext(patch.object(module, 'time', self.clock))
+
+    def open_manager(self):
+        manager = group_ports.GroupPorts(self.data)
+        self.addCleanup(manager.close)
+        return manager
+
+    def advance(self, step):
+        self.now += step
+
+    def cli(self, plan=None, *, status=0, ports=None):
+        args = ['export-events', '--data', str(self.data), '--archive', str(self.target), '--watch-local',
+                '--local-repo', '--interval', '300', '--local-until', str(self.until)]
+        for port in ports or self.ports:
+            args.extend(['--local-port', str(port)])
+        if plan:
+            args.extend(['--confirm-commit', '--confirm-local', plan['confirmation']])
+        out = io.StringIO()
+        with redirect_stdout(out), redirect_stderr(out):
+            self.assertEqual(__main__.main(args), status, out.getvalue())
+        self.assertNotIn('Sensitive', out.getvalue())
+        self.assertNotIn(str(self.home), out.getvalue())
+        return [json.loads(line) for line in out.getvalue().splitlines()]
+
+    def git(self, *args):
+        env = {k: os.environ[k] for k in ('PATH', 'SystemRoot') if k in os.environ}
+        env.update(GIT_CONFIG_NOSYSTEM='1', GIT_CONFIG_GLOBAL=os.devnull, GIT_ALLOW_PROTOCOL='')
+        return subprocess.check_output(['git', '--no-optional-locks', *args], cwd=self.target,
+                                       env=env, text=True, timeout=15, stderr=subprocess.PIPE).strip()
+
+    def create(self):
+        plan, = self.cli()
+        first, end = self.cli(plan)
+        self.assertEqual(end['result'], 'local_expired')
+        self.until += 300
+        return first['commit']
+
+    def test_expiry_restart_interrupt_and_new_deadline_preserve_history(self):
+        first = self.create()
+        with patch.object(subprocess, 'run', side_effect=AssertionError):
+            preview, = self.cli()
+            self.assertEqual(preview['previous_commit'], first)
+            self.cli(ports=self.ports[:1], status=2)
+            self.cli(ports=self.ports[::-1], status=2)
+            self.manager.close()
+            self.manager = self.open_manager()
+            self.manager.action(dict(action='start', id=self.ids[0]))
+            self.cli(status=2)
+            self.manager.action(dict(action='start', id=self.ids[1]))
+            self.cli(preview, status=2)
+            approved, = self.cli()
+            self.assertNotEqual(approved['confirmation'], preview['confirmation'])
+        with patch.object(self.clock, 'sleep', side_effect=KeyboardInterrupt):
+            second, = self.cli(approved, status=130)
+        self.now += 1
+        self.cli(approved, status=2)
+        again, = self.cli()
+        self.assertEqual(again['previous_commit'], second['commit'])
+        third, end = self.cli(again)
+        self.assertEqual(end['result'], 'local_expired')
+        self.assertEqual(self.git('rev-list', '--reverse', 'main').splitlines(),
+                         [first, second['commit'], third['commit']])
+        self.assertEqual(self.git('status', '--porcelain'), '')
+        self.assertEqual(self.git('fsck', '--strict'), '')
+        self.assertEqual(self.git('remote'), '')
+        self.assertIn(str(self.until), self.git('show', 'HEAD:workflow.yml.example'))
+        self.assertNotIn(str(self.until), self.git('show', first + ':workflow.yml.example'))
+        self.assertEqual(json.loads(self.git('show', 'HEAD:proxies.json'))['entries'], again['entries'])
+
+    def test_no_git_in_unmanaged_or_modified_checkout(self):
+        self.target.mkdir()
+        with patch.object(subprocess, 'run', side_effect=AssertionError):
+            self.cli(status=2)
+        self.target.rmdir()
+        tip = self.create()
+        approved, = self.cli()
+        git = self.target / '.git'
+        receipt, = self.data.glob('export-local-repo-*.json')
+        with patch.object(subprocess, 'run', side_effect=AssertionError):
+            for path in (receipt, self.target / 'user.txt', git / 'hooks', git / 'refs/heads/other',
+                         git / 'objects/info/alternates'):
+                with self.subTest(path=path):
+                    if path == receipt:
+                        receipt.rename(self.home / 'saved')
+                    else:
+                        path.write_text('Sensitive')
+                    self.cli(status=2)
+                    self.cli(approved, status=2)
+                    if path == receipt:
+                        (self.home / 'saved').rename(receipt)
+                    else:
+                        path.unlink()
+            if os.name == 'posix':
+                link = git / 'hooks'
+                link.symlink_to(self.home, target_is_directory=True)
+                self.cli(approved, status=2)
+                link.unlink()
+            (git / 'config').write_text('[core]\n\tfsmonitor = Sensitive\n')
+            self.cli(status=2)
+            self.cli(approved, status=2)
+        self.assertEqual((git / 'refs/heads/main').read_text().strip(), tip)
+
+    def test_second_listener_lost_before_branch_update(self):
+        tip = self.create()
+        approved, = self.cli()
+        commit = export_events_repo._commit_files
+
+        def revoke(*args, **kwargs):
+            result = commit(*args, **kwargs)
+            self.manager.action(dict(action='stop', id=self.ids[1]))
+            return result
+
+        with patch.object(export_events_repo, '_commit_files', revoke):
+            self.cli(approved, status=2)
+        self.assertEqual(self.git('rev-parse', 'HEAD'), tip)
+        self.assertEqual(self.git('status', '--porcelain'), '')
+        self.manager.action(dict(action='start', id=self.ids[1]))
+        preview, = self.cli()
+        self.assertEqual(preview['previous_commit'], tip)
+        self.assertNotEqual(preview['confirmation'], approved['confirmation'])

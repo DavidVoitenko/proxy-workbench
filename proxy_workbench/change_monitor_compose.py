@@ -34,9 +34,10 @@ def _spec(engine, image_id):
 
 
 @contextmanager
-def worker(engine, tag, image_id):
+def worker(engine, tag, image_id, *, monitor_dir=None):
     """Validate the selected local image before any page is requested."""
-    if (engine not in ('firecrawl', 'crawl4ai') or type(image_id) is not str
+    if (engine not in ('firecrawl', 'crawl4ai', 'changedetection')
+            or (engine == 'changedetection') != (monitor_dir is not None) or type(image_id) is not str
             or not re.fullmatch('sha256:[0-9a-f]{64}', image_id)):
         raise MonitorError('invalid_compose_image')
     docker = _docker()
@@ -79,7 +80,19 @@ def worker(engine, tag, image_id):
             return result[:-1].decode('ascii')
 
         try:
-            plan.write_text(json.dumps(_spec(engine, image_id)), encoding='ascii')
+            spec = _spec(engine, image_id)
+            if monitor_dir is not None:
+                # The paused client's datastore is the only writable host mount.
+                script = Path(__file__).with_name('change_monitor_snapshot.py').read_text(encoding='utf-8')
+                service = spec['services'][engine]
+                service['environment']['ENABLE_NO_PROXY_OPTION'] = 'false'
+                service.update(user=f'{os.geteuid()}:{os.getegid()}', entrypoint=['python', '-B', '-c', script],
+                               volumes=[dict(type='bind', source=str(monitor_dir / name), target=target,
+                                             read_only=readonly, bind=dict(create_host_path=False))
+                                        for name, target, readonly in (
+                                            ('datastore', '/datastore', False),
+                                            ('proxies.json', '/datastore/proxies.json', True))])
+            plan.write_text(json.dumps(spec).replace('$', '$$'), encoding='ascii')
             actual = invoke('image', 'inspect', '--format', '{{.Id}}{{if .Config.Volumes}} volumes{{end}}', tag)
             if actual != (image_id + '\n').encode('ascii'):
                 raise MonitorError('compose_image_mismatch')
