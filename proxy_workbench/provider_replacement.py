@@ -34,6 +34,12 @@ _LEDGER = """CREATE TABLE IF NOT EXISTS provider_replacement(
     recorded_at REAL NOT NULL, review TEXT NOT NULL UNIQUE,
     failures INTEGER NOT NULL, first_at REAL NOT NULL, last_at REAL NOT NULL,
     PRIMARY KEY(source,period_start,address_key))"""
+# Optional companion to the original append-only ledger. Old decisions
+# cannot be attributed to an account retrospectively after a reconnect.
+_CONTEXT = """CREATE TABLE IF NOT EXISTS provider_replacement_context(
+    review TEXT PRIMARY KEY REFERENCES provider_replacement(review),
+    account_id TEXT NOT NULL, last_sync REAL NOT NULL, entry_key TEXT NOT NULL,
+    failed_profiles TEXT NOT NULL)"""
 
 
 class _Refused(ValueError):
@@ -91,6 +97,13 @@ def _validate(p):
     return p
 
 
+def _address_key(source, row):
+    host = urlsplit(row['proxy']).hostname
+    _require(not _is_blocked_source_ip(host), 'literal_address_required')
+    ip = ipaddress.ip_address(host)
+    return _digest([source, str(getattr(ip, 'ipv4_mapped', None) or ip)])
+
+
 def _snapshot(conn, p, now):
     account = provider_sync._account(conn, p['source'])
     _require(account and not account['failure'] and not provider_sync._awaiting_review(conn, account),
@@ -105,10 +118,7 @@ def _snapshot(conn, p, now):
         _require(selected[key] == row['revision'] == row['access_revision']
                  and personal._public(row, 'system')['status'] not in
                  ('delete_pending', 'unavailable', 'expired'), 'revision_conflict')
-        host = urlsplit(row['proxy']).hostname
-        _require(not _is_blocked_source_ip(host), 'literal_address_required')
-        ip = ipaddress.ip_address(host)
-        addresses[key] = str(getattr(ip, 'ipv4_mapped', None) or ip)
+        addresses[key] = _address_key(p['source'], row)
         stamp.append((links.get(key), tuple(row)))
     _require(addresses.keys() == selected.keys(), 'revision_conflict')
     _require(len(set(addresses.values())) == len(addresses), 'duplicate_address')
@@ -124,8 +134,7 @@ def _snapshot(conn, p, now):
                 _require(origins.setdefault(event.task, event.stored_origin) == event.stored_origin,
                          'profile_conflict')
     _require(samples.keys() == selected.keys(), 'revision_conflict')
-    keys = {key: _digest([p['source'], address]) for key, address in addresses.items()}
-    return keys, samples, _digest(stamp)
+    return addresses, samples, _digest(stamp)
 
 
 def _control_times(p, samples):
@@ -198,7 +207,7 @@ def _decisions(conn, p, prior, now):
     current, submitted = {}, set()
     for row in conn.execute('SELECT * FROM provider_replacement WHERE source=?', (p['source'],)):
         key = row['address_key']
-        _require(row['recorded_at'] <= now, 'clock_conflict')
+        _require(provider_sync._timestamp(row['recorded_at']) and row['recorded_at'] <= now, 'clock_conflict')
         if row['decision'] == 'submitted':
             submitted.add(key)
         if row['period_end'] <= p['period_start'] or row['period_start'] >= p['period_end']:
@@ -206,7 +215,7 @@ def _decisions(conn, p, prior, now):
         _require(row['period_start'] == p['period_start'] and row['period_end'] == p['period_end']
                  and row['allowance'] == p['limit'] and row['prior_used'] <= p['prior_used'], 'period_conflict')
         prior.update(json.loads(row['prior_hosts']))
-        current[key] = row['decision']
+        current[key] = row
     _require(len(prior) <= p['prior_used'], 'period_conflict')
     _require(not prior.intersection(current), 'duplicate_decision')
     return current, submitted
@@ -218,7 +227,8 @@ def _plan(conn, p, now):
     keys, samples, snapshot = _snapshot(conn, p, now)
     controls, disputed = _control_times(p, samples)
     prior = {keys[key] for key in p['already_submitted']}
-    current, submitted = _decisions(conn, p, prior, now)
+    decisions, submitted = _decisions(conn, p, prior, now)
+    current = {key: row['decision'] for key, row in decisions.items()}
     used = p['prior_used'] + sum(v == 'submitted' for v in current.values())
     remaining = max(0, p['limit'] - used)
     rows = []
@@ -240,10 +250,114 @@ def _plan(conn, p, now):
                   period_start=p['period_start'], period_end=p['period_end'], limit=p['limit'],
                   used=used, remaining=remaining, planned=planned, rows=rows)
     report['revision'] = _digest([p, snapshot, current, report])
-    return report, keys, prior
+    return report, keys, prior, samples
 
 
-def _run(data, p, *, record=None, item=None, revision=None):
+def _profile_key(event):
+    return _digest([event.task, event.stored_origin])
+
+
+def _remember(conn, p, entry, review, row, samples):
+    account = provider_sync._account(conn, p['source'])
+    profiles = {_profile_key(e) for e in samples[entry['id']] if row['first_at'] <= e.at <= row['last_at']}
+    conn.execute(_CONTEXT)
+    conn.execute('INSERT INTO provider_replacement_context VALUES(?,?,?,?,?)',
+                 (review, provider_sync._account_id('system', p['source'], account['ref']),
+                  account['last_sync'], _digest(entry), json.dumps(sorted(profiles))))
+
+
+def _inventory(conn, source):
+    # A sync can rotate a login, change the port or issue a new access ID.
+    # Compare canonical IPs across the entire managed list, never row positions.
+    ids = [access for access, _ in provider_sync._links(conn, source).values()]
+    matches = {}
+    seen = 0
+    for start in range(0, len(ids), 500):
+        for row in personal._records(conn, access_ids=ids[start:start + 500]):
+            try:
+                status = personal._public(row, 'system')['status']
+                key = _address_key(source, row)
+            except (ValueError, personal.PersonalError):
+                continue
+            seen += 1
+            matches.setdefault(key, []).append((row['id'], row['revision'], status))
+    return matches, bool(ids) and seen == len(ids)
+
+
+def _recovered(conn, entry, recorded, profiles, now):
+    # Require fresh passes on every originally failing profile after the
+    # most recent contradictory observation. A tie cannot prove recovery.
+    for _, _, _, _, _, _, cut, events in history._rows(conn, now, access_ids=[entry['id']]):
+        after = max(recorded, cut or 0, max((e.at for e in events if e.status != 'passed'), default=0))
+        passed = {_profile_key(e) for e in events if e.at > after and e.at >= now - _FRESH}
+        return bool(profiles) and set(profiles) <= passed
+    return False
+
+
+def _outcome(conn, entry, decision, context, account, inventory, now):
+    if not context:
+        return 'unknown', 'missing_context'
+    if not entry:
+        return 'unknown', 'policy_entry_changed'
+    if inventory is None:
+        return 'unknown', 'account_unavailable'
+    if provider_sync._account_id('system', account['source'], account['ref']) != context['account_id']:
+        return 'unknown', 'account_changed'
+    if (not provider_sync._timestamp(context['last_sync']) or not provider_sync._timestamp(account['last_sync'])
+            or not context['last_sync'] <= decision['recorded_at'] < account['last_sync'] <= now):
+        return 'unknown', 'sync_required'
+    matches, complete = inventory
+    found = matches.get(decision['address_key'], [])
+    if not found:
+        if not complete or conn.execute('SELECT 1 FROM personal WHERE id=?', (entry['id'],)).fetchone():
+            return 'unknown', 'incomplete_inventory'
+        return 'missing', 'absent_from_local_list'
+    if len(found) != 1:
+        return 'unknown', 'ambiguous_address'
+    access, revision, status = found[0]
+    if status in ('delete_pending', 'unavailable', 'expired'):
+        return 'unknown', 'entry_unavailable'
+    if access != entry['id'] or revision != entry['revision']:
+        return 'present', 'access_changed'
+    if _recovered(conn, entry, decision['recorded_at'], json.loads(context['failed_profiles']), now):
+        return 'recovered', 'fresh_pass'
+    return 'present', 'recovery_unverified'
+
+
+def _follow_up(conn, p, now):
+    # The original policy can outlive its period, controls and static entries.
+    # Its historical allowance is still governed by the same ledger rules.
+    decisions, _ = _decisions(conn, p, set(), now)
+    submitted = [row for row in decisions.values() if row['decision'] == 'submitted']
+    entries = {_digest(entry): (n, entry) for n, entry in enumerate(p['static'], 1)}
+    account = provider_sync._account(conn, p['source'])
+    inventory = None
+    if submitted and account and not account['failure'] and not provider_sync._awaiting_review(conn, account):
+        inventory = _inventory(conn, p['source'])
+    contexts = {}
+    if submitted and conn.execute("SELECT 1 FROM sqlite_master WHERE type='table' "
+                                  "AND name='provider_replacement_context'").fetchone():
+        contexts = {row['review']: row for row in conn.execute(
+            'SELECT c.* FROM provider_replacement_context c JOIN provider_replacement d USING(review) '
+            'WHERE d.source=? AND d.period_start=?', (p['source'], p['period_start']))}
+    rows = []
+    counts = dict(present=0, missing=0, recovered=0, unknown=0)
+    for decision in sorted(submitted, key=lambda row: row['recorded_at']):
+        context = contexts.get(decision['review'])
+        item, entry = entries.get(context and context['entry_key'], (None, None))
+        _require(not entry or entry['id'] not in p['already_submitted'], 'duplicate_decision')
+        state, reason = _outcome(conn, entry, decision, context, account, inventory, now)
+        rows.append(dict(item=item, recorded_at=decision['recorded_at'], state=state, reason=reason))
+        counts[state] += 1
+    used = p['prior_used'] + len(submitted)
+    return dict(schema='provider-replacement-follow-up/1', source=p['source'], provider_changes=0,
+                period_start=p['period_start'], period_end=p['period_end'], limit=p['limit'],
+                used=used, remaining=max(0, p['limit'] - used), counts=counts, rows=rows,
+                last_sync=provider_sync._timestamp(account['last_sync']) if account else None,
+                generated_at=now, dry_run=True)
+
+
+def _run(data, p, *, record=None, item=None, revision=None, follow_up=False):
     path = data / personal.PRIVATE_DB
     _require(path.is_file() and not path.is_symlink(), 'invalid_storage')
     uri = path.absolute().as_uri() + ('?mode=rw' if record else '?mode=ro')
@@ -256,7 +370,9 @@ def _run(data, p, *, record=None, item=None, revision=None):
         _require(conn.execute('PRAGMA application_id').fetchone()[0] == personal.APP_ID
                  and conn.execute('PRAGMA user_version').fetchone()[0] == 1, 'invalid_storage')
         now = time.time()
-        report, keys, prior = _plan(conn, p, now)
+        if follow_up:
+            return _follow_up(conn, p, now)
+        report, keys, prior, samples = _plan(conn, p, now)
         if record:
             _require(report['revision'] == revision, 'revision_conflict')
             _require(1 <= item <= len(report['rows']), 'invalid_item')
@@ -268,7 +384,9 @@ def _run(data, p, *, record=None, item=None, revision=None):
                          (p['source'], p['period_start'], p['period_end'], p['limit'], p['prior_used'],
                           json.dumps(sorted(prior)), key, record, now, revision,
                           row['failures'], row['first_at'], row['last_at']))
-            report, _, _ = _plan(conn, p, now)
+            if record == 'submitted':
+                _remember(conn, p, p['static'][item - 1], revision, row, samples)
+            report, _, _, _ = _plan(conn, p, now)
             report['recorded'] = dict(item=item, decision=record)
         return dict(report, generated_at=now, dry_run=not record)
 
@@ -306,6 +424,7 @@ def _parser():
     parser.add_argument('--policy', action='append', type=Path, required=True, help='private local JSON policy')
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument('--dry-run', action='store_true', help='read-only preview (default)')
+    mode.add_argument('--follow-up', action='store_true', help='compare logged submissions with the local synced list')
     mode.add_argument('--record', action='append', choices=('submitted', 'kept'), help='local decision only')
     parser.add_argument('--item', action='append', type=int, help='one-based position in the static list')
     parser.add_argument('--revision', action='append', help='exact review digest')
@@ -322,7 +441,8 @@ def main(argv=None):
                 setattr(args, name, values[0])
         _require(bool(args.record) == (args.item is not None) == (args.revision is not None)
                  and (not args.record or re.fullmatch('[a-f0-9]{64}', args.revision)), 'invalid_arguments')
-        result = _run(args.data, _policy(args.policy), record=args.record, item=args.item, revision=args.revision)
+        result = _run(args.data, _policy(args.policy), record=args.record, item=args.item,
+                      revision=args.revision, follow_up=args.follow_up)
     except _Refused as exc:
         result = dict(error=str(exc), provider_changes=0)
     except (OSError, sqlite3.Error, ValueError, TypeError, IndexError, RecursionError, ArithmeticError,
