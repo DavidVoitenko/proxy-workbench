@@ -181,9 +181,11 @@ the default `SIGCHLD` disposition and observes exit with
 `waitid(WNOWAIT)`. Before reaping it sends `SIGKILL` to that private
 group, including any descendants still present after a normal or abnormal
 worker exit. The unreaped leader reserves the group ID. No signal is sent
-after reaping or to an ID from the wire. On macOS an exited leader alone
-can cause `EPERM`. The supervisor accepts this case only if
-`proc_listpgrppids` confirms that the leader is the sole member.
+after reaping or to an ID from the wire. On macOS a worker exiting on
+socket EOF can cause `EPERM` before `waitid` reports its exit. In that case
+the supervisor waits up to 250 ms within the existing cleanup budget. It
+requires both a confirmed exit and a `proc_listpgrppids` result showing
+the leader as the sole group member before it reaps the worker.
 
 This supports macOS and the Linux targets in [Peer identity](#peer-identity).
 The process tree tests ran on macOS arm64. Linux execution remains unverified

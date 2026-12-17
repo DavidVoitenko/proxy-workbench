@@ -24,6 +24,7 @@ mod platform {
     use std::os::unix::process::CommandExt;
     use std::time::Duration;
 
+    const POLL: Duration = Duration::from_millis(5);
     const P_PID: c_int = 1;
     const WNOHANG: c_int = 1;
     const WEXITED: c_int = 4;
@@ -84,19 +85,53 @@ mod platform {
             return Ok(());
         }
         #[cfg(target_os = "macos")]
-        if err.kind() == io::ErrorKind::PermissionDenied && exited(group as u32)? {
-            // Darwin can return EPERM when the sole remaining group member
-            // is the zombie leader. Require positive evidence of that case.
-            let mut ids = [0; 4];
-            let bytes = std::mem::size_of_val(&ids) as c_int;
-            // SAFETY: libproc writes at most `bytes` to this aligned pid_t
-            // array, retains no pointer and returns the number of PIDs.
-            let count = unsafe { proc_listpgrppids(group, ids.as_mut_ptr(), bytes) };
-            if count == 1 && ids[0] == group {
-                return Ok(());
-            }
+        if err.kind() == io::ErrorKind::PermissionDenied
+            && lone_exited_leader(group, Duration::from_millis(250))?
+        {
+            return Ok(());
         }
         Err(err)
+    }
+
+    // On Darwin a worker exiting on socket EOF can become unsignallable
+    // before waitid reports its exit. Keep the leader unreaped and allow
+    // that transition within the controller's one-second cleanup budget.
+    #[cfg(target_os = "macos")]
+    fn lone_exited_leader(group: i32, budget: Duration) -> io::Result<bool> {
+        let start = std::time::Instant::now();
+        while !exited(group as u32)? {
+            let remaining = budget.saturating_sub(start.elapsed());
+            if remaining.is_zero() {
+                return Ok(false);
+            }
+            std::thread::sleep(POLL.min(remaining));
+        }
+        let mut ids = [0; 4];
+        let bytes = std::mem::size_of_val(&ids) as c_int;
+        // SAFETY: libproc writes at most `bytes` to this aligned pid_t
+        // array, retains no pointer and returns the number of PIDs.
+        let count = unsafe { proc_listpgrppids(group, ids.as_mut_ptr(), bytes) };
+        Ok(count == 1 && ids[0] == group)
+    }
+
+    #[cfg(target_os = "macos")]
+    #[test]
+    fn macos_cleanup_requires_a_waitable_lone_leader_before_reaping() {
+        // Keep a private group leader alive until EOF. No signal is needed.
+        let mut child = Command::new("/bin/cat")
+            .env_clear()
+            .process_group(0)
+            .stdin(std::process::Stdio::piped())
+            .stdout(std::process::Stdio::null())
+            .spawn()
+            .unwrap();
+        let group = i32::try_from(child.id()).unwrap();
+        let live = lone_exited_leader(group, POLL);
+        drop(child.stdin.take());
+        let exiting = lone_exited_leader(group, Duration::from_secs(1));
+        assert!(child.wait().unwrap().success());
+        assert!(!live.unwrap());
+        assert!(exiting.unwrap());
     }
 
     pub(super) fn supervise(
@@ -111,7 +146,7 @@ mod platform {
         let mut child = command.process_group(0).spawn()?;
         let id = child.id();
         while !exited(id)? && !cancelled() {
-            std::thread::sleep(Duration::from_millis(5));
+            std::thread::sleep(POLL);
         }
         // No outsiders can join this session. WNOWAIT keeps the group
         // leader's ID reserved even after exit. Never signal after wait().

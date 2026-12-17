@@ -21,6 +21,19 @@ const { ProxyWorkbenchJobsApi } = require('./credentials/ProxyWorkbenchJobsApi.c
 const instance = new ProxyWorkbenchChecks();
 const credential = new ProxyWorkbenchJobsApi();
 const asked = [];
+if (config.nowMs !== null) {
+  // Deliver the API snapshot in the same millisecond, then advance one tick.
+  const { ProxyWorkbench } = require('./nodes/ProxyWorkbench/ProxyWorkbench.node.js');
+  const request = ProxyWorkbench.jobRequest;
+  ProxyWorkbench.jobRequest = async (...args) => {
+    const data = await request(...args);
+    if (data.matches) {
+      Date.now = () => config.nowMs;
+      setImmediate(() => config.nowMs++);
+    }
+    return data;
+  };
+}
 const context = {
   getInputData: () => Array(config.count || 1).fill({json: {url: 'ignored.invalid', allowRun: true}}),
   getNodeParameter: name => config.params[name],
@@ -75,9 +88,9 @@ class Checks(unittest.TestCase):
     stub = node.N8nNodeTest.stub
     reply = staticmethod(node.N8nNodeTest.reply)
 
-    def run_checks(self, port, *, count=1, key='key-marker', soft=False, **changes):
+    def run_checks(self, port, *, count=1, key='key-marker', soft=False, now_ms=None, **changes):
         config = dict(credentials=dict(apiKey=key, apiPort=port, collectionId='col-mine', profileId='fixture',
-                                       profileRevision=1), count=count, soft=soft,
+                                       profileRevision=1), count=count, soft=soft, nowMs=now_ms,
                       params=dict(dict(operation='start', allowRun=True, requestId='order-17', maxItems=5,
                                        want=2, maxSeconds=15), **changes))
         child = subprocess.run([node.NODE, '-e', HARNESS], cwd=node.ROOT, input=json.dumps(config),
@@ -147,6 +160,31 @@ class Checks(unittest.TestCase):
         self.assertEqual(self.run_checks(server.server_port, operation='progress', jobId='../bad')['error'], 'invalid_job')
         self.assertEqual(len(server.calls), 2)
         self.assertFalse(server.posts)
+
+    def test_private_find_submillisecond_snapshot_and_expiry(self):
+        server = self.fixture()
+        job = 'job-0123456789abcdef'
+        now = 1800000000
+        pinned = dict(collection_id='col-mine', profile_id='fixture', profile_revision=1)
+        filters = dict(no_sources=True, countries=['DE'], find_request='a' * 64, want=1)
+        item = dict(proxy='http://192.0.2.1:8080', country='DE', checked_at=now - 1,
+                    valid_until=now + 10, reused=False)
+        matches = dict(as_of=now + 0.0005, found=1, missing=0, reused=0,
+                       items=[dict(item, extra='private-marker')])
+        server.progress = dict(pinned, id=job, kind='run', state='succeeded', no_sources=True,
+                               scope=dict(pinned, filters=filters), matches=matches)
+
+        def read():
+            return self.run_checks(server.server_port, operation='getList', jobId=job, privateFind=True,
+                                   countries='DE', allowResults=True, resultLimit=1, now_ms=now * 1000)
+
+        self.assertEqual(read()['result']['items'], [item])
+        matches['items'][0]['valid_until'] = now + 0.001
+        self.assertEqual(read()['result'], dict(state='succeeded', requested=1, found=0, missing=1,
+                                                as_of=matches['as_of'], count=0, items=[]))
+        matches['items'][0]['valid_until'] = now + 10
+        matches['as_of'] = now + 0.001
+        self.assertEqual(read()['error'], 'invalid_response')
 
     def test_real_v1_replay_and_read_only_progress(self):
         home = Path(self.enterContext(tempfile.TemporaryDirectory()))

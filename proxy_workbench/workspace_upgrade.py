@@ -85,7 +85,7 @@ def _check_preserved_file(rel: str, raw: bytes) -> None:
 def _check_database_scope(conn: sqlite3.Connection) -> str | None:
     # A full DB copy would duplicate authorization, including old verifiers.
     # A second worker must also never inherit queued work from this copy.
-    if (set(db.tables(conn)) != orphan_compact._V20_TABLES
+    if (set(db.tables(conn)) != orphan_compact._WORKBENCH_TABLES or not orphan_compact.supported_schema(conn)
             or conn.execute("SELECT 1 FROM sqlite_master WHERE type IN ('trigger','view') "
                             "OR upper(sql) LIKE 'CREATE VIRTUAL TABLE%' LIMIT 1").fetchone()):
         return 'unsupported_database_schema'

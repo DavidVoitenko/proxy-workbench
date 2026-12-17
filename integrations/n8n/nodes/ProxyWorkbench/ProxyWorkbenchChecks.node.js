@@ -153,7 +153,7 @@ function sameCountries(actual, expected) {
 		actual.every((code, index) => code === expected[index]);
 }
 
-function searchResults(job, id, scope, countries, single, limit) {
+async function searchResults(job, id, scope, countries, single, limit) {
 	const filters = job.scope?.filters;
 	if (job.id !== id || job.kind !== 'run' || job.no_sources !== true || filters?.no_sources !== true ||
 			![job, job.scope].every(s => s.collection_id === scope.collectionId &&
@@ -163,7 +163,14 @@ function searchResults(job, id, scope, countries, single, limit) {
 	}
 	if (!['succeeded', 'partial', 'timed_out'].includes(job.state)) throw new CheckError('run_not_succeeded');
 	const { items, as_of, found, missing, reused } = job.matches ?? {};
-	const now = Date.now() / 1000;
+	const receivedMs = Date.now();
+	let now = receivedMs / 1000;
+	// API timestamps have sub-millisecond precision. Recheck the clock once
+	// only for the current tick, without allowing future or expired results.
+	if (Number.isFinite(as_of) && as_of > now && as_of < (receivedMs + 1) / 1000) {
+		await new Promise(resolve => setTimeout(resolve, 2));
+		now = Date.now() / 1000;
+	}
 	if (!count(filters.want) || filters.want < 1 || filters.want > 1000 ||
 			!Array.isArray(items) || found !== items.length || !count(missing) || found + missing !== filters.want ||
 			!Number.isFinite(as_of) || as_of <= 0 || as_of > now || !count(reused)) throw new CheckError('invalid_response');

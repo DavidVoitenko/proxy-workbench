@@ -6899,6 +6899,10 @@
                     "needs_measurement": {"type": "integer", "minimum": 0},
                     "minimum_new_passes": {"type": "integer", "minimum": 0},
                     "candidate_shortfall": {"type": "integer", "minimum": 0},
+                    "advance_from": {"type": "string", "pattern": "^job-[0-9a-f]{16}$"},
+                    "queue_want": {"type": "integer", "minimum": 0},
+                    "carried": {"type": "integer", "minimum": 0},
+                    "budget_remaining": {"type": "object", "additionalProperties": {"type": "number"}},
                     "budget": {"type": "object", "additionalProperties": {"type": "number"}}
                   }
                 }
@@ -6947,6 +6951,7 @@
                 "type": "object",
                 "additionalProperties": false,
                 "properties": {
+                  "advance_from": {"type": "string", "maxLength": 20, "pattern": "^job-[0-9a-f]{16}$", "description": "Last completed private queue. Repeat the original plan options. Requires jobs.read, a new preview and confirmation. Shares the original budget."},
                   "private_find": {"type": "boolean", "enum": [true]},
                   "no_sources": {"type": "boolean", "enum": [true]},
                   "collection_id": {"type": "string", "maxLength": 128},
@@ -7200,6 +7205,7 @@
                   "require_robots": {
                     "type": "boolean"
                   },
+                  "advance_from": {"type": "string", "maxLength": 20, "pattern": "^job-[0-9a-f]{16}$", "description": "Last completed private queue. Repeat the original plan options. Requires jobs.read, a new preview and confirmation. Shares the original budget."},
                   "private_find": {
                     "type": "boolean"
                   },

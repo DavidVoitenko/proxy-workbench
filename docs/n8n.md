@@ -62,10 +62,14 @@ explicit port, `country` (possibly null), `checked_at`, `valid_until` and
 
 **Take One** returns the first item with the search summary. If empty it
 raises `no_fresh_results` and includes the summary with **On Error → Continue**.
-The API rechecks eligibility at read time. Addresses expiring in transit
-are excluded. Reads do not reserve addresses. The [native engine test](#run-the-examples-in-the-native-engine) runs the installed
-search workflow against a temporary local API. Import in the n8n editor
-remains unverified.
+The API rechecks eligibility at read time. If the snapshot time falls
+within the current millisecond but ahead of the local clock reading,
+the node rechecks the clock once. It rejects future snapshots and excludes
+addresses that expire before delivery. Reads do not reserve addresses.
+
+The [native engine test](#run-the-examples-in-the-native-engine) runs the
+installed search workflow against a temporary local API. Import in the n8n
+editor remains unverified.
 
 ## Read-only tool for an AI Agent
 

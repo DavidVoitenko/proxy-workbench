@@ -6,6 +6,8 @@ The format follows Keep a Changelog and semantic versioning.
 
 ### Integrated source changes awaiting acceptance
 
+- Restore schema 20 collections from encrypted workspace transfers. Verify the schema before a managed workspace upgrade. Refresh the OpenAPI continuation fields and handle sub-millisecond timestamps in n8n.
+
 - Schema 21 records exit geography, the basis for hosting estimates and pool quota units. Keep the pre-upgrade backup. Preserve both generations of history archives and restrict observation reads by job scope.
 - Reuse one GeoIP lookup across private search queues. Pin a checked HTTPS hostname to an IPv6 destination, recover scheduled Webshare pages, import native Scrapoxy lists and enforce independent MCP rules per origin.
 - Install signed country data, start a PAC-controlled personal port and save Podkop settings in Desktop. Verify DNS exports with sing-box. Add opt-in DNS over TLS for selected guest TUN routes.
