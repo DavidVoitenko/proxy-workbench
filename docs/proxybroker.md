@@ -198,7 +198,8 @@ The name is released on exit, including when a script raises. Installed
 packages and system settings stay unchanged. Finish all consumers inside
 the block. Cached broker references cannot read a later session's data.
 
-The temporary module exports `Broker`, `Proxy` and `BrokerError`.
+The temporary module exports `Broker`, `Proxy`, `PersonalLease` and `BrokerError`.
+For a file or collection, use the following queue operations.
 
 - Pass an empty, dedicated `asyncio.Queue` to `Broker(queue)`. An explicit
   `loop=` must be the same loop that runs the producer.
@@ -215,8 +216,9 @@ The temporary module exports `Broker`, `Proxy` and `BrokerError`.
   just before use.
 - Disabled defaults such as `data=None`, `post=False`, `strict=False` and
   `dnsbl=None` are accepted. Custom sources, extra checks, strict matching,
-  anonymity tuples, network tuning and `serve` are refused. For paging or
-  a live personal listener, use the direct Workbench import below.
+  anonymity tuples, network tuning and `serve` are refused in these sessions.
+  For paging use the direct Workbench import below. For `serve`, the Python
+  host must [select a running personal listener](#serve-an-existing-personal-port).
 
 ## Python migration
 
@@ -515,6 +517,37 @@ accounts and start its personal listener explicitly. Copy the port number
 displayed for that listener. Pass the running application object and that
 number to your integration. The adapter does not start a gateway, unlock
 a vault, change system settings or add a listening socket.
+
+To keep a trusted script's `from proxybroker import Broker` and `Broker(queue)`,
+have the owner open the [temporary import](#run-an-existing-script) before
+loading the script. Supply the approved integer port and confirm permission
+to use this account. Run the block on the producer loop, separate from the
+listener's own thread.
+
+```python
+from proxy_workbench.proxybroker import local_proxybroker
+
+async def run_existing(app, selected_port):
+    with local_proxybroker(app=app, port=selected_port, confirm_owner=True):
+        from my_queue_app import main
+        await main(selected_port)
+```
+
+Inside `main`, start `broker.serve("127.0.0.1", selected_port)` as a task
+alongside the consumer, as in the direct example below. Keyword arguments
+also work. With this import only, `serve()` uses the approved port. A
+different host or port, provider options, result filters, `find` and `grab`
+are refused. This mode requires the Python owner process. The CLI launcher
+`proxybroker run` accepts saved results only.
+
+Entering the block verifies the personal HTTP listener and pins its identity.
+Each call checks readiness again. Even a replacement on the same port
+requires a new block. Finish consumers and await producers inside the block.
+Exiting also stops active leases and disables cached broker methods. Import
+`Broker` again inside each new block, including in any cached helper modules.
+
+With the direct Workbench import, pass the application to `Broker` and the
+approved port to `serve` explicitly.
 
 ```python
 import asyncio
