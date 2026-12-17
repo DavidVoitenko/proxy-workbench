@@ -18,14 +18,16 @@ from . import browser_check, clients, group_ports, sourcedesk, web_bot_auth, web
 
 MAX_BODY = 262144
 _MAX_TIME = 8.0
+_MAX_RETRIES = 2
 _GROUP = re.compile('[a-f0-9]{16}')
 _FIELDS = ('content-type', 'content-language')
 _CLIENT_IP = 'x-workbench-client-ip'
 
 
 class OwnerFetchError(ValueError):
-    def __init__(self, code):
+    def __init__(self, code, *, attempts=None):
         self.code = code
+        self.attempts = attempts
         super().__init__(code)
 
 
@@ -57,23 +59,68 @@ def _reported_ip(fields):
         return None
 
 
-async def _read(target, gateway, signer, max_bytes, timeout, binding, on_pause, include_exit_ip):
-    async def trace(event, info):
-        # The socket is now connected. Recheck before writing CONNECT,
-        # and once more before the signed request leaves the TLS client.
-        if event.endswith(('.connect_tcp.complete', '.send_request_headers.started')):
-            _check_bound(binding)
+class _Transfer:
+    """One budget and one pinned listener for the entire signed transfer."""
 
+    def __init__(self, gateway, binding, retries, reauthorize):
+        self.gateway = gateway
+        self.binding = binding
+        self.retries = retries
+        self.reauthorize = reauthorize
+        self.attempts = 0
+
+    @property
+    def reported(self):
+        return self.attempts if self.retries else None
+
+    async def send(self, client, target, signer, deadline):
+        def check():
+            _check_bound(self.binding)
+            if asyncio.get_running_loop().time() >= deadline:
+                raise TimeoutError
+
+        async def trace(event, info):
+            nonlocal stage
+            # A ConnectError can also mean TLS failed. Only the exact initial
+            # TCP start/failure pair proves no CONNECT or GET was written.
+            if (stage == 'new' and event == 'connection.connect_tcp.started'
+                    and info.get('host') == '127.0.0.1' and info.get('port') == self.gateway.port):
+                stage = 'connecting'
+            elif stage == 'connecting' and event == 'connection.connect_tcp.failed':
+                stage = 'failed'
+            else:
+                stage = 'closed'
+            if event.endswith(('.connect_tcp.complete', '.send_request_headers.started')):
+                check()
+
+        while True:
+            if self.attempts:
+                await asyncio.sleep(.05 * self.attempts)
+                check()
+                self.reauthorize()
+            check()
+            stage = 'new'
+            request = client.build_request('GET', target, headers={'Accept-Encoding': 'identity'},
+                                           extensions={'trace': trace})
+            if str(request.url) != target:
+                raise OwnerFetchError('invalid_target')
+            request.headers.update(clients._signature_headers(signer, 'GET', target, request.headers, b''))
+            check()
+            self.attempts += 1
+            try:
+                return await client.send(request, stream=True)
+            except (httpx.ConnectError, httpx.ConnectTimeout):
+                if stage != 'failed' or self.attempts > self.retries:
+                    raise
+
+
+async def _read(target, transfer, signer, max_bytes, timeout, on_pause, include_exit_ip):
+    gateway = transfer.gateway
     proxy = httpx.Proxy(gateway.server, headers=gateway.headers())
-    async with asyncio.timeout(timeout), httpx.AsyncClient(
+    deadline = asyncio.get_running_loop().time() + timeout
+    async with asyncio.timeout_at(deadline), httpx.AsyncClient(
             proxy=proxy, trust_env=False, follow_redirects=False, timeout=timeout) as client:
-        _check_bound(binding)
-        request = client.build_request('GET', target, headers={'Accept-Encoding':'identity'},
-                                       extensions={'trace':trace})
-        if str(request.url) != target:
-            raise OwnerFetchError('invalid_target')
-        request.headers.update(clients._signature_headers(signer, 'GET', target, request.headers, b''))
-        response = await client.send(request, stream=True)
+        response = await transfer.send(client, target, signer, deadline)
         try:
             status = response.status_code
             if not 200 <= status < 300:
@@ -117,28 +164,38 @@ async def _read(target, gateway, signer, max_bytes, timeout, binding, on_pause, 
 
 
 def fetch(target, *, port, signer, max_bytes=MAX_BODY, timeout=_MAX_TIME, binding=None, on_pause=None,
-          include_exit_ip=False):
+          include_exit_ip=False, retries=0, reauthorize=None):
     """Fetch only through the specified loopback route. Never return response data on refusal."""
     if (type(port) is not int or not 1 <= port <= 65535 or type(max_bytes) is not int or not 1 <= max_bytes <= MAX_BODY
-            or type(timeout) not in (int, float) or not 0 < timeout <= _MAX_TIME or type(include_exit_ip) is not bool):
+            or type(timeout) not in (int, float) or not 0 < timeout <= _MAX_TIME or type(include_exit_ip) is not bool
+            or type(retries) is not int or not 0 <= retries <= _MAX_RETRIES
+            or (retries and (binding is None or reauthorize is None))):
         raise OwnerFetchError('invalid_request')
     if type(signer) is not web_bot_auth.Signer or _target(target) != signer._origin:
         raise OwnerFetchError('origin_mismatch')
     # App-owned group ports do not use the password of the general gateway.
     gateway = clients._Gateway(port, '') if binding is not None else clients._gateway(port)
+    transfer = _Transfer(gateway, binding, retries, reauthorize)
     try:
         _check_bound(binding)
         gateway.available()
         _check_bound(binding)
-        result = asyncio.run(_read(target, gateway, signer, max_bytes, timeout, binding, on_pause, include_exit_ip))
+        result = asyncio.run(_read(target, transfer, signer, max_bytes, timeout, on_pause, include_exit_ip))
         _check_bound(binding)
+        if retries:
+            result['attempts'] = transfer.attempts
         return result
-    except OwnerFetchError:
+    except OwnerFetchError as exc:
+        exc.attempts = transfer.reported
         raise
     except (httpx.TimeoutException, TimeoutError):
-        raise OwnerFetchError('timeout') from None
+        raise OwnerFetchError('timeout', attempts=transfer.reported) from None
+    except (web_bot_auth.AuthError, web_bot_keys.KeyErrorWBA):
+        raise OwnerFetchError('signer_unavailable', attempts=transfer.reported) from None
+    except group_ports.GroupPortError:
+        raise OwnerFetchError('group_unavailable', attempts=transfer.reported) from None
     except (httpx.HTTPError, OSError, clients.GatewayError, ValueError):
-        raise OwnerFetchError('fetch_failed') from None
+        raise OwnerFetchError('fetch_failed', attempts=transfer.reported) from None
 
 
 class OwnerFetch:
@@ -149,11 +206,14 @@ class OwnerFetch:
         values = [os.environ.get('PROXY_WORKBENCH_FETCH_' + field) for field in ('URL','GROUP','AGENT','KEY')]
         if not all(values):
             return None
-        return cls(*values, token_hash=os.environ.get('PROXY_WORKBENCH_FETCH_TOKEN_SHA256'),
+        limit = os.environ.get('PROXY_WORKBENCH_FETCH_MAX_RETRIES')
+        return cls(*values, max_retries=int(limit) if limit in ('1', '2') else 0,
+                   token_hash=os.environ.get('PROXY_WORKBENCH_FETCH_TOKEN_SHA256'),
                    allow_exit_ip=os.environ.get('PROXY_WORKBENCH_FETCH_EXIT_IP') == '1')
 
-    def __init__(self, url, group, agent, key, *, token_hash=None, allow_exit_ip=False):
+    def __init__(self, url, group, agent, key, *, token_hash=None, allow_exit_ip=False, max_retries=0):
         self._url, self._group, self._agent, self._key = url, group, agent, key
+        self._max_retries = max_retries if type(max_retries) is int and 0 <= max_retries <= _MAX_RETRIES else 0
         self._allow_exit_ip = allow_exit_ip is True
         self._token_hash = token_hash if re.fullmatch('[a-f0-9]{64}', token_hash or '') else None
         self._lock = threading.Lock()
@@ -175,10 +235,11 @@ class OwnerFetch:
     def submit(self, body, groups):
         if (type(body) is not dict or set(body) - {'url', 'group', 'country', 'retries', 'include_exit_ip'}
                 or type(body.get('include_exit_ip', False)) is not bool
-                or type(body.get('retries', 0)) is not int or body.get('retries', 0) != 0
+                or type(body.get('retries', 0)) is not int or not 0 <= body.get('retries', 0) <= self._max_retries
                 or ('country' in body and (type(body['country']) is not str
                                            or not re.fullmatch('[A-Z]{2}', body['country'])))):
             raise OwnerFetchError('invalid_request')
+        retries = body.get('retries', 0)
         include_exit_ip = body.get('include_exit_ip', False)
         if ((include_exit_ip and not self._allow_exit_ip)
                 or body.get('url') != self._url or body.get('group') != self._group or not _GROUP.fullmatch(self._group)
@@ -189,18 +250,36 @@ class OwnerFetch:
         try:
             if time.monotonic() < self._retry_at:
                 raise OwnerFetchError('service_pause')
-            origin = _target(self._url)
+            target, group, agent, key = self._url, self._group, self._agent, self._key
+            token_hash = self._token_hash
+            origin = _target(target)
             manager = groups()
-            bound = manager.fetch_binding(self._group, country=body.get('country'))
-            if bound.host != '127.0.0.1' or bound.group_id != self._group:
+            country = body.get('country')
+            bound = manager.fetch_binding(group, country=country)
+            if bound.host != '127.0.0.1' or bound.group_id != group:
                 raise OwnerFetchError('group_changed')
+
             def current():
                 return manager.verify_listener_binding(bound)
+
+            def reauthorize():
+                if time.monotonic() < self._retry_at:
+                    raise OwnerFetchError('service_pause')
+                if (retries > self._max_retries or (include_exit_ip and not self._allow_exit_ip)
+                        or (self._url, self._group, self._agent, self._key) != (target, group, agent, key)
+                        or self._token_hash != token_hash):
+                    raise OwnerFetchError('scope_refused')
+                if groups() is not manager or manager.fetch_binding(group, country=country) != bound:
+                    raise OwnerFetchError('group_changed')
+                if web_bot_keys.thumbprint(web_bot_keys.load(key).public_key()) != signer._id:
+                    raise OwnerFetchError('signer_unavailable')
+
             _check_bound(current)
-            signer = web_bot_auth.Signer(web_bot_keys.load(self._key), agent=self._agent, origin=origin)
-            result = fetch(self._url, port=bound.port, signer=signer, binding=current, on_pause=self._pause,
-                           include_exit_ip=include_exit_ip)
-            _check_bound(current)
+            signer = web_bot_auth.Signer(web_bot_keys.load(key), agent=agent, origin=origin)
+            result = fetch(target, port=bound.port, signer=signer, binding=current, on_pause=self._pause,
+                           include_exit_ip=include_exit_ip, retries=retries, reauthorize=reauthorize)
+            if not current():
+                raise OwnerFetchError('group_changed', attempts=result.get('attempts'))
             return result
         except group_ports.GroupPortError:
             raise OwnerFetchError('group_unavailable') from None

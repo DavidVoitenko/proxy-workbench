@@ -3,9 +3,9 @@
 Use this desktop feature for a fixed read-only page on a service you operate
 or have permission to test. The page must accept your [Web Bot Auth
 agent](web-bot-auth.md). The service must verify the signature against the
-public directory it trusts. The desktop signs one GET after opening the
-tunnel and verifies the site's TLS certificate. It never gives the private
-key to the calling script.
+public directory it trusts. The desktop opens the tunnel and verifies the
+site's TLS certificate before sending a signed GET. The private key stays
+on the desktop.
 
 ## Configure the desktop
 
@@ -76,8 +76,44 @@ curl -q --noproxy '*' --header "@$HOME/wba-private/fetch.header" \
 
 `country` is optional. When supplied it must exactly match the two-letter
 endpoint filter of the running group. It provides no evidence of the exit
-IP or country seen by the site. Omit it for an unfiltered group. Only zero
-retries are accepted. There is one in-flight request per desktop.
+IP or country seen by the site. Omit it for an unfiltered group. There is
+one in-flight request per desktop.
+
+## Optional connection retries
+
+By default, omit `retries` or send `"retries":0`. To allow one additional
+connection attempt, set `PROXY_WORKBENCH_FETCH_MAX_RETRIES=1` before
+starting the desktop and use `"retries":1` in the POST above. Setting the
+startup limit to `2` allows callers to request either one or two retries.
+Any other startup value disables retries. The request must use a JSON
+integer from zero through the configured limit. Invalid values return 400.
+Unset the variable and restart the desktop to revoke this permission.
+
+The desktop checks local readiness once. It retries only a confirmed TCP
+connection failure to that same loopback listener **before CONNECT**.
+Before retrying, it rechecks the approved URL, group, country filter,
+listener identity, signing key and permissions. All attempts and the
+short waits between them share one eight-second transfer deadline.
+At most one tunnel request and one signed GET can be sent. The group
+traffic budget and response size limit still apply.
+
+A failed readiness check, a changed group, a signing or TLS failure,
+a proxy or site response, a partial transfer or an uncertain connection
+state ends the operation. The desktop never requests another exit.
+
+With a positive retry budget, the transfer result includes `attempts`.
+It counts attempts handed to the HTTP transport, including the first one.
+The local readiness check is separate. For example, after a failed TCP
+connection followed by success, the site gets one GET and the caller sees
+
+~~~json
+{"status":200,"headers":{"content-type":"text/plain"},"bytes":2,"body_base64":"T0s=","attempts":2}
+~~~
+
+A transfer error can return `{"code":"fetch_failed","attempts":2}`.
+A zero count means the transfer stopped before the first attempt.
+Requests refused before the transfer starts and requests with retries
+off retain the original response format.
 
 ## Optional exit IP reported by your service
 
