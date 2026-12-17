@@ -828,8 +828,8 @@ class JobStore:
     def _control_replayed(self, conn: sqlite3.Connection, job_id: str, action: str,
                           idempotency_key: str) -> bool:
         rows = conn.execute(
-            'SELECT data_json FROM job_event WHERE job_id=? AND type=? ORDER BY seq',
-            (job_id, 'job.state')).fetchall()
+            "SELECT data_json FROM job_event WHERE job_id=? AND type='job.state' ORDER BY seq",
+            (job_id,))
         for (raw,) in rows:
             data = json.loads(raw or '{}')
             if data.get('action') == action and data.get('idempotency_key') == idempotency_key:
@@ -934,6 +934,12 @@ class JobStore:
             # written brings the list indexes along (a no-op once they exist,
             # and undone together with the job if this transaction fails).
             install_list_indexes(conn)
+            if idempotency_key is not None:
+                # A keyed API submission can grow millions of item events.
+                # Index only transitions, before the first result is written.
+                # Older files still replay correctly without this index.
+                conn.execute("CREATE INDEX IF NOT EXISTS job_event_transition "
+                             "ON job_event(job_id, seq) WHERE type='job.state'")
             stamp = self._now()
             conn.execute(
                 'INSERT INTO job (id, kind, state, scope_json, input_digest, profile_id,'
@@ -1037,9 +1043,11 @@ class JobStore:
             raise Validation('expected a batch of queue items and a boolean seal')
         with self._write() as conn:
             job, saved, sealed, limit = self._run_batch_scope(conn, job_id)
-            # Count on the covering index once. Probe only the incoming keys
-            # for membership and duplicates, including already finished items.
-            total = conn.execute('SELECT count(*) FROM job_item WHERE job_id=?', (job_id,)).fetchone()[0]
+            # Empty sweeps and the final seal still validate the live scope,
+            # but cannot consume another queue slot.
+            total = 0
+            if type(items) not in (tuple, list) or items:
+                total = conn.execute('SELECT count(*) FROM job_item WHERE job_id=?', (job_id,)).fetchone()[0]
             size = max(1, min(2048, conn.getlimit(sqlite3.SQLITE_LIMIT_VARIABLE_NUMBER) - 2))
             source = iter(items)
             added = []

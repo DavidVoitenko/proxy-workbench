@@ -963,8 +963,17 @@ class JobRunner:
                         if not source_cost.get('queue_ready'):
                             import sqlite3
                             try:
+                                # A committed list may have arrived after the last check.
+                                # As on a live restart, exclude the journal before sorting
+                                # and limit only new members. Admission rechecks the cap.
+                                slots = limits.get('max_items')
+                                if type(slots) is int:
+                                    queued = workbench.conn.execute(
+                                        'SELECT count(*) FROM job_item WHERE job_id=?', (job.id,)).fetchone()[0]
+                                    slots = max(0, slots - queued)
                                 members = proxytool.collection_queue(
-                                    workbench.conn, job.collection_id, protocol=filters.get('protocol', 'all'))
+                                    workbench.conn, job.collection_id, protocol=filters.get('protocol', 'all'),
+                                    exclude_job_id=job.id, limit=slots)
                                 store.append_run_batch(job.id, members, seal=True)
                             except sqlite3.Error as exc:
                                 usage = dict(requests=0, bytes=0, seconds=0)
