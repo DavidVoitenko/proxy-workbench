@@ -1,12 +1,51 @@
 # Review static provider entries for replacement
 
 Use this offline review before deciding whether to contact a provider. It reads
-the existing system-store index in your Workbench data directory. It never
-opens a vault, performs a check, submits a request, purchases anything, changes
+the existing system-store index in your Workbench data directory. The planner never
+reads credentials, performs a check, submits a request, purchases anything, changes
 provider settings or selects a new address. A manual decision updates only the
 local decision history.
 
+## Review in Desktop
+
+1. Open **Sources → My proxies → Review replacements**. This uses the
+   existing private list. Only system-store entries are available. If there
+   is no choice, check [Providers](provider-adapters.md) and make sure you
+   have saved checks for your service and a separate control proxy.
+2. Select your provider. Mark each fixed entry covered by your agreement
+   **Static**. Choose **Static · submitted outside this log** for requests
+   you made separately and have yet to record here. Pick **Control** for
+   independent entries on different IPs. Leave other entries at **Skip**.
+   Select only profiles of services you own. The origin and short profile
+   ID match the ones in the seven-day history.
+3. Enter the first day and the **excluded** end date of the current UTC
+   period, the replacement limit and the number already used outside this
+   log. Include the marked external requests in that number. Keep decisions
+   already logged here out of both external counts and marks.
+4. Choose **Review saved checks**. Compare the failure counts and times with
+   the [eligibility criteria](#run-the-preview). The remaining allowance
+   includes slots reserved for the rows ready for review in this preview.
+   If a row has no available slot, keeping an earlier row can free one.
+5. On a confirmed row, choose **Keep for this period** to exclude it until
+   the period ends. Use **Record an existing request** only after you
+   submitted it separately. Confirm the displayed address. Both decisions
+   are final. The latter uses one slot and excludes that address permanently.
+6. Review the updated list and balance. Choose **Review saved checks** again
+   to read the latest decisions. Editing the policy clears the preview.
+   If a decision fails or the reply is lost, review again before retrying.
+   Reopen the panel after the private list changes.
+
+The form lives only in this panel. Changing provider or closing the panel
+clears it. To revisit a decision later, enter the same policy and period.
+The Desktop and CLI use the same local log and revision checks. Desktop
+shows private addresses from **My proxies** so you can identify the rows.
+The replacement request uses entry IDs and revisions, profile IDs and policy
+values. It takes no file, path, address or credential. The response identifies
+rows by position.
+
 ## Prepare a private policy
+
+For the CLI, put the same choices in a local file.
 
 1. In **Sources → Providers**, identify your [connected account](provider-adapters.md)
    in the system store. Resolve any pending list review or refresh error first.

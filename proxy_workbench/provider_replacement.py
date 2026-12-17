@@ -55,7 +55,13 @@ def _policy(path):
         raw = stream.read(131073)
     _require(len(raw) <= 131072)
     try:
-        p = json.loads(raw.decode(), object_pairs_hook=unique_fields)
+        return _validate(json.loads(raw.decode(), object_pairs_hook=unique_fields))
+    except (ValueError, RecursionError):
+        raise _Refused('invalid_policy') from None
+
+
+def _validate(p):
+    try:
         _require(isinstance(p, dict) and set(p) == {
             'schema', 'source', 'static', 'controls', 'owned_profiles', 'limit',
             'period_start', 'period_end', 'prior_used', 'already_submitted'})
@@ -237,34 +243,56 @@ def _plan(conn, p, now):
     return report, keys, prior
 
 
-def _run(args, p):
-    path = args.data / personal.PRIVATE_DB
+def _run(data, p, *, record=None, item=None, revision=None):
+    path = data / personal.PRIVATE_DB
     _require(path.is_file() and not path.is_symlink(), 'invalid_storage')
-    uri = path.absolute().as_uri() + ('?mode=rw' if args.record else '?mode=ro')
+    uri = path.absolute().as_uri() + ('?mode=rw' if record else '?mode=ro')
     with closing(sqlite3.connect(uri, uri=True, timeout=1)) as conn, conn:
         conn.row_factory = sqlite3.Row
         conn.execute('PRAGMA trusted_schema=OFF')
-        if not args.record:
+        if not record:
             conn.execute('PRAGMA query_only=ON')
-        conn.execute('BEGIN IMMEDIATE' if args.record else 'BEGIN')
+        conn.execute('BEGIN IMMEDIATE' if record else 'BEGIN')
         _require(conn.execute('PRAGMA application_id').fetchone()[0] == personal.APP_ID
                  and conn.execute('PRAGMA user_version').fetchone()[0] == 1, 'invalid_storage')
         now = time.time()
         report, keys, prior = _plan(conn, p, now)
-        if args.record:
-            _require(report['revision'] == args.revision, 'revision_conflict')
-            _require(1 <= args.item <= len(report['rows']), 'invalid_item')
-            row = report['rows'][args.item - 1]
+        if record:
+            _require(report['revision'] == revision, 'revision_conflict')
+            _require(1 <= item <= len(report['rows']), 'invalid_item')
+            row = report['rows'][item - 1]
             _require(row['state'] == 'review', 'not_eligible')
-            key = keys[p['static'][args.item - 1]['id']]
+            key = keys[p['static'][item - 1]['id']]
             conn.execute(_LEDGER)
             conn.execute('INSERT INTO provider_replacement VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)',
                          (p['source'], p['period_start'], p['period_end'], p['limit'], p['prior_used'],
-                          json.dumps(sorted(prior)), key, args.record, now, args.revision,
+                          json.dumps(sorted(prior)), key, record, now, revision,
                           row['failures'], row['first_at'], row['last_at']))
             report, _, _ = _plan(conn, p, now)
-            report['recorded'] = dict(item=args.item, decision=args.record)
-        return dict(report, generated_at=now, dry_run=not args.record)
+            report['recorded'] = dict(item=item, decision=record)
+        return dict(report, generated_at=now, dry_run=not record)
+
+
+def desktop(data: Path, payload):
+    """The owner route supplies the data root. No client file or path is accepted."""
+    try:
+        _require(type(payload) is dict, 'invalid_request')
+        if payload.get('action') == 'preview':
+            _require(set(payload) == {'action', 'policy'}, 'invalid_request')
+            return _run(data, _validate(payload['policy']))
+        _require(set(payload) == {'action', 'policy', 'decision', 'item', 'revision', 'confirm'}
+                 and payload['action'] == 'record' and payload['confirm'] is True
+                 and payload['decision'] in ('kept', 'submitted')
+                 and type(payload['item']) is int and 1 <= payload['item'] <= 500
+                 and isinstance(payload['revision'], str) and re.fullmatch('[a-f0-9]{64}', payload['revision']),
+                 'invalid_request')
+        return _run(data, _validate(payload['policy']), record=payload['decision'],
+                    item=payload['item'], revision=payload['revision'])
+    except _Refused as exc:
+        raise personal.PersonalError(str(exc)) from None
+    except (OSError, sqlite3.Error, ValueError, TypeError, IndexError, RecursionError, ArithmeticError,
+            personal.PersonalError):
+        raise personal.PersonalError('unavailable') from None
 
 
 class _Parser(argparse.ArgumentParser):
@@ -294,7 +322,7 @@ def main(argv=None):
                 setattr(args, name, values[0])
         _require(bool(args.record) == (args.item is not None) == (args.revision is not None)
                  and (not args.record or re.fullmatch('[a-f0-9]{64}', args.revision)), 'invalid_arguments')
-        result = _run(args, _policy(args.policy))
+        result = _run(args.data, _policy(args.policy), record=args.record, item=args.item, revision=args.revision)
     except _Refused as exc:
         result = dict(error=str(exc), provider_changes=0)
     except (OSError, sqlite3.Error, ValueError, TypeError, IndexError, RecursionError, ArithmeticError,
