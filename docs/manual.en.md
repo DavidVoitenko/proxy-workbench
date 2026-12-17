@@ -28,6 +28,8 @@ proxy-workbench
 
 This is the pinned install path for [issue 3](https://github.com/DavidVoitenko/proxy-workbench/issues/3). If the executable is missing after installation, run `pipx ensurepath`, then open a new terminal. In an existing source checkout use `Start.bat`, `Start.command` or `./run.sh`.
 
+**Source checkout.** [Encrypted workspace transfers](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/workspace-transfer.md#scope) created on schema 20 can restore collections into a new workspace on schema 21. Keep the original until you compare the restored collections.
+
 **Source checkout.** [Keep the backup created before schema 21](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/storage.md#workbench-database-backups). New country data can be [installed or restored in Desktop](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/asset-catalog.md#install-or-restore-geoip-in-desktop) using the previously trusted key.
 
 **Source checkout.** [Review the mirror cache in Desktop](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/update-mirrors.md#check-the-cache-in-desktop) before staging an update. The CLI can [install and restore a signed country database](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/asset-catalog.md#install-or-update-the-offline-country-database).
@@ -213,6 +215,8 @@ printf 'Authorization: Bearer %s\n' "${PROXY_WORKBENCH_KEY:?}" |
 ```
 
 For HTTP 403, check the key's permissions and collection. For a lost response to a job submission, repeat the same request with its original idempotency key. [API guide and examples](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/api.md)
+
+**Source checkout.** The [n8n Private Find node](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/n8n.md#find-approved-endpoints-by-country) handles API timestamps between two clock ticks. Expired results still fail validation.
 
 **Source checkout.** [View the country recorded at check time](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/api.md#recorded-exit-geography). [Read several private queues together](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/api.md#continue-a-private-search-after-a-short-queue) and [authorize each HTTPS origin in an MCP run](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/mcp-status.md#require-the-owners-local-robotstxt-rules).
 

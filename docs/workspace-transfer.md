@@ -34,6 +34,13 @@ with `--passphrase-stdin`. Never pass a password as a command argument.
 
 ## Scope
 
+**Source checkout.** Encrypted transfers created on schema 20 can restore
+their collections and memberships into a new schema 21 workspace.
+The same field allowlist, checksum and secret checks apply. The original
+workspace is left unchanged. Measured exits, provider estimates, pool
+rules and check history are outside this portable archive. For a full
+database copy use [backup and recovery](storage.md#workbench-database-backups).
+
 | Component | Status | Details |
 | --- | --- | --- |
 | `gui-settings.json` (v3) & `denylist.txt` | Transferred | Validated before export. `watch` is reset to `0` and reported in `omitted_fields` so no polling starts automatically. |

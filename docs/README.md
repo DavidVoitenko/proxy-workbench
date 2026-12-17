@@ -52,6 +52,8 @@ The guides cover the current checkout. The downloadable 3.1.0 builds predate pri
 
 ## New in this checkout
 
+[Локальные проверки 22 направлений](acceptance-22.ru.md) · [Перенос зашифрованного рабочего пространства](workspace-transfer.md#scope) · [Private Find в n8n](n8n.md#find-approved-endpoints-by-country).
+
 - [Read recorded exit geography](api.md#recorded-exit-geography), [upgrade an existing database](storage.md#workbench-database-backups) or [install a signed country file in Desktop](asset-catalog.md#install-or-restore-geoip-in-desktop).
 - [Pin IPv6 for a domain](personal-history.md#use-a-fixed-ipv6-address-for-your-https-domain), [resume background Webshare downloads](provider-adapters.md#resume-an-interrupted-webshare-list), [import Scrapoxy Proxy List](migration-from-scrapoxy.md#import-a-scrapoxy-proxy-list) or [apply per-site MCP rules](mcp-status.md#require-the-owners-local-robotstxt-rules).
 - [Open a personal PAC port in Desktop](corporate-pac.md#запуск-из-desktop), [prepare a Podkop JSON file](router-profile.md#save-a-podkop-outbound-directly-from-vpn-setup), [check a sing-box DNS profile](dns-lab.md#check-the-dns-profile-with-an-installed-sing-box) or [try a split TUN with DNS over TLS](vm-lab.md#personal-split-tun-with-dns-over-tls).

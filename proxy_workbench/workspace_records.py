@@ -39,7 +39,8 @@ SHA256_RE = re.compile(r'^[0-9a-f]{64}$')
 _COLLECTION_COLUMNS = frozenset({'id', 'name', 'kind', 'archived_at', 'created_at', 'revision'})
 _MEMBERSHIP_COLUMNS = frozenset({'collection_id', 'endpoint_id', 'added_at', 'origin'})
 _ENDPOINT_ENRICHMENT_COLUMNS = (
-    'country', 'country_source', 'country_at', 'asn', 'provider', 'hosting', 'cidr', 'first_seen_at', 'last_seen_at'
+    'country', 'country_source', 'country_at', 'asn', 'provider', 'hosting', 'hosting_basis', 'cidr',
+    'first_seen_at', 'last_seen_at'
 )
 _VIEW_KEYS = frozenset({'id', 'name', 'query', 'columns', 'created_at'})
 _VIEW_REQUIRED_KEYS = frozenset({'id', 'name', 'query', 'columns'})
@@ -711,7 +712,10 @@ def validate_database_payload(payload: dict | None) -> dict | None:
         return None
     if not isinstance(payload, dict) or set(payload.keys()) != _DB_KEYS:
         raise WorkspaceTransferError('invalid_database')
-    if type(payload.get('schema_version')) is not int or payload['schema_version'] != db.SCHEMA_VERSION:
+    # Migration 21 changed only enrichment, quota and historical columns.
+    # None belongs to this strictly allowlisted collection-only projection.
+    version = payload.get('schema_version')
+    if type(version) is not int or version not in (20, 21) or version > db.SCHEMA_VERSION:
         raise WorkspaceTransferError('invalid_database')
     raw_collections = payload.get('collections')
     raw_memberships = payload.get('memberships')
