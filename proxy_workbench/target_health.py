@@ -827,20 +827,26 @@ def _history_windows(intervals, seconds):
     return windows
 
 
-def _target_history(target, profile, history, measurements, windows):
+_GATEWAYS = {'http_502', 'http_503', 'http_504'}
+
+
+def _timeline(windows, signals, *, times=None, observed=False):
+    """Use one event rule for paired evidence and the separately labelled local observations."""
+    failures = _GATEWAYS | {'connection', 'device_network', 'repeated_interruption'} if observed else _GATEWAYS
     incidents = recoveries = 0
     timeline = []
+    episodes = []
     for indices in windows:
-        signals = {_history_signal(history[i], profile, measurements[i][target]) for i in indices}
-        known = signals & {'passed', 'connection', 'device_network', 'unstable', *_REFUSALS.values()}
+        values = {signals[i] for i in indices}
+        known = values & {'passed', 'connection', 'device_network', 'unstable', 'rate_limit', *failures}
         if len(known) > 1 or 'unstable' in known:
             finding = 'unstable'
-        elif signals != known:
+        elif values != known:
             finding = 'unknown'
         else:
             finding = next(iter(known))
         event = None
-        if finding in ('http_502', 'http_503', 'http_504'):
+        if finding in failures:
             if incidents == recoveries:
                 incidents += 1
                 event = 'incident' if incidents == 1 else 'recurrence'
@@ -849,9 +855,29 @@ def _target_history(target, profile, history, measurements, windows):
         elif finding == 'passed' and incidents > recoveries:
             recoveries += 1
             event = 'recovery'
-        timeline.append(dict(rows=[i + 1 for i in indices], finding=finding, event=event,
-                             reasons=sorted(signals - known)))
-    return dict(target=target, incidents=incidents, recoveries=recoveries, windows=timeline)
+        window = dict(rows=[i + 1 for i in indices], finding=finding, event=event,
+                      reasons=sorted(values - known))
+        timeline.append(window)
+        if times is not None:
+            start = min(times[i] for i in indices)
+            end = max(times[i] for i in indices)
+            window.update(start_offset_s=start, end_offset_s=end)
+            if finding in failures:
+                if event != 'repeated':
+                    episodes.append(dict(first_failure_s=start, time_to_recovery_s=None))
+                episodes[-1]['failure_span_s'] = end - episodes[-1]['first_failure_s']
+            elif event == 'recovery':
+                episodes[-1]['time_to_recovery_s'] = start - episodes[-1]['first_failure_s']
+    result = dict(incidents=incidents, recoveries=recoveries, windows=timeline)
+    if times is not None:
+        result.update(episodes=episodes, recurrences=max(0, incidents - 1))
+    return result
+
+
+def _target_history(target, profile, history, measurements, windows):
+    signals = [_history_signal(entry, profile, reports[target])
+               for entry, reports in zip(history, measurements)]
+    return dict(target=target, **_timeline(windows, signals))
 
 
 def _comparison_host(url):
@@ -1075,7 +1101,7 @@ class _Once(argparse.Action):
     def __call__(self, parser, namespace, values, option_string=None):
         if getattr(namespace, self.dest) is not None:
             raise ValueError
-        setattr(namespace, self.dest, values)
+        setattr(namespace, self.dest, True if self.nargs == 0 else values)
 
 
 def _parser():
@@ -1086,6 +1112,8 @@ def _parser():
     source.add_argument('--data', action=_Once, metavar='DIR', help='read local job history')
     parser.add_argument('--job-id', action=_Once, help='one recent finished public job (default: latest)')
     parser.add_argument('--item', action=_Once, type=int, help='one queue position, starting at 1')
+    parser.add_argument('--recovery', action=_Once, nargs=0, help='trace one --item across saved jobs')
+    parser.add_argument('--controls', action=_Once, metavar='PATH', help='saved controls by job for --recovery')
     parser.add_argument('--control', action=_Once, metavar='PATH', help='saved control for one explicit job and item')
     parser.add_argument('--control-at', action=_Once, type=_number, help='original control time in Unix seconds')
     return parser
@@ -1103,32 +1131,182 @@ def _local_path(path):
     return path
 
 
-def _saved_job(args, control, now):
-    from . import db, target_health_history
+def _saved_observation(record, scope, config, pair, now):
+    from . import db
 
-    scope, profile, total, records = target_health_history.read(_local_path(args.data), args.job_id, args.item)
+    endpoint, at, canonical, _, _, raw = record
+    if raw and _timestamp(at) and at <= now:
+        try:
+            row = _decode(raw)
+            if (isinstance(row, dict) and row.get('last_observation_state') == 'measured'
+                    and row.get('proxy') == canonical and isinstance(canonical, str)
+                    and db.endpoint_id(canonical) == endpoint and row.get('endpoint_id') == endpoint
+                    and row.get('checked_at') == at and row.get('probe_targets')
+                    and all(type(row.get(k)) is type(v) and row[k] == v for k, v in scope.items())):
+                at_control = pair.get('control_at')
+                return row, _review_row(row, config, max(at, at_control or at),
+                                        pair.get('control'), at_control, engine=True)
+        except (ValueError, TypeError, RecursionError, OverflowError):
+            pass  # An unreadable observation cannot displace the next position.
+    return None, []
+
+
+def _local_signals(entry, profile, report):
+    """Keep local test outcomes distinct from corroborated service incidents."""
+    row = entry['row']
+    index = report['target']
+    summary = row['probe_targets'][index]
+    samples = [s for s in row['samples'] if s['target'] == index]
+    count = len(samples)
+    if (not report['complete'] or count < 2 or row.get('aborted', False) is not False
+            or type(row.get('requests')) is not int or row['requests'] != len(row['samples'])
+            or row.get('valid_until') is not None and row['valid_until'] <= row['checked_at']):
+        return 'incomplete', 'incomplete'
+    finding = report['finding']
+    paired = _history_signal(entry, profile, report)
+    if finding == 'mixed':
+        return 'unstable', 'unstable'
+    method = profile.get('method', 'GET')
+    if (any(s.get('tls_verified', True) is not True for s in (row, profile, summary, *samples))
+            or any(s.get('method', method) != method for s in samples)
+            or summary.get('attempts') != count or summary.get('skipped', False) is not False
+            or len(row['probe_targets']) == 1 and finding != 'passed'
+            and (row.get('check_passed') is True or row.get('is_working') is True)):
+        return 'conflict', 'conflict'
+    if finding == 'connection':
+        if (not all(_path_failure(s) for s in (*samples, summary))
+                or summary.get('ok') is not False or summary.get('successes') != 0
+                or summary.get('http_responses', 0) != 0 or summary.get('reliability', 0) != 0
+                or summary.get('outcomes', {'transport_error': count}) != {'transport_error': count}):
+            return 'ambiguous_connection', 'ambiguous_connection'
+        if paired == 'device_network':
+            if not _device_failure(entry['control']):
+                return 'conflict', 'conflict'
+            finding = paired
+        return finding, paired
+    if (not all(target_health_transfer.target_response(s) for s in (*samples, summary))
+            or summary.get('http_responses', count) != count):
+        return 'conflict', 'conflict'
+    if report['transfer']['finding'] == 'repeated_interruption':
+        return 'repeated_interruption', paired
+    if finding == 'passed':
+        if (not _confirmed_success(row, profile, index, count)
+                or any(not 200 <= s['status'] < 400 for s in (*samples, summary))
+                or summary['status'] != samples[-1]['status']
+                or any(type(s.get('bytes')) is not int or s['bytes'] < 0 for s in samples)
+                or summary.get('bytes') != sum(s['bytes'] for s in samples)
+                or len(row['probe_targets']) == 1 and (row.get('check_passed') is not True
+                                                       or row.get('is_working') is False
+                                                       or row.get('successes') != count
+                                                       or row.get('outcomes') != {'passed': count}
+                                                       or row.get('code') is not None)):
+            return 'conflict', 'conflict'
+        # A supplied but unusable or contradictory control cannot establish a fix.
+        return (finding if paired in ('passed', 'control_missing') else paired), paired
+    if finding in _REFUSALS.values():
+        if (not _summary_agrees(row, index, profile['url'], count, finding)
+                or any(_REFUSALS.get(s.get('status')) != finding for s in samples)):
+            return 'conflict', 'conflict'
+        return finding, paired
+    return 'unsupported', paired
+
+
+def _check_resumed_reads(target, signals, history, measurements, windows):
+    """A shorter successful response cannot show progress beyond a known interruption."""
+    pending = 0
+    for indices in windows:
+        values = {signals[i] for i in indices}
+        if 'repeated_interruption' in values:
+            pending = max(pending, *(measurements[i][target]['transfer']['received_bytes']
+                                     for i in indices if signals[i] == 'repeated_interruption'))
+        elif pending and values == {'passed'}:
+            if all(s['status'] == 200 and s['bytes'] > pending for i in indices
+                   for s in history[i]['row']['samples'] if s['target'] == target):
+                pending = 0
+            else:
+                for i in indices:
+                    signals[i] = 'read_progress_unconfirmed'
+
+
+def _recovery(records, scope, config, controls, now):
+    from .proxytool import TARGET_OUTAGE_WINDOW_S
+
+    key, selected = records[-1]
+    anchor, anchor_reports = _saved_observation(selected, scope, config, controls.get(key, {}), now)
+    if not anchor or not isinstance(anchor.get('network_id'), str) or not anchor['network_id'].strip():
+        raise ValueError
+    history, measurements, intervals, times = [], [], [], []
+    for key, record in records:
+        at = record[1]
+        if not _timestamp(at) or at > anchor['checked_at']:
+            continue
+        pair = controls.pop(key, {})
+        if key == scope['job_id']:
+            row, reports = anchor, anchor_reports
+        elif record[3:5] == selected[3:5]:
+            expected = dict(scope, job_id=key, network_id=anchor['network_id'])
+            row, reports = _saved_observation(record, expected, config, pair, now)
+        else:
+            row, reports = None, []
+        if not row and pair:
+            raise ValueError
+        history.append(dict(row=row, **pair))
+        measurements.append(reports)
+        times.append(at)
+        direct = pair.get('control_at', at)
+        if abs(at - direct) > TARGET_OUTAGE_WINDOW_S:
+            direct = at
+        intervals.append((min(at, direct), max(at, direct), len(times) - 1))
+    if controls:
+        raise ValueError
+    windows = _history_windows(intervals, TARGET_OUTAGE_WINDOW_S)
+    origin = min(times)
+    offsets = [at - origin for at in times]
+    targets = []
+    for i, profile in enumerate(config['targets']):
+        signals = [_local_signals(entry, profile, reports[i]) if reports else ('unavailable', 'unavailable')
+                   for entry, reports in zip(history, measurements)]
+        observed = [local for local, _ in signals]
+        service = [paired for _, paired in signals]
+        _check_resumed_reads(i, observed, history, measurements, windows)
+        targets.append(dict(target=i, observed=_timeline(windows, observed, times=offsets, observed=True),
+                            service=_timeline(windows, service, times=offsets)))
+    return dict(version=2, total=len(records), sampled=len(times),
+                unavailable=len(records) - len(times) + measurements.count([]),
+                window_seconds=TARGET_OUTAGE_WINDOW_S, measurements=measurements, targets=targets)
+
+
+def _saved_job(args, controls, now):
+    from . import target_health_history
+
+    scope, profile, total, records = target_health_history.read(
+        _local_path(args.data), args.job_id, args.item, recovery=args.recovery)
     config = _decode(profile)
     _check_profile(config)
-    if control is not None and (args.control_at > now or any('***' in p['url'] for p in config['targets'])):
+    if controls and any('***' in p['url'] for p in config['targets']):
         raise ValueError
-    measurements = []
-    for endpoint, at, canonical, raw in records:
-        reports = []
-        if raw and _timestamp(at) and at <= now:
-            try:
-                row = _decode(raw)
-                if (isinstance(row, dict) and row.get('last_observation_state') == 'measured'
-                        and row.get('proxy') == canonical and isinstance(canonical, str)
-                        and db.endpoint_id(canonical) == endpoint and row.get('endpoint_id') == endpoint
-                        and row.get('checked_at') == at and row.get('probe_targets')
-                        and all(type(row.get(k)) is type(v) and row[k] == v for k, v in scope.items())):
-                    reports = _review_row(row, config, max(at, args.control_at or at),
-                                          control, args.control_at, engine=True)
-            except (ValueError, TypeError, RecursionError, OverflowError):
-                pass  # An unreadable observation cannot displace the next position.
-        measurements.append(reports)
+    if args.recovery:
+        return _recovery(records, scope, config, controls, now)
+    measurements = [_saved_observation(record, scope, config, controls.get(key, {}), now)[1]
+                    for key, record in records]
     return dict(version=1, total=total, sampled=len(measurements), measurements=measurements,
                 first_item=args.item or 1, unavailable=measurements.count([]))
+
+
+def _controls(raw, args, now):
+    if raw is None:
+        return {}
+    values = _decode(raw)
+    if args.control is not None:
+        values = {args.job_id: dict(control=values, control_at=args.control_at)}
+    if type(values) is not dict or not 1 <= len(values) <= 20:
+        raise ValueError
+    for pair in values.values():
+        if (type(pair) is not dict or set(pair) != {'control', 'control_at'}
+                or not _timestamp(pair['control_at']) or pair['control_at'] > now):
+            raise ValueError
+        _check_control(pair['control'])
+    return values
 
 
 def main(argv=None):
@@ -1138,6 +1316,8 @@ def main(argv=None):
     try:
         args = _parser().parse_args(argv)
         if (args.file is not None and any(v is not None for v in (args.job_id, args.item, args.control))
+                or args.recovery and args.item is None
+                or args.controls is not None and (not args.recovery or args.control is not None)
                 or args.item is not None and not 1 <= args.item < 2**53
                 or (args.control is None) != (args.control_at is None)
                 or args.control is not None and not (args.item and args.job_id and _timestamp(args.control_at))):
@@ -1148,13 +1328,13 @@ def main(argv=None):
             error = 'invalid_evidence'
             report = service_evidence(_decode(raw), now=time.time())
         else:
-            raw = read_export(_local_path(args.control)) if args.control is not None else None
+            path = args.controls if args.controls is not None else args.control
+            raw = read_export(_local_path(path)) if path is not None else None
             error = 'invalid_evidence'
-            control = _decode(raw) if raw is not None else None
-            if raw is not None:
-                _check_control(control)
+            now = time.time()
+            controls = _controls(raw, args, now)
             error = 'history_unavailable'
-            report = _saved_job(args, control, time.time())
+            report = _saved_job(args, controls, now)
     except (ValueError, TypeError, RecursionError, OverflowError, OSError):
         print(json.dumps(dict(error=error)), file=sys.stderr)
         return 2

@@ -118,6 +118,71 @@ source is uncertain. File modification time and job completion time cannot
 supply this evidence. A successful direct status alone cannot establish
 that the direct client read the entire body.
 
+### Follow one address through earlier jobs
+
+Use `--recovery` with `--item` to follow one queue entry back through
+the same read-only snapshot. Choose the most recent check you want to
+include. If you omit `--job-id`, the latest eligible job is used.
+
+```sh
+python -m proxy_workbench service-evidence --data ./data --item 4 --recovery
+python -m proxy_workbench service-evidence --data ./data --job-id job-0123456789abcdef --item 4 --recovery --controls ./controls.json
+```
+
+Position 4 identifies the address in the selected job only. In the last
+20 eligible jobs, the command looks up that same endpoint and profile
+revision in the selected job and earlier jobs. It compares records only
+with the same saved network ID and access revision. The selected entry
+must have a readable measurement. A duplicate endpoint in a matching job
+makes the history ambiguous.
+
+In this mode `total` counts matching queue entries across jobs. `sampled`
+counts entries with usable observation times through the selected check.
+`unavailable` includes entries without such times and unreadable or
+mismatched entries. A timed gap appears as an empty array in `measurements`.
+Each window's one-based `rows` point to that array. The window offsets
+measure seconds from the earliest included check. Windows follow the
+60-second grouping and overlap rules for [version 2](#review-incidents-and-recovery).
+
+For each target, read the two timelines separately.
+
+- **`observed`** tracks this address's checks. A complete series of at
+  least two attempts can show a repeated read interruption, a connection
+  failure or the same rejected HTTP 502, 503 or 504. A consistent device
+  control failure is labelled `device_network`. A later complete, clean
+  successful series can show recovery on this path. After a repeated
+  interruption every successful read must also return 200 and exceed
+  the earlier interruption point. Otherwise the window reports
+  `read_progress_unconfirmed`. A successful read does not prove that the
+  content stayed identical.
+- **`service`** counts only gateway refusals and subsequent successes
+  corroborated by their own direct controls. Without those controls,
+  a successful check can close an observed episode while service recovery
+  stays unconfirmed. A connection or device failure cannot start a service
+  incident. One address cannot establish the scope of an outage.
+
+An `incident` opens an episode. Further failure windows count as
+`repeated` until a later `recovery`. A new episode then counts as a
+`recurrence`. Mixed windows, conflicting evidence, client limits and
+rate limits cannot establish recovery. In `episodes`, `first_failure_s`
+is the offset of the first failure, `failure_span_s` the interval between
+the first and last observed failures, and `time_to_recovery_s` the time
+from the first failure to the first later qualifying success. A null
+value means recovery was never observed. For failures at 0 and 120 seconds
+and a success at 260 seconds, these intervals are 120 and 260 seconds.
+Neither interval proves continuous downtime or current availability.
+
+To pair multiple existing direct controls, use `--controls` with one
+local JSON object keyed by original job ID. Each value has exactly
+`control` (the original `ControlVerdict.to_dict()` object) and
+`control_at` (its original Unix time in seconds). Supply one to 20
+entries, each for this address in a matching job. Omit jobs with no
+recorded control. The same file checks as for `--file` apply. Unknown
+jobs or controls that cannot be matched to a readable measurement fail
+with `history_unavailable`. To pair the selected job alone, use the
+single `--control` and `--control-at` options above with an explicit
+job ID. A stale or contradictory control cannot prove recovery.
+
 ## Interpret failed transfers
 
 Each service entry in `measurements` has a `transfer` object. Read its
