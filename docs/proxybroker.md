@@ -344,12 +344,61 @@ python -m proxy_workbench.proxybroker grab --file my-fresh.json -p SOCKS5H -l 5 
   a JSON array. Empty results are successful. Invalid requests exit with
   code 2 and a fixed JSON error on stderr.
 
+## Save a queue to a new file
+
+Use `-o FILE` or `--outfile FILE` with `find` or `grab`. Choose a new name in
+an existing private local directory you control. The CLI writes the whole
+selection atomically and leaves stdout empty. Omit the option or use
+`-o -` to print instead.
+
+```sh
+python -m proxy_workbench proxybroker find "$@" -p HTTP -f txt -o addresses.txt
+python -m proxy_workbench proxybroker grab --file my-fresh.json --format json --outfile matches.json
+python -m proxy_workbench proxybroker find "$@" --page-size 10 -o first-page.json
+```
+
+Choose one format with `-f` or `--format`. The file extension has no effect.
+
+| Format | Contents |
+| --- | --- |
+| `default` or `text` | One canonical URI per line, including the scheme. |
+| `txt` | One `host:port` per line, with brackets around IPv6 addresses. Different schemes at the same address can produce identical lines. |
+| `json` or the flag `--json` | An array of `proxy.as_json()` records, or one [page](#resume-a-saved-queue) including its cursor. |
+
+Text files can feed [`-i` address filters](#filter-by-an-existing-address-list).
+Use URI lines to keep the scheme restriction. JSON output uses the queue
+schema and cannot replace a Fresh download for `--file`. Empty selections
+produce a zero-byte text file, an empty JSON array or an empty page.
+
+Both Python imports accept `outfile=` on `find` and `grab`. Use a file path
+and optionally `format=`. In the earlier Python example, replace the
+producer call inside `asyncio.gather` with the following call.
+
+```python
+broker.find(types=["HTTP"], limit=10, outfile="matches.json", format="json")
+```
+
+The producer saves the selected snapshot before delivering it to the queue.
+It reads the selection once and returns the usual cursor for paged calls.
+Queue delivery rechecks freshness, so a slow consumer can receive fewer rows.
+Stopping the consumer or cancelling the producer cannot retract a file write
+already in progress. Recheck validity before use.
+
+Keep the output private. Workbench creates the file with owner-only
+permissions on POSIX. On Windows choose a folder with private permissions.
+An existing destination, including a symbolic link, gives `output_exists`.
+URLs, network paths, paths through symbolic links or `..`, and write failures
+give `output_unavailable`. There is no overwrite or append mode. On failure
+the CLI prints only the error to stderr. A Python output error leaves a
+single `None` on the queue and raises `BrokerError` on the producer.
+
 ## Resume a saved queue
 
 Use `--page-size` (1–100) to pause between batches. Each call returns a
 JSON object with `items` and `next_cursor`. After processing the entire page,
 save the cursor locally. Pass it to either command for the next page.
-Stop when `next_cursor` is `null`. Omit `--limit` and `--format text`.
+Stop when `next_cursor` is `null`. Omit `--limit` and use only JSON output.
+Choose a new file name for each page when using `--outfile`.
 
 ```sh
 python -m proxy_workbench proxybroker find --file my-fresh.json -c DE --page-size 10
