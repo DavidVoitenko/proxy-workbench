@@ -6,6 +6,7 @@ import os
 from pathlib import Path
 import platform
 import re
+import secrets
 import selectors
 import subprocess
 import sys
@@ -13,6 +14,11 @@ import threading
 import time
 
 from . import vpn_lab_inputs
+
+
+_FRESH_SECONDS = 7
+_HEARTBEAT_SECONDS = 2.5
+_RECOVERY_SECONDS = 60
 
 
 def configured():
@@ -141,23 +147,37 @@ class Manager:
         self._state, self._profile, self._code = 'off', None, None
         self._last_verified = 0
         self._restored = False
+        self._recovery = None
 
-    def _verified(self):
+    def _fresh_ms(self):
+        age = time.monotonic() - self._last_verified
         return (
-            self._state == 'active'
+            int((_FRESH_SECONDS - age) * 1000)
+            if self._state == 'active'
             and self._process is not None
             and self._process.poll() is None
-            and 0 <= time.monotonic() - self._last_verified < 7
+            and 0 <= age < _FRESH_SECONDS
+            else 0
         )
+
+    def _offer(self):
+        if self._recovery is not None and time.monotonic() >= self._recovery[2]:
+            self._recovery = None
+        if self._recovery is not None and self._thread is None:
+            revision, profile, _ = self._recovery
+            return dict(revision=revision, profile=profile)
+        return None
 
     def status(self):
         with self._changed:
-            verified = self._verified()
+            fresh_ms = self._fresh_ms()
             return dict(
                 state=self._state,
-                profile=self._profile if verified else None,
+                profile=self._profile if fresh_ms else None,
                 code=self._code,
-                verified=verified,
+                verified=bool(fresh_ms),
+                fresh_ms=fresh_ms,
+                recovery=self._offer(),
                 restored=self._restored,
             )
 
@@ -168,27 +188,40 @@ class Manager:
             return self.status()
         if request == {'action': 'stop'}:
             return self.stop()
-        if (
-            set(request) != {'action', 'confirm'}
-            or request['confirm'] is not True
-            or request['action'] not in ('start', 'apply')
-        ):
+        action = request.get('action')
+        if request.get('confirm') is not True:
+            raise ValueError
+        if action == 'recover':
+            if (set(request) != {'action', 'confirm', 'revision'}
+                    or type(request['revision']) is not str
+                    or not re.fullmatch('[a-f0-9]{32}', request['revision'])):
+                raise ValueError
+        elif action not in ('start', 'apply') or set(request) != {'action', 'confirm'}:
             raise ValueError
         with self._changed:
             if self._closed:
                 raise Busy
-            if request['action'] == 'start':
+            if action in ('start', 'recover'):
                 if self._thread is not None:
                     raise Busy
+                target = None
+                if action == 'recover':
+                    offer = self._offer()
+                    if not offer or offer['revision'] != request['revision']:
+                        raise Busy
+                    target = offer['profile']
+                self._recovery = None
                 self._state, self._code, self._restored = 'starting', None, False
-                self._thread = threading.Thread(target=self._work, name='pwb-vpn-guest', daemon=True)
+                self._thread = threading.Thread(
+                    target=self._work, args=(target,), name='pwb-vpn-guest', daemon=True
+                )
                 try:
                     self._thread.start()
                 except RuntimeError:
                     self._thread = None
                     self._state, self._code = 'error', 'launch_failed'
             else:
-                if not self._verified() or self._profile != 'A':
+                if not self._fresh_ms() or self._profile != 'A':
                     raise Busy
                 self._state = 'applying'
                 self._changed.notify_all()
@@ -196,6 +229,7 @@ class Manager:
 
     def stop(self):
         with self._changed:
+            self._recovery = None
             if self._thread is not None:
                 self._state = 'stopping'
                 self._changed.notify_all()
@@ -215,7 +249,7 @@ class Manager:
                     proc.terminate()
                 thread.join(6)
 
-    def _control(self, channel):
+    def _control(self, channel, target):
         # Leave time for an orderly shutdown before the launcher's hard limit.
         until = time.monotonic() + 155
         channel.exchange(None, b'READY', 40)
@@ -223,21 +257,34 @@ class Manager:
         while True:
             with self._changed:
                 if self._state == 'active':
-                    self._changed.wait_for(lambda: self._state != 'active', timeout=2.5)
+                    self._changed.wait_for(lambda: self._state != 'active', timeout=_HEARTBEAT_SECONDS)
                 if self._state == 'stopping' or time.monotonic() >= until:
                     self._state = 'stopping'
                     break
                 if current is None:
                     command, wanted = b'START', 'A'
-                elif self._state == 'applying':
+                elif self._state == 'applying' or (target == 'B' and current == 'A'):
                     command, wanted = b'APPLY', 'B'
                 else:
                     command, wanted = b'STATUS', current
-            channel.exchange(command, b'ACTIVE_' + wanted.encode())
-            if command != b'STATUS':
+            expected = b'ACTIVE_' + wanted.encode()
+            if command == b'STATUS':
+                # Do not let a hung guest renew an expired heartbeat.
+                remaining = self._last_verified + _FRESH_SECONDS - time.monotonic()
+                if remaining <= 0:
+                    raise _Failed('guest_timeout')
+                channel.exchange(command, expected, remaining)
+                if time.monotonic() >= self._last_verified + _FRESH_SECONDS:
+                    raise _Failed('guest_timeout')
+            else:
+                channel.exchange(command, expected)
                 # A lost acknowledgement must not cause another START/APPLY.
-                channel.exchange(b'STATUS', b'ACTIVE_' + wanted.encode(), 5)
+                channel.exchange(b'STATUS', expected, 5)
             current = wanted
+            if target == 'B' and current == 'A':
+                # The guest boots in A. Check for stop before changing to B,
+                # and never advertise the intermediate A as the recovered session.
+                continue
             with self._changed:
                 self._last_verified = time.monotonic()
                 if self._state != 'stopping' and not (command == b'STATUS' and self._state == 'applying'):
@@ -245,7 +292,7 @@ class Manager:
                     self._changed.notify_all()
         channel.finish()
 
-    def _work(self):
+    def _work(self, target):
         process = None
         restored, code = False, None
         try:
@@ -256,7 +303,7 @@ class Manager:
             process = _launch(self.directory)
             with self._changed:
                 self._process = process
-            self._control(_Channel(process, nonce))
+            self._control(_Channel(process, nonce), target)
             restored = True
         except _Failed as exc:
             code = str(exc)
@@ -266,6 +313,14 @@ class Manager:
             code = 'guest_unconfirmed'
         finally:
             with self._changed:
+                if self._state == 'active' and code in ('control_lost', 'guest_timeout'):
+                    code = 'session_lost'
+                    # Publish only after reaping the previous process. Stop or
+                    # sleep during teardown must revoke the pending offer too.
+                    if target is None:
+                        self._recovery = (
+                            secrets.token_hex(16), self._profile, time.monotonic() + _RECOVERY_SECONDS
+                        )
                 self._state = 'stopping'
                 self._last_verified = 0
                 self._changed.notify_all()
