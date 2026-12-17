@@ -17,7 +17,7 @@ class PACGrant:
         self.proxy = corporate_pac_policy.approved_proxy(args.approved_proxy[0])
         if self.proxy != item['proxy']:
             raise pac.CorporatePACError('proxy_not_approved')
-        raw = pac._read_local_bytes(self.path, 'pac')
+        raw = self._read()
         program, self.digest = pac._program_bytes(
             raw, args.confirm_sha256[0], require_pin=True, only_proxy=self.proxy, host_only=True)
         self.hosts = frozenset(args.confirm_owned_host)
@@ -41,6 +41,9 @@ class PACGrant:
         self.active = False
         self.revoked = False
         self.changed = False
+
+    def _read(self):
+        return pac._read_local_bytes(self.path, 'pac')
 
     @property
     def destination_policy(self):
@@ -68,7 +71,7 @@ class PACGrant:
         if access.id != self.account or access.access_revision != self.revision:
             return False
         try:
-            current = pac._read_local_bytes(self.path, 'pac')
+            current = self._read()
             if hashlib.sha256(current).hexdigest() == self.digest:
                 return True
         except pac.CorporatePACError:
