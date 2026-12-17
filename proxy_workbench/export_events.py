@@ -677,7 +677,11 @@ def _parser():
     mode.add_argument('--archive', metavar='DIR',
                       help='archive aggregate reports or selected local group ports')
     parser.add_argument('--local-port', action='append', metavar='PORT',
-                        help='preview a saved loopback group port for --archive --once (repeat to select more)')
+                        help='select a saved loopback group port for --archive (repeat to select more)')
+    parser.add_argument('--watch-local', action='store_true',
+                        help='preview or run a time-limited archive of running local ports (macOS/Linux)')
+    parser.add_argument('--local-until', type=int, metavar='UNIX',
+                        help='exclusive Unix deadline for --watch-local, up to 24 hours ahead')
     parser.add_argument('--confirm-local', metavar='SHA256',
                         help='write exactly the private files approved in the --local-port preview')
     parser.add_argument('--collection', help='required collection ID for aggregate reports')
@@ -698,10 +702,15 @@ def _parser():
 def main(argv=None):
     parser = _parser()
     args = parser.parse_args(argv)
-    if args.local_port or args.confirm_local is not None:
-        if (not args.local_port or not (args.archive or '').strip() or not args.once
-                or args.collection is not None or args.confirm_commit or args.interval is not None):
-            parser.error('local ports require a separate one-shot archive')
+    if args.local_port or args.confirm_local is not None or args.watch_local or args.local_until is not None:
+        if (not args.local_port or not (args.archive or '').strip() or args.once == args.watch_local
+                or args.collection is not None or args.confirm_commit):
+            parser.error('local ports require a separate archive')
+        if args.watch_local:
+            if args.local_until is None or not 1 <= (args.interval or 0) <= 86400:
+                parser.error('missing deadline or invalid interval')
+        elif args.interval is not None or args.local_until is not None:
+            parser.error('one-shot archives cannot set a deadline or interval')
     elif args.archive is not None:
         if not (args.collection or '').strip() or not args.archive.strip():
             parser.error('missing archive path or collection')
@@ -711,6 +720,11 @@ def main(argv=None):
         parser.error('archive mode required')
     root = args.data / 'exports'
     try:
+        if args.watch_local:
+            from .export_events_local import watch_ports
+
+            watch_ports(args, _log)
+            return 0
         if args.local_port:
             from .export_events_local import archive_ports
 
