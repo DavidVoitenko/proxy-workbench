@@ -73,7 +73,6 @@ class Capture:
                 or (error is None and not self.status)):
             raise ValueError('incomplete_trace')
         outcome = error or result_for_status(self.status)
-        size = self.received if outcome == 'success' else -1
         timings = {
             'dns': -1, 'blocked': -1, 'connect': _ms(self.start, self.send),
             'ssl': _ms(self.tls, self.secure) if None not in (self.tls, self.secure) else -1,
@@ -81,9 +80,13 @@ class Capture:
             'wait': _ms(self.sent, self.headers if self.headers is not None else self.end),
             'receive': _ms(self.headers, self.end) if self.headers is not None else 0,
         }
+        return self._document(outcome, _ms(self.start, self.end), timings)
+
+    def _document(self, outcome, duration, timings):
+        size = self.received if outcome == 'success' else -1
         entry = {
             'startedDateTime': '1970-01-01T00:00:00.000Z',
-            'time': _ms(self.start, self.end), 'timings': timings, '_result': outcome,
+            'time': duration, 'timings': timings, '_result': outcome,
             'request': {'method': 'GET', 'url': PLACEHOLDER, 'httpVersion': 'HTTP/1.1',
                         'headers': [], 'cookies': [], 'queryString': [],
                         'headersSize': self.request_size, 'bodySize': 0},
@@ -102,3 +105,32 @@ class Capture:
         if len(json.dumps(document, allow_nan=False).encode()) > MAX_HAR_BYTES:
             raise ValueError('oversized_trace')
         return document
+
+
+def check_layout(document):
+    """Match the recorder's fixed fields exactly before saving a Desktop reply.
+
+    The comparison reader checks scope, result, status and byte counts. Here
+    additionally reject any free text, unknown attributes or extra records.
+    """
+    log = document['log']
+    entry, = log['entries']
+    response = entry['response']
+    capture = Capture(log[SCOPE_FIELD])
+    capture.status = response['status']
+    capture.received = response['_receivedBytes']
+    capture.request_size = entry['request']['headersSize']
+    capture.version = response['httpVersion']
+    timings = entry['timings']
+    duration = entry['time']
+    if (capture.version not in ('', 'HTTP/1.0', 'HTTP/1.1')
+            or type(timings) is not dict
+            or set(timings) != {'connect', 'send', 'wait', 'receive', 'dns', 'blocked', 'ssl'}
+            or timings['dns'] != -1 or timings['blocked'] != -1
+            or any(type(value) not in (int, float) or not 0 <= value <= 2**53 - 1
+                   for value in (duration, timings['connect'], timings['send'], timings['wait'],
+                                 timings['receive'], timings['ssl'] if timings['ssl'] != -1 else 0))):
+        raise ValueError('invalid_timings')
+    expected = capture._document(entry['_result'], duration, timings)
+    if json.dumps(document, sort_keys=True, allow_nan=False) != json.dumps(expected, sort_keys=True):
+        raise ValueError('invalid_layout')

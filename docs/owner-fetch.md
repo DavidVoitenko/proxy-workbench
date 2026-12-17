@@ -179,6 +179,54 @@ response. A non-boolean value returns 400. Requesting the address without
 the startup setting returns 403 before contacting the site. Unset the
 variable and restart the desktop to revoke this permission.
 
+## Record and compare with the local client
+
+Use `owner-har` on POSIX with the same version of the client and Desktop.
+[Configure Desktop](#configure-the-desktop) with the script capability,
+the [health preset](#named-request-presets) and
+`PROXY_WORKBENCH_FETCH_HAR=1` before launch. Start the approved group.
+Confirm the port belongs to your trusted Desktop GUI. The client sends
+the capability to that loopback listener.
+
+In the client shell set only the same page and group as on Desktop.
+Use a directory you own for the recordings. Keep the header file in
+its original private directory. Omit `--country DE` in both commands
+if the group has no country filter.
+
+~~~sh
+export PROXY_WORKBENCH_FETCH_URL='https://owner.example.test/status'
+export PROXY_WORKBENCH_FETCH_GROUP='0123456789abcdef'
+proxy-workbench owner-har --port 8765 --header-file "$HOME/wba-private/fetch.header" \
+  --preset health --country DE --confirm-get --output before.har
+~~~
+
+Check the JSON summary and any `Retry-After` on standard error. Wait at
+least that many seconds before another request. When ready, authorize
+one more signed GET to save a second sample and print the comparison.
+
+~~~sh
+proxy-workbench owner-har --port 8765 --header-file "$HOME/wba-private/fetch.header" \
+  --preset health --country DE --confirm-get --before before.har --output after.har
+~~~
+
+Each `--confirm-get` permits one POST to `127.0.0.1` and at most one
+signed GET. The client never retries, follows redirects or reads your
+signing key. To compare existing recordings without contacting Desktop,
+use [har-compare](#record-one-private-har).
+
+- Exit 0 means the recording succeeded and any comparison is clean.
+  Exit 1 saves the HAR for review, including a site refusal, an incomplete
+  response or a timing change. The comparison uses the same JSON format
+  as `har-compare`.
+- Exit 2 means the command failed. Check the message on standard error.
+  A connection or file error can happen after the site receives the GET.
+  The client checks the earlier file before contact but can only detect
+  a scope mismatch after the GET. On mismatch it discards the new sample.
+- Use new filenames. The client publishes complete files with mode
+  `0600` without overwriting existing entries. Input files must have mode
+  `0600` and a single link. Use local paths without symlinks or `..` in
+  directories you own that others cannot write to.
+
 ## Record one private HAR
 
 Before starting the desktop, set `PROXY_WORKBENCH_FETCH_HAR=1` to allow
