@@ -10,6 +10,7 @@ import json
 import os
 from pathlib import Path
 import re
+import signal
 import socket
 from socketserver import TCPServer
 import ssl
@@ -615,8 +616,24 @@ def healthcheck():
         return False
 
 
+def serve(app):
+    # Supervisor stops the container with SIGTERM, including during updates.
+    # shutdown() would deadlock in the serving thread. Finish the current
+    # request and let application() close the socket and stop the watcher.
+    stopping = False
+
+    def stop(signum, frame):
+        nonlocal stopping
+        stopping = True
+
+    signal.signal(signal.SIGTERM, stop)
+    app.timeout = 0.5
+    while not stopping:
+        app.handle_request()
+
+
 if __name__ == '__main__':
     if sys.argv[1:] == ['--healthcheck']:
         raise SystemExit(0 if healthcheck() else 1)
     with application() as app:
-        app.serve_forever()
+        serve(app)

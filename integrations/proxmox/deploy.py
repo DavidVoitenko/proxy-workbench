@@ -95,7 +95,9 @@ def build(args):
 
 
 def pct(*args, foreground=False):
+    # pct exec can inherit the operator's environment by default.
     result = subprocess.run(['/usr/sbin/pct', *args], check=True, capture_output=not foreground,
+                            env={'PATH': '/usr/sbin:/usr/bin:/sbin:/bin', 'LC_ALL': 'C.UTF-8'},
                             text=True, timeout=None if foreground else 600)
     return '' if foreground else result.stdout.strip()
 
