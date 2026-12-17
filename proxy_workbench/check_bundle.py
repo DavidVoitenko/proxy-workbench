@@ -1002,7 +1002,13 @@ def parse_bundle(raw: bytes, *, allow_hosts: Iterable[str] | None = None) -> Com
     )
 
 
-def load_bundle(bundle_path: Any, *, allow_hosts: Iterable[str] | None = None) -> CompiledBundle:
+def load_bundle(bundle_path: Any, *, options=None, allow_hosts: Iterable[str] | None = None) -> CompiledBundle:
+    if bundle_path == '@signed':
+        from . import asset_catalog_bundles
+        try:
+            return parse_bundle(asset_catalog_bundles.read('check_bundle', options), allow_hosts=allow_hosts)
+        except asset_catalog_bundles.VpnError as exc:
+            raise _fail(E_CHECK_BUNDLE_IO, exc.code, 'bundle') from None
     path = _local_path(bundle_path, where='bundle')
     raw = _read_local_bytes(path, max_bytes=MAX_BUNDLE_BYTES, where='bundle')
     return parse_bundle(raw, allow_hosts=allow_hosts)
@@ -1023,8 +1029,8 @@ def _summary(bundle: CompiledBundle) -> dict[str, Any]:
     }
 
 
-def preview_bundle(bundle_path: Any, *, allow_hosts: Iterable[str] | None = None) -> dict[str, Any]:
-    bundle = load_bundle(bundle_path, allow_hosts=allow_hosts)
+def preview_bundle(bundle_path: Any, *, options=None, allow_hosts: Iterable[str] | None = None) -> dict[str, Any]:
+    bundle = load_bundle(bundle_path, options=options, allow_hosts=allow_hosts)
     out = _summary(bundle)
     out['items'] = [item.preview_item() for item in bundle.checks]
     return out
@@ -1042,8 +1048,8 @@ def _write_new(path: Path, config: dict[str, Any]) -> None:
         os.link(staged, path)
 
 
-def convert_bundle(bundle_path: Any, output_path: Any, *, allow_hosts: Iterable[str] | None = None) -> dict[str, Any]:
-    bundle = load_bundle(bundle_path, allow_hosts=allow_hosts)
+def convert_bundle(bundle_path: Any, output_path: Any, *, options=None, allow_hosts: Iterable[str] | None = None) -> dict[str, Any]:
+    bundle = load_bundle(bundle_path, options=options, allow_hosts=allow_hosts)
     out_path = _local_path(output_path, where='output')
     _write_new(out_path, bundle.config)
     return {
@@ -1071,7 +1077,8 @@ def _parser() -> argparse.ArgumentParser:
         ('convert', 'validate and compile a check bundle into a new --config JSON file'),
     ):
         cmd = commands.add_parser(name, allow_abbrev=False, help=help_text)
-        cmd.add_argument('bundle', help='local UTF-8 JSON check-bundle file')
+        cmd.add_argument('bundle', help='local UTF-8 JSON check-bundle file or @signed')
+        cmd.add_argument('--data', type=Path, help='Workbench data folder for @signed')
         cmd.add_argument(
             '--allow-host',
             action='append',
@@ -1087,13 +1094,15 @@ def _parser() -> argparse.ArgumentParser:
 def main(argv: list[str] | None = None) -> int:
     args = _parser().parse_args(argv)
     try:
+        if args.data is not None and args.bundle != '@signed':
+            raise _fail(E_CHECK_BUNDLE_SCHEMA, '--data requires @signed.')
         if args.command == 'check':
-            bundle = load_bundle(args.bundle, allow_hosts=args.allow_host)
+            bundle = load_bundle(args.bundle, options=args, allow_hosts=args.allow_host)
             result = _summary(bundle)
         elif args.command == 'preview':
-            result = preview_bundle(args.bundle, allow_hosts=args.allow_host)
+            result = preview_bundle(args.bundle, options=args, allow_hosts=args.allow_host)
         else:
-            result = convert_bundle(args.bundle, args.output, allow_hosts=args.allow_host)
+            result = convert_bundle(args.bundle, args.output, options=args, allow_hosts=args.allow_host)
     except CheckBundleError as exc:
         print(f'{exc.code}: {exc}', file=sys.stderr)
         return 2

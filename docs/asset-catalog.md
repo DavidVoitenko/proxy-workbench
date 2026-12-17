@@ -5,8 +5,10 @@ Use `asset-catalog` to distribute a numbered set of data files.
 request into a private directory. Importing one gallery profile requires explicit
 confirmation in Desktop or `verify --install-profile` in the CLI.
 For a release containing GeoIP, use the [Desktop country database panel](#install-or-restore-geoip-in-desktop) or the CLI.
-These commands never activate filters, add a trusted key, contact addresses
-declared inside data files, import source lists or run checks.
+You can also [select signed sources and checks](#select-signed-sources-and-checks)
+for explicit use in later commands. The `asset-catalog` commands never activate
+filters, add a trusted key, contact addresses declared inside data files,
+import source lists or run checks.
 
 ## Review a local release in Desktop
 
@@ -178,6 +180,85 @@ compiled filter and a region table containing DE.
   `proxy-workbench check-bundle preview ./assets/v7/check_bundle.json`.
   These commands reopen the files and do their own format checks. Recheck
   the signed release with `verify` if the directory may have changed.
+
+## Select signed sources and checks
+
+Use a [source bundle](source-bundle.md), a [check bundle](check-bundle.md)
+or both from one release you control. The selection applies only where
+you pass `@signed`. Other commands and Desktop keep their existing sources
+and profiles. Selection and rollback work offline.
+
+1. Set `DATA` to an existing Workbench data directory. Use the same
+   [protected key and cache locations](#install-or-restore-geoip-in-desktop)
+   as Desktop. Only the publisher's **public** key belongs here. Obtain
+   the release number and `CATALOG_SHA256` independently. Replace the
+   example buckets with your approved mirrors. Skip the download if the
+   complete release is already in this cache.
+
+   ```sh
+   proxy-workbench asset-catalog fetch --cache "$DATA/signed-assets" \
+     --public-key-file "$DATA/asset-publisher.pub" --version 7 \
+     --confirm-sha256 "$CATALOG_SHA256" --mirror gcs:your-first-bucket \
+     --mirror s3:your-backup-bucket
+   proxy-workbench asset-catalog verify --directory "$DATA/signed-assets/v7" \
+     --public-key-file "$DATA/asset-publisher.pub" --version 7 \
+     --confirm-sha256 "$CATALOG_SHA256" --bundles "$DATA" --preview
+   ```
+
+2. Check `bundle_selection_planned`, the publisher fingerprint, expiry,
+   current selection, file hashes and counts. Check the actual addresses
+   and rules in your local files. Selecting a release replaces the whole
+   choice, so a missing bundle will no longer be available via `@signed`.
+   Copy the reviewed `select_sha256` into `SELECT_SHA256`.
+
+   ```sh
+   proxy-workbench asset-catalog verify --directory "$DATA/signed-assets/v7" \
+     --public-key-file "$DATA/asset-publisher.pub" --version 7 \
+     --confirm-sha256 "$CATALOG_SHA256" --bundles "$DATA" \
+     --select-bundles "$SELECT_SHA256"
+   ```
+
+3. Expect `bundles_selected`. Keep the report outside the cache. Use
+   either preview below to inspect the selected bundle without contacting
+   the declared destinations. The check preview can restrict the accepted
+   hosts with repeated `--allow-host HOST` options.
+
+   ```sh
+   proxy-workbench source-bundle preview @signed --data "$DATA"
+   proxy-workbench check-bundle preview @signed --data "$DATA"
+   ```
+
+4. Only when ready to contact your own approved services, use
+   `--source-bundle @signed` with `collect` or `run`, or
+   `--check-bundle @signed` with `test`, `scan` or `run`. To use both
+   from the same signed release, run the following command.
+
+   ```sh
+   proxy-workbench run --data "$DATA" --source-bundle @signed --check-bundle @signed
+   ```
+
+Each launch verifies the signature, version, lifetime, manifest digest
+and files again. A missing kind, expired release or changed bytes stop the
+operation. There is no automatic fallback to other sources or targets.
+`@signed` reserves the exact argument. Use `./@signed` for an ordinary
+local file with that name.
+
+### Roll back a bundle selection
+
+Keep `$DATA/signed-bundles.json`, the trusted key and the full release
+folders intact. The selection file stores the publisher fingerprint,
+active and previous release pins and the highest accepted version.
+Deleting it or restoring stale local data can lose that history.
+
+Repeat the preview in step 1 with the **previous** version, folder and
+original manifest digest from your saved report. Only the immediately
+previous selection is eligible and it must still be valid. Check
+`bundle_restore_planned` and copy `restore_sha256` into `RESTORE_SHA256`.
+Repeat that same command with `--restore-bundles "$RESTORE_SHA256"`
+in place of `--preview`. Expect `bundles_restored`. Further updates need
+a version higher than the highest selected before recovery. If no valid
+previous choice exists, omit `@signed` and use your own reviewed local
+files until you have a newer signed release.
 
 ## Install one verified profile offline
 

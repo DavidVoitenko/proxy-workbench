@@ -1,4 +1,4 @@
-"""Sign, verify or fetch data releases. Confirm a profile or country database installation offline."""
+"""Sign, verify or fetch data releases. Select signed bundles or install a profile or country database offline."""
 from __future__ import annotations
 
 from contextlib import closing
@@ -150,7 +150,7 @@ def _checked_asset(kind, pin, raw):
     return _validate(kind, raw)
 
 
-def _verify(root, public, args, expected=None, *, guard=None):
+def _verify(root, public, args, expected=None, *, guard=None, bundles=None):
     doc = _catalog(root, public, args.version)
     _require(expected is None or expected == doc, 'changed_file')
     digest = _confirm(doc, args.confirm_sha256)
@@ -165,6 +165,8 @@ def _verify(root, public, args, expected=None, *, guard=None):
     for kind, pin in doc['assets'].items():
         raw = offline_delivery._read_bounded(root / _asset_name(kind), pin['size'], 'asset_mismatch')
         data = _checked_asset(kind, pin, raw)
+        if bundles is not None and kind in ('source_bundle', 'check_bundle'):
+            bundles[kind] = raw
         if kind == 'profile':
             profile = raw
         if kind == 'geoip':
@@ -184,6 +186,9 @@ def _verify(root, public, args, expected=None, *, guard=None):
     result = dict(ok=True, code=code, catalog_sha256=digest, **doc)
     if args.preview:
         result['preview'] = preview
+    if args.command == 'verify' and getattr(args, 'bundles', None) is not None:
+        from . import asset_catalog_bundles
+        result.update(asset_catalog_bundles.select(args, public, doc, unchanged))
     if args.command == 'verify' and args.data is not None:
         from . import asset_catalog_geoip
         _require(country is not None, 'geoip_unavailable')
@@ -414,6 +419,8 @@ def _parser():
             destination = cmd.add_mutually_exclusive_group()
             destination.add_argument('--data', type=Path, help='existing Workbench data folder for GeoIP')
             destination.add_argument('--db', type=Path, help='existing Workbench database for a pinned profile plan or import')
+            destination.add_argument('--bundles', type=Path, metavar='DATA',
+                                     help='Workbench data folder for @signed sources and checks')
             action_group = cmd.add_mutually_exclusive_group()
             action_group.add_argument('--preview', action='store_true',
                                       help='offline review. With --db and --confirm-sha256, plan one profile import')
@@ -421,6 +428,10 @@ def _parser():
                                       help='use install_sha256 from --preview with --db and --confirm-sha256')
             action_group.add_argument('--install-geoip', metavar='SHA256',
                                       help='use install_sha256 from --preview with --data and --confirm-sha256')
+            action_group.add_argument('--select-bundles', metavar='SHA256',
+                                      help='use select_sha256 from --preview with --bundles and --confirm-sha256')
+            action_group.add_argument('--restore-bundles', metavar='SHA256',
+                                      help='use restore_sha256 from previewing the previous signed bundles')
             cmd.add_argument('--target', help='with --preview, test one name against the signed filter locally')
             cmd.add_argument('--country', help='with --preview, look up a two-letter code in the signed geodata')
         elif action == 'restore-geoip':
@@ -441,6 +452,14 @@ def main(argv=None):
             _require(re.fullmatch('[a-f0-9]{64}', args.confirm_sha256), 'invalid_digest')
         if args.command == 'verify':
             _require(args.preview or args.target is None and args.country is None, 'preview_required')
+            if args.bundles is not None:
+                _require(args.confirm_sha256 is not None, 'catalog_pin_required')
+                _require(args.preview or args.select_bundles is not None or args.restore_bundles is not None,
+                         'preview_required')
+            for value in (args.select_bundles, args.restore_bundles):
+                if value is not None:
+                    _require(args.bundles is not None, 'bundles_required')
+                    _require(re.fullmatch('[a-f0-9]{64}', value), 'invalid_digest')
             if args.install_profile is not None:
                 _require(args.db is not None, 'database_required')
                 _require(re.fullmatch('[a-f0-9]{64}', args.install_profile), 'invalid_digest')
