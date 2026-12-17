@@ -48,7 +48,7 @@ from contextlib import contextmanager
 from dataclasses import dataclass, field, replace
 from http.server import BaseHTTPRequestHandler
 from pathlib import Path
-from typing import Any, Iterable, Mapping
+from typing import Any, Callable, Iterable, Mapping
 from urllib.parse import parse_qs, urlsplit
 
 from .branding import PRODUCT_NAME, PRODUCT_VERSION
@@ -1028,6 +1028,17 @@ def _can_validate_page(principal):
 
 class _ConditionalResultsCall(Call):
     """Only the HTTP response writer may defer copying a page until an ETag miss."""
+
+
+class _ProgressCall(Call):
+    """The HTTP writer may defer the job query until validation fails."""
+
+
+@dataclass(frozen=True)
+class ProgressRead:
+    """A database version and a request-local reader for a progress poll."""
+    version: tuple
+    read: Callable[[], dict]
 
 
 class ResultPage(dict):
@@ -2504,6 +2515,11 @@ class ApiV1:
         if (route.operation == 'results.list' and request.header('If-None-Match')
                 and _can_validate_page(principal)):
             call_type = _ConditionalResultsCall
+        elif (route.operation == 'jobs.progress' or
+              (route.operation == 'jobs.get' and query.get('progress') and not query.get('matches'))):
+            # Private match validity depends on the clock as well as commits.
+            if _can_validate_page(principal):
+                call_type = _ProgressCall
         call = call_type(operation=route.operation, principal=principal, params=params,
                          query=query, body=body, idempotency_key=idem_key,
                          expected_revision=expected, deadline_s=self.config.request_timeout_s,
@@ -2522,6 +2538,9 @@ class ApiV1:
                 return self._wait_progress(request, route, call, extra_headers)
             result = self._key_call(route, call, principal) \
                 if route.operation in KEY_METHODS else self.service.invoke(route.operation, call)
+            if type(result) is ProgressRead:
+                # A miss still needs its read inside both concurrency limits.
+                return self._response(route, request, result, principal, extra_headers, query)
         except ApiError as exc:
             self._audit(route, request, params, principal, 'error', exc.code, body)
             raise
@@ -2828,18 +2847,15 @@ class ApiV1:
             return Response(200, bytes(data),
                             str(result.get('content_type') or 'application/octet-stream'),
                             tuple(headers))
-        if not isinstance(result, dict):
-            raise ApiError('E_SERVICE_UNAVAILABLE', status=503,
-                           details={'operation': route.operation, 'reason': 'not an object'},
-                           action=tr('сервисный слой вернул не объект',
-                                     'the service layer did not return an object'))
         validator = None
-        if (route.operation == 'results.list' and type(result) is ResultPage
+        if ((type(result) is ProgressRead or (route.operation == 'results.list' and type(result) is ResultPage))
                 and _can_validate_page(principal)):
-            # Authenticate, apply quota and re-select from a verified current
-            # publication on every request. Remember validators only, never
-            # credentials, rows, response headers, or error/denial outcomes.
-            identity = digest_of((request.path, query, principal.key_id, principal.kind,
+            # Only a successfully rendered, scoped response can seed a tag.
+            # The wait duration changes scheduling, never the selected jobs.
+            selection = query
+            if route.operation == 'jobs.progress':
+                selection = {k: v for k, v in query.items() if k != 'wait_s'}
+            identity = digest_of((request.path, selection, principal.key_id, principal.kind,
                                   principal.collections, principal.pools, sorted(principal.permissions)))
             validator = result.version, identity
             offered = (request.header('If-None-Match') or '').strip()
@@ -2850,6 +2866,13 @@ class ApiV1:
                         headers.append(('ETag', offered))
                         headers.extend(self._cors_headers(request))
                         return Response(304, b'', 'application/json; charset=utf-8', tuple(headers))
+        if type(result) is ProgressRead:
+            result = result.read()
+        if not isinstance(result, dict):
+            raise ApiError('E_SERVICE_UNAVAILABLE', status=503,
+                           details={'operation': route.operation, 'reason': 'not an object'},
+                           action=tr('сервисный слой вернул не объект',
+                                     'the service layer did not return an object'))
         if type(result) is ResultPage and result.copy_items is not None:
             result['items'] = result.copy_items()
             result.copy_items = None
