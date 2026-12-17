@@ -630,6 +630,7 @@ class _HomePlan:
     """Only an exact, verified creation can advance the authorized record ID."""
 
     def __init__(self, path):
+        self.verify_on_poll = False
         self.source = _WatchFile(path, resume=True)
         _require(self.source.previous is not None, 'invalid_snapshot')
         self.doc = _home_snapshot(self.source.previous)
@@ -676,8 +677,7 @@ class _HomePlan:
         self.check()
         if reconcile or (inspect_pending and self.pending):
             _require(self.pending and self.pending['id'] not in self.ids, 'no_pending_removal')
-            self.claim = _WatchFile(self.marker(), resume=True)
-            _require(self.claim.previous == _encode({'schema': 'webshare-sync-claim/1'}), 'invalid_home_state')
+            self.load_claim()
         else:
             _require(not self.pending, 'sync_already_claimed')
             self.unclaimed()
@@ -699,6 +699,10 @@ class _HomePlan:
     def marker(self):
         target = dict(self.doc, owned_authorization={'id': self.ids[-1]})
         return _sync_marker(self.source.path, target)
+
+    def load_claim(self):
+        self.claim = _WatchFile(self.marker(), resume=True)
+        _require(self.claim.previous == _encode({'schema': 'webshare-sync-claim/1'}), 'invalid_home_state')
 
     def unclaimed(self):
         marker = self.marker()
@@ -732,8 +736,8 @@ class _HomePlan:
 
     def phrases(self, interval):
         ips = ' '.join(self.doc['exclusive_ips'])
-        return (f'IPS {ips}',
-                f"MAINTAIN {self.doc['plan_id']} {self.ids[-1]} {self.remaining} {self.doc['expires_at']} {interval}")
+        maintain = f"MAINTAIN {self.doc['plan_id']} {self.ids[-1]} {self.remaining} {self.doc['expires_at']} {interval}"
+        return f'IPS {ips}', maintain + (' VERIFY' if self.verify_on_poll else '')
 
     def confirm(self, args, owned, current):
         ips = ' '.join(self.doc['exclusive_ips'])
@@ -745,6 +749,9 @@ class _HomePlan:
               f"until {until}. Two readings {args.interval}s apart, then add and remove without prompting.\n"
               f"Verify exclusive control of every address, unused elsewhere, and zero extra cost.\n"
               f"Approved home addresses: {ips}", file=sys.stderr)
+        if self.verify_on_poll:
+            print('After a lost removal reply, verify once next poll using GET only. '
+                  'Continue only on an exact match.', file=sys.stderr)
         if args.apply:
             for phrase in self.phrases(args.interval):
                 print(f'Type {phrase} to proceed.', file=sys.stderr)
@@ -761,7 +768,13 @@ class _HomePlan:
         _, records, current = reading
         if previous is not None:
             _require(reading == previous, 'state_changed')
-            self.transfer(api, reading, progress)
+            try:
+                self.transfer(api, reading, progress)
+            except httpx.TransportError:
+                # The saved final list can settle a lost DELETE or final GET.
+                # Never try to infer the result of a lost POST.
+                if not (self.verify_on_poll and self.pending and progress['state'] == 'removal_unconfirmed'):
+                    raise
         elif current != records[self.ids[-1]]['ip_address']:
             return reading
         return None
@@ -784,11 +797,13 @@ class _HomePlan:
         marker = self.unclaimed()
         publish_private_file(marker, _encode({'schema': 'webshare-sync-claim/1'}),
                              expected_parent=self.source.parent)
+        self.load_claim()
         self.before_write()
 
         def before_remove(added, final):
             # Only a validated POST and exact two-entry transition can arm recovery.
             self.before_write()
+            self.claim.verify()
             self.pending = dict(id=added['id'], final=_exact_list(final))
             self.save()
             self.before_write()
@@ -798,9 +813,17 @@ class _HomePlan:
 
     def reconcile(self, api, progress):
         progress.update(state='removal_unconfirmed', remaining=self.remaining)
-        added, records = self.verify_removal(api)
-        self.claim.verify()
+
+        def check():
+            self.before_write()
+            self.claim.verify()
+
+        reader = _Webshare(api.wire, api.key, self.doc, before_request=check)
+        added, records = self.verify_removal(reader)
+        check()
         self.finish(added, records, progress)
+        if self.verify_on_poll:
+            progress['reconciled'] = progress.get('reconciled', 0) + 1
 
     def verify_removal(self, api):
         # This API retains the home schema. Even an accidental write is refused.
@@ -835,7 +858,8 @@ def _maintain(args, progress):
         home.revoke()
         progress['state'] = 'revoked'
         return
-    home.load(reconcile=args.reconcile_ip)
+    home.verify_on_poll = bool(args.verify_on_poll)
+    home.load(reconcile=args.reconcile_ip, inspect_pending=home.verify_on_poll)
     if home.retry_at > time.time():
         progress['wait_seconds'] = math.ceil(home.retry_at - time.time())
         raise _Refused('rate_limited')
@@ -847,24 +871,35 @@ def _maintain(args, progress):
                 return home.reconcile(api, progress)
             previous = None
             checks = 0
+            confirmed = False
             while True:
-                reading = home.observe(api)
-                _, records, current = reading
-                owner = records[home.ids[-1]]
-                if not checks:
-                    home.confirm(args, owner, current)
-                    if not args.apply:
-                        progress['state'] = 'preview'
-                        return
-                    home.enroll(records)
-                    progress.update(state='monitoring', remaining=home.remaining)
-                previous = home.advance(api, reading, previous, progress)
+                if home.pending:
+                    # On restart, settling the prior move grants no authority for a new one.
+                    home.reconcile(api, progress)
+                    print(f"Move verified. Moves left: {home.remaining}.", file=sys.stderr)
+                else:
+                    reading = home.observe(api)
+                    _, records, current = reading
+                    if not confirmed:
+                        home.confirm(args, records[home.ids[-1]], current)
+                        if not args.apply:
+                            progress['state'] = 'preview'
+                            return
+                        home.enroll(records)
+                        confirmed = True
+                        progress.update(state='monitoring', remaining=home.remaining)
+                    previous = home.advance(api, reading, previous, progress)
                 checks += 1
                 if not home.remaining or checks == args.checks:
+                    _require(not home.pending, 'unavailable')
                     if previous is not None:
                         progress['state'] = 'pending'
                     return
+                if home.pending:
+                    print('Removal unconfirmed. Next poll will only verify the move.', file=sys.stderr)
                 home.check()
+                if not confirmed:
+                    print(f'Next review in {args.interval}s. New moves need both confirmations.', file=sys.stderr)
                 time.sleep(min(args.interval, home.deadline - time.monotonic()))
         except _RateLimited as exc:
             if (args.apply or args.reconcile_ip) and home.state.previous is not None:
@@ -889,6 +924,8 @@ def _parser():
                         help='with --apply, schedule one confirmed move to the exact approved IPv4')
     parser.add_argument('--maintain-ip', action='count', default=0,
                         help='preview or, with --apply, follow an expiring webshare-home/1 plan')
+    parser.add_argument('--verify-on-poll', action='count', default=0,
+                        help='with --maintain-ip --apply, verify saved removals by GET on restart or next poll')
     parser.add_argument('--reconcile-ip', action='count', default=0,
                         help='verify a pending home removal using GET only and update the local move count')
     parser.add_argument('--revoke-ip', action='count', default=0,
@@ -908,6 +945,8 @@ def main(argv=None):
     try:
         args = _parser().parse_args(argv)
         _require(len(args.snapshot) == 1 and args.sync_ip <= args.apply <= 1, 'invalid_arguments')
+        _require(args.verify_on_poll <= args.maintain_ip and args.verify_on_poll <= args.apply,
+                 'invalid_arguments')
         args.snapshot = args.snapshot[0]
         for name in ('interval', 'checks'):
             values = getattr(args, name)

@@ -1187,6 +1187,7 @@
     const current = ++turn;
     discard();
     const text = (key, values) => uiLabel('bindIP.' + key, values);
+    const verifyOnPoll = text('reconcile') + ' · ' + uiLabel('provider.autoSync');
     const bar = el('div'), area = el('div'), message = hint('');
     bar.className = 'card-title';
     bar.append(el('h2', text('title')), button(uiLabel('traffic.refresh'), homeIP),
@@ -1300,6 +1301,8 @@
       if (data.record) area.append(hint(text('record', data)));
       if (data.removal) {
         area.append(hint(text('pendingRemoval', data)));
+      } else if (data.running && data.state === 'removal_unconfirmed') {
+        area.append(hint(text(data.state)), hint(verifyOnPoll), hint(text('previewHint')));
       } else if (['add_unconfirmed','added_no_delete','removal_unconfirmed'].includes(data.state)) {
         area.append(hint(text(data.state)), hint(text('unknown')));
       } else if (data.state === 'verified') area.append(hint(text('verified')));
@@ -1330,22 +1333,24 @@
       }
     }
     function review(scope) {
-      const interval = el('input'), box = el('div');
+      const interval = el('input'), verify = el('input'), box = el('div');
+      verify.type = 'checkbox';
+      verify.addEventListener('change', () => box.replaceChildren());
       interval.type = 'number';
       interval.min = '60';
       interval.max = '86400';
       interval.value = '300';
       interval.required = true;
       interval.addEventListener('input', () => box.replaceChildren());
-      area.append(label(text('interval'), interval), hint(text('previewHint')),
+      area.append(label(text('interval'), interval), label(verifyOnPoll, verify), hint(text('previewHint')),
         button(text('preview'), () => {
           box.replaceChildren();
           if (!interval.reportValidity()) return;
-          const seconds = interval.valueAsNumber;
-          request({action:'preview', scope, interval:seconds, confirm:true}, data => {
+          const seconds = interval.valueAsNumber, verify_on_poll = verify.checked;
+          request({action:'preview', scope, interval:seconds, verify_on_poll, confirm:true}, data => {
             box.append(hint(text('match', data)), hint(text('risk', {interval:seconds})));
             confirmPhrases(box, data.phrases, 'apply', (ips, maintain) => {
-              if (interval.valueAsNumber !== seconds) return;
+              if (interval.valueAsNumber !== seconds || verify.checked !== verify_on_poll) return;
               request({action:'apply', ticket:data.ticket, ips, maintain, confirm:true}, homeIP);
             });
           });
