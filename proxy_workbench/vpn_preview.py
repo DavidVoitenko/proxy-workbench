@@ -214,7 +214,11 @@ class Preview:
             fields.update(('format', 'include_credentials', 'confirm_credentials'))
             if body.get('format') not in ('links', 'base64', 'clash'):
                 raise VpnError('invalid_kind')
-            if body['format'] == 'clash':
+            if body['format'] == 'clash' and 'udp_target' in body:
+                fields.update(('udp_target', 'confirm_service'))
+                if body.get('confirm_service') is not True:
+                    raise VpnError('confirmation_required')
+            elif body['format'] == 'clash':
                 fields.add('destination_policy')
                 document = normalized_policy('clash', body.get('destination_policy'))
                 if document is None:
@@ -237,12 +241,20 @@ class Preview:
                 kind = body['format']
                 with self.desk.lock:
                     exits = tuple(self._udp.resolve(pool, pin=True))
+                    service = None
+                    if 'udp_target' in body:
+                        service = self._udp.service(pool, body['udp_target'], exits)
                     profile = vpn_devices.render_udp_selection(
                         exits, kind, destination_policy=document, include_credentials=body['include_credentials'],
-                        confirm=body['confirm_credentials'])
+                        confirm=body['confirm_credentials'], service=service)
                     if tuple(self._udp.resolve(pool, pin=True)) != exits:
                         raise VpnError('approval_expired')
-                    filename = 'udp-only.yaml' if kind == 'clash' else vpn_devices.FILENAMES[kind]
+                    if service:
+                        if service != self._udp.service(pool, body['udp_target'], exits):
+                            raise VpnError('approval_expired')
+                        filename = 'udp-service.yaml'
+                    else:
+                        filename = 'udp-only.yaml' if kind == 'clash' else vpn_devices.FILENAMES[kind]
                     return dict(filename=filename, content=profile.to_bytes().decode('utf-8'))
             if len(pool._approved) != 1:
                 raise VpnError('invalid_selection')

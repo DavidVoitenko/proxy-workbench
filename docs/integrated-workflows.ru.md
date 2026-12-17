@@ -6,6 +6,9 @@
 
 ## Новые команды и действия
 
+- [Профиль для одного UDP-сервиса](vpn-devices.md#limit-a-udp-profile-to-one-application-port) сохраняется после живого замера. Для обновлённого клиента есть [повторная проверка комплекта](device-bundle.md#recheck-a-saved-bundle).
+- Для [старых скриптов ProxyBroker](proxybroker.md#serve-an-existing-personal-port) и [Crawlee](crawlee.md#reuse-one-desktop-session) можно закрепить уже согласованный порт. Есть [диагностика обрывов](owner-fetch.md#check-the-reported-route) и [сверка замены у провайдера](provider-replacement.md#match-a-completed-replacement-in-the-cli).
+
 - [Проверка новых записей Scrapoxy](migration-from-scrapoxy.md#проверка-новых-записей), [продолжение Webshare](provider-adapters.md#resume-an-interrupted-webshare-list) и [сверка смены IP](provider-allowlist.md#verify-an-interrupted-home-move) доступны по отдельности. Для разбора неудач есть [отчёт по всей очереди](target-health.md#compare-the-whole-saved-job).
 - В «Шлюзе» доступны [личный порт SSH](ssh-port.md#desktop-gateway), [откат PAC](corporate-pac.md#импорт-и-откат-в-desktop) и [общий выбор DNS для двух клиентов](dns-lab.md#prepare-desktop-and-mihomo-together). Настройки VPN выдают [ссылки Passwall2 и измерения](router-profile.md#save-passwall2-links-directly-from-vpn-setup).
 - Для своих скриптов можно [сузить выборку адресов](proxybroker.md#filter-by-an-existing-address-list), [сопоставить HAR](owner-fetch.md#record-and-compare-with-the-local-client) или [сохранить отпечаток страницы](change-monitor.md#compare-with-the-last-successful-check).

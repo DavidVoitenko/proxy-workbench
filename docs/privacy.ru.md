@@ -185,7 +185,7 @@ IP браузера и приложения. Список ошибок хран�
 
 **Ссылки и примеры.** Ссылка на `db-ip.com` открывается в браузере по нажатию. Карточки источников содержат дополнительные ссылки на условия и документацию — `check.torproject.org`, `core.telegram.org`, `decodo.com`, `docs.brightdata.com`, `helpcenter.soax.com`, `hide.mn`, `iproyal.com`, `metrics.torproject.org`, `oxylabs.io`, `premproxy.com`, `proxy-daily.com`, `proxy-free.com`, `proxy11.com`, `px6.net`, `socks5proxies.com`, `spys.one`, `wiki.metacubex.one`, `www.freeproxylists.net`, `www.proxy-list.download`, `www.proxyrack.com`, `www.webshare.io`, `www.wireguard.com`. Чтобы не отправлять запросы браузера, оставьте ссылки закрытыми. Справочные ссылки `learn.microsoft.com` и `partner.steamgames.com` в описаниях сервисов не участвуют в проверках.
 
-В проверке подписи `agent.example.test` и `service.example.test` служат вымышленными именами. Редактор показывает `provider.invalid` в примере шаблона. При показе этих примеров запросы не отправляются.
+В проверке подписи `agent.example.test` и `service.example.test` служат вымышленными именами. Редактор показывает `provider.invalid` в примере шаблона. В подсказках для PAC и личных записей используется вымышленное имя `proxy.example`. При импорте локальных правил программа читает выбранные файлы без скачивания PAC и исполнения JavaScript. При показе этих примеров запросы не отправляются.
 
 В подсказках и примерах CLI используется `example.org`. При выполнении примера замените адрес своим. Имена `api.qa.example.invalid`, `cdn.qa.example.invalid`, `docs.qa.example.invalid` и `status.qa.example.invalid` в демонстрационных профилях вымышлены. Просмотр галереи не запускает проверки.
 

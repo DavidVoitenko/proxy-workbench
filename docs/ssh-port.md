@@ -145,6 +145,13 @@ reply. Killing the CLI closed the connection and cleaned up the private
 socket directory. Real VPS accounts, cloud costs and Windows were outside
 this check.
 
-Desktop tests use synthetic key data and a local Unix echo socket in place
+Desktop unit tests use synthetic key data and a local Unix echo socket in place
 of an SSH server. They exercise the Gateway controls, authenticated SOCKS5
 on loopback, peer process checks, refusal of another name and teardown.
+
+In a separate Linux ARM64 run, the packaged AppImage opened the Desktop
+panel with an authenticated local session in an isolated guest. It loaded a
+prepared profile and started a real OpenSSH connection after review. The
+SOCKS5 port refused a different name and port, delivered a random marker
+to the approved service, returned its reply and closed on the owner's
+explicit stop. This used a disposable key and no external network adapter.

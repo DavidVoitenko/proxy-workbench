@@ -87,6 +87,7 @@ class WheelResources(unittest.TestCase):
                        'route_listener', 'dns_lab_sing_box',
                        'ssh_port', 'ssh_port_panel', 'desktop_updates_receipt', 'dns_gateway_desktop', 'personal_history_family',
                        'owner_fetch_cli', 'corporate_pac_desktop', 'target_health_batch',
+                       'vpn_port_windows', 'export_events_live',
                        'provider_replacement', 'provider_replacement_webshare', 'provider_sync_pages', 'route_pac', 'owner_fetch_har',
                        'wireguard_port_guard', 'wireguard_port_panel', 'wireguard_schedule', 'desktop_linux_events', 'desktop_windows_events',
                        'desktop_updates_windows', 'desktop_updates_install', 'target_health_history',

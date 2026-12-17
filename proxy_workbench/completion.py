@@ -59,6 +59,7 @@ _TOOLS = {
     'vpn-policy/validate': '--blocklist=',
     'vpn-policy/dry-run': '--file= --app= --exit-id= --answer= --blocklist=',
     'vpn-conflicts': '--local --format= --json --data-dir= --lang= --guidance',
+    'vpn-port-windows': '--data=',
     'vpn-readiness': '--data= --leaks= --conflicts=',
     'group-plan/export': '--data= --group= --tag=',
     'group-plan/check': '--strict',

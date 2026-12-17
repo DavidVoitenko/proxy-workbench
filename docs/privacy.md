@@ -189,7 +189,7 @@ link is revoked. No replacement is issued automatically.
 
 **Links and examples.** The `db-ip.com` link opens in your browser when clicked. Additional terms and documentation links in the source catalog include `check.torproject.org`, `core.telegram.org`, `decodo.com`, `docs.brightdata.com`, `helpcenter.soax.com`, `hide.mn`, `iproyal.com`, `metrics.torproject.org`, `oxylabs.io`, `premproxy.com`, `proxy-daily.com`, `proxy-free.com`, `proxy11.com`, `px6.net`, `socks5proxies.com`, `spys.one`, `wiki.metacubex.one`, `www.freeproxylists.net`, `www.proxy-list.download`, `www.proxyrack.com`, `www.webshare.io`, `www.wireguard.com`. Leave the links unopened to avoid those browser requests. The service definitions cite `learn.microsoft.com` and `partner.steamgames.com` as references only.
 
-The signing test uses `agent.example.test` and `service.example.test` as fictional identities. The editor uses `provider.invalid` for a template preview. Displaying these examples does not send requests.
+The signing test uses `agent.example.test` and `service.example.test` as fictional identities. The editor uses `provider.invalid` for a template preview. The PAC and private account examples use `proxy.example` as a placeholder. Importing local PAC rules reads the files you select without fetching the PAC or executing its JavaScript. Displaying these examples does not send requests.
 
 Placeholders and CLI examples use `example.org`. Substitute your own target before running an example. The gallery demo names `api.qa.example.invalid`, `cdn.qa.example.invalid`, `docs.qa.example.invalid` and `status.qa.example.invalid` are fictional. Viewing the gallery starts no checks.
 

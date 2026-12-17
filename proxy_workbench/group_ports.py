@@ -5,6 +5,7 @@ from contextlib import closing
 from dataclasses import dataclass
 import ipaddress
 import json
+import os
 from pathlib import Path
 import re
 import secrets
@@ -279,6 +280,7 @@ class GroupPorts:
         self._target_index = group_targets.TargetIndex(self.data)
         self._groups = {}
         self._listeners = {}
+        self._archive_leases = {}
         self._active_bindings = {}
         self._router = None
         self._port_reservations = []
@@ -621,6 +623,14 @@ class GroupPorts:
                 listener=listener,
                 config_stamp=self._config_stamp,
             )
+        if os.name == 'posix' and os.environ.get('PROXY_WORKBENCH_LOCAL_ARCHIVE') == '1':
+            from .export_events_live import ListenerLease
+            try:
+                self._archive_leases[identifier] = ListenerLease(self, group, listener)
+            except (OSError, ValueError, RuntimeError):
+                # The optional observer cannot prevent the selected port from
+                # running. The CLI refuses to archive without a live lease.
+                pass
 
     def _stop_router(self):
         if self._router:
@@ -628,6 +638,9 @@ class GroupPorts:
             self._router = None
 
     def _stop(self, identifier):
+        lease = self._archive_leases.pop(identifier, None)
+        if lease is not None:
+            lease.close()
         if self._router and identifier in self._router.ports:
             self._stop_router()
         with self._binding_lock:

@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import base64
 import binascii
+import ipaddress
 import json
 
 from . import exportsvc, personal, route_policy, vpn_core, vpn_sensitive
@@ -322,25 +323,41 @@ def udp_policy():
     return {kind: 'blocked' if kind in ('clash', 'sing-box') else 'unspecified' for kind in RENDERERS}
 
 
-def render_udp_selection(exits, kind, *, destination_policy=None, include_credentials=False, confirm=False):
+def render_udp_selection(exits, kind, *, destination_policy=None, include_credentials=False, confirm=False,
+                         service=None):
     """Separate, one-shot export. Do not register this as a subscription renderer."""
     _check_consent(include_credentials, confirm)
     pool = _approved(exits)
     if any(item.udp is not True or item.entry.endpoint.scheme not in ('socks5', 'socks5h') for item in pool):
         raise VpnError('udp_unavailable')
-    if kind in ('links', 'base64') and destination_policy is None:
+    if kind in ('links', 'base64') and destination_policy is None and service is None:
         return RENDERERS[kind](pool, include_credentials=include_credentials, confirm=confirm)
-    if kind != 'clash' or destination_policy is None:
+    if kind != 'clash' or (destination_policy is None) == (service is None):
         raise VpnError('invalid_policy')
-    destinations = tuple(_destination_rules(destination_policy))
-    if not any(action == 'allow' for _, action in destinations):
-        raise VpnError('invalid_policy')
+    if service is not None:
+        if (len(pool) != 1 or type(service) is not tuple or len(service) != 2 or type(service[0]) is not str
+                or type(service[1]) is not int or not 1024 <= service[1] <= 65535):
+            raise VpnError('invalid_target')
+        try:
+            if str(ipaddress.IPv4Address(service[0])) != service[0]:
+                raise ValueError
+        except ValueError:
+            raise VpnError('invalid_target') from None
+        destinations = ()
+    else:
+        destinations = tuple(_destination_rules(destination_policy))
+        if not any(action == 'allow' for _, action in destinations):
+            raise VpnError('invalid_policy')
     # Scope the one opt-in UDP profile to exact destinations. No selector
     # default for other traffic, TCP fallback, listeners or direct routes.
     members = vpn_core._proxies(pool, include_credentials=include_credentials)
     for member in members:
         member['udp'] = True
     rules = ['NETWORK,TCP,REJECT', 'IP-CIDR6,::/0,REJECT,no-resolve']
+    if service:
+        # The input comes only from Measurements.service after a live probe.
+        host, port = service
+        rules.append(f'AND,((NETWORK,UDP),(IP-CIDR,{host}/32,no-resolve),(DST-PORT,{port})),{_GROUP}')
     for name, action in destinations:
         if action == 'allow':
             rules.append(f'AND,((NETWORK,UDP),(DOMAIN,{name})),{_GROUP}')

@@ -1008,12 +1008,17 @@
     const udpProbe = button(title('udpProbe'), () => udpAction('udp-probe'));
     const udpSave = button(title('udpSave'), () => udpAction('udp-export', 'links'));
     const udpClash = button(title('udpClashSave'), () => udpAction('udp-export', 'clash'));
+    const udpTarget = node('input');
+    Object.assign(udpTarget, {type:'text', maxLength:21, autocomplete:'off', spellcheck:false});
+    const udpService = button(title('udpServiceSave'), () => udpAction('udp-export', 'service'));
+    udpTarget.addEventListener('input', update);
     const udpPasswords = checkbox(uiLabel('personal.includePasswords'));
     const udpPanel = node('details', 'advanced-accordion',
       node('summary', '', title('udpImportTitle')), hint(title('udpImportHint')),
       node('div', 'button-row', udpTemplate, node('label', '', title('udpFile'), udpFile), udpImport),
       hint(title('udpFields')), udpProbe, udpRows, hint(title('udpOnly')), udpPasswords.label,
-      node('div', 'button-row', udpSave, udpClash));
+      node('div', 'button-row', udpSave, udpClash),
+      node('label', '', title('udpServiceAddress'), udpTarget), udpService);
     udpPanel.id = 'vpn-udp-measurements';
     udpPanel.insertBefore(node('code', '', 'python -m proxy_workbench.vpn_udp --serve-once'), udpProbe);
     if (!status.udp_probe_ready) udpPanel.insertBefore(hint(title('udpSetup')), udpProbe);
@@ -1030,6 +1035,7 @@
       udpProbe.disabled = !!pause || !single || !status.udp_probe_ready || limited || restrict.input.checked;
       udpSave.disabled = !measured || limited || restrict.input.checked;
       udpClash.disabled = !measured || limited || !restrict.input.checked;
+      udpService.disabled = !single || udpSave.disabled || !udpTarget.value?.trim();
       udpRows.replaceChildren();
       clearTimeout(udpExpiryTimer);
       let expiry = Infinity;
@@ -1058,14 +1064,24 @@
       const importing = action === 'udp-import';
       const exporting = action === 'udp-export';
       if (exporting) {
-        const restricted = kind === 'clash';
-        if (restricted ? udpClash.disabled : udpSave.disabled) return;
-        if (restricted) {
+        const restricted = kind === 'clash', service = kind === 'service';
+        if (service ? udpService.disabled : restricted ? udpClash.disabled : udpSave.disabled) return;
+        if (service) {
+          const address = udpTarget.value.trim();
+          if (!/^(?:[0-9]{1,3}\.){3}[0-9]{1,3}:[1-9][0-9]{3,4}$/.test(address)) {
+            message.textContent = title('udpServiceError');
+            return;
+          }
+          if (!confirm(address + '\n\n' + title('udpServiceConfirm'))) return;
+          body.udp_target = address;
+          body.confirm_service = true;
+          kind = 'clash';
+        } else if (restricted) {
           const policy = sites.policy();
           if (!policy) return;
           body.destination_policy = policy;
         }
-        if (!confirm(title(restricted ? 'udpClashConfirm' : 'udpOnly'))) return;
+        if (!service && !confirm(title(restricted ? 'udpClashConfirm' : 'udpOnly'))) return;
         const credentials = udpPasswords.input.checked;
         if (credentials && !confirm(title('passwordWarning'))) return;
         Object.assign(body, {format:kind, include_credentials:credentials, confirm_credentials:credentials});
@@ -1099,7 +1115,8 @@
         message.textContent = '';
       } catch (error) {
         message.textContent = title(error?.code === 'preview_expired' ? 'interrupted' :
-          error?.code === 'invalid_target' ? 'udpSetup' : live || exporting ? 'udpUnavailable' : 'udpInvalid');
+          error?.code === 'invalid_target' ? (body.udp_target ? 'udpServiceError' : 'udpSetup') :
+          live || exporting ? 'udpUnavailable' : 'udpInvalid');
       } finally {
         controls.inert = restores.inert = false;
         udpFile.value = '';

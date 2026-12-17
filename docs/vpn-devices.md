@@ -292,7 +292,7 @@ destination restrictions, add at least one exact allowed name and check
 the list before confirming the save. Changing the ordinary format selector
 does not enable UDP. Use the separate save buttons under **Your UDP results**.
 
-Both measured exports use the proxy IPv4 address that answered the check
+All measured exports use the proxy IPv4 address that answered the check
 and the original SOCKS control port. If you entered a hostname, the file
 will keep using that address even if the name later changes. Repeat the
 measurement and replace the saved file if your provider moves. The ordinary
@@ -311,3 +311,31 @@ requires an additional plaintext warning. Files are static. A later
 expiry or revocation cannot recall copies already saved. The device-level
 `udp` field stays `unknown` because the receiving device, its DNS handling
 and compatibility with particular games or calls have not been measured.
+
+### Limit a UDP profile to one application port
+
+Use this option when your application uses a numeric IPv4 address on the
+same server as your own UDP echo service. The application must listen on
+a different port in the range 1024–65535. You must own both services.
+
+1. In VPN setup, select exactly one personal SOCKS5 or SOCKS5h account.
+   Run the [live measurement](#measuring-one-approved-socks-exit). A manual
+   note cannot enable this export.
+2. Keep domain, country and application rule options off for this separate
+   profile. Enter the echo server's IPv4 address followed by a colon and the
+   application port. Choose **Save Clash for one UDP service** and review the
+   exact address. If the proxy requires a login, approve the separate option
+   to include plaintext credentials. Store the file privately.
+3. Load `udp-service.yaml` in your own compatible client. It contains one
+   measured proxy and permits only UDP to the reviewed IPv4 and port. The
+   client supplies its own local ingress. TCP, IPv6 and unmatched traffic
+   are rejected. Saving checks the measurement and local denylist again
+   without sending a packet to the application. Test the application before use.
+
+In an isolated Linux ARM64 guest, a real signed echo through a local
+Mihomo SOCKS5 server authorized a profile. A second Mihomo 1.19.35 process
+loaded that file with a local SOCKS listener. It delivered 50 synthetic
+RTP packets and received all 50 replies. The service saw the UDP socket
+owned by the approved relay and received nothing at the adjacent test port.
+The prior TCP check was seeded. A live call in a messaging app remains
+unverified.

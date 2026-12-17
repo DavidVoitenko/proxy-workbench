@@ -347,6 +347,9 @@ def main(argv=None):
     if argv[:1] == ['vpn-conflicts']:
         from . import vpn_conflicts
         return vpn_conflicts.main(argv[1:])
+    if argv[:1] == ['vpn-port-windows']:
+        from . import vpn_port_windows
+        return vpn_port_windows.main(argv[1:])
     if argv[:1] == ['vpn-readiness']:
         from . import vpn_readiness
         return vpn_readiness.main(argv[1:])

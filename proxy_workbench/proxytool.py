@@ -8600,6 +8600,7 @@ Additional commands (use COMMAND --help)
   corporate-ca, corporate-chain, corporate-check inspect certificates or check one HTTPS origin
   settings-transfer                             encrypt, decrypt or merge saved views
   vpn, offline-kit                              verify or stage the separate core
+  vpn-port-windows                              check local core port ownership on Windows
   vpn-policy, vpn-conflicts, vpn-readiness       review policies and prerequisites
   vpn-leaks, dns-lab, domain-blocklist           local evidence and DNS tests
   vpn-grants                                    review or revoke local device grants
@@ -8664,6 +8665,7 @@ EPILOG_RU = """примеры:
   corporate-ca, corporate-chain, corporate-check сертификаты и проверка одного HTTPS-адреса
   settings-transfer                             шифрование, расшифровка и объединение представлений
   vpn, offline-kit                              проверка и установка отдельного ядра
+  vpn-port-windows                              проверка владельца локальных портов ядра в Windows
   vpn-policy, vpn-conflicts, vpn-readiness       правила, конфликты и готовность
   vpn-leaks, dns-lab, domain-blocklist           данные об утечках и тесты DNS
   vpn-grants                                    просмотр и отзыв прав устройств

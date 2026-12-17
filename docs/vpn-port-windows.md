@@ -13,7 +13,7 @@ drive. Use a disposable data folder with the matching
 [manifest-pinned core already installed](vpn-distribution.md).
 
 ```powershell
-py -3.13 -m proxy_workbench.vpn_port_windows --data .\preview-data
+py -3.13 -m proxy_workbench vpn-port-windows --data .\preview-data
 ```
 
 The command takes no executable path or network target. It checks the

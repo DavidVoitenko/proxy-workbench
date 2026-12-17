@@ -52,6 +52,10 @@ The guides cover the current checkout. The downloadable 3.1.0 builds predate pri
 
 ## New in this checkout
 
+- [Export one UDP application port](vpn-devices.md#limit-a-udp-profile-to-one-application-port), [recheck a device bundle](device-bundle.md#recheck-a-saved-bundle), [try the Windows port check](vpn-port-windows.md) or [verify a helper profile](vpn-helper.md#use-a-reviewed-local-profile).
+- [Match a replacement](provider-replacement.md#match-a-completed-replacement-in-the-cli), [use a live ProxyBroker port](proxybroker.md#serve-an-existing-personal-port), [reuse one Crawlee session](crawlee.md#reuse-one-desktop-session) or [diagnose a reported transfer](owner-fetch.md#check-the-reported-route).
+- [Check an OCI runner](oci-cache.md#check-one-approved-manifest-from-the-runner), [save private port snapshots](export-events.md#periodic-private-snapshots-of-running-ports) or [check the Home Assistant installation](home-assistant.md#проверка-установки).
+
 - [Resume Webshare](provider-adapters.md#resume-an-interrupted-webshare-list), [verify an interrupted IP change](provider-allowlist.md#verify-an-interrupted-home-move) or [check only newly imported accounts](migration-from-scrapoxy.md#check-the-newly-added-accounts).
 - [Review a whole job](target-health.md#compare-the-whole-saved-job), [filter ProxyBroker inputs](proxybroker.md#filter-by-an-existing-address-list), [record one approved HAR](owner-fetch.md#record-and-compare-with-the-local-client) or [compare the last page snapshot](change-monitor.md#compare-with-the-last-successful-check).
 - [Prepare Desktop and Mihomo together](dns-lab.md#prepare-desktop-and-mihomo-together), [run an SSH port](ssh-port.md#desktop-gateway), [compare WebRTC observations](vpn-leaks.md#browser-evidence), [export Passwall2](router-profile.md#save-passwall2-links-directly-from-vpn-setup) or [restore a separate backup](update-preflight.md#restore-a-separate-copy-in-desktop).

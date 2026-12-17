@@ -6,6 +6,10 @@ The format follows Keep a Changelog and semantic versioning.
 
 ### Integrated source changes awaiting acceptance
 
+- Limit a measured UDP profile to one application port. Recheck approved device bundles after upgrades and verify an operator-provided profile in the local helper. Add a Windows-only command for local port ownership.
+- Bind a legacy ProxyBroker script to a live private listener, keep Crawlee checks in a single session and identify repeated incomplete responses from the same listener.
+- Reconcile local provider replacements, check a private OCI manifest from a runner, diagnose Home Assistant setup and keep dated snapshots of approved local ports.
+
 - Resume Webshare downloads at the saved page, reconcile uncertain removals with read-only requests and check just the newly imported Scrapoxy rows.
 - Skip empty and archived collections in job result streams. Compare failures across a saved job and apply ProxyBroker input filters to approved records.
 - Choose one encrypted DNS server for Desktop and Mihomo, import the three trust files in Gateway, review a private SSH port and restore group rules after a local PAC import.

@@ -358,6 +358,21 @@ class Measurements:
             # Never include transport errors, hostnames or credentials in the UI.
             raise VpnError('udp_unavailable') from None
 
+    def service(self, pool, address, exits):
+        """One application port at the owner-configured, measured echo host."""
+        settings = _settings()
+        if (not settings or type(address) is not str or len(address) > 21 or len(exits) != 1):
+            raise VpnError('invalid_target')
+        host, _, port = address.partition(':')
+        if (host != settings[0][0] or not re.fullmatch('[1-9][0-9]{3,4}', port)
+                or not 1024 <= int(port) <= 65535 or int(port) == settings[0][1]):
+            raise VpnError('invalid_target')
+        rules = proxytool.load_local_denylist(pool._desk.path.parent)
+        endpoint = exits[0].entry.endpoint
+        if not _allowed(rules, endpoint, endpoint.host, (host, int(port)), None):
+            raise VpnError('invalid_target')
+        return host, int(port)
+
     def resolve(self, pool, *, pin=False):
         """Keep the original host for ordinary previews. Pin measured exports to the actual peer."""
         with pool._desk.lock:

@@ -50,6 +50,8 @@ proxy-workbench
 
 ## Первая проверка
 
+**Рабочая ветка.** После синхронизации [сопоставьте замену](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/provider-replacement.md#match-a-completed-replacement-in-the-cli) с прежней заявкой. Отметка остаётся локальной. При жалобе на обрыв [запросите диагностику](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/owner-fetch.md#check-the-reported-route), чтобы отличить обращения по разным запускам порта.
+
 **Рабочая ветка.** [Продолжите загрузку Webshare](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/provider-adapters.md#resume-an-interrupted-webshare-list) с сохранённой страницы или [сверьте перенос домашнего IP](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/provider-allowlist.md#verify-an-interrupted-home-move) после потери ответа. После [импорта Scrapoxy](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/migration-from-scrapoxy.md#проверка-новых-записей) выберите новые записи перед запуском. Команда [service-evidence --batch](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/target-health.md#compare-the-whole-saved-job) сопоставляет сбои по всей очереди без повторных запросов.
 
 **Рабочая ветка.** В «Моих прокси» отметьте нужные строки и [сравните IPv4 и IPv6](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/personal-history.md#compare-ipv4-and-ipv6) по двум сопоставимым профилям HTTPS. Для удалённой записи откройте [«Историю заявок»](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/provider-replacement.md#follow-up-in-desktop). Выберите исходного провайдера и период. По исчезновению записи нельзя подтвердить замену.
@@ -127,6 +129,8 @@ proxy-workbench run --no-sources --input ./my-proxies.txt --url https://example.
 
 Откройте свою страницу из подключённой программы. Если браузер не подключается, убедитесь, что шлюз запущен и есть хотя бы один свежий адрес. При остановке верните прежние настройки браузера. Для конфиденциальных данных используйте только доверенные выходы.
 
+**Рабочая ветка.** [Профиль UDP](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/vpn-devices.md#limit-a-udp-profile-to-one-application-port) можно ограничить одним портом своего сервера после замера. В Windows доступна [локальная проверка владельца портов ядра](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/vpn-port-windows.md). [Помощник](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/vpn-helper.md#use-a-reviewed-local-profile) проверяет содержимое файла профиля по утверждённому отпечатку.
+
 **Рабочая ветка.** В «Шлюзе» [откройте личный порт SSH](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/ssh-port.md#desktop-gateway), [перенесите назначения из PAC](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/corporate-pac.md#импорт-и-откат-в-desktop) в остановленную группу или [сравните наблюдения браузера](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/vpn-leaks.md#browser-evidence). Можно [выбрать общий зашифрованный DNS](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/dns-lab.md#prepare-desktop-and-mihomo-together) для личного шлюза и локального Mihomo. Запуск каждого клиента подтверждается отдельно.
 
 **Рабочая ветка.** В разделе [«Шлюз → DNS Lab»](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/dns-lab.md#start-the-personal-gateway-in-desktop) выберите личную запись и сверьте отпечаток сохранённого DNS-сервера. Подтвердите выбор на этот сеанс. Для изолированной гостевой Linux можно отдельно [разрешить один автоматический перезапуск](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/vpn-lab-desktop.md#allow-one-automatic-restart). Маршруты основной ОС сохраняются.
@@ -192,6 +196,8 @@ printf 'Authorization: Bearer %s\n' "${PROXY_WORKBENCH_KEY:?}" |
 
 При HTTP 403 проверьте права ключа и выбранную коллекцию. Если потерялся ответ на запуск задания, повторите тот же запрос с исходным ключом идемпотентности. [Описание API и примеры](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/api.md)
 
+**Рабочая ветка.** [Передайте работающий личный порт старому скрипту](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/proxybroker.md#serve-an-existing-personal-port) или [повторно используйте сеанс Crawlee](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/crawlee.md#reuse-one-desktop-session). Перед сборкой проверьте [манифест OCI](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/oci-cache.md#check-one-approved-manifest-from-the-runner). В [Home Assistant](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/home-assistant.md#проверка-установки) ошибки настройки показаны отдельно от сбоев API.
+
 **Рабочая ветка.** [Ограничьте результаты ProxyBroker](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/proxybroker.md#filter-by-an-existing-address-list) своим списком, [сравните два согласованных GET](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/owner-fetch.md#record-and-compare-with-the-local-client) или [сверьте страницу с последней удачной проверкой](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/change-monitor.md#compare-with-the-last-successful-check). MCP учитывает [локальные правила robots.txt](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/mcp-status.md#require-the-owners-local-robotstxt-rules) при продолжении. На Mac [curl_get](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/app-routes.md#запуск-системного-curl-на-mac) связывает один запрос с проверенным клиентом.
 
 **Рабочая ветка.** В [ProxyBroker](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/proxybroker.md#read-a-private-collection-directly) используйте `--max-latency-ms` и `--sort latency` для отбора свежих замеров. Для одной своей страницы [Crawlee может получить одобренный порт](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/crawlee.md#read-the-approved-port-from-desktop). [Конвертер Firecrawl](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/change-monitor.md#firecrawl) обрабатывает содержимое без сети после согласованного запроса.
@@ -235,6 +241,8 @@ printf 'Authorization: Bearer %s\n' "${PROXY_WORKBENCH_KEY:?}" |
 ```sh
 proxy-workbench export --data ./my-run --top 20 --sort quality
 ```
+
+**Рабочая ветка.** После обновления клиента [сверьте ранее сохранённый комплект](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/device-bundle.md#recheck-a-saved-bundle). В macOS и Linux можно [периодически сохранять снимки работающих портов групп](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/export-events.md#periodic-private-snapshots-of-running-ports).
 
 **Рабочая ветка.** В настройках VPN [сохраните ссылки Passwall2 и измерения](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/router-profile.md#save-passwall2-links-directly-from-vpn-setup) для одного и того же набора.
 
