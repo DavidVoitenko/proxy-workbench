@@ -42,7 +42,7 @@ class Pin:
 
 def release(text):
     """Only accept explicit X.Y.Z releases, never aliases or version ranges."""
-    if not re.fullmatch(r'(?:0|[1-9][0-9]{0,2})(?:\.(?:0|[1-9][0-9]{0,2})){2}', text):
+    if type(text) is not str or not re.fullmatch(r'(?:0|[1-9][0-9]{0,2})(?:\.(?:0|[1-9][0-9]{0,2})){2}', text):
         raise VpnError('invalid_client_minimum')
     return tuple(map(int, text.split('.')))
 
@@ -158,17 +158,21 @@ def _check(kind, requested, pin, data, report, minimum):
         _invoke([*command, *args], work, version=False)
 
 
+def profile_limits(kind):
+    limits = dict(program=PROGRAMS[kind], profile_minimum_version='.'.join(map(str, _MINIMUM[kind])))
+    if kind == 'sing-box':
+        limits['maximum_verified_version'] = '.'.join(map(str, exportsvc.SINGBOX_MAX_VERIFIED))
+    return limits
+
+
 def check(kind, requested, pin, data, *, approved=None, server=None):
     minimum = max(_MINIMUM[kind], approved or (), server or ())
-    report = dict(program=PROGRAMS[kind], minimum_version='.'.join(map(str, minimum)),
-                  profile_minimum_version='.'.join(map(str, _MINIMUM[kind])),
+    report = dict(profile_limits(kind), minimum_version='.'.join(map(str, minimum)),
                   versioned_fields=list(_FIELDS[kind]), installed_version=None, status='not_run')
     if approved is not None:
         report['approved_minimum_version'] = '.'.join(map(str, approved))
     if server is not None:
         report['server_minimum_version'] = '.'.join(map(str, server))
-    if kind == 'sing-box':
-        report['maximum_verified_version'] = '.'.join(map(str, exportsvc.SINGBOX_MAX_VERIFIED))
     if data is None:
         return report
     try:

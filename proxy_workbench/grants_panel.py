@@ -1,7 +1,7 @@
 """Desktop owner review for restrictions on this VPN preview's live subscriptions."""
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 import hashlib
 import hmac
 import re
@@ -153,7 +153,7 @@ def _refresh_row(served, expiry):
                 country_routed=served.country_plan is not None,
                 members=[key[0][-10:] for key in served.identities], last_members=list(served.last_members),
                 positions=list(settings.positions), limit=settings.limit,
-                hours=settings.hours, revision=settings.revision,
+                hours=settings.hours, revision=settings.revision, client=served.client_summary(),
                 result=result, at=stamp, checked_at=served.last_checked_at,
                 sent_at=served.last_sent_at, pending=served.last_revision != settings.revision)
 
@@ -169,8 +169,11 @@ def _refresh(preview, payload, revision):
                 if key in claimed]
         _live(preview, revision)
         return dict(ok=True, rows=rows, now=int(preview._now()), rate_limited=owner._limited())
-    if (set(payload) != {'action', 'id', 'revision', 'positions', 'limit', 'hours', 'confirm'}
-            or payload['action'] != 'refresh-save' or payload['confirm'] is not True):
+    fields = {'action', 'id', 'revision', 'confirm'}
+    client_edit = payload.get('action') == 'client-save'
+    fields.update({'client'} if client_edit else {'positions', 'limit', 'hours'})
+    if (set(payload) != fields or payload['action'] not in ('refresh-save', 'client-save')
+            or payload['confirm'] is not True):
         raise VpnError('invalid_request')
     key = vpn_grants._grant_id(payload['id'])
     served = claimed.get(key)
@@ -179,15 +182,22 @@ def _refresh(preview, payload, revision):
     current = served.refresh
     if type(payload['revision']) is not int or payload['revision'] != current.revision:
         raise VpnError('plan_changed')
-    positions, limit, hours = payload['positions'], payload['limit'], payload['hours']
-    if (type(positions) is not list or not 1 <= len(positions) <= len(served.identities)
-            or any(type(n) is not int or not 1 <= n <= len(served.identities) for n in positions)
-            or positions != sorted(set(positions)) or type(limit) is not int or not 1 <= limit <= len(positions)
-            or type(hours) is not int or not 1 <= hours <= 24):
-        raise VpnError('invalid_selection')
-    if served.country_plan is not None and (len(positions) != len(served.identities) or limit != len(positions)):
-        raise VpnError('invalid_policy')
-    proposed = vpn_subscription.Refresh(tuple(positions), limit, hours, current.revision + 1)
+    if client_edit:
+        client = vpn_subscription.ClientVersion.parse(served.kind, payload['client'])
+        proposed = replace(current, revision=current.revision + 1)
+        changed = served.client != client
+    else:
+        client = served.client
+        positions, limit, hours = payload['positions'], payload['limit'], payload['hours']
+        if (type(positions) is not list or not 1 <= len(positions) <= len(served.identities)
+                or any(type(n) is not int or not 1 <= n <= len(served.identities) for n in positions)
+                or positions != sorted(set(positions)) or type(limit) is not int or not 1 <= limit <= len(positions)
+                or type(hours) is not int or not 1 <= hours <= 24):
+            raise VpnError('invalid_selection')
+        if served.country_plan is not None and (len(positions) != len(served.identities) or limit != len(positions)):
+            raise VpnError('invalid_policy')
+        proposed = vpn_subscription.Refresh(tuple(positions), limit, hours, current.revision + 1)
+        changed = (current.positions, current.limit, current.hours) != (proposed.positions, limit, hours)
     if not preview.desk.lock.acquire(blocking=False):
         raise VpnError('busy')
     try:
@@ -195,13 +205,14 @@ def _refresh(preview, payload, revision):
             raise VpnError('busy')
         preview.share.settings.context()
         grant = owner._check_shared(served)
-        selection = owner._store._public(grant, preview._now())['selection']
-        proposed.select(owner._pool, selection)
-        # A concurrent CLI can withdraw or shorten this grant while reading
-        # rankings. Never renew, reissue or change any underlying approval.
-        grant = owner._check_shared(served)
+        if not client_edit:
+            selection = owner._store._public(grant, preview._now())['selection']
+            proposed.select(owner._pool, selection)
+            # A concurrent CLI can withdraw or shorten this grant while reading rankings.
+            grant = owner._check_shared(served)
         _live(preview, revision)
-        if (current.positions, current.limit, current.hours) != (proposed.positions, limit, hours):
+        if changed:
+            served.client = client
             served.refresh = proposed
             served.sealed = None
         return dict(ok=True, row=_refresh_row(served, grant['expires_at']))
@@ -320,7 +331,7 @@ def handler(app, payload):
             if payload == {'action': 'status'}:
                 rows = sorted(_rows(preview).values(), key=lambda row: (row['expires_at'], row['id']))
                 return dict(ok=True, rows=rows, now=int(preview._now()))
-            if payload.get('action') in ('refresh-status', 'refresh-save'):
+            if payload.get('action') in ('refresh-status', 'refresh-save', 'client-save'):
                 return _refresh(preview, payload, revision)
             if payload.get('action') == 'preview':
                 return _preview(preview, payload, revision)

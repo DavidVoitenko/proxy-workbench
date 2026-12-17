@@ -265,16 +265,55 @@
     refreshTitle.textContent = updates('title');
     updateMessage.textContent = '';
   }
+  function clientEditor(row) {
+    const core = row.client;
+    const label = updates('core', {program:core.program});
+    const editor = node('details', '', node('summary', '', label + ' · ' + updates('core_' + core.status)));
+    const enable = Object.assign(node('input'), {type:'checkbox', checked:core.status !== 'off'});
+    const field = value => Object.assign(node('input'), {type:'text', autocomplete:'off', maxLength:11,
+      value:value || '', placeholder:'X.Y.Z', pattern:'(?:0|[1-9][0-9]{0,2})(?:\\.(?:0|[1-9][0-9]{0,2})){2}'});
+    const minimum = field(core.minimum), version = field(core.version);
+    minimum.required = true;
+    const fields = node('div', 'field-grid two',
+      node('label', '', node('span', '', updates('coreMinimum')), minimum),
+      node('label', '', node('span', '', updates('coreVersion')), version));
+    const save = node('button', 'button primary', updates('coreSave'));
+    save.type = 'button';
+    function toggle() {
+      minimum.disabled = version.disabled = !enable.checked;
+      save.disabled = !enable.checked && core.status === 'off';
+    }
+    toggle();
+    enable.addEventListener('change', toggle);
+    save.addEventListener('click', () => {
+      if (updating || !minimum.reportValidity() || !version.reportValidity()) return;
+      const client = enable.checked ?
+        {program:core.program, minimum:minimum.value, version:version.value || null} : 'off';
+      const review = enable.checked ? [updates('coreMinimum') + ' ' + minimum.value,
+        updates('coreVersion') + ' ' + (version.value || '—'), updates('coreHint')] : [updates('coreRemove')];
+      if (window.confirm([short(row.id) + ' · ' + label, ...review].join('\n\n'))) {
+        loadUpdates({action:'client-save', id:row.id, revision:row.revision, confirm:true, client});
+      }
+    });
+    const limits = core.maximum_verified_version ?
+      core.profile_minimum_version + ' – ' + core.maximum_verified_version : '≥ ' + core.profile_minimum_version;
+    editor.append(node('label', 'check-label', enable, updates('coreEnable')),
+      hint(core.program + ' ' + limits), fields, hint(updates('coreHint')), save);
+    return editor;
+  }
   function deviceForm(row) {
     const identity = [short(row.id), row.kind, date(row.expires_at)];
     if (row.restricted) identity.push(text('restricted'));
     if (row.credentials) identity.push(updates('credentials'));
     const group = node('fieldset', '', node('legend', '', identity.join(' · ')));
-    const feedback = row.result ? updates(row.result) : updates('none');
+    const blocked = row.client && !['off', 'compatible'].includes(row.client.status);
+    const feedback = blocked && row.result === 'refresh_pending' ? updates('core_' + row.client.status) :
+      row.result ? updates(row.result) : updates('none');
     group.append(node('strong', '', feedback + (row.at ? ' · ' + date(row.at) : '')));
     if (row.checked_at) group.append(hint(updates('lastCheck') + ' · ' +
       date(row.checked_at) + ' · ' + row.last_members.join(', ')));
     group.append(hint(updates('lastFile') + ' · ' + (row.sent_at ? date(row.sent_at) : '—')));
+    if (row.client) group.append(clientEditor(row));
     if (row.pending) group.append(hint(updates('pending')));
     const editor = node('details', '', node('summary', '', updates('edit', {count:row.limit, hours:row.hours})));
     const inputs = row.members.map((label, index) => {
@@ -324,7 +363,13 @@
       if (change) {
         const reply = await post(change);
         if (!currentView()) return;
-        if (reply.row.id !== change.id || reply.row.hours !== change.hours || reply.row.limit !== change.limit ||
+        if (reply.row.id !== change.id) throw new Error();
+        if (change.action === 'client-save') {
+          const saved = reply.row.client;
+          if (change.client === 'off' ? saved.status !== 'off' : saved.status === 'off' ||
+              saved.minimum !== change.client.minimum || saved.version !== change.client.version ||
+              saved.program !== change.client.program) throw new Error();
+        } else if (reply.row.hours !== change.hours || reply.row.limit !== change.limit ||
             reply.row.positions.join(',') !== change.positions.join(',')) throw new Error();
       }
       const state = await post({action:'refresh-status'});
@@ -333,9 +378,15 @@
       if (state.rate_limited) devices.append(hint(updates('limited')));
       if (!state.rows.length) devices.append(hint(updates('empty')));
       for (const row of state.rows) devices.append(deviceForm(row));
-      updateMessage.textContent = change ? updates(state.rows.some(r => r.id === change.id) ? 'saved' : 'ended') : '';
+      const current = change && state.rows.find(r => r.id === change.id);
+      updateMessage.textContent = !change ? '' : !current ? updates('ended') :
+        change.action === 'client-save' ? updates('core_' + current.client.status) : updates('saved');
     } catch (error) {
       if (!currentView()) return;
+      if (error.code === 'invalid_client_minimum') {
+        updateMessage.textContent = updates('coreInvalid');
+        return;
+      }
       devices.replaceChildren(refresh);
       updateMessage.textContent = error.code === 'incomparable_checks' ? updates('incomparable') :
         error.code === 'selection_changed' ? updates('changed') :

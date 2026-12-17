@@ -43,7 +43,7 @@ subscription server does not resolve names or change routes.
 The new settings belong to that activated URL in this session. They
 preserve the grant, original approvals, expiry, format, credential
 decision, limits and site rules. Country routes require the entire
-original mapping and only allow interval changes. A different or rotated
+original mapping. You can still change their interval and core requirements. A different or rotated
 account requires a new invitation. A replacement device gets a fresh
 invitation with the original approved set. To end access use **Revoke**
 in VPN setup. Removing a checkbox only changes future profile contents.
@@ -55,6 +55,37 @@ Every original account must remain eligible, including unchecked ones.
 The server never runs probes on demand or adds another account from the
 pool. Incomparable check histories can prevent saving a ranked selection.
 Repeat the same checks in **My proxies** or choose a fixed subset.
+
+## Require a compatible core on an activated device
+
+In **Sources → Device subscription updates**, match the device ID and
+expand **sing-box core version** or **mihomo core version**. The invitation
+fixes the format. Clash profiles use Mihomo. Base64 and plain URI lists
+have no core check. A different format requires a new invitation.
+
+1. Select **Require a compatible core for this subscription**. The default
+   minimum comes from [device-bundle](device-bundle.md). You can raise it.
+   Use sing-box 1.11.0 through 1.15.0 or Mihomo 1.19.35 and newer.
+2. Enter **Version on the device** from the app's core information.
+   Use three numbers such as `1.14.0`. Use the core release, even if the
+   app has a different version. Leave it empty to pause delivery until
+   you know the version.
+3. Choose **Save version settings** and confirm the device and versions.
+   An empty version, a release below your minimum or a sing-box release
+   above the verified range pauses delivery. Even a matching conditional
+   GET receives an empty `503` without a tag or usage headers. A malformed
+   version or unsupported minimum leaves the previous settings in place.
+4. After a core upgrade, edit the version here and save again. When the
+   declared version meets the limits, refresh the same URL in the app.
+   To remove the check, clear the checkbox and confirm the change.
+
+The check starts when you save it. Existing links and new invitations
+start with it off. Renewal and changes to exits, country or interval keep
+the check for this URL. A replacement needs its own settings. The server
+uses your declaration on each read and ignores `User-Agent`. It cannot
+inspect the installed binary, detect a downgrade or recall a downloaded
+file. Use [offline client validation](device-bundle.md#check-with-installed-clients)
+to test a local executable against an exported profile.
 
 ## Conditional requests
 
