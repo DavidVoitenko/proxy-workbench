@@ -814,21 +814,28 @@ An expired tail can produce an empty page.
 
 When you combine `max_latency_ms`, a positive `min_mbps` and
 `max_age_seconds` on 4,096 to 131,072 fresh candidates, the second
-request in the same order sorts only the timestamps. Later pages use
-binary search to update just the positions that crossed the age limit.
-For latency and throughput, the server keeps one bitmap per measurement.
-Changing a limit past a measured value requires a scan of that numeric
-column. Limits that select the same measured values reuse the bitmap.
-The server combines the three sets of positions with the current access
-checks, counts all matches and skips blocks of 1,024 positions on the
-way to a deep page.
+request in the same order sorts only the timestamps. You can switch
+between several sets of limits and return to a previous one. The server
+keeps up to eight recent bitmaps for each of the three measurements.
+Limits that select the same measured values share a bitmap. A new latency
+or throughput range requires a scan of just that column, unless the rows
+are already ordered by that measurement. For example, `sort=speed` uses
+binary search even for a new latency limit. Excluding hosting can break
+the throughput order.
+
+Each request checks the age limit against the current clock. If the
+number of expired rows has changed, the server updates the nearest
+available timestamp prefix. It combines the three sets of positions with
+the current access checks, counts all matches and skips blocks of 1,024
+positions on the way to a deep page.
 
 The index covers one order and hosting mode per freshness window. It uses
-one 32-bit position array and three bitmaps. For restricted reads,
-the server can group rows by collection, profile, revision and anonymity
-during the first measurement scan. This can add work to the first page
-when few rows meet the limits. The groups share the same row order,
-using up to 64 disjoint bitmaps. Each bitmap needs at most 16 KiB of bits.
+one 32-bit position array and at most 384 KiB of measurement bitmap data.
+For restricted reads, the server can group rows by collection, profile,
+revision and anonymity during the first measurement scan. This can add
+work to the first page when few rows meet the limits. The groups share
+the same row order, using up to 64 disjoint bitmaps. Each bitmap needs
+at most 16 KiB of bits.
 The server checks each group's access on every request and discards the
 combined selection after use. More groups or unsupported fields fall back
 to the usual scan. Changing sort, protocol, countries or hosting mode can
