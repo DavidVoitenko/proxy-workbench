@@ -143,13 +143,15 @@ def server_core(directory):
     return pin, tag[1:]
 
 
-def _check(kind, requested, pin, data, report, minimum):
+def _check(kind, requested, pin, data, report, minimum, *, recheck):
     sing = kind == 'sing-box'
     with _versioned_binary(kind, pin) as (work, command, version):
         report['installed_version'] = '.'.join(map(str, version))
         if version < minimum:
             raise VpnError('version_too_old')
-        if sing and report['installed_version'] != requested:
+        if sing and recheck and version > exportsvc.SINGBOX_MAX_VERIFIED:
+            raise VpnError('version_unverified')
+        if sing and not recheck and report['installed_version'] != requested:
             raise VpnError('version_mismatch')
         filename = 'config.json' if sing else 'config.yaml'
         with vpn_core._new_file(work / filename) as config:
@@ -165,18 +167,20 @@ def profile_limits(kind):
     return limits
 
 
-def check(kind, requested, pin, data, *, approved=None, server=None):
-    minimum = max(_MINIMUM[kind], approved or (), server or ())
+def check(kind, requested, pin, data, *, approved=None, server=None, previous=None):
+    minimum = max(_MINIMUM[kind], approved or (), server or (), previous or ())
     report = dict(profile_limits(kind), minimum_version='.'.join(map(str, minimum)),
                   versioned_fields=list(_FIELDS[kind]), installed_version=None, status='not_run')
     if approved is not None:
         report['approved_minimum_version'] = '.'.join(map(str, approved))
     if server is not None:
         report['server_minimum_version'] = '.'.join(map(str, server))
+    if previous is not None:
+        report['previous_version'] = '.'.join(map(str, previous))
     if data is None:
         return report
     try:
-        _check(kind, requested, pin, data, report, minimum)
+        _check(kind, requested, pin, data, report, minimum, recheck=previous is not None)
         report['status'] = 'passed'
     except VpnError as exc:
         report['status'] = exc.code
