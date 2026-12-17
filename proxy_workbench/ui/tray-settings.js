@@ -41,6 +41,7 @@
       case 'disabled': return uiLabel('trayPrefs.disabled');
       case 'display': return uiLabel('trayPrefs.display');
       case 'packages': return uiLabel('trayPrefs.packages');
+      case 'explorer': return 'Windows Explorer · ' + uiLabel('trayPrefs.failed');
       case 'backend': return uiLabel('trayPrefs.backend');
       case 'icon': return uiLabel('trayPrefs.icon');
       case 'failed': return uiLabel('trayPrefs.failed');
@@ -73,20 +74,25 @@
       if (id !== ticket) return;
       if (!next.ok) throw Object.assign(new Error(), {code:next.code});
       error = '';
-      if (poll && state && next.supported) {
-        state.status = next.status;
-      } else {
-        state = next;
-        if (state.supported) {
-          tray.input.checked = state.enabled;
-          gateway.input.checked = state.gateway;
-          login.value = state.autostart ? 'on' : 'off';
+      // A menu click can change the login item while Help stays open.
+      // Keep any unsaved edits as the shell disconnects and reconnects.
+      const polling = poll && state?.supported;
+      const cleanLogin = !polling || ((login.value === 'on') === state.autostart
+        && gateway.input.checked === state.gateway);
+      if (next.supported) {
+        if (!polling || tray.input.checked === state.enabled) tray.input.checked = next.enabled;
+        if (cleanLogin) {
+          gateway.input.checked = next.gateway;
+          login.value = next.autostart ? 'on' : 'off';
         }
       }
+      state = next;
       if (state.status === 'starting') timer = setTimeout(() => refresh(true), 1000);
+      else if (state.watch) timer = setTimeout(() => refresh(true), 5000);
     } catch (e) {
       if (id !== ticket) return;
-      state = null;
+      if (poll && state?.supported) timer = setTimeout(() => refresh(true), 5000);
+      else state = null;
       error = e.code || 'read_failed';
     }
     render();
