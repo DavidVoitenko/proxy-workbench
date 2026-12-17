@@ -13,6 +13,7 @@ The guides cover the current checkout. The downloadable 3.1.0 builds predate pri
 | Update a provider account | [Decodo Residential](provider-adapters.md#decodo-residential) · [Batch changes from Scrapoxy](migration-from-scrapoxy.md#compare-and-reimport-a-fresh-list) |
 | Resume checks after a local failure | [Device limits](personal-history.md#when-a-manual-check-stops-on-this-device) · [Compare direct controls](target-health.md#check-for-a-shared-internet-connection-failure) · [Restore CLI results](run-stream-recovery.md#очередь-cli-и-повторный-запуск-pipeline) |
 | Repeat an authorized check | [One recorded GET](owner-fetch.md#repeat-one-recorded-get) · [Several pages on the same host](change-monitor.md#check-several-pages-on-one-host) |
+| Send a profile to one router | [Private HTTPS subscription](router-profile.md#serve-one-router-over-https) · [Windows TLS files](vpn-share-tls.md#windows-setup) |
 | Update trusted profiles | [Sources and checks together](asset-catalog.md#update-both-bundles-together) · [Reissue a bundle](device-bundle.md#reissue-a-checked-bundle) · [OpenClash ranking](router-profile.md#follow-personal-checks-with-openclash) |
 | Protect credentials and backups | [Storage and recovery](storage.md) · [Provider adapters](provider-adapters.md) |
 | Check a service or diagnose missing results | [Quick start wizard](quick-start.md) · [Local failures by job](target-health.md) · [Local AI on Mac](local-explanation.md) |

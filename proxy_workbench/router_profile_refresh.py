@@ -185,7 +185,13 @@ def _validate(output, version, pin):
     return dict(program='sing-box', installed_version=checked['installed_version'], status='passed')
 
 
-def _pass(args, source, target, state, fd, parent, measurements):
+def _approval(record):
+    # A legitimate local watch may replace the file while keeping the
+    # exact same grant. Changes to any approved input require a new URL.
+    return _digest({key: value for key, value in record.items() if key != 'outputs'})
+
+
+def _pass(args, source, target, state, fd, parent, measurements, deliver=None):
     live = args.personal_checks is not None
     reviewed = args.target != 'openclash' or live
     schema = _REVIEW_SCHEMAS[args.target] if reviewed else _SCHEMA
@@ -323,6 +329,12 @@ def _pass(args, source, target, state, fd, parent, measurements):
     if preview:
         _save(fd, parent, state, old_state, dict(schema=schema, binding=binding, preview=proof, issued=issued))
         return dict(report, code='preview', preview_token=token, preview_expires_at=issued + _PREVIEW_TTL)
+    if deliver is not None:
+        # Keep the publisher lock through delivery. A remote read cannot
+        # trigger a local output replacement, reapproval or executable.
+        if not live or enrolling or args.check_client or args.include_credentials:
+            raise VpnError('invalid_arguments')
+        return deliver(output, record, min(deadline, report['expires_at']))
     if output == current:
         return dict(report, code='unchanged')
 
@@ -360,7 +372,7 @@ def _pass(args, source, target, state, fd, parent, measurements):
     return dict(report, code='refresh_enabled' if args.enable_refresh else 'updated')
 
 
-def run(args):
+def run(args, *, deliver=None):
     try:
         source = corporate_bundle.local_path(args.input)
         checks = args.personal_checks if args.personal_checks is not None else args.measurements
@@ -379,7 +391,7 @@ def run(args):
             if reserved.intersection((source, target, state)):
                 raise VpnError('invalid_arguments')
         with _locked(target.parent) as (fd, parent):
-            return _pass(args, source, target, state, fd, parent, measurements)
+            return _pass(args, source, target, state, fd, parent, measurements, deliver)
     except VpnError:
         raise
     except FileExistsError:

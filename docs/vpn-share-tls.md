@@ -13,7 +13,7 @@ including the supplied values or filenames.
 | `PROXY_WORKBENCH_SHARE_CLIENTS` | One canonical IPv4 CIDR within the host's /24. Prefixes /24 through /32 are accepted. Use a /32 such as `192.168.40.3/32` for one client. |
 | `PROXY_WORKBENCH_SHARE_PORT` | Decimal TCP port from 1024 through 65535. |
 | `PROXY_WORKBENCH_SHARE_CERT` | Absolute local path to a PEM server certificate, leaf first, followed by any intermediate certificates. |
-| `PROXY_WORKBENCH_SHARE_KEY` | Absolute local path to the matching unencrypted PEM key, owned by the account running Workbench with mode `0600`. |
+| `PROXY_WORKBENCH_SHARE_KEY` | Absolute local path to the matching unencrypted PEM key, owned by the account running Workbench. Use mode `0600` on macOS and Linux or the [Windows permissions below](#windows-setup). |
 
 Use a certificate with the exact host address as an **IP address** in
 the subject alternative names. A common name or DNS name containing the
@@ -24,9 +24,9 @@ a certificate authority or disables verification.
 
 Both input files must be single-link regular files of at most 256 KiB,
 outside symbolic links. Group or other users must have no write permission.
-The loader requires POSIX file ownership and secure descriptor paths
-under `/dev/fd`. It passes the checked descriptors to OpenSSL and creates
-no private-key copies. TLS 1.2 is the minimum version.
+On macOS and Linux the loader uses POSIX file ownership and passes the
+checked descriptors to OpenSSL through `/dev/fd`. Workbench creates no
+private-key copies. TLS 1.2 is the minimum version.
 
 The caller uses `settings.host`, `settings.port` and `settings.origin`
 (`https://<IPv4>:<port>`). Apply `settings.allows(peer_ip)` to the actual
@@ -37,6 +37,41 @@ Subscription authorization and revocation checks still apply.
 dates before returning the previously loaded context. Reload the settings
 after replacing either file. A context already handed to a server keeps its
 original certificate, so an active server must be restarted to use a new pair.
+
+The [router subscription](router-profile.md#serve-one-router-over-https) uses
+these same settings and requires an additional exact router address. It has
+a separate private URL and cannot share an already occupied listener port.
+
+## Windows setup
+
+Use Python 3.13 or newer and start Workbench as your regular user, without
+elevation. The same five settings apply. For example, set
+`PROXY_WORKBENCH_SHARE_CERT` to `C:\Private TLS\server.pem` and
+`PROXY_WORKBENCH_SHARE_KEY` to `C:\Private TLS\server-key.pem` in the
+environment of the process that launches Workbench.
+
+1. Keep both files on a fixed local drive with Windows file permissions,
+   such as NTFS. Avoid network drives, UNC paths, junctions, reparse
+   points and alternate data streams.
+2. Check **Properties → Security → Advanced** on **each file**. The owner
+   must be the user running Workbench. Inheritance must be disabled and
+   the permissions list must have just one explicit **Allow** entry for
+   that user, with **Read** or **Full control**. A shared or inherited
+   grant makes the file ineligible. Workbench never changes permissions.
+3. Restart Workbench after preparing the files. During TLS loading Workbench
+   holds both files against writes and renames and keeps their parent names
+   fixed. It rechecks the owner, access list, file identity and contents
+   when a caller requests the context again.
+
+**Настройка в Windows.** Запускайте Workbench без повышения прав с Python
+3.13 или новее. Укажите полные пути к сертификату и ключу на локальном
+несъёмном диске с поддержкой прав доступа, например NTFS. Для каждого
+файла откройте **Свойства → Безопасность → Дополнительно**. Владельцем
+должен быть пользователь, запускающий Workbench. Наследование отключено,
+в списке прав есть только одна явная запись для этого пользователя
+с разрешением на чтение или полным доступом. Workbench проверяет права
+и содержимое обоих файлов при каждом запросе контекста и сам права
+не меняет. После замены файлов перезапустите Workbench.
 
 ## Check HTTPS access from a phone
 

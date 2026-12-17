@@ -304,6 +304,8 @@ printf 'Authorization: Bearer %s\n' "${PROXY_WORKBENCH_KEY:?}" |
 proxy-workbench export --data ./my-run --top 20 --sort quality
 ```
 
+**Рабочая ветка.** Для [выдачи профиля одному роутеру](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/router-profile.md#serve-one-router-over-https) выберите частный адрес HTTPS и подтвердите IP роутера. Храните ссылку в закрытой папке и обновляйте замеры на компьютере. В Windows проверьте [права на сертификат и ключ](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/vpn-share-tls.md#windows-setup).
+
 **Рабочая ветка.** [Подготовьте новый комплект](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/device-bundle.md#reissue-a-checked-bundle) для совместимых установленных клиентов. Прежние файлы сохранятся.
 
 **Рабочая ветка.** В Windows с Python 3.13 и новее можно [периодически сохранять снимки работающих портов групп](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/export-events.md#periodic-private-snapshots-of-running-ports) в закрытой папке локального диска. После перезапуска порта подтвердите новый сеанс.

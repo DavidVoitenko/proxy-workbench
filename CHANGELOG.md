@@ -6,6 +6,8 @@ The format follows Keep a Changelog and semantic versioning.
 
 ### Integrated source changes awaiting acceptance
 
+- Serve an approved OpenClash, HomeProxy, Passwall2 or Podkop selection to one router over temporary private HTTPS. Recheck measurements and consent before each response. Add Windows support for owner-only TLS files.
+
 - Reuse verified search queues and in-flight history reads, keep recovery state through source report replacement, distinguish local socket pressure and compare failures across independently measured paths.
 - Add read-only Decodo Residential sync, reported traffic and batch password replacement from a reviewed Scrapoxy list. Repeat an approved GET from an earlier HAR or compare up to five pages on one host.
 - Update signed source and check bundles together. Reissue compatible device profiles, rank OpenClash exits using personal checks and confirm explicit direct PAC routes per host. Extend the local ProxyBroker adapter.

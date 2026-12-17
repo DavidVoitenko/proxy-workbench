@@ -9,6 +9,7 @@ from pathlib import Path
 import re
 import ssl
 import stat
+import sys
 
 from cryptography import x509
 
@@ -49,36 +50,60 @@ def _stamp(info):
     return info.st_dev, info.st_ino, info.st_size, info.st_mtime_ns, info.st_ctime_ns
 
 
-def _server_context(address, cert, key):
+def _load(address, cert, key):
+    if sys.platform == 'win32':
+        from .vpn_share_tls_windows import read
+
+        # OpenSSL reopens both names. Keep the files and every parent pinned
+        # through parsing, loading and the final identity and DACL checks.
+        with read(Path(cert)) as (cert, chain), read(Path(key)) as (key, secret):
+            return cert, key, *_server_context(address, chain, secret, str(cert[0]), str(key[0]))
+
+    cert, key = _file(cert, private=False), _file(key, private=True)
     # OpenSSL requires filenames. Keep the validated descriptors open and
     # pass those exact files, without reopening mutable paths or copying PEMs.
     with vpn_distribution._read(cert[0], private=False) as (chain, cstat), \
             vpn_distribution._read(key[0]) as (secret, kstat):
         if _stamp(cstat) != cert[1] or _stamp(kstat) != key[1]:
             raise ValueError
-        certificates = corporate_ca._certificates(chain.read(cstat.st_size + 1))
-        if not _KEY.fullmatch(secret.read(kstat.st_size + 1).strip()):
-            raise ValueError
-        leaf = certificates[0]
-        names = leaf.extensions.get_extension_for_class(x509.SubjectAlternativeName).value
-        if address not in names.get_values_for_type(x509.IPAddress):
-            raise ValueError
-        for extension in leaf.extensions:
-            value = extension.value
-            if isinstance(value, x509.BasicConstraints) and value.ca:
-                raise ValueError
-            if isinstance(value, x509.ExtendedKeyUsage) and x509.ExtendedKeyUsageOID.SERVER_AUTH not in value:
-                raise ValueError
-        start = max(c.not_valid_before_utc for c in certificates)
-        end = min(c.not_valid_after_utc for c in certificates)
-        if not start <= datetime.now(timezone.utc) < end:
-            raise ValueError
+        chain_bytes, secret_bytes = chain.read(cstat.st_size + 1), secret.read(kstat.st_size + 1)
         chain.seek(0)
         secret.seek(0)
-        context = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
-        context.minimum_version = ssl.TLSVersion.TLSv1_2
-        # The TLS loader verifies the leaf/key pair. Never prompt for a passphrase.
-        context.load_cert_chain(f'/dev/fd/{chain.fileno()}', f'/dev/fd/{secret.fileno()}', password=lambda: b'')
+        return cert, key, *_server_context(address, chain_bytes, secret_bytes,
+                                            f'/dev/fd/{chain.fileno()}', f'/dev/fd/{secret.fileno()}')
+
+
+def _current(cert, key):
+    if sys.platform == 'win32':
+        from .vpn_share_tls_windows import read
+
+        with read(cert[0]) as (chain, _), read(key[0]) as (secret, _):
+            return chain == cert and secret == key
+    return _file(cert[0], private=False) == cert and _file(key[0], private=True) == key
+
+
+def _server_context(address, chain, secret, cert_name, key_name):
+    certificates = corporate_ca._certificates(chain)
+    if not _KEY.fullmatch(secret.strip()):
+        raise ValueError
+    leaf = certificates[0]
+    names = leaf.extensions.get_extension_for_class(x509.SubjectAlternativeName).value
+    if address not in names.get_values_for_type(x509.IPAddress):
+        raise ValueError
+    for extension in leaf.extensions:
+        value = extension.value
+        if isinstance(value, x509.BasicConstraints) and value.ca:
+            raise ValueError
+        if isinstance(value, x509.ExtendedKeyUsage) and x509.ExtendedKeyUsageOID.SERVER_AUTH not in value:
+            raise ValueError
+    start = max(c.not_valid_before_utc for c in certificates)
+    end = min(c.not_valid_after_utc for c in certificates)
+    if not start <= datetime.now(timezone.utc) < end:
+        raise ValueError
+    context = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
+    context.minimum_version = ssl.TLSVersion.TLSv1_2
+    # The TLS loader verifies the leaf/key pair. Never prompt for a passphrase.
+    context.load_cert_chain(cert_name, key_name, password=lambda: b'')
     return context, start, end
 
 
@@ -107,8 +132,7 @@ class Settings:
                     or len({port, *check_ports}) != len(check_ports) + 1):
                 raise ValueError
             object.__setattr__(self, 'check_ports', check_ports)
-            cert, key = _file(cert, private=False), _file(key, private=True)
-            tls, start, end = _server_context(address, cert, key)
+            cert, key, tls, start, end = _load(address, cert, key)
             object.__setattr__(self, 'host', host)
             object.__setattr__(self, 'port', port)
             object.__setattr__(self, '_clients', network)
@@ -141,8 +165,7 @@ class Settings:
     def context(self) -> ssl.SSLContext:
         try:
             if (self._start <= datetime.now(timezone.utc) < self._end
-                    and _file(self._cert[0], private=False) == self._cert
-                    and _file(self._key[0], private=True) == self._key):
+                    and _current(self._cert, self._key)):
                 return self._tls
         except Exception:
             pass

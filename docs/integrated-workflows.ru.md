@@ -6,6 +6,7 @@
 
 ## Новые команды и действия
 
+- Для одного роутера есть [временная подписка HTTPS](router-profile.md#serve-one-router-over-https) на OpenClash, HomeProxy, Passwall2 или Podkop. Перед каждой выдачей сервер проверяет разрешение и свежие замеры. На Windows добавлена [загрузка сертификата и ключа](vpn-share-tls.md#windows-setup) с проверкой прав.
 - В **Источниках** можно [подключить Decodo Residential](provider-adapters.md#decodo-residential) и сверять расход по выбранному логину. Для списка Scrapoxy доступна [замена выбранных паролей одной операцией](migration-from-scrapoxy.md#сверка-и-повторный-перенос).
 - [Восстановление CLI](run-stream-recovery.md#очередь-cli-и-повторный-запуск-pipeline) сохраняет журнал до записи отчёта. В «Моих прокси» [сбой устройства](personal-history.md#when-a-manual-check-stops-on-this-device) не приводит к карантину. [Сравнение путей](target-health.md#check-for-a-shared-internet-connection-failure) отличает общий сбой от единичного по сохранённым проверкам.
 - В CLI доступны [обновление пары подписанных файлов](asset-catalog.md#update-both-bundles-together), [повтор GET по записи HAR](owner-fetch.md#repeat-one-recorded-get), [проверка нескольких страниц](change-monitor.md#check-several-pages-on-one-host), [явный прямой маршрут PAC](corporate-pac.md#personal-pac-direct), [переиздание комплекта устройств](device-bundle.md#reissue-a-checked-bundle) и [отбор для OpenClash](router-profile.md#follow-personal-checks-with-openclash).

@@ -1,4 +1,4 @@
-"""Offline OpenClash profiles, HomeProxy and Passwall2 links, and Podkop outbounds."""
+"""Prepare local router profiles or explicitly share a reviewed selection over private HTTPS."""
 from __future__ import annotations
 
 import argparse
@@ -27,7 +27,7 @@ class _Parser(argparse.ArgumentParser):
 
 def _parser() -> argparse.ArgumentParser:
     parser = _Parser(prog='proxy-workbench router-profile', allow_abbrev=False,
-                     description='Prepare an approved personal export without network or router access.')
+                     description='Prepare a personal router export offline or serve a reviewed selection on private HTTPS.')
     parser.add_argument('--target', choices=('openclash', 'homeproxy', 'passwall2', 'podkop'), default='openclash')
     parser.add_argument('--input-format', choices=('clash', 'links'), default='clash',
                         help='Workbench personal export format. Links are accepted for all targets except OpenClash.')
@@ -54,6 +54,12 @@ def _parser() -> argparse.ArgumentParser:
                       help='update only the previously approved router file from disk')
     mode.add_argument('--revoke-refresh', action='store_true',
                       help='end local refresh approval without changing the router file')
+    mode.add_argument('--serve-https', metavar='NEW_DIRECTORY',
+                      help='share a previously approved personal selection, writing the private URL here')
+    parser.add_argument('--confirm-router-ip', metavar='IPV4',
+                        help='only this approved router may request the HTTPS subscription')
+    parser.add_argument('--serve-seconds', type=int, metavar='SECONDS',
+                        help='expire the private router URL after 30 to 86400 seconds')
     parser.add_argument('--watch', type=int, metavar='SECONDS',
                         help='with --refresh, repeat every 1–86400 seconds until stopped or refused')
     parser.add_argument('--max-exits', type=int, default=DEFAULT_EXITS,
@@ -345,7 +351,14 @@ def _export(args):
         raise VpnError('invalid_arguments')
     if args.watch is not None and (not args.refresh or not 1 <= args.watch <= 86400):
         raise VpnError('invalid_arguments')
-    refresh = args.preview_refresh or args.enable_refresh or args.refresh or args.revoke_refresh
+    sharing = args.serve_https is not None
+    if sharing:
+        if (not args.confirm_router_ip or args.serve_seconds is None or not 30 <= args.serve_seconds <= 86400
+                or not args.personal_checks or args.check_client or args.confirm_preview is not None):
+            raise VpnError('invalid_arguments')
+    elif args.confirm_router_ip is not None or args.serve_seconds is not None:
+        raise VpnError('invalid_arguments')
+    refresh = args.preview_refresh or args.enable_refresh or args.refresh or args.revoke_refresh or sharing
     if args.target != 'openclash' and not args.revoke_refresh and not args.confirm_nodes_only:
         raise VpnError('nodes_only_confirmation_required')
     once = args.preview or args.save
@@ -368,6 +381,9 @@ def _export(args):
     elif ((args.save or args.enable_refresh) != (args.confirm_preview is not None)
           or (args.revoke_refresh and args.measurements is not None)):
         raise VpnError('invalid_arguments')
+    if sharing:
+        from . import router_profile_https
+        return router_profile_https.serve(args)
     if once or refresh:
         from . import router_profile_refresh
         return router_profile_refresh.run(args)

@@ -4,8 +4,9 @@ OpenClash is the default target for a Mihomo rule-mode profile. HomeProxy
 and [Passwall2](#save-passwall2-links-directly-from-vpn-setup) accept node lists.
 [Podkop](#save-a-podkop-outbound-directly-from-vpn-setup) takes one sing-box outbound.
 VPN setup and the CLI support all four formats. The CLI can also update
-an approved local file for any of them. Router export never fetches a
-subscription, installs a profile, changes router settings or contacts a proxy.
+an approved local file for any of them. You can optionally
+[serve the ranked result to one router over private HTTPS](#serve-one-router-over-https).
+The command never installs a profile, changes router settings or contacts a proxy.
 
 All four formats can [follow fresh personal checks](#follow-my-proxies-without-re-exporting-checks)
 from the local index. For Podkop you can also [validate the outbound in a pinned
@@ -137,6 +138,69 @@ If a new ranking would change the approved exit count because of the byte
 limit, the command refuses the update. A different profile, even a subset
 of the original, needs new approval. The separate local subscription
 workflow below allows subsets and does not read personal checks.
+
+## Serve one router over HTTPS
+
+This separate foreground command serves one already approved, password-free
+selection from **My proxies**. The private subscription is read-only. Each
+successful request ranks the latest checks in memory, leaving the original
+output file unchanged. Run the normal watcher separately if the local file
+also needs to change. A router can use the URL only while the command runs.
+
+1. Complete [the personal approval](#follow-my-proxies-without-re-exporting-checks)
+   through `--enable-refresh`. For [OpenClash](#follow-personal-checks-with-openclash),
+   use the complete Clash input and preserve its policy. For other formats,
+   use links and confirm the omitted routing policy. The serving command
+   cannot invoke a local executable. If a Podkop approval requires a pinned
+   client check, keep using that local workflow.
+2. On the Workbench host, set the five [private TLS settings](vpn-share-tls.md).
+   Use an existing certificate valid for the host's private IPv4 address.
+   The router must trust its issuer. For example, with Workbench at
+   `192.168.40.2`, restrict clients to `192.168.40.3/32` for a router at
+   `192.168.40.3`. Use a stable address. Keep the port private and do not
+   forward it from the internet. On Windows see [file permissions](vpn-share-tls.md#windows-setup).
+3. Use the same input, target, private index, output and limits as for
+   approval. Replace `--refresh` or `--enable-refresh --confirm-preview CODE`
+   with the following three options. Choose a **new directory** under a
+   private local folder. A HomeProxy example for the two best nodes is
+
+```sh
+proxy-workbench router-profile --target homeproxy --input-format links \
+  --input personal-device.txt --personal-checks /path/to/data/personal.sqlite3 \
+  --output best.txt --max-exits 2 --confirm-owner --confirm-nodes-only \
+  --serve-https ./router-access --confirm-router-ip 192.168.40.3 --serve-seconds 3600
+```
+
+4. After `subscription_ready`, transfer the URL in
+   `router-access/subscription.txt` privately to the approved router.
+   Anyone with this URL and access from that address can read the profile.
+   Do not paste it in logs or use a public subscription converter. Use a
+   client that verifies HTTPS. OpenClash receives YAML, HomeProxy and
+   Passwall2 receive the approved links, and Podkop receives one sing-box
+   outbound in JSON. Firmware without native URL import needs a separate
+   download and import. The command cannot install or activate it.
+5. Press Ctrl+C to stop serving. Moving the link file or using the existing
+   `--revoke-refresh` command with the original input and output also stops
+   delivery. Idle sessions check for revocation every two seconds. A new
+   run needs a fresh directory and generates a new token. Stopping delivery
+   does not invalidate a downloaded copy on the router.
+
+The duration must be 30–86,400 seconds. The underlying approval may end
+earlier. Keep measurements current on the host. A GET, including one with
+an ETag, requires every candidate to have a successful, comparable check
+less than 15 minutes old. The server never schedules those checks. An
+expired result, changed selection, modified link, conflicting local file
+or revoked approval blocks delivery. Review the reason, then start a new
+session after correcting it. For overlapping requests or a busy file,
+honor `Retry-After`. One read may start each second. No earlier file is
+served on a failed check.
+
+[Loopback tests](../tests/test_router_https196.py) use a temporary CA,
+a verified TLS connection and simulated LAN addresses. They received all
+four payloads, selected a new winner and exercised conditional GET and
+revocation. Mihomo 1.19.35 accepted the delivered OpenClash file. Sing-box
+1.14.9 accepted the delivered Podkop outbound with a local tag. Import
+and automatic updates on physical routers still need confirmation.
 
 ## Check the Podkop outbound with sing-box
 

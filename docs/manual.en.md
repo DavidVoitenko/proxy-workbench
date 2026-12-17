@@ -304,6 +304,8 @@ To export existing measurements again without a new check, use the same director
 proxy-workbench export --data ./my-run --top 20 --sort quality
 ```
 
+**Source checkout.** To [serve an approved profile to one router](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/router-profile.md#serve-one-router-over-https), use a private HTTPS address and name the router's IP. Keep the URL file private. The host needs current checks. Windows requires [owner-only TLS files](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/vpn-share-tls.md#windows-setup).
+
 **Source checkout.** [Reissue a private bundle](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/device-bundle.md#reissue-a-checked-bundle) for compatible installed clients in a new directory. The old bundle stays intact.
 
 **Source checkout.** On Windows with Python 3.13 or later, keep [periodic snapshots of running group ports](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/export-events.md#periodic-private-snapshots-of-running-ports) on a private local drive. Approve a new session after a port restarts.
