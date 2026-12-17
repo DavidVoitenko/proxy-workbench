@@ -1,0 +1,147 @@
+"""One explicitly selected personal listener for the lifetime of a CLI job."""
+from __future__ import annotations
+
+from contextlib import ExitStack, closing
+import getpass
+import json
+import os
+import re
+import signal
+import sqlite3
+import stat
+import threading
+import time
+from types import SimpleNamespace
+import warnings
+
+from . import core, corporate_bundle, file_vault, group_plan, personal, system_proxy, system_proxy_gateway
+from .maintenance import exclusive_lock
+from .workspace_transfer import WorkspaceTransferError, _read_passphrase
+
+
+class ServeError(ValueError):
+    """Only fixed local error codes may cross the command boundary."""
+
+
+def _validate(args):
+    if args.host != '127.0.0.1':
+        raise ServeError('invalid_arguments')
+    if args.list_accounts:
+        if args.revision is not None or args.confirm_owner or args.port:
+            raise ServeError('invalid_arguments')
+    elif (not args.confirm_owner or not re.fullmatch('acc_[a-f0-9]{24}', args.account or '')
+          or args.revision is None or args.revision < 1):
+        raise ServeError('confirmation_required')
+    if not 1 <= args.seconds <= 900 or (args.port != 0 and not 1024 <= args.port <= 65535):
+        raise ServeError('invalid_arguments')
+
+
+def _regular(path, *, missing=False):
+    try:
+        info = path.lstat()
+    except FileNotFoundError:
+        if missing:
+            return
+        raise ServeError('vault_missing') from None
+    if (not stat.S_ISREG(info.st_mode) or info.st_nlink != 1
+            or os.name != 'nt' and (info.st_uid != os.geteuid() or info.st_mode & 0o022)):
+        raise ServeError('unsafe_storage')
+
+
+def _unlock(desk, piped):
+    try:
+        if piped:
+            password = _read_passphrase(confirm=False, use_stdin=True)
+        else:
+            with warnings.catch_warnings():
+                warnings.simplefilter('error', getpass.GetPassWarning)
+                password = getpass.getpass('Workbench file vault passphrase: ')
+    except (WorkspaceTransferError, getpass.GetPassWarning, EOFError, OSError):
+        raise ServeError('vault_password') from None
+    desk.handle('vault-unlock', dict(password=password))
+
+
+def _fresh(item):
+    stamp = item['checked_at']
+    history = item.get('history') or {}
+    return (item['storage'] == 'file' and item['auth'] and item['status'] == 'passed'
+            and not item['over_limit'] and type(stamp) in (float, int)
+            and 0 <= time.time() - stamp < core.DEFAULT_MAX_AGE_SECONDS
+            and not history.get('quarantined') and history.get('last_ok') == stamp
+            and history.get('revision') == item['revision'])
+
+
+def _serve(desk, args, stop):
+    request = dict(ids=[args.account], expected_accesses=[['file', args.revision]], confirm=True)
+    with desk.lock:
+        item, = desk._selected(request)
+        if not _fresh(item):
+            raise ServeError('check_first')
+        vault = desk._file
+        unlock = vault.unlock_id
+        vault.require_current(unlock)
+        if stop.is_set():
+            return
+        try:
+            desk._open_listener([item], request, port=args.port)
+        except OSError:
+            raise ServeError('listener_unavailable') from None
+    try:
+        # Use the same identity, policy, budget and live-loop checks as the
+        # Python lease. Never attach to a replacement on a recycled port.
+        binding = system_proxy_gateway._Selection(SimpleNamespace(personal=desk), True)
+        deadline = time.monotonic() + args.seconds
+        wall = time.time() + args.seconds
+        announced = False
+        while not stop.is_set():
+            vault.require_current(unlock)
+            binding.probe(binding.port)
+            remaining = min(deadline - time.monotonic(), wall - time.time())
+            if remaining <= 0 or stop.is_set():
+                break
+            if not announced:
+                address = f'http://127.0.0.1:{binding.port}'
+                print(json.dumps(dict(address=address, seconds=args.seconds)) if args.json else address, flush=True)
+                announced = True
+            stop.wait(min(1.0, remaining))
+    finally:
+        # The CLI owns this desk exclusively. Settle the durable reservation
+        # before releasing the desktop lock, including on an interrupted lease.
+        desk.handle('disconnect', {})
+
+
+def run(args):
+    _validate(args)
+    try:
+        data = group_plan._check_folder(corporate_bundle.local_path(args.data))
+        lock = data / group_plan.LOCK
+        _regular(lock, missing=True)
+        _regular(data / file_vault.FILENAME)
+        with ExitStack() as stack:
+            try:
+                stack.enter_context(exclusive_lock(lock))
+            except RuntimeError:
+                raise ServeError('gui_or_manager_busy') from None
+            desk = stack.enter_context(closing(personal.PersonalDesk(data, file_only=True)))
+            _unlock(desk, args.passphrase_stdin)
+            if args.list_accounts:
+                rows = [dict(id=row['id'], revision=row['revision'], endpoint=row['proxy'],
+                             fresh=_fresh(row)) for row in desk._items()]
+                print(json.dumps(rows, allow_nan=False))
+            else:
+                stop = threading.Event()
+                if threading.current_thread() is threading.main_thread():
+                    for number in (signal.SIGINT, signal.SIGTERM):
+                        previous = signal.signal(number, lambda *_: stop.set())
+                        stack.callback(signal.signal, number, previous)
+                _serve(desk, args, stop)
+        return 0
+    except ServeError:
+        raise
+    except personal.PersonalError as exc:
+        known = ('check_selection_changed', 'invalid_selection', 'vault_unauthorized', 'vault_unsupported',
+                 'vault_password', 'vault_changed', 'check_first', 'blocked', 'budget_exhausted')
+        raise ServeError(exc.code if exc.code in known else 'gateway_unavailable') from None
+    except (OSError, ValueError, RuntimeError, sqlite3.Error, file_vault.VaultError,
+            system_proxy.ProxyError):
+        raise ServeError('gateway_unavailable') from None

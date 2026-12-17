@@ -411,6 +411,19 @@ class _Parser(argparse.ArgumentParser):
 def _parser() -> argparse.ArgumentParser:
     parser = _Parser(prog='proxy-workbench proxybroker', description=__doc__, allow_abbrev=False)
     commands = parser.add_subparsers(dest='command', required=True)
+    serve = commands.add_parser('serve', allow_abbrev=False,
+                                help='Serve one recently checked account from your encrypted file on loopback')
+    serve.add_argument('--data', required=True, help='Private Workbench data directory, with Desktop stopped')
+    serve.add_argument('--host', default=_LOOPBACK, help='Only 127.0.0.1 is allowed')
+    serve.add_argument('--port', type=int, default=0, help='0 for automatic allocation or a free port 1024–65535')
+    serve.add_argument('--seconds', type=int, default=300, help='Listener lifetime in seconds (1–900)')
+    mode = serve.add_mutually_exclusive_group(required=True)
+    mode.add_argument('--list-accounts', action='store_true', help='Show account IDs and revisions locally, without serving')
+    mode.add_argument('--account', help='One account ID from --list-accounts')
+    serve.add_argument('--revision', type=int, help='Approved revision of this account')
+    serve.add_argument('--confirm-owner', action='store_true', help='Approve local use of this personal account')
+    serve.add_argument('--passphrase-stdin', action='store_true', help='Read one line from a private pipe')
+    serve.add_argument('--json', action='store_true', help='Emit the local address as JSON')
     for name in ('find', 'grab'):
         command = commands.add_parser(name, allow_abbrev=False, help='Filter local checked results')
         command.add_argument('--file', required=True, help='Workbench Fresh JSON for your own endpoints')
@@ -428,6 +441,12 @@ def _parser() -> argparse.ArgumentParser:
 def main(argv=None):
     try:
         args = _parser().parse_args(argv)
+        if args.command == 'serve':
+            from .proxybroker_serve import ServeError, run
+            try:
+                return run(args)
+            except ServeError as exc:
+                raise BrokerError(str(exc)) from None
         if args.page_size is not None and args.format == 'text':
             raise BrokerError('invalid_arguments')
         rows, next_cursor = _results(args.file, args.types, args.countries, args.limit, args.page_size, args.cursor)

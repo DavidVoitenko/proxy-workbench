@@ -417,11 +417,12 @@ class _CheckQueue:
 
 
 class PersonalDesk:
-    def __init__(self, data, *, system_vault_factory=_system_vault):
+    def __init__(self, data, *, system_vault_factory=_system_vault, file_only=False):
         from .provider_sync import Sync
         from .personal_schedule import Schedule
         from .provider_trial import Trial
         self.path = Path(data) / PRIVATE_DB
+        self._file_only = file_only
         self._factory = system_vault_factory
         self._system = None
         self._session = None
@@ -457,6 +458,8 @@ class PersonalDesk:
             return self._session
         if storage != 'system':
             raise PersonalError('select_storage')
+        if self._file_only:
+            return None
         if self._system is None:
             self._system = self._factory()
         return self._system
@@ -542,6 +545,8 @@ class PersonalDesk:
     def _items(self, *, access_ids=None):
         from .provider_sync import linked
         for storage in ('session', 'system', 'file'):
+            if self._file_only and storage != 'file':
+                continue
             if storage == 'system' and storage not in self._db and self.path.exists():
                 self._db[storage] = _connect(self.path)
             if storage in self._db:
@@ -1205,7 +1210,7 @@ class PersonalDesk:
                         if queue.batch.due():
                             self._flush_checks(queue)
 
-    def _open_listener(self, items, body):
+    def _open_listener(self, items, body, *, port=0):
         from . import personal_blocklist, personal_usage, provider_budget
         from .personal_gateway import MediaFilter, PersonalListener, asset_cache_from_request
         if self.listener or len(items) != 1 or body.get('confirm') is not True:
@@ -1271,7 +1276,7 @@ class PersonalDesk:
             try:
                 if pinned is not None:
                     self._listener_usage = listener_usage.start(self.path.parent, pinned)
-                self.listener = PersonalListener(self.path.parent, endpoint, access, store.vault, item['expires'],
+                self.listener = PersonalListener(self.path.parent, endpoint, access, store.vault, item['expires'], port=port,
                                                  device_limit=self._listener_usage.limit if self._listener_usage else None,
                                                  grant_guard=self._listener_usage.guard if self._listener_usage else None,
                                                  traffic_budget=budget, provider_budget=reservation, provider_key=provider_key,
@@ -1411,7 +1416,8 @@ class PersonalDesk:
                 raise PersonalError(code) from None
             self._db['file'] = conn
             self._refresh_listener_limit()
-            self.sync._schedule()
+            if not self._file_only:
+                self.sync._schedule()
         else:
             raise PersonalError('invalid_request')
         return self._file_status()

@@ -8566,7 +8566,8 @@ Additional commands (use COMMAND --help)
   update-preflight                              check a signed update and manage recovery files
   mcp-status                                    run an MCP monitor or create a shared budget
   redirect-report, har-export, har-compare      inspect, export and compare HAR files offline
-  proxybroker, source-sample                     resume work on your saved lists
+  proxybroker                                  read saved results or serve one private account
+  source-sample                                resume a saved sample
   provider-allowlist                            monitor your own provider plan
   oci-cache                                     transfer verified images between local caches
   integrity-batch, template-transfer             compare samples and transfer export patterns
@@ -8625,7 +8626,8 @@ EPILOG_RU = """примеры:
   update-preflight                              проверка обновления и работа с резервными копиями
   mcp-status                                    запуск MCP и общий лимит для процессов агента
   redirect-report, har-export, har-compare      анализ, экспорт и сравнение локальных файлов HAR
-  proxybroker, source-sample                     продолжение работы с сохранёнными списками
+  proxybroker                                  сохранённые результаты или порт личной записи
+  source-sample                                продолжение сохранённой выборки
   provider-allowlist                            наблюдение за своим планом провайдера
   oci-cache                                     перенос проверенных образов между локальными кэшами
   integrity-batch, template-transfer             сверка образцов и перенос шаблонов экспорта

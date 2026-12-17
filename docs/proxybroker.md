@@ -4,6 +4,7 @@ Use this adapter with a JSON download of **your own checked endpoints**.
 It supports the queue pattern used by scripts that consume `Broker.find()`
 or `Broker.grab()`. Both operations read the same local results. They start
 no search, checks, listeners, provider clients or background services.
+To [start one checked personal account](#start-a-personal-port-from-the-cli), use the CLI.
 For a running personal gateway in the same process, use
 [Broker.serve](#serve-an-existing-personal-port). It takes no export.
 
@@ -151,6 +152,51 @@ network probes, anonymous-level filters, automatic retries and
 unrecognized options are unavailable. The adapter does not replace an
 empty personal selection with a public collection.
 
+## Start a personal port from the CLI
+
+Use this mode with one of **your own recently checked accounts** in the
+encrypted file vault. Close Desktop first. The command holds the same
+data-folder lock for its whole lifetime. It cannot use session-only
+accounts, start scheduled checks or refresh provider lists. The Python
+adapter for a running Desktop is described below.
+
+1. In **My proxies**, import an account into the encrypted file vault and
+   check it against your own service. Close Desktop when the check ends.
+2. Run `proxy-workbench proxybroker serve --data DATA --list-accounts`.
+   Enter the vault passphrase at the hidden prompt. Review the endpoint
+   names, account IDs, revisions and freshness marks in a private terminal.
+   No port opens during this step. The final admission check also inspects
+   account limits, history, the denylist and the live listener.
+3. Choose a fresh row and supply its exact ID and revision. Replace
+   `ACCOUNT_ID`, `REVISION` and `DATA` with your own values.
+
+```sh
+proxy-workbench proxybroker serve --data DATA --account ACCOUNT_ID \
+  --revision REVISION --confirm-owner --host 127.0.0.1 --port 8181 --seconds 120
+```
+
+The command opens the existing private HTTP proxy implementation on
+IPv4 loopback only. Other processes on this computer can also reach
+that port without a local password. Use a trusted, single-user host.
+The upstream login stays in the vault. Relayed traffic counts against
+the account and provider budgets. There is no upstream rotation.
+
+Specify a free port from 1024 to 65535, or omit `--port` for an
+OS-assigned port. A busy port fails without trying another one. The
+first line printed after admission is the local HTTP proxy URL. With
+`--json` it is an object containing `address` and `seconds`. Keep this
+process running while your application uses the address. The default
+lifetime is 300 seconds, with a range of 1–900. A failed readiness check
+or a changed vault stops serving early. Stop your client before closing
+the port to avoid connecting to an unrelated service that later reuses it.
+
+Ctrl+C stops the listener and settles usage. Wait for the process to
+exit before opening Desktop. If the machine or process crashes, a
+reservation can remain until reviewed. A changed revision requires a
+new selection. For automation, `--passphrase-stdin` accepts a single line
+from a private pipe that is then closed. Keep the passphrase out of
+arguments, environment variables, logs and shell history.
+
 ## Serve an existing personal port
 
 Use this Python entry point inside the process that owns the Workbench
@@ -225,8 +271,5 @@ event loop while using the lease.
   vault, exhausted budget, revoked grant, offline replay, cooldown or a
   busy listener can cause refusal. There is no retry or fallback.
 
-The file and application modes are mutually exclusive. No CLI `serve`
-is provided because a separate process with only a port number cannot
-establish the in-process ownership binding. Public and group gateways,
-LAN addresses, arbitrary proxy URLs and selection or rotation of upstreams
-are outside this interface.
+The file and application modes are mutually exclusive. Public and group
+gateways, LAN addresses and arbitrary upstream URLs are outside this interface.

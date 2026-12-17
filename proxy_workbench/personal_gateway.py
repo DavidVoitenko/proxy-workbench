@@ -540,7 +540,7 @@ class _PrivateGateway(gateway.Gateway):
 
 
 class PersonalListener(gateway.Background):
-    def __init__(self, data, endpoint, access, vault, expires, *, traffic_budget=None, provider_budget=None,
+    def __init__(self, data, endpoint, access, vault, expires, *, port=0, traffic_budget=None, provider_budget=None,
                  provider_key='', provider_limit=None, media_filter=None, domain_blocklist=None, asset_cache=None,
                  device_limit=None, grant_guard=None):
         self.replay_binding = secrets.token_hex(16) if asset_cache is not None else None
@@ -558,7 +558,7 @@ class PersonalListener(gateway.Background):
         elif device_limit is not None:
             traffic_budget.pin_session_limit(device_limit)
         self.slots = _ProviderSlots(provider_key, provider_limit)
-        super().__init__(data, host='127.0.0.1', port=0, lan=False, endpoint=endpoint,
+        super().__init__(data, host='127.0.0.1', port=port, lan=False, endpoint=endpoint,
                          access=access, vault=vault, expires=expires, traffic_budget=traffic_budget,
                          slots=self.slots, media_filter=media_filter, domain_blocklist=domain_blocklist,
                          asset_cache=asset_cache, grant_guard=grant_guard)
@@ -573,7 +573,7 @@ class PersonalListener(gateway.Background):
         def protocol():
             return asyncio.StreamReaderProtocol(_ClientReader(limit=gateway.MAX_HEAD), server_gateway.handle)
 
-        server = await asyncio.get_running_loop().create_server(protocol, '127.0.0.1', 0)
+        server = await asyncio.get_running_loop().create_server(protocol, '127.0.0.1', bind.port, reuse_address=False)
         server.gateway = server_gateway
         server_gateway.start_grant_monitor(server)
         return server
