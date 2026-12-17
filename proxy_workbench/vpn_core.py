@@ -105,19 +105,32 @@ def render_config(exits, bindings: Bindings, *, tun_dns: TunDns | None = None) -
     """Pure JSON (valid YAML) for the same exits and the same session bindings."""
     if type(bindings) is not Bindings:
         raise VpnError('invalid_ports')
+    config = _inline(exits, tun_dns)
+    config.update({'mixed-port': bindings.mixed_port, 'authentication': ['workbench:' + bindings.password],
+                   'external-controller': f'{_LOOPBACK}:{bindings.control_port}', 'secret': bindings.secret})
+    if tun_dns is not None:
+        tun_dns.apply(config)
+    return _encode(config)
+
+
+def _inline(exits, tun_dns):
     proxies = _proxies(exits, tun_dns=tun_dns)
-    config = {
+    return {
         'mode': 'rule', 'allow-lan': False, 'bind-address': _LOOPBACK,
-        'mixed-port': bindings.mixed_port, 'authentication': ['workbench:' + bindings.password],
-        'external-controller': f'{_LOOPBACK}:{bindings.control_port}', 'secret': bindings.secret,
         'log-level': 'silent', 'ipv6': False, 'tun': {'enable': False}, 'dns': {'enable': False},
         'geo-auto-update': False, 'profile': {'store-selected': False},
         'proxies': proxies,
         'proxy-groups': [dict(name='Personal', type='select', proxies=[p['name'] for p in proxies])],
         'rules': ['NETWORK,UDP,REJECT', 'MATCH,Personal'],
     }
-    if tun_dns is not None:
-        tun_dns.apply(config)
+
+
+def split_document(exits, tun_dns: TunDns) -> PrivateConfig:
+    """One external-client file. It must not expose any controller or proxy listener."""
+    if type(tun_dns) is not TunDns or type(exits) not in (tuple, list) or len(exits) != 1:
+        raise VpnError('invalid_tun_dns')
+    config = _inline(exits, tun_dns)
+    tun_dns.apply(config)
     return _encode(config)
 
 
@@ -231,7 +244,7 @@ class Mihomo:
     expected_version: str | None = field(default=None, kw_only=True)
     timeout: float = field(default=5, kw_only=True)
 
-    def check(self, exits, *, tun_dns: TunDns | None = None) -> CheckStatus:
+    def check(self, exits, *, tun_dns: TunDns | None = None, split_file=False) -> CheckStatus:
         """Check the selected inline profile. A syntax check does not exercise routes or TLS."""
         if type(self.sha256) is not str or not re.fullmatch('[a-fA-F0-9]{64}', self.sha256):
             return CheckStatus.INVALID_PIN
@@ -241,7 +254,8 @@ class Mihomo:
         pin = self.sha256.lower()
         try:
             with reserve_ports() as bindings:
-                config = render_config(exits, bindings, tun_dns=tun_dns)
+                config = (split_document(exits, tun_dns) if split_file else
+                          render_config(exits, bindings, tun_dns=tun_dns))
                 with tempfile.TemporaryDirectory(prefix='pwb-core-') as name:
                     base = Path(name)
                     if stat.S_IMODE(base.stat().st_mode) != 0o700:

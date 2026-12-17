@@ -131,6 +131,7 @@ class Preview:
         self._reviewed = {}
         self._router_review = None
         self._pair_review = None
+        self._split_review = None
         self._udp = vpn_udp.Measurements(self._now)
         self.closed = False
 
@@ -182,6 +183,7 @@ class Preview:
             self._reviewed.clear()
             self._router_review = None
             self._pair_review = None
+            self._split_review = None
             self._udp.clear()
             try:
                 if not permanent:
@@ -417,6 +419,9 @@ class Preview:
             return dict(version=1, can_enable_tunnel=False, checks=checks)
         pool = PersonalPool(self.desk, clock=self._now)
         data = self.desk.path.parent
+        if action == 'split-tun-export':
+            from . import vpn_split_export
+            return vpn_split_export.export(self, pool, body)
         if action == 'two-hop-export':
             from . import vpn_two_hop
             return vpn_two_hop.export(self, pool, body)

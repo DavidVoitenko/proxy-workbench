@@ -70,8 +70,9 @@ class TunDns:
         dns = _dns_address(self.dns_ip)
         ipv6 = dns.version == 6
         host = f'[{dns}]' if ipv6 else str(dns)
-        # The TUN is the only traffic input. Keep the authenticated control API.
-        del config['mixed-port'], config['authentication']
+        # A supervised session keeps its authenticated API. A device file has none.
+        config.pop('mixed-port', None)
+        config.pop('authentication', None)
         # IPv6 transport to the TUN is independent of AAAA resolution.
         config['ipv6'] = ipv6
         upstream = f'tls://{self.upstream_ip}:853'

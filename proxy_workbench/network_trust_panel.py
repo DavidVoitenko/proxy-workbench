@@ -229,8 +229,8 @@ class _PortLimit(_NetworkLimit):
 
 
 class _Panel:
-    def __init__(self, app):
-        self.preview = app.vpn_preview
+    def __init__(self, app, *, preview=None):
+        self.preview = app.vpn_preview if preview is None else preview
         self.guard = self.preview.delivery
         self.desk = getattr(app, 'personal', None)
         self.schedule = getattr(self.desk, 'schedule', None)
@@ -856,6 +856,11 @@ class _Panel:
                 return self._view({'action': 'status'})
             result = self._view(payload, live_snapshot)
             return result if result is not None else self._view({'action': 'status'})
+
+
+def attach_session(app, preview):
+    """Prepare the panel before publishing a new session. No background observer."""
+    app._network_trust = _Panel(app, preview=preview)
 
 
 def attach(app):

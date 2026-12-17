@@ -418,3 +418,39 @@ delivery. The prior successful account checks were seeded. The
 [Desktop tests](../tests/test_vpn_two_hop185.py) cover order reversal,
 private download, expired reviews, restrictions and stale access.
 No external provider, mobile client or system VPN was used.
+
+## Save a personal split TUN profile
+
+In Desktop, go to **Sources → Show VPN setup for this session** and
+confirm the reload. Save any edits first. The panel remains available
+until Desktop exits. A launch with `PROXY_WORKBENCH_VPN_PREVIEW=0`
+keeps it disabled. With `PROXY_WORKBENCH_VPN_PREVIEW=1` the panel
+is already available. Neither action starts a tunnel.
+
+1. [Install the verified core](vpn-preview.ru.md#как-открыть-панель)
+   in the same data directory. Check one personal proxy with a public
+   IPv4 address. Open **VPN setup**, choose the account and expand
+   **Personal split TUN profile**. Leave application rules, country
+   routes, domain restrictions and invitation budgets off.
+2. Enter a single DNS address to capture, the public IPv4 address of
+   your DNS over TLS server, and up to 256 distinct public IPv4 addresses
+   you control, one per line. Use a different address for each purpose.
+   The server needs a trusted certificate covering its IP address.
+3. Confirm trust after editing. Choose **Check and save TUN profile**.
+   Workbench checks the file with the locally pinned Mihomo binary.
+   Confirm the addresses, then separately approve any credentials.
+   The review is single use and expires in two minutes. If your access
+   or network changes, start again with a fresh check.
+4. Save `personal-split-tun.yaml` in a private folder. The file may
+   contain plaintext login details. It has no controller or local proxy
+   listener. Workbench does not install it or alter system routes.
+
+A compatible external client must route the selected destinations into
+the TUN. Only TCP to those destinations is forwarded through the personal
+proxy. UDP/53 to the selected DNS IP is intercepted. DNS goes **directly**
+to the configured TLS resolver. Other UDP and TCP/53 entering TUN are
+rejected. Unselected destinations stay outside TUN. A syntax check cannot
+verify the client's routes or prevent traffic after the client exits.
+In the [isolated IPv6 experiment](vm-lab.md#check-the-ipv6-destination-in-a-disposable-guest)
+the guest needed an explicit /128 route. Check the effective routes
+before relying on the profile.

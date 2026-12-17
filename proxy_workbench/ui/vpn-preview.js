@@ -1371,6 +1371,73 @@
       routeSwap.disabled = !ready;
       routeReview.disabled = !ready || !confirmed || !routeHost.value?.trim();
     }
+    const splitText = key => uiLabel('splitTun.' + key);
+    const dnsTarget = node('input'), resolver = node('input'), destinations = node('textarea');
+    for (const field of [dnsTarget, resolver, destinations]) {
+      Object.assign(field, {required:true, autocomplete:'off', spellcheck:false});
+      field.addEventListener('input', policyChanged);
+    }
+    destinations.rows = 3;
+    const splitTargets = () => destinations.value.trim().split(/\r?\n/).map(x => x.trim());
+    function splitReady() {
+      return !!status.core.ok && selected.size === 1 && !application.active() &&
+        !byCountry.input.checked && !restrict.input.checked && budget.value === '' &&
+        !!dnsTarget.value.trim() && !!resolver.value.trim() && !!destinations.value.trim();
+    }
+    const splitSave = button(splitText('review'), async () => {
+      if (current !== generation || controls.inert || splitSave.disabled || !splitReady() || !trust.input.checked) return;
+      const body = confirmed({action:'split-tun-export', step:'review', selection:[...selected.values()],
+        confirm:true, dns_ip:dnsTarget.value.trim(), upstream_ip:resolver.value.trim(), targets:splitTargets()});
+      const active = () => current === generation && splitSave.isConnected && trust.input.checked && splitReady() &&
+        dnsTarget.value.trim() === body.dns_ip && resolver.value.trim() === body.upstream_ip &&
+        JSON.stringify(splitTargets()) === JSON.stringify(body.targets) &&
+        JSON.stringify([...selected.values()]) === JSON.stringify(body.selection);
+      controls.inert = restores.inert = true;
+      report.replaceChildren();
+      message.textContent = uiLabel('personal.working');
+      try {
+        const review = await post(body);
+        if (!active()) return;
+        if (!/^[0-9a-f]{64}$/.test(review.token) || typeof review.credentials !== 'boolean' ||
+            review.expires_in !== 120 || 'content' in review) throw new Error();
+        message.textContent = '';
+        const prompt = [candidateLabel([...selected.keys()][0]), splitText('dns') + ' · ' + body.dns_ip,
+          splitText('resolver') + ' · ' + body.upstream_ip, ...body.targets, splitText('confirm')];
+        if (!confirm(prompt.join('\n')) || !active()) return;
+        if (review.credentials && (!confirm(routeLabel('passwords') + '\n\n' + title('passwordWarning')) ||
+            !active())) return;
+        const result = await post({...body, step:'save', token:review.token, confirm_routes:true,
+          confirm_credentials:review.credentials});
+        if (!active()) return;
+        if (result.filename !== 'personal-split-tun.yaml' || typeof result.content !== 'string') throw new Error();
+        const doc = JSON.parse(result.content);
+        const dns = body.dns_ip.includes(':') ? '[' + body.dns_ip + ']' : body.dns_ip;
+        const routes = [body.dns_ip + (dns === body.dns_ip ? '/32' : '/128'), ...body.targets.map(ip => ip + '/32')];
+        const rules = ['NETWORK,UDP,REJECT', 'DST-PORT,53,REJECT',
+          ...body.targets.map(ip => 'IP-CIDR,' + ip + '/32,Personal,no-resolve'), 'MATCH,REJECT'];
+        if (!doc.tun.enable || doc['allow-lan'] !== false || doc.proxies.length !== 1 ||
+            ['external-controller', 'secret', 'mixed-port', 'authentication'].some(key => key in doc) ||
+            doc.proxies.some(p => 'username' in p || 'password' in p) !== review.credentials ||
+            JSON.stringify(doc.tun['route-address']) !== JSON.stringify(routes) ||
+            JSON.stringify(doc.tun['dns-hijack']) !== JSON.stringify(['udp://' + dns + ':53']) ||
+            JSON.stringify(doc.dns.nameserver) !== JSON.stringify(['tls://' + body.upstream_ip + ':853']) ||
+            doc.dns.fallback.length !== 0 || JSON.stringify(doc.rules) !== JSON.stringify(rules)) throw new Error();
+        await saveAsFallback(new Blob([result.content], {type:'application/octet-stream'}), result.filename);
+        if (active()) message.textContent = splitText('ready');
+      } catch (error) {
+        if (current === generation) message.textContent = error?.code === 'preview_expired' ?
+          title('interrupted') : splitText('invalid');
+      } finally {
+        controls.inert = restores.inert = false;
+        if (current === generation) resetConsents();
+      }
+    });
+    const splitPanel = node('details', 'advanced-accordion',
+      node('summary', '', splitText('title')), hint(splitText('scope')),
+      node('label', '', splitText('dns'), dnsTarget), node('label', '', splitText('resolver'), resolver),
+      node('label', '', splitText('targets'), destinations), node('div', 'button-row', splitSave));
+    splitPanel.id = 'vpn-split-tun';
+    if (!status.core.ok) splitPanel.append(hint(splitText('requires')));
     function policyChanged() {
       forgetHomeReview();
       homeConsent.input.checked = false;
@@ -1444,6 +1511,7 @@
       const confirmed = trust.input.checked && selected.size && selected.size <= 30;
       updateUdp(confirmed);
       updatePair(confirmed);
+      splitSave.disabled = !confirmed || !splitReady();
       if (!confirmed) udpPasswords.input.checked = false;
       const incompatible = (restrict.input.checked || byCountry.input.checked) && !portableRules();
       const single = byCountry.input.checked && selected.size < 2;
@@ -1981,7 +2049,7 @@
       node('label', '', uiLabel('homeRouter.format'), routerTarget), routerExplanation,
       countField,
       node('label', '', title('routerMaxBytes'), routerSize), routerSecrets.label, routerNote, routerSave, homeReview));
-    controls.append(application.panel, pairPanel);
+    controls.append(application.panel, pairPanel, splitPanel);
     if (status.share === 'ready') {
       controls.append(node('strong', '', uiLabel('familyHelp.invite')), hint(title('inviteReady')), node('label', '', title('inviteBudget'), budget),
         hint(title('inviteBudgetHint')), invite);

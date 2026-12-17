@@ -2318,6 +2318,19 @@ const messages = {
     'workspace.winHost.activation': "The Windows dialog was cancelled or the connection failed. Check Windows Settings.",
     'workspace.winHost.identity': "Cannot verify the same Windows session. Manage the VPN in Windows Settings.",
     'workspace.winHost.resume': "Refresh VPN status after sleep or a pause.",
+    'workspace.vpnSession.enable': "Show VPN setup for this session",
+    'workspace.vpnSession.confirm': "Show VPN setup until you quit Workbench? The page will reload and unsaved edits may be lost. This does not start a VPN or change system settings.",
+    'workspace.vpnSession.failed': "VPN setup could not be opened. Check your connection state and try again.",
+    'workspace.splitTun.title': "Personal split TUN profile",
+    'workspace.splitTun.scope': "Select one checked personal proxy with an IPv4 address. Only the listed TCP destinations and one DNS address enter the tunnel. All other traffic stays outside. The file does not start a VPN.",
+    'workspace.splitTun.dns': "DNS address to capture (IPv4 or IPv6)",
+    'workspace.splitTun.resolver': "DNS over TLS server (IPv4)",
+    'workspace.splitTun.targets': "Destination IPv4 addresses, one per line",
+    'workspace.splitTun.review': "Check and save TUN profile",
+    'workspace.splitTun.confirm': "I control the listed destinations and approve the DNS server. DNS goes directly to it over TLS. The client must route the selected addresses through TUN.",
+    'workspace.splitTun.invalid': "Check the addresses, the selected proxy and the installed core. Use distinct addresses and no more than 256 destinations.",
+    'workspace.splitTun.ready': "Profile saved. No tunnel is running in Workbench.",
+    'workspace.splitTun.requires': "Install the verified core to check this profile.",
     'workspace.twoHop.title': "Two private HTTPS proxies",
     'workspace.twoHop.scope': "Select two HTTPS proxies on different IPv4 addresses. Check both against the same service first. The profile allows only that service on TCP port 443. Other traffic is blocked.",
     'workspace.twoHop.service': "Your service hostname",
@@ -8540,6 +8553,19 @@ const messages = {
     'workspace.winHost.activation': "Подключение отменено в окне Windows или не удалось. Проверьте параметры Windows.",
     'workspace.winHost.identity': "Не удалось подтвердить, что сеанс Windows тот же. Управляйте VPN в параметрах Windows.",
     'workspace.winHost.resume': "После сна или паузы обновите состояние VPN.",
+    'workspace.vpnSession.enable': "Показать настройки VPN в этом сеансе",
+    'workspace.vpnSession.confirm': "Показать настройки VPN до выхода из Workbench? Страница перезагрузится. Несохранённые изменения могут потеряться. VPN не запустится, системные настройки останутся прежними.",
+    'workspace.vpnSession.failed': "Не удалось открыть настройки VPN. Проверьте состояние подключения и повторите попытку.",
+    'workspace.splitTun.title': "Личный профиль с выборочной маршрутизацией TUN",
+    'workspace.splitTun.scope': "Выберите один проверенный личный прокси с адресом IPv4. В туннель попадут только указанные TCP-адреса и один адрес DNS. Остальной трафик пойдёт вне туннеля. Сохранение файла не запускает VPN.",
+    'workspace.splitTun.dns': "Адрес DNS для перехвата (IPv4 или IPv6)",
+    'workspace.splitTun.resolver': "Сервер DNS через TLS (IPv4)",
+    'workspace.splitTun.targets': "Адреса назначения IPv4, по одному в строке",
+    'workspace.splitTun.review': "Проверить и сохранить профиль TUN",
+    'workspace.splitTun.confirm': "Я управляю указанными адресами назначения и разрешаю этот DNS-сервер. Запросы DNS пойдут к нему напрямую через TLS. Клиент должен направлять выбранные адреса в TUN.",
+    'workspace.splitTun.invalid': "Проверьте адреса, выбранный прокси и установленное ядро. Адреса должны различаться. Допускается до 256 адресов назначения.",
+    'workspace.splitTun.ready': "Профиль сохранён. Workbench не запускал туннель.",
+    'workspace.splitTun.requires': "Чтобы проверить профиль, установите проверенное ядро.",
     'workspace.twoHop.title': "Два личных HTTPS-прокси",
     'workspace.twoHop.scope': "Выберите два HTTPS-прокси с разными адресами IPv4. Сначала проверьте оба на одном сервисе. Профиль разрешает только этот сервис на порту TCP 443. Остальной трафик блокируется.",
     'workspace.twoHop.service': "Домен вашего сервиса",
@@ -25966,6 +25992,20 @@ function setupDiagnosticsListeners() {
 // ---------------------------------------------------------------------------
 // The background layer
 // ---------------------------------------------------------------------------
+
+const vpnSessionEnable = $('vpn-session-enable');
+if (vpnSessionEnable) vpnSessionEnable.onclick = async () => {
+  if (vpnSessionEnable.disabled || !confirm(t('workspace.vpnSession.confirm'))) return;
+  vpnSessionEnable.disabled = true;
+  try {
+    const next = await api('/api/personal/vpn-session', {action:'enable', confirm:true});
+    if (next.enabled !== true || next.tunnel !== false) throw new Error();
+    location.reload();
+  } catch {
+    vpnSessionEnable.disabled = false;
+    toast(t('workspace.vpnSession.failed'), true);
+  }
+};
 
 let deskState = {view: null};
 

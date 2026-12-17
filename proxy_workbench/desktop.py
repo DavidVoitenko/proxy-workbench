@@ -3282,12 +3282,40 @@ class DesktopHost:
         finally:
             gui.make_server = original
 
+    def _enable_vpn_session(self):
+        """Opt in for this Desktop process, without activating a listener or tunnel."""
+        from . import network_trust_panel
+        from .vpn_preview import Preview
+        observer, app = self.observer, self.app
+        if observer is None or app is None or 'PROXY_WORKBENCH_VPN_PREVIEW' in os.environ:
+            return False
+        with observer._native_lock:
+            if self._quitting or observer._native_sleeping or app.personal.closed:
+                return False
+            if app.vpn_preview is not None:
+                return not app.vpn_preview.closed
+            preview = Preview(app.personal)
+            try:
+                preview.delivery.set_network_state(
+                    route_available=bool(self.platform_state['network']),
+                    network_state=self.platform_state['network_state'] or None)
+                # A session opt-in never starts an environment-configured network watcher.
+                network_trust_panel.attach_session(app, preview)
+            except Exception:
+                preview.close()
+                raise
+            app.vpn_preview = preview
+            return True
+
     def adopt(self, server):
         self.server = server
         # start_platform precedes GUI startup. Apply the baseline and any
         # outstanding native sleep before accepting a subsequent wake.
         with self.observer._native_lock if self.observer is not None else contextlib.nullcontext():
             self.app = getattr(server, 'app', None)
+            if (self.observer is not None and hasattr(self.app, '_vpn_session_lock')
+                    and 'PROXY_WORKBENCH_VPN_PREVIEW' not in os.environ):
+                self.app._vpn_session_start = self._enable_vpn_session
             preview = getattr(self.app, 'vpn_preview', None)
             if self.observer is not None and preview is not None:
                 preview.delivery.set_network_state(

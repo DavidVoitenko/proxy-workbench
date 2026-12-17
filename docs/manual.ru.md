@@ -58,6 +58,8 @@ proxy-workbench
 
 ## Первая проверка
 
+**Рабочая ветка.** [Выберите подписанные источники и правила](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/asset-catalog.md#select-signed-sources-and-checks) для `run --source-bundle @signed --check-bundle @signed`. После паузы [возобновите то же задание](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/run-stream-recovery.md#поведение-после-возобновления), чтобы использовать уже полученные адреса. Для [сравнения отказов](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/target-health.md#compare-recovery-with-other-addresses) укажите номер записи и параметры `service-evidence --recovery --peers`.
+
 **Рабочая ветка.** [Закрепите IPv6-адрес цели](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/personal-history.md#use-a-fixed-ipv6-address-for-your-https-domain), сохранив имя HTTPS-сервиса. Для своих записей доступны [продолжение загрузки Webshare по расписанию](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/provider-adapters.md#resume-an-interrupted-webshare-list) и [импорт Scrapoxy Proxy List](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/migration-from-scrapoxy.md#scrapoxy-proxy-list).
 
 **Рабочая ветка.** Если ограниченная очередь не дала нужного числа адресов, [продолжите со следующего адреса](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/quick-find.md#продолжить-со-следующего-адреса-в-desktop). Лимиты остаются общими. При неполных ответах [сопоставьте объёмы загрузки до обрыва](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/target-health.md#compare-interrupted-downloads).
@@ -143,6 +145,8 @@ proxy-workbench run --no-sources --input ./my-proxies.txt --url https://example.
 
 Откройте свою страницу из подключённой программы. Если браузер не подключается, убедитесь, что шлюз запущен и есть хотя бы один свежий адрес. При остановке верните прежние настройки браузера. Для конфиденциальных данных используйте только доверенные выходы.
 
+**Рабочая ветка.** В **Источниках** выберите [Показать настройки VPN в этом сеансе](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/vpn-preview.ru.md#профиль-tun-для-выбранных-адресов). Подтвердите перезагрузку страницы и выберите один проверенный личный прокси для профиля TUN. Запросы DNS пойдут напрямую к вашему серверу по TLS. Остальные назначения останутся вне туннеля. После [смены сети](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/vpn-wake.md#events-and-limits) личный шлюз дожидается повторной проверки маршрута.
+
 **Рабочая ветка.** [Проверьте UDP-клиент локально](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/network-lab.md#test-a-local-udp-client). При обычном опросе состояния приём пакета продолжается. Изменение группы или завершение сеанса останавливает ответы.
 
 **Рабочая ветка.** В «Шлюзе» [проверьте корпоративный PAC и запустите личный порт](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/corporate-pac.md#запуск-из-desktop). В изолированной Linux можно проверить [отдельные маршруты TUN с DNS поверх TLS](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/vm-lab.md#personal-split-tun-with-dns-over-tls).
@@ -218,6 +222,8 @@ printf 'Authorization: Bearer %s\n' "${PROXY_WORKBENCH_KEY:?}" |
 
 При HTTP 403 проверьте права ключа и выбранную коллекцию. Если потерялся ответ на запуск задания, повторите тот же запрос с исходным ключом идемпотентности. [Описание API и примеры](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/api.md)
 
+**Рабочая ветка.** Для [получения прогресса](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/api.md#read-progress-and-decide-what-to-do-next) добавьте `?progress=true`. MCP может [сохранить заданное число адресов](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/mcp-status.md#export-an-exact-count-without-showing-addresses-to-the-client) из разрешённой личной очереди. В LXC [проверьте, какая версия запустилась](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/proxmox.md#как-проверить-результат-обновления).
+
 **Рабочая ветка.** [Узел Private Find в n8n](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/n8n.md#find-approved-endpoints-by-country) учитывает разную точность часов приложения и API. Просроченные результаты по-прежнему отклоняются.
 
 **Рабочая ветка.** [Посмотрите страну выхода на момент проверки](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/api.md#recorded-exit-geography). Доступны [совместное чтение очередей поиска](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/api.md#continue-a-private-search-after-a-short-queue) и [отдельные правила для каждого HTTPS-сервиса в задании MCP](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/mcp-status.md#require-the-owners-local-robotstxt-rules).
@@ -271,6 +277,8 @@ printf 'Authorization: Bearer %s\n' "${PROXY_WORKBENCH_KEY:?}" |
 ```sh
 proxy-workbench export --data ./my-run --top 20 --sort quality
 ```
+
+**Рабочая ветка.** [Обновляйте файл роутера](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/router-profile.md#follow-my-proxies-without-re-exporting-checks) по истории проверок. По одному сохранённому снимку сервера можно [сверить профили нескольких клиентов](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/device-bundle.md#check-several-saved-profiles-with-a-server-snapshot).
 
 **Рабочая ветка.** В настройках VPN [сохраните выход Podkop](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/router-profile.md#save-a-podkop-outbound-directly-from-vpn-setup). Перед записью профиля с зашифрованным DNS [проверьте его установленным sing-box](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/dns-lab.md#check-the-dns-profile-with-an-installed-sing-box).
 
@@ -341,6 +349,8 @@ proxy-workbench export --data ./my-run --top 20 --sort quality
 <a id="help"></a>
 
 ## Решение проблем
+
+**Рабочая ветка.** После полной синхронизации Webshare [сверьте предложенную замену](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/provider-replacement.md#find-a-single-webshare-change) и проверьте её перед приёмкой. Для SSH [проверьте HTTPS своего сервиса](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/ssh-port.md#checking-https-with-my-proxies) через открытый порт.
 
 **Рабочая ветка.** Откройте [Недавние ошибки](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/error-messages.md), чтобы скопировать один переведённый отчёт. В **Результатах** команда [Разобрать проверку](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/check-explanation.md) работает с сохранёнными данными без повторного запроса. Нажмите Esc, чтобы закрыть карточку и перейти к другому результату. Для проверки локального обновления перед установкой используйте [update-preflight](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/update-preflight.md) с доверенным открытым ключом издателя.
 

@@ -15,9 +15,11 @@ The guides cover the current checkout. The downloadable 3.1.0 builds predate pri
 | Control traffic costs | [Shared provider budgets](provider-budget.md) · [Compare trial bills](provider-cost.md) · [Block media](media-budget.md) · [Block selected domains](domain-blocklist.md) · [Group limits](traffic-budget.md) |
 | Find matches in your own collection | [Quick find](quick-find.md) · [Run forecasts](api.md#estimate-remaining-work) |
 | Change a local installation | [Signed pipx update](pipx-update.md) · [Offline guest service](proxmox.md) |
+| Use one personal proxy for selected TCP addresses | [Open VPN setup and save a split TUN profile](vpn-devices.md#save-a-personal-split-tun-profile) · [Настройка в Desktop](vpn-preview.ru.md#профиль-tun-для-выбранных-адресов) |
+| Track a check after an interruption | [Resume collection](run-stream-recovery.md#поведение-после-возобновления) · [Compare recovery across proxies](target-health.md#compare-recovery-with-other-addresses) · [Find a replacement](provider-replacement.md#find-a-single-webshare-change) |
 | Prepare private delivery | [Compatible profiles](device-bundle.md) · [Family transfer](family-kit.md) |
 | Work with recorded evidence | [Explain a saved result](check-explanation.md#from-a-desktop-result) · [Propose destination rules](allowlist-from-usage.md) · [Run one trusted CI command](allowlist-from-usage.md#run-one-trusted-ci-command) |
-| Check with signed settings | [Regional check presets](region-presets.md) |
+| Check with signed settings | [Select sources and checks together](asset-catalog.md#select-signed-sources-and-checks) · [Regional check presets](region-presets.md) |
 | Transfer approved local data | [Router profile](router-profile.md) · [Offline kit and signature](offline-kit.md) · [History archive](retention-year.md) |
 | Reuse data-only checks and sources | [Source bundles](source-bundle.md) · [Check bundles](check-bundle.md) |
 | Inspect the region reported for an exit | [Time zone and language](exit-regions.md) |

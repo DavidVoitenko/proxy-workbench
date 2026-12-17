@@ -1084,6 +1084,8 @@ class App(SavedViewsMixin):
         self.owner_fetch = OwnerFetch.configured(self.data)
         from .proposal_sample import Proposals
         self.proposal_samples = Proposals()
+        self._vpn_session_lock = threading.Lock()
+        self._vpn_session_start = None
         self.vpn_preview = None
         if os.environ.get('PROXY_WORKBENCH_VPN_PREVIEW') == '1':
             from .vpn_preview import Preview
@@ -8019,6 +8021,9 @@ class App(SavedViewsMixin):
 
     def close(self):
         from . import network_trust_panel, host_vpn_panel
+        if hasattr(self, '_vpn_session_lock'):
+            with self._vpn_session_lock:
+                self._vpn_session_start = None
         if getattr(self, "home_maintenance", None) is not None:
             self.home_maintenance.close()
         host_vpn_panel.close(self)
@@ -8361,6 +8366,12 @@ class Handler(BaseHTTPRequestHandler):
                                               '<script src="/observe-panel.js" defer></script>'
                                               '<script src="/device-replacement.js" defer></script>'
                                               '<script src="/network-trust.js" defer></script></head>')
+                elif (getattr(self.app, '_vpn_session_start', None) is not None
+                      and self.server.server_address[0] == '127.0.0.1'):
+                    anchor = '<section class="card" id="personal-providers"></section>'
+                    content = content.replace(anchor, anchor +
+                                              '<button type="button" class="button light" id="vpn-session-enable" '
+                                              'data-i18n="workspace.vpnSession.enable"></button>')
                 # Asset URLs carry their file mtime: a changed style.css/app.js
                 # produces a new URL, so browsers never serve a stale copy.
                 try:
@@ -9091,6 +9102,20 @@ class Handler(BaseHTTPRequestHandler):
             if self.path != path:
                 return self.respond(400, dict(error='Invalid request.', code='invalid_request'))
             try:
+                if path == '/api/personal/vpn-session':
+                    if (self.server.server_address[0] != '127.0.0.1'
+                            or not self._browser_request() or 'X-Workbench-Session' not in self.headers):
+                        return self.respond(403, dict(code='session_required'))
+                    if (not isinstance(payload, dict) or set(payload) != {'action', 'confirm'}
+                            or payload['action'] != 'enable' or payload['confirm'] is not True):
+                        return self.respond(400, dict(code='invalid_request'))
+                    with self.app._vpn_session_lock:
+                        enable = self.app._vpn_session_start
+                        if enable is None:
+                            return self.respond(404, dict(code='disabled'))
+                        if not enable():
+                            return self.respond(409, dict(code='unavailable'))
+                    return self.respond(200, dict(enabled=True, tunnel=False))
                 if path == '/api/personal/vpn-preview':
                     if self.app.vpn_preview is None:
                         return self.respond(404, dict(code='unavailable'))
