@@ -4,8 +4,9 @@ Use this offline review before deciding whether to contact a provider. It reads
 the existing system-store index in your Workbench data directory. The offline planner never
 reads credentials, performs a check, submits a request, purchases anything, changes
 provider settings or selects a new address. A manual decision updates only the
-local decision history. The optional [Webshare dry run](#check-one-address-with-webshare)
-is the only mode here that contacts a provider.
+local decision history. The [Webshare estimate](#check-one-address-with-webshare) and the separate
+[CLI submission workflow](#submit-one-included-webshare-replacement) contact
+Webshare. Only `--webshare-submit` can replace an address.
 
 ## Review in Desktop
 
@@ -268,11 +269,11 @@ It then rechecks the policy, evidence, account, credentials and local
 allowance. A conflict stops the operation. Refresh and review the list
 before making another decision.
 
-The [Webshare request](https://apidocs.webshare.io/proxy-replacement/proxy_replacement/proxy_replacement_create)
+The [Webshare estimate](https://apidocs.webshare.io/proxy-replacement/proxy_replacement/proxy_replacement_create)
 always sets `dry_run=true` and asks about exactly one IP with one unrestricted
 replacement. Webshare receives the plan ID and proxy IP and can keep a
 record of the calculation. Workbench sends no check history or service URLs.
-It cannot submit a real replacement, buy anything or change plan settings.
+The estimate cannot submit a real replacement, buy anything or change plan settings.
 
 - `validated` means Webshare estimated one address removed and one added.
   The counts are hypothetical. The local allowance and submission log
@@ -298,6 +299,92 @@ It cannot submit a real replacement, buy anything or change plan settings.
 The private index keeps the address and approval digests, the numeric
 Webshare job ID when known, the calculation state and any provider pause.
 Keep this directory private and use the same one when resuming.
+
+## Submit one included Webshare replacement
+
+**CLI only. This permanently removes one IP.** Use the same private data
+directory throughout. Confirm the plan, selected static entry and original
+IP privately. Workbench asks for one unrestricted replacement (`any`).
+The new address, country and network can change. Stop if your agreement
+or intended use requires a particular location or network.
+
+1. Complete [the estimate](#check-one-address-with-webshare) and wait for
+   `validated`. Use the same plan ID, one-based item and original revision
+   below. Preparation uses GET requests only.
+
+```sh
+python -m proxy_workbench provider-replacement --data ./data --policy review.json \
+  --webshare-prepare --plan-id 123 --item 1 --revision "$REVISION"
+```
+
+2. Check for `confirmation_required`, one IP removed, one added,
+   `included_required=1`, a positive `included_available` and
+   `additional_cost_usd=0`. Verify the selected item against your policy.
+   Stopping here leaves the list and both allowances unchanged.
+
+   Webshare [includes ten manual replacements per month on paid plans](https://help.webshare.io/en/articles/8375639-manual-proxy-replacement).
+   The [plan API](https://apidocs.webshare.io/subscription/plan) reports
+   the balance. The [replacement API](https://apidocs.webshare.io/proxy-replacement/proxy_replacement/proxy_replacement_create)
+   documents rejection on insufficient allowance. The zero extra charge
+   follows from these terms. The estimate supplies counts, with no price
+   quote or reservation. Workbench requires an active paid plan with a
+   positive monthly price, exactly ten total slots and consistent used and
+   available counts. Larger balances, missing values and inconsistent
+   balances fail closed. There is no purchase or upgrade request. In
+   addition to the local refusal series, Webshare must mark the exact
+   direct IPv4 entry invalid. A healthy row stops the operation.
+
+3. **Only to authorize this change**, set `APPROVAL` to the 64-character
+   `approval` from preparation. Keep `REVISION` set to the offline review.
+   Use your exact plan ID and item again.
+
+```sh
+python -m proxy_workbench provider-replacement --data ./data --policy review.json \
+  --webshare-submit "$APPROVAL" --plan-id 123 --item 1 --revision "$REVISION"
+```
+
+The command rechecks the account, plan, balance, direct entry, validated
+estimate, local evidence and allowance before the single replacement POST.
+A changed plan or balance invalidates the approval. Review again after
+a conflict. The private index commits the submission, baseline inventory,
+plan and job references, approval and request digests and one local slot
+before sending. Never add a second `--record submitted` for this request.
+Keep the local `code`. If interrupted, find it in [the archive](#follow-up-on-submitted-requests).
+The local reservation remains even on failure. Never move to a fresh or
+restored database to retry a submission.
+
+### Check the recorded Webshare job
+
+Set `CODE` to the local 12-character code. Status can resume with GETs
+alone, even after the original address was removed.
+
+```sh
+python -m proxy_workbench provider-replacement --data ./data --webshare-status "$CODE"
+```
+
+- `validating`, `validated` and `processing` on a submission are intermediate.
+  For `submission_pending` or an interrupted poll, check status again.
+  Respect any provider pause. The client polls at most ten more times per
+  command with a 30-second budget.
+- `verifying` means the job reported completion. Workbench checks the
+  [replaced list](https://apidocs.webshare.io/proxy-replacement/replaced_proxy/list_replaced_proxy)
+  filtered by that job ID. It requires a single manual replacement with
+  the original IP and port and a different IP. A mismatch blocks local
+  matching. Check with Webshare before proceeding.
+- `completed` and `provider_confirmed=true` confirm the pair. Refresh the
+  same connection in **Sources → Providers**, apply any pending list
+  review and [check and match the new entry](#match-a-completed-replacement-in-the-cli).
+  Only the confirmed new IP and port can be matched. The ordinary sync
+  manages credentials. No checks, list refresh or route changes run
+  automatically as part of submission.
+- `failed` records a failed job. `unknown` means no trustworthy job ID
+  was saved. Even a crash before transmission can leave this marker.
+  Workbench never sends the request again and blocks matching. Verify
+  the result and actual balance directly with Webshare.
+
+In submission and status output, `provider_changes` describes the recorded
+job. It remains null until the pair is confirmed. Status never submits a
+replacement. The local reports show the last saved `webshare_state`.
 
 ## Record one decision
 
@@ -387,7 +474,7 @@ the original revision is matched by its saved digest. A new login on the
 same IP cannot inherit successful checks. When no request matches the
 current connection, the archive omits its sync time (`last_sync` is null).
 
-No state confirms a replacement, a charge or a refund. Verify these with
+Local inventory states cannot confirm a replacement, a charge or a refund. Verify these with
 the provider separately. Repeating the report never changes the log, frees
 a slot or makes an address eligible again. The reported `used` and
 `remaining` apply to the selected period only.
@@ -397,8 +484,8 @@ a slot or makes an address eligible again. The reported `used` and
 Use this offline step after you have independently verified which address
 the provider issued for a specific request. Workbench never chooses a
 successor, contacts a provider or spends another slot during reconciliation.
-A match records your decision locally. It cannot verify the provider's
-actions or billing.
+A match records your decision locally. For CLI submissions it also
+requires the previously verified Webshare pair. It cannot verify billing.
 
 1. Find the original `submitted` request's `source` and `code` in
    [the archive](#follow-up-on-submitted-requests). The period may have ended.
@@ -461,8 +548,9 @@ After a conflict, review the current entries and preview again. On a lost
 reply or `already_matched`, consult `--archive` or `--follow-up`. Each
 submission and replacement IP can be matched only once for this source.
 The original state and allowance keep their existing meanings. The
-additional `receipt` shows `operator_matched`, `provider_confirmed=false`,
-the match and sync times and the check result **at the time of matching**.
+additional `receipt` shows `operator_matched`, the match and sync times and
+the check result **at the time of matching**. Only a Webshare CLI submission
+with a verified pair has `provider_confirmed=true`.
 It makes no claim about current health.
 
 Keep the data directory private. New submissions save digests of the

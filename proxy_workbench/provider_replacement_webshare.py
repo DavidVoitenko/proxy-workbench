@@ -1,16 +1,35 @@
-"""One owner-approved Webshare dry run. No submission or plan mutation."""
+"""Webshare dry runs and separately approved single-IP replacements."""
 from __future__ import annotations
 
 import hashlib
 import hmac
+import ipaddress
+import math
 import re
+import sqlite3
 import time
+from contextlib import contextmanager
 from urllib.parse import urlsplit
 
 import httpx
 
-from . import personal, personal_recovery, provider_lists, provider_sync, secrets as vaults
-from .provider_replacement import _Refused, _digest, _index, _plan, _policy, _refused_series, _require
+from . import personal, personal_recovery, provider_lists, provider_sync
+from . import secrets as vaults
+from .provider_replacement import (
+    _address_key,
+    _digest,
+    _has_ledger,
+    _index,
+    _plan,
+    _policy,
+    _record,
+    _Refused,
+    _refused_series,
+    _request_code,
+    _require,
+    _submission,
+    _webshare_job,
+)
 
 _BASE = 'https://proxy.webshare.io/api/'
 _REPLACE = 'v3/proxy/replace/'
@@ -30,14 +49,14 @@ def _allowed(conn):
     _require(not wait or wait[0] <= time.time(), 'provider_rate')
 
 
-def _selection(conn, path, item, revision, plan_id):
+def _selection(conn, path, item, revision, plan_id, *, reserve=False):
     # Desktop passes a validated object. The CLI must reread the policy
     # file on each check to catch edits while verifying the provider list.
     policy = path if isinstance(path, dict) else _policy(path)
     _require(policy['source'] == 'webshare', 'unsupported_provider')
     _require(1 <= item <= len(policy['static']), 'invalid_item')
     now = time.time()
-    report, keys, _, samples = _plan(conn, policy, now)
+    report, keys, prior, samples = _plan(conn, policy, now)
     _require(report['revision'] == revision, 'revision_conflict')
     row = report['rows'][item - 1]
     _require(row['state'] == 'review', 'not_eligible')
@@ -62,27 +81,34 @@ def _selection(conn, path, item, revision, plan_id):
                     if linked == access)
     endpoint = next(personal._records(conn, access_ids=[access]))['proxy']
     binding = _digest([plan_id, account['ref'], identity, entry, endpoint])
+    if reserve:
+        _record(conn, policy, report, keys, prior, samples, now, 'submitted', item, revision)
     return keys[access], binding, account['ref'], identity, entry, endpoint
 
 
-def _credentials(conn, ref, entry):
+def _token(ref):
     vault = personal._system_vault()
     _require(vault is not None, 'vault_unavailable')
     token = vault.get(ref)
     _require(token.username == 'webshare' and re.fullmatch(r'[!-~]{1,1024}', token.password)
              and token.matches(token.password), 'account_unavailable')
+    return vault, token.password
+
+
+def _credentials(conn, ref, entry):
+    vault, token = _token(ref)
     with vaults.AccessStore(conn, vault).resolve(entry['id'], access_revision=entry['revision']) as login:
         _require(isinstance(login.username, str) and isinstance(login.password, str), 'account_unavailable')
-        return token.password, login.username, login.password
+        return token, login.username, login.password
 
 
-def _request(conn, client, deadline, path, *, params=None, body=None):
+def _request(conn, client, deadline, path, *, params=None, body=None, submit=False):
     _allowed(conn)
     remaining = deadline - time.monotonic()
     _require(remaining > 0, 'preview_timeout')
     method = 'POST' if body is not None else 'GET'
     if body is not None:
-        _require(path == _REPLACE and body['dry_run'] is True, 'invalid_request')
+        _require(path == _REPLACE and body['dry_run'] is (not submit), 'invalid_request')
     with client.stream(method, _BASE + path, params=params, json=body, timeout=min(6, remaining)) as reply:
         try:
             provider_lists.check_rate_limit(reply)
@@ -124,7 +150,7 @@ def _verify(conn, client, deadline, plan_id, identity, endpoint, username, passw
     _require(_positive(plan.get('proxy_replacements_available')), 'provider_limit')
     target = urlsplit(endpoint)
     page = _request(conn, client, deadline, 'v2/proxy/list/',
-                    params=dict(mode='direct', plan_id=plan_id, proxy_address=target.hostname))
+                    params={'mode': 'direct', 'plan_id': plan_id, 'proxy_address': target.hostname})
     rows = page.get('results')
     _require(_positive(page.get('count')) and page['count'] == 1 and page.get('next', '') is None
              and page.get('previous') is None and isinstance(rows, list) and len(rows) == 1
@@ -137,6 +163,17 @@ def _verify(conn, client, deadline, plan_id, identity, endpoint, username, passw
              and row['port'] == target.port and row.get('username') == username
              and isinstance(row.get('password'), str)
              and hmac.compare_digest(row['password'].encode(), password.encode()), 'inventory_conflict')
+    return plan, row
+
+
+def _body(endpoint, *, dry_run):
+    return {'to_replace': {'type': 'ip_address', 'ip_addresses': [urlsplit(endpoint).hostname], 'count': 1},
+            'replace_with': [{'type': 'any', 'count': 1}], 'dry_run': dry_run}
+
+
+def _client(token):
+    headers = {'Authorization': 'Token ' + token, 'Accept-Encoding': 'identity', 'Accept': 'application/json'}
+    return httpx.Client(headers=headers, trust_env=False, follow_redirects=False, timeout=6)
 
 
 def _validate(reply, body, request_id, plan_id):
@@ -159,8 +196,8 @@ def _validate(reply, body, request_id, plan_id):
 
 
 def _result(item, state, cached=False):
-    result = dict(schema='provider-webshare-preview/1', item=item, dry_run=True, provider_changes=0,
-                  state=state, cached=cached)
+    result = {'schema': 'provider-webshare-preview/1', 'item': item, 'dry_run': True, 'provider_changes': 0,
+              'state': state, 'cached': cached}
     if state == 'validated':
         result.update(proxies_removed=1, proxies_added=1)
     else:
@@ -186,8 +223,7 @@ def _run(conn, path, plan_id, item, revision):
     conn.commit()
     credentials = _credentials(conn, ref, entry)
     deadline = time.monotonic() + 30
-    headers = {'Authorization': 'Token ' + credentials[0], 'Accept-Encoding': 'identity', 'Accept': 'application/json'}
-    with httpx.Client(headers=headers, trust_env=False, follow_redirects=False, timeout=6) as client:
+    with _client(credentials[0]) as client:
         _verify(conn, client, deadline, plan_id, identity, endpoint, *credentials[1:])
         _require(credentials == _credentials(conn, ref, entry), 'account_unavailable')
         conn.execute('BEGIN IMMEDIATE')
@@ -202,13 +238,12 @@ def _run(conn, path, plan_id, item, revision):
             conn.execute("INSERT OR REPLACE INTO provider_webshare_preview VALUES(?,?,?,NULL,'unknown')",
                          (address, binding, revision))
         conn.commit()
-        body = dict(to_replace=dict(type='ip_address', ip_addresses=[urlsplit(endpoint).hostname], count=1),
-                    replace_with=[dict(type='any', count=1)], dry_run=True)
+        body = _body(endpoint, dry_run=True)
         for poll in range(_POLLS + 1):
             if poll:
                 time.sleep(1)
             resource = _REPLACE if request_id is None else f'{_REPLACE}{request_id}/'
-            reply = _request(conn, client, deadline, resource, params=dict(plan_id=plan_id),
+            reply = _request(conn, client, deadline, resource, params={'plan_id': plan_id},
                              body=body if request_id is None else None)
             request_id, state = _validate(reply, body, request_id, plan_id)
             with conn:
@@ -222,13 +257,211 @@ def _run(conn, path, plan_id, item, revision):
         raise _Refused('preview_timeout')
 
 
-def preview(data, path, plan_id, item, revision):
+@contextmanager
+def _online(data):
     try:
         with _index(data, write=True) as conn:
-            return _run(conn, path, plan_id, item, revision)
+            yield conn
     except vaults.SecretError:
         raise _Refused('vault_unavailable') from None
     except httpx.TimeoutException:
         raise _Refused('preview_timeout') from None
     except (httpx.HTTPError, httpx.StreamError, httpx.InvalidURL):
         raise _Refused('provider_unavailable') from None
+
+
+def preview(data, path, plan_id, item, revision):
+    with _online(data) as conn:
+        return _run(conn, path, plan_id, item, revision)
+
+
+# One committed local decision consumes one slot, including on an interrupted
+# POST. Never infer that a job did not run from a network or parsing failure.
+_JOBS = """CREATE TABLE IF NOT EXISTS provider_webshare_job(
+    review TEXT PRIMARY KEY REFERENCES provider_replacement(review),
+    approval TEXT UNIQUE NOT NULL, plan_id INTEGER NOT NULL, preview_id INTEGER NOT NULL,
+    available INTEGER NOT NULL, body_key TEXT NOT NULL, old_port INTEGER NOT NULL,
+    request_id INTEGER UNIQUE, new_endpoint TEXT,
+    state TEXT NOT NULL CHECK(state IN
+        ('unknown','validating','validated','processing','verifying','completed','failed')))"""
+
+
+def _validated_preview(conn, address, binding, revision):
+    _require(_has_ledger(conn, 'provider_webshare_preview'), 'preview_required')
+    saved = conn.execute('SELECT * FROM provider_webshare_preview WHERE address_key=?', (address,)).fetchone()
+    _require(saved and saved['state'] == 'validated' and saved['binding'] == binding
+             and saved['review'] == revision and _positive(saved['request_id']), 'preview_required')
+    return saved['request_id']
+
+
+def _included(plan):
+    # Webshare's Manual Proxy Replacement terms include ten individual
+    # replacements per paid plan. Reject enlarged or inconsistent balances.
+    total = plan.get('proxy_replacements_total')
+    used = plan.get('proxy_replacements_used')
+    available = plan.get('proxy_replacements_available')
+    price = plan.get('monthly_price')
+    _require(plan.get('proxy_type') in ('shared', 'semidedicated', 'dedicated')
+             and type(price) in (float, int) and math.isfinite(price) and price > 0
+             and _positive(total) and total == 10 and type(used) is int and 0 <= used < total
+             and _positive(available) and available == total - used, 'included_quota_unverified')
+    return available
+
+
+def _summary(job, error=None):
+    state = job['state']
+    report = {'schema': 'provider-webshare-submission/1', 'dry_run': False, 'state': state,
+              'code': _request_code(job['review']), 'provider_confirmed': state == 'completed',
+              'provider_changes': 1 if state == 'completed' else None}
+    if state == 'failed':
+        report['error'] = 'submission_failed'
+    elif state == 'unknown':
+        report['error'] = 'submission_unknown'
+    elif error and state != 'completed':
+        report['error'] = error
+    return report
+
+
+def _replacement(conn, client, deadline, job, original):
+    page = _request(conn, client, deadline, 'v2/proxy/list/replaced/',
+                    params={'proxy_list_replacement': job['request_id']})
+    rows = page.get('results')
+    _require(_positive(page.get('count')) and page['count'] == 1 and page.get('next', '') is None
+             and page.get('previous') is None and isinstance(rows, list) and len(rows) == 1
+             and isinstance(rows[0], dict), 'replacement_unverified')
+    row = rows[0]
+
+    def key(field):
+        address = row.get(field)
+        _require(isinstance(address, str) and str(ipaddress.IPv4Address(address)) == address,
+                 'replacement_unverified')
+        return _address_key('webshare', {'proxy': 'http://' + address})
+
+    port = row.get('replaced_with_port')
+    _require(row.get('reason') == 'proxy_replaced' and key('proxy') == original
+             and _positive(row.get('proxy_port')) and row['proxy_port'] == job['old_port']
+             and _positive(port) and port <= 65535, 'replacement_unverified')
+    new = key('replaced_with')
+    _require(new != original, 'replacement_unverified')
+    return _digest([new, port])
+
+
+def _progress(reply, job):
+    state = reply.get('state')
+    request_id = reply.get('id')
+    plan = reply.get('plan_id', job['plan_id'])
+    echo = {'dry_run': reply.get('dry_run'), 'to_replace': reply.get('to_replace'),
+            'replace_with': reply.get('replace_with')}
+    _require(_positive(request_id) and request_id != job['preview_id']
+             and (job['request_id'] is None or request_id == job['request_id'])
+             and _positive(plan) and plan == job['plan_id'] and _digest(echo) == job['body_key']
+             and state in ('validating', 'validated', 'processing', 'completed', 'failed'),
+             'submission_mismatch')
+    if state != 'failed':
+        _require(not reply.get('error') and not reply.get('error_code')
+                 and reply.get('reason') in (None, '', 'proxy_replaced'), 'submission_mismatch')
+        for field in ('proxies_removed', 'proxies_added'):
+            value = reply.get(field)
+            _require((value is None and state == 'validating') or (_positive(value) and value == 1),
+                     'submission_mismatch')
+    if state == 'completed':
+        _require(reply.get('reason') == 'proxy_replaced', 'submission_mismatch')
+        state = 'verifying'
+    return request_id, state
+
+
+def _poll(conn, client, deadline, review, original, body=None):
+    job = _webshare_job(conn, review)
+    try:
+        for poll in range(_POLLS + 1):
+            if job['state'] in ('completed', 'failed'):
+                return _summary(job)
+            new = None
+            request_id = job['request_id']
+            if job['state'] == 'verifying':
+                new = _replacement(conn, client, deadline, job, original)
+                state = 'completed'
+            else:
+                if poll:
+                    time.sleep(1)
+                params = {'plan_id': job['plan_id']}
+                if request_id is None:
+                    # Only the process which just committed the reservation has a body.
+                    _require(body and not poll and job['state'] == 'unknown'
+                             and _digest(body) == job['body_key'], 'submission_unknown')
+                    reply = _request(conn, client, deadline, _REPLACE, params=params, body=body, submit=True)
+                else:
+                    _require(_positive(request_id), 'invalid_storage')
+                    reply = _request(conn, client, deadline, f'{_REPLACE}{request_id}/', params=params)
+                request_id, state = _progress(reply, job)
+            with conn:
+                updated = conn.execute("""UPDATE provider_webshare_job SET request_id=?,state=?,new_endpoint=?
+                    WHERE review=? AND state=? AND request_id IS ?""",
+                    (request_id, state, new, review, job['state'], job['request_id']))
+                _require(updated.rowcount == 1, 'submission_conflict')
+            job = _webshare_job(conn, review)
+        return _summary(job, 'submission_pending')
+    except _Refused as exc:
+        return _summary(job, str(exc))
+    except (OSError, sqlite3.Error, ValueError, TypeError, RecursionError, ArithmeticError,
+            personal.PersonalError, httpx.HTTPError, httpx.StreamError, httpx.InvalidURL):
+        return _summary(job, 'submission_pending')
+
+
+def prepare_or_submit(data, path, plan_id, item, revision, approval):
+    with _online(data) as conn:
+        selection = _selection(conn, path, item, revision, plan_id)
+        address, binding, ref, identity, entry, endpoint = selection
+        _require(ipaddress.ip_address(urlsplit(endpoint).hostname).version == 4, 'inventory_conflict')
+        preview_id = _validated_preview(conn, address, binding, revision)
+        _allowed(conn)
+        conn.commit()
+        credentials = _credentials(conn, ref, entry)
+        deadline = time.monotonic() + 30
+        with _client(credentials[0]) as client:
+            plan, row = _verify(conn, client, deadline, plan_id, identity, endpoint, *credentials[1:])
+            available = _included(plan)
+            _require(row['valid'] is False, 'provider_failure_unconfirmed')
+            body = _body(endpoint, dry_run=False)
+            proof = _digest(['webshare-submit/1', revision, item, binding, preview_id, plan, body])
+            digest = hmac.new(credentials[0].encode(), proof.encode(), 'sha256').hexdigest()
+            _require(credentials == _credentials(conn, ref, entry), 'account_unavailable')
+            if approval is not None:
+                _require(hmac.compare_digest(approval, digest), 'approval_conflict')
+            conn.execute('BEGIN IMMEDIATE')
+            current = _selection(conn, path, item, revision, plan_id, reserve=approval is not None)
+            _require(selection == current, 'revision_conflict')
+            _require(preview_id == _validated_preview(conn, address, binding, revision), 'preview_required')
+            _allowed(conn)
+            if approval is None:
+                return {'schema': 'provider-webshare-approval/1', 'state': 'confirmation_required',
+                        'item': item, 'revision': revision, 'approval': digest, 'dry_run': True, 'provider_changes': 0,
+                        'included_available': available, 'included_required': 1, 'additional_cost_usd': 0,
+                        'proxies_removed': 1, 'proxies_added': 1, 'replace_with': 'any'}
+            _require(_submission(conn, 'webshare', _request_code(revision))[0]['review'] == revision,
+                     'submission_conflict')
+            conn.execute(_JOBS)
+            conn.execute("""INSERT INTO provider_webshare_job
+                (review,approval,plan_id,preview_id,available,body_key,old_port,state)
+                VALUES(?,?,?,?,?,?,?,'unknown')""",
+                (revision, approval, plan_id, preview_id, available, _digest(body), urlsplit(endpoint).port))
+            _require(time.monotonic() < deadline, 'preview_timeout')
+            conn.commit()
+            return _poll(conn, client, deadline, revision, address, body)
+
+
+def status(data, code):
+    with _online(data) as conn:
+        decision, context = _submission(conn, 'webshare', code)
+        job = _webshare_job(conn, decision['review'])
+        _require(job, 'request_not_found')
+        if job['state'] in ('unknown', 'completed', 'failed'):
+            return _summary(job)
+        account = provider_sync._account(conn)
+        _require(account and provider_sync._account_id('system', 'webshare', account['ref']) == context['account_id'],
+                 'account_changed')
+        _require(not account['failure'], 'account_unavailable')
+        _allowed(conn)
+        conn.commit()
+        with _client(_token(account['ref'])[1]) as client:
+            return _poll(conn, client, time.monotonic() + 30, decision['review'], decision['address_key'])

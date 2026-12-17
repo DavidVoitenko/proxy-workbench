@@ -109,14 +109,14 @@ def _handoff(data, catalog, state, pins, password, stopped):
     package = data / updates.DIRECTORY / state['artifact']
     image = state.get('macos_verified') is True
     pin = mac.pin if image else _pin
-    host, key_stamp, pointer_stamp, package_stamp = pins
+    platform_pin, key_stamp, pointer_stamp, package_stamp = pins
     stamps = {key_path: key_stamp, pointer: pointer_stamp, package: package_stamp}
     if image:
-        if not remote or host is not None:
+        if (remote and platform_pin is not None) or (not remote and not platform_pin):
             raise check.Refusal('catalog_mismatch')
         folder = package.parent.lstat()
     else:
-        app, app_stamp, app_digest = host
+        app, app_stamp, app_digest = platform_pin
         stamps[app] = app_stamp
     _ready(stopped)
     with ExitStack() as stack:
@@ -124,7 +124,15 @@ def _handoff(data, catalog, state, pins, password, stopped):
             stack.enter_context(pin(transfer._local_path(path)))
             check._require_unchanged(path, stamp)
         _, key = updates._read_key(key_path)
-        _, signed = updates._read_catalog(pointer, remote)
+        if image and not remote:
+            # The live GitHub check pinned the exact bytes of the staged mirror catalog.
+            from . import update_preflight_mirrors as mirrors
+
+            if mirrors.staged_digest(data, state['version']) != platform_pin:
+                raise check.Refusal('changed_during_check')
+            _, signed = check._read_pointer(pointer, expected_sha256=platform_pin)
+        else:
+            _, signed = updates._read_catalog(pointer, remote)
         name, candidate = check._select_catalog(signed, key, require_newer=True)
         if (signed != catalog or name != package.name or candidate.sha256 != state['sha256']
                 or candidate.version != state['version'] or candidate.key_id != state['key_id']
@@ -151,7 +159,7 @@ def _handoff(data, catalog, state, pins, password, stopped):
                     raise check.Refusal('macos_signature_failed')
             else:
                 certificate, current = win.verify_setup(package, candidate, recheck)
-                if certificate != state['certificate_sha256'] or current != host:
+                if certificate != state['certificate_sha256'] or current != platform_pin:
                     raise check.Refusal('windows_signature_failed')
             check._artifact_digest(package, package_stamp, candidate.sha256)
 

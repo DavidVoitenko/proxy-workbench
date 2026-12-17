@@ -79,7 +79,7 @@ def _read_catalog(path, remote):
 
 
 def _inspect(data, current, *, cached=None, expected=None, download=None, native_active=None,
-             remote=False, fetch=None, highest=''):
+             remote=False, fetch=None, highest='', verify_publication=None):
     """Authenticate all pointers before deriving a filename. Only explicit actions access package bytes."""
     key_path = data / PUBLIC_KEY
     key_stamp, key = _read_key(key_path)
@@ -152,8 +152,9 @@ def _inspect(data, current, *, cached=None, expected=None, download=None, native
                                       code='windows_signature_verified')
                     else:
                         team = desktop_updates_macos.verify_image(package, candidate, unchanged)
-                        if remote:
-                            result['_pins'] = (None, key_stamp, stamp, original)
+                        pin = verify_publication(catalog, unchanged) if not remote and verify_publication else None
+                        if remote or pin:
+                            result['_pins'] = (pin, key_stamp, stamp, original)
                         result.update(macos_verified=True, developer_team=team, code='macos_installer_required')
                 except check.Refusal as exc:
                     if not str(exc).startswith(platform + '_'):
@@ -260,7 +261,7 @@ class _Catalog(version_notice.VersionNotice):
                     or state.get('installation', {}).get('restore_state') == 'working'
                     or not self._pins or not state.get('install_token') or not state['package_verified']
                     or not state.get('macos_verified' if mac else 'windows_verified')
-                    or (mac and (not state['remote'] or self._published != self._state['catalog']))
+                    or (mac and self._published != (self._state['catalog'], self._pins[0]))
                     or not state['available'] or set(payload) != fields | {'action', 'confirm', 'passphrase'}
                     or payload['confirm'] is not True or type(payload['size']) is not int
                     or any(payload[key] != state[key] for key in fields)):
@@ -406,6 +407,54 @@ class _Catalog(version_notice.VersionNotice):
                     state['checking'] = True
             return state
 
+    def _check_mirror_publication(self, catalog, unchanged):
+        """One explicit metadata check shares the daily GitHub slot. Never change the source."""
+        from . import update_preflight_mirrors as mirrors
+
+        with self._condition:
+            if not self._can_use_mirror():
+                return None
+        version = catalog['version']
+        pin = mirrors.staged_digest(self._path.parent, version)
+        if not pin:
+            return None
+        with self._condition:
+            unchanged()
+            last = self._state['remote_at']
+            if last is not None and self._clock() - last < version_notice.DAY:
+                return pin if self._clock() >= last and self._published == (catalog, pin) else None
+
+        if desktop_updates_macos.confirm_publication(version, pin) is not True:
+            return None
+        if mirrors.staged_digest(self._path.parent, version) != pin:
+            raise check.Refusal('changed_during_check')
+        with self._condition:
+            unchanged()
+            if not self._can_use_mirror() or not self._remaining():
+                raise check.Refusal('check_required')
+            now = int(self._clock())
+            self._published = None
+            self._state['remote_at'] = now
+            desktop._write_json(self._path, self._state)
+            highest = self._state['highest']
+
+        tag, digests, digest = desktop_updates_catalog.publication(self._transport, self._current, highest, unchanged)
+        unchanged()
+        if tag != 'v' + version or pin != digest:
+            raise check.Refusal('catalog_mismatch')
+        if mirrors.staged_digest(self._path.parent, version) != pin:
+            raise check.Refusal('changed_during_check')
+        if any(digests.get(name) != entry['sha256'] for name, entry in catalog['entries'].items()):
+            raise check.Refusal('artifact_mismatch')
+        with self._condition:
+            unchanged()
+            if not self._can_use_mirror() or not 0 <= self._clock() - now < version_notice.DAY:
+                raise check.Refusal('check_required')
+            self._state['highest'] = version
+            desktop._write_json(self._path, self._state)
+            self._published = (catalog, pin)
+        return pin
+
     def _fetch(self, generation, *, cached=None, expected=None, downloading=False, native=False):
         def active():
             with self._condition:
@@ -440,7 +489,8 @@ class _Catalog(version_notice.VersionNotice):
             result, catalog = _inspect(self._path.parent, self._current, cached=cached, expected=expected,
                                        remote=remote, fetch=fetch if lookup else None, highest=highest,
                                        download=download if downloading else None,
-                                       native_active=active if native else None)
+                                       native_active=active if native else None,
+                                       verify_publication=self._check_mirror_publication)
         except check.Refusal as exc:
             result = dict(code=str(exc))
         except (ValueError, RecursionError, desktop.UpdateError):
@@ -455,10 +505,10 @@ class _Catalog(version_notice.VersionNotice):
             # Only a live release lookup binds the signed catalog to the published
             # tag and asset hashes. A cache loaded from disk is not such evidence.
             if lookup:
-                self._published = catalog
+                self._published = (catalog, None) if catalog else None
             self._mirror = None
             self._pins = result.pop('_pins', None)
-            if result.get('macos_verified') and self._published != catalog:
+            if self._pins and result.get('macos_verified') and self._published != (catalog, self._pins[0]):
                 self._pins = None
             if self._pins and self._host is not None:
                 result['install_token'] = secrets.token_hex(16)
@@ -469,7 +519,10 @@ class _Catalog(version_notice.VersionNotice):
             if lookup and catalog:
                 self._state.update(highest=result['version'], catalog=catalog)
             elif not remote and cached is None:
-                self._state.update(checked_at=int(self._clock()), catalog=catalog)
+                # A repeat signature check must not renew a one-shot publication.
+                matched = result.get('macos_verified') and self._pins
+                self._state.update(checked_at=self._state['remote_at'] if matched else int(self._clock()),
+                                   catalog=catalog)
             else:
                 return
             try:

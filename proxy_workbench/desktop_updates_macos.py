@@ -86,7 +86,20 @@ def _verify(recheck, package=None):
     return team
 
 
-def dialog(text, *, confirm=False):
+def confirm_publication(version, digest):
+    from .i18n import tr
+
+    message = tr('Сверить этот выпуск с GitHub один раз? Desktop запросит только сведения о последнем '
+                 'выпуске. Ежедневные проверки GitHub не включатся. Следующий запрос возможен через 24 часа. '
+                 'DMG останется закрытым.',
+                 'Check this release against GitHub once? Desktop will request only the latest release '
+                 'metadata. Daily GitHub checks will stay off. The next request is possible in 24 hours. '
+                 'The DMG will stay closed.')
+    return dialog(f'{message}\n\n{version}\nupdates.json SHA-256 {digest}', confirm=True,
+                  action=tr('Сверить с GitHub', 'Check GitHub once'))
+
+
+def dialog(text, *, confirm=False, action=None):
     """Use the alternate button only. Failure, timeout and default all decline."""
     import ctypes as c
     from .i18n import tr
@@ -110,7 +123,7 @@ def dialog(text, *, confirm=False):
 
         answer = c.c_ulong(3)
         default = tr('Отмена', 'Cancel') if confirm else 'OK'
-        alternate = string(tr('Открыть DMG', 'Open DMG')) if confirm else None
+        alternate = string(action or tr('Открыть DMG', 'Open DMG')) if confirm else None
         status = alert(0, 2, None, None, None, string(PRODUCT_NAME), string(text),
                        string(default), alternate, None, c.byref(answer))
         return confirm and status == 0 and answer.value == 1

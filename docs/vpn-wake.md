@@ -12,6 +12,16 @@ Even a short sleep pauses the restricted port. This permission lasts only
 for the approved session and networks. It cannot issue replacement links,
 start a system tunnel or clear a Wi-Fi sign-in requirement.
 
+On Mac, leave Desktop and its menu bar helper running. With **Watch Wi-Fi
+on Mac** enabled, Desktop rereads the current association after wake or a
+network change even if the browser is closed. After checking access and
+completing any sign-in, open **Trusted networks** and confirm **I am online
+without a sign-in page** again. The same port can resume only on an approved
+return connection, with its remaining time and traffic allowance. If you
+use the [snapshot watcher](trusted-networks.md#optional-snapshot-watcher)
+instead, it can supply the fresh confirmation without a tab. It needs a
+higher sequence number and a new observation taken after the interruption.
+
 On Linux, leave Desktop and the NetworkManager watcher running. You can
 close the browser. After completing Wi-Fi sign-in, wait for full access
 and a local route. Desktop checks the current connection against your
@@ -72,11 +82,24 @@ connection-required report from the system. Neither signal proves
 internet access.
 
 The macOS menu bar helper reports system sleep and wake, including short
-sleeps. Turning off the display alone leaves delivery unchanged. The first
-native network report establishes a baseline. Subsequent changes, including
-a reported switch between Wi-Fi and Ethernet with the same local address,
-revoke links. A wake without an earlier sleep event also revokes links.
-A network change or vault lock during sleep cannot resume delivery.
+sleeps. Turning off the display alone leaves delivery unchanged. A wake
+without an earlier sleep event also revokes links. A network change or
+vault lock during sleep cannot resume delivery.
+
+- The first NWPath report establishes a baseline. Later changes revoke
+  links, including a switch between Wi-Fi and Ethernet with the same local
+  address. Desktop checks local routes on wake and on a positive path
+  report. Neither proves that a Wi-Fi sign-in page has cleared. An
+  unrecognized path report blocks recovery until a valid report arrives.
+- CoreWLAN can report a change of network, access point, Wi-Fi power or
+  link even when the interface and address stay the same. Each such event
+  interrupts delivery, as does a reported loss of the CoreWLAN connection.
+  These events can include a secondary Wi-Fi adapter. The helper sends only
+  a change signal. Reading the current Wi-Fi identity still requires your
+  separate consent. A reading started before the change cannot approve a return.
+- If a notification is unavailable, the other notifications and periodic
+  checks continue. These cases were tested with simulated Mac events and
+  loopback clients. Physical sleep and Wi-Fi roaming remain unverified.
 
 On Windows, Desktop listens for [system sleep and resume](https://learn.microsoft.com/en-us/windows/win32/api/powerbase/nf-powerbase-powerregistersuspendresumenotification)
 without a tray or browser. A short sleep or an automatic wake without a

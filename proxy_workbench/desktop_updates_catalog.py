@@ -30,7 +30,7 @@ def _bytes(tag, active):
             return output.getvalue()
 
 
-def latest(transport, current, highest, active):
+def publication(transport, current, highest, active):
     """Check release provenance metadata here. The caller authenticates all signatures."""
     try:
         active()
@@ -43,14 +43,22 @@ def latest(transport, current, highest, active):
         digests, digest = origin._release_digests(tag, release)
         if not digest:
             raise check.Refusal('catalog_unpublished')
-        raw = _bytes(tag, active)
-        if hashlib.sha256(raw).hexdigest() != digest:
-            raise check.Refusal('catalog_mismatch')
+        return tag, digests, digest
     except origin.VerificationError as error:
         raise check.Refusal(error.code) from None
     except (httpx.HTTPError, HTTPException, VpnError, OSError, ValueError, RecursionError):
         raise check.Refusal('github_unavailable') from None
+
+
+def latest(transport, current, highest, active):
+    tag, digests, digest = publication(transport, current, highest, active)
+    try:
+        raw = _bytes(tag, active)
+        if hashlib.sha256(raw).hexdigest() != digest:
+            raise check.Refusal('catalog_mismatch')
+    except (httpx.HTTPError, HTTPException, VpnError, OSError, ValueError, RecursionError):
+        raise check.Refusal('github_unavailable') from None
     catalog = json.loads(raw.decode('utf-8'), object_pairs_hook=check._unique)
-    if not isinstance(catalog, dict) or catalog.get('version') != version:
+    if not isinstance(catalog, dict) or catalog.get('version') != tag[1:]:
         raise check.Refusal('version_mismatch')
     return catalog, digests
