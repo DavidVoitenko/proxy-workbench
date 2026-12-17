@@ -14,6 +14,7 @@ import socket
 from socketserver import TCPServer
 import ssl
 import stat
+import sys
 import tempfile
 import threading
 import time
@@ -21,6 +22,7 @@ import time
 
 SUPERVISOR = '172.30.32.2'
 SUPERVISOR_PORT = 80
+INGRESS_PORT = 8099
 POLL_SECONDS = 60
 CACHE_SECONDS = 10
 PRIVATE = tuple(map(ipaddress.IPv4Network, ('10.0.0.0/8', '172.16.0.0/12', '192.168.0.0/16')))
@@ -64,6 +66,10 @@ def configure(options=Path('/data/options.json'), config=Path('/config')):
     return _target(json.loads(_read(options, 4096), object_pairs_hook=_unique), config)
 
 
+class SetupError(ValueError):
+    """Only fixed local hints may be shown in Ingress."""
+
+
 def _target(settings, config):
     if type(settings) is not dict or set(settings) != {'workbench_ipv4', 'port', 'minimum'}:
         raise ValueError
@@ -72,14 +78,21 @@ def _target(settings, config):
             or type(port) is not int or not 1 <= port <= 65535
             or type(minimum) is not int or not 1 <= minimum <= 1_000_000):
         raise ValueError
-    key = _read(config / 'workbench.key', 4098).decode('ascii').removesuffix('\n').removesuffix('\r')
-    if not re.fullmatch(r'[!-~]{1,4096}', key):
-        raise ValueError
     try:
-        ca = _read(config / 'workbench-ca.pem', MAX_BYTES).decode('ascii')
-    except FileNotFoundError:
-        ca = None
-    return Workbench(host, port, minimum, key, ssl.create_default_context(cadata=ca))
+        key = _read(config / 'workbench.key', 4098).decode('ascii').removesuffix('\n').removesuffix('\r')
+        if not re.fullmatch(r'[!-~]{1,4096}', key):
+            raise ValueError
+    except (OSError, ValueError):
+        raise SetupError('Проверьте workbench.key') from None
+    try:
+        try:
+            ca = _read(config / 'workbench-ca.pem', MAX_BYTES).decode('ascii')
+        except FileNotFoundError:
+            ca = None
+        tls = ssl.create_default_context(cadata=ca)
+    except (OSError, ValueError):
+        raise SetupError('Проверьте workbench-ca.pem') from None
+    return Workbench(host, port, minimum, key, tls)
 
 
 def _abort(sock):
@@ -126,28 +139,30 @@ def _count(value):
     return value
 
 
-def overview(target):
+def overview(target, problem=None):
     """Project only fixed local labels and checked integers, including on upstream failure."""
     if target is None:
-        return 'Проверьте настройки и файл ключа', []
+        return 'Проверьте настройки и файл ключа', [], [
+            ('Настройки', problem or 'Проверьте адрес, порт и минимум'), ('API', 'Не проверен')]
+    checks = [('Настройки HTTPS', 'Приняты')]
     try:
         health = _get(target, '/v1/health')
         state, reader = health.get('state'), health.get('reader_state')
         available = _count(health.get('available'))
         if state == 'error' and reader == 'broken':
-            return 'Ошибка чтения публикации', []
+            return 'Ошибка чтения публикации', [], checks + [('API', 'Доступен')]
         if state != 'ok' or reader not in ('ok', 'missing', 'legacy'):
             raise ValueError
         if reader == 'missing':
-            return 'Публикации пока нет', []
+            return 'Публикации пока нет', [], checks + [('API', 'Доступен')]
     except PermissionError:
-        return 'Доступ к API отклонён', []
+        return 'Доступ к API отклонён', [], checks + [('API', 'Проверьте ключ и read.status')]
     except ssl.SSLError:
-        return 'Проверьте HTTPS и сертификат', []
+        return 'Проверьте HTTPS и сертификат', [], checks + [('API', 'Ошибка TLS')]
     except (OSError, http.client.HTTPException):
-        return 'Сервис недоступен', []
+        return 'Сервис недоступен', [], checks + [('API', 'Не удалось подключиться')]
     except (ValueError, RecursionError):
-        return 'Некорректный ответ API', []
+        return 'Некорректный ответ API', [], checks + [('API', 'Проверьте версию и порт')]
 
     deficit = max(0, target.minimum - available)
     message = 'Ниже минимума' if deficit else 'Минимум достигнут'
@@ -168,7 +183,7 @@ def overview(target):
         metrics.extend([('Занято мест в очереди', depth), ('Вместимость', capacity), *parts])
     except (OSError, http.client.HTTPException, ValueError, RecursionError):
         metrics.append(('Очередь', 'Нет данных'))
-    return message, metrics
+    return message, metrics, checks + [('API', 'Доступен')]
 
 
 def _selection(data, ids):
@@ -212,10 +227,17 @@ def _personal_pool(data, expected):
     return values
 
 
+def _event_token():
+    token = os.environ.get('SUPERVISOR_TOKEN', '')
+    if os.environ.get('WORKBENCH_CORE_EVENTS') == '1' and re.fullmatch(r'[!-~]{1,8192}', token):
+        return token
+    return None
+
+
 def _event(state, at, metrics):
     """Optional internal Core event. Workbench credentials never go to Supervisor."""
-    token = os.environ.get('SUPERVISOR_TOKEN', '')
-    if os.environ.get('WORKBENCH_CORE_EVENTS') != '1' or not re.fullmatch(r'[!-~]{1,8192}', token):
+    token = _event_token()
+    if not token:
         raise PermissionError
     body = json.dumps(dict(state=state, sampled_at=at, **metrics)).encode('ascii')
     with closing(http.client.HTTPConnection(SUPERVISOR, SUPERVISOR_PORT, timeout=TIMEOUT)) as conn:
@@ -258,8 +280,9 @@ class Watch:
         self.signing = hmac.digest(target.key.encode('ascii'), b'pwb-ha-v1\0' + binding, 'sha256')
         self.at, self.metrics, self.sent = 0, {}, None
         self.available = self.storage_error = False
-        self.event_error = events and (os.environ.get('WORKBENCH_CORE_EVENTS') != '1'
-                                       or not os.environ.get('SUPERVISOR_TOKEN'))
+        self.event_error = False
+        self.checked = 0
+        self.jobs_status = self.pool_status = None
         self._restore()
 
     def _proof(self, data):
@@ -308,20 +331,28 @@ class Watch:
     def poll(self):
         try:
             batch = _get(self.target, '/v1/jobs/progress?ids=' + ','.join(self.ids))
-            metrics = _selection(batch, self.ids)
-            metrics.update(_personal_pool(_get(self.target, '/v1/pools/' + self.pool + '/status'), self.pool))
+            jobs = _selection(batch, self.ids)
         except _ERRORS:
-            metrics = None
+            jobs = None
+        try:
+            pool = _personal_pool(_get(self.target, '/v1/pools/' + self.pool + '/status'), self.pool)
+        except _ERRORS:
+            pool = None
+        metrics = {**jobs, **pool} if jobs is not None and pool is not None else None
         now = int(time.time())
         with self.lock:
+            self.checked = now
+            self.jobs_status = 'Проверьте задания и jobs.read'
+            if jobs is not None:
+                self.jobs_status = 'Не все задания видны' if jobs['hidden'] else 'Доступны'
+            self.pool_status = 'Доступен' if pool is not None else 'Проверьте пул и pools.read'
             self.available = metrics is not None
             if self.available:
                 self.metrics, self.at = metrics, now
             state = self._state(now)
         # A healthy initial sample is a baseline. Repeat a failed notification
         # on the next poll only if its condition still holds.
-        self.event_error = self.events and (os.environ.get('WORKBENCH_CORE_EVENTS') != '1'
-                                            or not os.environ.get('SUPERVISOR_TOKEN'))
+        event_error = False
         if self.events and state != self.sent:
             if state == 'ok' and self.sent is None:
                 self.sent = state
@@ -330,7 +361,8 @@ class Watch:
                     _event(state, self.at or None, metrics or {})
                     self.sent = state
                 except _ERRORS:
-                    self.event_error = True
+                    event_error = True
+        self.event_error = event_error
         try:
             self._save()
             self.storage_error = False
@@ -344,22 +376,37 @@ class Watch:
 
     def display(self):
         with self.lock:
-            state = self._state(time.time())
+            now = time.time()
+            state = self._state(now)
             at, metrics = self.at, self.metrics.copy()
+            if not self.checked:
+                jobs = pool = 'Ожидается первый опрос'
+            elif not 0 <= now - self.checked < self.stale:
+                jobs = pool = 'Проверка устарела'
+            else:
+                jobs, pool = self.jobs_status, self.pool_status
         label = {'ok': 'Нехватки нет', 'attention': 'Требуется внимание',
                  'unavailable': 'Нет новых данных', 'stale': 'Данные устарели'}[state]
         date = time.strftime('%Y-%m-%d %H:%M:%S UTC', time.gmtime(at)) if at else 'Нет данных'
         rows = [('Последний полный запрос', date), ('Выбрано заданий', len(self.ids))]
         if state in ('ok', 'attention'):
             rows.extend((title, metrics[key]) for key, title in _METRICS)
+        events = 'Выключены'
         if self.events:
-            rows.append(('Автоматизация', 'Проверьте доступ к событиям' if self.event_error else 'Включена'))
+            if not _event_token():
+                events = 'Нет разрешения или токена Supervisor'
+            elif self.event_error:
+                events = 'Ошибка отправки в Core'
+            else:
+                events = 'Разрешены приложением'
         if self.storage_error:
             rows.append(('Сохранение состояния', 'Недоступно'))
-        return label, rows
+        return label, rows, [('Наблюдение', 'Настройки приняты'), ('Задания', jobs),
+                             ('Личный пул', pool), ('События', events)]
 
 
 def local_snapshot(minimum, path=Path('/config/snapshot.json')):
+    checks = [('Настройки снимка', 'Приняты')]
     try:
         data = json.loads(_read(path, 1024), object_pairs_hook=_unique)
         if (type(data) is not dict or set(data) != {'status', 'sampled_at', 'available', 'depth', 'capacity'}
@@ -372,25 +419,32 @@ def local_snapshot(minimum, path=Path('/config/snapshot.json')):
         stamp = time.strftime('%Y-%m-%d %H:%M:%S UTC', time.gmtime(sampled))
         rows = [('Время снимка', stamp)]
         if time.time() - sampled > 3600:
-            return 'Снимок устарел. Замените snapshot.json', rows
+            return 'Снимок устарел. Замените snapshot.json', rows, checks + [('Снимок', 'Устарел')]
         return 'Снимок LXC · без подключения к API', rows + [
             ('Доступно на момент снимка', available), ('Минимум', minimum),
             ('Не хватало', max(0, minimum - available)),
-            ('Занято мест в очереди', depth), ('Вместимость', capacity)]
+            ('Занято мест в очереди', depth), ('Вместимость', capacity)], checks + [('Снимок', 'Актуален')]
     except FileNotFoundError:
-        return 'Добавьте snapshot.json в папку приложения или укажите IPv4 и настройте HTTPS', []
+        return ('Добавьте snapshot.json в папку приложения или укажите IPv4 и настройте HTTPS',
+                [], checks + [('Снимок', 'Нет файла')])
     except (OSError, ValueError, RecursionError):
-        return 'Проверьте snapshot.json и время на устройствах', []
+        return 'Проверьте snapshot.json и время на устройствах', [], checks + [('Снимок', 'Ошибка чтения')]
+
+
+def _rows(metrics):
+    return ''.join(f'<div><dt>{label}</dt><dd>{value}</dd></div>' for label, value in metrics)
 
 
 def render(summary, stamp, watch):
-    message, metrics = summary
-    rows = ''.join(f'<div><dt>{label}</dt><dd>{value}</dd></div>' for label, value in metrics)
+    message, metrics, checks = summary
     extra = ''
-    if watch is not None:
-        label, readings = watch.display() if watch else ('Проверьте настройки наблюдения', [])
-        values = ''.join(f'<div><dt>{k}</dt><dd>{v}</dd></div>' for k, v in readings)
-        extra = f'<h2>Выбранные задания и личный пул</h2><p role="status">{label}</p><dl>{values}</dl>'
+    if watch:
+        label, readings, watch_checks = watch.display()
+        extra = f'<h2>Выбранные задания и личный пул</h2><p role="status">{label}</p><dl>{_rows(readings)}</dl>'
+    else:
+        status = 'Проверьте watch.json' if watch is False else 'Выключено'
+        watch_checks = [('Наблюдение', status), ('События', 'Выключены')]
+    diagnostics = _rows([('Панель', 'Работает'), *checks, *watch_checks])
     return f"""<!doctype html>
 <html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="refresh" content="30"><title>Proxy Workbench</title>
@@ -401,8 +455,9 @@ h1 {{font-size:1.55rem}} h2 {{font-size:1.1rem}} dl div {{display:flex;align-ite
 justify-content:space-between;padding:.55rem 0;border-bottom:1px solid #8886}}
 dd {{font-weight:600;font-variant-numeric:tabular-nums}} dl div:first-child dd {{font-size:2rem}}
 footer {{margin-top:2rem;font-size:.9rem}}
-</style><main><h1>Proxy Workbench</h1><h2 role="status">{message}</h2><dl>{rows}</dl>
-{extra}<footer>Сводка сервиса · {stamp} UTC · Обновление панели каждые 30 секунд</footer></main></html>""".encode()
+</style><main><h1>Proxy Workbench</h1><h2 role="status">{message}</h2><dl>{_rows(metrics)}</dl>
+{extra}<h2>Проверка установки</h2><dl>{diagnostics}</dl>
+<footer>Сводка сервиса · {stamp} UTC · Обновление панели каждые 30 секунд</footer></main></html>""".encode()
 
 
 class Ingress(TCPServer):
@@ -411,7 +466,7 @@ class Ingress(TCPServer):
 
     def verify_request(self, request, client_address):
         request.settimeout(TIMEOUT)
-        return client_address[0] == SUPERVISOR
+        return client_address[0] in (SUPERVISOR, '127.0.0.1')
 
     def handle_error(self, request, client_address):
         # Never log a traceback containing the request or upstream data.
@@ -428,6 +483,18 @@ class Handler(BaseHTTPRequestHandler):
         self.end_headers()
 
     def do_GET(self):
+        # Container liveness is independent of files, upstream services and credentials.
+        if self.path == '/healthz' and self.requestline.split()[1] == self.path:
+            self.send_response(200)
+            self.send_header('Content-Type', 'text/plain')
+            self.send_header('Cache-Control', 'no-store')
+            self.send_header('Content-Length', '3')
+            self.end_headers()
+            self.wfile.write(b'ok\n')
+            return
+        if self.client_address[0] != SUPERVISOR:
+            self.close_connection = True
+            return
         if self.path != '/':
             self.send_error(404)
             return
@@ -435,7 +502,7 @@ class Handler(BaseHTTPRequestHandler):
         # (including an outage) must be visible even on an immediate reload.
         app = self.server
         if app.minimum is not None or app.summary is None or time.monotonic() >= app.refresh_at:
-            app.summary = (overview(app.target) if app.minimum is None
+            app.summary = (overview(app.target, app.problem) if app.minimum is None
                            else local_snapshot(app.minimum, app.snapshot))
             app.stamp = time.strftime('%Y-%m-%d %H:%M:%S', time.gmtime())
             app.refresh_at = time.monotonic() + CACHE_SECONDS
@@ -451,9 +518,10 @@ class Handler(BaseHTTPRequestHandler):
         self.wfile.write(body)
 
 
-def server(target, bind=('0.0.0.0', 8099)):
+def server(target, bind=('0.0.0.0', INGRESS_PORT)):
     httpd = Ingress(bind, Handler)
     httpd.target = target
+    httpd.problem = None
     httpd.minimum = None
     httpd.watch = None
     httpd.summary = None
@@ -462,19 +530,23 @@ def server(target, bind=('0.0.0.0', 8099)):
 
 
 @contextmanager
-def application(data=Path('/data'), config=Path('/config'), bind=('0.0.0.0', 8099)):
-    target = minimum = None
+def application(data=Path('/data'), config=Path('/config'), bind=('0.0.0.0', INGRESS_PORT)):
+    target = minimum = problem = None
     try:
         options = json.loads(_read(data / 'options.json', 4096), object_pairs_hook=_unique)
         if (type(options) is dict and set(options) == {'port', 'minimum'}
+                and type(options['port']) is int and 1 <= options['port'] <= 65535
                 and type(options['minimum']) is int and 1 <= options['minimum'] <= 1_000_000):
             minimum = options['minimum']
         else:
             target = _target(options, config)
+    except SetupError as exc:
+        problem = str(exc)
     except _ERRORS:
-        target = None
+        problem = 'Проверьте адрес, порт и минимум'
     with server(target, bind) as service:
         service.minimum = minimum
+        service.problem = problem
         service.snapshot = config / 'snapshot.json'
         if target is not None:
             try:
@@ -497,6 +569,19 @@ def application(data=Path('/data'), config=Path('/config'), bind=('0.0.0.0', 809
             worker.join()
 
 
+def healthcheck():
+    # Allow for an in-flight overview on the single-threaded Ingress listener.
+    try:
+        with closing(http.client.HTTPConnection('127.0.0.1', INGRESS_PORT, timeout=18)) as client:
+            client.request('GET', '/healthz')
+            with client.getresponse() as response:
+                return response.status == 200 and response.read(4) == b'ok\n'
+    except (OSError, http.client.HTTPException):
+        return False
+
+
 if __name__ == '__main__':
+    if sys.argv[1:] == ['--healthcheck']:
+        raise SystemExit(0 if healthcheck() else 1)
     with application() as app:
         app.serve_forever()
