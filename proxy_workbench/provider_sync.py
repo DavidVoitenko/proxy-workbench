@@ -186,6 +186,7 @@ class _Plan:
     create: list = field(default_factory=list)
     remove: list = field(default_factory=list)
     skipped: int = 0
+    replacement_review: str | None = None
 
     def summary(self):
         replaced = sum(bool(old) for _, old in self.create)
@@ -370,6 +371,9 @@ def _apply(store, plan, *, stamp, token=None, automatic=False, credential=None, 
                             conn.execute(f'INSERT INTO {table}(id,{field}) VALUES(?,?)',
                                          (access.id, amounts[prior['id']]))
                 conn.execute('INSERT INTO provider_link VALUES(?,?,?)', (_link_key(source, record.identity), access.id, record.country))
+                if plan.replacement_review:
+                    from . import provider_replacement
+                    provider_replacement.observe_change(conn, plan.replacement_review, record, access, now)
             pending.finish_pending()
             conn.executemany('DELETE FROM provider_cleanup WHERE ref=?', ((ref,) for ref in refs))
             conn.execute('DELETE FROM endpoints WHERE NOT EXISTS (SELECT 1 FROM accesses WHERE endpoint_id=endpoints.id)')
@@ -927,6 +931,12 @@ class Sync:
                     stamp = _stamp(conn)
                 plan = _plan(store, rows, source)
                 self._ready(plan)
+                # Only a complete, validated direct list can link a submission
+                # to a single change. Never use a prefix or skipped records.
+                if (storage == 'system' and pages and pages.expected == len(rows) and not plan.skipped
+                        and len(plan.remove) == len(plan.create) == 1):
+                    from . import provider_replacement
+                    plan.replacement_review = provider_replacement.pending_review(conn, plan.remove[0][0])
                 # Reject stale previews too, before displaying proposed
                 # changes. The in-transaction check in _apply is still needed.
                 if _stamp(conn) != stamp:

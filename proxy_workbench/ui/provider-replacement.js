@@ -1,6 +1,19 @@
 (() => {
   'use strict';
-  const label = (name, values) => uiLabel('replaceDesk.' + name, values);
+  const syncLabels = {
+    locate:['Find synced entry', 'Найти запись после синхронизации'],
+    recheck:['Review matched entry', 'Проверить сохранённую пару'],
+    openChecks:['Select in My proxies', 'Выделить в «Моих прокси»'],
+    suggestion:['One entry changed in a complete Webshare sync. This is a local suggestion. Webshare has not confirmed the pair.',
+      'При полной синхронизации Webshare изменилась одна запись. Это местное предположение. Webshare не подтвердил пару.'],
+    noSuggestion:['No single change could be linked to this request. Only match manually if you verified the exact pair with Webshare.',
+      'Не удалось однозначно связать изменение с заявкой. Сопоставляйте вручную только после сверки пары с Webshare.'],
+    afterMatch:['Every affected profile passed in the last 15 minutes after the match and the latest sync.',
+      'Все затронутые профили прошли проверку за последние 15 минут после сохранения пары и последней синхронизации.'],
+    checkAgain:['Repeat the checks on all affected profiles. No fresh confirmation after the match and the latest sync.',
+      'Повторите проверки по всем затронутым профилям. После сохранения пары и последней синхронизации нет свежего подтверждения.']
+  };
+  const label = (name, values) => syncLabels[name]?.[lang === 'ru' ? 1 : 0] ?? uiLabel('replaceDesk.' + name, values);
   const providers = {webshare:'Webshare', proxycheap:'Proxy-Cheap', proxyseller:'Proxy-Seller'};
   const hint = key => node('p', 'hint', label(key));
   const field = (title, input) => node('label', '', node('span', '', title), input);
@@ -73,6 +86,9 @@
       }
       if (!address) {
         const actions = node('td');
+        if (row.state === 'missing' && report.source === 'webshare') {
+          actions.append(button(row.receipt ? 'recheck' : 'locate', () => openMatch(row.code, true)));
+        }
         if (row.state === 'missing' && !row.receipt) {
           actions.append(button('matchOpen', () => openMatch(row.code)));
         }
@@ -86,6 +102,8 @@
 
   function matchError(code) {
     switch (code) {
+      case 'no_suggestion': return 'noSuggestion';
+      case 'already_matched': return 'matchConflict';
       case 'checks_required': return 'matchChecks';
       case 'sync_required': return 'matchSync';
       case 'missing_context': case 'account_changed': case 'account_unavailable':
@@ -96,52 +114,83 @@
     }
   }
 
-  function matchPanel(area, run, archive, code, render) {
+  function matchPanel(area, run, archive, code, render, locate) {
     const source = archive.source, provider = providers[source];
-    area.replaceChildren(node('h4', '', label('matchTitle', {provider, code})), hint('matchHint'));
-    run(() => api('/api/personal/list', {}), ({items}) => {
+    area.replaceChildren(node('h4', '', label('matchTitle', {provider, code})));
+    const result = node('div');
+    result.setAttribute('role', 'status');
+    const matchFor = ({id, revision}) => ({schema:'provider-replacement-match/1', source, code,
+      replacement:{id, revision}});
+    function show(entry, report) {
+      const {id, revision, proxy} = entry;
+      if (locate) {
+        result.append(node('strong', 'mono', label('matchOption', {proxy, revision})));
+        if (report.state !== 'operator_matched') result.append(hint('suggestion'));
+      }
+      result.append(node('p', '', label('matchDelta', {...report, sync:utc(report.last_sync)})),
+        hint(report.identity === 'retained' ? 'matchRetained' : 'matchNew'));
+      if (locate) {
+        result.append(button('openChecks', () => document.dispatchEvent(
+          new CustomEvent('pwb:replacement-open', {detail:{id, revision}}))));
+      }
+      if (report.state === 'operator_matched') {
+        return result.append(hint(report.replacement === 'fresh_pass' ? 'afterMatch' : 'checkAgain'));
+      }
+      if (report.state !== 'confirmation_required' || report.replacement !== 'fresh_pass' ||
+          !/^[a-f0-9]{64}$/.test(report.revision)) return result.append(hint('matchChecks'));
+      const save = button('matchSave', () => {
+        if (!result.contains(save) ||
+            !confirm(label('matchConfirm', {provider, code, proxy, revision}))) return;
+        request({action:locate ? 'confirm-suggestion' : 'confirm-replacement', match:matchFor(entry),
+          revision:report.revision, confirm:true}, render);
+      });
+      result.append(hint('reason.fresh_pass'), save);
+    }
+    run(async () => {
+      const {items} = await api('/api/personal/list', {});
       const entries = items.filter(row => available(row) && row.managed && row.managed_by === provider);
+      if (!locate || !entries.length) return {entries};
+      try {
+        const report = await api('/api/personal/provider-replacement', {action:'locate', source, code,
+          entries:entries.map(({id, revision}) => ({id, revision}))});
+        return {entries, report};
+      } catch (error) {
+        return {failure:matchError(error?.code)};
+      }
+    }, ({entries, report, failure}) => {
+      if (failure) return area.append(hint(failure));
       if (!entries.length) return area.append(hint('matchEmpty'));
-      const select = node('select'), result = node('div');
-      result.setAttribute('role', 'status');
+      if (locate) {
+        area.append(result);
+        return show(entries[report.item - 1], report);
+      }
+      const select = node('select');
       select.append(new Option('—', ''));
       for (const {proxy, revision} of entries) select.append(new Option(label('matchOption', {proxy, revision})));
       const preview = button('matchPreview', () => {
-        const {id, revision, proxy} = entries[select.selectedIndex - 1];
-        const match = {schema:'provider-replacement-match/1', source, code, replacement:{id, revision}};
-        request({action:'reconcile', match}, report => {
-          result.append(node('p', '', label('matchDelta', {...report, sync:utc(report.last_sync)})),
-            hint(report.identity === 'retained' ? 'matchRetained' : 'matchNew'));
-          if (report.state !== 'confirmation_required' || report.replacement !== 'fresh_pass' ||
-              !/^[a-f0-9]{64}$/.test(report.revision)) return result.append(hint('matchChecks'));
-          const save = button('matchSave', () => {
-            if (!result.contains(save) ||
-                !confirm(label('matchConfirm', {provider, code, proxy, revision}))) return;
-            request({action:'confirm-replacement', match, revision:report.revision, confirm:true}, render);
-          });
-          result.append(hint('reason.fresh_pass'), save);
-        });
+        const entry = entries[select.selectedIndex - 1];
+        request({action:'reconcile', match:matchFor(entry)}, report => show(entry, report));
       });
       preview.disabled = true;
       select.addEventListener('change', () => {
         result.replaceChildren();
         preview.disabled = select.selectedIndex < 1;
       });
-      area.append(field(label('matchEntry'), select), preview, result);
-
-      function request(payload, done) {
-        result.replaceChildren();
-        run(async () => {
-          try {
-            const reply = await api('/api/personal/provider-replacement', payload);
-            if (payload.confirm) return await api('/api/personal/provider-replacement', archive);
-            return reply;
-          } catch (error) {
-            return {failure:matchError(error?.code)};
-          }
-        }, reply => reply.failure ? result.append(hint(reply.failure)) : done(reply));
-      }
+      area.append(hint('matchHint'), field(label('matchEntry'), select), preview, result);
     });
+
+    function request(payload, done) {
+      result.replaceChildren();
+      run(async () => {
+        try {
+          const reply = await api('/api/personal/provider-replacement', payload);
+          if (payload.confirm) return await api('/api/personal/provider-replacement', archive);
+          return reply;
+        } catch (error) {
+          return {failure:matchError(error?.code)};
+        }
+      }, reply => reply.failure ? result.append(hint(reply.failure)) : done(reply));
+    }
   }
 
   function archivePanel(area, status, run) {
@@ -160,7 +209,7 @@
         function render(report) {
           const match = node('div');
           results.replaceChildren();
-          showFollow(results, report, null, code => matchPanel(match, run, archive, code, render));
+          showFollow(results, report, null, (code, locate) => matchPanel(match, run, archive, code, render, locate));
           results.append(match);
         }
         run(() => api('/api/personal/provider-replacement', archive), render);
