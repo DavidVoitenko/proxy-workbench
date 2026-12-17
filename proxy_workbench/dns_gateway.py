@@ -48,6 +48,12 @@ def _addresses(data, qid, name, kind):
 
 def bind(entry, profile, ca_file, *, confirm_credentials):
     """Snapshot trust at admission. Return a resolver with no free choice of name or server."""
+    resolve, _ = prepare(entry, profile, ca_file, confirm_credentials=confirm_credentials)
+    return resolve
+
+
+def prepare(entry, profile, ca_file, *, confirm_credentials, expected_binding=None):
+    """Review the same verified inputs shown in Desktop and used by the resolver."""
     endpoint = entry.endpoint
     name = endpoint.host
     # Plain SOCKS5 would perform a separate system lookup for the client's destination.
@@ -60,7 +66,7 @@ def bind(entry, profile, ca_file, *, confirm_credentials):
             or canonical != name):
         raise lab.LabInputError('unsupported_dns_upstream')
     document, port, transport, ca = dns_lab_profile._load_selection(
-        profile, ca_file, confirm_credentials=confirm_credentials)
+        profile, ca_file, confirm_credentials=confirm_credentials, expected_binding=expected_binding)
     if not _matches(document['proxies'], entry):
         raise lab.LabInputError('dns_upstream_mismatch')
     exchange = _build_exchange(transport, ca)
@@ -83,4 +89,4 @@ def bind(entry, profile, ca_file, *, confirm_credentials):
             raise ValueError('upstream_dns_failed') from None
         return addresses[0]
 
-    return resolve
+    return resolve, dict(server=f'{lab.HOST}:{port}', transport=transport, ca_sha256=ca.sha256)

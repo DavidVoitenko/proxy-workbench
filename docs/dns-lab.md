@@ -521,6 +521,34 @@ and the selected checked account. It sends no client destinations to DNS
 Lab. A successful lab comparison alone cannot establish that the server
 has the correct records for your proxy.
 
+#### Start the personal gateway in Desktop
+
+1. In the Workbench data directory, create `dns-lab`. Copy the original
+   **credential-free** Workbench Clash export to `device.yaml`, the saved
+   DNS Lab choice to `gateway.json` and the public CA file to `lab-ca.pem`.
+   Use ordinary files. Keep `gateway.json` private to your user (0600 on
+   macOS and Linux). The choice may come from `--save-lab-profile` or
+   the gateway half of `--save-client-pair`. Keep the original bytes intact.
+2. In **My proxies**, unlock the file vault. Use a recently checked,
+   authenticated HTTP, HTTPS or SOCKS5H account with the matching proxy
+   hostname. Ordinary account checks use their own DNS settings.
+3. Open **Gateway → DNS Lab for a personal gateway → Check status**.
+   Choose one account and enter the 64 hexadecimal characters of
+   `binding_sha256` recorded independently when you approved the selection.
+   If you lack that trusted value, repeat the comparison before proceeding.
+4. Choose **Review without DNS queries**. Verify the account ID and
+   revision, server, transport and both SHA-256 values. Confirm and select
+   **Start personal gateway** within two minutes. Desktop checks the files
+   and account again. The review works only once, in this vault session.
+5. Use the displayed loopback address in your client. The first client
+   connection triggers the DNS queries. Failed validation or a DNS failure
+   blocks the connection without a system DNS retry. Replacing a profile
+   file blocks new connections. **Check status** checks local files only
+   and does not probe server availability.
+6. Choose **Stop this personal gateway** to close the listener. Repeat
+   the review for each new session. This leaves system trust, system DNS
+   and the rotating gateway unchanged.
+
 ## Single-server transport options
 
 `--transport auto` (default) uses UDP. If a reply with a matching ID arrives with TC (truncated) set, the query is retried once over TCP with a new ID, and the reply time includes both exchanges. With `udp` a truncated reply is the outcome `truncated`. `tcp` uses TCP only.
