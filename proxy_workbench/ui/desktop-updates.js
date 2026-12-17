@@ -4,7 +4,7 @@ globalThis.pwbDesktopUpdates = ({data, settings, header, button, node, busy, upd
   const label = (name, values) => uiLabel('signedUpdate.' + name, values);
   const title = node('h4', label('title'));
   if (data.closing) {
-    settings.append(title, node('p', label('closing'), 'hint'));
+    settings.append(title, node('p', label(data.closing_mac ? 'closingMac' : 'closing'), 'hint'));
     return;
   }
   const daily = (key, action, checked) => {
@@ -49,52 +49,55 @@ globalThis.pwbDesktopUpdates = ({data, settings, header, button, node, busy, upd
       else if (data.artifact.endsWith('.dmg')) confirmedAction('verifyMac', 'confirmMac', 'catalog-verify-macos');
       else if (data.artifact.endsWith('-windows-x64-setup.exe')) {
         confirmedAction('verifyWindows', 'confirmWindows', 'catalog-verify-windows');
-        if (data.windows_verified && data.install_token) {
-          const install = button(label('prepareWindows'), () => {
-            const {version, size, artifact, sha256, key_id, certificate_sha256, install_token} = data;
-            const dialog = node('dialog');
-            dialog.setAttribute('aria-label', label('prepareWindows'));
-            const details = node('p', artifact + ' · SHA-256 ' + sha256, 'hint');
-            details.style.overflowWrap = 'anywhere';
-            dialog.append(node('h3', label('prepareWindows')), details,
-              node('p', label('prepareHint', {version})));
-            const secret = (key) => {
-              const field = node('label', label(key));
-              const input = node('input');
-              input.type = 'password';
-              input.autocomplete = 'new-password';
-              input.maxLength = 1024;
-              field.append(input);
-              dialog.append(field);
-              return input;
-            };
-            const first = secret('passphrase');
-            const second = secret('repeatPassphrase');
-            const error = node('p', '', 'hint');
-            error.setAttribute('role', 'alert');
-            const actions = node('div', '', 'button-row');
-            actions.append(button(label('cancelInstall'), () => dialog.close()),
-              button(label('closeAndBackup'), () => {
-                const passphrase = first.value;
-                if (!passphrase.trim() || Array.from(passphrase).length < 12 || passphrase !== second.value) {
-                  error.textContent = label('invalidPassphrase');
-                  return;
-                }
-                dialog.close();
-                update({action: 'catalog-install-windows', confirm: true, version, size, artifact,
-                  sha256, key_id, certificate_sha256, install_token, passphrase});
-              }));
-            dialog.append(error, actions);
-            dialog.addEventListener('close', () => {
-              first.value = second.value = '';
-              dialog.remove();
-            }, {once: true});
-            document.body.append(dialog);
-            dialog.showModal();
-          });
-          install.disabled = busy;
-          row.append(install);
-        }
+      }
+      const mac = data.macos_verified && data.artifact.endsWith('.dmg');
+      if ((mac || data.windows_verified) && data.install_token) {
+        const prepare = label(mac ? 'prepareMac' : 'prepareWindows');
+        const install = button(prepare, () => {
+          const {version, size, artifact, sha256, key_id, install_token} = data;
+          const dialog = node('dialog');
+          dialog.setAttribute('aria-label', prepare);
+          const details = node('p', artifact + ' · SHA-256 ' + sha256, 'hint');
+          details.style.overflowWrap = 'anywhere';
+          dialog.append(node('h3', prepare), details,
+            node('p', label(mac ? 'prepareMacHint' : 'prepareHint', {version})));
+          const secret = (key) => {
+            const field = node('label', label(key));
+            const input = node('input');
+            input.type = 'password';
+            input.autocomplete = 'new-password';
+            input.maxLength = 1024;
+            field.append(input);
+            dialog.append(field);
+            return input;
+          };
+          const first = secret('passphrase');
+          const second = secret('repeatPassphrase');
+          const error = node('p', '', 'hint');
+          error.setAttribute('role', 'alert');
+          const actions = node('div', '', 'button-row');
+          actions.append(button(label('cancelInstall'), () => dialog.close()),
+            button(label('closeAndBackup'), () => {
+              const passphrase = first.value;
+              if (!passphrase.trim() || Array.from(passphrase).length < 12 || passphrase !== second.value) {
+                error.textContent = label('invalidPassphrase');
+                return;
+              }
+              dialog.close();
+              const selection = mac ? {action: 'catalog-open-macos', developer_team: data.developer_team} :
+                {action: 'catalog-install-windows', certificate_sha256: data.certificate_sha256};
+              update({...selection, confirm: true, version, size, artifact, sha256, key_id, install_token, passphrase});
+            }));
+          dialog.append(error, actions);
+          dialog.addEventListener('close', () => {
+            first.value = second.value = '';
+            dialog.remove();
+          }, {once: true});
+          document.body.append(dialog);
+          dialog.showModal();
+        });
+        install.disabled = busy;
+        row.append(install);
       }
       if (data.code === 'downloaded') message += ' · ' + label('downloaded');
       if (data.download_failed) {
@@ -121,7 +124,7 @@ globalThis.pwbDesktopUpdates = ({data, settings, header, button, node, busy, upd
       ' · SHA-256 ' + data.sha256 + ' · Ed25519 ID ' + data.key_id, 'hint');
     details.style.overflowWrap = 'anywhere';
     let hint = label(data.package_verified ? 'verified' : 'unverified');
-    if (data.macos_verified === true) hint = label('macVerified', {team: data.developer_team});
+    if (data.macos_verified === true) hint = label(data.install_token ? 'macReady' : 'macVerified', {team: data.developer_team});
     if (data.macos_verified === false) {
       hint = label(data.code === 'macos_signed_app_required' ? 'macAppRequired' : 'macFailed') + ' · ' + data.code;
     }

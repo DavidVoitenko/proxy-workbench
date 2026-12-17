@@ -138,7 +138,8 @@ def _inspect(data, current, *, cached=None, expected=None, download=None, native
                                       code='windows_signature_verified')
                     else:
                         team = desktop_updates_macos.verify_image(package, candidate, unchanged)
-                        # Opening the released DMG would mount an image, not run Installer.
+                        if remote:
+                            result['_pins'] = (None, key_stamp, stamp, original)
                         result.update(macos_verified=True, developer_team=team, code='macos_installer_required')
                 except check.Refusal as exc:
                     if not str(exc).startswith(platform + '_'):
@@ -159,7 +160,7 @@ class _Catalog(version_notice.VersionNotice):
                          state_name=STATE_NAME, load_state=_load)
         self._result = {}
         self._downloading = False
-        self._host = self._pins = self._pending = None
+        self._host = self._pins = self._pending = self._published = None
 
     def _remaining(self):
         # A backwards clock must neither grant a new network slot nor extend trust.
@@ -176,9 +177,13 @@ class _Catalog(version_notice.VersionNotice):
 
         with self._condition:
             state = self.status()
-            fields = {'version', 'artifact', 'size', 'sha256', 'key_id', 'certificate_sha256', 'install_token'}
+            mac = payload.get('action') == 'catalog-open-macos'
+            signer = 'developer_team' if mac else 'certificate_sha256'
+            fields = {'version', 'artifact', 'size', 'sha256', 'key_id', signer, 'install_token'}
             if (self._closed or self._pending or self._host is None or self._current != PRODUCT_VERSION
-                    or not self._pins or not state.get('windows_verified') or not state['package_verified']
+                    or not self._pins or not state.get('install_token') or not state['package_verified']
+                    or not state.get('macos_verified' if mac else 'windows_verified')
+                    or (mac and (not state['remote'] or self._published != self._state['catalog']))
                     or not state['available'] or set(payload) != fields | {'action', 'confirm', 'passphrase'}
                     or payload['confirm'] is not True or type(payload['size']) is not int
                     or any(payload[key] != state[key] for key in fields)):
@@ -235,7 +240,7 @@ class _Catalog(version_notice.VersionNotice):
         with self._condition:
             if self._pending:
                 return dict(enabled=self._state['enabled'], available=False, checking=False,
-                            checked_at=None, code='closing', closing=True)
+                            checked_at=None, code='closing', closing=True, closing_mac=bool(self._pending[2].get('macos_verified')))
             checked = self._state['checked_at']
             state = dict(enabled=self._state['enabled'], remote=self._state['remote'],
                          checking=self._checking, checked_at=checked,
@@ -296,9 +301,17 @@ class _Catalog(version_notice.VersionNotice):
             self._condition.notify_all()
             if self._closed or generation != self._generation:
                 return
+            # Only a live release lookup binds the signed catalog to the published
+            # tag and asset hashes. A cache loaded from disk is not such evidence.
+            if lookup:
+                self._published = catalog
             self._pins = result.pop('_pins', None)
+            if result.get('macos_verified') and self._published != catalog:
+                self._pins = None
             if self._pins and self._host is not None:
                 result['install_token'] = secrets.token_hex(16)
+                if result.get('macos_verified'):
+                    result['code'] = 'macos_image_ready'
             self._result = result
             # Package actions never extend remote freshness or replace the pinned state file.
             if lookup and catalog:
@@ -319,7 +332,7 @@ class _Catalog(version_notice.VersionNotice):
         self._generation += 1
         self._state = state
         self._result = {}
-        self._pins = None
+        self._pins = self._published = None
         self._condition.notify_all()
 
     def action(self, payload):
@@ -398,7 +411,7 @@ class DesktopUpdates(version_notice.VersionNotice):
         return dict(super().status(), catalog=self.catalog.status())
 
     def action(self, payload):
-        if isinstance(payload, dict) and payload.get('action') == 'catalog-install-windows':
+        if isinstance(payload, dict) and payload.get('action') in ('catalog-install-windows', 'catalog-open-macos'):
             self.catalog.request_install(payload)
             return self.status()
         if isinstance(payload, dict) and payload.get('action') in (

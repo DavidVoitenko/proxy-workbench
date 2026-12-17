@@ -1,4 +1,4 @@
-"""One-shot Windows installer handoff on the Desktop main thread after shutdown."""
+"""One-shot Windows setup or macOS disk image handoff on the Desktop main thread after shutdown."""
 from __future__ import annotations
 
 from contextlib import ExitStack, contextmanager
@@ -9,7 +9,7 @@ import sqlite3
 import threading
 import time
 
-from . import db, desktop_updates as updates, desktop_updates_windows as win
+from . import db, desktop_updates as updates, desktop_updates_macos as mac, desktop_updates_windows as win
 from . import update_preflight as check, update_preflight_recovery as recovery
 from . import update_preflight_rehearsal as rehearsal, workspace_transfer as transfer
 from .branding import PRODUCT_NAME, PRODUCT_VERSION
@@ -100,46 +100,64 @@ def _ready(stopped):
 
 
 def _handoff(data, catalog, state, pins, password, stopped):
-    """The browser supplies neither paths nor commands. Repeat all checks against locked files."""
+    """The browser supplies neither paths nor commands. Repeat checks after shutdown and consent."""
     data = transfer._local_path(data)
     key_path = data / updates.PUBLIC_KEY
     remote = state.get('remote', False)
     pointer = updates._catalog_path(data, remote)
     package = data / updates.DIRECTORY / state['artifact']
-    (app, app_stamp, app_digest), key_stamp, pointer_stamp, package_stamp = pins
-    stamps = {app: app_stamp, key_path: key_stamp, pointer: pointer_stamp, package: package_stamp}
+    image = state.get('macos_verified') is True
+    pin = mac.pin if image else _pin
+    host, key_stamp, pointer_stamp, package_stamp = pins
+    stamps = {key_path: key_stamp, pointer: pointer_stamp, package: package_stamp}
+    if image:
+        if not remote or host is not None:
+            raise check.Refusal('catalog_mismatch')
+        folder = package.parent.lstat()
+    else:
+        app, app_stamp, app_digest = host
+        stamps[app] = app_stamp
     _ready(stopped)
     with ExitStack() as stack:
         for path, stamp in stamps.items():
-            stack.enter_context(_pin(transfer._local_path(path)))
+            stack.enter_context(pin(transfer._local_path(path)))
             check._require_unchanged(path, stamp)
         _, key = updates._read_key(key_path)
         _, signed = updates._read_catalog(pointer, remote)
         name, candidate = check._select_catalog(signed, key, require_newer=True)
-        if signed != catalog or name != package.name or candidate.sha256 != state['sha256']:
+        if (signed != catalog or name != package.name or candidate.sha256 != state['sha256']
+                or candidate.version != state['version'] or candidate.key_id != state['key_id']
+                or candidate.size != state['size']):
             raise check.Refusal('changed_during_check')
         check._verify_package(package, candidate)
-        check._artifact_digest(app, app_stamp, app_digest)
+        if not image:
+            check._artifact_digest(app, app_stamp, app_digest)
         _, unchanged = stack.enter_context(transfer._stopped_source_guard(data))
 
         def recheck():
             _ready(stopped)
             unchanged()
+            if image and transfer._stat_stamp(package.parent.lstat()) != transfer._stat_stamp(folder):
+                raise check.Refusal('changed_during_check')
             for path, stamp in stamps.items():
                 check._require_unchanged(path, stamp)
 
         def verify():
             recheck()
-            certificate, current = win.verify_setup(package, candidate, recheck)
-            if certificate != state['certificate_sha256'] or current != pins[0]:
-                raise check.Refusal('windows_signature_failed')
+            if image:
+                if mac.verify_image(package, candidate, recheck) != state['developer_team']:
+                    raise check.Refusal('macos_signature_failed')
+            else:
+                certificate, current = win.verify_setup(package, candidate, recheck)
+                if certificate != state['certificate_sha256'] or current != host:
+                    raise check.Refusal('windows_signature_failed')
             check._artifact_digest(package, package_stamp, candidate.sha256)
 
         verify()
         for name in recovery._LIMITS:
             path = data / name
             if os.path.lexists(path):
-                stack.enter_context(_pin(path))
+                stack.enter_context(pin(path))
         schema = check._database(data)
         if schema is None:
             raise check.Refusal('database_required')
@@ -154,7 +172,7 @@ def _handoff(data, catalog, state, pins, password, stopped):
         digest = hashlib.sha256(raw).hexdigest()
         point = data.parent / f'pre-update-{PRODUCT_VERSION}-{secrets.token_hex(8)}.pwr'
         transfer._publish_file(point, raw, point.parent.lstat(), recheck)
-        stack.enter_context(_pin(point))
+        stack.enter_context(pin(point))
         stamps[point] = check._stamp(point)
         saved, _ = transfer._read_regular_file(point, recovery._MAX_POINT)
         if saved != raw:
@@ -166,18 +184,30 @@ def _handoff(data, catalog, state, pins, password, stopped):
             raise check.Refusal('rehearsal_open_failed')
         del saved, files, restored
         recheck()
-        prompt = tr('Передать установщик Windows? Отмена сохранит копию. Приложение уже закрыто.',
-                    'Open setup with Windows? Cancel keeps the recovery point. Desktop has closed.')
+        if image:
+            prompt = tr('Открыть DMG? Отмена сохранит копию. Проверьте приложение внутри образа '
+                        'и скопируйте его в «Программы» вручную.',
+                        'Open the DMG? Cancel keeps the recovery point. Check the app inside '
+                        'the image and copy it to Applications manually.')
+            signer = f"Developer ID {state['developer_team']}"
+            dialog = mac.dialog
+        else:
+            prompt = tr('Передать установщик Windows? Отмена сохранит копию. Приложение уже закрыто.',
+                        'Open setup with Windows? Cancel keeps the recovery point. Desktop has closed.')
+            signer = f"Authenticode SHA-256 {state['certificate_sha256']}"
+            dialog = _dialog
         backup = tr('Проверенная копия', 'Verified recovery point')
-        if not _dialog(f"{prompt}\n\n{PRODUCT_VERSION} → {candidate.version}\n{package.name}\n"
-                       f"SHA-256 {candidate.sha256}\nAuthenticode SHA-256 {state['certificate_sha256']}\n\n"
-                       f"{backup}\n{point}\nSHA-256 {digest}", confirm=True):
+        if not dialog(f"{prompt}\n\n{PRODUCT_VERSION} → {candidate.version}\n{package.name}\n"
+                      f"SHA-256 {candidate.sha256}\n{signer}\n\n"
+                      f"{backup}\n{point}\nSHA-256 {digest}", confirm=True):
             return False
         verify()
         with check._checked_open(point, stamps[point]) as stream:
             if hashlib.file_digest(stream, 'sha256').hexdigest() != digest:
                 raise check.Refusal('recovery_changed')
         recheck()
+        if image:
+            return mac.open_image(package, package_stamp, candidate, state['developer_team'], recheck)
         return _launch(package)
 
 
@@ -198,7 +228,15 @@ def finish(data, catalog, state, pins, password, stopped):
     except (sqlite3.Error, db.DbError):
         code = 'database_not_verified'
     except Exception:
-        code = 'windows_handoff_failed'
+        code = 'macos_open_failed' if state.get('macos_verified') else 'windows_handoff_failed'
+    if state.get('macos_verified'):
+        try:
+            mac.dialog(tr('Не удалось подтвердить открытие DMG. Проверьте копию и выпуск ещё раз.',
+                          'Could not confirm opening the DMG. Check the recovery point and release again.')
+                       + '\n' + code)
+        except Exception:
+            pass  # The native dialog itself may be unavailable.
+        return 1
     _dialog(tr('Не удалось подтвердить запуск установки. Проверьте копию и повторите проверку выпуска.',
                'Could not confirm setup launch. Check the recovery point and verify the release again.')
             + '\n' + code)
