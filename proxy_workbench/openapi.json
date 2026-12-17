@@ -2794,6 +2794,15 @@
               }
             },
             "description": "unknown parameters are rejected"
+          },
+          {
+            "name": "If-None-Match",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Weak ETag of a previous selection. A 304 retains its original as_of and elapsed_s."
           }
         ],
         "responses": {
@@ -2880,6 +2889,9 @@
                 }
               }
             }
+          },
+          "304": {
+            "description": "not modified, see ETag"
           },
           "400": {
             "description": "documented error with a stable E_* code",

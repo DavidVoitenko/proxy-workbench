@@ -1026,6 +1026,20 @@ def _can_validate_page(principal):
     return type(principal) is Principal and principal.kind in ('api_key', 'subscription', 'legacy')
 
 
+@dataclass(frozen=True)
+class _MatchCall(Call):
+    offered: str = ''
+
+
+class MatchRead(dict):
+    """An authenticated private selection or the validated tag alone."""
+
+    def __init__(self, data, tag):
+        super().__init__(data or {})
+        self.tag = tag
+        self.not_modified = data is None
+
+
 class _ConditionalResultsCall(Call):
     """Only the HTTP response writer may defer copying a page until an ETag miss."""
 
@@ -1247,6 +1261,11 @@ class Route:
         if self.operation == 'collections.matches':
             notes.append('Requires an API key with collections.read, read.results and read.results.detail. '
                          'Current saved private results only. A shortfall never creates a job or makes a network request.')
+            out['parameters'].append({
+                'name': 'If-None-Match', 'in': 'header', 'required': False,
+                'schema': {'type': 'string'},
+                'description': 'Weak ETag of a previous selection. A 304 retains its original as_of and elapsed_s.',
+            })
             count = {'type': 'integer', 'minimum': 0}
             fields = dict(proxy={'type': 'string'}, country={'type': ['string', 'null']},
                           checked_at={'type': 'number'}, valid_until={'type': 'number'}, reused={'const': True})
@@ -1288,7 +1307,7 @@ class Route:
         success = '202' if self.async_job else '200'
         result = {success: {'description': 'job id and location' if self.async_job else 'result',
                             'content': {'application/json': {'schema': {'type': 'object'}}}}}
-        if self.paginated or self.operation == 'jobs.progress':
+        if self.paginated or self.operation in ('jobs.progress', 'collections.matches'):
             result['304'] = {'description': 'not modified, see ETag'}
         return {**result, **{code: error_response() for code in codes}}
 
@@ -2512,7 +2531,11 @@ class ApiV1:
         self._apply_guard(route, body)
         expected = self._expected_revision(request, body, route)
         call_type = Call
-        if (route.operation == 'results.list' and request.header('If-None-Match')
+        options = {}
+        if route.operation == 'collections.matches' and _can_validate_page(principal):
+            call_type = _MatchCall
+            options['offered'] = (request.header('If-None-Match') or '').strip()
+        elif (route.operation == 'results.list' and request.header('If-None-Match')
                 and _can_validate_page(principal)):
             call_type = _ConditionalResultsCall
         elif (route.operation == 'jobs.progress' or
@@ -2523,7 +2546,7 @@ class ApiV1:
         call = call_type(operation=route.operation, principal=principal, params=params,
                          query=query, body=body, idempotency_key=idem_key,
                          expected_revision=expected, deadline_s=self.config.request_timeout_s,
-                         path=request.path, method=request.method)
+                         path=request.path, method=request.method, **options)
         self.slots.acquire()
         # The key's own slot is taken after the server-wide one and released in
         # the same `finally`, so a refusal by either limiter cannot leak the
@@ -2847,6 +2870,11 @@ class ApiV1:
             return Response(200, bytes(data),
                             str(result.get('content_type') or 'application/octet-stream'),
                             tuple(headers))
+        if route.operation == 'collections.matches' and type(result) is MatchRead:
+            headers.append(('ETag', result.tag))
+            if result.not_modified:
+                headers.extend(self._cors_headers(request))
+                return Response(304, b'', 'application/json; charset=utf-8', tuple(headers))
         validator = None
         if ((type(result) is ProgressRead or (route.operation == 'results.list' and type(result) is ResultPage))
                 and _can_validate_page(principal)):
@@ -2907,7 +2935,10 @@ class ApiV1:
                                          'a long operation must return a job id'))
             headers.append(('Location', f'{API_PREFIX}/jobs/{body["job_id"]}'))
         payload = json.dumps(body, ensure_ascii=False, default=str).encode('utf-8')
-        if route.method == 'GET':
+        if route.operation == 'collections.matches':
+            # Only the private reader can prove that the time window is stable.
+            headers.extend(self._cors_headers(request))
+        elif route.method == 'GET':
             etag = '"' + hashlib.sha256(payload).hexdigest()[:32] + '"'
             if validator is not None:
                 with self._page_lock:
