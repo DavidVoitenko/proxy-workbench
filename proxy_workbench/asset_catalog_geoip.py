@@ -1,0 +1,239 @@
+"""Install authenticated DB-IP data offline. Retain the signed version floor on recovery."""
+from __future__ import annotations
+
+from contextlib import contextmanager, suppress
+import json
+import os
+import re
+import sys
+import time
+
+from . import asset_catalog as catalog, corporate_bundle as files, geo, geoip, offline_kit as kit
+from . import pipx_mirror, vpn_distribution as dist
+from .offline_delivery import _read_bounded
+from .pipx_update import _json, _require, _sha
+from .vpn_exits import VpnError
+
+
+def _stamp(path, *, folder=False):
+    try:
+        info = dist._local(path).lstat()
+    except FileNotFoundError:
+        return None
+    dist._safe(info, directory=folder, private=False)
+    if os.name == 'posix':
+        _require(info.st_uid == os.geteuid() and not info.st_mode & 0o022, 'unsafe_permissions')
+    identity = (info.st_dev, info.st_ino)
+    return identity if folder else (*identity, info.st_size, info.st_mtime_ns, info.st_ctime_ns)
+
+
+def _paths(data):
+    _require(os.name != 'nt' or sys.version_info >= (3, 13), 'private_storage_unavailable')
+    data = dist._local(data)
+    _require(_stamp(data, folder=True), 'data_required')
+    target = geoip.default_path(data)
+    _stamp(target.parent, folder=True)
+    return target, target.parent / '.signed-country'
+
+
+def _latest(history, public):
+    """Use a separate installation floor even for a release supplied without fetch."""
+    if not _stamp(history, folder=True):
+        return 0, None
+    dist._safe(history.lstat(), directory=True)
+    highest = 0
+    for path in history.iterdir():
+        if re.fullmatch(r'\.pwb-kit-[0-9a-f]{32}', path.name):
+            continue  # interrupted staging never authorizes a version
+        _require(re.fullmatch('v[1-9][0-9]{0,14}', path.name), 'invalid_geoip_history')
+        dist._safe(path.lstat(), directory=True)
+        highest = max(highest, int(path.name[1:]))
+    if not highest:
+        return 0, None
+    doc = catalog._catalog(history / f'v{highest}', public, highest, current=False)
+    _require('geoip' in doc['assets'], 'invalid_geoip_history')
+    return highest, doc
+
+
+def _snapshot(target):
+    meta = geo.meta_path(target)
+    state = dict(data=str(target.parent.parent), identity=_stamp(target.parent.parent, folder=True),
+                 database=_stamp(target), metadata=_stamp(meta))
+    raw = _read_bounded(target, geoip.MAX_DOWNLOAD_BYTES, 'geoip_too_large') if state['database'] else None
+    status = _read_bounded(meta, 4096, 'invalid_geoip_metadata') if state['metadata'] else b'{}'
+    state.update(sha256=_sha(raw) if raw is not None else None, meta_sha256=_sha(status))
+    return state, raw, status
+
+
+def _check(target, state):
+    _require(_stamp(target.parent.parent, folder=True) == state['identity']
+             and _stamp(target) == state['database'] and _stamp(geo.meta_path(target)) == state['metadata'],
+             'changed_file')
+
+
+@contextmanager
+def _writer(target, state):
+    _check(target, state)
+    parent = target.parent
+    parent.mkdir(mode=0o700, exist_ok=True)
+    identity = _stamp(parent, folder=True)
+    with dist._writer(parent), files._directory(parent) as fd:
+        if fd is not None:
+            info = os.fstat(fd)
+            _require(identity == (info.st_dev, info.st_ino), 'changed_file')
+        _check(target, state)
+        yield fd, identity
+
+
+def _replace(writer, target, raw, expected, recheck):
+    """Fsync and verify a private sibling before the sole activation rename."""
+    fd, identity = writer
+    name = '.pwb-geoip-' + os.urandom(16).hex()
+    path = target.parent / name
+    stage = path if fd is None else name
+    dest = target if fd is None else target.name
+    created = {}
+    try:
+        files._write(fd, stage, raw, created)
+        stamp = _stamp(path)
+        _require(_read_bounded(path, len(raw), 'changed_file') == raw, 'changed_file')
+        recheck()
+        _require(identity == _stamp(target.parent, folder=True) and _stamp(target) == expected
+                 and stamp == _stamp(path) and os.path.samestat(created[stage], path.lstat()), 'changed_file')
+        if expected is None:
+            files._publish(fd, stage, dest)
+        else:
+            os.replace(stage, dest, src_dir_fd=fd, dst_dir_fd=fd)
+    finally:
+        if stage in created:
+            with suppress(OSError):
+                if os.path.samestat(created[stage], os.stat(stage, dir_fd=fd, follow_symlinks=False)):
+                    os.unlink(stage, dir_fd=fd)
+
+
+def _receipt(folder):
+    raw = _read_bounded(folder / 'before.json', 8192, 'invalid_geoip_history')
+    try:
+        record = json.loads(raw.decode('ascii'), object_pairs_hook=dist._unique)
+        if (type(record) is not dict or record.keys() != {'sha256', 'meta_sha256'}
+                or record['sha256'] is not None and not re.fullmatch('[a-f0-9]{64}', record['sha256'])
+                or not re.fullmatch('[a-f0-9]{64}', record['meta_sha256']) or raw != _json(record)):
+            raise ValueError
+        return record
+    except (ValueError, TypeError, RecursionError):
+        raise VpnError('invalid_geoip_history') from None
+
+
+def _reserve(history, folder, doc, signature, before, previous, status, recheck):
+    history.mkdir(mode=0o700, exist_ok=True)
+    dist._safe(dist._local(history).lstat(), directory=True)
+    content = {'catalog.json': _json(doc), 'catalog.sig': signature, 'before.json': _json(before)}
+    if previous is not None:
+        content.update({'previous.gz': previous, 'previous.meta.json': status})
+    with kit._staged_folder(folder, history.lstat(), 'changed_file') as (root, stage):
+        for name, raw in content.items():
+            kit._write_new(root / name, raw, stage)
+            _require(_read_bounded(root / name, len(raw), 'changed_file') == raw, 'changed_file')
+        recheck()
+
+
+def _mark_applied(folder):
+    marker = folder / 'applied'
+    if not _stamp(marker):
+        files.publish_private_file(marker, b'1')
+
+
+def install(args, public, doc, signature, raw, unchanged):
+    target, history = _paths(args.data)
+    root = dist._local(args.directory)
+    _require(not target.is_relative_to(root) and not root.is_relative_to(target.parent), 'unsafe_path')
+    _require(public == pipx_mirror._key(target.parent, args.public_key_file), 'changed_file')
+    state, previous, status = _snapshot(target)
+    highest, latest = _latest(history, public)
+    folder = history / f'v{args.version}'
+    before = dict(sha256=state['sha256'], meta_sha256=state['meta_sha256'])
+    resume = highest == args.version
+    if resume:
+        # A stopped writer can leave a reservation, but never reuse an applied release.
+        _require(doc == latest and not _stamp(folder / 'applied') and before == _receipt(folder)
+                 and state['sha256'] != doc['assets']['geoip']['sha256'], 'version_not_newer')
+    else:
+        _require(args.version > highest, 'version_not_newer')
+    if latest:
+        last = history / f'v{highest}'
+        current = latest['assets']['geoip']['sha256']
+        if _stamp(last / 'restored') or not _stamp(last / 'applied') and state['sha256'] != current:
+            current = _receipt(last)['sha256']
+        _require(state['sha256'] == current, 'geoip_changed')
+    if previous is not None:
+        catalog._validate('geoip', previous)
+    pin = _sha(_json(dict(action='install-geoip-v1', catalog=args.confirm_sha256, state=state,
+                          highest=highest, resume=resume)))
+    result = dict(code='geoip_planned', applied=False, install_sha256=pin,
+                  previous_sha256=state['sha256'], highest_version=highest, resume=resume)
+    unchanged()
+    _check(target, state)
+    if args.preview:
+        return result
+    _require(pin == args.install_geoip, 'install_plan_mismatch')
+
+    def check_previous():
+        _check(target, state)
+        _require(_latest(history, public) == (highest, latest), 'changed_file')
+        unchanged()
+
+    def check_reserved():
+        _check(target, state)
+        _require(_latest(history, public) == (args.version, doc) and before == _receipt(folder)
+                 and not _stamp(folder / 'applied'), 'changed_file')
+        unchanged()
+
+    with _writer(target, state) as writer:
+        check_previous()
+        if not resume:
+            _reserve(history, folder, doc, signature, before, previous, status, check_previous)
+        _replace(writer, target, raw, state['database'], check_reserved)
+        _mark_applied(folder)
+        metadata = _json(dict(kind=geo.COUNTRY_DATABASE, version=f'catalog-v{args.version}',
+                              installed_at=time.time()))
+        _replace(writer, geo.meta_path(target), metadata, state['metadata'], lambda: None)
+    return dict(result, code='geoip_installed', applied=True, highest_version=args.version)
+
+
+def restore(args):
+    target, history = _paths(args.data)
+    public = pipx_mirror._key(history, args.public_key_file)
+    highest, doc = _latest(history, public)
+    _require(highest and highest == args.version, 'version_mismatch')
+    digest = catalog._confirm(doc, args.confirm_sha256)
+    folder = history / f'v{highest}'
+    before = _receipt(folder)
+    _require(before['sha256'], 'geoip_backup_unavailable')
+    raw = _read_bounded(folder / 'previous.gz', geoip.MAX_DOWNLOAD_BYTES, 'geoip_backup_mismatch')
+    status = _read_bounded(folder / 'previous.meta.json', 4096, 'geoip_backup_mismatch')
+    _require(_sha(raw) == before['sha256'] and _sha(status) == before['meta_sha256'], 'geoip_backup_mismatch')
+    preview = catalog._validate('geoip', raw)
+    state, _, _ = _snapshot(target)
+    _require(before['sha256'] != state['sha256'] or before['meta_sha256'] != state['meta_sha256'],
+             'geoip_already_restored')
+    pin = _sha(_json(dict(action='restore-geoip-v1', catalog=digest, state=state, before=before)))
+    result = dict(ok=True, code='geoip_restore_planned', applied=False, publisher=doc['publisher'],
+                  catalog_sha256=digest, highest_version=highest, current_sha256=state['sha256'],
+                  previous_sha256=before['sha256'], restore_sha256=pin, preview=preview)
+    if args.preview:
+        return result
+    _require(args.restore_sha256 == pin, 'install_plan_mismatch')
+
+    def recheck():
+        _check(target, state)
+        _require(public == pipx_mirror._key(history, args.public_key_file)
+                 and _latest(history, public) == (highest, doc) and before == _receipt(folder), 'changed_file')
+
+    with _writer(target, state) as writer:
+        recheck()
+        _mark_applied(folder)
+        if not _stamp(folder / 'restored'):
+            files.publish_private_file(folder / 'restored', b'1')
+        _replace(writer, target, raw, state['database'], recheck)
+        _replace(writer, geo.meta_path(target), status, state['metadata'], lambda: None)
+    return dict(result, code='geoip_restored', applied=True)

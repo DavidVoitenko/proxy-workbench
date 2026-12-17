@@ -15,6 +15,7 @@ import gzip
 import io
 import ipaddress
 import re
+import zlib
 from pathlib import Path
 
 DB_NAME = 'dbip-country-lite.csv.gz'
@@ -152,6 +153,64 @@ def validate_download(body):
         raise ValueError('GEOIP_INVALID') from exc
     if not any(True for _ in _parse_rows(head)):
         raise ValueError('GEOIP_INVALID')
+
+
+# Signed releases must survive full validation before they can replace live data.
+# Keep the more permissive legacy reader unchanged for manually supplied files.
+MAX_COUNTRY_BYTES = 128 * 1024 * 1024
+MAX_COUNTRY_ROWS = 2_000_000
+
+
+def _country_lines(body):
+    """Stream one bounded gzip member and require its CRC and exact end."""
+    if not 0 < len(body) <= MAX_DOWNLOAD_BYTES:
+        raise ValueError('GEOIP_INVALID')
+    decoder = zlib.decompressobj(31)
+    total = 0
+    tail = b''
+    try:
+        for index in range(0, len(body), 65536):
+            block = body[index:index + 65536]
+            while block:
+                chunk = decoder.decompress(block, 65536)
+                block = decoder.unconsumed_tail
+                total += len(chunk)
+                if total > MAX_COUNTRY_BYTES or decoder.unused_data:
+                    raise ValueError('GEOIP_INVALID')
+                *lines, tail = (tail + chunk).split(b'\n')
+                if len(tail) > 96:
+                    raise ValueError('GEOIP_INVALID')
+                for line in lines:
+                    yield line.removesuffix(b'\r')
+    except zlib.error as exc:
+        raise ValueError('GEOIP_INVALID') from exc
+    if not decoder.eof:
+        raise ValueError('GEOIP_INVALID')
+    if tail:
+        yield tail
+
+
+def inspect_country_asset(body):
+    """Validate all DB-IP Country Lite ranges in lookup order, without building an index."""
+    last = {4: -1, 6: -1}
+    counts = {4: 0, 6: 0}
+    countries = set()
+    for number, line in enumerate(_country_lines(body), 1):
+        if number > MAX_COUNTRY_ROWS or len(line) > 96 or b'%' in line:
+            raise ValueError('GEOIP_INVALID')
+        start, end, code = line.decode('ascii').split(',')
+        first, final = ipaddress.ip_address(start), ipaddress.ip_address(end)
+        family = first.version
+        if (final.version != family or not last[family] < int(first) <= int(final)
+                or not COUNTRY_CODE.fullmatch(code)):
+            raise ValueError('GEOIP_INVALID')
+        last[family] = int(final)
+        if code != 'ZZ':  # CountryDB skips unassigned ranges.
+            counts[family] += 1
+            countries.add(code)
+    if not countries:
+        raise ValueError('GEOIP_INVALID')
+    return dict(countries=len(countries), ipv4_ranges=counts[4], ipv6_ranges=counts[6])
 
 
 # Provider (ASN) database: DB-IP "IP to ASN Lite", lines of first_ip,last_ip,asn,organization.

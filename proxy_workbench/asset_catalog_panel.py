@@ -56,6 +56,7 @@ def _review(payload):
     doc = catalog._parse_catalog(raw, signature, public, version)
     catalog._confirm(doc, digest)
     assets = doc['assets']
+    _require(assets.keys() <= _SUMMARY_FIELDS.keys(), 'invalid_files')  # CLI-only kinds
     _require(files.keys() == {catalog._CATALOG, catalog._SIGNATURE, *(k + '.json' for k in assets)},
              'invalid_files')
     _require(len(raw) + len(signature) + sum(pin['size'] for pin in assets.values()) <= _MAX_RELEASE,
