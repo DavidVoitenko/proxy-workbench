@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: MIT
-//! Local controller for a disposable fixture or one owner-approved file.
+//! Local controller and separate macOS launchd entry point.
 #![forbid(unsafe_code)]
 #![cfg(unix)]
 
@@ -17,6 +17,8 @@ fn main() -> Result<(), &'static str> {
     }
     let args: Vec<_> = std::env::args_os().skip(1).collect();
     match args.as_slice() {
+        #[cfg(target_os = "macos")]
+        [cmd] if cmd == "macos-service" => vpn_helper::macos_service().map_err(|_| "service refused"),
         [cmd] if cmd == "local" => local::run(false, None, None),
         [cmd, flag, path] if cmd == "local" && flag == "--preflight" => {
             local::run(false, None, Some(Path::new(path)))

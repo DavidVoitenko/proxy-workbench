@@ -48,7 +48,7 @@ const RELEASES: [(&str, &str, u64, &str); 4] = [
     ),
 ];
 
-fn release() -> Result<(u64, Revision), Denied> {
+pub(crate) fn release() -> Result<(u64, Revision), Denied> {
     let os = match std::env::consts::OS {
         "macos" => "darwin",
         os => os,
@@ -68,7 +68,7 @@ fn release() -> Result<(u64, Revision), Denied> {
 // Keep the opened descriptor and reject replacement, link, mode and timestamp
 // changes between inspection and either invocation. Trust the same UID and
 // directory ancestors throughout, as for the profile store.
-fn verify_file(
+pub(crate) fn verify_file(
     path: &Path,
     file: &File,
     uid: u32,

@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: MIT
-//! Unix command admission and local profile lifecycle. No VPN launcher or system changes.
+//! Unix command admission, local profile lifecycle and a separate macOS launchd entry.
 //!
 //! Peer identity comes from the `vpn-helper-peer` seam (`peer/`), which holds
 //! the only platform FFI. This crate stays `forbid(unsafe_code)`.
@@ -15,6 +15,10 @@ use std::os::unix::fs::FileTypeExt;
 use std::os::unix::net::UnixStream;
 use std::time::{Duration, Instant};
 
+#[cfg(target_os = "macos")]
+mod macos;
+#[cfg(target_os = "macos")]
+pub use macos::macos_service;
 mod pair;
 pub mod preflight;
 mod process;

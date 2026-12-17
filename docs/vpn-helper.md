@@ -1,12 +1,16 @@
 # Local VPN command admission and profile lifecycle
 
-[The Rust library](../native/vpn-helper/src/lib.rs) is an unprivileged,
-Unix-only component under the repository's [MIT license](../LICENSE).
+The [Rust helper](../native/vpn-helper/src/lib.rs) is Unix-only and uses
+the repository's [MIT license](../LICENSE). Its `local` mode runs under an
+ordinary account. The separate [macOS launchd service](#macos-launchd-service)
+can start a system tunnel using one administrator-approved profile.
+
 `Gate` checks one operation on an already connected Unix stream. The
 [session adapter](../native/vpn-helper/src/session.rs) owns a gate and
-dispatches admitted operations to a trusted local `Runtime`. The library
-can run a cooperating child process under the same ordinary account. It
-installs no service and creates no public listener, tunnel or host network changes.
+dispatches admitted operations to a trusted local `Runtime`. The local
+controller can run a cooperating child process under the same ordinary
+account. It installs no service and creates no public listener, tunnel or
+host network changes.
 
 ## Run the local example
 
@@ -179,6 +183,66 @@ VPN_HELPER_TEST_CORE=/absolute/path/to/mihomo \
 
 The real-core check passed on macOS arm64, including a separate local run
 under a network-denying sandbox. Other targets remain unverified here.
+
+## macOS launchd service
+
+Only a system job should invoke the [service entry point](../native/vpn-helper/src/macos.rs).
+Its entire argument vector is
+`["/Library/PrivilegedHelperTools/ProxyWorkbench/vpn-helper", "macos-service"]`.
+It takes no input from a user, accepts no options or client connections and
+never installs itself or requests privileges. The local controller and its
+worker protocol cannot select this mode.
+
+The administrator controls the system job, helper and profile. Before
+enabling the job, verify the publisher and review the complete generated
+profile, including DNS and TUN settings. Keep external controllers, additional
+listeners, providers and external file references out of the profile.
+The helper checks the approved bytes and delegates configuration validation
+to Mihomo. It has no separate policy parser or sandbox. A party able to
+replace both the profile and its digest already controls the job.
+
+All paths below are relative to `/Library/PrivilegedHelperTools/ProxyWorkbench`.
+The directory, all ancestors and files must belong to root, with no symlinks,
+extended ACLs, special permission bits or group or other write access. Every
+file must be regular and have one link.
+
+| Entry | Requirement |
+| --- | --- |
+| `vpn-helper` | Owner-executable, signed with Apple Developer ID Application |
+| `mihomo` | Owner-executable raw Darwin binary matching the architecture, length and SHA-256 in the [preflight table](../native/vpn-helper/src/preflight.rs) |
+| `default.json` | Mode `0600`, 1 byte to 8 MiB inclusive |
+| `default.sha256` | Mode `0600`, 64 lowercase hexadecimal characters followed by exactly one LF, covering all bytes of `default.json` |
+| `run/` | Mode `0700`, created if absent. Only regular, non-executable cache files are accepted inside. |
+
+The helper requires real and effective UID 0, parent PID 1 and the fixed
+executable path. Parent PID alone cannot authenticate a particular job label.
+The system `/usr/bin/codesign` checks the live helper PID with `--verify --strict`,
+the Apple anchor and the Developer ID intermediate and application certificate
+requirements. This rejects ad-hoc signatures. The check does not pin a
+specific Team ID or verify notarization.
+
+The helper runs `mihomo -t -d RUN -f -` and only on success replaces itself
+with `mihomo -d RUN -f -`. Here `RUN` is the absolute path of `run/`, used as
+the working directory and for `HOME`, `XDG_CONFIG_HOME`, `XDG_CACHE_HOME`
+and `TMPDIR`. The inherited environment is cleared. Both invocations read the
+same verified read-only profile descriptor on standard input, rewound before
+each use. The helper checks file identity, permissions, change time and size
+again before both commands. The signature and configuration checks each
+have a 15-second deadline. Command output is discarded. Refusal returns
+a nonzero status without printing profile data.
+
+After handoff, launchd can stop Mihomo directly using the same PID. Stop
+the job before replacing any artifact, then review and approve the new
+profile and digest together. No live reload or revocation channel is provided.
+The administrator must keep the installation and running files trusted
+throughout use.
+
+On macOS, `cargo test --offline --locked --workspace --manifest-path native/vpn-helper/Cargo.toml`
+checks [direct CLI refusal](../native/vpn-helper/tests/macos_service.rs) and
+[simulated startup](../native/vpn-helper/src/macos_tests.rs), including
+file replacement between validation and handoff. Tests simulate signature
+verification and both Mihomo invocations. They provide no evidence of a signed
+system job, routing, DNS behavior, leak protection or cleanup on a device.
 
 ## Process runtime
 
@@ -411,7 +475,7 @@ The adapter does not implement privileged execution.
 The trusted supervisor supplies a fresh, exclusive `UnixStream::pair()`
 created under the intended unprivileged account. It gives one endpoint to
 each side and closes any other copies. Both sides require unnamed local and
-peer addresses. The library accepts already-open streams only. It has no
+peer addresses. The adapter accepts already-open streams only. It has no
 endpoint discovery, socket path, launcher or listener.
 
 1. The controller calls `gate.issue_to(command, stream)`. The gate checks
@@ -604,7 +668,6 @@ to check registration, owner and permission failures, replacement, links,
 growth, changed bytes and revocation after confirmation.
 
 An approval UI, durable approvals, a general launcher for passing individual
-command descriptors and Windows transport remain unimplemented. Before any privileged
-execution, the helper must separately enforce administrator-controlled
-storage, executable pinning, configuration construction and path confinement.
-This suite provides no evidence of VPN operation or traffic leak protection.
+command descriptors and Windows transport remain unimplemented. The macOS
+service has no bridge to these unprivileged command descriptors. This suite
+provides no evidence of VPN operation or traffic leak protection.
