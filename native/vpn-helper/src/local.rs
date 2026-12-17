@@ -1,0 +1,118 @@
+// SPDX-License-Identifier: MIT
+//! Run one fixed local plan. The optional inherited owner socket stays silent.
+#![forbid(unsafe_code)]
+
+use std::fs::{self, DirBuilder};
+use std::io::{self, Write};
+use std::os::fd::AsFd;
+use std::os::unix::fs::DirBuilderExt;
+use std::os::unix::net::UnixStream;
+use std::path::Path;
+use std::time::Duration;
+use vpn_helper::{
+    confirm_pair, is_worker, serve_worker, Command, Denied, End, ProcessRuntime, ProfileStore,
+    Revision, Role, Runtime, State, KERNEL_PEER_CHECK,
+};
+
+const FIXTURE: &[u8] = b"synthetic-profile/1\ncredential-revision=7\n";
+const ID: &str = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
+const PIN: &str = "2186c96a35aa697ed6e63c1b81bae0a7abdbc8b3ba83026bc768a0541515e7ff";
+
+// Validate the exact bytes on every load. Cleanup is valid even after a
+// partial start or an interrupted apply.
+struct Worker;
+
+impl Runtime for Worker {
+    fn start(&mut self, snapshot: &[u8]) -> Result<(), Denied> {
+        self.apply_profile(snapshot)
+    }
+
+    fn apply_profile(&mut self, snapshot: &[u8]) -> Result<(), Denied> {
+        if snapshot != FIXTURE {
+            return Err(Denied);
+        }
+        Ok(())
+    }
+
+    fn stop(&mut self) -> Result<(), Denied> {
+        Ok(())
+    }
+}
+
+pub fn run(inherited: bool) -> Result<(), &'static str> {
+    if is_worker() {
+        return serve_worker(Worker).map_err(|_| "worker failed");
+    }
+    let root = std::env::temp_dir().join(format!("vpn-helper-{}", std::process::id()));
+    DirBuilder::new()
+        .mode(0o700)
+        .create(&root)
+        .map_err(|_| "temporary directory unavailable")?;
+    let result = controller(&root, inherited);
+    match fs::remove_file(root.join(ID)) {
+        Err(err) if err.kind() != io::ErrorKind::NotFound => return Err("profile cleanup failed"),
+        _ => {}
+    }
+    fs::remove_dir(root).map_err(|_| "directory cleanup failed")?;
+    let end = result?;
+    writeln!(io::stdout(), "{end:?}").map_err(|_| "output failed")
+}
+
+fn controller(root: &Path, inherited: bool) -> Result<End, &'static str> {
+    // Derive the expected UID independently, never from inherited input.
+    let (local, _owner) = UnixStream::pair().map_err(|_| "pair unavailable")?;
+    let uid = KERNEL_PEER_CHECK(&local).ok_or("identity unavailable")?;
+    let control = if inherited {
+        let input = io::stdin()
+            .as_fd()
+            .try_clone_to_owned()
+            .map_err(|_| "owner unavailable")?;
+        UnixStream::from(input)
+    } else {
+        local
+    };
+    let pin = Revision::parse(PIN).map_err(|_| "invalid pin")?;
+    let mut store = ProfileStore::open(uid, root).map_err(|_| "store unavailable")?;
+    store
+        .register(ID, pin, FIXTURE)
+        .map_err(|_| "registration denied")?;
+    let runtime = ProcessRuntime::new(Duration::from_secs(2)).map_err(|_| "invalid timeout")?;
+    let mut session = store
+        .session(ID, pin, Role::Operator, runtime)
+        .map_err(|_| "binding denied")?;
+    // No command or transport error may skip the explicit cleanup result.
+    let outcome = (|| -> Result<(), Denied> {
+        session.watch_owner(control)?;
+        let mut execute = |command| {
+            let (owner, client) = UnixStream::pair().map_err(|_| Denied)?;
+            let attempt = session.issue_to(command, owner)?;
+            let submitted = confirm_pair(client, uid, command)?;
+            let receipt = attempt.receive()?;
+            if receipt.id != submitted {
+                return Err(Denied);
+            }
+            writeln!(io::stdout(), "{} {:?}", receipt.id, receipt.state).map_err(|_| Denied)
+        };
+        execute(Command::Start(pin))?;
+        execute(Command::Status)?;
+        execute(Command::ApplyProfile(pin))?;
+        if inherited {
+            // The session monitor owns detection and immediate termination.
+            // Wait only for its result, including unexpected worker death.
+            while session.state() == State::Running {
+                std::thread::sleep(Duration::from_millis(25));
+            }
+        } else {
+            execute(Command::Stop)?;
+        }
+        Ok(())
+    })();
+    let revoked = store.revoke(ID);
+    let end = session.finish().map_err(|_| "cleanup failed")?;
+    revoked.map_err(|_| "revocation failed")?;
+    outcome.map_err(|_| "denied")?;
+    match (inherited, end) {
+        (true, End::OwnerLost) | (false, End::Closed) => Ok(end),
+        _ => Err("unexpected session end"),
+    }
+}

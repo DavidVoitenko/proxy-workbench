@@ -38,6 +38,8 @@
 use std::os::unix::net::UnixStream;
 
 pub mod group;
+mod stream;
+pub use stream::is_stream;
 
 /// Whether this build can ask the kernel for a peer UID at all.
 /// When `false`, [`peer_uid`] always returns `None`.

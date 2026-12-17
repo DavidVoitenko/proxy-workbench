@@ -10,27 +10,86 @@ installs no service and creates no public listener, tunnel or host network chang
 
 ## Run the local example
 
-From the repository root on a supported Unix host, use an ordinary user account.
+Run the [local controller](../native/vpn-helper/src/local.rs) from a source
+checkout on a supported Unix host as an ordinary user. This checks the
+helper lifecycle without a VPN core, personal profile or network access.
 
 ```sh
-cargo run --offline --locked --manifest-path native/vpn-helper/Cargo.toml --example local_session
+cargo run --offline --locked --manifest-path native/vpn-helper/Cargo.toml -- local
 ```
 
-The [example](../native/vpn-helper/examples/local_session.rs) registers a
-synthetic snapshot in a private temporary directory. It keeps a dedicated
-owner socket open and uses a fresh unnamed Unix socket pair per operation.
-It starts a child copy of the example, checks the session state, reapplies
-the same reviewed snapshot and waits for the child to exit on stop. The
-worker must receive the expected bytes twice. On return the example
-removes its temporary file and directory.
-The last line is `Closed`. No client connection, personal profile, VPN core,
-system privileges or service installation is needed.
+The controller registers one built-in synthetic profile in a private
+temporary directory. It starts a supervised worker, checks status,
+reapplies the same pinned bytes and stops the worker. Each operation uses
+a fresh unnamed Unix socket pair. The expected output is
+
+```text
+1 Running
+2 Running
+3 Running
+4 Stopped
+Closed
+```
+
+The numbers are operation IDs. The last line confirms session cleanup,
+revocation of the in-memory approval and removal of the temporary profile
+and directory. A failure returns a nonzero exit status. The previous
+`--example local_session` entry runs the same plan.
+
+### Keep the helper running while a local owner is present
+
+A local launcher can run `vpn-helper local --owner-stdin` and pass one end
+of an unnamed Unix **stream** socket pair as standard input. Only the
+launcher holds the opposite end. The controller checks the peer against
+its own ordinary UID. It refuses a pipe, terminal, datagram socket or
+already closed owner before starting the worker.
+
+To try this after the command above with Cargo's default target directory,
+run the following from the repository root. The launcher waits for the
+third receipt before releasing its endpoint.
+
+```sh
+python3 - <<'PY'
+import socket
+import subprocess
+
+owner, control = socket.socketpair()
+with owner, control:
+    helper = subprocess.Popen(
+        ["native/vpn-helper/target/debug/vpn-helper", "local", "--owner-stdin"],
+        stdin=control, stdout=subprocess.PIPE, text=True, env={},
+    )
+    control.close()
+    receipts = [helper.stdout.readline().strip() for _ in range(3)]
+    print(*receipts, sep="\n")
+# Closing the owner's last copy ends the session.
+end, _ = helper.communicate(timeout=5)
+print(end, end="")
+if helper.returncode or receipts != ["1 Running", "2 Running", "3 Running"] or end != "OwnerLost\n":
+    raise SystemExit("helper cleanup not confirmed")
+PY
+```
+
+After `3 Running`, the worker stays active until the owner disappears or
+the worker fails. The owner socket carries no commands. EOF, a write
+half-close, data or a read error all trigger termination. A successful
+exit with `OwnerLost` confirms cleanup after this signal. The controller
+issues no Stop receipt in this mode. Losing the owner before the plan
+completes, unexpected worker exit or unconfirmed cleanup is an error.
+Keep the owner's descriptor private and close all copies when revoking
+the session. See [owner monitoring](#monitor-the-owner-and-confirm-cleanup)
+for timing and limits.
+
+Both modes use a two-second runtime timeout per operation. The launcher
+cannot change the plan, profile, worker program or arguments. This CLI
+only validates the synthetic snapshot. It installs no service and does
+not connect a VPN.
 
 ## Process runtime
 
 Call `is_worker()` at the very beginning of the executable. In that branch
 run `serve_worker` on a fixed, trusted implementation of `Runtime`, then exit.
-The example worker accepts only its compiled synthetic profile. In the parent
+The local CLI worker accepts only its compiled synthetic profile. In the parent
 pass `ProcessRuntime::new(Duration::from_secs(2))?` as the runtime argument
 to `Session::new`. Bind the separate owner connection before the first
 command. The existing command protocol is unchanged.
@@ -322,6 +381,9 @@ Authorization alone gives no execution receipt or exactly-once guarantee.
 Stable `UnixStream::peer_cred` is still unavailable (error E0658 on
 Rust 1.99.1). The [`vpn-helper-peer`](../native/vpn-helper/peer/src/lib.rs)
 workspace member therefore declares one peer identity call per platform by hand.
+The [socket type check](../native/vpn-helper/peer/src/stream.rs) also uses
+`getsockopt(SOL_SOCKET, SO_TYPE)` for paired channels. A datagram pair
+can report peer credentials without reporting EOF on peer loss.
 The protocol crate stays `#![forbid(unsafe_code)]`. The seam uses the
 standard library only, so a fresh offline build needs no `libc`, registry
 or cached crate. Its constants and types match `libc` 0.2.189.
@@ -367,6 +429,12 @@ configuration or proxy credential. Never log the frame. The token comparison
 scans all bytes but has no audited constant-time guarantee.
 
 ## Verification and limits
+
+The [CLI tests](../native/vpn-helper/tests/local_cli.rs) launch the actual
+binary, verify both terminal results, and check removal of the temporary
+directory. They cover owner disconnect, unexpected data, rejected owner
+descriptors and unsupported arguments. Run them with
+`cargo test --offline --locked --manifest-path native/vpn-helper/Cargo.toml --test local_cli`.
 
 The process tests re-execute the local Rust test binary with fixed arguments.
 They exercise real hangs and unexpected exits during start, apply and stop,
@@ -429,8 +497,8 @@ Run `cargo test --offline --locked --manifest-path native/vpn-helper/Cargo.toml 
 to check registration, owner and permission failures, replacement, links,
 growth, changed bytes and revocation after confirmation.
 
-An approval UI, durable approvals, supervisor-managed descriptor inheritance
-and Windows transport remain unimplemented. Before any privileged
+An approval UI, durable approvals, a general launcher for passing individual
+command descriptors and Windows transport remain unimplemented. Before any privileged
 execution, the helper must separately enforce administrator-controlled
 storage, executable pinning, configuration construction and path confinement.
 This suite provides no evidence of VPN operation or traffic leak protection.
