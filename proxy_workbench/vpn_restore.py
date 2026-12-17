@@ -19,6 +19,7 @@ import time
 
 from . import personal, proxytool, secrets as vaults, vpn_devices, vpn_grants, vpn_personal
 from .vpn_exits import VpnError
+from .vpn_wake import NETWORK_HOLDS
 
 
 VERSION = 1
@@ -316,7 +317,9 @@ class RestoreJournal:
     def _network_blockers(delivery_guard) -> tuple[list[str], dict]:
         net = delivery_guard.network_status()
         blockers = []
-        if net['online'] is False:
+        if net['state'] in NETWORK_HOLDS:
+            blockers.append(net['state'])
+        elif net['online'] is False:
             blockers.append('network_offline')
         advisory = net['advisory']
         if advisory is not None:
@@ -333,7 +336,7 @@ class RestoreJournal:
                 blockers.append('sleeping')
             elif state == 'hold':
                 blockers.append('network_unsettled')
-        return blockers, net
+        return list(dict.fromkeys(blockers)), net
 
     def _grant_permissions(self) -> dict:
         try:

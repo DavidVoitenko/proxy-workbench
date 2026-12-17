@@ -12,6 +12,8 @@ _MANAGER = _LOGIN + '.Manager'
 _LOGIN_PATH = '/org/freedesktop/login1'
 _RETRY_S = 5.0
 _NETWORK_INTERVAL_S = 0.25
+# NMConnectivityState, read from the cache only.
+_PORTAL = {2: 'captive_portal', 3: 'network_limited'}
 
 
 def _bindings():
@@ -39,6 +41,7 @@ class LinuxEvents:
         self._status = 'unknown'
         self._pending = False
         self._baseline = False
+        self._awaiting_full = False
         self._next_report = 0.
         self._sleeping = False
 
@@ -71,12 +74,21 @@ class LinuxEvents:
             self._pending = False
             if self._baseline:
                 self._next_report = now + _NETWORK_INTERVAL_S
-            elif self._lost:
-                # A partially initialized bus may close before the first
-                # NetworkManager report. The host consumes one baseline.
+            elif self._lost or self._awaiting_full:
+                # The host consumes one baseline. A delayed first portal
+                # report must also revoke links issued during bus startup.
                 self._emit('network', status='unknown')
             self._baseline = True
-            self._emit('network', status='requires_connection' if self._lost else self._status)
+            status = 'requires_connection' if self._lost else self._status
+            if self._awaiting_full:
+                # Zero is normal on installations without connectivity checks,
+                # but cannot prove recovery. Release only on a delivered FULL
+                # report with a valid primary and all monitored services back.
+                if status == 'satisfied' and self._path and self._path[1] == 4:
+                    self._awaiting_full = False
+                elif status not in _PORTAL.values():
+                    status = 'network_unsettled'
+            self._emit('network', status=status)
 
     def _lost_owner(self, service):
         if self._owners.pop(service, None) is not None:
@@ -123,7 +135,11 @@ class LinuxEvents:
         # exactly the previous address. Never forward the D-Bus path.
         primary = _property(proxy, 'PrimaryConnection', 'o')
         connectivity = _property(proxy, 'Connectivity', 'u')
-        if primary == '/' or connectivity == 1:
+        entering_hold = connectivity in _PORTAL and not self._awaiting_full
+        if connectivity in _PORTAL:
+            self._awaiting_full = True
+            status = _PORTAL[connectivity]
+        elif primary == '/' or connectivity == 1:
             status = 'offline'
         elif not primary or not _SESSION.fullmatch(primary) or connectivity not in (0, 4):
             status = 'requires_connection'
@@ -132,7 +148,8 @@ class LinuxEvents:
         path = (primary, connectivity)
         if force or path != self._path:
             self._path, self._status = path, status
-            self._network()
+            # A burst must never hide a short portal behind a later sample.
+            self._network(urgent=entering_hold)
 
     def _properties(self, proxy, changed, invalidated):
         if self._owners.get(_NM) and proxy.get_name_owner() == self._owners[_NM]:

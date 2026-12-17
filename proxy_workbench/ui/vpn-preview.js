@@ -514,6 +514,14 @@
     }
     return {box, field, policy, clear, direct:() => /^\s*DIRECT\s/im.test(field.value)};
   }
+  function networkPause(state) {
+    switch (state) {
+      case 'captive_portal': return title('portalSignIn');
+      case 'network_limited': return title('portalLimited');
+      case 'network_unsettled': return title('portalWaiting');
+      default: return '';
+    }
+  }
   function restoreHint(code) {
     switch (code) {
       case 'country_unverified': case 'country_minimum': return title('countryMismatch');
@@ -597,7 +605,8 @@
     }
     if (current !== generation) return;
     message.textContent = '';
-    if (status.delivery?.reason && (status.delivery.sleeping || !status.restore?.has_pending)) {
+    const pause = networkPause(status.delivery?.network_state);
+    if (status.delivery?.reason && (status.delivery.sleeping || (!pause && !status.restore?.has_pending))) {
       details.append(hint(title(status.delivery.sleeping ? 'sleeping' : 'interrupted')));
     }
     function confirmed(body) {
@@ -774,14 +783,17 @@
     function drawRestore(summary) {
       lastRestore = summary;
       restores.replaceChildren();
-      if (!summary?.has_pending) return;
+      const network = hint(pause);
+      network.setAttribute('role', 'status');
+      if (!summary?.has_pending) {
+        if (pause) restores.append(network);
+        return;
+      }
       const panel = node('div'), output = node('div');
       panel.id = 'vpn-restore';
       const review = button(title('restoreReview'), () =>
         run({action:'restore-status', delivery_revision:status.delivery.revision}));
-      const network = hint('');
-      network.setAttribute('role', 'status');
-      if (!status.delivery?.sleeping) {
+      if (!pause && !status.delivery?.sleeping) {
         network.textContent = status.network_blockers?.length
           ? restoreHint(status.network_blockers[0]) : title('restoreNetworkReady');
       }
@@ -811,7 +823,7 @@
           if (current !== generation) return;
           message.textContent = '';
           if (!result.pending_count) {
-            restores.replaceChildren();
+            drawRestore(null);
             message.textContent = title('restoreNone');
           } else if (body.action === 'restore-discard') {
             drawRestore({has_pending:true, pending_count:result.pending_count});
@@ -844,7 +856,8 @@
         const row = node('div', '', node('strong', '', [entry.device_name, entry.grant_label].filter(Boolean).join(' · ')),
           hint(title('format') + ' · ' + format + ' · ' + title('duration') + ' · ' + minutes +
             ' · ' + title('expires') + ' ' + new Date(entry.expires_at * 1000).toLocaleString(lang)));
-        const blockers = new Set([...report.blockers, ...entry.blockers].map(restoreHint));
+        const blockers = new Set([...report.blockers, ...entry.blockers].map(code =>
+          pause && code === status.delivery.network_state ? pause : restoreHint(code)));
         const missing = [...entry.missing];
         const available = [];
         for (const key of entry.resumable_selection) {
@@ -960,7 +973,7 @@
     if (window.pwbRtcReview) details.append(window.pwbRtcReview());
     details.append(evidencePanel(current), evidencePanel(current, true), platformPanel(current), devices, secretLink);
     if (status.delivery?.sleeping) return;
-    if (status.share === 'ready' && window.pwbReachability) {
+    if (!pause && status.share === 'ready' && window.pwbReachability) {
       details.append(window.pwbReachability(status.delivery?.revision));
     }
     if (!status.candidates.length) {
@@ -1005,7 +1018,7 @@
       const limited = byCountry.input.checked || application.active();
       udpTemplate.disabled = !single;
       udpImport.disabled = !single || !udpFile.files.length;
-      udpProbe.disabled = !single || !status.udp_probe_ready || limited || restrict.input.checked;
+      udpProbe.disabled = !!pause || !single || !status.udp_probe_ready || limited || restrict.input.checked;
       udpSave.disabled = !measured || limited || restrict.input.checked;
       udpClash.disabled = !measured || limited || !restrict.input.checked;
       udpRows.replaceChildren();
@@ -1265,7 +1278,7 @@
       modeNote.textContent = hasApps ? uiLabel('appRules.separate') :
         incompatible ? title('domainFormats') : direct ? title('directFileOnly') : single ? title('countryMinimum') : '';
       download.disabled = !confirmed || incompatible || hasApps;
-      issue.disabled = download.disabled || single || direct;
+      issue.disabled = !!pause || download.disabled || single || direct;
       invite.disabled = status.share !== 'ready' || issue.disabled;
       application.update(selected.size === 1 ? selected.keys().next().value : null,
         !restrict.input.checked && !byCountry.input.checked && output.value === 'clash' && budget.value === '', confirmed);

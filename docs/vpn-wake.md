@@ -19,6 +19,13 @@ in **Trusted networks** after completing Wi-Fi sign-in. A browser online
 event alone cannot clear a login requirement. The panel sends no external
 probe and cannot establish whether a proxy works.
 
+On Linux, **VPN setup** also reports a required sign-in or limited access
+when there are no interrupted subscriptions. Complete Wi-Fi sign-in from
+the system network menu, or check the connection and switch networks if
+needed. Desktop never opens the sign-in page or sends Wi-Fi details.
+Wait for NetworkManager to report full access. If you have no interrupted
+setup, select your entries and confirm a new subscription.
+
 Choose **Review interrupted subscriptions**. Check any missing or
 unavailable entries, select only those you trust, confirm and choose
 **Create replacement link**. A replacement keeps the original format
@@ -83,15 +90,25 @@ browser. It uses whichever services are already running and starts neither.
 - NetworkManager supplies its current primary connection and cached
   connectivity. A new primary connection, a device change on that connection
   or a connectivity change interrupts delivery even if the addresses stay
-  the same. During bursts Desktop groups changes and reports them at most
-  four times per second. A brief loss followed by a return to the same
-  connection still ends the old link.
+  the same. During bursts Desktop normally groups changes and reports them
+  at most four times per second. Entering a sign-in or limited-access
+  pause interrupts delivery immediately, including on the first report.
+  A brief loss followed by a return to the same connection still ends the
+  old link.
   Desktop does not request a connectivity check or save device identifiers.
+- After a portal or limited-access report, Desktop blocks new and replacement
+  links, invitations and renewals until it receives full connectivity on a
+  valid primary connection. An unknown result, a local address, waking up
+  or a browser online event cannot end the pause. A system with connectivity
+  checks disabled can still issue links if it has never reported a portal
+  or limited access during this run. Full access clears only the network
+  pause. It never restores an old link or supplies consent.
 - If Desktop loses contact with a service it was monitoring, including
   through a bus disconnect, it immediately revokes current links and blocks
-  recovery with `network_offline`. Desktop retries a disconnected bus every
-  five seconds. Recovery needs the missing services back and no other
-  blockers. You still need to review and approve a new link.
+  recovery with `network_offline` (or `network_unsettled` if waiting for
+  full access). Desktop retries a disconnected bus every five seconds.
+  Recovery needs the missing services back and no other blockers.
+  You still need to review and approve a new link.
 
 If the bindings, bus or a service are unavailable at launch, the clock and
 address checks continue. Linux notification handling has been tested with
@@ -129,7 +146,11 @@ The reason and revision are null before the first event.
 
 The **`wake-status`** action accepts only the action name. It returns
 `delivery` and `network_blockers`. The latter also appears in `status` when
-there are interrupted subscriptions. Check `delivery.sleeping` separately.
+there are interrupted subscriptions or a Linux connectivity pause.
+During that pause, `delivery.network_state` reports `captive_portal`,
+`network_limited` or `network_unsettled`. A confirmed issue request with
+the current revision returns that same code until the pause ends.
+Check `delivery.sleeping` separately.
 An empty list means no network blocker was reported. Entries, vaults and
 grants still require review. The visible panel coalesces repeated browser
 signals and checks one response at a time. Hidden or closed panels stop
@@ -180,7 +201,7 @@ Use the recovery actions on `/api/personal/vpn-preview`:
    to clear saved recovery descriptions, including while asleep.
 
 Recovery is refused on sleep, network loss (`network_offline`,
-`captive_portal`, `network_unsettled`), locked vault (`vault_locked`),
+`captive_portal`, `network_limited`, `network_unsettled`), locked vault (`vault_locked`),
 owner or vault swap (`owner_changed`), expired record (`record_expired`),
 clock rollback (`clock_rollback`), changed accesses (`selection_changed`),
 stale or reused confirmation (`confirmation_stale`), or a new lifecycle event
