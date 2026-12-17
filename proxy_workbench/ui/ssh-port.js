@@ -24,6 +24,8 @@
   field.append(caption, select);
   const preview = button(() => request('preview'), true), refresh = button(() => request('status'));
   const stop = button(() => request('stop')), reveal = button(() => { visible = !visible; render(); });
+  const verify = button(() => request('check')), result = node('p', 'hint');
+  result.setAttribute('role', 'status');
   const password = node('code'), status = node('p', 'hint');
   status.setAttribute('role', 'status');
   controls.append(load, field, preview, refresh, stop, reveal, password);
@@ -44,7 +46,7 @@
   const actions = node('div', 'button-row'), cancel = button(dismiss), start = button(() => request('apply'), true);
   actions.append(cancel, start);
   dialog.append(scope, approval, actions);
-  panel.append(title, intro, controls, status, dialog);
+  panel.append(title, intro, controls, status, verify, result, dialog);
   if ($('gateway-traffic')) $('gateway-traffic').before(panel);
   else page.append(panel);
 
@@ -63,6 +65,19 @@
     secret = password.textContent = '';
     visible = false;
   }
+  function measurement(row) {
+    if (!row) return '';
+    if (row.result === 'checking') return uiLabel('notice.checking');
+    const key = {
+      passed: 'attempt.state.passed', blocked: 'personal.blocked', timeout: 'personal.timedOut',
+      target_unavailable: 'personal.targetUnavailable', auth_failed: 'personal.wrongLoginOrPassword',
+      tls: 'attempt.kind.tls', size_rule: 'attempt.kind.size_rule'
+    }[row.result] || 'personal.checkFailed';
+    return [uiLabel('personal.myProxies'), 'HTTPS GET /', uiLabel(key),
+      row.status && 'HTTP ' + row.status, row.ms + ' ' + uiLabel('personal.ms'),
+      row.bytes + ' ' + uiLabel('traffic.bytes'), new Date(row.checked_at * 1000).toLocaleString()
+    ].filter(Boolean).join(' · ');
+  }
   function render() {
     title.textContent = label('title');
     intro.textContent = label('intro');
@@ -79,9 +94,17 @@
     refresh.disabled = stop.disabled = busy;
     stop.hidden = !active;
     reveal.hidden = !active || !secret;
+    verify.hidden = !active;
+    verify.disabled = busy || !active || lan() || active.https?.result === 'checking';
+    verify.textContent = uiLabel('notice.checkNow') + ' · HTTPS GET / → 200';
+    result.textContent = measurement(active?.https);
+    result.hidden = !result.textContent;
     if (active) {
-      status.textContent = label('open', {...active, time: new Date(active.expires * 1000).toLocaleString()})
-        + (secret ? '' : ' ' + shared('lost'));
+      const time = new Date(active.expires * 1000).toLocaleString();
+      const connection = active.https?.result === 'passed'
+        ? [active.profile, 'SOCKS5', '127.0.0.1:' + active.port, 'workbench', uiLabel('vpn.expires') + ' ' + time].join(' · ')
+        : label('open', {...active, time});
+      status.textContent = connection + (secret ? '' : ' ' + shared('lost'));
     } else {
       status.textContent = busy ? shared('busy') : lan() ? shared('lan') :
         note ? uiLabel(note) : '';
@@ -107,7 +130,8 @@
       if (!review || !dialog.open || !check.checked || lan() || review.profile !== select.value) return;
       Object.assign(payload, {confirmation: review.confirmation, confirm: true});
     }
-    if (action === 'stop') payload.session = active.session;
+    if (action === 'check' && (!active || lan() || active.https?.result === 'checking')) return;
+    if (action === 'stop' || action === 'check') payload.session = active.session;
     dismiss();
     clearTimeout(poll);
     busy = true;
@@ -133,7 +157,7 @@
           visible = false;
           secret = row.password || '';
         }
-        active = {session: row.session, profile: row.profile, port: row.port, expires: row.expires};
+        active = {session: row.session, profile: row.profile, port: row.port, expires: row.expires, https: row.https};
       } else {
         if (active) note = 'wireguardPort.closed';
         forget();
@@ -150,7 +174,7 @@
       if (generation === epoch) {
         busy = false;
         render();
-        if (active) poll = setTimeout(() => request('status'), 3000);
+        if (active) poll = setTimeout(() => request('status'), active.https?.result === 'checking' ? 500 : 3000);
       }
     }
   }

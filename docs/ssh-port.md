@@ -74,11 +74,15 @@ seconds. Enter the SSH login in `user`.
 2. Check both endpoints, login, duration and the server fingerprint against
    your trusted records. Confirm permission and click **Connect and open
    port** within 60 seconds. Any change requires a new review.
-3. Set the client to SOCKS5 on the displayed `127.0.0.1` port, username
+3. For an HTTPS service that accepts a request to its root, select
+   **Check now · HTTPS GET / → 200**. Wait for the result next to the port.
+   You can repeat the check while the reviewed session is open. The
+   checker uses the temporary password internally.
+4. Set the client to SOCKS5 on the displayed `127.0.0.1` port, username
    `workbench`. Select **Show temporary password**. Only the launching tab
    receives the generated password. For named services, forward the name
    through SOCKS5. Check the service response in your client.
-4. Disconnect the client and select **Close port**. Closing or reloading
+5. Disconnect the client and select **Close port**. Closing or reloading
    the tab forgets the password. Reopen Gateway to check or stop the port,
    then start a new session if necessary. Only one Desktop SSH port can
    run at a time.
@@ -102,6 +106,10 @@ proxy-workbench ssh-port --server 192.0.2.10 --ssh-port 22 --user workbench \
   --allow files.example.test=192.0.2.20:443 --seconds 600
 ```
 
+For a single HTTPS check after launch, include `--check-https` in both
+the preview and the confirmed command. Adding or removing it requires a
+fresh preview. Omit it for other TCP protocols.
+
 1. The first call is offline. Check the server fingerprint, files, service
    and duration against your own records. Keep the confirmation private.
 2. Within five minutes, repeat the same arguments with
@@ -118,12 +126,38 @@ proxy-workbench ssh-port --server 192.0.2.10 --ssh-port 22 --user workbench \
 4. Request the intended resource in your client and verify its response.
    The listener confirms a local SSH channel. A SOCKS success reply alone
    cannot confirm that the remote service accepted the connection.
-   The result therefore reports `delivery: unverified`.
+   The initial listener event therefore reports `delivery: unverified`.
+   With `--check-https`, look for a separate `state: https` event and
+   `check.result: passed`. A failed check leaves the listener open. The
+   CLI exit code describes the port lifecycle. If the port closes before
+   a result arrives, treat the check as incomplete.
 5. Close the client and press Ctrl+C. The default lifetime is 600 seconds
    with a maximum of 86,400. The listener accepts up to 16 simultaneous
    client connections. Each launch uses one SSH connection. A changed
    file, failed SSH session or lost owner ends the launch. Workbench has
    no automatic alternate exit or direct retry.
+
+## Checking HTTPS with My proxies
+
+The Desktop button and CLI option use the [My proxies](personal.md) HTTPS
+checker inside the process that owns the open SOCKS5 port. There is no
+import, saved credential, scheduled job or entry in proxy history. The
+browser supplies only the active session ID for the check. Closing the port
+discards its result.
+
+Each check sends one `GET /` over verified TLS through the authenticated
+loopback port, using the reviewed service port. For a named service the
+name goes to SOCKS5 and is used for TLS and the HTTP Host field. SSH still
+forwards to the pinned IPv4 address. A numeric service needs a certificate
+valid for that IP. The checker performs no service DNS lookup, redirect,
+exit lookup or direct retry. It sends no service login or cookies.
+
+A pass requires HTTP 200 and a complete response within the My proxies
+limits of eight seconds and 262,144 body bytes. The panel shows the verdict,
+HTTP status when available, elapsed time, byte count and check time. A
+redirect, login requirement, certificate error or large page can cause a
+failed check even if SSH is working. A pass covers that root request at
+that time. Verify other paths and signed-in actions in the intended client.
 
 ## Failure and verification scope
 
@@ -148,6 +182,8 @@ this check.
 Desktop unit tests use synthetic key data and a local Unix echo socket in place
 of an SSH server. They exercise the Gateway controls, authenticated SOCKS5
 on loopback, peer process checks, refusal of another name and teardown.
+The HTTPS tests simulate the TLS stream and inspect the hostname and
+certificate verification settings. They do not contact a live HTTPS site.
 
 In a separate Linux ARM64 run, the packaged AppImage opened the Desktop
 panel with an authenticated local session in an isolated guest. It loaded a
