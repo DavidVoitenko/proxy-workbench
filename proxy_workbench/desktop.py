@@ -2120,8 +2120,8 @@ class PlatformObserver:
             if self._stop.is_set():
                 return
             if name == 'path':
-                # IP Helper sends changes only, never a baseline. A path
-                # change need not involve an address change.
+                # IP Helper and CoreWLAN signal changes only, even when
+                # the local address and interface have stayed the same.
                 self._check_network(path_changed=True)
                 return
             if name == 'network' and body.get('status') in ('satisfied', 'internet_access'):
@@ -2276,6 +2276,7 @@ TRAY_HELPER_SOURCE = r'''
 // truth.  It exits when the socket closes, which is what keeps a menu bar icon
 // from outliving the application as an orphan process.
 import Cocoa
+import CoreWLAN
 import Network
 import Darwin
 
@@ -2450,10 +2451,11 @@ extension NSCondition {
 
 // MARK: - Menu bar item
 
-@objc final class Tray: NSObject, NSApplicationDelegate {
+@objc final class Tray: NSObject, NSApplicationDelegate, CWEventDelegate {
     private let channel: Channel
     private let statusItem: NSStatusItem
     private let monitor = NWPathMonitor()
+    private let wifi = CWWiFiClient.shared()
     private let queue = DispatchQueue(label: "tray.path")
     private let token: String
     private var lastNetwork = ""
@@ -2550,7 +2552,27 @@ extension NSCondition {
             self.channel.emit(["event": "network", "status": state, "token": self.token])
         }
         monitor.start(queue: queue)
+
+        // Roaming between access points can leave NWPath unchanged. Register
+        // independently so an unavailable event does not disable the others.
+        wifi.delegate = self
+        for event in [CWEventType.ssidDidChange, .bssidDidChange, .linkDidChange, .powerDidChange] {
+            try? wifi.startMonitoringEvent(with: event)
+        }
     }
+
+    // Treat notifications (including loss of the notification source) as
+    // invalidations only. Never query or forward any Wi-Fi identifiers here.
+    private func wifiChanged() {
+        channel.emit(["event": "path", "token": token])
+    }
+
+    func ssidDidChangeForWiFiInterface(withName _: String) { wifiChanged() }
+    func bssidDidChangeForWiFiInterface(withName _: String) { wifiChanged() }
+    func linkDidChangeForWiFiInterface(withName _: String) { wifiChanged() }
+    func powerStateDidChangeForWiFiInterface(withName _: String) { wifiChanged() }
+    func clientConnectionInterrupted() { wifiChanged() }
+    func clientConnectionInvalidated() { wifiChanged() }
 
     private func send(_ name: String, _ extra: [String: Any] = [:]) {
         var payload: [String: Any] = ["action": name, "token": token]
@@ -3725,7 +3747,17 @@ class DesktopHost:
         journal(self.layout, 'tray.spawned', pid=pid)
     def tray_event(self, name, body):
         if self.observer is not None:
-            self.observer.native_event(name, body)
+            if self.platform == 'darwin':
+                # Only the three NWPath statuses belong to this helper. An
+                # unknown report cannot offer another platform's access hint.
+                body = body or {}
+                if name == 'network' and body.get('status') not in ('satisfied', 'offline', 'requires_connection'):
+                    body = {'status': 'network_unsettled'}
+                # Serialize with route polling and session adoption. Refresh
+                # routes under the sleep hold and on a positive NWPath.
+                self.observer._platform_event(name, body)
+            else:
+                self.observer.native_event(name, body)
 
     def on_sleep(self, source='clock'):
         from .vpn_wake import interrupt

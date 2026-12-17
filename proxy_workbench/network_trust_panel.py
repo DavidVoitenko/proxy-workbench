@@ -277,15 +277,27 @@ class _Panel:
         # shutdown. Never wait for the observer, a disk read or the desk lock.
         with self.guard._lock:
             limit = self._port_limit()
+            if not limit and self.observer != 'macos':
+                return
+            self.port_interruption = (self.guard._revision, time.time())
+            self.observation = None
             if limit:
-                self.port_interruption = (self.guard._revision, time.time())
-                self.observation = None
                 limit.pause()
+            # CoreWLAN can report a roam with no other path change. Invalidate
+            # even a manual reading before the next review, including a read
+            # already between its revision check and tracker.observe().
+            tracker = self.guard._tracker
+            if (self.observer == 'macos' and tracker is not None and not self.guard._sleeping
+                    and self.guard._reason == 'network'):
+                with tracker._lock:
+                    tracker._floor = self.port_interruption[1]
+                    tracker._hold('no_snapshot', tracker._last_mono)
 
     def refresh_port(self):
         with self.guard._lock:
             limit = self._port_limit()
-            if (limit and limit.returns and self.watching and not self.guard._sleeping
+            if ((self.observer == 'macos' or limit and limit.returns)
+                    and self.watching and not self.guard._sleeping
                     and not self.guard._stopping and not self.guard._failed):
                 self.refresh.set()
 
