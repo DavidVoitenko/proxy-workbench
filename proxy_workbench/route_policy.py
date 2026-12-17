@@ -229,27 +229,35 @@ def policy_revision(manager, group, policy):
     return hashlib.sha256(raw.encode()).hexdigest()
 
 
-def _backup(manager, args, policy):
+def backup_policy(manager, group, policy, expect_revision, *, backup=None):
     from .corporate_bundle import publish_private_file
-    previous = manager.action(dict(action='policy-get', id=args.group))['policy']
-    if policy_revision(manager, args.group, previous) != args.expect_revision:
+    previous = manager.action(dict(action='policy-get', id=group))['policy']
+    if policy_revision(manager, group, previous) != expect_revision:
         raise ValueError('policy_revision_mismatch')
-    installed = policy_revision(manager, args.group, policy)
+    installed = policy_revision(manager, group, policy)
     record = dict(schema=1, previous=previous, installed_revision=installed)
     raw = (json.dumps(record, sort_keys=True) + '\n').encode()
+    pin = hashlib.sha256(raw).hexdigest()
+    target = backup if backup is not None else manager.data / f'pac-{pin}.json'
     try:
-        publish_private_file(args.backup, raw)
+        publish_private_file(target, raw)
     except FileExistsError:
-        raise ValueError('backup_exists') from None
+        # CLI output paths are exclusive. Desktop can reuse an identical
+        # private snapshot after a previous restore or interrupted write.
+        if backup is not None:
+            raise ValueError('backup_exists') from None
+        from .corporate_pac import _read_local_bytes
+        if _read_local_bytes(target, 'backup', limit=MAX_BYTES) != raw:
+            raise ValueError('backup_failed') from None
     except (ValueError, OSError, NotImplementedError):
         raise ValueError('backup_failed') from None
-    return dict(backup_sha256=hashlib.sha256(raw).hexdigest(), installed_revision=installed)
+    return dict(backup_sha256=pin, installed_revision=installed)
 
 
-def _restore(manager, args):
+def restore_policy(manager, group, file, confirm_backup_sha256):
     from .corporate_pac import _read_local_bytes
-    raw = _read_local_bytes(args.file, 'backup', limit=MAX_BYTES)
-    if hashlib.sha256(raw).hexdigest() != args.confirm_backup_sha256.lower():
+    raw = _read_local_bytes(file, 'backup', limit=MAX_BYTES)
+    if hashlib.sha256(raw).hexdigest() != confirm_backup_sha256.lower():
         raise ValueError('backup_pin_mismatch')
     try:
         record = json.loads(raw.decode(), object_pairs_hook=unique_fields)
@@ -264,8 +272,8 @@ def _restore(manager, args):
             previous = Policy(previous).document()
     except (ValueError, RecursionError):
         raise ValueError('invalid_backup') from None
-    current = manager.action(dict(action='policy-get', id=args.group))['policy']
-    if policy_revision(manager, args.group, current) != record['installed_revision']:
+    current = manager.action(dict(action='policy-get', id=group))['policy']
+    if policy_revision(manager, group, current) != record['installed_revision']:
         raise ValueError('policy_revision_mismatch')
     return previous
 
@@ -319,9 +327,9 @@ def _run(args):
             with exclusive_lock(lock):
                 manager = GroupPorts(args.data)
                 if guarded:
-                    details = _backup(manager, args, policy)
+                    details = backup_policy(manager, args.group, policy, args.expect_revision, backup=args.backup)
                 elif args.command == 'restore':
-                    policy = _restore(manager, args)
+                    policy = restore_policy(manager, args.group, args.file, args.confirm_backup_sha256)
                     details = dict(restored=True)
                 payload = dict(action='policy-clear', id=args.group)
                 if policy is not None:
