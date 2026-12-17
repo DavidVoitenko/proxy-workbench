@@ -11,6 +11,7 @@ import os
 import re
 import stat
 import time
+from types import SimpleNamespace
 
 from . import db, geoip, jobrunner, jobs, maintenance, overlap, pipeline, proxytool as engine
 from . import quick_find
@@ -105,18 +106,124 @@ def _policy(wb, job):
     return pointer, selected, config, spec, groups, minimum, denylist
 
 
+def _collection_revision(wb, job):
+    row = wb.conn.execute('SELECT created_at,revision FROM collections WHERE id=?', (job.collection_id,)).fetchone()
+    return _digest(list(row))
+
+
+def _history(wb, saved):
+    """Follow committed successors only. Never reconstruct a lost queue from membership."""
+    store = wb.jobs()
+    history = []
+    job = store.job(saved['job'])
+    after = None
+    while True:
+        marker = (store.checkpoint(job.id, 'quick_plan') or {}).get('state') or {}
+        if not history and (not hmac.compare_digest(_digest(saved), marker.get('digest', ''))
+                            or 'previous' in marker):
+            raise Refusal('plan_changed')
+        plan = _policy(wb, job)
+        if not hmac.compare_digest(_digest(plan[0]), marker.get('digest', '')):
+            raise Refusal('plan_policy_changed')
+        if history and (marker.get('previous') != history[-1].id
+                        or job.idempotency_key != 'quick-advance:' + history[-1].id
+                        or job.scope.canonical() != history[0].scope.canonical()
+                        or not plan[1] or min(plan[1]) <= after):
+            raise Refusal('plan_changed')
+        if 'next' not in marker:
+            return history, job, plan
+        if (job.state != 'succeeded' or store.unfinished(job.id) or len(plan[1]) != job.scope.budgets.get('max_items')
+                or not history and marker.get('collection_revision') != _collection_revision(wb, job)
+                or not re.fullmatch('job-[0-9a-f]{16}', marker['next'])):
+            raise Refusal('plan_changed')
+        history.append(job)
+        after = max(plan[1])
+        job = store.job(marker['next'])
+
+
+def _results(wb, queues, plan, want):
+    """Re-admit each queue's own observations against current rights and expiry."""
+    _, _, config, _, _, minimum, _ = plan
+    flags = queues[0].scope.filters
+    geo = geoip.CountryDB.load_optional(geoip.default_path(wb.data)) if flags['countries'] else None
+    now = time.time()
+
+    def matches():
+        for queue in queues:
+            _, _, permitted = quick_find._selection(wb.conn, queue.collection_id, flags['protocol'], flags['countries'],
+                                                    geo, owned_only=True, finished_job=queue)
+            yield from quick_find._accepted(wb, queue, permitted, config, minimum, now)
+
+    items = heapq.nsmallest(want, matches(), key=lambda item: (not item['reused'], item['proxy']))
+    at = time.time()
+    if at < now:
+        raise Refusal('plan_clock_changed')
+    return at, [item for item in items if item['valid_until'] > at]
+
+
+def _next_members(wb, root, job, selected, state, left, *, preview=False):
+    cap = job.scope.budgets.get('max_items')
+    if (not cap or len(selected) != cap or job.state != 'succeeded' or wb.jobs().unfinished(job.id)
+            or min(left.values()) <= 0 or 'inflight_hold' in state
+            or service_stop(state, now=time.time(), started=job.created_at).get('next_attempt_at') is not None):
+        return {}
+    marker = wb.jobs().checkpoint(root.id, 'quick_plan')['state']
+    if marker.get('collection_revision') != _collection_revision(wb, job):
+        return {}
+    flags = job.scope.filters
+    geo = geoip.CountryDB.load_optional(geoip.default_path(wb.data)) if flags['countries'] else None
+    args = SimpleNamespace(collection=job.collection_id, protocol=flags['protocol'])
+    members, _ = quick_find._cached_candidates(wb.conn, args, flags['countries'], geo, 1 if preview else cap,
+                                               after=max(selected), added_by=root.created_at)
+    return members
+
+
+def _advance(wb, history, job, plan, expected):
+    """Install exactly one new paused queue and transfer the ledger before any I/O."""
+    store = wb.jobs()
+    if job.id != expected:
+        raise Refusal('stale_advance')
+    record = store.checkpoint(job.id, 'execution')
+    if not record:
+        raise Refusal('plan_cost_missing')
+    state = record['state']
+    _, left = _budgets(job, plan[3], state)
+    want = job.scope.filters['want']
+    queues = [*history, job]
+    members = _next_members(wb, queues[0], job, plan[1], state, left)
+    if not members or len(_results(wb, queues, plan, want)[1]) >= want:
+        raise Refusal('cannot_advance')
+    if store.jobs(state='running', limit=1):
+        raise Refusal('worker_busy')
+    items = [jobs.QueueItem(endpoint, access_id=engine.PUBLIC_ACCESS_ID, access_revision=1) for endpoint in members]
+    child = store.submit('run', job.scope, items, idempotency_key='quick-advance:' + job.id)
+    if child.state != 'queued' or store.checkpoint(child.id, 'quick_plan'):
+        raise Refusal('stale_advance')
+    child = store.pause(child.id)
+    new_plan = _policy(wb, child)
+    marker = store.checkpoint(job.id, 'quick_plan')['state']
+    store.save_checkpoint(job.id, 'quick_plan', dict(marker, next=child.id), emit=False)
+    store.save_checkpoint(child.id, 'quick_plan', dict(digest=_digest(new_plan[0]), previous=job.id), emit=False)
+    store.save_checkpoint(child.id, 'collection', dict(queue_ready=True, state='complete',
+                          collection_size=len(items), collection_before=len(items), sources_total=0,
+                          sources_done=0, raw_rows=0, added=0, blocked=0, requests=0, bytes=0, seconds=0), emit=False)
+    store.save_checkpoint(child.id, 'execution', dict(requests=state['requests'], bytes=state['bytes'],
+                          seconds=state['seconds'], budget_remaining=left, conservative=bool(state.get('conservative')),
+                          checked=0, pending=len(items), found=0), emit=False)
+    return queues, child, new_plan
+
+
 def _prepare(wb, args, countries, path, started):
     store = wb.jobs()
+    history = []
     with store._write():
         if hasattr(args, 'resume'):
             saved = _load(path)
-            job = store.job(saved['job'])
-            marker = (store.checkpoint(job.id, 'quick_plan') or {}).get('state') or {}
-            if not hmac.compare_digest(_digest(saved), marker.get('digest', '')):
-                raise Refusal('plan_changed')
-            plan = _policy(wb, job)
-            if plan[0] != saved:
-                raise Refusal('plan_policy_changed')
+            history, job, plan = _history(wb, saved)
+            if getattr(args, 'advance', None):
+                history, job, plan = _advance(wb, history, job, plan, args.advance)
+                if _load(path) != saved:
+                    raise Refusal('plan_changed')
             if job.state in ('running', 'queued'):
                 # The caller already owns workbench.lock. Only this plan's
                 # interrupted job can be recovered here.
@@ -129,13 +236,17 @@ def _prepare(wb, args, countries, path, started):
             job = store.pause(job.id)
             plan = _policy(wb, job)
             saved = plan[0]
-            store.save_checkpoint(job.id, 'quick_plan', {'digest': _digest(saved)}, emit=False)
+            marker = {'digest': _digest(saved)}
+            if 'max_items' in job.scope.budgets:
+                marker['collection_revision'] = _collection_revision(wb, job)
+            store.save_checkpoint(job.id, 'quick_plan', marker, emit=False)
             store.save_checkpoint(job.id, 'execution', dict(requests=0, bytes=0, seconds=0,
                                   checked=0, pending=len(plan[1]), found=0), emit=False)
             write_new_file(path, _encoded(saved))
             if _load(path) != saved:
                 raise Refusal('plan_changed')
-    return job, plan
+        version = wb.conn.execute('PRAGMA data_version').fetchone()[0]
+    return saved, history, job, plan, version
 
 
 def _budgets(job, spec, saved):
@@ -160,10 +271,11 @@ def _budgets(job, spec, saved):
 
 class _Pass:
     """Use scan's real journal, accounting and backoff with a durable in-flight allowance."""
-    def __init__(self, wb, job, plan, previous, remaining):
+    def __init__(self, wb, job, plan, previous, remaining, version):
         self.wb, self.job, self.store = wb, job, wb.jobs()
         _, _, self.config, self.spec, self.groups, self.minimum, self.denylist = plan
         self.previous, self.remaining = previous, remaining
+        self.version = version
         self.started = time.monotonic()
         self.limits = {'max_' + k: v for k, v in remaining.items()}
         self.batches = overlap.CheckBatches(max_requests=remaining['requests'], max_bytes=remaining['bytes'],
@@ -199,6 +311,10 @@ class _Pass:
             try:
                 self.batches.before_commit()
                 self.wb.conn.commit()
+                if self.wb.conn.execute('PRAGMA data_version').fetchone()[0] != self.version:
+                    # A different writer may have revoked rights since preparation.
+                    # Stop before the next request. Resume validates every queue again.
+                    raise Refusal('plan_changed')
             except Exception:
                 self.failed = True
                 self.wb.conn.rollback()
@@ -221,7 +337,7 @@ class _Pass:
         finally:
             self.active -= 1
 
-    def execute(self):
+    def execute(self, want):
         job, store = self.job, self.store
         state = {}
         limits = job.scope.budgets
@@ -233,7 +349,7 @@ class _Pass:
                 self.wb.conn, self.config, profile_id=job.profile_id, profile_revision=job.profile_revision,
                 collection_id=job.collection_id, job_id=job.id, job_store=store,
                 workers=limits['workers'], rate=limits['rate'], max_per_host=1,
-                want=job.scope.filters['want'], count_what='endpoint', cancel_on_goal=True,
+                want=want, count_what='endpoint', cancel_on_goal=True,
                 protocol=job.scope.filters['protocol'], denylist=self.denylist, min_success=self.minimum,
                 recheck=False, include_finished=True, progress=False, run_state=state,
                 probe=self.probe, provider_of=engine.local_provider_resolver(self.wb.data),
@@ -294,8 +410,8 @@ def run(args, data, countries, output):
     if db_path.is_symlink() or db_path.stat().st_nlink != 1:
         raise Refusal('unsafe_database')
     with maintenance.exclusive_lock(data / 'workbench.lock'), engine.Workbench(data) as wb:
-        job, plan = _prepare(wb, args, countries, path, started)
-        pointer, selected, config, spec, _, minimum, _ = plan
+        pointer, history, job, plan, version = _prepare(wb, args, countries, path, started)
+        _, selected, _, spec, _, _, _ = plan
         store = wb.jobs()
         want = job.scope.filters['want']
         if getattr(args, 'plan_only', False):
@@ -318,13 +434,16 @@ def run(args, data, countries, output):
         elif left['seconds'] <= time.monotonic() - started:
             reason = 'DEADLINE_EXCEEDED'
         elif pending:
+            needed = want - len(_results(wb, history, plan, want)[1]) if history else want
             if _load(path) != pointer:
                 raise Refusal('plan_changed')
             preparation = time.monotonic() - started
             left['seconds'] = max(0, left['seconds'] - preparation)
             saved = dict(saved, seconds=saved['seconds'] + preparation)
-            if left['seconds'] > 0:
-                _Pass(wb, job, plan, saved, left).execute()
+            if not needed:
+                reason = 'want_reached'
+            elif left['seconds'] > 0:
+                _Pass(wb, job, plan, saved, left, version).execute(needed)
             else:
                 reason = 'DEADLINE_EXCEEDED'
         if (not pending or reason in ('E_LIMIT_BUDGET', 'DEADLINE_EXCEEDED')) and not job.terminal:
@@ -336,13 +455,21 @@ def run(args, data, countries, output):
         state = store.checkpoint(job.id, 'execution')['state']
         _, left = _budgets(job, spec, state)
         pending = store.unfinished(job.id)
-        now = time.time()
         flags = job.scope.filters
-        geo = geoip.CountryDB.load_optional(geoip.default_path(data)) if flags['countries'] else None
-        _, _, permitted = quick_find._selection(wb.conn, job.collection_id, flags['protocol'], flags['countries'],
-                                                geo, owned_only=True, finished_job=job)
-        items = heapq.nsmallest(want, quick_find._accepted(wb, job, permitted, config, minimum, now),
-                                key=lambda item: (not item['reused'], item['proxy']))
+        queues = [*history, job]
+        eligible = len(selected) + len(history) * job.scope.budgets.get('max_items', 0)
+        with store._write():
+            if wb.conn.execute('PRAGMA data_version').fetchone()[0] != version:
+                _history(wb, pointer)
+            now, items = _results(wb, queues, plan, want)
+            can_advance = False
+            if len(items) < want:
+                can_advance = bool(_next_members(wb, queues[0], job, selected, state, left, preview=True))
+                at = time.time()
+                if at < now:
+                    raise Refusal('plan_clock_changed')
+                now = at
+                items = [item for item in items if item['valid_until'] > now]
         reason = reason or state.get('stop_reason') or job.state
         if len(items) == want and reason not in ('TARGET_UNAVAILABLE', 'RATE_LIMITED'):
             reason = 'want_reached'
@@ -350,19 +477,22 @@ def run(args, data, countries, output):
             reason = 'want_short_endpoint'
         can_resume = bool(pending and not job.terminal and len(items) < want and min(left.values()) > 0)
         hint = None if len(items) == want else quick_find._hint(reason, selected, flags['countries'])
+        if can_advance:
+            hint = tr('Есть ещё адреса. Для следующей очереди добавьте к --resume',
+                      'More addresses are available. For the next queue add to --resume') + ' --advance ' + job.id
         if state.get('conservative'):
             warning = tr('После обрыва резерв незавершённых запросов учтён как расход.',
                          'Unsettled request reservations were charged after an unclean exit.')
             hint = f'{hint} {warning}' if hint else warning
         return dict(job_id=job.id, state=job.state, requested=want, found=len(items), missing=want - len(items),
                     goal_met=len(items) == want, stop_reason=reason, countries=flags['countries'],
-                    protocol=flags['protocol'], eligible=len(selected), pending=pending, checked=len(selected)-pending,
+                    protocol=flags['protocol'], eligible=eligible, pending=pending, checked=eligible-pending,
                     requests=state['requests'], bytes=state['bytes'], elapsed_s=round(state['seconds'], 3),
                     budget_remaining=left, limits=dict(requests=limits['max_requests'], bytes=limits['max_bytes'],
                                                        seconds=limits['max_seconds'], workers=limits['workers'],
                                                        rate=limits['rate'],
                                                        **({'max_items': limits['max_items']} if 'max_items' in limits else {})),
-                    as_of=now, next_attempt_at=state.get('next_attempt_at'), can_resume=can_resume,
+                    as_of=now, next_attempt_at=state.get('next_attempt_at'), can_resume=can_resume, can_advance=can_advance,
                     conservative=bool(state.get('conservative')), items=items,
                     reused=sum(item['reused'] for item in items),
                     measured_in_plan=sum(not item['reused'] for item in items), hint=hint)

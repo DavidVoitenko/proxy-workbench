@@ -47,8 +47,9 @@ browser. The panel cannot start a tunnel, change routes or resume deliveries.
    with **Stop private gateway** in **My proxies**, then start a new one.
 
 For example, select rules 1 and 2 for availability and only rule 1 for
-return. A direct change between verified connections 1 and 2 can keep the
-port available. A gap in verification or a move to rule 3 pauses it, even
+return. If only the watcher reports a direct change between verified
+connections 1 and 2, the port can stay available. A host interruption,
+a gap in verification or a move to rule 3 pauses it, even
 if rule 3 is trusted. Rule 2 cannot lift that pause. A fresh match for
 rule 1 can. Without separate return consent the first interruption keeps
 the port paused for the rest of the session.
@@ -68,6 +69,24 @@ the same port, traffic counters, filters and deadlines. A phone pause or
 stop remains in effect. Forgetting any selected rule, withdrawing consent or the
 hour ending permanently pauses admission for this session. Closing the
 gateway ends the restriction. No consent transfers to a replacement port.
+
+### Returning after sleep or a lost route
+
+When Desktop detects sleep, wake or a network change, it immediately
+pauses a restricted port, even if the whole interruption fits between
+watcher readings. This includes a change reported by the host between
+two allowed connections. With **Allow automatic return** in effect, the
+running watcher takes a new reading after wake or a network change.
+You can leave the panel closed. Applications must reconnect to the same
+local port once it resumes.
+
+The host must no longer report a missing route, a login page or limited
+access. NetworkManager can supply fresh evidence automatically. On Mac
+and Windows, check the connection and confirm **I am online without a
+sign-in page** again. A file observer needs both a higher sequence number
+and a reading taken after the event. Waiting never extends the original
+hour or resets the traffic allowance. [Device subscription links](vpn-wake.md)
+stay revoked even when the gateway resumes.
 
 ### Choose a private exit for each trusted network
 

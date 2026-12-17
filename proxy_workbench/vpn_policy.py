@@ -15,7 +15,7 @@ import stat
 import sys
 import time
 
-from . import domain_blocklist, proxytool as engine, route_policy, vpn_core, vpn_sensitive
+from . import domain_blocklist, proxytool as engine, route_policy, vpn_core, vpn_sensitive, vpn_trust
 from .vpn_exits import Exit, Source, Trust, VpnError
 
 
@@ -201,8 +201,12 @@ class Policy:
             return 'exit_not_listed'
         return None
 
-    def _verified(self, app, exit, revision, check, now, profile_id):
-        if type(exit) is not Exit or exit.source is not Source.OWNER_APPROVED or exit.trust is not Trust.OWN:
+    def _verified(self, app, exit, revision, check, now, profile_id, transport='tcp'):
+        trust = exit.trust if type(exit) is Exit else None
+        reasons = vpn_trust.restrictions(trust, transport)
+        if reasons:
+            return reasons[0]
+        if type(exit) is not Exit or exit.source is not Source.OWNER_APPROVED:
             return 'unapproved_exit'
         error = self._context(app, exit.id)
         if error:
@@ -300,9 +304,7 @@ class Policy:
                profile_id=None):
         """For a trusted caller. Pin one of the returned addresses for this connection only."""
         now = time.time() if now is None else now
-        if type(transport) is not str or transport != 'tcp':
-            return Decision('block', 'unsupported_transport')
-        error = self._verified(app, exit, revision, check, now, profile_id)
+        error = self._verified(app, exit, revision, check, now, profile_id, transport)
         if error:
             return Decision('block', error)
         decision = self._destination(target, resolution, now, check)
@@ -325,21 +327,24 @@ class Policy:
         result = self._destination(target, resolution, time.time() if now is None else now)
         return result if result.action == 'block' else Decision('block', 'verification_required', result.rule)
 
-    def explain(self, target):
+    def explain(self, target, *, transport='tcp'):
         """Local, destination-only explanation. Never include these categories in events."""
+        if type(transport) is not str or transport not in ('tcp', 'udp', 'quic'):
+            raise VpnError('invalid_arguments')
         decision = self._destination(target, None, time.time())
         if decision:
             decision = Decision('block', 'verification_required', decision.rule)
         report = dict(decision.public(), simulation=True, required_exit='owner_approved',
-                      sensitive=None, builtin_categories=[], local_categories=[])
-        if decision.reason == 'invalid_target':
-            return report
-        host = route_policy._target(target)
+                      transport=transport, sensitive=None, builtin_categories=[], local_categories=[])
+        host = None if decision.reason == 'invalid_target' else route_policy._target(target)
         if isinstance(host, str):
             builtin = vpn_sensitive.categories(host, vpn_sensitive.BUILTIN)
             local = vpn_sensitive.categories(host, self._local_sensitive)
             report.update(sensitive=bool(builtin or local), builtin_categories=builtin,
                           local_categories=local)
+        report['classes'] = vpn_trust.explain_classes(
+            target, transport=transport, sensitive=report['sensitive'], reason=decision.reason)
+        report['reason'] = report['classes'][Trust.OWN.value]['reasons'][0]
         return report
 
     def mihomo_rules(self, *, app, exit, revision, check=None, now=None, profile_id=None):
@@ -448,8 +453,10 @@ def main(argv=None):
     validate = commands.add_parser('validate', allow_abbrev=False)
     validate.add_argument('file', type=Path, help='Local JSON file or - for stdin')
     explain = commands.add_parser('explain', allow_abbrev=False,
-                                  help='Show the destination rule and sensitive categories locally')
+                                  help='Show the destination rule, sensitive categories and trust restrictions')
     explain.add_argument('target', help='Host, IP or HTTP(S) URL without credentials or query')
+    explain.add_argument('--transport', choices=('tcp', 'udp', 'quic'), action='append',
+                         help='Traffic to explain (default TCP). Never opens a connection.')
     explain.add_argument('--file', type=Path, required=True, help='Local JSON file or - for stdin')
     preview = commands.add_parser('dry-run', allow_abbrev=False)
     preview.add_argument('target', help='Host or IP, never include credentials')
@@ -468,7 +475,9 @@ def main(argv=None):
         if args.command == 'validate':
             result = policy.summary()
         elif args.command == 'explain':
-            result = policy.explain(args.target)
+            if args.transport and len(args.transport) != 1:
+                raise VpnError('invalid_arguments')
+            result = policy.explain(args.target, transport=args.transport[0] if args.transport else 'tcp')
         else:
             answer = None
             if args.answer:

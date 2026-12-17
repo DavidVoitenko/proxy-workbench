@@ -7,6 +7,7 @@ from itertools import chain
 import json
 import math
 from os.path import commonprefix
+import re
 import sys
 import time
 
@@ -23,8 +24,10 @@ def _parser(*, resume=False):
     parser.add_argument('--output', help='create a new private file outside the data directory')
     if resume:
         parser.add_argument('--resume', required=True, metavar='FILE', help='continue the saved private queue')
+        parser.add_argument('--advance', metavar='JOB_ID', action='append',
+                            help='approve one more bounded queue after this completed job')
         return parser
-    parser.epilog = 'Continue with quick-find --data DIR --resume FILE [--json] [--output FILE].'
+    parser.epilog = 'Continue with quick-find --data DIR --resume FILE [--advance JOB_ID] [--json] [--output FILE].'
     parser.add_argument('--cached-only', action='store_true',
                         help='read current saved private matches without a job, worker or network request')
     parser.add_argument('--min-valid-seconds', type=int, default=None,
@@ -254,7 +257,7 @@ def _matches(wb, identity, selected, policy, denylist, minimum, now, window, job
         yield item
 
 
-def _cached_candidates(conn, args, countries, geo, cap):
+def _cached_candidates(conn, args, countries, geo, cap, *, after=None, added_by=None):
     """Stop at the eligible prefix without building a job queue."""
     # One ordered range includes aliases (socks5 and socks5h). The exact
     # protocol and canonical identity are still checked by _eligible_member.
@@ -274,6 +277,9 @@ def _cached_candidates(conn, args, countries, geo, cap):
     query = (f'SELECT m.endpoint_id,e.canonical,c.country FROM {source} '
              f'WHERE m.collection_id=? AND {_owned_member_sql(conn)}')
     params = [args.collection]
+    if after is not None:
+        query += ' AND e.canonical > ? AND m.added_at <= ?'
+        params.extend((after, added_by))
     if pattern != '*':
         query += ' AND e.canonical GLOB ?'
         params.append(pattern)
@@ -407,6 +413,11 @@ def main(argv=None):
         argv = list(sys.argv[1:] if argv is None else argv)
         resume = any(word == '--resume' or word.startswith('--resume=') for word in argv)
         args = _parser(resume=resume).parse_args(argv)
+        if resume and args.advance is not None:
+            if (len(args.advance) != 1 or not re.fullmatch('job-[0-9a-f]{16}', args.advance[0])
+                    or sum(word.split('=', 1)[0] == '--resume' for word in argv) != 1):
+                raise Refusal('invalid_advance')
+            args.advance = args.advance[0]
         data = _local(args.data).resolve()
         if not (data / db.DB_FILENAME).is_file():
             raise Refusal('existing_database_required')

@@ -194,7 +194,12 @@ class _PortLimit(_NetworkLimit):
         if not self.paused:
             self.paused = True
             if not self.listener._closed:
-                self.listener.loop.call_soon_threadsafe(self.listener.gateway.interrupt_clients)
+                try:
+                    self.listener.loop.call_soon_threadsafe(self.listener.gateway.interrupt_clients)
+                except RuntimeError:
+                    # The listener loop can finish concurrently with a host event.
+                    if not self.listener.loop.is_closed():
+                        raise
 
     def permits(self, *, resume=False):
         # The listener loop must never take a desk or panel lock, or read
@@ -232,6 +237,8 @@ class _Panel:
         self.path = Path(app.data) / 'trusted-networks.json'
         self.lock = threading.Lock()
         self.stop = threading.Event()
+        self.refresh = threading.Event()
+        self.port_interruption = None
         self.thread = None
         self.observer = None
         self.watching = False
@@ -240,6 +247,27 @@ class _Panel:
         self.problem = None
         self.seen = self.observed_revision = self.review = self.revision = None
         self.failed = False
+
+    def _port_limit(self):
+        listener = getattr(self.desk, 'listener', None)
+        return getattr(getattr(listener, 'gateway', None), 'network_limit', None)
+
+    def interrupt_port(self):
+        # Called inside Desktop's delivery hold, before any potentially slow
+        # shutdown. Never wait for the observer, a disk read or the desk lock.
+        with self.guard._lock:
+            limit = self._port_limit()
+            if limit:
+                self.port_interruption = (self.guard._revision, time.time())
+                self.observation = None
+                limit.pause()
+
+    def refresh_port(self):
+        with self.guard._lock:
+            limit = self._port_limit()
+            if (limit and limit.auto and self.watching and not self.guard._sleeping
+                    and not self.guard._stopping and not self.guard._failed):
+                self.refresh.set()
 
     def _tracker(self):
         with self.guard._lock:
@@ -291,6 +319,8 @@ class _Panel:
         return dict(raw, online=online, captive='no' if online else 'yes'), path, evidence
 
     def _observe(self, automatic, *, live=False, statement=None):
+        with self.guard._lock:
+            interruption = self.port_interruption
         tracker = self._tracker()
         policy = self._policy(tracker)
         path = evidence = None
@@ -317,6 +347,8 @@ class _Panel:
         if automatic and tracker is not None and self.seen is not None and snapshot.seq <= self.seen:
             self._check_repeated_file(tracker, snapshot)
             return
+        if interruption and snapshot.observed_at < interruption[1]:
+            return
         if self.stop.is_set():
             raise VpnError('unavailable')
         if tracker is None:
@@ -326,10 +358,6 @@ class _Panel:
             self.preview.attach_network_tracker(tracker)
         result = self.preview.observe_network(raw)
         if result.outcome == 'accepted':
-            self.seen = result.seq
-            self.observed_revision = self.guard.state()['revision']
-            self.failed = False
-            self.problem = None
             self.observer = _LIVE[sys.platform] if live else 'file'
             if live:
                 name, anchors = tracker.policy._keys(snapshot)
@@ -338,7 +366,16 @@ class _Panel:
                 if self.observer in _WIFI:
                     self.wifi_evidence = evidence
                     tracker.limit_observation(result.seq, evidence[1] if evidence else None)
+            # The tracker itself can rotate the delivery revision. Check the
+            # host event separately so a racing read cannot inherit a wake.
             with self.guard._lock:
+                if self.port_interruption != interruption or self.guard._stopping:
+                    raise VpnError('stale_review')
+                self.port_interruption = None
+                self.seen = result.seq
+                self.observed_revision = self.guard._revision
+                self.failed = False
+                self.problem = None
                 self.observation = (tracker, result.seq, self.observed_revision,
                                     self._association(tracker, snapshot), path)
             self._notify_limits()
@@ -401,7 +438,9 @@ class _Panel:
             self.thread.start()
 
     def watch(self):
-        while not self.stop.wait(10 if self.observer in _LIVE.values() else 2):
+        while not self.stop.is_set():
+            self.refresh.wait(10 if self.observer in _LIVE.values() else 2)
+            self.refresh.clear()
             with self.lock:
                 if not self.watching or self.stop.is_set() or self.guard.state()['sleeping']:
                     continue
@@ -434,8 +473,7 @@ class _Panel:
         return snapshot
 
     def _notify_limits(self):
-        listener = getattr(self.desk, 'listener', None)
-        limit = getattr(getattr(listener, 'gateway', None), 'network_limit', None)
+        limit = self._port_limit()
         if limit and not limit.permits() and limit.routes and limit.auto:
             limit.follow_network()
         self._wake_schedule()
@@ -454,7 +492,7 @@ class _Panel:
         if (not self.watching or self.stop.is_set() or self.preview.closed or self.failed or self.problem
                 or state['state'] != 'trusted' or tracker.mode != 'operator' or not self.observation
                 or self.guard._sleeping or self.guard._stopping or self.guard._failed
-                or self.guard._network_online is False or tracker._last_observed is None
+                or self.guard._connectivity_locked()[0] is False or tracker._last_observed is None
                 or not -tn.MAX_FUTURE_SKEW <= tracker._now()[0] - tracker._last_observed <= tn.MAX_EVENT_AGE):
             return None
         observed, seq, revision, association, path = self.observation
@@ -649,7 +687,7 @@ class _Panel:
                                      <= tn.MAX_EVENT_AGE)
                     can_trust = fresh and state['reason'] == 'unknown_network'
                     can_confirm = bool(fresh and self.observer in _WIFI and self.live_path
-                                       and self.guard._network_online is not False and state.get('ref'))
+                                       and self.guard._connectivity_locked()[0] is not False and state.get('ref'))
                     candidate = live_snapshot if can_trust else None
                     medium = binding[0] if binding and ready and tracker and tracker._last_seq == self.seen else None
                 else:
@@ -826,6 +864,7 @@ def close(app):
     panel = getattr(app, '_network_trust', None)
     if panel is not None:
         panel.stop.set()
+        panel.refresh.set()
         if panel.thread is not None:
             panel.thread.join()
 

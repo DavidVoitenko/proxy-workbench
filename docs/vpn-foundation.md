@@ -26,6 +26,12 @@ the old decision and measurements before rebuilding the pool.
 | `Source.ADMITTED_NODE` | `Trust.VERIFIED` | Reserved. This parser cannot admit a node |
 | `Source.IMPORT` | `Trust.UNTRUSTED` | Inspection only |
 
+Use [vpn-policy explain](vpn-policy.md#compare-the-three-trust-classes) to
+compare the three classes for one destination. The same class and transport
+check applies to personal policy decisions and the offline lab export. Only
+owner-approved TCP can proceed to evidence checks. An imported entry can
+have the same ID as a personal exit and still fail this check.
+
 `Exit` is immutable. Its ID hashes a versioned tuple of scheme, canonical
 host, port, login and TCP transport. The ID survives a password rotation.
 It identifies an exit for deduplication and confers no authority. The model
