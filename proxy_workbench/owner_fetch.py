@@ -13,7 +13,7 @@ import time
 
 import httpx
 
-from . import browser_check, clients, group_ports, sourcedesk, web_bot_auth, web_bot_keys
+from . import browser_check, clients, group_ports, owner_fetch_har, sourcedesk, web_bot_auth, web_bot_keys
 
 
 MAX_BODY = 262144
@@ -62,7 +62,8 @@ def _reported_ip(fields):
 class _Transfer:
     """One budget and one pinned listener for the entire signed transfer."""
 
-    def __init__(self, gateway, binding, retries, reauthorize):
+    def __init__(self, gateway, binding, retries, reauthorize, capture):
+        self.capture = capture
         self.gateway = gateway
         self.binding = binding
         self.retries = retries
@@ -92,6 +93,8 @@ class _Transfer:
                 stage = 'closed'
             if event.endswith(('.connect_tcp.complete', '.send_request_headers.started')):
                 check()
+            if self.capture is not None:
+                self.capture.trace(event, info)
 
         while True:
             if self.attempts:
@@ -142,12 +145,19 @@ async def _read(target, transfer, signer, max_bytes, timeout, on_pause, include_
                 # A connection disappearing must not count as a complete response.
                 raise OwnerFetchError('incomplete_body')
             data = bytearray()
+            size = 0
             async for chunk in response.aiter_raw():
-                if len(chunk) > max_bytes - len(data):
+                size += len(chunk)
+                if transfer.capture is not None:
+                    transfer.capture.received = size
+                if size > max_bytes:
                     raise OwnerFetchError('too_large')
-                data.extend(chunk)
-            if length is not None and int(length) != len(data):
+                if transfer.capture is None:
+                    data.extend(chunk)
+            if length is not None and int(length) != size:
                 raise OwnerFetchError('incomplete_body')
+            if transfer.capture is not None:
+                return dict(status=status)
             headers = {}
             for name in _FIELDS:
                 values = fields.get_list(name)
@@ -160,22 +170,25 @@ async def _read(target, transfer, signer, max_bytes, timeout, on_pause, include_
                 result.update(exit_ip=address, exit_ip_source='response_header:' + _CLIENT_IP)
             return result
         finally:
+            if transfer.capture is not None:
+                transfer.capture.finish()
             await response.aclose()
 
 
 def fetch(target, *, port, signer, max_bytes=MAX_BODY, timeout=_MAX_TIME, binding=None, on_pause=None,
-          include_exit_ip=False, retries=0, reauthorize=None):
+          include_exit_ip=False, retries=0, reauthorize=None, _capture=None):
     """Fetch only through the specified loopback route. Never return response data on refusal."""
     if (type(port) is not int or not 1 <= port <= 65535 or type(max_bytes) is not int or not 1 <= max_bytes <= MAX_BODY
             or type(timeout) not in (int, float) or not 0 < timeout <= _MAX_TIME or type(include_exit_ip) is not bool
             or type(retries) is not int or not 0 <= retries <= _MAX_RETRIES
-            or (retries and (binding is None or reauthorize is None))):
+            or (retries and (binding is None or reauthorize is None))
+            or (_capture is not None and (binding is None or retries or include_exit_ip))):
         raise OwnerFetchError('invalid_request')
     if type(signer) is not web_bot_auth.Signer or _target(target) != signer._origin:
         raise OwnerFetchError('origin_mismatch')
     # App-owned group ports do not use the password of the general gateway.
     gateway = clients._Gateway(port, '') if binding is not None else clients._gateway(port)
-    transfer = _Transfer(gateway, binding, retries, reauthorize)
+    transfer = _Transfer(gateway, binding, retries, reauthorize, _capture)
     try:
         _check_bound(binding)
         gateway.available()
@@ -209,9 +222,12 @@ class OwnerFetch:
         limit = os.environ.get('PROXY_WORKBENCH_FETCH_MAX_RETRIES')
         return cls(*values, max_retries=int(limit) if limit in ('1', '2') else 0,
                    token_hash=os.environ.get('PROXY_WORKBENCH_FETCH_TOKEN_SHA256'),
-                   allow_exit_ip=os.environ.get('PROXY_WORKBENCH_FETCH_EXIT_IP') == '1')
+                   allow_exit_ip=os.environ.get('PROXY_WORKBENCH_FETCH_EXIT_IP') == '1',
+                   allow_har=os.environ.get('PROXY_WORKBENCH_FETCH_HAR') == '1')
 
-    def __init__(self, url, group, agent, key, *, token_hash=None, allow_exit_ip=False, max_retries=0):
+    def __init__(self, url, group, agent, key, *, token_hash=None, allow_exit_ip=False, max_retries=0,
+                 allow_har=False):
+        self._allow_har = allow_har is True
         self._url, self._group, self._agent, self._key = url, group, agent, key
         self._max_retries = max_retries if type(max_retries) is int and 0 <= max_retries <= _MAX_RETRIES else 0
         self._allow_exit_ip = allow_exit_ip is True
@@ -233,7 +249,8 @@ class OwnerFetch:
         self._retry_at = time.monotonic() + hold
 
     def submit(self, body, groups):
-        if (type(body) is not dict or set(body) - {'url', 'group', 'country', 'retries', 'include_exit_ip'}
+        if (type(body) is not dict or set(body) - {'url', 'group', 'country', 'retries', 'include_exit_ip', 'record_har'}
+                or type(body.get('record_har', False)) is not bool
                 or type(body.get('include_exit_ip', False)) is not bool
                 or type(body.get('retries', 0)) is not int or not 0 <= body.get('retries', 0) <= self._max_retries
                 or ('country' in body and (type(body['country']) is not str
@@ -241,7 +258,10 @@ class OwnerFetch:
             raise OwnerFetchError('invalid_request')
         retries = body.get('retries', 0)
         include_exit_ip = body.get('include_exit_ip', False)
-        if ((include_exit_ip and not self._allow_exit_ip)
+        record_har = body.get('record_har', False)
+        if record_har and (retries or include_exit_ip):
+            raise OwnerFetchError('invalid_request')
+        if ((include_exit_ip and not self._allow_exit_ip) or (record_har and not self._allow_har)
                 or body.get('url') != self._url or body.get('group') != self._group or not _GROUP.fullmatch(self._group)
                 or '?' in self._url or len(self._url) > 2048 or not os.path.isabs(self._key)):
             raise OwnerFetchError('scope_refused')
@@ -276,11 +296,22 @@ class OwnerFetch:
 
             _check_bound(current)
             signer = web_bot_auth.Signer(web_bot_keys.load(key), agent=agent, origin=origin)
-            result = fetch(target, port=bound.port, signer=signer, binding=current, on_pause=self._pause,
-                           include_exit_ip=include_exit_ip, retries=retries, reauthorize=reauthorize)
+            capture = owner_fetch_har.Capture() if record_har else None
+            try:
+                result = fetch(target, port=bound.port, signer=signer, binding=current, on_pause=self._pause,
+                               include_exit_ip=include_exit_ip, retries=retries, reauthorize=reauthorize,
+                               _capture=capture)
+            except OwnerFetchError as exc:
+                # A failed transfer can be reported only after the signed GET
+                # was sent and the group still matches. Never invent an entry.
+                if capture is None or capture.sent is None or exc.code not in owner_fetch_har.TRANSFER_ERRORS:
+                    raise
+                _check_bound(current)
+                capture.finish()
+                return capture.document(exc.code)
             if not current():
                 raise OwnerFetchError('group_changed', attempts=result.get('attempts'))
-            return result
+            return capture.document() if capture is not None else result
         except group_ports.GroupPortError:
             raise OwnerFetchError('group_unavailable') from None
         except (web_bot_auth.AuthError, web_bot_keys.KeyErrorWBA):
