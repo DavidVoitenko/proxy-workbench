@@ -1,10 +1,11 @@
 // SPDX-License-Identifier: MIT
-//! Controller-local approvals for disposable snapshots under one ordinary UID.
+//! Controller-local approvals for private snapshots under one ordinary UID.
 #![forbid(unsafe_code)]
 
 use crate::{pair, process::MAX_PROFILE, sha256, Denied, Revision, Role, Runtime, Session};
 use std::cell::Cell;
 use std::collections::BTreeMap;
+use std::ffi::{OsStr, OsString};
 use std::fs::{self, File, Metadata};
 use std::io::Write;
 use std::os::unix::fs::{FileExt, MetadataExt, OpenOptionsExt};
@@ -23,6 +24,7 @@ pub struct ProfileStore {
 type ProfileRead = Result<Vec<u8>, Denied>;
 
 struct Profile {
+    name: OsString,
     file: File,
     pin: Revision,
     len: usize,
@@ -43,6 +45,29 @@ fn checked(path: &Path, file: &File, uid: u32, mode: u32) -> Result<Metadata, De
     Ok(held)
 }
 
+// O_NONBLOCK | O_NOFOLLOW from the target fcntl headers. A substituted
+// FIFO must not stall admission and the final link must never be followed.
+#[cfg(target_os = "macos")]
+const READ_FLAGS: i32 = 0x4 | 0x100;
+#[cfg(all(target_os = "linux", any(target_arch = "arm", target_arch = "aarch64")))]
+const READ_FLAGS: i32 = 0x800 | 0x8000;
+#[cfg(all(
+    target_os = "linux",
+    not(any(target_arch = "arm", target_arch = "aarch64"))
+))]
+const READ_FLAGS: i32 = 0x800 | 0x20000;
+// Unsupported platforms fail pair::check_pair before opening a directory.
+#[cfg(not(any(target_os = "linux", target_os = "macos")))]
+const READ_FLAGS: i32 = 0;
+
+fn open_readonly(path: &Path) -> Result<File, Denied> {
+    File::options()
+        .read(true)
+        .custom_flags(READ_FLAGS)
+        .open(path)
+        .map_err(|_| Denied)
+}
+
 impl ProfileStore {
     /// Bind the owner to this process's kernel identity, as for command pairs.
     pub fn open(uid: u32, root: &Path) -> Result<Self, Denied> {
@@ -54,7 +79,7 @@ impl ProfileStore {
         let store = Self {
             uid,
             root: root.to_owned(),
-            directory: File::open(root).map_err(|_| Denied)?,
+            directory: open_readonly(root)?,
             profiles: BTreeMap::new(),
         };
         store.check_directory()?;
@@ -68,9 +93,9 @@ impl ProfileStore {
         Ok(())
     }
 
-    fn check_file(&self, id: &str, file: &File, len: usize) -> Result<(), Denied> {
+    fn check_file(&self, name: &OsStr, file: &File, len: usize) -> Result<(), Denied> {
         self.check_directory()?;
-        let meta = checked(&self.root.join(id), file, self.uid, 0o600)?;
+        let meta = checked(&self.root.join(name), file, self.uid, 0o600)?;
         if !meta.is_file() || meta.nlink() != 1 || meta.len() != len as u64 {
             return Err(Denied);
         }
@@ -95,15 +120,46 @@ impl ProfileStore {
             .mode(0o600)
             .open(self.root.join(id))
             .map_err(|_| Denied)?;
-        self.check_file(id, &file, 0)?;
+        self.check_file(OsStr::new(id), &file, 0)?;
         file.write_all(bytes).map_err(|_| Denied)?;
-        self.check_file(id, &file, bytes.len())?;
+        self.check_file(OsStr::new(id), &file, bytes.len())?;
         self.profiles.insert(
             id.to_owned(),
             Profile {
+                name: id.into(),
                 file,
                 pin,
                 len: bytes.len(),
+                revoked: Cell::new(false),
+            },
+        );
+        Ok(())
+    }
+
+    /// Bind one reviewed file already in this private directory, read-only.
+    /// No bytes are loaded until the session confirms Start or ApplyProfile.
+    /// Each such operation independently verifies the approved digest.
+    pub fn bind_file(&mut self, id: &str, pin: Revision, name: &OsStr) -> Result<(), Denied> {
+        Revision::parse(id)?;
+        if self.profiles.contains_key(id) || Path::new(name).file_name() != Some(name) {
+            return Err(Denied);
+        }
+        self.check_directory()?;
+        let path = self.root.join(name);
+        let meta = fs::symlink_metadata(&path).map_err(|_| Denied)?;
+        if !meta.is_file() || !(1..=MAX_PROFILE as u64).contains(&meta.len()) {
+            return Err(Denied);
+        }
+        let file = open_readonly(&path)?;
+        let len = meta.len() as usize;
+        self.check_file(name, &file, len)?;
+        self.profiles.insert(
+            id.to_owned(),
+            Profile {
+                name: name.to_owned(),
+                file,
+                pin,
+                len,
                 revoked: Cell::new(false),
             },
         );
@@ -126,7 +182,7 @@ impl ProfileStore {
         role: Role,
         runtime: R,
     ) -> Result<Session<R, impl FnMut() -> ProfileRead + '_>, Denied> {
-        let (id, profile) = self.profiles.get_key_value(id).ok_or(Denied)?;
+        let profile = self.profiles.get(id).ok_or(Denied)?;
         if profile.revoked.get() || profile.pin != pin {
             return Err(Denied);
         }
@@ -134,13 +190,13 @@ impl ProfileStore {
             if profile.revoked.get() {
                 return Err(Denied);
             }
-            self.check_file(id, &profile.file, profile.len)?;
+            self.check_file(&profile.name, &profile.file, profile.len)?;
             let mut bytes = vec![0; profile.len];
             profile
                 .file
                 .read_exact_at(&mut bytes, 0)
                 .map_err(|_| Denied)?;
-            self.check_file(id, &profile.file, profile.len)?;
+            self.check_file(&profile.name, &profile.file, profile.len)?;
             Ok(bytes)
         };
         Ok(Session::new(self.uid, role, pin, load, runtime))

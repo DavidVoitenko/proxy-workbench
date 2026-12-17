@@ -7,5 +7,5 @@
 mod local;
 
 fn main() -> Result<(), &'static str> {
-    local::run(false)
+    local::run(false, None)
 }

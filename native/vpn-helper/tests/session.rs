@@ -300,6 +300,36 @@ mod store {
     }
 
     #[test]
+    fn bound_file_is_confined_and_rechecked_after_confirmation() {
+        with_store("bind", |uid, dir, mut store| {
+            let path = dir.join("reviewed");
+            fs::write(&path, SNAPSHOT).unwrap();
+            fs::set_permissions(&path, Permissions::from_mode(0o600)).unwrap();
+            for name in [
+                path.as_os_str(),
+                "../reviewed".as_ref(),
+                "./reviewed".as_ref(),
+            ] {
+                assert_eq!(store.bind_file(ID, pin(), name), Err(Denied));
+            }
+            store.bind_file(ID, pin(), "reviewed".as_ref()).unwrap();
+            let fixture = Rc::new(Fixture::default());
+            let mut session = store
+                .session(ID, pin(), Role::Operator, Local(fixture.clone()))
+                .unwrap();
+            send(&mut session, uid, Command::Start(pin())).unwrap();
+            let cmd = Command::ApplyProfile(pin());
+            let (owner, client) = UnixStream::pair().unwrap();
+            let attempt = session.issue_to(cmd, owner).unwrap();
+            confirm_pair(client, uid, cmd).unwrap();
+            fs::write(&path, b"fixture:8").unwrap();
+            assert_eq!(attempt.receive(), Err(Denied));
+            assert_eq!(session.state(), State::Closed);
+            assert_eq!(*fixture.calls.borrow(), ["start", "stop"]);
+        });
+    }
+
+    #[test]
     fn changed_or_revoked_after_confirmation_stops_without_applying() {
         for case in ["revoke", "change", "remove", "permissions", "directory"] {
             with_store(case, |uid, dir, mut store| {
