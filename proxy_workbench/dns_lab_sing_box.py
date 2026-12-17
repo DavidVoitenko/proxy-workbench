@@ -10,6 +10,7 @@ import sys
 
 from . import corporate_bundle, corporate_ca, device_bundle, device_bundle_check
 from . import dns_lab as lab, dns_lab_profile, exportsvc, vpn_core
+from .vpn_exits import VpnError
 
 
 _MIN_TLS_VERSION = '1.2'
@@ -19,6 +20,20 @@ def _once(values):
     if not values or len(values) != 1:
         raise lab.LabInputError('invalid_option')
     return values[0]
+
+
+def _checker(args, version):
+    if bool(args.check_client) != args.confirm_client_check:
+        raise lab.LabInputError('client_confirmation_required')
+    if not args.check_client:
+        return None
+    target, path, digest = _once(args.check_client)
+    if target != 'sing-box@' + version:
+        raise lab.LabInputError('invalid_client_pin')
+    try:
+        return device_bundle_check.Pin(path, digest.lower())
+    except VpnError as error:
+        raise lab.LabInputError(error.code) from None
 
 
 def _render(source, version, port, transport, ca, credentials):
@@ -62,10 +77,11 @@ def export(args):
     version = _once(args.client_version)
     try:
         # Typed DNS servers and route.default_domain_resolver require 1.12.
-        if device_bundle_check.approved_minimum('sing-box', version) < (1, 12, 0):
+        if device_bundle_check.approved_minimum('sing-box', version) < device_bundle_check.TYPED_DNS_FROM:
             raise ValueError
     except ValueError:
         raise lab.LabInputError('incompatible_target') from None
+    pin = _checker(args, version)
     if not args.binding_sha256 or not re.fullmatch('[a-fA-F0-9]{64}', _once(args.binding_sha256)):
         raise lab.LabInputError('lab_binding_required')
     binding = args.binding_sha256[0].lower()
@@ -90,11 +106,23 @@ def export(args):
                 trust='dns_server_ca', fallback=False, client_check='not_run',
                 exits=len(source['proxies']), destination_restricted=source['rules'][-1] == 'MATCH,REJECT',
                 credentials=any('username' in row for row in source['proxies']))
+    if pin:
+        check = device_bundle_check.check('sing-box', version, pin, content, typed_dns=True)
+        plan.update(client_check=check['status'], client_check_details=check)
+        if check['status'] != 'passed':
+            plan.update(status='refused')
+            return dict(version=lab.VERSION, verdict='fail', reason=check['status'], profile=plan)
     digest = hashlib.sha256(vpn_core._encode(plan).to_bytes())
     for value in (bytes.fromhex(binding), os.fsencode(target), content):
         digest.update(hashlib.sha256(value).digest())
+    if pin:
+        digest.update(hashlib.sha256(os.fsencode(pin.path)).digest())
+        digest.update(bytes.fromhex(pin.sha256))
     preview = digest.hexdigest()
     if args.confirm_export is None:
+        if pin:
+            # A check may take several seconds. Never approve a stale selection.
+            approved()
         plan.update(status='preview', preview_sha256=preview)
     else:
         confirmation = _once(args.confirm_export)

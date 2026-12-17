@@ -19,6 +19,7 @@ from .vpn_exits import VpnError
 
 # Workbench support floors. Mihomo's baseline is the release in vpn-cores.json.
 _MINIMUM = {'sing-box': exportsvc.SINGBOX_RULE_ACTIONS_FROM, 'clash': (1, 19, 35)}
+TYPED_DNS_FROM = (1, 12, 0)
 PROGRAMS = {'sing-box': 'sing-box', 'clash': 'mihomo'}
 _FIELDS = {'sing-box': ['route.rules[].action'], 'clash': ['proxy-groups', 'rules']}
 _BANNERS = {
@@ -160,17 +161,24 @@ def _check(kind, requested, pin, data, report, minimum, *, recheck):
         _invoke([*command, *args], work, version=False)
 
 
-def profile_limits(kind):
-    limits = dict(program=PROGRAMS[kind], profile_minimum_version='.'.join(map(str, _MINIMUM[kind])))
+def _profile_minimum(kind, typed_dns):
+    return TYPED_DNS_FROM if kind == 'sing-box' and typed_dns else _MINIMUM[kind]
+
+
+def profile_limits(kind, *, typed_dns=False):
+    minimum = _profile_minimum(kind, typed_dns)
+    limits = dict(program=PROGRAMS[kind], profile_minimum_version='.'.join(map(str, minimum)))
     if kind == 'sing-box':
         limits['maximum_verified_version'] = '.'.join(map(str, exportsvc.SINGBOX_MAX_VERIFIED))
     return limits
 
 
-def check(kind, requested, pin, data, *, approved=None, server=None, previous=None):
-    minimum = max(_MINIMUM[kind], approved or (), server or (), previous or ())
-    report = dict(profile_limits(kind), minimum_version='.'.join(map(str, minimum)),
+def check(kind, requested, pin, data, *, approved=None, server=None, previous=None, typed_dns=False):
+    minimum = max(_profile_minimum(kind, typed_dns), approved or (), server or (), previous or ())
+    report = dict(profile_limits(kind, typed_dns=typed_dns), minimum_version='.'.join(map(str, minimum)),
                   versioned_fields=list(_FIELDS[kind]), installed_version=None, status='not_run')
+    if kind == 'sing-box' and typed_dns:
+        report['versioned_fields'].extend(['dns.servers[].type', 'route.default_domain_resolver'])
     if approved is not None:
         report['approved_minimum_version'] = '.'.join(map(str, approved))
     if server is not None:
