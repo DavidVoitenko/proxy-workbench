@@ -119,9 +119,59 @@ position of a missing, mismatched, unreadable or oversized observation
 missing attempts still shows its counts and `complete: false`. No address,
 job identifier, profile name, response text or absolute time is printed.
 
+### Compare the whole saved job
+
+Before removing an address, check whether other addresses saw the same
+failures during that job. Use the latest eligible check or name one.
+
+```sh
+python -m proxy_workbench service-evidence --data ./data --batch
+python -m proxy_workbench service-evidence --data ./data --batch --job-id job-0123456789abcdef
+```
+
+This mode reads the entire original queue in one SQLite snapshot. It uses
+only the job's saved direct check. Omit `--item`, `--recovery` and external
+control options. No requests are sent and no results or selections change.
+
+Read each window's `finding` as a comparison of the saved attempts.
+The separate `cause` requires corroboration. It stays `unknown` when the
+direct check is missing, too late, ambiguous or inconsistent.
+
+| Finding | What to check |
+| --- | --- |
+| `target` | All measured paths repeatedly received the same rejected 502, 503 or 504 on one target while the others passed. Only `cause: target` means the direct check saw that refusal too. |
+| `multiple_targets` | Several targets had that pattern. Read the zero-based `failed_targets` and each target's `counts`. A status may differ between targets. Even if `corroborated_target: 0` appears, no other target had a direct check. |
+| `single_address` | All targets failed to connect at one queue position. Every other position passed. With `cause: path` the first target also passed directly. Inspect `failed_item` using the same job ID and `--item` instead of `--batch`. |
+| `shared_connection` | Every path failed to connect to every target. With `cause: device_network` the saved device checks also indicated a network problem without an HTTP reply. |
+| `unstable` | Attempts or paths disagree. These observations cannot distinguish intermittent connectivity from changes at the service. |
+| `passed` | Every target passed on every measured path. |
+| `unknown` | Read `reasons` for gaps, insufficient coverage or conflicting evidence. Authentication errors, tunnel refusals, read interruptions and client limits cannot establish a failed address. |
+
+In `first_target_pairs`, counts refer to queue positions paired with **one**
+saved control for the first URL. They do not count independent checks.
+Only a consistent pairing for every row in the window can support a cause.
+This comparison cannot locate a faulty component, establish a filtering
+policy or prove a global outage.
+
+Measurements are sorted by saved time. Each window runs from the first
+remaining measurement through the next 60 seconds, inclusive. Offsets
+are seconds from the first timed measurement. A comparison needs three
+distinct endpoint hosts, at least two targets on separate hosts, and
+two or more complete attempts per target and row. Scheme and port changes
+add no hosts. Hostnames may share infrastructure. Above 4,096 endpoint
+hosts in one window, `hosts_capped` marks a lower bound and the report
+withholds `single_address`.
+
+`total` counts all queue positions. `unavailable` includes `untimed`
+positions without a usable observation time. These gaps have no window
+and prevent isolating a single address. Invalid timed records make their
+window inconclusive. The `findings` totals cover every window. The report
+retains details for the most recent 20 and gives the number of earlier
+windows in `omitted_windows`. With no timed records the window list is empty.
+
 ### Pair a saved direct control
 
-The Desktop history and both `service-evidence --data` modes automatically
+The Desktop history and all `service-evidence --data` modes automatically
 use a matching direct control saved in the job database. No extra file
 is required. Old jobs without a recorded control remain unconfirmed.
 
