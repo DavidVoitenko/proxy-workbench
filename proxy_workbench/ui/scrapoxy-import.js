@@ -68,7 +68,8 @@
       preview.disabled = !file.files.length;
     });
     root.replaceChildren(node('div','card-title',node('h2','',text('title')), button(personal('close'), reset)),
-      hint(text('help')), node('label','',node('span','',text('file')),file), preview, status, summary);
+      hint(text('help')), hint(text('proxyList')),
+      node('label','',node('span','',text('file')),file), preview, status, summary);
 
     async function review() {
       const selected = file.files[0];
@@ -91,8 +92,12 @@
         }
         status.textContent = '';
         show(plan, request);
-      } catch {
-        if (request === current) status.textContent = text('invalid');
+      } catch (error) {
+        if (request !== current) return;
+        status.textContent = error?.code === 'external_sources' ? text('sources')
+          : error?.code === 'invalid_proxy_list' ? text('invalidList')
+          : error?.code === 'too_many_rows' ? personal('importUpTo1000Lines')
+          : text('invalid');
       }
     }
 
@@ -109,8 +114,10 @@
           conflicting_password:'differentPasswordsForOneLogin', unsupported_scheme:'unsupportedProtocol',
           invalid_table:'invalidTable', too_long:'lineTooLong'};
         for (const {line, code} of plan.issues) {
-          const message = Object.hasOwn(messages, code) ? messages[code] : 'invalidLine';
-          issues.append(node('li','',personal('line') + ' ' + line + ' — ' + personal(message)));
+          const message = code === 'key_mismatch' ? text('keyMismatch')
+            : code === 'invalid_freeproxy' ? text('invalidRecord')
+            : personal(Object.hasOwn(messages, code) ? messages[code] : 'invalidLine');
+          issues.append(node('li','',personal('line') + ' ' + line + ' — ' + message));
         }
         summary.append(hint(text('fix')), issues);
         return;

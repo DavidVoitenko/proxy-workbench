@@ -32,25 +32,10 @@ MANIFEST_FILENAME = 'partition-manifest.json'
 MANIFEST_MAX_BYTES = 8 * 1024 * 1024
 JSON_FIELD_MAX_BYTES = 16 * 1024 * 1024
 TERMINAL_JOB_STATES = frozenset({'succeeded', 'partial', 'failed', 'cancelled', 'timed_out'})
-OBSERVATION_COLUMNS = (
-    'id',
-    'job_id',
-    'endpoint_id',
-    'access_id',
-    'access_revision',
-    'profile_id',
-    'profile_revision',
-    'started_at',
-    'finished_at',
-    'verdict',
-    'error_code',
-    'error_stage',
-)
-_OBS_COLS_SQL = ', '.join(f'"{col}"' for col in OBSERVATION_COLUMNS)
 _DELETE_BATCH = 500
 _INSERT_BATCH = 500
 _SIDECARS = ('-wal', '-shm', '-journal')
-_COLD_TABLE_DDL = """CREATE TABLE cold_observations(
+_COLD_TABLE_BASE = """CREATE TABLE cold_observations(
     source_rowid INTEGER PRIMARY KEY,
     id TEXT UNIQUE NOT NULL,
     job_id TEXT,
@@ -63,10 +48,20 @@ _COLD_TABLE_DDL = """CREATE TABLE cold_observations(
     finished_at REAL,
     verdict TEXT NOT NULL,
     error_code TEXT,
-    error_stage TEXT
-)"""
+    error_stage TEXT"""
 _COLD_INDEX_DDL = 'CREATE INDEX cold_observations_endpoint_started ON cold_observations(endpoint_id, started_at DESC)'
 _COLD_META_DDL = 'CREATE TABLE cold_meta(key TEXT PRIMARY KEY, value TEXT NOT NULL) WITHOUT ROWID'
+
+
+def _cold_table_ddl(version):
+    extra = ''
+    if version == 21:
+        extra = """,
+    exit_ip TEXT,
+    exit_country TEXT,
+    exit_country_source TEXT,
+    exit_country_at REAL"""
+    return _COLD_TABLE_BASE + extra + '\n)'
 
 
 def _validate_retention_days(retention_days):
@@ -157,9 +152,9 @@ def _full_snapshot_digest(conn):
 def _observations_digest(conn, *, cold=False):
     hasher = hashlib.sha256()
     if cold:
-        sql = f'SELECT source_rowid, {_OBS_COLS_SQL} FROM cold_observations NOT INDEXED'
+        sql = 'SELECT * FROM cold_observations NOT INDEXED'
     else:
-        sql = f'SELECT _rowid_, {_OBS_COLS_SQL} FROM observations NOT INDEXED'
+        sql = 'SELECT _rowid_, * FROM observations NOT INDEXED'
     count = 0
     min_rowid = None
     max_rowid = None
@@ -213,9 +208,9 @@ def _tables_equal_except_observations(left, right, *, job_tables=()):
 
 def _verify_disjoint_merge(source_conn, compact_conn, cold_conn, confirmed):
     """Stream-verify that compact.observations ⊔ cold.cold_observations == source.observations (exact rowids & types)."""
-    src_cur = source_conn.execute(f'SELECT _rowid_, {_OBS_COLS_SQL} FROM observations NOT INDEXED')
-    cmp_cur = compact_conn.execute(f'SELECT _rowid_, {_OBS_COLS_SQL} FROM observations NOT INDEXED')
-    cld_cur = cold_conn.execute(f'SELECT source_rowid, {_OBS_COLS_SQL} FROM cold_observations NOT INDEXED')
+    src_cur = source_conn.execute('SELECT _rowid_, * FROM observations NOT INDEXED')
+    cmp_cur = compact_conn.execute('SELECT _rowid_, * FROM observations NOT INDEXED')
+    cld_cur = cold_conn.execute('SELECT * FROM cold_observations NOT INDEXED')
     cmp_row = cmp_cur.fetchone()
     cld_row = cld_cur.fetchone()
     kept_hash = hashlib.sha256()
@@ -425,13 +420,13 @@ def _known_tables(conn):
     tables = dict(conn.execute(
         "SELECT name,sql FROM sqlite_master WHERE type='table' AND name NOT GLOB 'sqlite_*'"
     ))
-    if tables.keys() == orphan_compact._V20_TABLES:
+    if tables.keys() == orphan_compact._WORKBENCH_TABLES:
         return True
     from . import orphan_retention, orphan_weekly
     for journal in (orphan_weekly, orphan_retention):
         if tables.get(journal.TABLE) == journal._DDL:
             del tables[journal.TABLE]
-    return tables.keys() == orphan_compact._V20_TABLES
+    return tables.keys() == orphan_compact._WORKBENCH_TABLES
 
 
 def evaluate(data, conn, db_path, now, *, marked, retention_days=RETENTION_DAYS, job_rows=None,
@@ -447,7 +442,8 @@ def evaluate(data, conn, db_path, now, *, marked, retention_days=RETENTION_DAYS,
         blockers.append('hardlinked_database')
 
     structure_ok = not orphan_compact.has_unsupported_structure(conn)
-    if structure_ok and tuple(db.columns(conn, 'observations')) != OBSERVATION_COLUMNS:
+    columns = orphan_compact.archive_columns('observations', db.read_header(conn)[0])
+    if structure_ok and tuple(row[1] for row in conn.execute('PRAGMA table_xinfo(observations)')) != columns:
         structure_ok = False
     if structure_ok and not _known_tables(conn):
         structure_ok = False
@@ -719,7 +715,7 @@ def evaluate(data, conn, db_path, now, *, marked, retention_days=RETENTION_DAYS,
             except (ValueError, sqlite3.Error, OverflowError, RecursionError):
                 blockers.append('job_history_unverified')
 
-    row_bytes_expr = orphan_compact._row_bytes_sql(OBSERVATION_COLUMNS)
+    row_bytes_expr = orphan_compact._row_bytes_sql(columns)
     # Sort metadata only. An invalid timestamp sorts first, so a group
     # can be rejected without accumulating its entire verdict history.
     obs_sql = """
@@ -1029,6 +1025,8 @@ def _build_compact_db(src_ro, work_path, staged_compact, eligible_rowids, *, job
 
 def _build_cold_db(src_ro, scratch_cold, staged_cold, eligible_rowids, *, retention_days,
                    source_snapshot_sha256, jobs=None):
+    version = db.read_header(src_ro)[0]
+    columns = orphan_compact.archive_columns('observations', version)
     cold_version = JOB_COLD_VERSION if jobs is not None else COLD_SCHEMA_VERSION
     with closing(sqlite3.connect(scratch_cold, isolation_level=None)) as cold:
         cold.execute('PRAGMA trusted_schema = OFF')
@@ -1036,19 +1034,19 @@ def _build_cold_db(src_ro, scratch_cold, staged_cold, eligible_rowids, *, retent
         cold.execute(f'PRAGMA application_id = {COLD_APPLICATION_ID}')
         cold.execute(f'PRAGMA user_version = {cold_version}')
         cold.execute('BEGIN IMMEDIATE')
-        cold.execute(_COLD_TABLE_DDL)
+        cold.execute(_cold_table_ddl(version))
         cold.execute(_COLD_INDEX_DDL)
         cold.execute(_COLD_META_DDL)
-        placeholders = ', '.join('?' * (1 + len(OBSERVATION_COLUMNS)))
+        placeholders = ', '.join('?' * (1 + len(columns)))
         for start in range(0, len(eligible_rowids), _INSERT_BATCH):
             chunk = eligible_rowids[start:start + _INSERT_BATCH]
             marks = ','.join('?' * len(chunk))
             rows = src_ro.execute(
-                f'SELECT _rowid_, {_OBS_COLS_SQL} FROM observations WHERE _rowid_ IN ({marks}) ORDER BY _rowid_',
+                f'SELECT _rowid_, * FROM observations WHERE _rowid_ IN ({marks}) ORDER BY _rowid_',
                 chunk,
             )
             inserted = cold.executemany(
-                f'INSERT INTO cold_observations(source_rowid, {_OBS_COLS_SQL}) VALUES ({placeholders})',
+                f'INSERT INTO cold_observations VALUES ({placeholders})',
                 rows,
             )
             if inserted.rowcount != len(chunk):
@@ -1058,7 +1056,7 @@ def _build_cold_db(src_ro, scratch_cold, staged_cold, eligible_rowids, *, retent
             'format': JOB_FORMAT if jobs is not None else FORMAT,
             'cold_schema_version': cold_version,
             'cold_application_id': COLD_APPLICATION_ID,
-            'main_schema_version': db.SCHEMA_VERSION,
+            'main_schema_version': version,
             'main_application_id': db.APPLICATION_ID,
             'retention_days': retention_days,
             'moved_rows': digest['rows'],
@@ -1092,6 +1090,14 @@ def _read_cold_meta(cold_conn):
             meta[k] = json.loads(v, object_pairs_hook=orphan_evidence.unique_fields)
         except (ValueError, RecursionError):
             return None
+    version = meta.get('main_schema_version')
+    ddl = cold_conn.execute("SELECT sql FROM sqlite_master WHERE name='cold_observations'").fetchone()[0]
+    if (type(version) is not int or version not in orphan_compact.SUPPORTED_VERSIONS
+            or meta.get('main_application_id') != db.APPLICATION_ID
+            or type(meta.get('cold_schema_version')) is not int
+            or (meta['cold_schema_version'], meta.get('cold_application_id')) != db.read_header(cold_conn)
+            or ddl != _cold_table_ddl(version)):
+        return None
     return meta
 
 
@@ -1158,6 +1164,7 @@ def partition_database(
             data, src_conn, source_path, when, marked=marked, retention_days=retention_days,
             job_rows=selected_jobs, include_superseded_checks=include_superseded_checks,
         )
+        version = db.read_header(src_conn)[0]
         cold_version = JOB_COLD_VERSION if include_completed_jobs else COLD_SCHEMA_VERSION
         archive_format = JOB_FORMAT if include_completed_jobs else FORMAT
         job_options = {'jobs': selected_jobs} if include_completed_jobs else {}
@@ -1255,6 +1262,7 @@ def partition_database(
                         )
                     if (
                         not cold_meta
+                        or cold_meta['main_schema_version'] != version
                         or cold_meta.get('format') != archive_format
                         or cold_meta.get('moved_rows') != merge['moved_rows']
                         or cold_meta.get('moved_digest_sha256') != merge['moved_digest_sha256']
@@ -1287,7 +1295,7 @@ def partition_database(
                 **({'jobs': jobs} if include_completed_jobs else {}),
                 'created_at': int(when) if type(when) is int else float(when),
                 'retention_days': retention_days,
-                'source_schema_version': db.SCHEMA_VERSION,
+                'source_schema_version': version,
                 'source_application_id': db.APPLICATION_ID,
                 'source_bytes': before_bytes,
                 'source_snapshot_sha256': source_snapshot_sha256,
@@ -1295,7 +1303,7 @@ def partition_database(
                     'filename': db.DB_FILENAME,
                     'bytes': compact_bytes,
                     'sha256': compact_sha256,
-                    'schema_version': db.SCHEMA_VERSION,
+                    'schema_version': version,
                     'application_id': db.APPLICATION_ID,
                 },
                 'cold': {
@@ -1418,9 +1426,10 @@ def _populate_restore(compact, cold, scratch, *, has_jobs, error_cls, target=Non
         dst.execute('PRAGMA foreign_keys = ON')
         dst.execute('PRAGMA journal_mode = DELETE')
         dst.execute('BEGIN IMMEDIATE')
-        placeholders = ', '.join('?' * (1 + len(OBSERVATION_COLUMNS)))
-        insert_sql = f'INSERT OR ABORT INTO observations(_rowid_, {_OBS_COLS_SQL}) VALUES ({placeholders})'
-        rows = cold.execute(f'SELECT source_rowid, {_OBS_COLS_SQL} FROM cold_observations ORDER BY source_rowid')
+        columns = orphan_compact.archive_columns('observations', db.read_header(compact)[0])
+        placeholders = ', '.join('?' * (1 + len(columns)))
+        insert_sql = f"INSERT OR ABORT INTO observations(_rowid_, {', '.join(columns)}) VALUES ({placeholders})"
+        rows = cold.execute('SELECT * FROM cold_observations ORDER BY source_rowid')
         dst.executemany(insert_sql, rows)
         if has_jobs:
             from . import history_job_rows
@@ -1442,8 +1451,10 @@ def _check_job_archive(compact, cold, metadata, jobs, error_cls):
 
     # Extra columns and tables would be lost silently on restore. The
     # per-job DDL is also checked in history_job_rows.digest(cold=True).
+    if not metadata or metadata['main_schema_version'] > db.read_header(compact)[0]:
+        raise error_cls('Unsupported history batch schema.')
     expected = {
-        ('table', 'cold_observations'): _COLD_TABLE_DDL,
+        ('table', 'cold_observations'): _cold_table_ddl(metadata['main_schema_version']),
         ('table', 'cold_meta'): _COLD_META_DDL,
         ('index', 'cold_observations_endpoint_started'): _COLD_INDEX_DDL,
         ('index', 'sqlite_autoindex_cold_observations_1'): None,
@@ -1460,7 +1471,7 @@ def _check_job_archive(compact, cold, metadata, jobs, error_cls):
             or not isinstance(jobs['counts'], dict)
             or set(jobs['counts']) != set(history_job_rows.TABLES)
             or not _is_sha256_hex(jobs['sha256'])
-            or not metadata or metadata.get('jobs') != jobs
+            or metadata.get('jobs') != jobs
             or metadata.get('cold_schema_version') != JOB_COLD_VERSION):
         raise error_cls('Invalid archived job metadata.')
     try:
@@ -1495,8 +1506,9 @@ def _validate_manifest(manifest_path, *, error_cls):
         raise error_cls('Unsupported partition manifest format.')
     if type(manifest.get('retention_days')) is not int or manifest['retention_days'] < MIN_RETENTION_DAYS:
         raise error_cls('Invalid partition retention window.')
+    version = manifest.get('source_schema_version')
     if (
-        manifest.get('source_schema_version') != db.SCHEMA_VERSION
+        type(version) is not int or version not in orphan_compact.SUPPORTED_VERSIONS
         or manifest.get('source_application_id') != db.APPLICATION_ID
         or not _is_sha256_hex(manifest.get('source_snapshot_sha256'))
     ):
@@ -1510,7 +1522,8 @@ def _validate_manifest(manifest_path, *, error_cls):
 
     if (
         compact.get('filename') != db.DB_FILENAME
-        or compact.get('schema_version') != db.SCHEMA_VERSION
+        or type(compact.get('schema_version')) is not int
+        or compact['schema_version'] != version
         or compact.get('application_id') != db.APPLICATION_ID
         or type(compact.get('bytes')) is not int
         or compact['bytes'] <= 0
@@ -1619,6 +1632,8 @@ def restore_partition(
             c.execute('PRAGMA trusted_schema = OFF')
 
         orphan_compact.validate_source(cmp_conn, error_cls=error_cls)
+        if db.read_header(cmp_conn)[0] != manifest['source_schema_version']:
+            raise error_cls('Partition main database version does not match manifest.')
         if orphan_compact.has_unsupported_structure(cmp_conn):
             raise error_cls('Partition main database has unsupported structure.')
         if orphan_compact.has_plaintext_credentials(cmp_conn):
@@ -1640,6 +1655,7 @@ def restore_partition(
         cold_meta = _read_cold_meta(cld_conn)
         if (
             not cold_meta
+            or cold_meta['main_schema_version'] != manifest['source_schema_version']
             or cold_meta.get('format') != archive_format
             or cold_meta.get('retention_days') != manifest['retention_days']
             or cold_meta.get('moved_rows') != manifest['observations']['moved_rows']

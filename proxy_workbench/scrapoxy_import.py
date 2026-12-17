@@ -25,8 +25,13 @@ _COLUMNS = {
 }
 _NAMES = {'scheme': 'protocol', 'host': 'host', 'port': 'port', 'user': 'username', 'password': 'password'}
 _URI = re.compile(r'^[A-Za-z][A-Za-z0-9+.-]*://')
+_BARE = re.compile(r'(?:[A-Za-z0-9-]+\.[A-Za-z0-9.-]+|localhost|\[[0-9A-Fa-f:.]+\]):[0-9]+(:.*)?')
+_NATIVE = 'Scrapoxy Proxy List'
+_TRANSPORT = {'key', 'type', 'address', 'auth'}
+_IGNORED = {'id', 'projectId', 'connectorId', 'timeoutDisconnected', 'timeoutUnreachable',
+            'disconnectedTs', 'fingerprint', 'fingerprintError'}
 _ISSUES = {'invalid_address', 'unsupported_scheme', 'invalid_table', 'invalid_credentials',
-           'conflicting_password', 'too_long'}
+           'conflicting_password', 'too_long', 'invalid_freeproxy', 'key_mismatch'}
 
 
 def _columns(names):
@@ -39,11 +44,43 @@ def _columns(names):
 
 def _json_rows(text):
     document = json.loads(text, object_pairs_hook=route_policy.unique_fields)
+    if type(document) is dict and 'freeproxies' in document:
+        rows = document['freeproxies']
+        if (document.keys() != {'sources', 'freeproxies'} or type(document['sources']) is not list
+                or type(rows) is not list or not rows):
+            raise personal.PersonalError('invalid_proxy_list')
+        # A mixed connector does not tell us which records came from feeds.
+        if document['sources']:
+            raise personal.PersonalError('external_sources')
+        return _NATIVE, enumerate(rows, 1)
     if type(document) is dict and document.keys() == {'proxies'}:
         document = document['proxies']
     if type(document) is not list:
         raise personal.PersonalError('invalid_table')
-    return enumerate(document, 1)
+    native = any(type(item) is dict and 'key' in item for item in document)
+    return (_NATIVE if native else 'JSON'), enumerate(document, 1)
+
+
+def _freeproxy(row):
+    """Project a saved Proxy List transport. Never route via the reported exit IP."""
+    if type(row) is not dict or not _TRANSPORT <= row.keys() <= _TRANSPORT | _IGNORED:
+        raise personal_import.FormatError('invalid_freeproxy')
+    address, auth = row['address'], row['auth']
+    if (type(address) is not dict or address.keys() != {'hostname', 'port'}
+            or type(address['hostname']) is not str or type(address['port']) is not int
+            or not 1 <= address['port'] <= 65535):
+        raise personal_import.FormatError('invalid_address')
+    if auth is not None and (type(auth) is not dict or auth.keys() != {'username', 'password'}
+                             or any(type(value) is not str or not value for value in auth.values())):
+        raise personal_import.FormatError('invalid_credentials')
+    host, port, key = address['hostname'], address['port'], row['key']
+    # 4.6.2 uses host:port. In 4.17.4 the suffix after # is the port
+    # or an opaque, collision-prone number for authenticated transports.
+    if key != f'{host}:{port}':
+        name, _, suffix = key.rpartition('#') if type(key) is str else ('', '', '')
+        if name != host or not re.fullmatch('[0-9]{1,5}', suffix) or (auth is None and suffix != str(port)):
+            raise personal_import.FormatError('key_mismatch')
+    return _entry(dict(type=row['type'], address=address, auth=auth))
 
 
 def _records(text):
@@ -53,13 +90,15 @@ def _records(text):
     text = text.removeprefix('\ufeff')
     if not text.strip():
         raise personal.PersonalError('invalid_table')
-    if text.lstrip().startswith(('[', '{')):
-        return 'JSON', _json_rows(text)
     stream = io.StringIO(text, newline=None)
-    first = stream.readline()
+    first = next(line.strip() for line in stream if line.strip())
+    if _URI.match(first) or _BARE.fullmatch(first):
+        stream.seek(0)
+        fmt = 'URI' if _URI.match(first) else 'Proxy List'
+        return fmt, ((i, line.strip()) for i, line in enumerate(stream, 1) if line.strip())
+    if first.startswith(('[', '{')):
+        return _json_rows(text)
     stream.seek(0)
-    if _URI.match(first.strip()):
-        return 'URI', ((i, line.strip()) for i, line in enumerate(stream, 1) if line.strip())
     delimiter = '\t' if '\t' in first else ';' if ';' in first else ','
     reader = csv.reader(stream, delimiter=delimiter, strict=True)
     roles = _columns(next(reader))
@@ -75,7 +114,16 @@ def _records(text):
 def _entry(row):
     if type(row) is dict and row.keys() == {'proxy'}:
         row = row['proxy']
-    if type(row) is str and _URI.match(row):
+    if type(row) is str:
+        if row.lower().startswith('socks://'):
+            row = 'socks5://' + row[8:]
+        if not _URI.match(row):
+            bare = _BARE.fullmatch(row)
+            if not bare:
+                raise personal_import.FormatError('invalid_address')
+            # Never reinterpret malformed host:port:user:pass as userinfo@another-host.
+            if bare[1] and not re.fullmatch(r':[^:@]+:[^:]+', bare[1]):
+                raise personal_import.FormatError('invalid_credentials')
         return personal.parse_entry(row)
     if type(row) is not dict:
         raise personal_import.FormatError('invalid_table')
@@ -116,7 +164,7 @@ def _parse(text):
             if total > personal.MAX_ROWS:
                 raise personal.PersonalError('too_many_rows')
             try:
-                entry = _entry(row)
+                entry = _freeproxy(row) if fmt == _NATIVE else _entry(row)
                 prior = unique.get(entry.key)
                 if prior is None:
                     unique[entry.key] = entry

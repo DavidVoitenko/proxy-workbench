@@ -246,7 +246,7 @@ def _transaction(data, action, *, after_commit=None):
         if not reading:
             conn.execute('PRAGMA synchronous=FULL')
         conn.execute('BEGIN' if reading else 'BEGIN IMMEDIATE')
-        if (db.read_header(conn) != (20, db.APPLICATION_ID)
+        if (not orphan_compact.supported_schema(conn)
                 or conn.execute("SELECT 1 FROM sqlite_master WHERE type='trigger' LIMIT 1").fetchone()):
             raise orphans.ReportError('Unsupported database structure.')
         yield conn, before

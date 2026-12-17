@@ -69,6 +69,11 @@ elif [ -f ./home-check-lab ]; then
     . ./firewall-lab && . ./home-support && . ./home-recovery && . ./home-check-lab || fail home_script
     home_check_lab=1
     home_prepare
+elif [ -f ./dot-check-lab ]; then
+    . ./firewall-lab && . ./dns-check-lab && . ./dot-check-lab || fail dot_script
+    dns_check_lab=1
+    dot_check_lab=1
+    dot_prepare
 elif [ -f ./firewall-lab ]; then
     . ./firewall-lab || fail firewall_script
     firewall_lab=1
@@ -616,6 +621,10 @@ if [ "$pool_check_lab" = 1 ]; then
 fi
 if [ "$auth_check_lab" = 1 ]; then
     auth_run
+    stop
+fi
+if [ "$dot_check_lab" = 1 ]; then
+    dot_run
     stop
 fi
 if [ "$dns_check_lab" = 1 ]; then

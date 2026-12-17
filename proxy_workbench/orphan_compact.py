@@ -19,13 +19,19 @@ HISTORY_GROUPS = {
     'other_history': ('audit_log', 'export_artifact', 'import_batch', 'schedule_run'),
 }
 HISTORY_TABLES = tuple(table for group in HISTORY_GROUPS.values() for table in group)
-_V20_TABLES = frozenset((
+_WORKBENCH_TABLES = frozenset((
     *HISTORY_TABLES, 'schema_migrations', 'candidates', 'candidate_seen', 'candidate_meta',
     'profiles', 'endpoints', 'collections', 'membership', 'accesses', 'pools', 'pool_member',
     'schedules', 'api_keys', 'source_state', 'source_identity', 'source_feed',
     'membership_source', 'candidate_scope_exclusion',
 ))
 
+SUPPORTED_VERSIONS = (20, 21)
+_GEO_COLUMNS = {
+    'endpoints': ('hosting_basis',),
+    'observations': ('exit_ip', 'exit_country', 'exit_country_source', 'exit_country_at'),
+    'pools': ('quota_basis',),
+}
 _ARCHIVE_COLUMNS = {
     'membership': ('collection_id', 'endpoint_id', 'added_at', 'origin'),
     'endpoints': (
@@ -86,16 +92,38 @@ _ARCHIVE_COLUMNS = {
 _SIDECARS = ('-wal', '-shm', '-journal')
 
 
+def archive_columns(table, version):
+    return _ARCHIVE_COLUMNS[table] + (_GEO_COLUMNS.get(table, ()) if version == 21 else ())
+
+
+def supported_schema(conn):
+    version, app_id = db.read_header(conn)
+    if version not in SUPPORTED_VERSIONS or app_id != db.APPLICATION_ID:
+        return False
+    # A changed version stamp must never make a v21 file look like a v20
+    # archive or allow generated columns in place of stored measurements.
+    for table, names in _GEO_COLUMNS.items():
+        fields = [tuple(row[1:]) for row in conn.execute(f'PRAGMA table_xinfo({table})')]
+        if version == 20:
+            if any(field[0] in names for field in fields):
+                return False
+        elif fields[-len(names):] != [
+            (name, 'REAL' if name == 'exit_country_at' else 'TEXT', 0, None, 0, 0) for name in names
+        ]:
+            return False
+    return True
+
+
 def validate_source(conn, *, error_cls):
     """A version stamp alone does not establish a usable Workbench database."""
-    if db.read_header(conn) != (20, db.APPLICATION_ID) or not _V20_TABLES.issubset(db.tables(conn)):
-        raise error_cls('A complete Workbench schema v20 database is required.')
+    if not supported_schema(conn) or not _WORKBENCH_TABLES.issubset(db.tables(conn)):
+        raise error_cls('A complete Workbench schema v20 or v21 database is required.')
     check = conn.execute('PRAGMA integrity_check')
     first = check.fetchone()
     if not first or first[0] != 'ok' or check.fetchone() is not None:
         raise error_cls('The source database failed its integrity check.')
     # Some SQLite builds skip CHECK constraints on read-only connections.
-    # Verify the v20 exclusion invariant without opening a writable source.
+    # Verify the exclusion invariant without opening a writable source.
     if conn.execute('SELECT 1 FROM candidate_scope_exclusion WHERE exclusive = shared LIMIT 1').fetchone():
         raise error_cls('The source database failed its integrity check.')
     if conn.execute('PRAGMA foreign_key_check').fetchone() is not None:
@@ -196,10 +224,11 @@ def _archive_storage(conn):
         ),
     }
 
+    version = db.read_header(conn)[0]
     retained_rows = {}
     retained_payload_bytes = {}
     for key, (table, where) in queries.items():
-        expr = _row_bytes_sql(_ARCHIVE_COLUMNS[table])
+        expr = _row_bytes_sql(archive_columns(table, version))
         count, nbytes = conn.execute(
             f'{cte} SELECT count(*), coalesce(sum({expr}), 0) FROM {table} WHERE {where}',
             params,
@@ -525,7 +554,7 @@ def compact_database(
                 ) as copy:
                     copy.execute('PRAGMA query_only = ON')
                     copy.execute('PRAGMA trusted_schema = OFF')
-                    if db.read_header(copy) != (20, db.APPLICATION_ID) or has_unsupported_structure(copy):
+                    if db.read_header(copy) != db.read_header(conn) or has_unsupported_structure(copy):
                         raise error_cls('Compacted database failed verification.')
                     if (not db._matching_snapshot(conn, copy)
                             or copy.execute('PRAGMA foreign_key_check').fetchone() is not None):

@@ -1195,6 +1195,63 @@ def _verify_socks_check(samples, stage_bytes, fds, *, policy=False, reload=False
     return result
 
 
+_DOT_STAGES = ((b'before', 40), (b'foreign', 39), (b'down', 38), (b'restore', 41))
+
+
+def _dot_stage(stage):
+    success = stage in (b'before', b'restore')
+    return (
+        *_pair(b'dns_' + stage + b'_start'), *_pair(b'dns_' + stage + b'_end'),
+        *(((b'certificate_alert', b'fatal'),) if stage == b'foreign' else ()),
+        (b'dot_' + stage, b'tls_answer' if success else b'servfail'), (b'plaintext_' + stage, b'0'),
+        (b'if_after_' + stage, None), (b'pid_after_' + stage, None), (b'controller_' + stage, b'verified'),
+    )
+
+
+_DOT_CHECK = (
+    *_BOOT, (b'experiment', b'tun_dot_check'), *_SESSION_BASELINE,
+    (b'dot_observer', b'ready'), *_SESSION_CONTROLLER,
+    *(field for stage, _ in _DOT_STAGES for field in _dot_stage(stage)),
+    *_pair(b'provider'), *_pair(b'a'), (b'personal_exit', b'verified'),
+    (b'if_after_personal', None), (b'pid_after_personal', None), (b'controller_personal', b'verified'),
+    (b'dot_observer', b'removed'), *_SESSION_END,
+)
+
+
+def _dot_error(code):
+    return dict(_error(code), dot_check_verified=False)
+
+
+def _verify_dot(samples, counters, fds):
+    if fds['baseline_fds'] != fds['fds_after']:
+        return _dot_error('fd_count_changed')
+    for stage, size in _DOT_STAGES:
+        # Minimum IPv4 + UDP + question. Successful replies contain a compressed A record.
+        prefix = b'dns_' + stage
+        for direction in (b'tx', b'rx'):
+            answer = direction == b'rx' and stage in (b'before', b'restore')
+            delta = counters[direction, prefix + b'_end'] - counters[direction, prefix + b'_start']
+            if delta < size + 28 + (16 if answer else 0):
+                return _dot_error('tun_below_dns_exchange')
+    for direction, minimum in ((b'rx', 58 + 40), (b'tx', 55 + 40)):
+        if counters[direction, b'a'] - counters[direction, b'provider'] < minimum:
+            return _dot_error('tun_below_http_exchange')
+    stages = [stage for stage, _ in _DOT_STAGES] + [b'personal']
+    tun = all(samples[b'if_start'] == samples[b'if_after_' + stage] for stage in stages)
+    process = all(samples[b'pid_start'] == samples[b'pid_after_' + stage] for stage in stages)
+    if not (tun and process):
+        return dict(code='changed', experiment_complete=True, dot_check_verified=False,
+                    tun_continuous=tun, process_continuous=process)
+    return dict(code='dot_check_verified', experiment_complete=True, dot_check_verified=True,
+                scope='disposable_offline_guest_lab_not_host_vpn', protection_confirmed=False,
+                tun_continuous=True, process_continuous=True, guest_controller_verified=True,
+                tls_answers=2, foreign_issuer_rejected=True, servfail_replies=2,
+                upstream_outage_checked=True, plaintext_fallback_packets=0,
+                restored=True, personal_exit_verified=True, cleanup_confirmed=True,
+                guest_tun_rx_bytes=counters[b'rx', b'a'] - counters[b'rx', b'dns_before_start'],
+                guest_tun_tx_bytes=counters[b'tx', b'a'] - counters[b'tx', b'dns_before_start'])
+
+
 _HTTPS_CHECK = (
     *_BOOT, (b'experiment', b'tun_https_check'), *_SESSION_START,
     *_pair(b'start'), *_pair(b'a'), (b'marker_before', b'matched'),
@@ -2078,7 +2135,7 @@ def verify_console(raw: bytes, nonce: str, *, firewall=False, firewall_ipv4_lega
                    transfer_check=False, lifecycle_check=False, auth_check=False, dns_check=False, pool_check=False,
                    https_check=False, socks_check=False, link_check=False, link_supervisor=False, policy_check=False,
                    policy_reload=False, country_check=False, pool_loss=False, process_check=False, service_check=False,
-                   service_disconnect=False, service_apply=False, service_interactive=False, home_check=False):
+                   service_disconnect=False, service_apply=False, service_interactive=False, home_check=False, dot_check=False):
     """Return redacted conclusions and, only on success, guest interface deltas."""
     def fail(code, *, phase=None, reason=None):
         if recovery:
@@ -2119,6 +2176,8 @@ def verify_console(raw: bytes, nonce: str, *, firewall=False, firewall_ipv4_lega
             return _policy_check_error(code)
         if socks_check:
             return _socks_check_error(code)
+        if dot_check:
+            return _dot_error(code)
         if https_check:
             return _https_check_error(code)
         if pool_check:
@@ -2140,6 +2199,8 @@ def verify_console(raw: bytes, nonce: str, *, firewall=False, firewall_ipv4_lega
             return _dns_check_error('invalid_nonce', phase='capture')
         if pool_check is True:
             return _pool_check_error('invalid_nonce')
+        if dot_check is True:
+            return _dot_error('invalid_nonce')
         if https_check is True:
             return _https_check_error('invalid_nonce')
         if socks_check is True:
@@ -2172,7 +2233,7 @@ def verify_console(raw: bytes, nonce: str, *, firewall=False, firewall_ipv4_lega
     modes = (
         firewall, firewall_ipv4_legacy, firewall_tcp_legacy, tun_legacy, link_check, link_supervisor, policy_check, policy_reload,
         country_check, pool_loss, process_check, service_check, service_disconnect, service_apply, service_interactive, home_check,
-        recovery, udp_check, transfer_check, lifecycle_check, auth_check, dns_check, pool_check, https_check, socks_check,
+        recovery, udp_check, transfer_check, lifecycle_check, auth_check, dns_check, dot_check, pool_check, https_check, socks_check,
     )
     if (any(type(value) is not bool for value in modes) or sum(modes) > 1
             or type(raw) is not bytes or len(raw) > MAX_BYTES):
@@ -2190,6 +2251,8 @@ def verify_console(raw: bytes, nonce: str, *, firewall=False, firewall_ipv4_lega
             return _dns_check_error('invalid_capture', phase='capture')
         if pool_check is True:
             return _pool_check_error('invalid_capture')
+        if dot_check is True:
+            return _dot_error('invalid_capture')
         if https_check is True:
             return _https_check_error('invalid_capture')
         if socks_check is True:
@@ -2264,6 +2327,8 @@ def verify_console(raw: bytes, nonce: str, *, firewall=False, firewall_ipv4_lega
         if trace is None:
             return _interactive_error('invalid_control_trace')
         fields, commands = trace
+    elif dot_check:
+        fields = _DOT_CHECK
     elif https_check:
         fields = _HTTPS_CHECK
     elif socks_check:
@@ -2455,6 +2520,8 @@ def verify_console(raw: bytes, nonce: str, *, firewall=False, firewall_ipv4_lega
     if socks_check or policy_check or policy_reload:
         return _verify_socks_check(samples, stage_bytes, auth_fds, policy=policy_check or policy_reload,
                                    reload=policy_reload)
+    if dot_check:
+        return _verify_dot(samples, stage_bytes, auth_fds)
     if https_check:
         return _verify_https_check(samples, stage_bytes, auth_fds)
     if home_check:
@@ -2743,6 +2810,7 @@ def main(argv=None):
     auth_check = bool(argv) and argv[0] == '--auth-check'
     dns_check = bool(argv) and argv[0] == '--dns-check'
     pool_check = bool(argv) and argv[0] == '--pool-check'
+    dot_check = bool(argv) and argv[0] == '--dot-check'
     https_check = bool(argv) and argv[0] == '--https-check'
     socks_check = bool(argv) and argv[0] == '--socks-check'
     policy_check = bool(argv) and argv[0] == '--policy-check'
@@ -2756,7 +2824,7 @@ def main(argv=None):
     service_interactive = bool(argv) and argv[0] == '--service-interactive'
     home_check = bool(argv) and argv[0] == '--home-check'
     if (firewall or legacy or tcp_legacy or tun_legacy or recovery or link_check or link_supervisor or udp_check
-            or transfer_check or lifecycle_check or auth_check or dns_check or pool_check or https_check or socks_check
+            or transfer_check or lifecycle_check or auth_check or dns_check or dot_check or pool_check or https_check or socks_check
             or policy_check or policy_reload or country_check or pool_loss or process_check or service_check
             or service_disconnect or service_apply or service_interactive or home_check):
         argv = argv[1:]
@@ -2767,6 +2835,7 @@ def main(argv=None):
            else (lambda code: _auth_check_error(code, phase='capture')) if auth_check
            else (lambda code: _dns_check_error(code, phase='capture')) if dns_check
            else _pool_check_error if pool_check
+           else _dot_error if dot_check
            else _https_check_error if https_check
            else _socks_check_error if socks_check
            else _link_error if link_check
@@ -2802,14 +2871,14 @@ def main(argv=None):
                                     policy_check=policy_check, policy_reload=policy_reload, country_check=country_check, pool_loss=pool_loss,
                                     process_check=process_check, service_check=service_check, service_disconnect=service_disconnect,
                                     service_apply=service_apply, service_interactive=service_interactive,
-                                    home_check=home_check)
+                                    home_check=home_check, dot_check=dot_check)
     print(json.dumps(report, sort_keys=True))
     if not report['experiment_complete']:
         return 2
     return 0 if report['code'] in (
         'stable', 'firewall_verified', 'recovery_verified', 'link_check_verified', 'link_supervisor_verified', 'udp_check_verified',
         'transfer_check_verified', 'lifecycle_check_verified', 'auth_check_verified',
-        'dns_check_verified', 'pool_check_verified', 'https_check_verified', 'socks_check_verified', 'policy_check_verified',
+        'dns_check_verified', 'dot_check_verified', 'pool_check_verified', 'https_check_verified', 'socks_check_verified', 'policy_check_verified',
         'policy_reload_verified', 'country_check_verified', 'pool_loss_verified', 'process_check_verified',
         'service_check_verified', 'service_disconnect_verified', 'service_apply_verified', 'service_interactive_verified', 'home_check_verified',
     ) else 1
