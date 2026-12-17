@@ -120,24 +120,82 @@ A failure during reapplication stops the worker. After `3 Running` the
 helper does not watch the file for edits. Close the owner socket and
 wait for `OwnerLost` and a successful exit before starting a new revision.
 
-The receipts confirm the local lifecycle and byte checks. The helper
-does not parse VPN settings, launch a core, install a service or route
-traffic.
+The receipts confirm the local lifecycle and byte checks. This file
+mode never passes your profile to a VPN core.
+
+### Check the installed core
+
+Use this separate one-shot check to verify that an
+[owner-installed Mihomo](vpn-distribution.md) accepts the helper's
+[synthetic HTTP profile](../native/vpn-helper/src/preflight.json).
+Run from the checkout as an ordinary user. Replace the example path
+with the absolute path to the unpacked executable.
+
+```sh
+cargo run --offline --locked --manifest-path native/vpn-helper/Cargo.toml -- \
+  local --preflight /absolute/path/to/mihomo
+```
+
+Look for **`Preflight OK` and exit code 0**. Both core commands have
+exited by then. The helper has stopped the worker, revoked the approval
+and removed its temporary files. Any failed check returns a nonzero exit
+status without a success receipt. This mode prints no `Running` state.
+It starts no tunnel or listener and does not check personal profiles,
+connectivity or traffic routing.
+
+- Use a regular file owned by the current account with one link and mode
+  `0500` or `0700`. The final component cannot be a symlink. Keep the
+  source ancestors and the temporary directory trusted. The temporary
+  filesystem must allow execution. The helper leaves the source untouched.
+- The [worker](../native/vpn-helper/src/preflight.rs) accepts only
+  Mihomo Meta `v1.19.35` for macOS or Linux on arm64 or x86_64. The
+  executable size and SHA-256 come from the compiled release table.
+  Tests compare it with [the distribution manifest](../proxy_workbench/vpn-cores.json).
+  There is no option to supply a digest, change the core arguments or
+  combine this check with `--profile` or `--owner-stdin`.
+- The controller stages a private copy in a fresh `0700` directory and
+  registers a pinned snapshot of the HTTP fixture from
+  [the core lab](../packaging/vpn_core_lab.py), exported without credentials.
+  It uses `http.invalid` and contains no paths, providers or TUN settings.
+  The supervisor and worker inherit this directory. The worker verifies
+  the exact snapshot and hashes the copy before executing `-v`. Only a
+  successful version match allows `-t -d PRIVATE_DIRECTORY -f -`, with
+  the admitted bytes on standard input. No core diagnostics are relayed.
+  The worker checks the copy's identity, permissions and change time around
+  both commands. The core receives only private home, cache, config and
+  temporary directory settings.
+- A 15-second Start deadline covers the supervised hash, version and
+  configuration checks. Staging precedes Start. As in other modes, trust
+  other processes under this UID. A controller killed before cleanup may
+  leave the private directory behind. This check provides no OS sandbox.
+
+To run the optional integration test with that same executable, use
+
+```sh
+VPN_HELPER_TEST_CORE=/absolute/path/to/mihomo \
+  cargo test --offline --locked --manifest-path native/vpn-helper/Cargo.toml \
+  --test local_cli -- --ignored installed_core_preflight_confirms_only_after_shutdown
+```
+
+The real-core check passed on macOS arm64, including a separate local run
+under a network-denying sandbox. Other targets remain unverified here.
 
 ## Process runtime
 
 Call `is_worker()` at the very beginning of the executable. In that branch
 run `serve_worker` on a fixed, trusted implementation of `Runtime`, then exit.
-The local CLI worker treats the admitted snapshot as opaque bytes. In the parent
+The default CLI worker treats the admitted snapshot as opaque bytes. In the parent
 pass `ProcessRuntime::new(Duration::from_secs(2))?` as the runtime argument
 to `Session::new`. Bind the separate owner connection before the first
 command. The existing command protocol is unchanged.
 
 The controller re-executes the current application as a supervisor.
 The supervisor re-executes the same application as a worker. Each receives
-one fixed argument, a cleared environment and the filesystem root as working
-directory. `is_worker()` covers both roles. Construct an inert runtime in
-that branch and exit with success only when `serve_worker` succeeds.
+one fixed argument and a cleared environment. The default working directory
+is the filesystem root. `is_worker()` covers both default roles. The CLI
+checks `preflight::is_worker()` separately for the two opt-in roles.
+In the default branch, construct an inert runtime and exit with success
+only when `serve_worker` succeeds.
 Reserve exit code 76 for the supervisor. It means the worker failed and
 the supervisor completed process cleanup. Other supervisor failures leave
 cleanup unconfirmed.
@@ -200,8 +258,8 @@ leaked control descriptors fall outside this guarantee. Confirmation
 covers group signal delivery or an empty group and collection of the worker
 and supervisor exit statuses. The OS reaps orphaned descendants. The
 controller cannot report each descendant's exit or certify cleanup of
-external resources. This mechanism provides no privilege separation or
-external VPN binary pinning.
+external resources. Supervision provides no privilege separation. Only the
+[one-shot preflight](#check-the-installed-core) adds external binary pinning.
 
 ## Bind one reviewed profile
 

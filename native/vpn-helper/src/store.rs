@@ -33,7 +33,7 @@ struct Profile {
 
 // Never reopen a snapshot by name. Check that the directory entry still names
 // the retained descriptor, including after a read. Reject links and special bits.
-fn checked(path: &Path, file: &File, uid: u32, mode: u32) -> Result<Metadata, Denied> {
+pub(crate) fn checked(path: &Path, file: &File, uid: u32, mode: u32) -> Result<Metadata, Denied> {
     let named = fs::symlink_metadata(path).map_err(|_| Denied)?;
     let held = file.metadata().map_err(|_| Denied)?;
     if (named.dev(), named.ino()) != (held.dev(), held.ino())
@@ -60,7 +60,7 @@ const READ_FLAGS: i32 = 0x800 | 0x20000;
 #[cfg(not(any(target_os = "linux", target_os = "macos")))]
 const READ_FLAGS: i32 = 0;
 
-fn open_readonly(path: &Path) -> Result<File, Denied> {
+pub(crate) fn open_readonly(path: &Path) -> Result<File, Denied> {
     File::options()
         .read(true)
         .custom_flags(READ_FLAGS)
