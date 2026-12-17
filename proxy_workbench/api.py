@@ -3820,7 +3820,7 @@ class WorkbenchService(apiv1.Service):
         if body.get('private_find') is True:
             from . import private_find_api
             return self._with_workbench(lambda workbench: private_find_api.submit(workbench, call, service=self))
-        if 'plan_id' in body or 'confirm_plan' in body:
+        if 'plan_id' in body or 'confirm_plan' in body or 'advance_from' in body:
             raise apiv1.field_error('private_find', 'required to confirm a private search plan')
         if 'countries' in body:
             raise apiv1.field_error('countries', 'requires private_find=true')
