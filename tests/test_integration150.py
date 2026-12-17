@@ -90,6 +90,13 @@ class IntegratedCommands(unittest.TestCase):
         for option in ('--public-dns', '--strict-linux', '--connection-timeout', '--max-connection-bytes'):
             self.assertIn(option, table['flags/allowlist-from-usage/run'])
         self.assertIn('--budget-tool', table['flags/mcp-status'])
+        self.assertIn('--revision', table['flags/proxybroker/serve'])
+        self.assertIn('--confirm-mihomo-ca-sha256', table['flags/dns-lab/servers'])
+        self.assertIn('--server-requirements', table['flags/device-bundle'])
+        self.assertIn('--client-ca', table['flags/oci-cache/serve'])
+        self.assertIn('--sync-ip', table['flags/provider-allowlist'])
+        self.assertIn('--mirror', table['flags/region-presets/update'])
+        self.assertIn('--enable-refresh', table['flags/router-profile'])
         for action in ('pack', 'unpack'):
             self.assertIn('--allow', table[f'flags/oci-cache/{action}'])
         self.assertIn('--confirm-policy-sha256', self.help_text('route-policy', 'from-pac'))
@@ -100,7 +107,7 @@ class IntegratedCommands(unittest.TestCase):
     def test_completion_keeps_values_in_their_parser_scope(self):
         _, table = completion._grammar(dict(profiles=['Fast'], collections=['Public'], pools=['Europe']))
         self.assertEqual(table['after/asset-catalog'], ['create', 'fetch', 'verify'])
-        self.assertEqual(table['value/asset-catalog/create/--asset'], ['filter', 'geodata', 'profile'])
+        self.assertEqual(table['value/asset-catalog/create/--asset'], ['check_bundle', 'filter', 'geodata', 'profile', 'source_bundle'])
         self.assertTrue({'--cached-only', '--min-valid-seconds', '--resume'}.issubset(table['flags/quick-find']))
         for command in ('quick-find', 'source-sample', 'proxy-pool'):
             self.assertEqual(table[f'value/{command}/--collection'], ['Public'])

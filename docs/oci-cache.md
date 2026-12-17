@@ -518,6 +518,18 @@ The cache does not configure the client's registry or fallback behavior.
   change to a cache file cannot alter a response mid-transfer. Allow space
   for concurrent requests. The cache has no automatic eviction.
 
+## Private runner acceptance
+
+In a separate Linux ARM64 guest, the cache and clients ran in two network
+namespaces linked by a private virtual Ethernet pair without a default
+route or an external adapter. Docker Engine 28.5.2 pulled the approved
+single-layer fixture over mutual TLS. The image ID, layer and repository
+digest matched. A second client fetched the manifest with its own address
+and certificate. The same certificate from the wrong source address was
+refused. Docker could not pull an unlisted repository. This test used
+temporary certificates and a preloaded cache. An external private registry
+and a physical LAN were outside the exercise.
+
 ## Reproduce the checks
 
 Run `python -m unittest tests.test_oci_fleet168` for concurrent reads

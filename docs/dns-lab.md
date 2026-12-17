@@ -302,9 +302,12 @@ use this resolver.
 Use this option only if the target client **already trusts the test CA**
 and verifies the server certificate for IP address `127.0.0.1`. The client
 must support the encrypted address in all three DNS lists, including
-`default-nameserver`. Mihomo v1.19.35 accepted both profiles in an
-offline configuration check. This check did not exercise client DNS or
-TLS. If you cannot confirm support and trust, or need to restrict
+`default-nameserver`. Mihomo v1.19.35 accepted both profiles on macOS. In a separate
+Linux ARM64 guest with loopback only, the same core version resolved a
+test name using the selected DoT and DoH servers. The fixture supplied
+a local DNS listening port and a process-only CA file. With an unrelated
+CA, TLS failed before either test server received a DNS question.
+This exercise did not change host DNS or test a live tunnel. If you cannot confirm support and trust, or need to restrict
 trust to just your PEM, use [the DNS Lab selection](#reuse-a-dot-or-doh-selection-in-dns-lab)
 instead. Leave certificate verification enabled.
 

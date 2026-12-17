@@ -76,7 +76,8 @@ class WheelResources(unittest.TestCase):
                        'private_matches', 'phone_control_port', 'api_job_reads', 'corporate_pac_policy',
                        'route_policy', 'vpn_leaks', 'vpn_wake', 'vpn_observe_pair',
                        'desktop_updates_download', 'export_files',
-                       'corporate_pac_status', 'dev_user_check', 'dev_user_profile', 'oci_cache',
+                       'corporate_pac_status', 'dev_user_check', 'dev_user_profile', 'oci_cache', 'oci_fleet',
+                       'proxybroker', 'proxybroker_serve', 'router_profile', 'router_profile_refresh',
                        'region_presets', 'history_partition', 'grants_panel', 'export_events', 'web_bot_auth', 'signed_playwright', 'signed_scrapy'):
             with self.subTest(module=module), self.assertRaisesRegex(ValueError, module + r'\.py is absent'):
                 verify(sample_wheel(omit=f'proxy_workbench/{module}.py'))
