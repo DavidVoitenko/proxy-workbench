@@ -3213,7 +3213,7 @@ class WorkbenchService(apiv1.Service):
     _reused_sources = staticmethod(api_job_reads._reused_sources)
 
     def _op_jobs_get(self, call):
-        return self._progress_read(call, lambda _: api_job_reads.detail(self, call))
+        return self._progress_read(call, lambda version: api_job_reads.detail(self, call, version))
 
     def _op_jobs_results(self, call):
         return api_job_reads.results(self, call)

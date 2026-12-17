@@ -78,6 +78,51 @@ class ProgressValidators(unittest.TestCase):
         self.assertNotIn('reader', repr(self.control._page_tags))
         self.assertNotIn(self.job, repr(self.control._page_tags))
 
+    def test_repeated_full_detail_polls_reuse_only_the_authorized_queue_counts(self):
+        other = self.store.submit('check', self.store.job(self.job).scope, [jobs.QueueItem('only')])
+        count = jobs.JobStore.queue_progress
+        with (patch.object(jobs.JobStore, 'queue_progress', autospec=True, side_effect=count) as reads,
+              patch.object(self.service, 'connection', wraps=self.service.connection) as opened):
+            first = self.poll(self.detail)
+            totals = first.json()['progress']
+            self.assertEqual(totals['total'], 2000)
+            self.assertEqual(self.poll(self.detail).content, first.content)
+            forecast = self.poll(self.detail + '&eta=true').json()
+            self.assertEqual(forecast['progress'], totals)
+            self.assertIn('eta', forecast)
+            self.assertEqual(reads.call_count, 1)
+            other_path = f'/v1/jobs/{other.id}?progress=true'
+            self.assertEqual(self.poll(other_path).json()['progress']['total'], 1)
+            self.assertEqual(self.poll(self.detail).content, first.content)
+            self.assertEqual(opened.call_count, 1)
+            self.assertEqual(self.conn.execute('PRAGMA wal_checkpoint(TRUNCATE)').fetchone()[0], 0)
+            self.keys.principals['reader'] = replace(self.reader, collections=('other',))
+            self.poll(self.detail, status=404)
+            self.keys.principals['reader'] = replace(self.reader, permissions=frozenset())
+            self.poll(self.detail, status=403)
+            self.assertEqual(reads.call_count, 2)
+
+    def test_commit_between_version_sample_and_snapshot_cannot_mix_counts_and_checkpoint(self):
+        original = self.poll(self.detail).json()['progress']
+        connect = self.service._take_stream_reader
+
+        def commit_before_read():
+            with closing(self.service.writable_connection()) as writer, writer:
+                writer.execute('BEGIN IMMEDIATE')
+                store = jobs.JobStore(writer)
+                store.claim(self.job, item_id='2')
+                store.save_checkpoint(self.job, 'execution',
+                                      dict(queue_seq=original['last_seq'], active_requests=1), emit=False)
+            return connect()
+
+        with patch.object(self.service, '_take_stream_reader', commit_before_read):
+            current = self.poll(self.detail)
+        snapshot = current.json()
+        self.assertEqual(snapshot['progress']['last_seq'], original['last_seq'])
+        self.assertEqual(snapshot['progress']['by_state']['probing'], 1)
+        self.assertEqual(snapshot['active_requests'], 1)
+        self.assertEqual(self.poll(self.detail).content, current.content)
+
     def test_no_event_commits_and_uncommitted_writes(self):
         before = self.poll(self.batch)
         tag = before.headers['etag']

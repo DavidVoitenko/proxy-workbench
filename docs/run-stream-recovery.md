@@ -199,6 +199,20 @@ CLI сверяет оставшиеся адреса со следующими �
 сохранением очереди и паузой в коллекцию попали новые адреса, они
 остаются доступны для отдельной партии.
 
+Если при закрытии ответа приходит сигнал остановки или возникает ошибка
+`httpx.CloseError`, CLI сохраняет уже прочитанную до конца страницу с обычными
+проверками формата и лимитов. При повторе той же команды `run` полностью
+сохранённый список не скачивается заново.
+В режиме `--check-as-collected` адреса, поступившие после формирования
+очереди, проверяются в следующей партии в каноническом порядке. Если
+лимит проверок закончился, оставшиеся адреса учитываются в `pending`.
+
+Если у списка есть следующая страница, остановка сохраняет адреса
+с прочитанной страницы и прерывает загрузку перед следующим запросом.
+При возобновлении такой список читается сначала в пределах остатка бюджета.
+При аварийном завершении процесса восстановление возможно только с последней
+записанной контрольной точки.
+
 Если программа вызывает `Pipeline.run()` напрямую, после паузы вызовите
 `control.resume()` и снова запустите тот же экземпляр `Pipeline`.
 При обрыве потока достаточно повторить `run()`. Полностью прочитанные
@@ -219,7 +233,7 @@ CLI сверяет оставшиеся адреса со следующими �
 python -m unittest tests.test_run_stream_recovery tests.test_resume_recovery_127 tests.test_pipeline_find_pause tests.test_run_resume_129
 python -m unittest tests.test_run_feed_recovery130 tests.test_run_queue_cost131 tests.test_run_resume_cost131
 python -m unittest tests.test_run_unstable_resume131 tests.test_run_protocol_resume132 tests.test_run_batch_limit133 tests.test_run_start134 tests.test_run_eta135 tests.test_cli_run_eta136
-python -m unittest tests.test_resume_recovery168
+python -m unittest tests.test_resume_recovery168 tests.test_cli_resume_close tests.test_cli_recovery_budget
 python -m unittest tests.test_stored_queue137 tests.test_no_sources136 tests.test_job_progress138 tests.test_scan_cost140
 ```
 
