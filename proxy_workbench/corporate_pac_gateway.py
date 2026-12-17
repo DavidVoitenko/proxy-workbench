@@ -7,6 +7,12 @@ import time
 from . import corporate_pac as pac, corporate_pac_policy, proxytool, route_policy
 
 
+def check_owned_host(name):
+    if (not pac._is_valid_dns_host(name) or name != name.lower()
+            or not pac._public_service_name(name) or proxytool._is_blocked_source_hostname(name)):
+        raise pac.CorporatePACError('unsupported_destination_name')
+
+
 class PACGrant:
     """Use the personal gateway's admission checks, timer and active relay monitor."""
 
@@ -25,9 +31,7 @@ class PACGrant:
         # Every admitted name has exactly one answer under these immutable
         # bytes. Never turn a wildcard in the PAC into a wildcard on the port.
         for index, name in enumerate(args.confirm_owned_host, 1):
-            if (not pac._is_valid_dns_host(name) or name != name.lower()
-                    or not pac._public_service_name(name) or proxytool._is_blocked_source_hostname(name)):
-                raise pac.CorporatePACError('unsupported_destination_name')
+            check_owned_host(name)
             match = pac._match(program, self.digest, f'https://{name}/', name)
             if match.upstream != self.proxy:
                 raise pac.CorporatePACError('proxy_not_approved')

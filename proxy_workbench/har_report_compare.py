@@ -50,22 +50,33 @@ class _Sample:
                 'chain_outcome': self.chain, 'time_ms': self.time, **(self.owner_metrics or {})}
 
 
-def _owner_capture(log, entries, domains, name):
+def _owner_capture(document, entries, domains, name):
     """The required placeholder URL alone can never identify a signed GET."""
+    log = document['log']
     raw = log['entries']
+    timeline = log.get('comment') == owner.TIMELINE_COMMENT
     if owner.SCOPE_FIELD not in log:
-        if log.get('comment') == owner.COMMENT or any(
+        if timeline or log.get('comment') == owner.COMMENT or any(
                 entry.url == owner.PLACEHOLDER and '_result' in raw[entry.source_index] for entry in entries):
             raise rr.InputError(f'{name}: missing signed GET scope, record again')
         return None, None
     scope = log[owner.SCOPE_FIELD]
     invalid = rr.InputError(f'{name}: invalid signed GET recording')
     if (type(scope) is not str or not re.fullmatch('[a-f0-9]{64}', scope)
-            or '_workbenchAliasSet' in log or len(raw) != 1 or len(entries) != 1):
+            or '_workbenchAliasSet' in log or len(raw) != len(entries)
+            or not timeline and len(raw) != 1):
         raise invalid
     if domains != {'owner.invalid'}:
         raise rr.InputError('use --domain owner.invalid for signed GET recordings')
-    item = raw[0]
+    if timeline:
+        try:
+            owner.check_timeline(document)
+        except (ValueError, KeyError, TypeError, RecursionError):
+            raise invalid from None
+    return scope, [_owner_metrics(item, invalid) for item in raw]
+
+
+def _owner_metrics(item, invalid):
     request, response = item['request'], item['response']
     status = response['status']
     result = item.get('_result')
@@ -80,7 +91,7 @@ def _owner_capture(log, entries, domains, name):
             or type(sent) is not int or not 0 < sent <= 2**53 - 1
             or type(size) is not int or size != (received if result == 'success' else -1)):
         raise invalid
-    return scope, dict(result=result, request_header_bytes=sent, received_bytes=received, body_bytes=size)
+    return dict(result=result, request_header_bytes=sent, received_bytes=received, body_bytes=size)
 
 
 def _load(path, name, domains, max_bytes, max_steps):
@@ -91,7 +102,7 @@ def _load(path, name, domains, max_bytes, max_steps):
 def analyze(document, name, domains, max_steps=rr.DEFAULT_MAX_STEPS):
     """Build a private comparison sample from one in-memory HAR document."""
     entries, counts = rr.parse_entries(document, domains, name)
-    scope, metrics = _owner_capture(document['log'], entries, domains, name)
+    scope, owner_rows = _owner_capture(document, entries, domains, name)
     raw = document['log']['entries']
     namespace = document['log'].get('_workbenchAliasSet')
     if namespace is not None and (type(namespace) is not str or len(namespace) != 32):
@@ -102,8 +113,8 @@ def analyze(document, name, domains, max_steps=rr.DEFAULT_MAX_STEPS):
     summary = {k: counts[k] for k in ('entries', 'in_scope', 'out_of_scope', 'not_http', 'malformed')}
     summary.update(redirects=0, no_response=0, http_error=0, missing_time=0,
                    broken_chains=sum(value in rr.PROBLEM_OUTCOMES for value in outcomes.values()))
-    if metrics:
-        summary['transfer_errors'] = int(metrics['result'] in owner.TRANSFER_ERRORS)
+    if owner_rows:
+        summary['transfer_errors'] = sum(row['result'] in owner.TRANSFER_ERRORS for row in owner_rows)
     repeats = Counter()
     samples = {}
     for entry in entries:
@@ -112,6 +123,7 @@ def analyze(document, name, domains, max_steps=rr.DEFAULT_MAX_STEPS):
         if entry.status > 0 and not 100 <= entry.status <= 599:
             raise rr.InputError(f'{name}: invalid HTTP status')
         item = raw[entry.source_index]
+        metrics = owner_rows[entry.source_index] if owner_rows else None
         # Regional HAR exports use placeholders for required duration fields.
         unavailable = item.get('_timingsUnavailable') is True
         timings = None if unavailable else item.get('timings')

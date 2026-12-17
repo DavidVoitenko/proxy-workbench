@@ -39,3 +39,22 @@ or more chunks over at least 0.25 seconds. The estimate uses the time
 between the first and last received chunks, excluding the final wait.
 Only a completed, sufficiently large and long sample populates `mbps` for
 ranking. An interruption of the whole job can leave the address pending.
+
+## Interpret the result
+
+Check `items[].speed` in the JSON output for each address. The speed test
+measures the whole path to the file server. A single slow download cannot
+identify which part of that path caused the delay.
+
+| Result | What happened |
+| --- | --- |
+| `state: ok` | Enough data arrived and the download completed. A low `mbps` still counts as a measurement. |
+| `CONTENT_TRUNCATED` | After HTTP 200 the body ended before its declared length or the body read failed. This can happen even before the first body byte. |
+| `TIMEOUT` | A request operation timed out, for example while waiting for the next chunk. |
+| `WHOLE_PROBE_TIMEOUT` | The total time for the speed test ran out. |
+| `INSUFFICIENT_SAMPLE` | The sample was too small or brief, or the byte allowance ran out without proof of completion. |
+
+At the byte limit the reader stops immediately. A matching `Content-Length`
+can confirm completion only when no `Transfer-Encoding` overrides it.
+With concurrent downloads, each `speed.bytes` counts its own body data up to
+its reserved limit. Unused bytes return to the shared budget.

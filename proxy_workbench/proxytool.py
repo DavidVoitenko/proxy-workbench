@@ -4076,6 +4076,11 @@ class Transport:
                     # A fixed-size iterator loses its buffered tail on timeout.
                     length = response.headers.get('content-length', '')
                     expected = int(length) if re.fullmatch('[0-9]{1,20}', length) else None
+                    # Transfer-Encoding overrides Content-Length. Also avoid
+                    # comparing an already decoded buffer to its encoded size.
+                    if 'transfer-encoding' in response.headers or (
+                            response.is_stream_consumed and response.headers.get('content-encoding')):
+                        expected = None
                     chunks = response.aiter_bytes() if response.is_stream_consumed else response.aiter_raw()
                     async for chunk in chunks:
                         if not chunk:
@@ -4086,11 +4091,17 @@ class Transport:
                             # Do not read past the reservation to discover EOF.
                             trace.truncated = accepted < len(chunk) or expected != trace.bytes
                             break
-                    if expected is not None and trace.bytes != expected:
-                        trace.truncated = True
+                    else:
+                        # Only a natural EOF can establish a short response.
+                        # Reaching our own cap above is not a peer disconnect.
+                        if expected is not None and trace.bytes < expected:
+                            return trace.fail('CONTENT_TRUNCATED', time.perf_counter())
+                        if expected is not None and trace.bytes > expected:
+                            trace.truncated = True
                     return trace.finish(trace.last_byte_at or time.perf_counter())
         except Exception as exc:
-            if trace.bytes and isinstance(exc, (httpx.RemoteProtocolError, httpx.ReadError)):
+            # Headers already arrived even when the first body read failed.
+            if trace.status == 200 and isinstance(exc, (httpx.RemoteProtocolError, httpx.ReadError)):
                 return trace.fail('CONTENT_TRUNCATED', time.perf_counter())
             return trace.fail(diagnostics.classification(exc)[1], time.perf_counter())
 
