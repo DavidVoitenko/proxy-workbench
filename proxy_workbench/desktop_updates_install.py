@@ -1,0 +1,204 @@
+"""One-shot Windows installer handoff on the Desktop main thread after shutdown."""
+from __future__ import annotations
+
+from contextlib import ExitStack, contextmanager
+import hashlib
+import os
+import secrets
+import sqlite3
+import threading
+import time
+
+from . import db, desktop_updates as updates, desktop_updates_windows as win
+from . import update_preflight as check, update_preflight_recovery as recovery
+from . import update_preflight_rehearsal as rehearsal, workspace_transfer as transfer
+from .branding import PRODUCT_NAME, PRODUCT_VERSION
+from .i18n import tr
+
+
+@contextmanager
+def _pin(path):
+    """Keep local parent names fixed and deny file writers and deletion through ShellExecuteEx."""
+    import ctypes as c
+    from ctypes import wintypes as w
+
+    kernel = c.WinDLL('kernel32', use_last_error=True)
+    kernel.GetDriveTypeW.argtypes = [w.LPCWSTR]
+    kernel.CreateFileW.argtypes = [w.LPCWSTR, w.DWORD, w.DWORD, w.LPVOID, w.DWORD, w.DWORD, w.HANDLE]
+    kernel.CreateFileW.restype = w.HANDLE
+    kernel.CloseHandle.argtypes = [w.HANDLE]
+    if (len(path.drive) != 2 or not path.is_absolute() or kernel.GetDriveTypeW(path.anchor) != 3
+            or any(':' in part or part.endswith((' ', '.')) for part in path.parts[1:])):
+        raise check.Refusal('local_file_required')
+    with ExitStack() as stack:
+        for entry in (*reversed(path.parents[:-1]), path):
+            directory = entry != path
+            # OPEN_EXISTING, OPEN_REPARSE_POINT, BACKUP_SEMANTICS for directory handles.
+            # Parents allow child writes, but none of these handles share DELETE.
+            handle = kernel.CreateFileW(str(entry), 0x80 if directory else 0x80000000,
+                                        3 if directory else 1, None, 3,
+                                        0x02200000 if directory else 0x00200000, None)
+            if handle == w.HANDLE(-1).value:
+                raise c.WinError(c.get_last_error())
+            stack.callback(kernel.CloseHandle, handle)
+            info = entry.lstat()
+            if (transfer._is_reparse_point(info) or directory != transfer._real_directory(info)
+                    or (not directory and info.st_nlink != 1)):
+                raise check.Refusal('local_file_required')
+        yield
+
+
+def _dialog(text, *, confirm=False):
+    import ctypes as c
+    from ctypes import wintypes as w
+
+    box = c.WinDLL('user32').MessageBoxW
+    box.argtypes = [w.HWND, w.LPCWSTR, w.LPCWSTR, w.UINT]
+    # OK/Cancel, default Cancel. Failure to display also refuses.
+    return box(None, text, PRODUCT_NAME, 0x131 if confirm else 0x10) == 1
+
+
+def _launch(package):
+    """Ask the system shell to open the setup normally, with no arguments or elevation verb."""
+    import ctypes as c
+    from ctypes import wintypes as w
+
+    class ShellExecuteInfo(c.Structure):
+        _fields_ = [('cbSize', w.DWORD), ('fMask', w.ULONG), ('hwnd', w.HWND),
+                    ('lpVerb', w.LPCWSTR), ('lpFile', w.LPCWSTR), ('lpParameters', w.LPCWSTR),
+                    ('lpDirectory', w.LPCWSTR), ('nShow', c.c_int), ('hInstApp', w.HINSTANCE),
+                    ('lpIDList', w.LPVOID), ('lpClass', w.LPCWSTR), ('hkeyClass', w.HKEY),
+                    ('dwHotKey', w.DWORD), ('hIcon', w.HANDLE), ('hProcess', w.HANDLE)]
+
+    execute = c.WinDLL('shell32', use_last_error=True).ShellExecuteExW
+    execute.argtypes = [c.POINTER(ShellExecuteInfo)]
+    # SEE_MASK_NOASYNC | SEE_MASK_NOCLOSEPROCESS. Keep pins through shell processing.
+    request = ShellExecuteInfo(cbSize=c.sizeof(ShellExecuteInfo), fMask=0x140, lpVerb='open',
+                               lpFile=str(package), lpDirectory=str(win.vpn_local_routes._windows_directory()),
+                               nShow=1)
+    ole = c.WinDLL('ole32')
+    if ole.CoInitializeEx(None, 2) not in (0, 1):  # COINIT_APARTMENTTHREADED
+        raise check.Refusal('windows_shell_unavailable')
+    try:
+        if not execute(c.byref(request)):
+            error = c.get_last_error()
+            if error == 1223:  # ERROR_CANCELLED
+                return False
+            raise c.WinError(error)
+        if not request.hProcess:
+            raise check.Refusal('windows_launch_unconfirmed')
+        c.WinDLL('kernel32').CloseHandle(w.HANDLE(request.hProcess))
+        return True
+    finally:
+        ole.CoUninitialize()
+
+
+def _ready(stopped):
+    stopped()
+    if any(thread is not threading.current_thread() for thread in threading.enumerate()):
+        raise check.Refusal('instance_running')
+
+
+def _handoff(data, catalog, state, pins, password, stopped):
+    """The browser supplies neither paths nor commands. Repeat all checks against locked files."""
+    data = transfer._local_path(data)
+    key_path = data / updates.PUBLIC_KEY
+    pointer = data / updates.DIRECTORY / updates.CATALOG
+    package = pointer.parent / state['artifact']
+    (app, app_stamp, app_digest), key_stamp, pointer_stamp, package_stamp = pins
+    stamps = {app: app_stamp, key_path: key_stamp, pointer: pointer_stamp, package: package_stamp}
+    _ready(stopped)
+    with ExitStack() as stack:
+        for path, stamp in stamps.items():
+            stack.enter_context(_pin(transfer._local_path(path)))
+            check._require_unchanged(path, stamp)
+        _, key = updates._read_key(key_path)
+        _, signed = check._read_pointer(pointer)
+        name, candidate = check._select_catalog(signed, key, require_newer=True)
+        if signed != catalog or name != package.name or candidate.sha256 != state['sha256']:
+            raise check.Refusal('changed_during_check')
+        check._verify_package(package, candidate)
+        check._artifact_digest(app, app_stamp, app_digest)
+        _, unchanged = stack.enter_context(transfer._stopped_source_guard(data))
+
+        def recheck():
+            _ready(stopped)
+            unchanged()
+            for path, stamp in stamps.items():
+                check._require_unchanged(path, stamp)
+
+        def verify():
+            recheck()
+            certificate, current = win.verify_setup(package, candidate, recheck)
+            if certificate != state['certificate_sha256'] or current != pins[0]:
+                raise check.Refusal('windows_signature_failed')
+            check._artifact_digest(package, package_stamp, candidate.sha256)
+
+        verify()
+        for name in recovery._LIMITS:
+            path = data / name
+            if os.path.lexists(path):
+                stack.enter_context(_pin(path))
+        schema = check._database(data)
+        if schema is None:
+            raise check.Refusal('database_required')
+        check._check_schema(candidate, schema)
+        files = {name: transfer._read_regular_file(data / name, limit)[0]
+                 for name, limit in recovery._LIMITS.items()
+                 if name != db.DB_FILENAME and os.path.lexists(data / name)}
+        recovery._check_settings(files)
+        files[db.DB_FILENAME] = recovery._snapshot(data / db.DB_FILENAME, schema)
+        recheck()
+        raw = recovery._seal(files, signed['entries'][package.name], password)
+        digest = hashlib.sha256(raw).hexdigest()
+        point = data.parent / f'pre-update-{PRODUCT_VERSION}-{secrets.token_hex(8)}.pwr'
+        transfer._publish_file(point, raw, point.parent.lstat(), recheck)
+        stack.enter_context(_pin(point))
+        stamps[point] = check._stamp(point)
+        saved, _ = transfer._read_regular_file(point, recovery._MAX_POINT)
+        if saved != raw:
+            raise check.Refusal('recovery_changed')
+        del raw
+        restored, restored_schema, target = recovery._open(saved, password, key, rehearse=True)
+        if (restored != files or restored_schema != schema or target != candidate.version
+                or rehearsal.rehearse_open(restored, schema).get('ready') is not True):
+            raise check.Refusal('rehearsal_open_failed')
+        del saved, files, restored
+        recheck()
+        prompt = tr('Передать установщик Windows? Отмена сохранит копию. Приложение уже закрыто.',
+                    'Open setup with Windows? Cancel keeps the recovery point. Desktop has closed.')
+        backup = tr('Проверенная копия', 'Verified recovery point')
+        if not _dialog(f"{prompt}\n\n{PRODUCT_VERSION} → {candidate.version}\n{package.name}\n"
+                       f"SHA-256 {candidate.sha256}\nAuthenticode SHA-256 {state['certificate_sha256']}\n\n"
+                       f"{backup}\n{point}\nSHA-256 {digest}", confirm=True):
+            return False
+        verify()
+        with check._checked_open(point, stamps[point]) as stream:
+            if hashlib.file_digest(stream, 'sha256').hexdigest() != digest:
+                raise check.Refusal('recovery_changed')
+        recheck()
+        return _launch(package)
+
+
+def finish(data, catalog, state, pins, password, stopped):
+    """No persisted installation intent, no automatic retry, no raw exceptions in the dialog."""
+    try:
+        # A listener's last request or server shutdown can still be returning.
+        deadline = time.monotonic() + 5
+        for thread in threading.enumerate():
+            if thread is not threading.current_thread():
+                thread.join(timeout=max(0, deadline - time.monotonic()))
+        _handoff(data, catalog, state, pins, password, stopped)
+        return 0
+    except check.Refusal as exc:
+        code = str(exc)
+    except transfer.WorkspaceTransferError as exc:
+        code = exc.code
+    except (sqlite3.Error, db.DbError):
+        code = 'database_not_verified'
+    except Exception:
+        code = 'windows_handoff_failed'
+    _dialog(tr('Не удалось подтвердить запуск установки. Проверьте копию и повторите проверку выпуска.',
+               'Could not confirm setup launch. Check the recovery point and verify the release again.')
+            + '\n' + code)
+    return 1

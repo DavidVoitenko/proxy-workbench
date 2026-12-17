@@ -3,6 +3,10 @@ globalThis.pwbDesktopUpdates = ({data, settings, header, button, node, busy, upd
   if (!data) return;
   const label = (name, values) => uiLabel('signedUpdate.' + name, values);
   const title = node('h4', label('title'));
+  if (data.closing) {
+    settings.append(title, node('p', label('closing'), 'hint'));
+    return;
+  }
   const consent = node('label', '', 'check-label');
   const box = node('input');
   box.type = 'checkbox';
@@ -40,6 +44,52 @@ globalThis.pwbDesktopUpdates = ({data, settings, header, button, node, busy, upd
       else if (data.artifact.endsWith('.dmg')) confirmedAction('verifyMac', 'confirmMac', 'catalog-verify-macos');
       else if (data.artifact.endsWith('-windows-x64-setup.exe')) {
         confirmedAction('verifyWindows', 'confirmWindows', 'catalog-verify-windows');
+        if (data.windows_verified && data.install_token) {
+          const install = button(label('prepareWindows'), () => {
+            const {version, size, artifact, sha256, key_id, certificate_sha256, install_token} = data;
+            const dialog = node('dialog');
+            dialog.setAttribute('aria-label', label('prepareWindows'));
+            const details = node('p', artifact + ' · SHA-256 ' + sha256, 'hint');
+            details.style.overflowWrap = 'anywhere';
+            dialog.append(node('h3', label('prepareWindows')), details,
+              node('p', label('prepareHint', {version})));
+            const secret = (key) => {
+              const field = node('label', label(key));
+              const input = node('input');
+              input.type = 'password';
+              input.autocomplete = 'new-password';
+              input.maxLength = 1024;
+              field.append(input);
+              dialog.append(field);
+              return input;
+            };
+            const first = secret('passphrase');
+            const second = secret('repeatPassphrase');
+            const error = node('p', '', 'hint');
+            error.setAttribute('role', 'alert');
+            const actions = node('div', '', 'button-row');
+            actions.append(button(label('cancelInstall'), () => dialog.close()),
+              button(label('closeAndBackup'), () => {
+                const passphrase = first.value;
+                if (!passphrase.trim() || Array.from(passphrase).length < 12 || passphrase !== second.value) {
+                  error.textContent = label('invalidPassphrase');
+                  return;
+                }
+                dialog.close();
+                update({action: 'catalog-install-windows', confirm: true, version, size, artifact,
+                  sha256, key_id, certificate_sha256, install_token, passphrase});
+              }));
+            dialog.append(error, actions);
+            dialog.addEventListener('close', () => {
+              first.value = second.value = '';
+              dialog.remove();
+            }, {once: true});
+            document.body.append(dialog);
+            dialog.showModal();
+          });
+          install.disabled = busy;
+          row.append(install);
+        }
       }
       if (data.code === 'downloaded') message += ' · ' + label('downloaded');
       if (data.download_failed) {
@@ -67,7 +117,7 @@ globalThis.pwbDesktopUpdates = ({data, settings, header, button, node, busy, upd
     if (data.macos_verified === false) {
       hint = label(data.code === 'macos_signed_app_required' ? 'macAppRequired' : 'macFailed') + ' · ' + data.code;
     }
-    if (data.windows_verified === true) hint = label('windowsVerified', {certificate: data.certificate_sha256});
+    if (data.windows_verified === true) hint = label(data.install_token ? 'windowsReady' : 'windowsVerified', {certificate: data.certificate_sha256});
     if (data.windows_verified === false) {
       const reason = data.code === 'windows_signed_app_required' ? 'windowsAppRequired' :
         data.code === 'windows_tool_unavailable' ? 'windowsToolRequired' : 'windowsFailed';

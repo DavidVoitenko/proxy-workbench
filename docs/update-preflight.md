@@ -8,7 +8,7 @@ Use a private local directory with no concurrent writers. The download checker, 
 
 ## Signed catalog notifications
 
-The source checkout adds **How it works → Version notifications → Signed desktop catalog**. This option is separate from [GitHub notifications](version-notice.md). Both are off by default. Catalog checks and **Verify local package** stay offline. Downloads and platform signature checks each require confirmation. Desktop never mounts, launches or installs the package.
+The source checkout adds **How it works → Version notifications → Signed desktop catalog**. This option is separate from [GitHub notifications](version-notice.md). Both are off by default. Catalog checks and **Verify local package** stay offline. Downloads and platform signature checks each require confirmation. On Windows, [opening setup](#open-setup-from-windows-desktop) requires a separate action and final confirmation.
 
 1. Get the publisher's Ed25519 **public** key through an independently authenticated channel. In your private Workbench data folder, save its 64 hexadecimal digits as plain ASCII in `update-publisher.pub`. A final newline is optional. Keep this file under your control, outside the package directory. Never use a private key or a key supplied with the download.
 2. Create `updates/` in that data folder. Place the signed `updates.json` there. Use local regular files and keep the original filenames. To see the notification you only need the catalog and key.
@@ -19,7 +19,7 @@ The source checkout adds **How it works → Version notifications → Signed des
 
    For both actions Desktop reopens the key and catalog and requires the same signed release. It checks the declared schema against this build's schema, then checks the package size, SHA-256 and container header. If the check fails, leave the file closed. Correct the problem and choose **Check catalog** again.
 5. After either action choose [**Verify macOS signature**](#verify-a-macos-disk-image) for a DMG or [**Verify Windows signature**](#verify-a-windows-installer) for a Windows setup EXE. Stop if any check fails.
-6. Before a separate manual installation, stop all database writers including Desktop and [run the CLI preview](#select-this-computers-package-from-a-catalog) with `--catalog DATA/updates/updates.json --release-dir DATA/updates --data DATA`, replacing `DATA` with the actual directory and supplying the trusted public key. [Create a recovery point](#create-an-encrypted-recovery-point) and [verify it](#check-the-saved-point-and-rehearse-a-restore). Desktop never checks the live database or creates a backup. The preview only describes the bytes checked at the displayed time.
+6. On supported Windows builds, [prepare the update in Desktop](#open-setup-from-windows-desktop). For separate manual installation, stop all database writers including Desktop and [run the CLI preview](#select-this-computers-package-from-a-catalog) with `--catalog DATA/updates/updates.json --release-dir DATA/updates --data DATA`, replacing `DATA` with the actual directory and supplying the trusted public key. [Create a recovery point](#create-an-encrypted-recovery-point) and [verify it](#check-the-saved-point-and-rehearse-a-restore). Verification alone leaves the database untouched and creates no backup. The preview only describes the bytes checked at the displayed time.
 
 A catalog notification never starts a download. If a download fails, correct the problem and choose **Download and verify** again. For `gh_missing`, install GitHub CLI or use the offline action. For `unpublished_release`, `uploader`, `attestation` or `mismatch`, stop and verify the release with the publisher. Closing Desktop stops a pending download from being published. An abrupt exit may leave a temporary `.download-*.part` directory. Never run files from that directory.
 
@@ -53,9 +53,19 @@ Desktop verifies the publisher key, signed catalog and setup bytes again. It run
 | `windows_signed_app_required` | Check the running desktop app and its signature independently. |
 | `windows_tool_unavailable` | Check availability of the SDK and system PowerShell. |
 | `windows_signature_failed`, `windows_product_mismatch`, `changed_during_check` | Leave the installer closed. Verify the release with the publisher. A renewed signing certificate also requires independent verification. |
-| `windows_signature_verified` | The displayed certificate fingerprint and version apply to this setup at the time checked. Follow step 6 before manual installation. |
+| `windows_signature_verified` | The displayed certificate fingerprint and version apply to this setup at the time checked. Continue with **Prepare Windows update** if available, or follow step 6 before manual installation. |
 
-Desktop never executes the setup, inspects the installed payload or changes SmartScreen settings. Keep all Windows protections enabled and follow [Download warnings](download-warnings.md) if prompted.
+### Open setup from Windows Desktop
+
+This option requires a signed, non-portable Windows Desktop build, the verified setup above and an existing database. Ordinary unsigned releases remain ineligible. A source checkout, a standalone browser server and the CLI cannot request this handoff. The Windows tools and shell have been simulated in tests. No real installer was run.
+
+1. Keep the current program and independently trusted publisher key. Stop external writers and save your work. Use private folders on a fixed local drive with room for an [encrypted recovery point](#create-an-encrypted-recovery-point) beside the data folder and a [temporary plaintext rehearsal](#rehearse-database-opening). Back up vaults and other excluded data separately.
+2. Select **Prepare Windows update**. Enter the same new recovery passphrase twice (12–1,024 characters) and keep it separately. **Cancel** leaves Desktop running. **Stop work, close and back up** sends the passphrase to the local Desktop session, stops jobs and listeners and closes Desktop. The app does not save the passphrase or a pending installation request.
+3. Wait for the Windows dialog. Desktop authenticates the same catalog, running app, version, certificate and setup again. It checks the stopped database and settings, creates a new `pre-update-VERSION-RANDOM.pwr` beside the data folder, decrypts it, compares the contents and rehearses opening a disposable copy with the current build. This cannot predict how the new build will open your data.
+4. Check the version, filename, setup SHA-256 and signing certificate. Save the recovery point path and SHA-256 separately. **Cancel** is the default and keeps the backup. Desktop stays closed. **OK** repeats the signature and digest checks and asks Windows to open the setup normally. Windows may contact certificate services again. Keep SmartScreen and UAC enabled and follow [Download warnings](download-warnings.md) if prompted.
+5. Follow the installer prompts and check the new version and your data after launch. Desktop cannot confirm installation or restart. If necessary, follow the [recovery plan](#recovery-plan).
+
+A busy writer, pending journal, changed file, failed rehearsal or expired selection blocks handoff. Desktop holds the checked files against writes and replacement during the final checks and shell request. If you see an error, keep the old program and data, treat leftover files as unverified, close other writers and start verification again. If Windows declined or could not confirm the launch, check whether setup is already open before retrying.
 
 ## Preview a local candidate
 

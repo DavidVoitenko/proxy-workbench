@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import os
 import re
+import secrets
 import threading
 import time
 
@@ -100,7 +101,8 @@ def _inspect(data, current, *, cached=None, expected=None, download=None, native
                 platform = 'windows' if package.suffix == '.exe' else 'macos'
                 try:
                     if platform == 'windows':
-                        certificate = desktop_updates_windows.verify_setup(package, candidate, unchanged)
+                        certificate, app = desktop_updates_windows.verify_setup(package, candidate, unchanged)
+                        result['_pins'] = (app, key_stamp, stamp, original)
                         # Windows ctime can reflect creation time even after a write.
                         check._artifact_digest(package, original, candidate.sha256)
                         result.update(windows_verified=True, certificate_sha256=certificate,
@@ -127,6 +129,58 @@ class _Catalog(version_notice.VersionNotice):
         super().__init__(data, clock=clock, current_version=current_version, state_name=STATE_NAME, load_state=_load)
         self._result = {}
         self._downloading = False
+        self._host = self._pins = self._pending = None
+
+    def bind_installer(self, host):
+        """Only the installed Desktop entry point can arrange an orderly shutdown."""
+        self._host = host
+
+    def request_install(self, payload):
+        from . import workspace_transfer as transfer
+
+        with self._condition:
+            state = self.status()
+            fields = {'version', 'artifact', 'size', 'sha256', 'key_id', 'certificate_sha256', 'install_token'}
+            if (self._closed or self._pending or self._host is None or self._current != PRODUCT_VERSION
+                    or not self._pins or not state.get('windows_verified') or not state['package_verified']
+                    or not state['available'] or set(payload) != fields | {'action', 'confirm', 'passphrase'}
+                    or payload['confirm'] is not True or type(payload['size']) is not int
+                    or any(payload[key] != state[key] for key in fields)):
+                raise ValueError('invalid installation request')
+            try:
+                transfer._require_crypto()
+                password = transfer._validate_passphrase(payload['passphrase'])
+                password.encode('utf-8')
+            except (transfer.WorkspaceTransferError, UnicodeError):
+                raise ValueError('invalid recovery passphrase') from None
+            self._pending = (self._path.parent, self._state['catalog'], state, self._pins, password)
+            self._pins = None
+            self._checking = True
+        # The host may read app status during shutdown. Never hold the condition here.
+        try:
+            if not self._host.quit(reason='update'):
+                raise ValueError('already closing')
+            self._host._finish_update = self._finish_install
+        except Exception:
+            with self._condition:
+                self._pending = None
+                self._checking = False
+                self._result = {'code': 'check_required'}
+            raise ValueError('shutdown failed') from None
+
+    def _finish_install(self):
+        from . import desktop_updates_install as installer
+
+        with self._condition:
+            request, self._pending = self._pending, None
+            if not request or not self._closed:
+                return 1
+
+        def stopped():
+            if not self._remaining() or self._host.app.running():
+                raise check.Refusal('instance_running')
+
+        return installer.finish(*request, stopped)
 
     def _loop(self):
         # Restore a recent notification without polling the source again. A cached
@@ -143,6 +197,9 @@ class _Catalog(version_notice.VersionNotice):
 
     def status(self):
         with self._condition:
+            if self._pending:
+                return dict(enabled=self._state['enabled'], available=False, checking=False,
+                            checked_at=None, code='closing', closing=True)
             checked = self._state['checked_at']
             state = dict(enabled=self._state['enabled'], checking=self._checking, checked_at=checked,
                          available=False, version='', publisher_verified=False, package_verified=False,
@@ -184,6 +241,9 @@ class _Catalog(version_notice.VersionNotice):
             self._condition.notify_all()
             if self._closed or generation != self._generation:
                 return
+            self._pins = result.pop('_pins', None)
+            if self._pins and self._host is not None:
+                result['install_token'] = secrets.token_hex(16)
             self._result = result
             if cached is None:
                 self._state.update(checked_at=int(self._clock()), catalog=catalog)
@@ -194,7 +254,7 @@ class _Catalog(version_notice.VersionNotice):
 
     def action(self, payload):
         with self._condition:
-            if self._closed:
+            if self._closed or self._pending:
                 raise ValueError('closed')
             if (set(payload) == {'action', 'enabled'} and payload['action'] == 'catalog-configure'
                     and type(payload['enabled']) is bool):
@@ -257,6 +317,9 @@ class DesktopUpdates(version_notice.VersionNotice):
         return dict(super().status(), catalog=self.catalog.status())
 
     def action(self, payload):
+        if isinstance(payload, dict) and payload.get('action') == 'catalog-install-windows':
+            self.catalog.request_install(payload)
+            return self.status()
         if isinstance(payload, dict) and payload.get('action') in (
                 'catalog-configure', 'catalog-check', 'catalog-preview', 'catalog-download', *_NATIVE_ACTIONS):
             self.catalog.action(payload)
