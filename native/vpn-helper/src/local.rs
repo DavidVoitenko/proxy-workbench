@@ -2,6 +2,7 @@
 //! Run one fixed local plan. The optional inherited owner socket stays silent.
 #![forbid(unsafe_code)]
 
+use std::ffi::OsStr;
 use std::fs::{self, DirBuilder};
 use std::io::{self, Write};
 use std::os::fd::AsFd;
@@ -18,47 +19,71 @@ const FIXTURE: &[u8] = b"synthetic-profile/1\ncredential-revision=7\n";
 const ID: &str = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
 const PIN: &str = "2186c96a35aa697ed6e63c1b81bae0a7abdbc8b3ba83026bc768a0541515e7ff";
 
-// Validate the exact bytes on every load. Cleanup is valid even after a
-// partial start or an interrupted apply.
-struct Worker;
+// The controller verifies the pin. Hold only the admitted bytes and
+// require an exact match on reapplication. Never interpret profile content.
+struct Worker {
+    active: Vec<u8>,
+}
 
 impl Runtime for Worker {
     fn start(&mut self, snapshot: &[u8]) -> Result<(), Denied> {
-        self.apply_profile(snapshot)
+        self.active = snapshot.to_vec();
+        Ok(())
     }
 
     fn apply_profile(&mut self, snapshot: &[u8]) -> Result<(), Denied> {
-        if snapshot != FIXTURE {
+        if snapshot != self.active {
             return Err(Denied);
         }
         Ok(())
     }
 
     fn stop(&mut self) -> Result<(), Denied> {
+        self.active = Vec::new();
         Ok(())
     }
 }
 
-pub fn run(inherited: bool) -> Result<(), &'static str> {
+pub fn run(inherited: bool, profile: Option<(&Path, Revision)>) -> Result<(), &'static str> {
     if is_worker() {
-        return serve_worker(Worker).map_err(|_| "worker failed");
+        return serve_worker(Worker { active: Vec::new() }).map_err(|_| "worker failed");
     }
+    let end = if let Some((path, pin)) = profile {
+        let root = path.parent().ok_or("invalid profile")?;
+        let name = path.file_name().ok_or("invalid profile")?;
+        if root.join(name).as_os_str() != path.as_os_str() {
+            return Err("invalid profile");
+        }
+        controller(root, true, pin, Some(name))?
+    } else {
+        fixture(inherited)?
+    };
+    writeln!(io::stdout(), "{end:?}").map_err(|_| "output failed")
+}
+
+// Only this branch creates or removes files. A caller's profile is read-only.
+fn fixture(inherited: bool) -> Result<End, &'static str> {
+    let pin = Revision::parse(PIN).map_err(|_| "invalid pin")?;
     let root = std::env::temp_dir().join(format!("vpn-helper-{}", std::process::id()));
     DirBuilder::new()
         .mode(0o700)
         .create(&root)
         .map_err(|_| "temporary directory unavailable")?;
-    let result = controller(&root, inherited);
+    let result = controller(&root, inherited, pin, None);
     match fs::remove_file(root.join(ID)) {
         Err(err) if err.kind() != io::ErrorKind::NotFound => return Err("profile cleanup failed"),
         _ => {}
     }
     fs::remove_dir(root).map_err(|_| "directory cleanup failed")?;
-    let end = result?;
-    writeln!(io::stdout(), "{end:?}").map_err(|_| "output failed")
+    result
 }
 
-fn controller(root: &Path, inherited: bool) -> Result<End, &'static str> {
+fn controller(
+    root: &Path,
+    inherited: bool,
+    pin: Revision,
+    name: Option<&OsStr>,
+) -> Result<End, &'static str> {
     // Derive the expected UID independently, never from inherited input.
     let (local, _owner) = UnixStream::pair().map_err(|_| "pair unavailable")?;
     let uid = KERNEL_PEER_CHECK(&local).ok_or("identity unavailable")?;
@@ -71,11 +96,12 @@ fn controller(root: &Path, inherited: bool) -> Result<End, &'static str> {
     } else {
         local
     };
-    let pin = Revision::parse(PIN).map_err(|_| "invalid pin")?;
     let mut store = ProfileStore::open(uid, root).map_err(|_| "store unavailable")?;
-    store
-        .register(ID, pin, FIXTURE)
-        .map_err(|_| "registration denied")?;
+    match name {
+        Some(name) => store.bind_file(ID, pin, name),
+        None => store.register(ID, pin, FIXTURE),
+    }
+    .map_err(|_| "registration denied")?;
     let runtime = ProcessRuntime::new(Duration::from_secs(2)).map_err(|_| "invalid timeout")?;
     let mut session = store
         .session(ID, pin, Role::Operator, runtime)

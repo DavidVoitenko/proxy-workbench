@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import asyncio
 import base64
+from collections import deque
 import hashlib
 import hmac
 import ipaddress
@@ -30,6 +31,29 @@ _CLIENT_IP = 'x-workbench-client-ip'
 _LABEL = re.compile('[a-z][a-z0-9-]{0,23}')
 _LANGUAGES = ('en', 'de', 'es', 'fr', 'it', 'pl', 'pt', 'ru', 'uk')
 _ACCEPT = ('application/json', 'text/html', 'text/plain')
+_REPORTS = ('incomplete', 'refused', 'unavailable')
+_WINDOW = 1800
+_LISTENER_PAUSE = 900
+
+
+class _Receipt(NamedTuple):
+    expires: float
+    scope: bytes
+    route: bytes | None
+    status: int
+
+
+def _scope(target, group):
+    return hashlib.sha256(f'{target}\n{group}'.encode()).digest()
+
+
+def _route(origin, bound):
+    # GroupPorts creates a fresh random binding for each listener start.
+    # Neither a client-supplied country nor a reported IP identifies a route.
+    binding = getattr(bound, 'route_binding', None)
+    if type(binding) is str and re.fullmatch('[a-f0-9]{32}', binding):
+        return hashlib.sha256(f'{origin}\n{bound.group_id}\n{binding}'.encode()).digest()
+    return None
 
 
 class _Preset(NamedTuple):
@@ -66,7 +90,8 @@ def _presets(raw):
 
 
 class OwnerFetchError(ValueError):
-    def __init__(self, code, *, attempts=None, retry_after=None):
+    def __init__(self, code, *, attempts=None, retry_after=None, interrupted=False):
+        self.interrupted = interrupted
         self.retry_after = retry_after
         self.code = code
         self.attempts = attempts
@@ -116,6 +141,7 @@ class _Transfer:
         self.retries = retries
         self.reauthorize = reauthorize
         self.attempts = 0
+        self.reading_body = False
 
     @property
     def reported(self):
@@ -193,6 +219,7 @@ async def _read(target, transfer, signer, max_bytes, timeout, on_pause, include_
                 raise OwnerFetchError('incomplete_body')
             data = bytearray()
             size = 0
+            transfer.reading_body = True
             async for chunk in response.aiter_raw():
                 size += len(chunk)
                 if transfer.capture is not None:
@@ -203,6 +230,7 @@ async def _read(target, transfer, signer, max_bytes, timeout, on_pause, include_
                     data.extend(chunk)
             if length is not None and int(length) != size:
                 raise OwnerFetchError('incomplete_body')
+            transfer.reading_body = False
             if transfer.capture is not None:
                 return dict(status=status)
             headers = {}
@@ -248,9 +276,11 @@ def fetch(target, *, port, signer, max_bytes=MAX_BODY, timeout=_MAX_TIME, bindin
         return result
     except OwnerFetchError as exc:
         exc.attempts = transfer.reported
+        exc.interrupted = transfer.reading_body and exc.code == 'incomplete_body'
         raise
-    except (httpx.TimeoutException, TimeoutError):
-        raise OwnerFetchError('timeout', attempts=transfer.reported) from None
+    except (httpx.ReadError, httpx.RemoteProtocolError, httpx.TimeoutException, TimeoutError) as error:
+        code = 'timeout' if isinstance(error, (httpx.TimeoutException, TimeoutError)) else 'fetch_failed'
+        raise OwnerFetchError(code, attempts=transfer.reported, interrupted=transfer.reading_body) from None
     except (web_bot_auth.AuthError, web_bot_keys.KeyErrorWBA):
         raise OwnerFetchError('signer_unavailable', attempts=transfer.reported) from None
     except group_ports.GroupPortError:
@@ -283,6 +313,9 @@ class OwnerFetch:
         self._allow_har = allow_har is True
         self._allow_feedback = allow_feedback is True
         self._receipts = {}
+        self._reports = deque(maxlen=32)
+        self._interruptions = deque(maxlen=32)
+        self._listener_pauses = {}
         self._url, self._group, self._agent, self._key = url, group, agent, key
         self._max_retries = max_retries if type(max_retries) is int and 0 <= max_retries <= _MAX_RETRIES else 0
         self._allow_exit_ip = allow_exit_ip is True
@@ -315,13 +348,23 @@ class OwnerFetch:
         raw = json.dumps(scope, separators=(',', ':')).encode('ascii')
         return owner_fetch_har.Capture(hmac.digest(key, raw, 'sha256').hex())
 
-    def _check_pause(self, origin):
+    def _check_pause(self, origin, groups):
         until = self._deadline(origin)
         tick = time.monotonic()
         remaining = max(self._retry_at - tick, until - time.time())
+        if self._listener_pauses:
+            self._listener_pauses = {k: v for k, v in self._listener_pauses.items() if v > tick}
         if remaining > 0:
             # Retain a monotonic floor even after restoring from disk.
             self._retry_at = tick + remaining
+            if self._listener_pauses:
+                # Return the longest applicable wait even for a request
+                # refused before normal listener authorization.
+                try:
+                    bound = groups().get_listener_binding(self._group)
+                except group_ports.GroupPortError:
+                    bound = None
+                remaining = max(remaining, self._listener_pauses.get(_route(origin, bound), 0) - tick)
             raise OwnerFetchError('service_pause', retry_after=math.ceil(remaining))
 
     def _pause(self, origin, headers):
@@ -332,29 +375,49 @@ class OwnerFetch:
         tick = time.monotonic()
         try:
             until = self._deadline(origin, extend_to=until)
+            return math.ceil(max(self._retry_at - tick, until - now))
         except OwnerFetchError as exc:
-            exc.retry_after = math.ceil(until - now)
+            exc.retry_after = math.ceil(max(self._retry_at - tick, until - now))
             raise
         finally:
             self._retry_at = max(self._retry_at, tick + (until - now))
-        return math.ceil(until - now)
 
-    def _receipt(self, origin):
+    def _receipt(self, target, group, route, status):
         # A receipt is not a bearer credential. A separately authenticated
         # caller has two minutes to report an issue with this one response.
         now = time.monotonic()
-        self._receipts = {k: v for k, v in self._receipts.items() if v[0] > now}
+        self._receipts = {k: v for k, v in self._receipts.items() if v.expires > now}
         if len(self._receipts) >= 32:
             del self._receipts[next(iter(self._receipts))]
         token = os.urandom(32)
-        self._receipts[hashlib.sha256(token).digest()] = (now + 120, origin)
+        item = _Receipt(now + 120, _scope(target, group), route, status)
+        self._receipts[hashlib.sha256(token).digest()] = item
         return token.hex()
+
+    def _diagnose(self, item, signal, now):
+        # Account against the *original* listener even if it has since stopped.
+        route = item.route
+        if route is None:
+            return dict(scope='unknown', status=item.status, feedback=signal), 0
+        self._reports.append((now, route, signal))
+        recent = [kind for at, key, kind in self._reports if key == route and at > now - _WINDOW]
+        counts = {kind: recent.count(kind) for kind in _REPORTS}
+        interrupted = sum(key == route and at > now - _WINDOW for at, key in self._interruptions)
+        if signal == 'incomplete' and counts['incomplete'] >= 3:
+            # Each accepted report invalidates every receipt and imposes a
+            # 300s origin floor, so at most three such pauses can be live.
+            self._listener_pauses[route] = now + _LISTENER_PAUSE
+        delay = max(0, math.ceil(self._listener_pauses.get(route, 0) - now))
+        return dict(scope='group_listener', status=item.status, feedback=signal,
+                    window_seconds=_WINDOW, reports=counts, interrupted_reads=interrupted,
+                    listener_retry_after=delay), delay
 
     def _feedback(self, body):
         if not self._allow_feedback:
             raise OwnerFetchError('scope_refused')
-        if (set(body) != {'feedback', 'receipt'}
-                or body['feedback'] not in ('refused', 'incomplete', 'unavailable')
+        if (set(body) - {'diagnostics'} != {'feedback', 'receipt'}
+                or type(body.get('diagnostics', False)) is not bool
+                or body['feedback'] not in _REPORTS
                 or type(body['receipt']) is not str
                 or not re.fullmatch('[0-9a-f]{64}', body['receipt'])):
             raise OwnerFetchError('invalid_request')
@@ -363,13 +426,20 @@ class OwnerFetch:
         try:
             digest = hashlib.sha256(bytes.fromhex(body['receipt'])).digest()
             item = self._receipts.pop(digest, None)
-            if item is None or item[0] <= time.monotonic() or item[1] != _target(self._url):
+            now = time.monotonic()
+            if item is None or item.expires <= now or item.scope != _scope(self._url, self._group):
                 raise OwnerFetchError('scope_refused')
-            # Apply to the origin, not one exit. A client report can only
-            # pause requests, never unlock an address or trigger a new GET.
             self._receipts.clear()
-            delay = self._pause(item[1], {'Retry-After': '300'})
-            return dict(paused=True, retry_after=delay), delay
+            summary, listener_delay = self._diagnose(item, body['feedback'], now)
+            try:
+                delay = max(listener_delay, self._pause(_target(self._url), {'Retry-After': '300'}))
+            except OwnerFetchError as exc:
+                exc.retry_after = max(listener_delay, exc.retry_after or 0)
+                raise
+            reply = dict(paused=True, retry_after=delay)
+            if body.get('diagnostics'):
+                reply['diagnostics'] = summary
+            return reply, delay
         finally:
             self._lock.release()
 
@@ -412,12 +482,17 @@ class OwnerFetch:
             target, group, agent, key = self._url, self._group, self._agent, self._key
             token_hash = self._token_hash
             origin = _target(target)
-            self._check_pause(origin)
+            self._check_pause(origin, groups)
             manager = groups()
             country = body.get('country')
             bound = manager.fetch_binding(group, country=country)
             if bound.host != '127.0.0.1' or bound.group_id != group:
                 raise OwnerFetchError('group_changed')
+            route = _route(origin, bound) if self._allow_feedback else None
+            if route in self._listener_pauses:
+                delay = self._listener_pauses[route] - time.monotonic()
+                if delay > 0:
+                    raise OwnerFetchError('service_pause', retry_after=math.ceil(delay))
 
             def current():
                 return manager.verify_listener_binding(bound)
@@ -429,7 +504,7 @@ class OwnerFetch:
                 retry_after = self._pause(origin, headers)
 
             def reauthorize():
-                self._check_pause(origin)
+                self._check_pause(origin, groups)
                 if (retries > self._max_retries or (include_exit_ip and not self._allow_exit_ip)
                         or (self._url, self._group, self._agent, self._key) != (target, group, agent, key)
                         or self._presets.get(preset_name) != preset or self._token_hash != token_hash):
@@ -449,6 +524,8 @@ class OwnerFetch:
                                include_exit_ip=include_exit_ip, retries=retries, reauthorize=reauthorize,
                                _capture=capture, _preset=preset)
             except OwnerFetchError as exc:
+                if receipt and route is not None and exc.interrupted and current():
+                    self._interruptions.append((time.monotonic(), route))
                 # A failed transfer can be reported only after the signed GET
                 # was sent and the group still matches. Never invent an entry.
                 if capture is None or capture.sent is None or exc.code not in owner_fetch_har.TRANSFER_ERRORS:
@@ -459,7 +536,7 @@ class OwnerFetch:
             if not current():
                 raise OwnerFetchError('group_changed', attempts=result.get('attempts'))
             if receipt and retry_after is None:
-                result = dict(result, receipt=self._receipt(origin))
+                result = dict(result, receipt=self._receipt(target, group, route, result['status']))
             return (capture.document() if capture is not None else result), retry_after
         except group_ports.GroupPortError:
             raise OwnerFetchError('group_unavailable') from None

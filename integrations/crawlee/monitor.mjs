@@ -1,4 +1,4 @@
-/** One HTTPS health check on an owned service via a private Workbench port. */
+/** HTTPS health checks on an owned service via a private Workbench port. */
 import http from 'node:http';
 import https from 'node:https';
 import {
@@ -79,15 +79,18 @@ function validate(ownerHost) {
     if (process.env.PROXY_WORKBENCH_GATEWAY_TOKEN) throw new Error('Use a passwordless private gateway');
 }
 
-export async function monitorFromDesktop({ apiPort, apiToken, accessId, ownerHost }) {
+export async function withDesktopSession({ apiPort, apiToken, accessId, ownerHost, maxChecks }, use) {
     validate(ownerHost);
+    if (!Number.isInteger(maxChecks) || maxChecks < 1 || maxChecks > 50 || typeof use !== 'function') {
+        throw new Error('Specify 1 to 50 checks and a session callback');
+    }
     if (!Number.isInteger(apiPort) || apiPort < 1 || apiPort > 65535 ||
         typeof apiToken !== 'string' || !/^[A-Za-z0-9_-]{43}$/.test(apiToken) ||
         typeof accessId !== 'string' || !/^acc_[0-9a-f]{24}$/.test(accessId)) {
         throw new Error('Specify the Desktop API session and personal access ID');
     }
 
-    async function approvedPort() {
+    async function approvedRoute() {
         const profile = await localJson(apiPort, '/api/developer-export', apiToken, {
             tool: 'browser-use', gateway: 'personal',
         });
@@ -102,40 +105,96 @@ export async function monitorFromDesktop({ apiPort, apiToken, accessId, ownerHos
             listener.device_metered !== true || ![undefined, false].includes(listener.device_revoked)) {
             throw new Error('Personal route unavailable');
         }
-        return port;
+        const limits = {};
+        for (const key of ['device_budget', 'budget', 'provider_budget', 'account_budget']) {
+            if (!Object.hasOwn(listener, key)) continue;
+            const budget = listener[key];
+            if (budget?.exhausted !== false || !Number.isSafeInteger(budget.remaining_bytes) ||
+                !Number.isSafeInteger(budget.limit_bytes) || budget.remaining_bytes <= 0 ||
+                budget.remaining_bytes > budget.limit_bytes) {
+                throw new Error('Personal route unavailable');
+            }
+            limits[key] = budget.limit_bytes;
+        }
+        return { port, limits };
     }
 
-    return run(await approvedPort(), ownerHost, approvedPort);
+    const initial = await approvedRoute();
+    async function verify() {
+        const current = await approvedRoute();
+        if (current.port !== initial.port || JSON.stringify(current.limits) !== JSON.stringify(initial.limits)) {
+            throw new Error('Gateway changed');
+        }
+    }
+
+    return run(initial.port, ownerHost, maxChecks, use, verify);
+}
+
+export async function monitorFromDesktop(options) {
+    return withDesktopSession({ ...options, maxChecks: 1 }, check => check());
 }
 
 export async function monitor({ port, ownerHost }) {
     validate(ownerHost);
     if (!Number.isInteger(port) || port < 1 || port > 65535) throw new Error('Specify a private gateway port');
-    return run(port, ownerHost);
+    return run(port, ownerHost, 1, check => check());
 }
 
-async function run(port, ownerHost, approvedPort) {
+async function run(port, ownerHost, maxChecks, use, verify) {
     const gateway = `http://127.0.0.1:${port}`;
     const target = `https://${ownerHost}/health`;
     const route = new ProxyConfiguration({ proxyUrls: [gateway] });
-    let attempted = false;
-    let status;
-    const crawler = new BasicCrawler({
-        logger: new ApifyLogAdapter(log.child({ level: LogLevel.OFF })),
-        storageBackend: new MemoryStorageBackend(), proxyConfiguration: route,
-        maxConcurrency: 1, maxRequestRetries: 0, maxRequestsPerCrawl: 1, retryOnBlocked: false,
-        async requestHandler({ request, proxyInfo }) {
-            if (attempted || request.url !== target) throw new Error('Unexpected request');
-            attempted = true;
-            const selected = proxyInfo?.url;
-            if (selected !== gateway && selected !== gateway + '/') throw new Error('Gateway changed');
-            const ready = await localJson(port, '/status');
-            if (ready.available !== 1) throw new Error('Private gateway unavailable');
-            if (approvedPort && await approvedPort() !== port) throw new Error('Gateway changed');
-            status = await head(target, gateway);
-        },
-    });
-    await crawler.run([target]);
-    if (!Number.isInteger(status)) throw new Error('Health check unavailable');
-    return status;
+    let pool, pinned, status;
+    let closed = false, busy = false, attempted = false, count = 0;
+    try {
+        if (verify) {
+            const { SessionPool } = await import('@crawlee/basic');
+            pool = new SessionPool({ maxPoolSize: 1, persistenceOptions: { enable: false } });
+            pinned = await pool.newSession({ proxyInfo: await route.newProxyInfo() });
+        }
+        const crawler = new BasicCrawler({
+            logger: new ApifyLogAdapter(log.child({ level: LogLevel.OFF })),
+            storageBackend: new MemoryStorageBackend(),
+            ...(pool ? { sessionPool: pool } : { proxyConfiguration: route }),
+            maxConcurrency: 1, maxRequestRetries: 0, maxRequestsPerCrawl: 1, retryOnBlocked: false,
+            async requestHandler({ request, proxyInfo, session }) {
+                if (closed || attempted || request.url !== target) throw new Error('Unexpected request');
+                attempted = true;
+                if (verify && pinned !== session) throw new Error('Session changed');
+                const selected = proxyInfo?.url;
+                if (selected !== gateway && selected !== gateway + '/') throw new Error('Gateway changed');
+                validate(ownerHost);
+                const ready = await localJson(port, '/status');
+                if (ready.available !== 1) throw new Error('Private gateway unavailable');
+                if (verify) await verify();
+                if (closed) throw new Error('Session closed');
+                status = await head(target, gateway);
+            },
+        });
+
+        return await use(async function check() {
+            if (closed || busy) throw new Error('Session closed or busy');
+            busy = true;
+            attempted = false;
+            status = undefined;
+            count++;
+            let reusable = false;
+            try {
+                if (verify && count > 1) await verify();
+                const request = pinned ? {
+                    url: target, method: 'HEAD', sessionId: pinned.id, uniqueKey: `health-${count}`, noRetry: true,
+                } : target;
+                await crawler.run([request]);
+                if (!Number.isInteger(status)) throw new Error('Health check unavailable');
+                reusable = count < maxChecks && status >= 200 && status < 300;
+                return status;
+            } finally {
+                busy = false;
+                if (!reusable) closed = true;
+            }
+        });
+    } finally {
+        closed = true;
+        await pool?.teardown();
+    }
 }

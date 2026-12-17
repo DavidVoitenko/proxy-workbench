@@ -515,6 +515,7 @@ class Broker:
         self.file = file
         self._app = app
         self._lease = None
+        self._selection = None
 
     async def find(self, types=None, countries=None, limit=0, *, page_size=None, cursor=None,
                    max_latency_ms=None, sort=None, data=None):
@@ -557,7 +558,12 @@ class Broker:
             lease = self._lease = PersonalLease(port, seconds)
             try:
                 async with asyncio.timeout_at(lease._deadline):
-                    await lease._attach(self._app)
+                    if self._selection is None:
+                        await lease._attach(self._app)
+                    else:
+                        # Keep the original witnesses through publication and monitoring.
+                        lease._binding = self._selection
+                        await lease._refresh()
                     if lease.active:
                         if not self.queue.empty():
                             raise BrokerError('queue_busy')
@@ -596,22 +602,60 @@ class Broker:
                 self.queue.put_nowait(None)
 
 
+def _personal_session(app, port):
+    from .system_proxy_gateway import select
+    if type(port) is not int or not 1 <= port <= 65535:
+        raise BrokerError('invalid_listener')
+    desk = getattr(app, 'personal', None)
+    if not isinstance(desk, personal.PersonalDesk):
+        raise BrokerError('gateway_unavailable')
+    runner = desk.listener
+    if getattr(runner, 'port', None) != port:
+        raise BrokerError('gateway_unavailable')
+    try:
+        selection = select(app)
+    except Exception:
+        raise BrokerError('gateway_unavailable') from None
+    if selection._owner is not desk or selection._runner is not runner or selection.port != port:
+        raise BrokerError('gateway_changed')
+
+    def make_broker(queue):
+        broker = Broker(queue, app=app)
+        broker._selection = selection
+        return broker
+
+    return make_broker
+
+
 @contextmanager
-def local_proxybroker(*, file=None, source=None, confirm_owner=False, max_latency_ms=None, sort=None, data=None):
+def local_proxybroker(*, file=None, source=None, app=None, port=None, confirm_owner=False,
+                      max_latency_ms=None, sort=None, data=None):
     """Temporarily provide 'import proxybroker' for a trusted, single-process script."""
     if confirm_owner is not True:
         raise BrokerError('owner_confirmation_required')
     if any(key == 'proxybroker' or key.startswith('proxybroker.') for key in sys.modules.copy()):
         raise BrokerError('module_in_use')
-    # Pin only the authorised results already fresh at entry. Neither replacing
-    # the file nor waiting for a future observation can add more addresses.
-    _check_source(file, source, confirm_owner)
-    ceiling, ordered = _latency_options(max_latency_ms, sort)
-    addresses = _addresses(data)
-    _, rows = _read_source(file, source)
-    now = time.time()
-    snapshot = tuple(row for row in rows if _selected(row, addresses) and row.checked_at <= now < row.valid_until
-                     and (ceiling is None or row.avg_resp_time is not None and row.avg_resp_time <= ceiling))
+    closed = False
+    approved_port = port
+    make_broker = None
+    if app is not None:
+        if file is not None or source is not None:
+            raise BrokerError('invalid_source')
+        if any(value is not None for value in (max_latency_ms, sort, data)):
+            raise BrokerError('unsupported_mode')
+        make_broker = _personal_session(app, port)
+    else:
+        if port is not None:
+            raise BrokerError('invalid_source')
+        # Pin only the authorised results already fresh at entry. Neither replacing
+        # the file nor waiting for a future observation can add more addresses.
+        _check_source(file, source, confirm_owner)
+        ceiling, ordered = _latency_options(max_latency_ms, sort)
+        addresses = _addresses(data)
+        _, rows = _read_source(file, source)
+        now = time.time()
+        snapshot = tuple(row for row in rows if _selected(row, addresses) and row.checked_at <= now < row.valid_until
+                         and (ceiling is None or row.avg_resp_time is not None and row.avg_resp_time <= ceiling))
     module = ModuleType('proxybroker')
     active = set()
 
@@ -624,6 +668,17 @@ def local_proxybroker(*, file=None, source=None, confirm_owner=False, max_latenc
             self.queue = queue
             self._loop = loop
             self._producer = None
+            self._server = None
+
+        def _check_call(self):
+            if self._producer is not None or self._server is not None or not self.queue.empty():
+                raise BrokerError('queue_busy')
+            if closed or sys.modules.get('proxybroker') is not module:
+                self.queue.put_nowait(None)
+                raise BrokerError('scope_closed')
+            if self._loop is not None and self._loop is not asyncio.get_running_loop():
+                self.queue.put_nowait(None)
+                raise BrokerError('wrong_loop')
 
         async def _publish(self, protocols, regions, limit, maximum, fastest, selection):
             rows = snapshot
@@ -645,14 +700,9 @@ def local_proxybroker(*, file=None, source=None, confirm_owner=False, max_latenc
 
         async def find(self, types=None, data=None, countries=None, post=False, strict=False, dnsbl=None,
                        limit=0, *, max_latency_ms=None, sort=None, **options):
-            if self._producer is not None or not self.queue.empty():
-                raise BrokerError('queue_busy')
+            self._check_call()
             try:
-                if sys.modules.get('proxybroker') is not module:
-                    raise BrokerError('scope_closed')
-                if self._loop is not None and self._loop is not asyncio.get_running_loop():
-                    raise BrokerError('wrong_loop')
-                if options or post is not False or strict is not False or dnsbl is not None:
+                if make_broker is not None or options or post is not False or strict is not False or dnsbl is not None:
                     raise BrokerError('unsupported_mode')
                 if type(limit) is not int or limit < 0 or source is not None and limit > personal.MAX_ROWS:
                     raise BrokerError('invalid_limit')
@@ -684,12 +734,28 @@ def local_proxybroker(*, file=None, source=None, confirm_owner=False, max_latenc
         def stop(self):
             if self._producer is not None:
                 self._producer.cancel()
+            if self._server is not None:
+                self._server.stop()
 
-        async def serve(self, *args, **kwargs):
-            raise BrokerError('unsupported_mode')
+        async def serve(self, host=_LOOPBACK, port=approved_port, *, seconds=300, **options):
+            self._check_call()
+            if make_broker is None or options:
+                self.queue.put_nowait(None)
+                raise BrokerError('unsupported_mode')
+            if type(port) is not int or port != approved_port:
+                self.queue.put_nowait(None)
+                raise BrokerError('invalid_listener')
+            self._server = make_broker(self.queue)
+            active.add(self)
+            try:
+                return await self._server.serve(host=host, port=port, seconds=seconds)
+            finally:
+                self._server = None
+                active.discard(self)
 
     module.Broker = Broker
     module.Proxy = Proxy
+    module.PersonalLease = PersonalLease
     module.BrokerError = BrokerError
     module.WORKBENCH_LOCAL = True
     if sys.modules.setdefault('proxybroker', module) is not module:
@@ -697,6 +763,8 @@ def local_proxybroker(*, file=None, source=None, confirm_owner=False, max_latenc
     try:
         yield module
     finally:
+        closed = True
+        make_broker = None
         for broker in active:
             broker.stop()
         snapshot = ()

@@ -80,16 +80,55 @@ Keep the owner's descriptor private and close all copies when revoking
 the session. See [owner monitoring](#monitor-the-owner-and-confirm-cleanup)
 for timing and limits.
 
-Both modes use a two-second runtime timeout per operation. The launcher
-cannot change the plan, profile, worker program or arguments. This CLI
-only validates the synthetic snapshot. It installs no service and does
-not connect a VPN.
+Both modes use a two-second runtime timeout per operation. The plan,
+worker executable and worker arguments are fixed.
+
+### Use a reviewed local profile
+
+A trusted launcher can supply its own snapshot with
+`vpn-helper local --owner-stdin --profile PATH --sha256 HEX`.
+Use the same socket pair and receipt checks as above. Replace the first
+argument to `subprocess.Popen` with this list, keeping the values separate
+and leaving the shell disabled.
+
+```python
+["native/vpn-helper/target/debug/vpn-helper", "local", "--owner-stdin",
+ "--profile", absolute_profile_path, "--sha256", approved_sha256]
+```
+
+- Supply an absolute local path to a regular file with one link, mode
+  `0600` and size 1 byte through 8 MiB. Its immediate directory must have
+  mode `0700`. Both must belong to the same ordinary account as the helper.
+  The file and its immediate directory cannot be symlinks. Use trusted
+  ancestors and a filename without sensitive information.
+- Obtain the 64 lowercase hexadecimal SHA-256 digits independently when
+  reviewing the complete file, including any final newline. Supplying the
+  pin authorizes this fixed plan. Computing the pin from an unchecked
+  file at launch defeats the review. The path and digest can appear in
+  the controller's process arguments. Never pass profile contents there.
+- Both options are required together. An invalid pin, missing owner,
+  inaccessible file or failed check returns a nonzero exit status without
+  falling back to the built-in profile.
+
+The controller opens the file read-only and keeps its descriptor. It
+creates no temporary copy and leaves the original in place on exit.
+After each Start and ApplyProfile confirmation it checks the file and
+directory identities and permissions, reads the bounded snapshot and
+verifies the digest. The worker holds the approved bytes in memory and
+checks that the reapplication matches exactly. It receives no path.
+A failure during reapplication stops the worker. After `3 Running` the
+helper does not watch the file for edits. Close the owner socket and
+wait for `OwnerLost` and a successful exit before starting a new revision.
+
+The receipts confirm the local lifecycle and byte checks. The helper
+does not parse VPN settings, launch a core, install a service or route
+traffic.
 
 ## Process runtime
 
 Call `is_worker()` at the very beginning of the executable. In that branch
 run `serve_worker` on a fixed, trusted implementation of `Runtime`, then exit.
-The local CLI worker accepts only its compiled synthetic profile. In the parent
+The local CLI worker treats the admitted snapshot as opaque bytes. In the parent
 pass `ProcessRuntime::new(Duration::from_secs(2))?` as the runtime argument
 to `Session::new`. Bind the separate owner connection before the first
 command. The existing command protocol is unchanged.
@@ -165,10 +204,11 @@ external VPN binary pinning.
 ## Bind one reviewed profile
 
 Use the [local profile store](../native/vpn-helper/src/store.rs) for
-disposable synthetic snapshots. Only the trusted controller can register a
-snapshot or select its stable ID. Neither action is a wire command.
+private snapshots. Only the trusted controller can register a snapshot,
+bind a local file or select a stable ID. These actions are local to the
+controller.
 
-1. Create a fresh private directory with mode `0700` under trusted parents.
+1. Choose a private directory with mode `0700` under trusted parents.
    Pass its absolute path and the expected ordinary UID to
    `ProfileStore::open(uid, root)`. A new local socket pair verifies that
    the current process has that UID. The directory must belong to it.
@@ -176,8 +216,11 @@ snapshot or select its stable ID. Neither action is a wire command.
    a stable ID of 64 lowercase hexadecimal characters and a separate
    `Revision` containing the approved SHA-256. Registration checks the
    digest and size (1 byte through 8 MiB), creates a new `0600` file named
-   by the ID and keeps its descriptor open. Existing files are never
-   imported or overwritten.
+   by the ID and keeps its descriptor open. Registration never overwrites
+   existing files. For an existing reviewed file, use
+   `store.bind_file(id, pin, name)` instead. Supply a single filename
+   within that directory. Binding opens the descriptor read-only and
+   defers content verification to the confirmed session operations.
 3. Call `store.session(id, pin, role, runtime)` with the same ID and pin.
    Unknown IDs, mismatched pins and revoked entries return `Denied`.
    After command confirmation, start and apply read the registered length
@@ -191,11 +234,12 @@ snapshot or select its stable ID. Neither action is a wire command.
    background file watcher. Status and stop remain available for cleanup.
 
 Approvals live only in that store instance. For a replacement, finish old
-sessions, discard the store and register the newly reviewed snapshot in a
-fresh directory. The controller owns temporary file cleanup, including after
-a failed write. Keep directory ancestors and filesystem access controls
-trusted throughout the session. Unix mode checks do not audit ACLs or
-isolate other programs running under the same account.
+sessions, discard the store and bind the newly reviewed file or register
+a new snapshot in a fresh directory. The controller owns cleanup of any
+temporary files it creates, including after a failed write. Keep directory
+ancestors and filesystem access controls trusted throughout the session.
+Unix mode checks do not audit ACLs or isolate other programs running
+under the same account.
 
 ### Other trusted loaders
 
@@ -433,7 +477,9 @@ scans all bytes but has no audited constant-time guarantee.
 The [CLI tests](../native/vpn-helper/tests/local_cli.rs) launch the actual
 binary, verify both terminal results, and check removal of the temporary
 directory. They cover owner disconnect, unexpected data, rejected owner
-descriptors and unsupported arguments. Run them with
+descriptors and unsupported arguments. The reviewed-file case also checks
+a separate profile, incorrect pins, links, permissions and preservation
+of the original. Run them with
 `cargo test --offline --locked --manifest-path native/vpn-helper/Cargo.toml --test local_cli`.
 
 The process tests re-execute the local Rust test binary with fixed arguments.

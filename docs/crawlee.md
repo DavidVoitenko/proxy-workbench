@@ -1,9 +1,9 @@
 # Check your own HTTPS service with Crawlee
 
-These adapters run one health check through an existing **private**
+These adapters run health checks through an existing **private**
 Proxy Workbench gateway. They use Crawlee's basic crawler, one proxy URL,
 an in-memory request queue and a single operator-supplied DNS name. Each
-invocation makes one local `GET /status` and, when ready, one HTTPS
+check makes one local `GET /status` and, when ready, one HTTPS
 `HEAD /health` on port 443. Only the HTTP status is returned.
 
 Use the lowercase DNS name of a test service you own where `HEAD /health`
@@ -29,7 +29,7 @@ owns an authenticated Desktop session. Install the [Python](#python) or
    settings. Desktop does not display this token. The separate `/v1` key
    and browser tab credentials cannot be used here.
 3. Call one of the following functions in your async integration. Pass the
-   approved DNS name in `host`. One invocation is one session.
+   approved DNS name in `host`. Each call below opens a session for one check.
 
 ```python
 from integrations.crawlee.monitor import monitor_from_desktop
@@ -56,9 +56,52 @@ and exact approved host. This reuses the [Desktop export](mcp-status.md#connect-
 without launching a browser or executing exported commands. It checks
 `POST /api/personal/listener-status` with `{}` for the same loopback URL,
 selected access ID and metered state. The adapter repeats both checks
-after gateway readiness and before CONNECT. A changed port, account,
+after gateway readiness and before CONNECT. A changed port, access,
 host list or lost approval stops the check. A failure never switches
 to the manual mode, another access or a public pool.
+
+## Reuse one Desktop session
+
+For several agreed checks, set a maximum of 1–50 calls, within the SDKs'
+default session usage limit. Each `await check()` requests one new observation.
+Call it only when the next check is due. There is no timer or automatic loop.
+
+```python
+from integrations.crawlee.monitor import desktop_session
+
+async with desktop_session(
+    api_port=desktop_port, api_token=owner_token,
+    access_id=selected_access_id, owner_host=host, max_checks=2,
+) as check:
+    first = await check()
+    if 200 <= first < 300:
+        second = await check()
+```
+
+```js
+import { withDesktopSession } from './integrations/crawlee/monitor.mjs';
+
+const statuses = await withDesktopSession({
+    apiPort: desktopPort, apiToken: ownerToken,
+    accessId: selectedAccessId, ownerHost: host, maxChecks: 2,
+}, async check => {
+    const first = await check();
+    return first >= 200 && first < 300 ? [first, await check()] : [first];
+});
+```
+
+The adapter pins one Crawlee session to the selected personal access,
+loopback port, exact host and reported byte limits. Each call uses a fresh
+CONNECT tunnel. The session carries no cookies between checks. Before every
+subsequent call the adapter rechecks Desktop, then checks again after
+`/status`. Remaining bytes may decrease. An exhausted or malformed device,
+access, account or provider budget, a changed limit or a missing prior
+budget stops the session. The gateway enforces the actual byte limits.
+
+Await each call before starting another. Overlapping calls are rejected.
+The first non-2xx response returns its original status and closes the
+session. A failed check also closes it. After the call limit or the end of
+the context or callback, further calls fail locally. Do not retry refusals.
 
 These checks are snapshots. The API does not provide an atomic reservation
 through CONNECT. Use a trusted machine and stop the check if the app or
@@ -95,8 +138,9 @@ PY
 The [BasicCrawler](https://crawlee.dev/python/api/class/BasicCrawler)
 handler checks the assigned `context.proxy_info.url` against the chosen port
 and uses the Workbench readiness helper. HTTPX sends the HEAD request with
-an explicit proxy and environment routing disabled. Each call creates and
-drops its own in-memory queue so a second call for the same host still runs.
+an explicit proxy and environment routing disabled. Each session has a
+separate in-memory queue. Distinct request keys allow each agreed check of
+the same URL to run once.
 
 ## JavaScript
 
@@ -124,7 +168,7 @@ JS
 ```
 
 The [BasicCrawler options](https://crawlee.dev/js/api/basic-crawler/interface/BasicCrawlerOptions)
-limit the session to one request. The handler checks the assigned
+limit each run to one request. The handler checks the assigned
 `proxyInfo.url` and uses a dedicated [Node proxy agent](https://nodejs.org/api/http.html#built-in-proxy-support)
 with the pinned HTTP gateway. It rejects a direct DNS lookup of the origin.
 
@@ -143,7 +187,7 @@ before any network access. The Node test needs Node.js 24.5 or later.
 With both SDKs installed as above, run the integration tests separately.
 
 ```sh
-PROXY_WORKBENCH_TEST_CRAWLEE=1 python -m unittest -v tests.test_crawlee164 tests.test_crawlee182
+PROXY_WORKBENCH_TEST_CRAWLEE=1 python -m unittest -v tests.test_crawlee164 tests.test_crawlee182 tests.test_crawlee184
 ```
 
 A single loopback listener serves the gateway status, accepts CONNECT and
@@ -159,3 +203,5 @@ and synthetic account and gateway selection. Both SDKs run the four status
 checks. A wrong owner token, changed port or account, revocation, stopped
 listener or extra approved host prevents CONNECT. The tests inspect the
 gateway and HTTPS headers for leaked owner credentials.
+The session tests also verify that two calls use the same SDK session,
+then exercise call limits, closure, changed approval and depleted budgets.
