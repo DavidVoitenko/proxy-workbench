@@ -52,6 +52,11 @@ The guides cover the current checkout. The downloadable 3.1.0 builds predate pri
 
 ## New in this checkout
 
+- [Resume interrupted inputs](run-stream-recovery.md#очередь-cli-и-повторный-запуск-pipeline), [poll progress with ETags](api.md#poll-several-jobs-in-one-snapshot) or [start a personal CLI port](proxybroker.md#start-a-personal-port-from-the-cli).
+- [Review a provider IP move](provider-allowlist.md#schedule-one-approved-move), [update signed check presets](region-presets.md#automatic-remote-updates) or [preview source and check bundles](asset-catalog.md#pin-and-preview-a-release).
+- [Export encrypted DNS](dns-lab.md#export-dot-or-doh-to-mihomo), [validate minimum client versions](device-bundle.md#apply-the-servers-client-requirements), [refresh an approved router file](router-profile.md#refresh-openclash-from-a-local-subscription) or [handle route loss](vpn-wake.md#events-and-limits).
+- [Share approved images with CI runners](oci-cache.md#serve-private-ci-runners-over-mutual-tls) and [check the Docker results](oci-cache.md#private-runner-acceptance).
+
 - Manage [temporary WireGuard profiles on Linux](wireguard-profile.md#временный-wireguard-в-desktop-linux) or [add instructions to a one-time invitation](device-invite.md#invitation-pictures).
 - Use [a private CI network](allowlist-from-usage.md#require-private-networking-on-linux), [require public destinations](allowlist-from-usage.md#require-a-public-dns-answer-for-each-tunnel) or [read the shared agent budget](mcp-status.md#share-one-agent-budget-across-restarts).
 - [Compare failures by target](target-health.md#compare-failures-across-addresses-and-targets), [export saved traces to HAR](redirect-report.md#export-saved-runs-to-har) or [restore group rules after a PAC import](route-policy.md#compare-back-up-and-restore-a-group).

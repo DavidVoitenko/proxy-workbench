@@ -6,6 +6,11 @@ The format follows Keep a Changelog and semantic versioning.
 
 ### Integrated source changes awaiting acceptance
 
+- Resume pending checks without reloading completed inputs. Avoid recounting unchanged API progress and skip lower-priority measurements in long private result lists.
+- Start a metered personal port with `proxybroker serve`, schedule a confirmed Webshare IP move and serve approved OCI images to identified clients over mutual TLS.
+- Export selected DoT or DoH endpoints, validate server and client version requirements, refresh local OpenClash subscriptions and detect route loss with Desktop in the background. The Unix helper supervises the worker process group separately.
+- Update signed check settings from approved mirrors and preview signed source and check bundles offline.
+
 - Speed up private search previews, job list pagination and progress polling. Preserve removal approvals across provider outages and compare failures across targets in saved history.
 - Manage temporary Linux WireGuard profiles from Desktop, discard stale approvals on wake, keep paired observations when NetworkManager only updates activation metadata and pause a trusted Ethernet port after a gateway IP change.
 - Deliver optional guide screenshots on invitation activation, expose the remaining MCP budget and isolate trusted Linux CI jobs with optional public destination checks and per-connection limits.
