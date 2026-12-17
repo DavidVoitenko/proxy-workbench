@@ -323,6 +323,7 @@ def _serve(args, groups):
             groups._check_config()
         if any(child.poll() is not None for child in children):
             raise VpnError('core_stopped')
+        next_check = time.monotonic() + 1
         end = time.monotonic() + args.seconds
         wall = time.time() + args.seconds
         _output(ok=True, state='listening', host=_LOCAL, ports=[port for _, port in reservations],
@@ -341,6 +342,11 @@ def _serve(args, groups):
                     schedule.switch(children[0], len(starts), current, desired)
                     current = desired
                     _output(ok=True, state='switched', current=current+1, delivery='unverified')
+                    next_check = time.monotonic() + 1
+                elif time.monotonic() >= next_check:
+                    # Detect a changed selector or socket owner between shifts too.
+                    schedule.verify(children[0], len(starts), current)
+                    next_check = time.monotonic() + 1
             time.sleep(.25)
     _output(ok=True, state='closed')
 
