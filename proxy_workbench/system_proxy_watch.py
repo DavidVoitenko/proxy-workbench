@@ -149,7 +149,7 @@ def _recover(switch, record):
 
 
 def main():
-    if sys.platform not in ('darwin', 'win32') or (os.name == 'posix' and os.geteuid() == 0):
+    if sys.platform not in ('darwin', 'win32', 'linux') or (os.name == 'posix' and os.geteuid() == 0):
         return 1
     try:
         reader, writer = _pipe(0), _pipe(1)
@@ -158,6 +158,8 @@ def main():
         directory = default_dir()
         check_storage(directory)
         switch = sp.Switch(directory, *native())
+        if sys.platform == 'linux' and not switch.operations.write_supported:
+            return 1
         record = switch._load()
         if (len(proof) != 32 or record['version'] != 2
                 or not secrets.compare_digest(record['watch'], hashlib.sha256(proof).hexdigest())
