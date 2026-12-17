@@ -14,6 +14,7 @@ import sqlite3
 import time
 
 from . import personal, personal_import, route_policy, secrets as vaults
+from .scrapoxy_group import Group, group_action
 
 
 # Strict list schemas. Do not select arbitrary fields out of a project backup.
@@ -209,7 +210,7 @@ def _preview(desk, entries, lines, report):
                 file_unlocked=plan['file_unlocked'])
 
 
-def _compare(desk, storage, differences=None, additions=None):
+def _compare(desk, storage, differences=None, additions=None, matches=None):
     """Compare only this destination. Never persist an import manifest or a password digest."""
     native, deadline, entries = desk.ticket
     pending = {entry.key: (line, entry) for line, entry in zip(desk.scrapoxy_lines, entries, strict=True)}
@@ -251,6 +252,8 @@ def _compare(desk, storage, differences=None, additions=None):
                                 differences[line] = dict(id=row['id'], revision=row['revision'], storage=storage)
                         else:
                             category = 'unchanged'
+                            if matches is not None:
+                                matches[line] = (row['id'], row['revision'])
             if category == 'missing' and not tagged:
                 continue
             counts[category] += 1
@@ -268,10 +271,10 @@ def _matches(desk, token):
             and hmac.compare_digest(token, _binding(desk.ticket[0])))
 
 
-def _verify(desk, payload, differences=None, additions=None):
+def _verify(desk, payload, differences=None, additions=None, matches=None):
     proof = payload['comparison']
     if (type(proof) is not str or not re.fullmatch('[a-f0-9]{64}', proof)
-            or not hmac.compare_digest(proof, _compare(desk, payload['storage'], differences, additions)['comparison'])):
+            or not hmac.compare_digest(proof, _compare(desk, payload['storage'], differences, additions, matches)['comparison'])):
         raise personal.PersonalError('preview_expired')
 
 
@@ -284,6 +287,7 @@ class _Batch:
     deadline: float = field(default_factory=lambda: time.monotonic() + 120)
     progress: dict | None = None
     outcomes: Counter | None = None
+    group: Group | None = None
 
 
 def _batch(desk, token):
@@ -366,7 +370,7 @@ def _rotate(desk, payload):
     return dict(changed=1, line=payload['line'])
 
 
-def _rotation_plan(desk, payload):
+def _rotation_plan(desk, payload, matches=None):
     """Pin the exact file rows and current saved accounts before asking for confirmation."""
     if desk.closed:
         raise personal.PersonalError('unavailable')
@@ -376,7 +380,7 @@ def _rotation_plan(desk, payload):
     differences = {}
     merging = payload['action'] in ('review-merge', 'merge')
     additions = {}
-    _verify(desk, payload, differences, additions if merging else None)
+    _verify(desk, payload, differences, additions if merging else None, matches)
     if merging and (not additions or (payload['action'] == 'merge' and payload['new_lines'] != list(additions))):
         raise personal.PersonalError('preview_expired')
     if any(n not in differences for n in lines):
@@ -427,6 +431,7 @@ def _rotate_batch(desk, payload):
         raise personal.PersonalError('preview_expired')
     store = desk._store(storage)
     conn, vault = store.conn, store.vault
+    matches = {}
     entries = dict(zip(desk.scrapoxy_lines, desk.ticket[2], strict=True))
     lines = payload['lines']
     new_lines = payload.get('new_lines', ())
@@ -453,7 +458,7 @@ def _rotate_batch(desk, payload):
             conn.execute('BEGIN IMMEDIATE')
             if storage == 'system' and provider_sync._stamp(conn) != stamp:
                 raise personal.PersonalError('preview_expired')
-            proof, selected, additions = _rotation_plan(desk, payload)
+            proof, selected, additions = _rotation_plan(desk, payload, matches)
             if not hmac.compare_digest(proof, payload['rotation']):
                 raise personal.PersonalError('preview_expired')
             for line, row, ref in zip(lines, selected, replacements, strict=True):
@@ -503,7 +508,8 @@ def _rotate_batch(desk, payload):
         desk._save_file()
     if created:
         desk._forget()
-        desk.scrapoxy_batch = _Batch(storage, created)
+        matches.update({n: (row['id'], row['revision'] + 1) for n, row in zip(lines, selected, strict=True)})
+        desk.scrapoxy_batch = _Batch(storage, created, group=Group(matches | created, entries))
         return dict(added=len(created), changed=len(lines), skipped=len(entries) - len(created) - len(lines),
                     batch=desk.scrapoxy_batch.token)
     return dict(changed=len(lines), lines=lines)
@@ -514,6 +520,9 @@ def handler(app, payload):
     if type(payload) is not dict:
         raise personal.PersonalError('invalid_request')
     action = payload.get('action')
+    if action in ('review-group', 'check-group', 'group-progress', 'stop-group'):
+        with app.personal.lock:
+            return group_action(app.personal, payload)
     if action == 'preview' and payload.keys() == {'action', 'text'}:
         entries, lines, report = _parse(payload['text'])
     elif action == 'rotate':
@@ -591,12 +600,15 @@ def handler(app, payload):
                 if differences is not None:
                     result['changed_lines'] = sorted(differences)
                 return result
+            matches = {}
             if 'comparison' in payload:
-                _verify(desk, payload)
+                _verify(desk, payload, matches=matches)
+            entries = dict(zip(desk.scrapoxy_lines, desk.ticket[2], strict=True))
             result = desk.handle('import', dict(ticket=native, storage=payload['storage'], provider='Scrapoxy'))
             summary = dict(added=result['added'], skipped=result['skipped'])
             if payload.get('include_batch') and result['added']:
-                desk.scrapoxy_batch = _Batch(payload['storage'], result['_scrapoxy_created'])
+                created = result['_scrapoxy_created']
+                desk.scrapoxy_batch = _Batch(payload['storage'], created, group=Group(matches | created, entries))
                 summary['batch'] = desk.scrapoxy_batch.token
             return summary
     except (sqlite3.Error, vaults.SecretError, OSError, ValueError):

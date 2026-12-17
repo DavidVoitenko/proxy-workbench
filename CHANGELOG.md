@@ -6,6 +6,10 @@ The format follows Keep a Changelog and semantic versioning.
 
 ### Integrated source changes awaiting acceptance
 
+- Recover a running Linux TUN after an uplink change with separate administrator approval. Show private TLS checks in Results and continue the uncompleted rows of a cancelled batch after review.
+- Compare direct-check intervals in Desktop and review saved DNS answers against owner references. Repeat Scrapoxy checks for all matching records and rank Webshare replacement proposals. Reconcile interrupted IP additions.
+- Open a Windows Kerberos PAC port from Desktop. Test a Playwright MCP export through the installed client and recheck a pinned client release for a fixed subscription. Resume interrupted installer downloads from approved mirrors.
+
 - Check up to eight personal TLS nodes from a private file or a SHA-256-pinned HTTPS subscription. Use a checked VLESS, VMess or Trojan node for one service over HTTP CONNECT or SOCKS5. Export a separate single-IP TUN profile from the CLI.
 - Save SSH profiles in My proxies. Add a gateway to a supported ZeroOmega backup. Transfer reviewed portable settings between Windows and Linux.
 - Pair a direct control with a running check, review saved trust evidence and record an agreed diagnostic JSON response in a private HAR.

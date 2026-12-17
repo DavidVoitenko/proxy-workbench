@@ -172,8 +172,20 @@ def _review(args):
         if selected[0][1].server == args.route_ip:
             raise VpnError('route_conflict')
         export = _destination(args)
+    # A Desktop continuation can only shorten this exact file's original
+    # queue. Never obtain a start position or a fingerprint from the page.
+    after = getattr(args, 'resume_after', 0)
+    if after:
+        if row is not None or not 0 < after < len(selected):
+            raise VpnError('stale_review')
+        selected = selected[after:]
+    if hasattr(args, 'panel_source'):
+        source = (str(path), stamp, hashlib.sha256(raw).digest(), target, (str(binary), digest, version), policy)
+        if args.panel_source is not None and source != args.panel_source:
+            raise VpnError('review_changed')
+        args.panel_source = source
     scope = ['pwb-personal-node-v1', str(binary), version, digest, str(path), stamp,
-             target, args.serve, args.port, args.seconds, args.tun, args.route_ip, args.platform,
+             target, after, args.serve, args.port, args.seconds, args.tun, args.route_ip, args.platform,
              [str(export[0]), export[1].st_dev, export[1].st_ino] if export else None, policy]
     token = _approval(args, raw, scope)
     return path, stamp, core, selected, token, export, policy
@@ -274,10 +286,14 @@ def _run(args, runtime, emit, cancelled, supplied):
             with _listener(runtime, core, node, args.target, args.port, password, args.route_ip) as (child, port):
                 current()
                 measurement = _probe(args.target, port, password, args.route_ip)
-                current()
                 if child.poll() is not None:
                     raise VpnError('core_stopped')
                 rows.append(dict(row=index, protocol=node.kind, **measurement))
+                # Finish the in-flight HEAD even if the user pressed Stop.
+                # A refusal still ends the entire sequence, including resume.
+                if hasattr(args, 'panel_source'):
+                    emit(state='progress', measurement=rows[-1])
+                current()
                 if measurement['result'] == 'target_refused':
                     break
                 if secret and measurement['result'] == 'passed':

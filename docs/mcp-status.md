@@ -336,7 +336,8 @@ cannot restrict every redirect. Keep the port's destination policy enabled.
 ### Test the Playwright MCP export in local Chrome
 
 A trusted Desktop integration can run one test before handing the export
-to a client. The test uses Python Playwright and installed Google Chrome.
+to a client. By default the test uses Python Playwright and installed Google Chrome.
+Add [`--mcp-stdio`](#run-the-export-through-installed-playwright-mcp) to use the official local MCP server.
 It never runs the command in the JSON, starts a model or installs software.
 Use a dedicated grant allowing just one owned hostname. Keep other clients
 off that port during the measurement.
@@ -390,8 +391,57 @@ same meter. The JSON reports `ok`, `http_status`, `limit_bytes`,
 `remaining_bytes` and `measured_bytes`. These are session counters and
 include traffic in both directions. A failure exits 1 with a measured HTTP
 result or a short `error` code. Check the grant balance even if a test
-failed. This checks only this Python client. It cannot certify how an
-independent MCP executable will use the exported port.
+failed. The default test checks only Python Playwright.
+
+### Run the export through installed Playwright MCP
+
+Use the same owner session, single-host export and rules as above. Add
+`--mcp-stdio` to the host's argument list. For example, replace the call
+to `subprocess.run` with the following.
+
+```python
+result = subprocess.run(
+    [sys.executable, "-m", "proxy_workbench.mcp_playwright", "--mcp-stdio",
+     "--config", "/private/path/workbench-playwright-mcp.json",
+     "--confirm-owner", "status.example.test", "--path", "/probe",
+     "--robots", "/private/path/browser-rules.json"],
+    input=json.dumps(session), text=True, capture_output=True, timeout=60,
+)
+report = json.loads(result.stdout)
+```
+
+This mode requires trusted local Google Chrome, Node.js 20 or newer and
+the official global npm installation of `@playwright/mcp` 0.0.86 with its
+bundled `playwright-core` 1.66.0-alpha-2026-11-18. On POSIX, Workbench
+checks the first package found under `lib/node_modules/@playwright/mcp`
+in `/opt/homebrew`, `/usr/local` or `/usr`, with `bin/node` under the same
+prefix. Keep that installation and its directories under trusted control.
+Workbench checks the launcher, package metadata and core bundle hashes
+and verifies the Playwright server version at initialization. Repackaged
+or different builds may be refused. No installer, assistant, account
+login or Python Playwright dependency is needed for this mode.
+
+Workbench starts the server over private standard input and output in
+a temporary directory. It constructs fixed arguments from the verified
+port and origin. The Desktop token and access ID stay in the host process.
+The client calls `browser_tabs` to prepare an isolated blank tab with
+request and response interception, rechecks the rules and meter, then
+calls `browser_navigate` once. The result uses the HTTP status observed
+by Chrome and the Desktop meter. Page text, tool output and child logs
+are excluded. A measured HTTP result adds `"transport":"stdio"` and
+`"playwright_mcp":"0.0.86"` to the fields above. A 3xx, 4xx or 5xx
+result stops the probe with exit 1. No other client is tried.
+
+| Error | What to check |
+| --- | --- |
+| `mcp_unavailable`, `mcp_installation_refused`, `mcp_version_refused` | Check the local installation path, ownership, permissions and exact release. |
+| `mcp_browser_unavailable` | Chrome or the interception setup failed before site navigation. |
+| `mcp_shutdown_timeout` | Chrome or the MCP server did not stop within 12 seconds. The page request may have completed. Check the meter before considering another run. |
+| `mcp_timeout`, `mcp_protocol_error`, `navigation_blocked` | The server timed out, its response was invalid or navigation could not be verified. Check the balance before any further action. |
+
+This verifies the single controlled probe. Other MCP hosts can use
+different arguments and tools. Keep their access separate and retain
+the personal port's destination and traffic limits.
 
 ### Browser Use
 

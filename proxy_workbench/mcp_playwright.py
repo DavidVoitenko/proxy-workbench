@@ -92,7 +92,7 @@ def _navigate(context, url):
     return status
 
 
-def check(desktop, *, config, confirm_owner, path, robots):
+def check(desktop, *, config, confirm_owner, path, robots, mcp_stdio=False):
     """Use a trusted owner session. Never execute commands in the exported JSON."""
     if browser_check.normalize_domain(confirm_owner) != confirm_owner:
         raise MonitorError('invalid_domain')
@@ -103,26 +103,38 @@ def check(desktop, *, config, confirm_owner, path, robots):
     except (OSError, ValueError, RecursionError):
         raise MonitorError('invalid_profile') from None
     initial = _meter(desktop, profile, confirm_owner)
-    sync_playwright, error, _ = browser_check._load_playwright()
-    try:
-        with sync_playwright() as pw, closing(browser_check._launch_browser(pw, 'chrome', 10)) as browser:
-            with closing(browser.new_context(
-                    proxy={'server': initial[0]}, service_workers='block', java_script_enabled=False,
-                    accept_downloads=False, ignore_https_errors=False,
-                    user_agent=branding.REQUEST_PROFILES['workbench']['User-Agent'])) as context:
-                if policy != _approve(robots, origin, path):
-                    raise MonitorError('robots_refused')
-                before = _meter(desktop, profile, confirm_owner)
-                if initial[:3] != before[:3] or before[3] > initial[3]:
-                    raise MonitorError('personal_route_changed')
-                status = _navigate(context, origin + path)
-    except error:
-        raise MonitorError('browser_failed') from None
+
+    def preflight():
+        if policy != _approve(robots, origin, path):
+            raise MonitorError('robots_refused')
+        before = _meter(desktop, profile, confirm_owner)
+        if initial[:3] != before[:3] or before[3] > initial[3]:
+            raise MonitorError('personal_route_changed')
+        return before
+
+    if mcp_stdio:
+        from . import mcp_playwright_stdio
+        before, status = mcp_playwright_stdio.navigate(initial[0], origin, path, preflight)
+    else:
+        sync_playwright, error, _ = browser_check._load_playwright()
+        try:
+            with sync_playwright() as pw, closing(browser_check._launch_browser(pw, 'chrome', 10)) as browser:
+                with closing(browser.new_context(
+                        proxy={'server': initial[0]}, service_workers='block', java_script_enabled=False,
+                        accept_downloads=False, ignore_https_errors=False,
+                        user_agent=branding.REQUEST_PROFILES['workbench']['User-Agent'])) as context:
+                    before = preflight()
+                    status = _navigate(context, origin + path)
+        except error:
+            raise MonitorError('browser_failed') from None
     after = _meter(desktop, profile, confirm_owner)
     if after[:3] != before[:3] or after[3] >= before[3]:
         raise MonitorError('measurement_unavailable')
-    return dict(ok=200 <= status < 300, http_status=status, limit_bytes=after[2],
-                remaining_bytes=after[3], measured_bytes=before[3] - after[3])
+    report = dict(ok=200 <= status < 300, http_status=status, limit_bytes=after[2],
+                  remaining_bytes=after[3], measured_bytes=before[3] - after[3])
+    if mcp_stdio:
+        report.update(transport='stdio', playwright_mcp=mcp_playwright_stdio.VERSION)
+    return report
 
 
 def main(argv=None):
@@ -133,6 +145,8 @@ def main(argv=None):
     parser.add_argument('--confirm-owner', required=True, help='one exact owned DNS name')
     parser.add_argument('--path', required=True, help='literal approved path beginning with /')
     parser.add_argument('--robots', required=True, help='absolute path to the reviewed local rules JSON')
+    parser.add_argument('--mcp-stdio', action='store_true',
+                        help='use the installed @playwright/mcp 0.0.86 over stdio with local Chrome')
     args = parser.parse_args(argv)
     try:
         report = check(DesktopSession.from_stdin(), **vars(args))

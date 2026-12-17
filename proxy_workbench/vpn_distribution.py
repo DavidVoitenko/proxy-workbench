@@ -249,7 +249,7 @@ def _remaining(deadline):
 
 
 @contextmanager
-def _response(host, path, deadline):
+def _response(host, path, deadline, *, offset=0):
     with closing(HTTPSConnection(host, timeout=min(20, _remaining(deadline)))) as connection:
         connection.connect()
         sock = connection.sock
@@ -266,7 +266,10 @@ def _response(host, path, deadline):
         watchdog.daemon = True
         watchdog.start()
         try:
-            connection.request('GET', path, headers={'Accept-Encoding': 'identity', 'User-Agent': 'ProxyWorkbench'})
+            headers = {'Accept-Encoding': 'identity', 'User-Agent': 'ProxyWorkbench'}
+            if offset:
+                headers['Range'] = f'bytes={offset}-'
+            connection.request('GET', path, headers=headers)
             with connection.getresponse() as response:
                 _remaining(deadline)
                 yield response

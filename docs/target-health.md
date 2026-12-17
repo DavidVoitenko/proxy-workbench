@@ -810,3 +810,112 @@ These examples assume two planned attempts and a fresh independent control with 
 With no control the two rejected 502 responses still count, and attribution stays `unknown`. If an explicit status policy allows a response, that status alone cannot explain a failed check. Conflicts between the saved attempts and the matching target summary also prevent confirmation.
 
 `target` means the same rejection was observed on the direct path to that URL. A gateway in front of the service can produce a 502 or 504 on both paths. These observations cannot identify the faulty component or establish a global outage. A 429 indicates a rate limit and a 503 indicates temporary unavailability in the observed requests.
+
+## Compare saved DNS answers
+
+Use this offline review for a domain you operate. Take the approved
+addresses from your service configuration or another independent record
+you trust. Keep that file separate from the resolver observations. Save
+the report to a new file to retain the findings and their supporting counts.
+
+```sh
+python -m proxy_workbench service-evidence --file history.json --dns-approved owner.json > review.json
+```
+
+For example, save this as `owner.json`. Use the actual Unix seconds during
+which you approved these exact answer sets. The end time is exclusive.
+Give each network its own short local identifier. Include A, AAAA or both
+for each network. The optional `cnames` array lists the expected aliases
+in order from the original question to the final name. An empty array
+requires a direct answer. Omitting it leaves the chain unchecked.
+
+```json
+{
+  "version": 1,
+  "name": "service.invalid",
+  "valid_from": 1765800000,
+  "valid_until": 1765803600,
+  "networks": {
+    "office": {"A": ["192.0.2.1"], "AAAA": ["2001:db8::1"], "cnames": ["edge.invalid"]},
+    "guest": {"A": ["192.0.2.2"], "cnames": ["edge.invalid"]}
+  }
+}
+```
+
+Save the following example as `history.json`. For your own measurements,
+use 1–25 entries in strictly increasing order of the original observation
+time. For each family include the complete saved DNS JSON reply with
+`Status`, `TC`, `Question` and any `Answer` records. Omit a family if the
+reply was unavailable. Never fill a gap with an earlier cached observation
+or a resolver's own IP address from a leak check.
+
+```json
+{
+  "version": 1,
+  "history": [
+    {
+      "checked_at": 1765800000,
+      "network_id": "office",
+      "A": {
+        "Status": 0, "TC": false,
+        "Question": [{"name": "service.invalid.", "type": 1}],
+        "Answer": [
+          {"name": "service.invalid.", "type": 5, "TTL": 20, "data": "edge.invalid."},
+          {"name": "edge.invalid.", "type": 1, "TTL": 60, "data": "192.0.2.2"}
+        ]
+      },
+      "AAAA": {
+        "Status": 0, "TC": false,
+        "Question": [{"name": "service.invalid.", "type": 28}],
+        "Answer": [
+          {"name": "service.invalid.", "type": 5, "TTL": 20, "data": "edge.invalid."},
+          {"name": "edge.invalid.", "type": 28, "TTL": 60, "data": "2001:db8::1"}
+        ]
+      }
+    }
+  ]
+}
+```
+
+Here A has one missing and one extra address. AAAA matches. The A reply
+matches the guest view, so `possible_split_dns` is true. Check the network
+label, split DNS configuration, CDN rotation and approval dates first.
+`network_changed` records a label change only. Workbench cannot confirm
+physical network changes, ownership or the source of the files.
+
+- `match` and `different` compare complete positive answer sets per family.
+  Order, duplicate addresses, case and trailing root dots do not matter.
+  Check `cname` for a changed alias even if the addresses agree.
+- `unknown` covers missing, empty, truncated, unrelated or ambiguous
+  answers, unsupported records, invalid chains, negative responses and
+  observations outside the approved time, network or family. Check
+  `reason`. Use ASCII domain names, at most 16 aliases and 64 distinct
+  addresses per family. An invalid approval or future time rejects the file.
+- `ttl_s` is the minimum TTL across the chain and addresses. A second
+  difference before the first TTL expires is `within_ttl`. At expiry or
+  later it is `difference_after_ttl`. Neither proves independent lookups.
+  A subsequent match gives `returned_to_match`. An unknown result or
+  network change resets the comparison for that family. All findings
+  describe the recorded time and say nothing about current cache contents.
+
+### Import a DNS Lab comparison
+
+If you already saved a [DNS Lab comparison](dns-lab.md#compare-the-same-cases-over-four-transports),
+pass its unmodified report and the exact original approved cases in their
+original order. This also works for a completed run whose verdict was `fail`.
+
+```sh
+python -m proxy_workbench service-evidence --file comparison.json --dns-approved cases.json > lab-review.json
+```
+
+Each zero-based case reports matches, address differences and inconclusive
+attempts by transport. A response code difference counts as inconclusive.
+Workbench verifies the counts and case structure. The lab removes names,
+addresses, TTLs and alias details, so the file cannot establish the domain
+identity. The overall finding stays `unknown` with `anonymous_cases`.
+Ordinary HTTP job history also lacks the answers needed for this comparison.
+
+Both commands read local files only. They print no names, addresses,
+network labels or absolute observation times. Exit 0 means the review
+completed, including unknown results. Neither command diagnoses filtering,
+attributes a difference to a proxy or changes routing.

@@ -1,0 +1,199 @@
+"""Standalone supervisor compiled into an explicitly reviewed Linux service pair."""
+from __future__ import annotations
+
+import hashlib
+
+from . import vpn_linux_firewall
+
+
+def render(rules):
+    table, lines = vpn_linux_firewall._approved_rules(
+        rules['enable.nft'].decode('ascii'), rules['remove.nft'].decode('ascii'))
+    expected = hashlib.sha256('\n'.join(lines).encode('ascii')).hexdigest()
+    return (f'TABLE = {table!r}\nEXPECTED = {expected!r}\n' + _PROGRAM).encode('ascii')
+
+
+# Installed without Workbench. Runs in the core's unit, UID, capabilities and
+# control group. No privileged helper, persistent restart request or unit write.
+_PROGRAM = r'''
+import hashlib
+import json
+import os
+from pathlib import Path
+import re
+import stat
+import subprocess
+import time
+from time import monotonic as awake
+
+BASE = Path('/etc/proxy-workbench')
+UNITS = Path('/etc/systemd/system')
+CORE = 'proxy-workbench-tun.service'
+GUARD = 'proxy-workbench-guard.service'
+BINARY = Path('/usr/local/libexec/proxy-workbench/mihomo')
+START = [BINARY, '-d', '/run/proxy-workbench-tun', '-f', BASE / 'personal-default-tun.yaml']
+NET = Path('/sys/class/net')
+
+
+def now():
+    return time.clock_gettime(time.CLOCK_BOOTTIME)
+
+
+def query(*args, timeout=3):
+    result = subprocess.run(args, stdin=subprocess.DEVNULL, capture_output=True,
+                            env={'LC_ALL': 'C', 'PATH': '/usr/sbin:/usr/bin:/sbin:/bin',
+                                 'SYSTEMD_COLORS': '0'}, timeout=timeout, check=True)
+    if result.stderr or len(result.stdout) > 65536:
+        raise ValueError
+    return result.stdout.decode('ascii')
+
+
+def uplink():
+    # Mihomo captures route get through its policy rules. Observe only
+    # the underlying IPv4 main-table default and its selected link.
+    rows = json.loads(query('/usr/sbin/ip', '-j', '-4', 'route', 'show', 'table', 'main', 'default'))
+    if not isinstance(rows, list) or len(rows) != 1 or not isinstance(rows[0], dict):
+        return None
+    route = rows[0]
+    dev = route.get('dev')
+    if (route.get('dst') != 'default' or route.get('type', 'unicast') != 'unicast'
+            or route.get('flags') or not isinstance(dev, str)
+            or not re.fullmatch('[a-zA-Z0-9][a-zA-Z0-9_.-]{0,14}', dev)
+            or dev.startswith(('tun', 'tap', 'wg', 'tailscale', 'pwb', 'ppp'))):
+        return None
+    link = NET / dev
+    try:
+        if ((link / 'type').read_text().strip() != '1' or (link / 'tun_flags').exists()
+                or (link / 'carrier').read_text().strip() != '1'):
+            return None
+        return dev, int((link / 'ifindex').read_text()), route.get('gateway')
+    except OSError:
+        return None
+
+
+def stamp(path):
+    info = path.lstat()
+    if (info.st_uid or not stat.S_ISREG(info.st_mode) or info.st_mode & 0o6022
+            or (path.name == 'personal-default-tun.yaml' and info.st_mode & 0o007)):
+        raise ValueError
+    return info.st_dev, info.st_ino, info.st_ctime_ns, info.st_size
+
+
+def installed():
+    for parent in (BASE, UNITS, BINARY.parent):
+        for folder in (parent, *parent.parents):
+            info = folder.lstat()
+            if info.st_uid or not stat.S_ISDIR(info.st_mode) or info.st_mode & 0o022:
+                raise ValueError
+    names = ('core.sha256', 'guard.sha256', 'ready.py', 'personal-default-tun.yaml',
+             'enable.nft', 'remove.nft', 'resume.py')
+    return [stamp(BASE / name) for name in names] + [stamp(p) for p in (BINARY, UNITS / GUARD, UNITS / CORE)]
+
+
+def invocation(name, initial=False):
+    data = query('/usr/bin/systemctl', '--system', '--no-pager', '--no-ask-password', 'show', '--all',
+                 '--property=ActiveState,SubState,MainPID,InvocationID,FragmentPath,DropInPaths,NeedDaemonReload',
+                 name)
+    unit = dict(line.split('=', 1) for line in data.splitlines())
+    token = unit.get('InvocationID', '')
+    if (not re.fullmatch('[a-f0-9]{32}', token) or not int(token, 16)
+            or unit.get('FragmentPath') != str(UNITS / name) or unit.get('DropInPaths') != ''
+            or unit.get('NeedDaemonReload') != 'no'):
+        raise ValueError
+    state = (unit.get('ActiveState'), unit.get('SubState'))
+    if name == GUARD:
+        if state != ('active', 'exited') or unit.get('MainPID') != '0':
+            raise ValueError
+    elif (token != os.environ.get('INVOCATION_ID') or unit.get('MainPID') != str(os.getpid())
+          or not (state == ('active', 'running') or initial and state[0] == 'activating')):
+        raise ValueError
+    return token
+
+
+def check(session, initial=False):
+    files, guard = session
+    if installed() != files or invocation(GUARD) != guard:
+        raise ValueError
+    query('/usr/bin/sha256sum', '--strict', '--status', '-c', BASE / 'core.sha256', timeout=10)
+    raw = query('/usr/sbin/nft', '-n', 'list', 'table', 'inet', TABLE)
+    lines = [re.sub(r'counter packets [0-9]+ bytes [0-9]+ ', 'counter ', line.strip())
+             for line in raw.splitlines() if line.strip()]
+    if hashlib.sha256('\n'.join(lines).encode('ascii')).hexdigest() != EXPECTED:
+        raise ValueError
+    invocation(CORE, initial)
+    if installed() != files:
+        raise ValueError
+
+
+def stop(child):
+    if child.poll() is None:
+        child.terminate()
+        child.wait(timeout=10)
+
+
+def supervise():
+    session = installed(), invocation(GUARD)
+    check(session, initial=True)
+    previous = uplink()
+    if not previous:
+        raise ValueError
+    child = subprocess.Popen(START)
+    attempts = 0
+    healthy = now()
+    pending = None
+    disconnected = False
+    # CLOCK_BOOTTIME includes system suspend. CLOCK_MONOTONIC excludes it.
+    # A resumed radio can have exactly the old name, index and gateway.
+    sleep_offset = healthy - awake()
+    while True:
+        time.sleep(1)
+        current = uplink()
+        offset = now() - awake()
+        if offset - sleep_offset >= 1:
+            disconnected, pending = True, None
+        sleep_offset = offset
+        if current == previous and not disconnected and pending is None and child.poll() is None:
+            healthy = now()
+            continue
+        if now() - healthy > 120 or attempts >= 3:
+            raise SystemExit('TUN recovery expired or exhausted. Review and start locally.')
+        # Require two matching observations before disrupting the old core.
+        if current is None:
+            if disconnected:
+                # The guard stays active. Do not leave stale TUN routes
+                # advertising readiness through a sustained outage.
+                stop(child)
+            disconnected, pending = True, None
+            continue
+        if pending != current:
+            pending = current
+            continue
+        check(session)
+        stop(child)
+        check(session)
+        if uplink() != current or now() - healthy > 120 or (NET / 'pwbtun0').exists():
+            raise ValueError
+        attempts += 1
+        child = subprocess.Popen(START)
+        try:
+            query('/usr/bin/python3', '-I', '-S', '-B', BASE / 'ready.py', timeout=15)
+        except (subprocess.CalledProcessError, subprocess.TimeoutExpired):
+            stop(child)
+            pending = None
+            continue
+        check(session)
+        if child.poll() is not None or current != uplink():
+            stop(child)
+            pending = None
+            continue
+        print('TUN recovered after uplink change' if previous != current else 'TUN recovered', flush=True)
+        previous, pending, healthy = current, None, now()
+        disconnected = False
+
+
+if __name__ == '__main__':
+    try:
+        supervise()
+    except (OSError, ValueError, subprocess.SubprocessError):
+        raise SystemExit('TUN recovery unavailable. Check the installed pair and uplink locally.')
+'''

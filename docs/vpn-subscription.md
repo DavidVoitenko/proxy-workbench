@@ -146,6 +146,61 @@ inspect the installed binary, detect a downgrade or recall a downloaded
 file. Use [offline client validation](device-bundle.md#check-with-installed-clients)
 to test a local executable against an exported profile.
 
+## Verify a core upgrade on the same HTTPS link
+
+Use the in-process owner API for a **fixed profile** after upgrading
+sing-box or Mihomo. Keep the existing activated invitation and a trusted
+local copy of the exact core release. This check covers the local file.
+It cannot inspect a phone. For ordinary automatic exit changes, use the
+declaration above instead.
+
+Use the live `preview.subscriptions` instance that owns the link. Get the
+full grant ID from the invitation result. Obtain the expected SHA-256 from
+a trusted source. Use a private local executable and the same
+[isolated client checks](device-bundle.md#check-with-installed-clients)
+as for device bundles.
+
+```python
+from proxy_workbench.device_bundle_check import Pin
+
+subs = preview.subscriptions
+options = dict(pin=Pin(absolute_path, trusted_sha256),
+               version="1.14.9", minimum="1.13.0")
+plan = subs.rollover_client(grant_id, **options)
+```
+
+This preview runs no program and consumes no device use. Check the ID,
+exit endings in `members`, credential flag, SHA-256, program, version and
+minimum. Confirm only if you trust this executable with the **entire**
+current profile, including any approved passwords. For Clash, use a
+Mihomo executable and a minimum of at least `1.19.35`.
+
+```python
+result = subs.rollover_client(grant_id, **options, confirm=plan["confirmation"])
+```
+
+Confirmation verifies the binary hash and release and tests the freshly
+rendered profile offline. A different file, version, minimum, composition
+or settings revision requires a fresh preview. A failed check leaves the
+prior settings in force. A successful check returns `checked=True` and
+the updated revision. It preserves the selection, rules, credentials
+decision, expiry and URL. Refresh the same URL on the device.
+
+- The minimum can only increase on a verified link. You can still enter
+  an unknown or older installed version in Desktop to pause delivery.
+  Use the API again for another release. To remove the check, revoke
+  this link and issue a new invitation.
+- Every GET rechecks the local file identity and timestamps, selected
+  accounts and exact profile bytes before responding, even with a
+  matching ETag. GET never runs a program. Replacing the binary or
+  changing profile contents pauses delivery with an empty `503` until
+  you repeat the check or restore the verified selection. Review the
+  last attempt in Desktop. An interval change alone is safe.
+- Only the ordinary profile is approved. The optional Mihomo startup
+  file is a different representation and receives `503`. Existing
+  provider downloads use the ordinary profile. Pending invitations,
+  loopback HTTP, Base64 and URI lists cannot use this check.
+
 ## Diagnose a failed update on Android or iPhone
 
 Give each device its own invitation. In **Sources → Device subscription

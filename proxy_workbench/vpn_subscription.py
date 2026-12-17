@@ -8,6 +8,7 @@ Integration contract (GUI). Every method raises only VpnError with a fixed code.
     answer['grant']    # public dict from GrantStore (id, state, expires_at, selection...)
     answer['url']      # 'http://127.0.0.1:<port>/sub/<token>' - SECRET, show once, never log
     subs.renew(grant_id, ttl=seconds, confirm=True) -> status(), no URL or token
+    subs.rollover_client(grant_id, pin=pin, version='1.14.9', minimum='1.14.0') -> confirmation preview
     subs.revoke(grant_id)  -> public grant summary (idempotent, waits for an in-flight reply)
     subs.status()          -> JSON-safe dict, no token, URL, address or credential
     subs.close()           # idempotent: stops the listener, revokes this session's grants
@@ -43,7 +44,7 @@ from __future__ import annotations
 
 from collections import deque
 from contextlib import suppress
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 import hashlib
 import hmac
 import json
@@ -194,6 +195,31 @@ class ClientVersion:
         return 'compatible'
 
 
+def _client_stamp(pin):
+    from .corporate_bundle import local_path
+    from .workspace_transfer import _stat_stamp
+
+    try:
+        return _stat_stamp(local_path(pin.path).lstat())
+    except (OSError, ValueError):
+        raise VpnError('invalid_client_pin') from None
+
+
+@dataclass(frozen=True, repr=False, slots=True)
+class _ClientBinding:
+    """One validated local release and exact device profile. Never run a binary on GET."""
+    pin: device_bundle_check.Pin
+    stamp: tuple
+    version: str
+    profile: bytes
+
+    def current(self):
+        try:
+            return self.stamp == _client_stamp(self.pin)
+        except VpnError:
+            return False
+
+
 @dataclass(slots=True)
 class RefreshReport:
     """One owner-only observation per claimed link, independent of the live token."""
@@ -261,6 +287,15 @@ def render_profile(exits, kind, credentials, confirm, document):
 _STANDARD_PROFILE = render_profile
 
 
+def _client_profile_ok(served, client, exits, document, body):
+    if exits is not None and document is None:
+        ordered = vpn_devices._approved(exits)
+        expected = [vpn_devices._expected(served.kind, item, served.credentials) for item in ordered]
+        if vpn_devices._records(served.kind, body, ordered) != expected:
+            raise VpnError('incompatible_target')
+    return served.kind != 'sing-box' or vpn_devices._structure_ok(json.loads(body), client.version)
+
+
 def _profile_binding(token, served, exits, document):
     # Exit.id deliberately excludes the password. Authenticate all inputs,
     # including credentials even when the device won't receive them.
@@ -281,7 +316,8 @@ def _direct_options(kind, credentials, country_plan):
 
 class _Served:
     __slots__ = ('grant_id', 'kind', 'credentials', 'identities', 'policy_digest', 'country_plan', 'sealed',
-                 'refresh', 'client', 'last_result', 'last_sent_at', 'last_checked_at', 'last_revision', 'last_members')
+                 'refresh', '_client', 'binding', 'last_result', 'last_sent_at', 'last_checked_at',
+                 'last_revision', 'last_members')
 
     def __init__(self, grant, kind, credentials, available, policy, country_plan):
         self.sealed = None
@@ -299,9 +335,25 @@ class _Served:
         size = len(self.identities)
         self.refresh = Refresh(tuple(range(1, size + 1)), size)
         # Keep this outside Refresh so phone country selection/restore cannot overwrite it.
-        self.client = None
+        self._client = self.binding = None
         self.last_result = self.last_sent_at = self.last_checked_at = self.last_revision = None
         self.last_members = ()
+
+    @property
+    def client(self):
+        return self._client
+
+    @client.setter
+    def client(self, value):
+        # A normal desktop edit can pause a pinned link, but cannot undo
+        # its floor or claim that a different release has been verified.
+        if self.binding is not None:
+            floor = device_bundle_check.release(self.client.minimum)
+            if value is None or device_bundle_check.release(value.minimum) < floor:
+                raise VpnError('invalid_client_minimum')
+            if value.version != self.binding.version and value.status(self.kind) == 'compatible':
+                raise VpnError('version_mismatch')
+        self._client = value
 
     def direct_options(self):
         options = _direct_options(self.kind, self.credentials, self.country_plan)
@@ -364,6 +416,7 @@ class Subscriptions:
         self._served = {}
         self._https_only = set()
         self._refresh_reports = {}
+        self._approval_key = secrets.token_bytes(32)
         self._failures = deque()
         self._server = None
         self._thread = None
@@ -422,6 +475,80 @@ class Subscriptions:
             self._served[_digest(token)] = served
             served.describe_routes(grant)
             return dict(grant=grant, url=f'http://{HOST}:{port}/sub/{token}')
+
+    def _profile_proof(self, rows, body):
+        # Different accounts can have the same redacted wire representation.
+        scope = json.dumps(rows, sort_keys=True, separators=(',', ':')).encode()
+        return hmac.digest(self._approval_key, b'profile\0' + scope + b'\0' + body, 'sha256')
+
+    def _rollover_plan(self, key, pin, client):
+        """Under both locks. Rebuild without authorizing a GET or consulting the cache."""
+        served = next((item for item in self._served.values() if item.grant_id == key), None)
+        if (self._closed or self._desk.closed or not self._permits_delivery() or served is None
+                or key not in self._https_only or key not in self._refresh_reports):
+            raise VpnError('not_active')
+        kind = served.kind
+        if kind not in device_bundle_check.PROGRAMS:
+            raise VpnError('invalid_kind')
+        previous = served.client_summary()['minimum']
+        if device_bundle_check.approved_minimum(kind, client.minimum) < device_bundle_check.release(previous):
+            raise VpnError('invalid_client_minimum')
+        if client.status(kind) != 'compatible':
+            raise VpnError('incompatible_target')
+        grant, members = self._checked_group(served)
+        refresh = served.refresh
+        rows = refresh.select(self._pool, self._store._public(grant, self._clock())['selection'])
+        if refresh.country is not None:
+            from .vpn_personal import _selection, observed_country
+            if any(observed_country(members[k][1], now=self._clock()) != refresh.country for k in _selection(rows)):
+                raise VpnError('selection_changed')
+        document = served.checked_policy(vpn_grants._checked_policy(grant))
+        exits, body = self._resolve_profile(served, rows, document)
+        if exits is not None:
+            body = self._render(exits, kind, served.credentials, document)
+        if not _client_profile_ok(served, client, exits, document, body):
+            raise VpnError('incompatible_target')
+        binding = _ClientBinding(pin, _client_stamp(pin), client.version, self._profile_proof(rows, body))
+        grant = self._check_shared(served)
+        plan = dict(id=key, revision=refresh.revision, kind=kind, program=device_bundle_check.PROGRAMS[kind],
+                    previous_minimum=previous, minimum=client.minimum, version=client.version, sha256=pin.sha256,
+                    credentials=served.credentials, members=[row['id'][-10:] for row in rows],
+                    expires_at=grant['expires_at'], renewals=grant['renewals'])
+        private = json.dumps([plan, pin.path, binding.stamp, binding.profile.hex()], sort_keys=True).encode()
+        plan['confirmation'] = hmac.digest(self._approval_key, b'rollover\0' + private, 'sha256').hex()
+        return served, plan, binding, body
+
+    def rollover_client(self, grant_id, *, pin, version, minimum, confirm=None) -> dict:
+        """Preview, then validate the exact profile with an owner-pinned local core."""
+        key = vpn_grants._grant_id(grant_id)
+        if type(pin) is not device_bundle_check.Pin:
+            raise VpnError('invalid_client_pin')
+        client = ClientVersion(minimum, version)
+        with self._lock, self._desk.lock:
+            served, plan, binding, body = self._rollover_plan(key, pin, client)
+            if confirm is None:
+                return plan
+            if (type(confirm) is not str or not confirm.isascii()
+                    or not hmac.compare_digest(confirm, plan['confirmation'])):
+                raise VpnError('plan_changed')
+
+        # Probe the exact version before giving even a verified Mihomo
+        # executable the profile. Do not block owner revocation on a process.
+        kind = served.kind
+        with device_bundle_check.verified_versions([(kind, pin, version)]):
+            report = device_bundle_check.check(kind, version, pin, body, approved=device_bundle_check.release(minimum))
+            if report['status'] != 'passed':
+                raise VpnError(report['status'])
+            if report['installed_version'] != version:
+                raise VpnError('version_mismatch')
+        with self._lock, self._desk.lock:
+            current, fresh, _, _ = self._rollover_plan(key, pin, client)
+            if current is not served or fresh != plan or not binding.current() or not self._permits_delivery():
+                raise VpnError('plan_changed')
+            served._client, served.binding = client, binding
+            served.refresh = replace(served.refresh, revision=served.refresh.revision + 1)
+            served.sealed = None
+            return dict(id=key, revision=served.refresh.revision, client=served.client_summary(), checked=True)
 
     def renew(self, grant_id, *, ttl, confirm, approved_direct=(), confirm_direct=False,
               confirm_direct_subscription=False) -> dict:
@@ -620,6 +747,16 @@ class Subscriptions:
                     break
         self._refresh_reports[served.grant_id] = RefreshReport(served.kind)
 
+    def _resolve_profile(self, served, rows, document):
+        try:
+            self._pool.approve(rows, confirm=True)
+            if served.country_plan is not None:
+                return None, served.country_plan.render(self._pool, served.kind, document,
+                                                         served.credentials, served.credentials)
+            return self._pool.resolve(), None
+        finally:
+            self._pool.revoke()
+
     def _profile(self, token, served, refresh, client):
         # Retain this exact authorization until rendering finishes. A second
         # authorize() would charge two uses for a single device request.
@@ -642,25 +779,11 @@ class Subscriptions:
                 if error.code == 'incomparable_checks':
                     return grant, None, None, 'incomparable'
                 raise
-            try:
-                self._pool.approve(rows, confirm=True)
-                if served.country_plan is not None:
-                    body = served.country_plan.render(self._pool, served.kind, document,
-                                                      served.credentials, served.credentials)
-                else:
-                    exits = self._pool.resolve()
-            finally:
-                self._pool.revoke()
-        if served.country_plan is None:
+            exits, body = self._resolve_profile(served, rows, document)
+        if exits is not None:
             body = self._refresh_profile(token, served, exits, document)
-            if client is not None and document is None:
-                ordered = vpn_devices._approved(exits)
-                expected = [vpn_devices._expected(served.kind, item, served.credentials) for item in ordered]
-                if vpn_devices._records(served.kind, body, ordered) != expected:
-                    raise VpnError('incompatible_target')
-        if client is not None and served.kind == 'sing-box':
-            if not vpn_devices._structure_ok(json.loads(body), client.version):
-                return grant, None, None, 'core_profile'
+        if client is not None and not _client_profile_ok(served, client, exits, document, body):
+            return grant, None, None, 'core_profile'
         return grant, body, rows, None
 
     def _refresh_profile(self, token, served, exits, document):
@@ -897,6 +1020,13 @@ class Subscriptions:
                 observe(404, 'access_conflict')
                 self._clear_profiles()
                 return handler._reply(404)
+            # Check the final representation even on a sealed cache hit,
+            # after computing If-None-Match and just before committing headers.
+            binding = served.binding
+            if metadata is not None and binding is not None and (
+                    not binding.current() or binding.version != client.version
+                    or not hmac.compare_digest(binding.profile, self._profile_proof(rows, body))):
+                metadata, pending = None, 'core_profile'
             if metadata is None:
                 served.sealed = None
                 handler._reply(503)

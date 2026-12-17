@@ -499,6 +499,11 @@ def main(argv=None):
                             '--confirm-network-loss. The tunnel still starts manually')
     guard.add_argument('--confirm-network-loss', action='store_true',
                        help='I have local console access and accept losing network access for all users on every boot')
+    guard.add_argument('--resume-on-network-change', action='store_true',
+                       help='Prepare recovery of the running Linux TUN after an uplink change. '
+                            'Requires --systemd and --confirm-resume. Incompatible with home sharing')
+    guard.add_argument('--confirm-resume', action='store_true',
+                       help='I allow this running tunnel to reconnect on another uplink with the same active guard')
     guard.add_argument('--home-link', help='Dedicated LAN interface (Ethernet only)')
     guard.add_argument('--home-address', help='Static LAN gateway IPv4/prefix, /24 to /30')
     guard.add_argument('--home-client', action='append', metavar='IP@MAC',
@@ -546,7 +551,9 @@ def main(argv=None):
                                         confirm_owner=args.confirm_owner, confirm=args.confirm, systemd=args.systemd,
                                         always_on=args.always_on, confirm_network_loss=args.confirm_network_loss,
                                         home_link=args.home_link, home_address=args.home_address,
-                                        home_clients=args.home_client, confirm_home=args.confirm_home)
+                                        home_clients=args.home_client, confirm_home=args.confirm_home,
+                                        resume_on_network_change=args.resume_on_network_change,
+                                        confirm_resume=args.confirm_resume)
             print(json.dumps(plan))
             return 0
         if args.blocklist and len(args.blocklist) != 1:

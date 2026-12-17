@@ -421,6 +421,48 @@ moves remain, check the fresh preview and enter both phrases again
 before new moves can start. In Desktop, verify a pending move manually
 after a restart and start a fresh run separately.
 
+### Recover an interrupted home addition
+
+If a home move stopped with `add_unconfirmed` or `added_no_delete`, stop
+maintenance, keep the plan, private state and claim together, and respect
+any `wait_seconds`. Check the dashboard from the approved new IP. Use the
+same account in a private terminal. For a Desktop plan substitute
+`~/.proxy-workbench-webshare/home.json` for `home.json`.
+
+```sh
+python -m proxy_workbench provider-allowlist --snapshot home.json --recover-add-ip
+```
+
+This sends GET requests only. Before adding an address, home maintenance
+saves fingerprints of the target and complete original list. Once Webshare
+returns a valid creation response, it saves a fingerprint of the expected
+list including that exact new record. Recovery checks the plan, price,
+current IP and full list twice and looks up the individual records.
+Every row must match, including usage timestamps.
+
+- `add_unproven` means the address appeared but the creation reply was
+  lost or unusable. The same IP could have been added independently.
+  `add_not_observed` means the address was absent from both reads.
+  Both results leave the move blocked, even with `--apply`. Review the
+  dashboard. Never repeat the creation to test its outcome.
+- `no_pending_add` means there is no creation checkpoint. This includes
+  older interruptions and moves that already reached the removal step.
+  For a saved removal use [removal verification](#verify-an-interrupted-home-move).
+- Only `preview` confirms a saved creation reply and matching live records.
+  Verify both IDs, exclusive ownership and zero extra cost again before
+  continuing.
+
+```sh
+python -m proxy_workbench provider-allowlist --snapshot home.json --recover-add-ip --apply
+```
+
+Type the displayed `FINISH` phrase with the plan ID, old ID, new ID and
+new IP within the two-minute review. The command repeats the checks,
+then removes **only the old ID** once. It never sends another creation
+request. A verified final list counts one move and ends the command.
+Start maintenance separately to use any remaining moves. If the removal
+reply is lost, only read-only removal verification remains available.
+
 ### Verify an interrupted home move
 
 If a home run reports `removal_unconfirmed` or stops during the final
@@ -466,8 +508,9 @@ The JSON result contains fixed states and error codes. For a single move,
 exit 0 means `preview` or `verified`. Exit 2 with `no_write` means no write
 was issued in this invocation. During maintenance, exit 2 may also follow
 earlier verified moves. Check `remaining` and the dashboard.
-For exit 3 check the dashboard. A home plan with a saved removal can also
-use [the read-only Webshare check](#verify-an-interrupted-home-move).
+For exit 3 check the dashboard. For a home plan, check the saved
+[addition](#recover-an-interrupted-home-addition) or
+[removal](#verify-an-interrupted-home-move) before acting.
 
 | State | What to check |
 | --- | --- |

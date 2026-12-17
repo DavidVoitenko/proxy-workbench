@@ -66,6 +66,31 @@ in your client. The port is separate from the main gateway. Desktop keeps
 the latest check in memory and shows no server credentials or addresses
 in the result rows.
 
+## See live results and continue a stopped check
+
+During a batch, **Gateway → Personal TLS nodes** shows each completed
+response. Choose **Cancel** to stop starting new requests. A previously
+sent request may finish. Its result counts toward progress. To continue,
+leave the original path and hostname in place and choose **Review
+unfinished rows**. Review the remaining row numbers and confirm again.
+This action skips completed requests. The site refusing a request ends
+the series, including continuation. After changing networks, credentials,
+file contents, target, core or denylist, start a new review.
+
+In **Results**, select **Include my latest TLS node checks**. The private
+rows appear in the same table as ordinary proxies. They show the protocol,
+response, elapsed time when available and local check time. Counts, page
+selection, sorting, filters and bulk exports of public addresses stay
+separate. To open a passed row, choose **Review this node in Gateway**.
+The host and path must still match. Re-enter them if you reloaded the tab.
+Starting the port needs a new approval and a successful repeat check
+of that row. A new check replaces the previous batch in memory.
+
+Choose **Clear node results** in Gateway when the job and port are
+stopped. This removes the in-memory results without editing your private
+file. Quitting Desktop clears the session. Previously approved TUN files
+remain independent.
+
 ## Use the CLI
 
 Run the preview and execution with identical selection arguments. Copy

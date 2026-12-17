@@ -24,10 +24,12 @@ Webshare. Only `--webshare-submit` can replace an address.
    period, the replacement limit and the number already used outside this
    log. Include the marked external requests in that number. Keep decisions
    already logged here out of both external counts and marks.
-4. Choose **Review saved checks**. Compare the failure counts and times with
+4. For Webshare, leave **Minimum TCP refusal span in hours** blank to
+   review entries in list order, or [rank the longest series](#rank-webshare-proposals-in-desktop).
+   Choose **Review saved checks**. Compare the failure counts and times with
    the [eligibility criteria](#run-the-preview). The remaining allowance
-   includes slots reserved for the rows ready for review in this preview.
-   If a row has no available slot, keeping an earlier row can free one.
+   is the local balance before any proposed decisions. A preview reserves
+   no slots. Keeping one entry can move another into the review.
 5. On a confirmed row, choose **Keep for this period** to exclude it until
    the period ends. Use **Record an existing request** only after you
    submitted it separately. Confirm the displayed address. Both decisions
@@ -47,6 +49,28 @@ the review revision and explicit approval for a dry run. The local request
 takes no file, path, address or credential. The preview identifies rows by
 position. Recording a submitted request also shows a short local code that
 you can match to its history row.
+
+### Rank Webshare proposals in Desktop
+
+Enter a whole number from 1 to 127 in **Minimum TCP refusal span in hours**.
+For example, enter `2` and choose **Review saved checks**. The first table
+shows up to the remaining number of replacements, starting with the longest
+observed series of refused TCP connections spanning at least two hours.
+Ties favor more distinct failure times, then list order. A timeout, an
+active service pause or a conflicting control can rule out a proposal.
+Desktop uses the [same evidence and ranking as the CLI](#prepare-a-batch-of-proposals).
+
+Compare **Duration** with the first and last failure times in UTC. The span
+between saved observations cannot establish continuous downtime.
+**Other entries** shows the rest, including any earlier decisions. Check
+the result and reason together. For example, an entry can have sustained
+refusals but no slot left. With a zero balance, all entries appear here.
+
+Review each proposed address separately. A local decision updates the
+ranking. An [estimate](#estimate-one-replacement-in-desktop) still needs
+separate approval for one address. After an estimate, choose **Review saved
+checks** again. There is no batch submission. Clear the hours field to
+return to ordinary review, which also considers TCP timeouts.
 
 ### Estimate one replacement in Desktop
 
@@ -238,7 +262,7 @@ failure counts and first and last times in Unix seconds.
 
 ## Prepare a batch of proposals
 
-To set aside your remaining allowance for the longest observed outages,
+To prioritize the longest observed refusal series within the remaining allowance,
 add one optional field to the [private policy](#prepare-a-private-policy).
 For example, add `"proposal_hours": 2,` immediately before `"limit"`.
 Use a whole number from 1 to 127. History retains at most 128 observations

@@ -74,6 +74,10 @@ set -- "$@" --always-on --confirm-network-loss
 proxy-workbench "$@"
 ```
 
+For optional [recovery after a network change](#recover-after-a-network-change),
+read the conditions below and add both recovery flags before reviewing
+the final preview. This is separate from boot protection.
+
 Check the displayed UID, architecture, table, hashes and scope. For boot
 protection also check `always_on`, `network_managers` and the warning.
 Switching modes invalidates the previous confirmation. Supply
@@ -89,6 +93,51 @@ The report and configuration hashes are private. The generated pair contains
 no login or password. It does contain the exit address. Protect the whole
 directory. Omitting `--systemd` produces only `enable.nft` and `remove.nft`
 for administrators managing the lifecycle separately.
+
+## Recover after a network change
+
+Use this option only if you authorize the **running** service to reconnect
+through a different uplink using the same profile. This applies to every
+manual start of this installed pair, including starts from Desktop. It
+requires the separate output guard. It works with manual or boot protection
+and excludes home sharing. Add both flags to the preview and write commands.
+
+```sh
+set -- "$@" --resume-on-network-change --confirm-resume
+proxy-workbench "$@"
+```
+
+Check `resume_on_network_change`, `recovery_warning`, the limits and the
+hash of `resume.py`. Use the new confirmation. Install the complete pair
+including the extra file below. To remove this permission, stop the tunnel
+and replace the pair with a reviewed version generated without both flags.
+
+- Start manually with a single active IPv4 default route in the main
+  table over an Ethernet-style link with carrier. The service checks that
+  route locally every second. It recognizes changes to the device name,
+  interface index or gateway, including a replacement link with the same
+  name. The supervisor compares the boot and awake clocks to notice
+  suspension of at least one second even if the device and gateway stay
+  the same. A sustained loss stops the old core while the guard stays active.
+- After two matching uplink observations the service checks the same
+  systemd invocations, installed files, checksums and live numeric nftables
+  rules. It starts a fresh core under the same service UID, then checks
+  both TUN routes with `ready.py`. The supervisor remains the unit's main
+  process. Stopping the unit also ends recovery. No timer starts a stopped
+  tunnel after a reboot or after an operator stop.
+- Each manual start permits **three replacement attempts total**, including
+  core crashes. A new attempt must begin within **120 seconds** of the
+  last healthy observation, including suspended time. A stale session,
+  changed files, a mismatched guard or exhausted attempts require local
+  review. The separate guard keeps its own lifecycle. If it was removed
+  externally, do not assume there is any protection.
+- Check `journalctl -u proxy-workbench-tun.service` for
+  `TUN recovered after uplink change` and run
+  `proxy-workbench vpn-policy linux-status`. A ready route does not
+  establish exit connectivity. Test your own service separately. This
+  option does not sign in to Wi-Fi portals, configure addressing, detect
+  every VPN or add firewall exceptions. A brief interruption between
+  observations on an otherwise unchanged link may go undetected.
 
 ## Use a dedicated home gateway
 
@@ -167,6 +216,7 @@ Use the service's dedicated group wherever the table specifies **service**.
 | `core.sha256`, `ready.py` | `/etc/proxy-workbench/` | root, service group, 0640 |
 | `guard.sha256`, `enable.nft`, `remove.nft` | `/etc/proxy-workbench/` | root, 0600 |
 | `proxy-workbench-guard.service`, `proxy-workbench-tun.service` | `/etc/systemd/system/` | root, 0644 |
+| Network recovery only · `resume.py` | `/etc/proxy-workbench/` | root, service group, 0640 |
 | Home only · `home-ready.py`, `home.sha256` | `/etc/proxy-workbench/` | root, 0600 |
 | Home only · `proxy-workbench-home.service` | `/etc/systemd/system/` | root, 0644 |
 
@@ -174,7 +224,7 @@ Grant the service account read/write access to `/dev/net/tun` under the
 machine's device policy. An openable device and the capabilities of the
 [systemd service](https://man7.org/linux/man-pages/man5/systemd.exec.5.html)
 are both necessary. Do not change global device permissions or give
-the desktop application capabilities. The unit checks the two hashes,
+the desktop application capabilities. The unit verifies the pinned files,
 runs the core's syntax check, then waits for both route lookups to
 select `pwbtun0`. Keep other VPNs off and that interface name free.
 
@@ -281,7 +331,7 @@ in the export form. Review each action and refresh stale status before retrying.
   depends on the guard or systemd cannot confirm the dependency state.
   A previous confirmation expires when these dependencies change.
 
-[Restart delays](https://man7.org/linux/man-pages/man5/systemd.service.5.html)
+Without network recovery, [restart delays](https://man7.org/linux/man-pages/man5/systemd.service.5.html)
 start at one second, then two, four and eight seconds. The unit limits
 starts to five in 120 seconds. Check failures from the local console.
 If the desktop command times out, refresh status before taking further action.
@@ -361,6 +411,12 @@ compromised service account.
 
 ## Verification scope
 
+[Network recovery tests](../tests/test_linuxresume202.py) run the CLI
+and its generated supervisor with synthetic links, unit states, rule
+counters, file metadata and route-check results. They exercise replacement,
+rejection of stale sessions, operator stops and bounded retries. These
+tests do not change host routes or exercise a physical network.
+
 The manual service pair ran on Debian ARM64 with systemd 257 in a disposable
 Linux guest without an external network adapter. A veth link connected
 two isolated namespaces. The test used a dedicated UID for the core and
@@ -407,6 +463,25 @@ service manager for the buttons. The [profile export](../tests/test_default_tun1
 used a real pinned syntax check in Chrome on macOS. No host routing
 changes were made. Linux AMD64, other distributions and public networks
 were not exercised in this test.
+
+### Recovery after an uplink disappears
+
+In a disposable Debian ARM64 guest with systemd 257, the authorized
+non-root operator started the installed pair. Removing its virtual
+Ethernet interface dropped the route. The guard stayed active and a
+direct TCP connection failed. With a replacement interface and default
+route, a new TUN came up in the same service invocation. IPv4 and IPv6
+route checks passed. The test service received the fresh request from
+the configured HTTPS exit. Forcing the core to exit triggered another
+successful recovery. A manual stop during the next outage prevented the
+tunnel from restarting when the link returned. The uplink capture found
+no unexpected application packets. The guard was removed separately from
+the local console after the test.
+
+The [supervisor tests](../tests/test_linuxresume202.py) simulate short and
+long suspension on an unchanged link, altered files, a changed firewall,
+loss of the guard and retry exhaustion. A real laptop suspend, physical
+Wi-Fi and captive-portal sign-in were outside this guest.
 
 ### Home gateway with a separate router client
 

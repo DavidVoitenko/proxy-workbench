@@ -61,6 +61,35 @@
 `socks://` означает SOCKS5. Запись SOCKS4 блокирует перенос, её нужно
 отложить отдельно. Приложение не подменяет протокол.
 
+### Повторная проверка совпавших записей
+
+1. После переноса или замены паролей нажмите **Сверить все совпавшие
+   записи**. Если состав не изменился, достаточно открыть файл и выбрать
+   хранилище. Добавлять записи заново не нужно. Если вы ещё хотите изменить
+   пароли или добавить записи, завершите эти действия до запуска проверки.
+2. Сверьте номера строк и хранилище. В партию входят добавленные,
+   обновлённые и прежние записи с меткой Scrapoxy, у которых совпадают
+   протокол, адрес, порт, логин и пароль. Для повторов показан первый номер.
+   Пропускаются другие метки, отсутствующие в файле записи и пароли,
+   которые вы не заменили при расхождении. При неоднозначном совпадении
+   разберите повторы в **Моих прокси**.
+3. Выберите **Сохранённый профиль проверки** или введите разрешённый
+   HTTP(S)-адрес без секретов. Профили создаются в **Моих прокси**.
+   Для страны выхода выберите профиль с HTTPS-сервисом определения IP
+   и включённым локальным определением страны. Нужна локальная база стран.
+   Нажмите **Проверить все совпавшие записи** и подтвердите цель и состав.
+   Отмена оставляет импорт на месте. Запуск завершает предпросмотр.
+4. Следите за результатами по номерам строк. Счётчик показывает число
+   проверенных из всей партии. Истёкшие доступы, карантин и минимальный
+   интервал могут сократить число проверок. Ограничения провайдера и
+   локальные запреты сохраняются. **Остановить проверку** прерывает
+   текущий запуск. У оставшихся строк прежний успех не показывается
+   как новый. История измерений доступна в **Моих прокси**.
+5. Для повтора подтвердите запуск ещё раз. Выборка действует две минуты
+   с переноса или исходного предпросмотра. Начатая проверка может завершиться
+   позже. Если срок истёк, профиль изменился или открыт другой список,
+   заново откройте файл и выберите хранилище.
+
 ### Проверка новых записей
 
 Если добавлены новые записи, нажмите **Выбрать новые записи для проверки**.
@@ -135,8 +164,8 @@
    Отмена, ошибка записи, неоднозначное совпадение или устаревшая сверка
    оставляют весь набор без изменений. После успеха предпросмотр закроется.
    В число пропущенных входят только неизменённые уникальные записи файла.
-   Для последующей проверки доступны только добавленные строки. Записи
-   со сменёнными паролями выберите отдельно в «Моих прокси».
+   Для проверки обеих групп вместе с прежними совпадениями нажмите
+   **Сверить все совпавшие записи**.
 5. **Перенести в «Мои прокси»** добавляет только новые записи и завершает
    предпросмотр. Если новых записей нет, кнопка недоступна. Отсутствующие
    в файле доступы и остальные пароли сохраняются.
@@ -295,6 +324,33 @@ the second form. Use an IP address or fully qualified hostname.
 Desktop rejects these entries and blocks the import without changing
 the protocol.
 
+### Repeat a check for all matching accounts
+
+1. After importing or replacing passwords, choose **Review all matching
+   accounts**. For an unchanged list, just review the file and select the
+   store. Complete any further additions and password changes before starting.
+2. Verify the store and record numbers. The group includes new, updated
+   and existing Scrapoxy accounts matching the protocol, host, port,
+   login and password. Duplicates use the first occurrence. Other labels,
+   missing entries and unresolved password differences are excluded.
+   Resolve ambiguous matches in **My proxies** first.
+3. Pick a **Saved check profile** or enter an authorized HTTP(S) URL
+   without secrets. Create profiles in **My proxies**. To measure exit
+   country, use a profile with HTTPS IP echo and local country lookup.
+   A local country database is required. Choose **Check all matching
+   accounts** and confirm the destination and group. Canceling keeps the
+   import intact. Starting a check closes the preview.
+4. Follow the results by record number. Progress counts checks completed
+   out of the entire group. Expired accounts, quarantine and minimum
+   intervals can reduce that number. Provider limits and local blocks
+   still apply. **Stop check** cancels the current run. Unfinished records
+   never display a previous pass as a new result. Measurements are saved
+   in the usual **My proxies** history.
+5. Confirm each repeat separately. The selection lasts two minutes from
+   import or the original preview. A running check can finish later.
+   After expiry, a profile change or opening another list, review the
+   file again and select the store.
+
 ### Check the newly added accounts
 
 If the import added accounts, choose **Review new accounts for checking**.
@@ -364,9 +420,8 @@ one record, comparison stops. Review duplicates in **My proxies**.
    the store and both lists of record numbers, then confirm once. Canceling,
    a write failure, an ambiguous match or a stale comparison leaves the whole
    set unchanged. Success closes the preview. The skipped count includes
-   only unique file records left unchanged. Only additions are selected for
-   optional checking. Select accounts with replaced passwords separately
-   in **My proxies**.
+   only unique file records left unchanged. Choose **Review all matching
+   accounts** to check additions, replacements and existing matches together.
 5. **Import to My proxies** only adds new accounts and ends the preview.
    With no new accounts the button stays disabled. Missing accounts and
    all other passwords are kept.

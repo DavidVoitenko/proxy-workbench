@@ -324,7 +324,7 @@ def _run(args, progress):
         progress['state'] = 'verified'
 
 
-def _move(api, plan, records, progress, recheck, *, retired=()):
+def _move(api, plan, records, progress, recheck, *, retired=(), on_created=None):
     # From here, a lost response means an unknown outcome. Never retry
     # a write or compensate by deleting an address from a fresh list.
     progress['state'] = 'add_unconfirmed'
@@ -333,6 +333,8 @@ def _move(api, plan, records, progress, recheck, *, retired=()):
              and added['id'] not in retired and added['last_used_at'] is None, 'unexpected_add')
     both = dict(records)
     both[added['id']] = added
+    if on_created:
+        on_created(both)
     _require(api.state() == (plan, both), 'state_changed')
     progress['state'] = 'added_no_delete'
     api.check_owned()
@@ -646,7 +648,7 @@ class _HomePlan:
             publish_private_file(self.revoked, _encode({'schema': 'webshare-revocation/1'}),
                                  expected_parent=self.source.parent)
 
-    def load(self, *, reconcile=False, inspect_pending=False):
+    def load(self, *, reconcile=False, inspect_pending=False, recover_add=False):
         scope = [self.doc['plan_id'], self.doc['owned_authorization']['id'], self.approved]
         name = 'webshare-' + _digest(json.dumps(scope).encode()) + '.home.json'
         self.state = _WatchFile(self.source.path.with_name(name), resume=True)
@@ -654,6 +656,7 @@ class _HomePlan:
         self.records = None
         self.retry_at = 0
         self.pending = None
+        self.addition = None
         if self.state.previous is not None:
             data = _json(self.state.previous, 'invalid_home_state')
             checksum = data.pop('checksum', None)
@@ -664,6 +667,13 @@ class _HomePlan:
                          and _number(pending['id']) and type(pending['final']) is str
                          and re.fullmatch('[a-f0-9]{64}', pending['final']), 'invalid_home_state')
                 self.pending = pending
+            elif data.get('schema') == 'webshare-home-adding/1':
+                addition = data.pop('addition', None)
+                _require(type(addition) is dict and set(addition) == {'target', 'before', 'receipt'}
+                         and all(type(value) is str and re.fullmatch('[a-f0-9]{64}', value)
+                                 for key, value in addition.items() if key != 'receipt' or value is not None),
+                         'invalid_home_state')
+                self.addition = addition
             else:
                 _require(data.get('schema') == 'webshare-home-state/1', 'invalid_home_state')
             _require(set(data) == {'schema', 'scope', 'ids', 'records', 'retry_at'}, 'invalid_home_state')
@@ -675,11 +685,14 @@ class _HomePlan:
                      and type(data['retry_at']) is int and data['retry_at'] >= 0, 'invalid_home_state')
             self.ids, self.records, self.retry_at = ids, data['records'], data['retry_at']
         self.check()
-        if reconcile or (inspect_pending and self.pending):
+        if recover_add:
+            _require(self.addition, 'no_pending_add')
+            self.load_claim()
+        elif reconcile or (inspect_pending and self.pending):
             _require(self.pending and self.pending['id'] not in self.ids, 'no_pending_removal')
             self.load_claim()
         else:
-            _require(not self.pending, 'sync_already_claimed')
+            _require(not self.pending and not self.addition, 'sync_already_claimed')
             self.unclaimed()
         _require(self.remaining > 0, 'move_limit')
 
@@ -714,6 +727,8 @@ class _HomePlan:
                     records=self.records, retry_at=self.retry_at)
         if self.pending:
             data.update(schema='webshare-home-pending/1', pending=self.pending)
+        elif self.addition:
+            data.update(schema='webshare-home-adding/1', addition=self.addition)
         self.state.publish(_encode(dict(data, checksum=_digest(_encode(data)))))
 
     def observe(self, api):
@@ -798,29 +813,98 @@ class _HomePlan:
         publish_private_file(marker, _encode({'schema': 'webshare-sync-claim/1'}),
                              expected_parent=self.source.parent)
         self.load_claim()
+        self.addition = dict(target=_digest(current.encode()), before=_exact_list(records), receipt=None)
+        self.save()
         self.before_write()
+        self.claim.verify()
 
-        def before_remove(added, final):
-            # Only a validated POST and exact two-entry transition can arm recovery.
-            self.before_write()
-            self.claim.verify()
-            self.pending = dict(id=added['id'], final=_exact_list(final))
+        def remember_creation(both):
+            # Bind the full 201 record before the first fallible verification GET.
+            self.addition['receipt'] = _exact_list(both)
             self.save()
-            self.before_write()
 
-        added, final = _move(move, plan, records, progress, before_remove, retired=self.ids)
+        added, final = _move(move, plan, records, progress, self.arm_removal, retired=self.ids,
+                             on_created=remember_creation)
+        self.finish(added, final, progress)
+
+    def check_claim(self):
+        self.before_write()
+        self.claim.verify()
+
+    def arm_removal(self, added, final):
+        # Replace the creation checkpoint *before* DELETE. From then on only
+        # read-only reconciliation is possible, including after process death.
+        self.check_claim()
+        self.addition = None
+        self.pending = dict(id=added['id'], final=_exact_list(final))
+        self.save()
+        self.check_claim()
+
+    def recover_add(self, api, progress, apply):
+        progress.update(state='add_unconfirmed', remaining=self.remaining)
+        reader = _Webshare(api.wire, api.key, self.doc, before_request=self.check_claim)
+        reader.deadline = min(reader.deadline, self.deadline)
+        plan, records, current = reader.inspect()
+        _require(plan == (self.doc['proxy_type'], self.doc['plan_updated_at']), 'plan_changed')
+        ips = self.doc['exclusive_ips']
+        _require(current in ips and _digest(current.encode()) == self.addition['target'], 'ip_changed')
+        old = records.get(self.ids[-1])
+        _require(old and old['ip_address'] in ips and old['ip_address'] != current, 'authorization_changed')
+        added = next((row for row in records.values() if row['ip_address'] == current), None)
+        before = records.copy()
+        if added:
+            del before[added['id']]
+        _require(_exact_list(before) == self.addition['before'] and _identities(before) == self.records
+                 and all(row['ip_address'] not in ips for row in before.values() if row != old),
+                 'state_changed')
+        receipt = self.addition['receipt']
+        if receipt:
+            _require(added and added['id'] not in self.ids and added['last_used_at'] is None
+                     and _exact_list(records) == receipt, 'state_changed')
+
+        def verify():
+            if added:
+                reader.check_owned(added)
+            reader.check_owned(old)
+            _require(reader.inspect() == (plan, records, current), 'state_changed')
+            self.check_claim()
+
+        verify()
+        # A concurrent dashboard addition could produce precisely the same IP.
+        # Without the 201 reply even an exact one-row delta is diagnostic only.
+        _require(added, 'add_not_observed')
+        if not receipt:
+            print(f"Authorization {added['id']} matches the target. Creation cannot be attributed. "
+                  "Check the dashboard. No removal allowed.", file=sys.stderr)
+            raise _Refused('add_unproven')
+        progress['state'] = 'added_no_delete'
+        pair = dict(self.doc, schema='webshare-allowlist/1', new_ip=current, owned_authorization=old)
+        _review(pair, before)
+        print(f"Already created authorization {added['id']}. Only the old ID will be removed. "
+              "Verify both IDs, exclusive ownership and zero additional cost.", file=sys.stderr)
+        if not apply:
+            progress['state'] = 'preview'
+            return
+        phrase = f"FINISH {self.doc['plan_id']} {old['id']} {added['id']} {current}"
+        print(f'Type {phrase} to proceed.', file=sys.stderr)
+        _require(sys.stdin.readline(128).rstrip('\r\n') == phrase, 'cancelled')
+        verify()
+        final = records.copy()
+        del final[old['id']]
+        move = _Webshare(api.wire, api.key, pair, before_request=self.check_claim)
+        move.deadline = reader.deadline
+        self.arm_removal(added, final)
+        progress['state'] = 'removal_unconfirmed'
+        move.remove_owned()
+        _require(move.state() == (plan, final), 'state_changed')
+        self.check_claim()
         self.finish(added, final, progress)
 
     def reconcile(self, api, progress):
         progress.update(state='removal_unconfirmed', remaining=self.remaining)
-
-        def check():
-            self.before_write()
-            self.claim.verify()
-
-        reader = _Webshare(api.wire, api.key, self.doc, before_request=check)
+        reader = _Webshare(api.wire, api.key, self.doc, before_request=self.check_claim)
         added, records = self.verify_removal(reader)
-        check()
+        self.check_claim()
         self.finish(added, records, progress)
         if self.verify_on_poll:
             progress['reconciled'] = progress.get('reconciled', 0) + 1
@@ -859,7 +943,7 @@ def _maintain(args, progress):
         progress['state'] = 'revoked'
         return
     home.verify_on_poll = bool(args.verify_on_poll)
-    home.load(reconcile=args.reconcile_ip, inspect_pending=home.verify_on_poll)
+    home.load(reconcile=args.reconcile_ip, inspect_pending=home.verify_on_poll, recover_add=args.recover_add_ip)
     if home.retry_at > time.time():
         progress['wait_seconds'] = math.ceil(home.retry_at - time.time())
         raise _Refused('rate_limited')
@@ -869,6 +953,8 @@ def _maintain(args, progress):
         try:
             if args.reconcile_ip:
                 return home.reconcile(api, progress)
+            if args.recover_add_ip:
+                return home.recover_add(api, progress, args.apply)
             previous = None
             checks = 0
             confirmed = False
@@ -902,7 +988,7 @@ def _maintain(args, progress):
                     print(f'Next review in {args.interval}s. New moves need both confirmations.', file=sys.stderr)
                 time.sleep(min(args.interval, home.deadline - time.monotonic()))
         except _RateLimited as exc:
-            if (args.apply or args.reconcile_ip) and home.state.previous is not None:
+            if (args.apply or args.reconcile_ip or args.recover_add_ip) and home.state.previous is not None:
                 home.retry_at = math.ceil(time.time() + exc.delay)
                 home.save()
             raise
@@ -928,6 +1014,8 @@ def _parser():
                         help='with --maintain-ip --apply, verify saved removals by GET on restart or next poll')
     parser.add_argument('--reconcile-ip', action='count', default=0,
                         help='verify a pending home removal using GET only and update the local move count')
+    parser.add_argument('--recover-add-ip', action='count', default=0,
+                        help='inspect an interrupted home addition, or with --apply finish a proven creation')
     parser.add_argument('--revoke-ip', action='count', default=0,
                         help='locally stop and revoke the specified home plan')
     parser.add_argument('--interval', action='append', type=int, metavar='SECONDS',
@@ -958,10 +1046,12 @@ def main(argv=None):
             if values is not None:
                 _require(len(values) == 1 and values[0] and args.watch_ip, 'invalid_arguments')
                 setattr(args, name, values[0])
-        if args.maintain_ip or args.revoke_ip or args.reconcile_ip:
-            _require(args.maintain_ip + args.revoke_ip + args.reconcile_ip == 1
-                     and not args.watch_ip and not args.sync_ip and (args.maintain_ip or not args.apply)
-                     and (args.apply or args.interval is None and args.checks is None), 'invalid_arguments')
+        home_modes = args.maintain_ip + args.revoke_ip + args.reconcile_ip + args.recover_add_ip
+        if home_modes:
+            _require(home_modes == 1 and not args.watch_ip and not args.sync_ip
+                     and (args.maintain_ip or args.recover_add_ip or not args.apply)
+                     and (args.maintain_ip and args.apply or args.interval is None and args.checks is None),
+                     'invalid_arguments')
             args.interval = 300 if args.interval is None else args.interval
             _require(60 <= args.interval <= 86400 and (args.checks is None or args.checks > 0),
                      'invalid_arguments')
@@ -994,7 +1084,7 @@ def main(argv=None):
             _run(args, progress)
     except _RateLimited as exc:
         progress['error'] = str(exc)
-        if args.sync_ip or args.maintain_ip or args.reconcile_ip:
+        if args.sync_ip or args.maintain_ip or args.reconcile_ip or args.recover_add_ip:
             progress['wait_seconds'] = exc.delay
     except _Refused as exc:
         progress['error'] = str(exc)

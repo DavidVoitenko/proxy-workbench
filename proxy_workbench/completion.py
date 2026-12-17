@@ -64,7 +64,7 @@ _TOOLS = {
     'vpn-policy/macos-status/installed/start': '--profile= --team-id=',
     'vpn-policy/macos-status/installed/stop': '--profile= --team-id=',
     'vpn-policy/macos-service': '--profile= --output= --data= --confirm-owner --confirm=',
-    'vpn-policy/linux-guard': '--profile= --output= --core-uid= --systemd= --always-on --confirm-network-loss --home-link= --home-address= --home-client= --confirm-home --confirm-owner --confirm=',
+    'vpn-policy/linux-guard': '--profile= --output= --core-uid= --systemd= --always-on --confirm-network-loss --resume-on-network-change --confirm-resume --home-link= --home-address= --home-client= --confirm-home --confirm-owner --confirm=',
     'vpn-policy/validate': '--blocklist=',
     'vpn-policy/dry-run': '--file= --app= --exit-id= --answer= --blocklist=',
     'vpn-conflicts': '--local --format= --json --data-dir= --lang= --guidance',

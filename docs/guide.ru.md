@@ -4,6 +4,8 @@
 
 ## Новые возможности рабочей ветки
 
+- В **Результатах** можно [показать последние личные узлы](personal-nodes.md#see-live-results-and-continue-a-stopped-check) и [сопоставить интервалы прямого контроля](control-intervals.md). После отмены в **Шлюз → Мои узлы TLS** нажмите **Сверить незавершённые строки**.
+- На выделенном компьютере Linux [разрешайте возврат туннеля](vpn-preview.ru.md#восстановление-после-потери-сети), только если согласны на повторное подключение в другой сети.
 - В **Шлюз → Мои узлы TLS** [проверьте свои VLESS, VMess или Trojan](personal-nodes.md#check-nodes-in-desktop) на своём HTTPS-сервисе. В **Источники → Мои прокси** можно [сохранить профиль SSH](ssh-port.md#my-ssh-servers-in-my-proxies).
 - При повторных сбоях [сравните связь в нескольких заданиях](target-health.md#check-whether-connectivity-returned), прежде чем удалять адрес. На своём HTTPS-сервисе с ответом IP [сопоставьте семейства цели и выхода](personal-history.md#compare-exit-and-target-families-in-one-run).
 - В Linux можно [отключить раздачу устройствам](vpn-linux-tun.md#control-home-sharing-in-desktop), сохранив сам туннель.

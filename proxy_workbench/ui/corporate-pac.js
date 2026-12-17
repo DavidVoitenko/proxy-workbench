@@ -4,7 +4,8 @@
   if (!root) return;
   const label = key => uiLabel('pacPort.' + key);
   const post = body => api('/api/personal/corporate-pac', body);
-  const account = item => [item.proxy, item.id, 'v' + item.revision].join(' · ');
+  const account = item => item.spn ? [label('kerberos'), item.proxy, item.spn].join(' · ') :
+    [item.proxy, item.id, 'v' + item.revision].join(' · ');
   function node(tag, name, ...children) {
     const el = document.createElement(tag);
     if (name) el.className = name;
@@ -31,8 +32,16 @@
       button('open', () => run({action:'status'}))), node('p', 'hint', label('scope')), message, content);
   }
 
-  function choose(items) {
+  function choose(items, windows = false) {
     const select = node('select'), pin = node('input'), hosts = node('textarea'), seconds = node('input');
+    const proxy = node('input'), spn = node('input');
+    const identity = node('div');
+    if (windows) {
+      for (const field of [proxy, spn]) Object.assign(field, {type:'text', required:true,
+        autocomplete:'off', spellcheck:false, maxLength:512});
+      identity.append(node('h3', '', label('kerberos')), node('label', '', label('tlsProxy'), proxy),
+        node('label', '', label('spn'), spn));
+    } else identity.append(node('label', '', label('proxy'), select));
     select.append(new Option(label('choose'), ''));
     items.forEach((item, index) => select.append(new Option(account(item), String(index))));
     select.required = pin.required = hosts.required = seconds.required = true;
@@ -49,11 +58,16 @@
     });
     const lines = field => field.value.split(/\r?\n/).map(s => s.trim()).filter(Boolean);
     const preview = button('preview', () => {
-      if (![select, pin, hosts, seconds].every(field => field.reportValidity())) return;
-      const item = items[select.value];
+      const fields = windows ? [proxy, spn] : [select];
+      if (![...fields, pin, hosts, seconds].every(field => field.reportValidity())) return;
       const owned = lines(hosts);
-      const body = {action:'preview', ids:[item.id], expected_accesses:[['file', item.revision]],
-        confirm_sha256:pin.value, confirm_owned_host:owned, seconds:Number(seconds.value)};
+      const body = {action:'preview', confirm_sha256:pin.value, confirm_owned_host:owned,
+        seconds:Number(seconds.value)};
+      if (windows) Object.assign(body, {approved_proxy:proxy.value, confirm_kerberos_spn:spn.value});
+      else {
+        const item = items[select.value];
+        Object.assign(body, {ids:[item.id], expected_accesses:[['file', item.revision]]});
+      }
       if (direct.checked) {
         if (!names.reportValidity()) return;
         // Never silently drop a duplicate or unmatched exception.
@@ -67,7 +81,7 @@
       run(body);
     });
     content.append(node('p', 'hint', label('files')),
-      node('label', '', label('proxy'), select), node('label', '', label('hash'), pin),
+      identity, node('label', '', label('hash'), pin),
       node('div', 'field-grid two', node('label', '', label('hosts'), hosts),
         node('label', '', label('seconds'), seconds)),
       node('label', '', direct, ' ', label('enableDirect')), exceptions, preview);
@@ -81,7 +95,9 @@
   }
 
   function review({pac_direct_positions: positions = [], ...body}, reply) {
-    if (reply.rows.length !== body.confirm_owned_host.length ||
+    const windows = 'approved_proxy' in body;
+    if ((windows && (reply.account.proxy !== body.approved_proxy || reply.account.spn !== body.confirm_kerberos_spn)) ||
+        reply.rows.length !== body.confirm_owned_host.length ||
         reply.rows.some((row, i) => row.position !== i + 1 ||
           (row.route ?? 'proxy') !== (positions.includes(i + 1) ? 'direct' : 'proxy'))) {
       throw new Error('invalid PAC review');
@@ -95,37 +111,54 @@
       const isDirect = row.route === 'direct';
       const entry = node('li', '', node('code', '', 'CONNECT ' + host + ':443'), ' · ',
         node('strong', '', isDirect ? 'DIRECT' : proxyRoute), ' · ', label('line'), ' ', row.rule_line);
-      if (isDirect) {
+      if (windows || isDirect) {
         const check = node('input');
         check.type = 'checkbox';
         approvals.push({check, position:row.position});
-        entry.append(node('label', '', check, ' ', label('allowDirect'), ' ', host));
+        entry.append(node('label', '', check, ' ', label(isDirect ? 'allowDirect' : 'allowProxy'), ' ', host));
       }
       list.append(entry);
     }
-    const consent = node('input');
-    consent.type = 'checkbox';
-    const ready = () => consent.checked && approvals.every(row => row.check.checked);
+    const consent = node('input'), kerberos = node('input');
+    consent.type = kerberos.type = 'checkbox';
+    const checks = [consent, ...approvals.map(row => row.check)];
+    if (windows) checks.push(kerberos);
+    const ready = () => checks.every(field => field.checked);
     const start = button('start', () => {
       if (!ready()) return;
       const request = {...body, action:'start', review:reply.review, confirm:true, confirm_pac:true};
-      if (approvals.length) request.pac_confirm_direct_positions = approvals.map(row => row.position);
+      if (positions.length) request.pac_confirm_direct_positions = positions;
+      if (windows) {
+        request.confirm_kerberos = true;
+        request.pac_confirm_proxy_positions = approvals.map(row => row.position).filter(i => !positions.includes(i));
+      }
       run(request);
     });
     start.disabled = true;
-    for (const field of [consent, ...approvals.map(row => row.check)]) {
+    for (const field of checks) {
       field.addEventListener('change', () => { start.disabled = !ready(); });
     }
     content.append(list, node('p', '', label('seconds'), ' · ', body.seconds),
-      node('label', '', consent, ' ', label('confirm')), node('div', 'button-row', start, button('cancel', reset)));
+      node('label', '', consent, ' ', label('confirm')));
+    if (windows) content.append(node('label', '', kerberos, ' ', label('allowKerberos'), ' ', reply.account.spn));
+    content.append(node('div', 'button-row', start, button('cancel', reset)));
     timer = setTimeout(reset, 120000);
   }
 
-  function active(item, id) {
+  function active(item, id, key) {
     const remaining = node('p', 'hint', label('remaining'), ' · ', item.remaining);
     message.textContent = label('running');
     content.append(node('code', '', item.url), remaining,
       button('stop', () => run({action:'stop', listener:item.listener, confirm:true})));
+    let keyField;
+    if (item.account.spn) {
+      if (key) {
+        const secret = node('input');
+        Object.assign(secret, {readOnly:true, autocomplete:'off', spellcheck:false, value:key});
+        keyField = node('label', '', label('localKey'), secret);
+        content.append(keyField);
+      } else content.append(node('p', 'hint', label('keyHidden')));
+    }
     if (item.direct_count) content.append(node('p', '', label('directCount'), ' · ', item.direct_count),
       node('p', 'hint', label('directRisk')));
     details(item.account, item.pac_sha256);
@@ -142,7 +175,10 @@
         remaining.textContent = label('remaining') + ' · ' + reply.active.remaining;
         timer = setTimeout(update, 1000);
       } catch {
-        if (id === generation) message.textContent = label('failed');
+        if (id === generation) {
+          keyField?.replaceWith(node('p', 'hint', label('keyHidden')));
+          message.textContent = label('failed');
+        }
       }
     }
     timer = setTimeout(update, 1000);
@@ -158,13 +194,21 @@
     try {
       const reply = await post(body);
       if (id !== generation) return;
-      if (reply.active) active(reply.active, id);
+      if (reply.active) active(reply.active, id, reply.local_key);
       else if (reply.review) review(body, reply);
-      else if (reply.accounts?.length) choose(reply.accounts);
+      else if (reply.accounts?.length || reply.kerberos) {
+        if (reply.kerberos) content.append(button('kerberos', () => {
+          content.replaceChildren();
+          choose([], true);
+        }));
+        if (reply.accounts.length) choose(reply.accounts);
+        else content.append(node('p', 'hint', label('empty')));
+      }
       else message.textContent = label(reply.occupied ? 'busy' : reply.stopped ? 'stopped' :
         reply.ended ? 'ended' : 'empty');
     } catch (error) {
-      if (id === generation) message.textContent = label(error?.code === 'busy' ? 'busy' : 'failed');
+      if (id === generation) message.textContent = label(error?.code === 'busy' ? 'busy' :
+        'approved_proxy' in body ? 'kerberosFailed' : 'failed');
     } finally {
       if (id === generation) root.inert = false;
     }

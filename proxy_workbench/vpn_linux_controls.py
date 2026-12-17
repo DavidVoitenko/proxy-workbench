@@ -72,6 +72,12 @@ def _units():
 
     for path in [*files, binary]:
         record(path)
+    # Bind an optional recovery helper to the same one-use review. An
+    # installed unit that requires a missing helper fails its own pin check.
+    try:
+        record(base / 'resume.py')
+    except FileNotFoundError:
+        pass
     core = unit(status._CORE)
     guard = unit(status._GUARD)
     if 'Wants' not in core or 'BoundBy' not in guard:

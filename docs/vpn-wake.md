@@ -88,6 +88,10 @@ it returns an empty HTTP 404 and records no completed delivery. A stale
 issue request in one window cannot invalidate a new subscription
 confirmed in another after the transition.
 
+The [installed Linux tunnel](vpn-linux-tun.md#recover-after-a-network-change)
+has a separate administrator option for bounded recovery. It never
+reissues local subscription links and cannot sign in to a Wi-Fi portal.
+
 ## Events and limits
 
 Desktop monitors the network while the app runs, even with the browser

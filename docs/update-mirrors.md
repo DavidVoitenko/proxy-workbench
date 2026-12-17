@@ -51,6 +51,27 @@ supported data schema before requesting the installer. It checks the signed
 size, SHA-256 and basic PE or UDIF header on disk before publishing. The signed
 GitHub URLs must match the official release names. The client never follows them.
 
+## Resume an interrupted fetch
+
+If the installer transfer breaks, Workbench asks the next approved bucket
+for the remaining bytes automatically. If all mirrors fail, **repeat the
+same fetch command** with the same cache, publisher, version and catalog
+digest. Each invocation downloads and authenticates the catalog again.
+The previous release stays available throughout.
+
+Workbench keeps interrupted installer bytes in a private `.pwb-*.part`
+file at the cache root. Only the matching catalog, target and signed package
+digest can select that file. A different catalog starts a fresh transfer.
+Allow room for two copies of the installer during verification. Never run or
+stage a partial file. To abandon a download, remove its partial file only
+when no fetch is running. Leave the version folders and lock file intact.
+
+Before publication, Workbench verifies the assembled file against the signed
+size and SHA-256, checks its container and authenticates the catalog and its
+Ed25519 signatures again. If a check fails, keep the previous version and
+confirm your release details independently. Desktop's native signature check
+remains a separate step.
+
 ## Check the cache in Desktop
 
 The installed, non-portable macOS and Windows apps can stage the release
@@ -228,6 +249,10 @@ No credentials, cookies, local paths or publisher keys are sent.
 
 All requests share a 120-second download budget. A blocking DNS lookup may
 delay return. If a connection or object is unavailable, the next approved
-mirror can supply the missing object. A backup cannot change the approved
-catalog or installer digest. Redirects, partial content, content encoding,
-invalid signatures and mismatched sizes or hashes stop the operation.
+mirror can supply the missing object. Each object starts in the configured
+priority order. An installer request may include `Range: bytes=N-`, where
+`N` is the number of saved bytes. A `206` response must cover exactly the
+requested suffix through the last byte of the signed size. A valid full
+`200` response restarts from byte zero. No mirror receives a token or
+validator from another mirror. Redirects, unsolicited or inconsistent ranges,
+content encoding, invalid signatures and mismatched hashes stop the operation.

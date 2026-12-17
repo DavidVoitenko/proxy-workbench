@@ -1449,6 +1449,14 @@ class PersonalDesk:
         if listener is None:
             self._settle_listener_usage()
             return
+        # A Windows PAC port has no stored account, usage row or budget hold.
+        from .corporate_pac_port import KerberosListener
+        if isinstance(listener, KerberosListener):
+            listener.close()
+            if listener.thread.is_alive():
+                raise PersonalError('busy')
+            self.listener = None
+            return
         udp = getattr(listener, '_udp_associate', None)
         if udp is not None:
             udp.stop()

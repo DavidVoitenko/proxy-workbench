@@ -41,6 +41,7 @@ def verify(path):
                        'change_monitor_crawl4ai', 'router_profile_home', 'desktop_updates_catalog',
                        'network_trust_routes', 'vpn_app_routes_macos',
                        'vpn_nodes', 'node_port', 'node_port_panel', 'ssh_port_saved', 'vpn_admission',
+                       'vpn_linux_resume', 'mcp_playwright_stdio', 'scrapoxy_group', 'target_health_dns',
                        'corporate_pac_kerberos', 'corporate_pac_sspi', 'portable_transfer', 'vpn_macos_control',
                        'telegram_profile', 'whatsapp_proxy', 'wireguard_port', 'wireguard_port_runtime',
                        'system_proxy_gnome', 'personal_udp', 'owner_fetch_pause', 'personal_schedule_recovery', 'local_failures',

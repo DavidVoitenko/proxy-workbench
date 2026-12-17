@@ -63,6 +63,30 @@
       node('thead', '', node('tr', '', ...titles.map(title => node('th', '', title)))), body));
   }
 
+  const checkReasons = {
+    proxy_timeout:'claim.reason_proxy_timeout', service_error:'comparison.siteErrors',
+    network_down:'personal.networkDown', target_unavailable:'personal.targetUnavailable',
+    auth_failed:'personal.wrongLoginOrPassword', auth_required:'personal.loginRequired',
+    blocked:'personal.blocked', forbidden:'attempt.kind.blocked',
+    rate_limit:'failures.pause', rate_limited:'failures.pause', timeout:'personal.timedOut',
+    dns_error:'personal.domainNotResolved', vault_locked:'personal.passwordStoreLocked',
+    local_denied:'failure.SCOPE_DENYLIST.title', content_mismatch:'failure.CONTENT_MISMATCH.title',
+    hash_mismatch:'failure.HASH_MISMATCH.title', failed:'personal.checkFailed', unknown:'failures.pairedUnknown'
+  };
+  function proposalReason(reason) {
+    if (reason === 'verification_required') return t('svc.verified');
+    if (checkReasons[reason]) return uiLabel(checkReasons[reason]);
+    if (['sustained_refusal', 'duration_required', 'control_failed', 'check_cooldown'].includes(reason)) {
+      return label('reason.' + reason);
+    }
+    return label('state.' + reason);
+  }
+
+  function duration(seconds) {
+    const pad = value => String(Math.floor(value) % 60).padStart(2, '0');
+    return Math.floor(seconds / 3600) + ':' + pad(seconds / 60) + ':' + pad(seconds);
+  }
+
   function available(row) {
     return row.storage === 'system' && Number.isSafeInteger(row.revision) && row.revision > 0 &&
       !['unavailable', 'expired', 'delete_pending'].includes(row.status) &&
@@ -266,12 +290,19 @@
           node('h4', '', label('profiles')), services, hint('period'),
           node('div', 'field-grid two', field(label('start'), start), field(label('end'), end),
             field(label('limit'), limit), field(label('used'), used)));
+        const hours = input('number');
+        hours.required = false;
+        hours.min = '1';
+        hours.max = '127';
+        if (source.value === 'webshare') {
+          policyFields.append(field(label('proposalHours'), hours), hint('proposalHint'));
+        }
         const results = node('div');
         const message = node('p', 'hint');
         message.setAttribute('role', 'status');
         const addresses = new Map(entries.map(entry => [entry.id, entry.proxy]));
         function review(action) {
-          if (![start, end, limit, used].every(control => control.reportValidity())) return;
+          if (![start, end, limit, used, hours].every(control => control.reportValidity())) return;
           const refs = roles => entries.filter(entry => roles.includes(entry.role.value))
             .map(({id, revision}) => ({id, revision}));
           const policy = {schema:'provider-replacement-policy/1', source:source.value,
@@ -279,6 +310,7 @@
             owned_profiles:checks.filter(({check}) => check.checked).map(({id}) => id),
             period_start:start.value, period_end:end.value, limit:limit.valueAsNumber, prior_used:used.valueAsNumber,
             already_submitted:refs(['prior']).map(entry => entry.id)};
+          if (hours.value !== '') policy.proposal_hours = hours.valueAsNumber;
           return submit({action, policy});
         }
         const preview = button('preview', () => review('preview'));
@@ -325,8 +357,9 @@
         }
 
         function show(report, policy, ticket) {
-          const body = node('tbody');
-          const titles = [uiLabel('personal.address'), label('result'), label('failures'), label('times'), label('actions')];
+          const titles = [uiLabel('personal.address'), label('result'), label('failures'), label('times')];
+          if (report.proposals) titles.push(label('span'));
+          titles.push(label('actions'));
           results.append(node('p', '', label('budget', report)), hint('evidence'));
           // Decimal text preserves Webshare IDs beyond Number.MAX_SAFE_INTEGER.
           const plan = input('text');
@@ -334,7 +367,21 @@
           if (policy.source === 'webshare' && report.rows.some(row => row.webshare_eligible)) {
             results.append(hint('onlineHint'), field(label('plan'), plan));
           }
-          for (const row of report.rows) {
+          if (report.proposals) {
+            // Ranking changes after a decision. Keep item numbers bound to the original policy.
+            results.append(node('h4', '', label('proposals', {hours:report.proposal_hours})));
+            if (report.proposals.length) {
+              results.append(table(titles, node('tbody', '', ...report.proposals.map(item => line(report.rows[item - 1])))));
+            } else {
+              results.append(hint('noProposals'));
+            }
+            const others = report.rows.filter(row => row.state !== 'review');
+            if (others.length) results.append(node('h4', '', label('others')), table(titles, node('tbody', '', ...others.map(line))));
+          } else {
+            results.append(table(titles, node('tbody', '', ...report.rows.map(line))));
+          }
+
+          function line(row) {
             const proxy = addresses.get(policy.static[row.item - 1].id);
             const actions = node('td');
             if (row.state === 'review') {
@@ -361,11 +408,17 @@
                 }));
               }
             }
-            body.append(node('tr', '', node('td', 'mono', proxy), node('td', '', label('state.' + row.state)),
+            const state = node('td', '', label('state.' + row.state));
+            if (row.reason && row.reason !== row.state) {
+              state.append(node('p', 'hint', label('reason') + ' · ' + proposalReason(row.reason)));
+            }
+            const tr = node('tr', '', node('td', 'mono', proxy), state,
               node('td', '', String(row.failures)), node('td', '', row.first_at == null ? '—' :
-                utc(row.first_at) + ' – ' + utc(row.last_at)), actions));
+                utc(row.first_at) + ' – ' + utc(row.last_at)));
+            if (report.proposals) tr.append(node('td', 'mono', row.first_at == null ? '—' : duration(row.span_seconds)));
+            tr.append(actions);
+            return tr;
           }
-          results.append(table(titles, body));
         }
       }
     });

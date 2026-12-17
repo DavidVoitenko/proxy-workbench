@@ -198,6 +198,77 @@
     if (key.startsWith('control_')) return batchLabel('unusable');
     return batchLabel(key);
   }
+  function diagnosisReason(code) {
+    if (code === 'first_control_missing') return text('pairedMissing');
+    if (code === 'no_observations') return text('unknown');
+    if (code === 'control_conflict') return text('unstable');
+    const label = batchSignal(code);
+    return label.startsWith('workspace.') ? batchLabel('unsupported') : label;
+  }
+  function verdict(data, total, recovery, history) {
+    const fields = [];
+    let action;
+    // failed_item is an original queue number, even inside a partial interval.
+    if (data.finding === 'path' && Number.isSafeInteger(data.failed_item) &&
+        data.failed_item > 0 && data.failed_item <= total) {
+      fields.push(text('item') + ' ' + fmt(data.failed_item), text('pairedConnection'));
+      if (recovery) action = recovery(data.failed_item);
+    } else if (data.finding === 'target') {
+      fields.push(t('targetHealth.service', {number:fmt(data.target + 1)}),
+        'HTTP ' + data.status, text('pairedTarget'));
+    } else if (data.finding === 'internet_connection') {
+      fields.push(batchLabel('connectionLoss'));
+    } else if (data.finding === 'possible_internet_connection') {
+      fields.push(batchLabel('shared_connection'), text('pairedDevice'), batchLabel('insufficient_control_times'));
+    } else if (data.finding === 'passed') {
+      fields.push(text('pairedPass'));
+    } else if (data.finding === 'unstable') {
+      fields.push(text('unstable'));
+    } else {
+      fields.push(text('pairedUnknown'));
+      if (data.reason) fields.push(diagnosisReason(data.reason));
+    }
+    const headline = node('p', '', node('strong', '', fields.join(' · ')));
+    if (action) headline.append(' ', action);
+    if (history) {
+      const checks = history.windows.reduce((n, win) => n + win.control_times, 0);
+      const scope = batchLabel('priorScope', {jobs:fmt(history.jobs), checks:fmt(checks)});
+      const delay = history.episodes.at(-1)?.time_to_recovery_s;
+      if (data.event === 'recovery' && Number.isFinite(delay))
+        headline.append(' ', batchLabel('connectionBack', {seconds:fmt(delay)}));
+      headline.append(node('span', 'hint', ' ' + scope));
+    }
+    return headline;
+  }
+  const numbers = items => items.map(n => fmt(n)).join(', ');
+  function timeline(history) {
+    const totals = batchLabel('events', {incidents:fmt(history.incidents),
+      recoveries:fmt(history.recoveries), recurrences:fmt(history.recurrences)});
+    const list = node('ol');
+    let episode = 0;
+    for (const win of history.windows) {
+      // These indices refer to jobs in this history, never queue positions.
+      const fields = [batchLabel('observed', {jobs:numbers(win.rows), start:fmt(win.start_offset_s),
+        end:fmt(win.end_offset_s), checks:fmt(win.control_times)})];
+      if (win.selected) fields.push(text('anchor'));
+      if (win.event === 'recovery') {
+        const delay = history.episodes[episode++]?.time_to_recovery_s;
+        fields.push(delay == null ? text('recovery') : uiLabel('failures.recoveredAfter', {seconds:fmt(delay)}));
+      } else if (win.event) {
+        fields.push(text(win.event));
+      } else {
+        fields.push(win.finding === 'path' ? text('pairedConnection') : batchSignal(win.finding));
+      }
+      const line = node('li', '', fields.join(' · '));
+      if (win.gap_before) line.prepend(node('div', 'hint', batchLabel('gap')));
+      if (win.finding === 'unknown') line.append(node('div', 'hint', win.reasons.map(diagnosisReason).join(' · ')));
+      list.append(line);
+    }
+    const block = node('details', 'advanced-accordion', node('summary', '', totals), list);
+    block.open = !!history.partial_jobs;
+    if (history.stopped_at) block.append(node('p', 'hint', diagnosisReason(history.stopped_at)));
+    return block;
+  }
   function batchSummary(report, recovery) {
     const counts = (values, paired = false) => Object.entries(values).map(([key, n]) => {
       const match = paired && {connection:'pairedConnection', passed:'pairedPass'}[key];
@@ -208,41 +279,30 @@
         untimed:fmt(report.untimed), hosts:fmt(report.target_hosts)})));
     const overall = report.diagnosis;
     if (overall) {
-      // Only a consistent whole-job result can lead directly to a saved path.
-      // Windows are ordered by time, failed_item is an original queue number.
-      const headline = node('p', '');
+      const headline = verdict(overall, report.total, recovery, report.connectivity);
       headline.dataset.diagnosis = overall.finding;
-      const fields = [];
-      if (overall.finding === 'path' && Number.isSafeInteger(overall.failed_item) &&
-          overall.failed_item > 0 && overall.failed_item <= report.total) {
-        fields.push(text('item') + ' ' + fmt(overall.failed_item), text('pairedConnection'));
-        headline.append(node('strong', '', fields.join(' · ')), ' ', recovery(overall.failed_item));
-      } else {
-        if (overall.finding === 'target') {
-          fields.push(t('targetHealth.service', {number:fmt(overall.target + 1)}),
-            'HTTP ' + overall.status, text('pairedTarget'));
-        } else if (overall.finding === 'internet_connection') {
-          fields.push(batchLabel('connectionLoss'));
-        } else if (overall.finding === 'possible_internet_connection') {
-          fields.push(batchLabel('shared_connection'), text('pairedDevice'));
-        } else if (overall.finding === 'passed') {
-          fields.push(text('pairedPass'));
-        } else {
-          fields.push(text(overall.finding === 'unstable' ? 'unstable' : 'pairedUnknown'));
-          if (overall.reason === 'control_missing') fields.push(text('pairedMissing'));
-        }
-        headline.append(node('strong', '', fields.join(' · ')));
-      }
-      const history = report.connectivity;
-      if (history) {
-        const checks = history.windows.reduce((n, win) => n + win.control_times, 0);
-        const scope = batchLabel('priorScope', {jobs:fmt(history.jobs), checks:fmt(checks)});
-        const delay = history.episodes.at(-1)?.time_to_recovery_s;
-        if (overall.event === 'recovery' && Number.isFinite(delay))
-          headline.append(' ', batchLabel('connectionBack', {seconds:fmt(delay)}));
-        headline.append(node('span', 'hint', ' ' + scope));
-      }
-      summary.prepend(headline);
+      summary.prepend(node('h4', '', batchLabel('whole')), headline);
+    }
+    if (report.connectivity) summary.append(timeline(report.connectivity));
+    const win = report.control_window;
+    if (win) {
+      const partial = node('section', '', node('h4', '', batchLabel('partial')),
+        node('p', '', batchLabel('coverage', {rows:fmt(win.rows), total:fmt(report.total),
+          before:fmt(win.before), after:fmt(win.after), seconds:fmt(win.control_offset_s)})),
+        node('p', 'hint', batchLabel('range', {start:fmt(win.start_offset_s), end:fmt(win.end_offset_s),
+          rows:fmt(win.rows), hosts:fmt(win.endpoint_hosts) + (win.hosts_capped ? '+' : '')})),
+        verdict(win.diagnosis, report.total, recovery));
+      partial.dataset.controlWindow = win.diagnosis.finding;
+      summary.append(partial);
+    }
+    const history = report.control_history;
+    if (history) {
+      const observed = node('section', '', node('h4', '', batchLabel('intervals')));
+      observed.dataset.controlHistory = history.diagnosis.finding;
+      if (history.partial_jobs.length)
+        observed.append(node('p', 'hint', batchLabel('intervalScope', {jobs:numbers(history.partial_jobs)})));
+      observed.append(verdict(history.diagnosis, report.total, null, history), timeline(history));
+      summary.append(observed);
     }
     if (!report.windows.length) {
       summary.append(node('p', '', text('unknown') + ' · ' + batchLabel('untimed_items')));
@@ -364,7 +424,19 @@
       const label = (name, args) => uiLabel('failures.' + name, args);
       const show = button(text('history'), async () => {
         const title = label('historyTitle', {item:fmt(row.item)});
+        // Preserve the actual comparison, including the state of every disclosure.
+        const previous = detail.querySelector('[data-diagnosis]') ? [...detail.children] : null;
         const {current, content} = openDetail(returnFocus || show, title, ticket, job_id);
+        if (previous) {
+          const back = button(batchLabel('back'), () => {
+            if (!current()) return;
+            ++request;
+            compare.disabled = false;
+            detail.replaceChildren(...previous);
+            show.focus();
+          });
+          detail.querySelector('.dialog-heading').append(back);
+        }
         async function refresh(direct) {
           try {
             const report = await api(path, {job_id, item:row.item, recovery:true});
@@ -374,7 +446,7 @@
             if (direct) {
               const result = direct.status == null ? controlLabel('noStatus') : 'HTTP ' + direct.status;
               content.append(node('p', '', result + ' · ' + controlLabel('saved')));
-            } else {
+            } else if (!returnFocus) {
               content.append(directCheck({job_id, item:row.item}, current, refresh));
             }
             for (const target of report.targets) {

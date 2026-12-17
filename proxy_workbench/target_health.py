@@ -1132,6 +1132,8 @@ def _parser():
     source = parser.add_mutually_exclusive_group(required=True)
     source.add_argument('--file', action=_Once, metavar='PATH',
                         help='one local JSON file (version 2 includes connectivity history)')
+    parser.add_argument('--dns-approved', action=_Once, metavar='PATH',
+                        help='compare --file DNS history or DNS Lab compare output with owner approvals')
     source.add_argument('--data', action=_Once, metavar='DIR', help='read local job history')
     parser.add_argument('--job-id', action=_Once, help='one recent finished public job (default: latest)')
     parser.add_argument('--item', action=_Once, type=int, help='one queue position, starting at 1')
@@ -1363,6 +1365,7 @@ def main(argv=None):
     try:
         args = _parser().parse_args(argv)
         if (args.file is not None and any(v is not None for v in (args.job_id, args.item, args.control))
+                or args.dns_approved is not None and args.file is None
                 or args.batch and (args.data is None or args.item is not None)
                 or args.recovery and args.item is None
                 or args.peers and (not args.recovery or args.control is not None or args.controls is not None)
@@ -1374,8 +1377,14 @@ def main(argv=None):
         error = 'file_error'
         if args.file is not None:
             raw = read_export(_local_path(args.file))
-            error = 'invalid_evidence'
-            report = service_evidence(_decode(raw), now=time.time())
+            if args.dns_approved is not None:
+                from . import target_health_dns
+                approved = read_export(_local_path(args.dns_approved))
+                error = 'invalid_evidence'
+                report = target_health_dns.review(_decode(raw), _decode(approved), now=time.time())
+            else:
+                error = 'invalid_evidence'
+                report = service_evidence(_decode(raw), now=time.time())
         else:
             path = args.controls if args.controls is not None else args.control
             raw = read_export(_local_path(path)) if path is not None else None

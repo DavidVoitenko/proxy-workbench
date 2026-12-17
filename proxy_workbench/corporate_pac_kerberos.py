@@ -54,10 +54,16 @@ async def _challenge(reader):
     await gateway.read_exactly(reader, int(sizes[0]))
 
 
+class _WindowsSlots(personal_gateway._ProviderSlots):
+    def set_limit(self, limit):
+        # A Desktop vault refresh must never relax this independent port's cap.
+        super().set_limit(4 if limit is None else min(4, limit))
+
+
 class _WindowsGateway(personal_gateway._PrivateGateway):
     def __init__(self, data, endpoint, guard, dll, context):
         super().__init__(data, gateway.Bind(port=0), endpoint, None, None, None,
-                         personal_gateway._ProviderSlots('', 4), grant_guard=guard,
+                         _WindowsSlots('', 4), grant_guard=guard,
                          client_token=gateway.new_gateway_token())
         self.dll = dll
         self.ssl_context = context
@@ -108,13 +114,16 @@ class _WindowsGateway(personal_gateway._PrivateGateway):
             raise
 
 
-async def _run(args, data, endpoint):
-    guard = _WindowsGrant(args, endpoint.canonical)
+async def listen(data, endpoint, guard):
+    """Bind the same authenticated loopback gateway for CLI and Desktop."""
     rules = proxytool.load_local_denylist(data)
     if (rules.error or rules.invalid or rules.match(guard.proxy)
             or any(rules.match(f'https://{name}:443') for name in guard.direct)):
         raise pac.CorporatePACError('blocked')
-    guard.bind_rules(data, rules)
+    if guard._rules is None:
+        guard.bind_rules(data, rules)
+    elif guard._rules != (data, rules.digest):
+        raise pac.CorporatePACError('pac_changed')
     try:
         dll = sspi.load()
     except (OSError, AttributeError):
@@ -133,9 +142,23 @@ async def _run(args, data, endpoint):
 
     server = await asyncio.get_running_loop().create_server(protocol, '127.0.0.1', 0, reuse_address=False)
     try:
+        server.gateway = service
         service.start_grant_monitor(server)
         if not await service._check_grant(fresh=True):
             raise pac.CorporatePACError('pac_changed')
+        return server
+    except BaseException:
+        server.close()
+        await service.shutdown()
+        await server.wait_closed()
+        raise
+
+
+async def _run(args, data, endpoint):
+    guard = _WindowsGrant(args, endpoint.canonical)
+    server = await listen(data, endpoint, guard)
+    service = server.gateway
+    try:
         guard.active = True
         port = server.sockets[0].getsockname()[1]
         print(json.dumps(dict(address=f'http://127.0.0.1:{port}', local_user='workbench',
@@ -150,22 +173,31 @@ async def _run(args, data, endpoint):
         await server.wait_closed()
 
 
-def serve(args):
+def approved_endpoint(address, spn):
     try:
-        proxy = corporate_pac_policy.approved_proxy(args.approved_proxy[0])
+        proxy = corporate_pac_policy.approved_proxy(address)
         endpoint = personal.parse_entry(proxy).endpoint
     except (ValueError, personal.PersonalError):
         raise pac.CorporatePACError('invalid_approved_proxy') from None
-    if (proxy != args.approved_proxy[0] or endpoint.canonical != proxy or endpoint.scheme != 'https'
-            or not endpoint.is_hostname or args.confirm_kerberos_spn != 'HTTP/' + endpoint.host):
+    if (proxy != address or endpoint.canonical != proxy or endpoint.scheme != 'https'
+            or not endpoint.is_hostname or spn != 'HTTP/' + endpoint.host):
         raise pac.CorporatePACError('kerberos_proxy_mismatch')
+    return endpoint
+
+
+def profile(path):
     try:
-        folder = corporate_bundle.local_path(args.serve_kerberos)
-        if not Path(args.serve_kerberos).is_absolute() or not corporate_bundle._real_directory(folder.lstat()):
+        folder = corporate_bundle.local_path(path)
+        if not Path(path).is_absolute() or not corporate_bundle._real_directory(folder.lstat()):
             raise ValueError
-        data = group_plan._check_folder(folder)
+        return group_plan._check_folder(folder)
     except (OSError, ValueError):
         raise pac.CorporatePACError('invalid_data') from None
+
+
+def serve(args):
+    endpoint = approved_endpoint(args.approved_proxy[0], args.confirm_kerberos_spn)
+    data = profile(args.serve_kerberos)
     args.seconds = args.seconds or 300
     try:
         asyncio.run(_run(args, data, endpoint))

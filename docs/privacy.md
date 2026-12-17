@@ -17,6 +17,15 @@ the configured collection under approved rules and limits. [Crawlee](crawlee.md)
 uses the selected personal port. The target and proxy can record these
 requests. Review the permitted names, credentials and traffic budget.
 
+When you [show private nodes in Results](personal-nodes.md), the current
+Desktop session retains row outcomes and a binding to the local file.
+The public selection and export exclude these rows. Clear the results
+after use. Optional [Linux tunnel recovery](vpn-linux-tun.md) may reconnect
+using another network. [Saved DNS comparisons](target-health.md) stay
+local. The [Playwright MCP check](mcp-status.md) starts a separate local
+client, which receives the approved browser address and destination.
+Desktop session credentials remain with Workbench.
+
 [Personal TLS node links](personal-nodes.md) and exported profiles contain
 credentials. The optional subscription download sends one direct request
 to your approved host. Protect both the URL file and downloaded snapshot.
@@ -24,6 +33,8 @@ The node and target can log the checks. The panel reports row numbers,
 protocols and results. The [saved SSH list](ssh-port.md) stores profile
 bindings and check metadata locally. A [Windows Kerberos port](corporate-pac.md)
 can identify your signed-in account to the approved corporate proxy.
+`proxy.corp.example` is a placeholder for the server approved by your
+organization. Check its exact name and service principal before signing in.
 A [direct control](target-health.md) reveals your direct IP. A
 [diagnostic HAR](owner-fetch.md) can retain the explicitly approved
 test JSON and selected headers. Treat exported files as private.

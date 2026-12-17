@@ -16,6 +16,7 @@ from .vpn_exits import VpnError
 _CATALOG = 'updates.json'
 _CACHE = '.proxy-workbench-desktop-updates'
 _PIN = 'updates.json.sha256'
+_PART = re.compile(r'\.pwb-[0-9a-f]{64}\.part')
 
 
 def _desktop_cache():
@@ -25,30 +26,49 @@ def _desktop_cache():
     return home / _CACHE
 
 
-def _transfer(response, output, size, deadline):
+def _reset(output):
+    try:
+        output.seek(0)
+        output.truncate()
+    except OSError:
+        raise check.Refusal('storage_error') from None
+
+
+def _transfer(response, output, size, deadline, offset):
     if 300 <= response.status < 400:
         raise check.Refusal('download_refused')
     mismatch = 'catalog_mismatch' if size is None else 'artifact_mismatch'
-    if response.status == 206 or response.getheader('Content-Range') is not None:
+    span = response.getheader('Content-Range')
+    if response.status == 206:
+        if not offset or span != f'bytes {offset}-{size - 1}/{size}':
+            raise check.Refusal(mismatch)
+    elif span is not None:
         raise check.Refusal(mismatch)
-    if response.status != 200:
+    elif response.status != 200:
         raise VpnError('download_failed')
-    limit = check.MAX_MANIFEST if size is None else size
+    else:
+        # A mirror may ignore Range. Validate the full response before resetting.
+        offset = 0
+    limit = check.MAX_MANIFEST if size is None else size - offset
     length = response.getheader('Content-Length')
     transfer = response.getheader('Transfer-Encoding', '').lower()
     if (response.getheader('Content-Encoding', 'identity').lower() != 'identity'
             or transfer not in ('', 'chunked') or transfer and length is not None):
         raise check.Refusal(mismatch)
     if length is not None:
-        if size is not None and length != str(size):
+        if size is not None and length != str(limit):
             raise check.Refusal(mismatch)
         if size is None and (not re.fullmatch('[1-9][0-9]{0,4}', length) or int(length) > limit):
             raise check.Refusal(mismatch)
+    if not offset:
+        _reset(output)
     count = 0
     while True:
         try:
             block = response.read(min(limit + 1 - count, desktop.READ_CHUNK))
         except IncompleteRead:
+            if size is not None:
+                raise VpnError('download_failed') from None
             raise check.Refusal(mismatch) from None
         dist._remaining(deadline)
         if not block:
@@ -61,30 +81,76 @@ def _transfer(response, output, size, deadline):
                 raise check.Refusal('storage_error')
         except OSError:
             raise check.Refusal('storage_error') from None
-    if not count or length not in (None, str(count)) or size not in (None, count):
+    if size is not None and count < limit and (length is not None or offset):
+        raise VpnError('download_failed')
+    if not count or length not in (None, str(count)) or size is not None and count != limit:
         raise check.Refusal(mismatch)
 
 
-def _download(sources, version, path, stage, deadline, *, size=None):
+def _download(sources, version, name, output, deadline, *, size=None):
     """Retry only unavailable objects. Never change the pinned catalog on failover."""
-    with stage.write(path) as output:
-        while sources:
-            provider, _, bucket = sources[0].partition(':')
-            resource = f'/{bucket}/proxy-workbench/desktop/v{version}/{path.name}'
-            until = deadline - dist._remaining(deadline) * (len(sources) - 1) / len(sources)
+    for index, source in enumerate(sources):
+        provider, _, bucket = source.partition(':')
+        resource = f'/{bucket}/proxy-workbench/desktop/v{version}/{name}'
+        remaining = len(sources) - index
+        until = deadline - dist._remaining(deadline) * (remaining - 1) / remaining
+        offset = output.tell() if size is not None else 0
+        if offset == size:
+            return  # Complete but untrusted file left by a previous process.
+        try:
+            options = dict(offset=offset) if offset else {}
+            with dist._response(dist._BUCKET_HOSTS[provider], resource, until, **options) as response:
+                _transfer(response, output, size, until, offset)
+            return
+        except VpnError as exc:
+            if exc.code not in ('download_failed', 'download_timeout') or remaining == 1:
+                raise
+        except (OSError, HTTPException, ValueError):
+            if remaining == 1:
+                raise VpnError('download_failed') from None
+
+
+def _installer(sources, candidate, pin, artifact, stage, deadline):
+    """Only a signed target can select a reusable prefix. Never publish that file directly."""
+    identity = hashlib.sha256(f'{pin}:{artifact.name}:{candidate.sha256}'.encode('ascii')).hexdigest()
+    partial = stage.parent / f'.pwb-{identity}.part'
+    name, directory = stage._entry(partial)
+    previous = dist._destination(partial)
+    flags = os.O_WRONLY | getattr(os, 'O_BINARY', 0) | getattr(os, 'O_NOFOLLOW', 0) | getattr(os, 'O_NONBLOCK', 0)
+    if previous is None:
+        flags |= os.O_CREAT | os.O_EXCL
+    opened = None
+    keep = False
+    try:
+        with os.fdopen(os.open(name, flags, 0o600, dir_fd=directory), 'wb') as output:
+            info = os.fstat(output.fileno())
+            dist._safe(info)
+            if previous is not None and (info.st_dev, info.st_ino) != previous[:2]:
+                raise check.Refusal('changed_during_check')
+            opened = info
+            if opened.st_size > candidate.size:
+                raise check.Refusal('artifact_mismatch')
+            output.seek(0, os.SEEK_END)
             try:
-                with dist._response(dist._BUCKET_HOSTS[provider], resource, until) as response:
-                    _transfer(response, output, size, until)
-                return
-            except VpnError as exc:
-                if exc.code not in ('download_failed', 'download_timeout') or len(sources) == 1:
-                    raise
-            except (OSError, HTTPException, ValueError):
-                if len(sources) == 1:
-                    raise check.Refusal('download_failed') from None
-            sources.pop(0)
-            output.seek(0)
-            output.truncate()
+                _download(sources, candidate.version, artifact.name, output, deadline, size=candidate.size)
+            except (VpnError, KeyboardInterrupt):
+                output.flush()
+                os.fsync(output.fileno())
+                keep = 0 < output.tell() < candidate.size
+                raise
+        stage.check()
+        with dist._read(partial) as (source, info), stage.write(artifact) as target:
+            if not os.path.samestat(opened, info):
+                raise check.Refusal('changed_during_check')
+            dist._verify(source, candidate.size, candidate.sha256, 'artifact_mismatch', target)
+    finally:
+        if opened is not None:
+            current = os.stat(name, dir_fd=directory, follow_symlinks=False)
+            dist._safe(current)
+            if not os.path.samestat(opened, current):
+                raise check.Refusal('changed_during_check')
+            if not keep:
+                os.unlink(name, dir_fd=directory)
 
 
 def _highest(cache, stage=None):
@@ -92,6 +158,16 @@ def _highest(cache, stage=None):
     for folder in cache.iterdir():
         if folder.name == '.lock' or folder == stage:
             continue
+        if _PART.fullmatch(folder.name):
+            dist._safe(folder.lstat())
+            continue
+        if re.fullmatch(r'\.pwb-kit-[0-9a-f]{32}', folder.name):
+            # A killed worker can leave its catalog behind during the transfer.
+            # Never follow links, consume that catalog or treat it as a release.
+            dist._safe(folder.lstat(), directory=True)
+            if {p.name for p in folder.iterdir()} == {_CATALOG}:
+                dist._safe((folder / _CATALOG).lstat())
+                continue
         saved = folder.name.removeprefix('v')
         if not folder.name.startswith('v') or not check.VERSION.fullmatch(saved):
             raise check.Refusal('invalid_cache')
@@ -128,7 +204,7 @@ def _request(version, pin):
 
 
 def _fetch(args):
-    sources = list(dist._sources(args.mirror))
+    sources = dist._sources(args.mirror)
     if 'github' in sources:
         raise check.Refusal('invalid_mirrors')
     version, public = args.fetch_version, args.publisher_key
@@ -144,7 +220,8 @@ def _fetch(args):
         with kit._staged_folder(cache / ('v' + version), parent, 'destination_exists') as (root, stage):
             deadline = dist.monotonic() + dist._DOWNLOAD_SECONDS
             catalog = root / _CATALOG
-            _download(sources, version, catalog, stage, deadline)
+            with stage.write(catalog) as output:
+                _download(sources, version, _CATALOG, output, deadline)
             stage.check()
             stamp, payload = check._read_pointer(catalog, expected_sha256=args.confirm_sha256)
             selected, candidate = check._select_catalog(payload, public, require_newer=True)
@@ -152,9 +229,12 @@ def _fetch(args):
                 raise check.Refusal('version_mismatch')
             check._check_schema(candidate, db.SCHEMA_VERSION)
             artifact = root / name
-            _download(sources, version, artifact, stage, deadline, size=candidate.size)
+            _installer(sources, candidate, args.confirm_sha256, artifact, stage, deadline)
             stage.check()
             original = check._verify_package(artifact, candidate)
+            # Authenticate the final on-disk catalog again after assembling the installer.
+            _, final = check._read_pointer(catalog, expected_sha256=args.confirm_sha256)
+            check._verify_catalog(final, public, require_newer=True)
             # Only the dedicated Desktop cache carries the independently supplied
             # digest into the UI. Publish it atomically with the checked release.
             if cache.name == _CACHE and cache == dist._local(_desktop_cache()):

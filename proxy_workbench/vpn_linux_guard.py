@@ -21,7 +21,7 @@ def _endpoint(raw):
 _MANAGERS = 'systemd-networkd.service NetworkManager.service networking.service'
 
 
-def _service_files(arch, uid, profile, rules, *, always_on, home=None):
+def _service_files(arch, uid, profile, rules, *, always_on, home=None, resume=False):
     if arch not in ('arm64', 'amd64'):
         raise VpnError('invalid_target')
     core = next(iter(vpn_distribution._pins('linux-' + arch).values()))
@@ -62,6 +62,16 @@ ExecStop=/usr/sbin/nft -n -f {base}/remove.nft
 WantedBy=multi-user.target
 RequiredBy={_MANAGERS}
 """
+    command = f'{binary} -d /run/proxy-workbench-tun -f {base}/personal-default-tun.yaml'
+    restart = """Restart=on-failure
+RestartSec=1s
+RestartSteps=3
+RestartMaxDelaySec=8s"""
+    if resume:
+        command = f'/usr/bin/python3 -I -S -B {base}/resume.py'
+        # An automatic systemd restart would discard the supervisor's
+        # invocation binding, outage deadline and retry budget.
+        restart = 'Restart=no'
     service = f"""[Unit]
 Description=Proxy Workbench personal TUN
 Requires=proxy-workbench-guard.service
@@ -92,14 +102,11 @@ LimitCORE=0
 ExecStartPre=/usr/bin/test ! -e /sys/class/net/pwbtun0
 ExecStartPre=/usr/bin/sha256sum --strict --status -c {base}/core.sha256
 ExecStartPre={binary} -t -d /run/proxy-workbench-tun -f {base}/personal-default-tun.yaml
-ExecStart={binary} -d /run/proxy-workbench-tun -f {base}/personal-default-tun.yaml
+ExecStart={command}
 ExecStartPost=/usr/bin/python3 -I -S -B {base}/ready.py
 TimeoutStartSec=30
 TimeoutStopSec=15
-Restart=on-failure
-RestartSec=1s
-RestartSteps=3
-RestartMaxDelaySec=8s
+{restart}
 """
     # A running process is insufficient. Mihomo can stay alive after failure to open /dev/net/tun.
     ready = b"""import json
@@ -126,6 +133,13 @@ raise SystemExit('TUN routes unavailable')
             'proxy-workbench-guard.service': guard.encode('ascii'),
             'core.sha256': pins.encode('ascii'), 'guard.sha256': guard_pins.encode('ascii'),
             'ready.py': ready}
+
+    if resume:
+        from . import vpn_linux_resume
+        files['resume.py'] = vpn_linux_resume.render(rules)
+        for name in ('ready.py', 'resume.py'):
+            digest = hashlib.sha256(files[name]).hexdigest()
+            files['core.sha256'] += f"{digest}  {base}/{name}\n".encode('ascii')
 
     if home is not None:
         link, gateway, peers = home
@@ -227,7 +241,8 @@ except BaseException:
 
 def plan(profile, output, uid, *, confirm_owner, confirm=None, systemd=None,
          always_on=False, confirm_network_loss=False, home_link=None,
-         home_address=None, home_clients=None, confirm_home=False):
+         home_address=None, home_clients=None, confirm_home=False,
+         resume_on_network_change=False, confirm_resume=False):
     if confirm_owner is not True:
         raise VpnError('confirmation_required')
     if type(always_on) is not bool or (always_on and systemd is None):
@@ -247,6 +262,12 @@ def plan(profile, output, uid, *, confirm_owner, confirm=None, systemd=None,
             home = firewall.home_selection(home_link, home_address, home_clients)
         except (ValueError, TypeError):
             raise VpnError('invalid_home_selection') from None
+    if type(resume_on_network_change) is not bool or type(confirm_resume) is not bool:
+        raise VpnError('invalid_arguments')
+    if resume_on_network_change and not confirm_resume:
+        raise VpnError('resume_confirmation_required')
+    if confirm_resume and (not resume_on_network_change or systemd is None or home is not None):
+        raise VpnError('invalid_arguments')
     source = corporate_bundle.local_path(profile)
     directory = corporate_bundle.local_path(output)
     if os.path.lexists(directory):
@@ -273,7 +294,8 @@ def plan(profile, output, uid, *, confirm_owner, confirm=None, systemd=None,
         rules += commands.encode('ascii')
     files = {'enable.nft': rules, 'remove.nft': f'delete table inet {table}\n'.encode('ascii')}
     if systemd is not None:
-        files.update(_service_files(systemd, uid, raw, files, always_on=always_on, home=home))
+        files.update(_service_files(systemd, uid, raw, files, always_on=always_on, home=home,
+                                    resume=resume_on_network_change))
     hashes = {k: hashlib.sha256(v).hexdigest() for k, v in files.items()}
     review = dict(ok=True, scope='linux_local_output_all_users', applied=False, core_uid=uid,
                   table=table, sha256=hashes, blocks_other_uplinks=True, requires_local_console=True)
@@ -286,6 +308,10 @@ def plan(profile, output, uid, *, confirm_owner, confirm=None, systemd=None,
         review.update(scope='linux_home_gateway', devices=len(home[2]), gateway=home[1],
                       link=home[0], forwarding='ipv4_tcp_dns_only', other_forwarding='blocked',
                       warning='Dedicated LAN only. Installing this guard can disconnect all users and other routers.')
+    if resume_on_network_change:
+        review.update(resume_on_network_change=True, core_autostart=False, recovery_attempts=3,
+                      recovery_window_seconds=120,
+                      recovery_warning='Allow the running service to reconnect after sleep or an uplink change under the same guard.')
     digest = hashlib.sha256(b'pwb-linux-guard-v1')
     for data in (os.fsencode(source), os.fsencode(directory), raw, *files.values()):
         digest.update(hashlib.sha256(data).digest())

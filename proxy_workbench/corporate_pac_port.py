@@ -7,12 +7,14 @@ import json
 import math
 import re
 import secrets
+import sys
 import threading
 import time
 from types import SimpleNamespace
 
 from . import corporate_bundle, corporate_pac, corporate_pac_policy, personal, proxytool
-from . import system_proxy_gateway, vpn_distribution
+from . import corporate_pac_kerberos as kerberos
+from . import gateway, system_proxy_gateway, vpn_distribution
 from .corporate_pac_gateway import PACGrant
 from .proxybroker_serve import _fresh
 
@@ -26,7 +28,7 @@ def _stamp(path):
     return (directory.st_dev, directory.st_ino, file.st_dev, file.st_ino, file.st_mtime_ns, file.st_ctime_ns)
 
 
-class _DesktopGrant(PACGrant):
+class _PinnedFile:
     """The CLI accepts an explicit local path. Desktop pins a private file instance."""
     stamp = None
 
@@ -48,6 +50,47 @@ class _DesktopGrant(PACGrant):
             raise corporate_pac.CorporatePACError('pac_changed') from None
 
 
+class _DesktopGrant(_PinnedFile, PACGrant):
+    pass
+
+
+class _KerberosGrant(_PinnedFile, kerberos._WindowsGrant):
+    pass
+
+
+def _windows():
+    return sys.platform == 'win32'
+
+
+class KerberosListener(gateway.Background):
+    """Own a personal port without creating a stored account or vault entry."""
+
+    storage = access_id = phone_binding = replay_binding = None
+    phone_paused = False
+
+    def _listen(self, data, *, bind, token, endpoint, guard):
+        return kerberos.listen(data, endpoint, guard)
+
+    @property
+    def slots(self):
+        return self.gateway.slots
+
+    @property
+    def revoked(self):
+        return self.gateway._grant_guard.revoked
+
+    def info(self):
+        guard = self.gateway._grant_guard
+        live = guard.active and not guard.revoked and not guard.stop.is_set() and guard.time_remaining() > 0
+        return dict(id=None, url=f'http://127.0.0.1:{self.port}' if live else None,
+                    password_required=True, pac_connect=True, provider_queue=self.slots.snapshot())
+
+    def close(self):
+        self.gateway._grant_guard.stop.set()
+        self.slots.close()
+        super().close()
+
+
 def _account(item):
     return dict(id=item['id'], revision=item['revision'], proxy=item['proxy'])
 
@@ -63,13 +106,16 @@ def _eligible(item):
 
 def _guard(desk):
     guard = getattr(getattr(desk.listener, 'gateway', None), '_grant_guard', None)
-    return guard if isinstance(guard, _DesktopGrant) else None
+    return guard if isinstance(guard, _PinnedFile) else None
 
 
 def _finish(desk, guard):
     guard.stop.set()
     with desk.lock:
         if _guard(desk) is guard:
+            if isinstance(guard, _KerberosGrant):
+                desk._close_listener()
+                return
             try:
                 desk._close_listener()
             finally:
@@ -80,6 +126,10 @@ def _watch(desk, guard, binding):
     # The listener itself enforces PAC and vault revocation during handshakes
     # and relays. Also check freshness, live policy and budgets as in the CLI.
     try:
+        if isinstance(guard, _KerberosGrant):
+            # The shared Windows gateway runs its own PAC and denylist monitor.
+            guard.stop.wait(guard.time_remaining())
+            return
         while not guard.stop.wait(min(1, guard.time_remaining())) and guard.time_remaining() > 0:
             binding.probe(binding.port)
     except Exception:
@@ -92,7 +142,13 @@ def _watch(desk, guard, binding):
 
 
 def _current(desk, guard):
-    service = desk.listener.gateway
+    runner = desk.listener
+    service = runner.gateway
+    if isinstance(guard, _KerberosGrant) and (
+            not runner.thread.is_alive() or not runner.server.is_serving() or service.shutting_down
+            or not runner.token or runner.token != service.token or service.allow_local_without_auth
+            or [sock.getsockname() for sock in runner.server.sockets] != [('127.0.0.1', runner.port)]):
+        return False
     return (service.pool.route_policy is guard and service.endpoint.canonical == guard.proxy
             and guard.verify_sync(service.access, service.vault))
 
@@ -102,23 +158,32 @@ def _status(desk):
     if guard is not None and guard.active:
         try:
             if _current(desk, guard):
+                if isinstance(guard, _KerberosGrant):
+                    account = dict(proxy=guard.proxy, spn='HTTP/' + desk.listener.gateway.endpoint.host)
+                else:
+                    account = dict(id=guard.account, proxy=guard.proxy, revision=guard.revision)
                 return dict(active=dict(listener=guard.binding, url=desk.listener.info()['url'],
                                         remaining=math.ceil(guard.time_remaining()), count=len(guard.hosts),
-                                        direct_count=len(guard.direct),
-                                        pac_sha256=guard.digest,
-                                        account=dict(id=guard.account, proxy=guard.proxy, revision=guard.revision)))
+                                        direct_count=len(guard.direct), pac_sha256=guard.digest, account=account))
         except Exception:
             pass
         guard.stop.set()
         return dict(ended=True)
     if desk.listener is not None or desk.running or desk.sync.busy:
         return dict(occupied=True)
-    return dict(accounts=[_account(row) for row in desk._items() if _eligible(row)])
+    return dict(accounts=[_account(row) for row in desk._items() if _eligible(row)], kerberos=_windows())
 
 
 def _prepare(desk, body):
     start = body.get('action') == 'start'
-    fields = {'action', 'ids', 'expected_accesses', 'confirm_sha256', 'confirm_owned_host', 'seconds'}
+    windows = 'approved_proxy' in body
+    fields = {'action', 'confirm_sha256', 'confirm_owned_host', 'seconds'}
+    if windows:
+        fields.update(('approved_proxy', 'confirm_kerberos_spn'))
+        if start:
+            fields.update(('confirm_kerberos', 'pac_confirm_proxy_positions'))
+    else:
+        fields.update(('ids', 'expected_accesses'))
     if start:
         fields.update(('review', 'confirm', 'confirm_pac'))
     # A position is relative to the reviewed, ordered list of names. Sending
@@ -130,7 +195,7 @@ def _prepare(desk, body):
     pin = body.get('confirm_sha256')
     hosts = body.get('confirm_owned_host')
     if (body.get('action') not in ('preview', 'start') or set(body) != fields
-            or type(body['ids']) is not list or len(body['ids']) != 1
+            or not windows and (type(body['ids']) is not list or len(body['ids']) != 1)
             or type(pin) is not str or not re.fullmatch('[a-fA-F0-9]{64}', pin)
             or type(hosts) is not list or not 1 <= len(hosts) <= 64
             or any(type(name) is not str or not 1 <= len(name) <= 253 for name in hosts)
@@ -145,42 +210,65 @@ def _prepare(desk, body):
         raise personal.PersonalError('busy')
     review = getattr(desk, '_pac_review', None)
     desk._pac_review = None
-    item, = desk._selected(body)
-    if not _eligible(item):
-        raise personal.PersonalError('check_first')
-    vault = desk._file
-    vault.require_current(vault.unlock_id)
+    data = desk.path.parent
+    if windows:
+        if not _windows():
+            raise personal.PersonalError('windows_sspi_required')
+        try:
+            endpoint = kerberos.approved_endpoint(body['approved_proxy'], body['confirm_kerberos_spn'])
+            data = kerberos.profile(data)
+        except ValueError:
+            raise personal.PersonalError('invalid_corporate_pac') from None
+        account = dict(proxy=endpoint.canonical, spn=body['confirm_kerberos_spn'])
+        if start:
+            approved = body['pac_confirm_proxy_positions']
+            if (body['confirm_kerberos'] is not True or type(approved) is not list
+                    or any(type(i) is not int for i in approved)
+                    or approved != [i for i in range(1, len(hosts) + 1) if i not in positions]):
+                raise personal.PersonalError('confirmation_required')
+        unlock = None
+    else:
+        item, = desk._selected(body)
+        if not _eligible(item):
+            raise personal.PersonalError('check_first')
+        vault = desk._file
+        vault.require_current(vault.unlock_id)
+        account, unlock = _account(item), vault.unlock_id
     # An abandoned review must not keep the entered service names in the desk.
-    inputs = (_account(item), pin.lower(), hosts, positions, body['seconds'])
-    identity = (vault.unlock_id, hashlib.sha256(json.dumps(inputs).encode()).digest())
+    inputs = (account, pin.lower(), hosts, positions, body['seconds'])
+    identity = (unlock, hashlib.sha256(json.dumps(inputs).encode()).digest())
     if start and (body['confirm'] is not True or body['confirm_pac'] is not True
                   or not review or body['review'] != review[0] or identity != review[1]
                   or time.monotonic() >= review[2]):
         raise personal.PersonalError('confirmation_required')
-    rules = proxytool.load_local_denylist(desk.path.parent)
-    if rules.error or rules.invalid or rules.match(item['proxy']):
+    rules = proxytool.load_local_denylist(data)
+    if rules.error or rules.invalid or rules.match(account['proxy']):
         raise personal.PersonalError('blocked')
-    args = SimpleNamespace(pac=[desk.path.parent / 'corporate-pac' / 'proxy.pac'],
-                           approved_proxy=[item['proxy']], confirm_sha256=[pin.lower()],
-                           confirm_owned_host=hosts, seconds=body['seconds'],
+    path = data / 'corporate-pac' / 'proxy.pac'
+    args = SimpleNamespace(confirm_owned_host=hosts, seconds=body['seconds'],
                            confirm_direct_host=[hosts[i - 1] for i in positions])
     try:
-        guard = _DesktopGrant(args, item, vault, threading.Event())
+        if windows:
+            args.pac, args.confirm_sha256 = path, pin.lower()
+            guard = _KerberosGrant(args, endpoint.canonical)
+        else:
+            args.pac, args.confirm_sha256, args.approved_proxy = [path], [pin.lower()], [item['proxy']]
+            guard = _DesktopGrant(args, item, vault, threading.Event())
     except ValueError:
         raise personal.PersonalError('invalid_corporate_pac') from None
     if any(rules.match(f'https://{host}:443') for host in guard.direct):
         raise personal.PersonalError('blocked')
-    guard.bind_rules(desk.path.parent, rules)
+    guard.bind_rules(data, rules)
     plan = (guard.stamp, rules.digest, guard.rows)
     if not start:
         ticket = secrets.token_hex(16)
         desk._pac_review = (ticket, identity, time.monotonic() + 120, plan)
-        return dict(review=ticket, account=_account(item), rows=guard.rows, pac_sha256=guard.digest,
+        return dict(review=ticket, account=account, rows=guard.rows, pac_sha256=guard.digest,
                     upstream_pinned=True, applied=False)
     if plan != review[3] or time.monotonic() >= review[2]:
         raise personal.PersonalError('preview_expired')
     guard.binding = secrets.token_hex(16)
-    return item, guard
+    return (endpoint if windows else item), guard
 
 
 def action(desk, body):
@@ -204,6 +292,20 @@ def action(desk, body):
             if body['action'] == 'preview':
                 return result
             item, guard = result
+            if isinstance(guard, _KerberosGrant):
+                try:
+                    desk.listener = KerberosListener(guard.path.parent.parent, host='127.0.0.1', port=0,
+                                                     lan=False, endpoint=item, guard=guard)
+                except corporate_pac.CorporatePACError as exc:
+                    raise personal.PersonalError(exc.code) from None
+                guard.active = True
+                reply = _status(desk)
+                if not reply.get('active', {}).get('url'):
+                    raise personal.PersonalError('unavailable')
+                threading.Thread(target=_watch, args=(desk, guard, None), name='personal-pac', daemon=True).start()
+                # Only this response contains the local Basic key. The SSPI
+                # output is confined to the proxy connection on the listener loop.
+                return dict(reply, local_key=desk.listener.token)
             desk._open_listener([item], body, pac_guard=guard)
             binding = system_proxy_gateway._Selection(SimpleNamespace(personal=desk), True)
 

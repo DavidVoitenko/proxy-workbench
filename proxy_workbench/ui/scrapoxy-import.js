@@ -188,7 +188,7 @@
       storage.append(new Option(personal('chooseStorage'), ''), new Option(personal('thisSessionOnly'), 'session'));
       if (plan.system_available) storage.append(new Option(personal('systemPasswordStore'), 'system'));
       if (plan.file_unlocked) storage.append(new Option(personal('encryptedFile'), 'file'));
-      const differences = node('div', 'imp-counters'), conflicts = node('div');
+      const differences = node('div', 'imp-counters'), conflicts = node('div'), group = node('div');
       differences.setAttribute('role', 'status');
       const [replaceLabel, warning, ambiguous] = rotationLabels[lang] || rotationLabels.en;
       const changed = hint(''), existing = hint(text('existing'));
@@ -237,6 +237,7 @@
         }
       });
       async function submit(action) {
+        group.replaceChildren();
         const receipt = ticket;
         ticket = null;
         clearTimeout(expiration);
@@ -251,7 +252,9 @@
           if (request !== current) return;
           status.textContent = personal('added') + ' ' + result.added + ' ' + personal('skipped') + ' ' + result.skipped;
           if (result.changed) status.textContent += ' · ' + personal('passwordsChanged') + ' ' + result.changed;
-          summary.replaceChildren(hint(text('next')));
+          summary.replaceChildren(hint(text('next')), group);
+          group.replaceChildren();
+          if (result.batch) offerGroup({batch:result.batch});
           if (result.added && result.batch) {
             summary.append(button(text('reviewBatch'), () => {
               if (request === current) document.dispatchEvent(new CustomEvent('pwb:scrapoxy-batch', {
@@ -270,14 +273,163 @@
       }
       function failure(error) {
         const code = error?.code;
+        if (['scrapoxy_stale','check_selection_changed','invalid_selection'].includes(code)) return text('groupStale');
+        if (code === 'expired') return personal('expired');
+        if (code === 'interval_active') return personal('skipCount');
+        if (code === 'invalid_target') return personal('enterAnHttpOrHttpsAddress');
+        if (code === 'invalid_denylist') return uiLabel('blocklist.failed');
+        if (code === 'check_cooldown') return uiLabel('resumeOwn.cooldown');
         if (code === 'ambiguous_access') return ambiguous;
         if (code === 'busy') return personal('waitForTheCurrentCheckTo');
         if (code === 'disconnect_first') return personal('stopThePrivateGatewayFirst');
         if (code === 'provider_conflict') return personal('disconnectTheProviderBeforeChangingManaged');
         if (code === 'vault_changed') return personal('theFileChangedOnDiskReopen');
         if (code === 'vault_write') return personal('unableToSaveCheckDiskSpace');
-        return ['preview_expired','check_selection_changed'].includes(code)
+        return code === 'preview_expired'
           ? uiLabel('provider.theListChangedOrThePreview') : personal('actionFailedCheckTheInputAnd');
+      }
+      function offerGroup(scope) {
+        const panel = node('div'), notice = hint('');
+        const active = () => current === request && panel.isConnected;
+        const store = storage.selectedOptions[0].textContent;
+        notice.setAttribute('aria-live','polite');
+        const reviewButton = button(text('reviewGroup'), async () => {
+          reviewButton.disabled = true;
+          notice.textContent = personal('working');
+          try {
+            const plan = await post({action:'review-group', ...scope});
+            if (!active()) return;
+            notice.textContent = '';
+            reviewButton.hidden = true;
+            showGroup(plan);
+          } catch (error) {
+            notice.textContent = failure(error);
+            reviewButton.disabled = false;
+          }
+        });
+        group.replaceChildren(reviewButton, notice, panel);
+
+        function showGroup(plan) {
+          const profiles = node('select'), url = node('input'), details = hint(''), report = node('div');
+          const lines = personal('line') + ' ' + plan.lines.join(', ');
+          const label = (title, control) => node('label','',node('span','',title),control);
+          url.type = 'url';
+          url.required = true;
+          url.maxLength = 2048;
+          url.placeholder = 'https://example.org/';
+          profiles.autocomplete = url.autocomplete = 'off';
+          profiles.append(new Option('—', ''));
+          for (const p of plan.profiles) {
+            profiles.append(new Option(p.name + ' · ' + personal(p.storage === 'file' ?
+              'encryptedFile' : 'thisSessionOnly'), p.token));
+          }
+          const chosen = () => plan.profiles.find(p => p.token === profiles.value);
+          function describe() {
+            const spec = chosen()?.spec;
+            url.disabled = !!spec;
+            details.textContent = !spec ? '' : [spec.target, spec.expected_status && 'HTTP ' + spec.expected_status,
+              spec.contains, spec.interval_min && personal('targetMinInterval') + ' ' + spec.interval_min,
+              spec.exit_lookup && personal('exitCountry'), spec.reference && 'SHA-256 ' + spec.reference.sha256,
+              spec.reference_pair?.text, spec.reference_pair?.js,
+              spec.ipv6_pin && personal('pinConfirm') + ' ' + spec.ipv6_pin.address].filter(Boolean).join(' · ');
+          }
+          profiles.addEventListener('change', describe);
+          let run, generation = 0;
+          const start = button(text('groupStart'), async () => {
+            if (!active() || start.disabled) return;
+            const p = chosen();
+            if (!p && !url.reportValidity()) return;
+            if (!p) {
+              const target = new URL(url.value);
+              if (!['http:','https:'].includes(target.protocol) || target.username || target.password || target.hash) {
+                notice.textContent = personal('enterAnHttpOrHttpsAddress');
+                return;
+              }
+            }
+            if (!confirm([text('groupStart'), store, t('results.selectedCount', {count:plan.lines.length}),
+                lines, ...(p ? [profiles.selectedOptions[0].text, details.textContent] : [url.value]),
+                text('own')].join('\n'))) return;
+            start.disabled = profiles.disabled = url.disabled = file.disabled = true;
+            summary.inert = true;
+            notice.textContent = personal('working');
+            try {
+              const result = await post({action:'check-group', batch:plan.batch, approval:plan.approval,
+                confirm:true, ...(p ? {profile:p.token} : {target:url.value})});
+              if (!active()) return;
+              clearTimeout(expiration);
+              ticket = recompare = null;
+              summary.replaceChildren(group);
+              status.textContent = '';
+              plan.approval = result.approval;
+              run = result.run;
+              report.replaceChildren();
+              stop.hidden = false;
+              stop.focus();
+              poll(++generation);
+            } catch (error) {
+              if (active()) {
+                notice.textContent = failure(error);
+                report.replaceChildren();
+                release();
+              }
+            } finally {
+              summary.inert = false;
+            }
+          });
+          function release() {
+            stop.hidden = true;
+            file.disabled = profiles.disabled = start.disabled = false;
+            describe();
+          }
+          const stop = button(personal('stopCheck'), () => poll(++generation, true));
+          stop.hidden = true;
+          const states = {passed:'working3', expired:'expired', skipped:'skipCount', blocked:'blocked',
+            auth_failed:'wrongLoginOrPassword', auth_required:'loginRequired', dns_error:'domainNotResolved',
+            timeout:'timedOut', unavailable:'unavailable', network_down:'networkDown',
+            target_unavailable:'targetUnavailable', vault_locked:'passwordStoreLocked',
+            geo_unavailable:'localCountryDatabaseUnavailableExitCountry'};
+          const state = code => code === 'pending' ? text('groupPending') : code === 'network_uncertain' ?
+            uiLabel('resumeOwn.uncertain') : personal(Object.hasOwn(states,code) ? states[code] : 'checkFailed');
+          async function poll(version, stopping = false) {
+            if (!active() || generation !== version) return;
+            if (stopping) stop.disabled = true;
+            try {
+              const data = await post({action:stopping ? 'stop-group' : 'group-progress', batch:plan.batch, run});
+              if (!active() || generation !== version) return;
+              notice.textContent = [text('groupResults'), data.checked + ' / ' + data.rows.length,
+                personal('working2') + ' ' + data.passed, personal('errors') + ' ' + (data.checked - data.passed),
+                personal('skipped2') + ' ' + data.skipped, data.error && state(data.error),
+                data.running ? personal('working') : data.stopped && text('groupStopped'),
+                !data.running && data.expired && text('groupStale')].filter(Boolean).join(' · ');
+              const rows = node('ul');
+              for (const row of data.rows) {
+                const item = node('li','',[personal('line') + ' ' + row.line, state(row.status),
+                  row.country, Number.isFinite(row.latency_ms) && row.latency_ms + ' ms'].filter(Boolean).join(' · '));
+                rows.append(item);
+              }
+              report.replaceChildren(rows);
+              if (data.running) setTimeout(() => poll(version), 600);
+              else {
+                release();
+                start.disabled = data.expired;
+                document.dispatchEvent(new Event('pwb:personal-change'));
+              }
+            } catch (error) {
+              if (!active() || generation !== version) return;
+              notice.textContent = failure(error);
+              release();
+            } finally {
+              if (generation === version) stop.disabled = false;
+            }
+          }
+          panel.append(hint(text('groupScope')), hint(store + ' · ' + lines),
+            hint(personal('useOnlyTrustedProxiesTheOperator')));
+          if (plan.expired.length) panel.append(hint(personal('expired') + ' · ' + plan.expired.join(', ')));
+          if (plan.profiles.length) panel.append(label(text('groupProfile'),profiles), details);
+          panel.append(label(personal('siteToCheck'),url), start, stop, report);
+          start.disabled = plan.expired.length === plan.lines.length;
+          (plan.profiles.length ? profiles : url).focus();
+        }
       }
       function update() {
         approve.disabled = !review?.new || !review.comparison;
@@ -325,6 +477,7 @@
         async function rotate(payload, numbers) {
           const comparison = review.comparison;
           rotating = file.disabled = storage.disabled = true;
+          group.replaceChildren();
           review = null;
           approve.checked = false;
           update();
@@ -417,6 +570,7 @@
         approve.checked = false;
         update();
         differences.replaceChildren();
+        group.replaceChildren();
         conflicts.replaceChildren();
         status.textContent = '';
         if (!storage.value) return;
@@ -431,6 +585,7 @@
             counter(missing, result.missing), counter(other, result.other));
           status.textContent = '';
           review = result;
+          if (result.unchanged) offerGroup({ticket, storage:storage.value, comparison:result.comparison});
           existing.hidden = !!result.changed_lines?.length;
           if (result.changed_lines?.length) showConflicts(result.changed_lines, version);
           update();
@@ -449,7 +604,7 @@
         hint(personal('sessionEntriesAndPasswordsAreLost')));
       if (!plan.system_available) summary.append(hint(personal('systemPasswordStoreUnavailable')));
       if (!plan.file_unlocked) summary.append(hint(personal('toSaveInAnEncryptedFile')));
-      summary.append(node('label','check-label',approve,node('span','',text('own'))), save, merge);
+      summary.append(node('label','check-label',approve,node('span','',text('own'))), save, merge, group);
     }
   }
 

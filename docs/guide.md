@@ -4,6 +4,12 @@
 
 ## New in the development checkout
 
+In **Results**, [show the latest private TLS node checks](personal-nodes.md#see-live-results-and-continue-a-stopped-check)
+or [inspect a partial direct comparison](control-intervals.md). Use
+**Gateway → Personal TLS nodes → Review unfinished rows** after cancellation.
+On a dedicated Linux machine, [authorize automatic tunnel recovery](vpn-linux-tun.md#recover-after-a-network-change)
+only if you accept reconnecting through a different network.
+
 Open **Gateway → Personal TLS nodes** to [check your own VLESS, VMess
 or Trojan links](personal-nodes.md#check-nodes-in-desktop) against your
 HTTPS service. Under **Sources → My proxies** you can [save an SSH
