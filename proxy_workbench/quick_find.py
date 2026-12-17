@@ -196,12 +196,13 @@ def _policy(wb, config, minimum):
     return policy, denylist
 
 
-def _cached_measurements(conn, identity, members, window, now):
+def _cached_measurements(conn, identity, members, window, now, *, compact=True):
     """The current result key has at most one row per selected endpoint."""
     marks, ids = window
     # The same read transaction already bound each ID to its canonical
     # address and checked membership, origin and access in _cached_candidates.
-    sql = f"""SELECT r.proxy, CAST(r.payload AS BLOB), r.endpoint_id, {engine._MEASUREMENT_SUMMARY}
+    summary = engine._MEASUREMENT_SUMMARY if compact else 'NULL'
+    sql = f"""SELECT r.proxy, CAST(r.payload AS BLOB), r.endpoint_id, {summary}
               FROM results r WHERE r.profile=? AND r.profile_id=? AND r.profile_revision=?
               AND r.access_id=? AND r.access_revision=? AND r.endpoint_id IN ({marks})
               {engine._KEEP_POSSIBLY_FRESH}"""
@@ -220,14 +221,15 @@ def _cached_measurements(conn, identity, members, window, now):
 
 
 def _matches(wb, identity, selected, policy, denylist, minimum, now, window, job_id=None, *,
-             poll=None, members=None, cutoff=None, include_latency=False):
+             poll=None, members=None, cutoff=None, include_latency=False, type_evidence=None):
     if not selected:
         return
+    compact = type_evidence is None
     if members is not None:
-        rows = _cached_measurements(wb.conn, identity, members, window, now)
+        rows = _cached_measurements(wb.conn, identity, members, window, now, compact=compact)
     else:
         rows = engine._scoped_measurements(wb.conn, identity.profile_id, identity, engine.PUBLIC_ACCESS, policy,
-                                           frozen=selected, compact=True, window=window, fresh_at=now)
+                                           frozen=selected, compact=compact, window=window, fresh_at=now)
     for address, row, endpoint, _ in rows:
         if row.get('endpoint_id', endpoint) != endpoint:
             continue
@@ -254,6 +256,9 @@ def _matches(wb, identity, selected, policy, denylist, minimum, now, window, job
             latency = row.get('latency_ms')
             if type(latency) in (float, int) and 0 <= latency <= sys.float_info.max:
                 item['latency_ms'] = latency
+        if type_evidence is not None:
+            # Keep raw attempts inside this read. Only return the verified names.
+            item['checked_types'] = type_evidence(row)
         yield item
 
 
@@ -301,7 +306,8 @@ def _cached_candidates(conn, args, countries, geo, cap, *, after=None, added_by=
     return members, selected
 
 
-def cached(wb, args, countries, *, cap, min_valid_seconds=0, timeout=15, poll=None, include_latency=False):
+def cached(wb, args, countries, *, cap, min_valid_seconds=0, timeout=15, poll=None, include_latency=False,
+           type_evidence=None):
     """Read one private snapshot. No run, source fetch, measurement or cache write."""
     started = time.monotonic()
     if not 1 <= args.want <= min(cap, 1000) or not cap <= 5000 or not 0 <= min_valid_seconds <= 86400:
@@ -330,7 +336,8 @@ def cached(wb, args, countries, *, cap, min_valid_seconds=0, timeout=15, poll=No
             window = (','.join('?' for _ in ids), ids)
             cutoff = best[-1]['valid_until'] if len(best) == args.want else None
             rows = _matches(wb, identity, selected, policy, denylist, minimum, now, window, poll=poll,
-                            members=members if unique else None, cutoff=cutoff, include_latency=include_latency)
+                            members=members if unique else None, cutoff=cutoff, include_latency=include_latency,
+                            type_evidence=(lambda row: type_evidence(row, config['targets'])) if type_evidence else None)
             best = heapq.nsmallest(args.want, chain(best, rows), key=lambda row: (-row['valid_until'], row['proxy']))
         # A long read must not return an address already expired at delivery.
         at = wb.clock()

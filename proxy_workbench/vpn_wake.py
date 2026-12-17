@@ -187,7 +187,7 @@ class DeliveryGuard:
         action = body.get('action')
         if action not in ('status', 'wake-status', 'restore-status', 'restore-issue',
                           'issue', 'invite', 'reach-issue', 'renew', 'label', 'export', 'country-export', 'app-export', 'router-export',
-                          'udp-template', 'udp-import', 'udp-probe', 'udp-export',
+                          'udp-template', 'udp-import', 'udp-probe', 'udp-export', 'two-hop-export',
                           'check', 'readiness', 'formats'):
             return dispatch(body)
         reading = action in ('status', 'wake-status', 'restore-status')
@@ -239,6 +239,7 @@ class DeliveryGuard:
 def interrupt(app, reason, *, online=None, network_state=None, route_available=None):
     """Call outside the personal desk and preview locks. Preview is opt-in."""
     preview = getattr(app, 'vpn_preview', None)
+    panel = getattr(app, '_network_trust', None)
 
     def close(*, permanent):
         # Set the delivery hold before a slow runtime stop. Still close the
@@ -250,9 +251,13 @@ def interrupt(app, reason, *, online=None, network_state=None, route_available=N
                 runtime = getattr(app, name, None)
                 if runtime is not None:
                     stops.callback(runtime.stop)
+            if panel is not None and reason in ('sleep', 'wake', 'network'):
+                panel.interrupt_port()
 
     if preview is None:
         close(permanent=False)
     else:
         preview.delivery.interrupt(reason, close, online=online, network_state=network_state,
                                    route_available=route_available)
+        if panel is not None and reason in ('wake', 'network'):
+            panel.refresh_port()

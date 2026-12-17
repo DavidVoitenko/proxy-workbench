@@ -339,3 +339,49 @@ RTP packets and received all 50 replies. The service saw the UDP socket
 owned by the approved relay and received nothing at the adjacent test port.
 The prior TCP check was seeded. A live call in a messaging app remains
 unverified.
+
+### Use two personal HTTPS proxies in order
+
+Use **Sources → VPN setup → Two private HTTPS proxies** to export a
+Mihomo profile for one HTTPS service you operate. Enable the
+[VPN preview](vpn-preview.ru.md#как-открыть-панель) first. Your service
+must use TCP 443. Each proxy must have its own public IPv4 address and a
+certificate trusted by the client for that IP. The first must permit a
+connection to the second, and the second must permit the service.
+
+1. In **My proxies**, check both personal HTTPS proxies against the same
+   HTTPS service. Make that the most recent successful check on both.
+   The two individual checks do not prove that the entire route works.
+2. In **VPN setup**, select the two accounts in the intended order. Leave
+   separate site, country, application and traffic budget options off.
+   Enter the exact service hostname without a scheme, port or path.
+   Local names and protected categories are excluded.
+3. Review the first and second rows. Use **Reverse order** if needed.
+   Confirm trust after editing. Choose **Review route**, review the
+   destination and confirm ownership. For accounts with a login, approve
+   a separate warning about plaintext credentials. Cancel to leave
+   credentials out of downloads. The review expires after two minutes.
+4. Save `private-route.yaml` in a private folder. Import it into an
+   independently verified Mihomo client. Use rule mode and your own local
+   ingress. The profile does not start a system tunnel or open a listener.
+   Do not merge it with other route rules. Delete obsolete copies when
+   access changes. Revocation in Desktop cannot recall a static file.
+
+The [Mihomo dialer-proxy field](https://wiki.metacubex.one/en/config/proxies/#dialer-proxy)
+on the second entry names the first entry. The profile rejects UDP, IPv6
+destinations and unmatched traffic. There is no direct or alternate
+outbound in its rules. The client can retry a failed connection through
+the same route. Consider this when budgeting connections. The TCP port
+rule does not inspect application data. Your client must still validate
+the destination's TLS certificate.
+
+**Verification scope.** In an isolated Linux ARM64 guest with no external
+network adapter, Mihomo 1.19.35 used an export from the owner API. The
+test added a loopback HTTP ingress. Each of two TLS proxies authenticated
+its own test login in the requested order. A separate HTTPS service
+returned a fresh marker and received no proxy authorization header.
+Another domain and port were refused. Stopping either proxy prevented
+delivery. The prior successful account checks were seeded. The
+[Desktop tests](../tests/test_vpn_two_hop185.py) cover order reversal,
+private download, expired reviews, restrictions and stale access.
+No external provider, mobile client or system VPN was used.

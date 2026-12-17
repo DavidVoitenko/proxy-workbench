@@ -55,7 +55,7 @@ _TOOLS = {
     'vpn-grants/revoke-batch': '--id= --expires-within-hours= --reason= --confirm=',
     'vpn-grants/shorten': '--id= --until= --reason= --confirm=',
     'home-metrics': '--data= --min= --max-age= --label= --format= --write=',
-    'vpn-policy/explain': '--file= --blocklist=',
+    'vpn-policy/explain': '--file= --blocklist= --transport=',
     'vpn-policy/validate': '--blocklist=',
     'vpn-policy/dry-run': '--file= --app= --exit-id= --answer= --blocklist=',
     'vpn-conflicts': '--local --format= --json --data-dir= --lang= --guidance',

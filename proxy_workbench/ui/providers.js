@@ -1211,6 +1211,10 @@
         if (current !== turn) return;
         message.textContent = '';
         if (!data.scope && data.error) {
+          if (payload.action === 'reconcile' && !['rate_limited','account_unavailable','vault_unavailable','busy','revoked','stale_snapshot'].includes(data.error)) {
+            message.textContent = text('unverified');
+            return;
+          }
           message.textContent = payload.action === 'status' && data.error !== 'protected' ? text('missing') : reason(data.error, data.wait_seconds);
         } else done(data);
       } catch {
@@ -1294,7 +1298,9 @@
       const {scope} = data;
       area.replaceChildren(hint(text('plan', data)), hint(data.ips.join(' · ')));
       if (data.record) area.append(hint(text('record', data)));
-      if (['add_unconfirmed','added_no_delete','removal_unconfirmed'].includes(data.state)) {
+      if (data.removal) {
+        area.append(hint(text('pendingRemoval', data)));
+      } else if (['add_unconfirmed','added_no_delete','removal_unconfirmed'].includes(data.state)) {
         area.append(hint(text(data.state)), hint(text('unknown')));
       } else if (data.state === 'verified') area.append(hint(text('verified')));
       if (data.running) {
@@ -1308,7 +1314,13 @@
         }, 3000);
       } else {
         const error = data.blocked || data.error;
-        if (error) area.append(hint(reason(error, data.wait_seconds)));
+        if (data.removal) {
+          area.append(button(text('reconcile'), () => {
+            if (confirm(text('confirmReconcile', data))) {
+              request({action:'reconcile', scope, removal:data.removal, confirm:true}, render);
+            }
+          }));
+        } else if (error) area.append(hint(reason(error, data.wait_seconds)));
         if (!data.blocked) review(scope);
       }
       if (!data.stopping && data.blocked !== 'revoked') {

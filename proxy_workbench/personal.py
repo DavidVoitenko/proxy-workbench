@@ -376,7 +376,7 @@ class _PrivateCheckRun(engine._CheckRun):
 class _CheckQueue:
     """One finite selection. All mutations and status reads hold the desk lock."""
 
-    def __init__(self, items, limits, slots=None, *, launch_limits=None):
+    def __init__(self, items, limits, slots=None, *, launch_limits=None, manual=False):
         self.limits = limits
         self.workers = CHECK_WORKERS if launch_limits is None else launch_limits['workers']
         self.rate = CHECK_RATE if launch_limits is None else launch_limits['rate']
@@ -387,11 +387,19 @@ class _CheckQueue:
         keys = [_provider_name(item['provider']).casefold() for item in items]
         for key, item in zip(keys, items):
             self.pending[key].append(item)
-        self.fair = not limits.keys().isdisjoint(self.pending)
-        # Without an applicable limit preserve the exact input order.
+        # A long run of one provider can otherwise occupy every worker
+        # before the next provider gets even its first check.
+        self.share = (manual and self.workers > 1 and len(self.pending) > 1
+                      and any(len(group) >= self.workers for group in self.pending.values()))
+        self.fair = self.share or not limits.keys().isdisjoint(self.pending)
         self.ready = deque(self.pending if self.fair else keys)
 
     def take(self, progress):
+        # Round robin alone can still fill all slots with slow checks as
+        # fast ones finish. Give a waiting peer first try at the last slot.
+        # If the gateway blocks it, the usual scan still uses the slot.
+        if self.share and len(self.ready) > 1 and self.active[self.ready[0]] == self.workers - 1:
+            self.ready.rotate(-1)
         for _ in range(len(self.ready)):
             key = self.ready.popleft()
             if self.slots is None or self.slots.key != key:
@@ -992,7 +1000,7 @@ class PersonalDesk:
         # a new manual check starts. Each worker owns a fresh pair of counters.
         self.outcomes = Counter()
         self._check_queue = _CheckQueue(items, limits, self.listener.slots if self.listener else None,
-                                       launch_limits=launch_limits)
+                                       launch_limits=launch_limits, manual=manual)
         self._check_queue.remaining = remaining
         self._check_queue.scheduled = scheduled
         resuming = original is not None or bool(scheduled and scheduled.resuming)

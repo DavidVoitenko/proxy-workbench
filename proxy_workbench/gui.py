@@ -9009,7 +9009,10 @@ class Handler(BaseHTTPRequestHandler):
             try:
                 conn = self.app.read_connection()
                 with closing(conn) if conn is not None else nullcontext():
-                    if 'recovery' in payload:
+                    if 'batch' in payload:
+                        from . import target_health_batch
+                        data = target_health_batch.desktop(conn, payload)
+                    elif 'recovery' in payload:
                         data = local_failures.recovery(conn, payload)
                     elif 'item' in payload or 'attempt' in payload:
                         data = local_failures.explain(conn, payload)

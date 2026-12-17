@@ -1230,6 +1230,76 @@
       }
       return '';
     }
+    const routeLabel = key => uiLabel('twoHop.' + key);
+    const routeHost = node('input'), routeOrder = node('div');
+    Object.assign(routeHost, {type:'text', maxLength:253, autocomplete:'off', spellcheck:false, required:true});
+    let reversed = false;
+    const routeSwap = button(routeLabel('swap'), () => {
+      reversed = !reversed;
+      policyChanged();
+    });
+    const ordered = values => reversed ? values.reverse() : values;
+    function compatibleRoute() {
+      return selected.size === 2 && [...selected.keys()].every(row => row.scheme === 'https') &&
+        !restrict.input.checked && !byCountry.input.checked && !application.active() && budget.value === '';
+    }
+    function routeSummary() {
+      const [first, last] = ordered([...selected.keys()]);
+      return [routeLabel('first') + ' · ' + candidateLabel(first),
+        routeLabel('last') + ' · ' + candidateLabel(last)];
+    }
+    const routeReview = button(routeLabel('review'), async () => {
+      if (current !== generation || controls.inert || routeReview.disabled || !routeHost.reportValidity()) return;
+      const body = confirmed({action:'two-hop-export', step:'review', selection:ordered([...selected.values()]),
+        host:routeHost.value.trim().toLowerCase(), confirm:true});
+      const active = () => current === generation && routeReview.isConnected && trust.input.checked &&
+        compatibleRoute() && body.host === routeHost.value.trim().toLowerCase() &&
+        JSON.stringify(body.selection) === JSON.stringify(ordered([...selected.values()]));
+      message.textContent = uiLabel('personal.working');
+      controls.inert = restores.inert = true;
+      report.replaceChildren();
+      try {
+        const review = await post(body);
+        if (!active()) return;
+        if (typeof review.credentials !== 'boolean' || !/^[0-9a-f]{64}$/.test(review.token) ||
+            review.expires_in !== 120 || 'content' in review) throw new Error();
+        message.textContent = '';
+        const prompt = [...routeSummary(), body.host + ':443', routeLabel('authorize')];
+        if (!confirm(prompt.join('\n\n')) || !active()) return;
+        if (review.credentials && (!confirm(routeLabel('passwords') + '\n\n' + title('passwordWarning')) ||
+            !active())) return;
+        const result = await post({...body, step:'save', token:review.token, confirm_service:true,
+          confirm_credentials:review.credentials});
+        if (!active()) return;
+        if (result.filename !== 'private-route.yaml' || typeof result.content !== 'string') throw new Error();
+        const doc = JSON.parse(result.content), [entry, exit] = doc.proxies;
+        const rules = ['NETWORK,UDP,REJECT', 'IP-CIDR6,::/0,REJECT,no-resolve',
+          'AND,((NETWORK,TCP),(DOMAIN,' + body.host + '),(DST-PORT,443)),' + exit.name, 'MATCH,REJECT'];
+        if (doc.proxies.length !== 2 || doc.mode !== 'rule' || doc['allow-lan'] !== false ||
+            entry.server === exit.server || 'dialer-proxy' in entry || exit['dialer-proxy'] !== entry.name ||
+            !doc.proxies.every(p => p.type === 'http' && p.tls === true && p['skip-cert-verify'] === false) ||
+            doc.proxies.some(p => 'username' in p || 'password' in p) !== review.credentials ||
+            JSON.stringify(doc.rules) !== JSON.stringify(rules)) throw new Error();
+        await saveAsFallback(new Blob([result.content], {type:'application/octet-stream'}), result.filename);
+      } catch (error) {
+        if (current === generation) message.textContent = error?.code === 'preview_expired' ? title('interrupted') :
+          routeLabel(error?.code === 'two_hop_service' ? 'siteError' : 'failed');
+      } finally {
+        controls.inert = restores.inert = false;
+        if (current === generation) resetConsents();
+      }
+    });
+    const pairPanel = node('details', 'advanced-accordion',
+      node('summary', '', routeLabel('title')), hint(routeLabel('scope')), routeOrder,
+      node('label', '', routeLabel('service'), routeHost), node('div', 'button-row', routeSwap, routeReview));
+    pairPanel.id = 'vpn-two-hop';
+    routeHost.addEventListener('input', policyChanged);
+    function updatePair(confirmed) {
+      const ready = compatibleRoute();
+      routeOrder.replaceChildren(...(ready ? routeSummary().map(hint) : []));
+      routeSwap.disabled = !ready;
+      routeReview.disabled = !ready || !confirmed || !routeHost.value?.trim();
+    }
     function policyChanged() {
       forgetHomeReview();
       homeConsent.input.checked = false;
@@ -1302,6 +1372,7 @@
     function update() {
       const confirmed = trust.input.checked && selected.size && selected.size <= 30;
       updateUdp(confirmed);
+      updatePair(confirmed);
       if (!confirmed) udpPasswords.input.checked = false;
       const incompatible = (restrict.input.checked || byCountry.input.checked) && !portableRules();
       const single = byCountry.input.checked && selected.size < 2;
@@ -1337,6 +1408,7 @@
       entry.input.addEventListener('change', () => {
         udpFile.value = '';
         report.replaceChildren();
+        reversed = false;
         if (entry.input.checked) selected.set(candidate, {id, revision, storage});
         else selected.delete(candidate);
         showTransport(null);
@@ -1798,7 +1870,7 @@
       node('label', '', uiLabel('homeRouter.format'), routerTarget), routerExplanation,
       node('label', '', title('routerMaxExits'), routerCount),
       node('label', '', title('routerMaxBytes'), routerSize), routerSecrets.label, routerNote, routerSave, homeReview));
-    controls.append(application.panel);
+    controls.append(application.panel, pairPanel);
     if (status.share === 'ready') {
       controls.append(node('strong', '', uiLabel('familyHelp.invite')), hint(title('inviteReady')), node('label', '', title('inviteBudget'), budget),
         hint(title('inviteBudgetHint')), invite);

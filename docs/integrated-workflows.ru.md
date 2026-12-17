@@ -6,6 +6,10 @@
 
 ## Новые команды и действия
 
+- [Продолжение ограниченного поиска](quick-find.md#продолжить-после-недобора) использует остаток квоты. В результатах Desktop доступно [сопоставление сбоев по всей очереди](target-health.md#compare-the-whole-saved-job).
+- В истории провайдера можно [подтвердить соответствие замены](provider-replacement.md#match-a-completed-replacement-in-desktop), а в домашнем плане [сверить перенос Webshare](provider-allowlist.md#verify-an-interrupted-home-move) без повторной записи.
+- [Маршрут через два личных HTTPS-прокси](vpn-devices.md#use-two-personal-https-proxies-in-order) доступен в Desktop. [Настройка DNS по подписанному профилю](dns-lab.md#save-a-regional-choice-for-desktop-and-mihomo) и [управление сохранённым VPN в Windows](host-vpn.md#windows-cli) доступны в CLI.
+
 - [Профиль для одного UDP-сервиса](vpn-devices.md#limit-a-udp-profile-to-one-application-port) сохраняется после живого замера. Для обновлённого клиента есть [повторная проверка комплекта](device-bundle.md#recheck-a-saved-bundle).
 - Для [старых скриптов ProxyBroker](proxybroker.md#serve-an-existing-personal-port) и [Crawlee](crawlee.md#reuse-one-desktop-session) можно закрепить уже согласованный порт. Есть [диагностика обрывов](owner-fetch.md#check-the-reported-route) и [сверка замены у провайдера](provider-replacement.md#match-a-completed-replacement-in-the-cli).
 

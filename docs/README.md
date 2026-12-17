@@ -52,6 +52,11 @@ The guides cover the current checkout. The downloadable 3.1.0 builds predate pri
 
 ## New in this checkout
 
+- [Continue a short search](quick-find.md#продолжить-после-недобора), [require verified protocols](proxybroker.md#require-verified-protocols), [poll several jobs](api.md#poll-several-jobs-in-one-snapshot) or [compare the whole saved job in Desktop](target-health.md#compare-the-whole-saved-job).
+- [Check accounts across providers](provider-limits.md#remember-a-limit), [confirm a replacement match](provider-replacement.md#match-a-completed-replacement-in-desktop) or [verify an interrupted Webshare move](provider-allowlist.md#verify-an-interrupted-home-move).
+- [Use two personal HTTPS proxies](vpn-devices.md#use-two-personal-https-proxies-in-order), [explain the trust rules](vpn-policy.md#compare-the-three-trust-classes), [save a signed regional DNS choice](dns-lab.md#save-a-regional-choice-for-desktop-and-mihomo) or [manage a saved Windows VPN](host-vpn.md#windows-cli).
+- [Resume after wake](vpn-wake.md#events-and-limits) · [Stage a signed mirror package in Desktop](update-mirrors.md#stage-the-release-for-desktop).
+
 - [Export one UDP application port](vpn-devices.md#limit-a-udp-profile-to-one-application-port), [recheck a device bundle](device-bundle.md#recheck-a-saved-bundle), [try the Windows port check](vpn-port-windows.md) or [verify a helper profile](vpn-helper.md#use-a-reviewed-local-profile).
 - [Match a replacement](provider-replacement.md#match-a-completed-replacement-in-the-cli), [use a live ProxyBroker port](proxybroker.md#serve-an-existing-personal-port), [reuse one Crawlee session](crawlee.md#reuse-one-desktop-session) or [diagnose a reported transfer](owner-fetch.md#check-the-reported-route).
 - [Check an OCI runner](oci-cache.md#check-one-approved-manifest-from-the-runner), [save private port snapshots](export-events.md#periodic-private-snapshots-of-running-ports) or [check the Home Assistant installation](home-assistant.md#проверка-установки).

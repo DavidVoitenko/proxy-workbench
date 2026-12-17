@@ -6,6 +6,11 @@ The format follows Keep a Changelog and semantic versioning.
 
 ### Integrated source changes awaiting acceptance
 
+- Continue a bounded private search after a shortfall. Balance manual checks across providers and share overlapping progress reads under the same access conditions.
+- Compare a whole saved job, reconcile a replacement and verify interrupted Webshare moves from Desktop. Require protocol evidence in the ProxyBroker adapter.
+- Export a reviewed two-proxy HTTPS route for one service, explain VPN trust decisions and prepare both local DNS clients from a signed regional choice.
+- Pause the personal gateway promptly on sleep, control a saved Windows VPN from the CLI and resume staging a verified mirror download for Desktop.
+
 - Limit a measured UDP profile to one application port. Recheck approved device bundles after upgrades and verify an operator-provided profile in the local helper. Add a Windows-only command for local port ownership.
 - Bind a legacy ProxyBroker script to a live private listener, keep Crawlee checks in a single session and identify repeated incomplete responses from the same listener.
 - Reconcile local provider replacements, check a private OCI manifest from a runner, diagnose Home Assistant setup and keep dated snapshots of approved local ports.
