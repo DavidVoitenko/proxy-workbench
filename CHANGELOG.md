@@ -6,6 +6,11 @@ The format follows Keep a Changelog and semantic versioning.
 
 ### Integrated source changes awaiting acceptance
 
+- Reuse an idle SQLite reader for paginated job events and results. Compare provider inventories in batches and show IPv6 target evidence separately from exit addresses.
+- Choose one encrypted DNS server for Mihomo and a personal gateway, approve several trusted networks per port and review up to three owner-operated HTTPS ports from a phone.
+- Run the pinned WhatsApp chat proxy on a private Linux host and generate an offline setup guide after Docker reports the container healthy.
+- Review signed data releases in Desktop, prepare a local history of summary reports, handle approved public registry challenges and stage a verified WinGet tree offline.
+
 - Resume pending checks without reloading completed inputs. Avoid recounting unchanged API progress and skip lower-priority measurements in long private result lists.
 - Start a metered personal port with `proxybroker serve`, schedule a confirmed Webshare IP move and serve approved OCI images to identified clients over mutual TLS.
 - Export selected DoT or DoH endpoints, validate server and client version requirements, refresh local OpenClash subscriptions and detect route loss with Desktop in the background. The Unix helper supervises the worker process group separately.

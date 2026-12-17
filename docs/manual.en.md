@@ -38,6 +38,10 @@ This is the pinned install path for [issue 3](https://github.com/DavidVoitenko/p
 
 ## First check
 
+**Source checkout.** Select a profile to [filter for IPv6 target evidence](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/personal-history.md#ipv6-for-a-selected-target). This requires a successful HTTPS check with a literal IPv6 address. The exit IP family is shown separately.
+
+**Source checkout.** In **Sources and custom lists**, open [Signed data releases](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/asset-catalog.md#review-a-local-release-in-desktop). Provide the trusted public key, version and manifest SHA-256. Reviewing the package does not import it.
+
 1. Use a list you control. In **Sources** add an address without a password. For accounts with credentials use **My proxies** in a [source checkout](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/personal.md).
 2. In **Scan** choose an HTTPS page you have permission to check. Pick the expected status. If the page can return an error with HTTP 200, also require a short piece of text that appears only on a successful response.
 3. Start the check. Open **Results → Fresh** and expand one response. Confirm that the service responded as expected. A successful connection alone is insufficient.
@@ -65,6 +69,8 @@ For regular checks, [save the pair in a personal profile](https://github.com/Dav
 
 **Source checkout.** If a check should run only on one network, [restrict its personal schedule for one hour](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/trusted-networks.md#limit-an-existing-personal-schedule-to-one-network). Losing trust stops that schedule’s check. Other schedules and manual checks remain available. For [one device port](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/trusted-networks.md#pause-a-personal-gateway-when-the-network-changes), you can separately allow pausing when the network changes and resuming when it returns. A pause requested on the phone stays in force. On Linux, changing the Ethernet interface or gateway IP pauses the check even if the gateway MAC stays the same.
 
+**Source checkout.** You can select several [trusted networks](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/trusted-networks.md#pause-a-personal-gateway-when-the-network-changes) for a device port. Allow automatic return only on the networks you choose. Manual stops stay in force.
+
 **Source checkout.** When [resuming a check](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/run-stream-recovery.md#очередь-cli-и-повторный-запуск-pipeline), keep the same inputs to skip completed sources. To [move one Webshare IP authorization](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/provider-allowlist.md#schedule-one-approved-move), review the snapshot and approve the exact address.
 
 <a id="gateway"></a>
@@ -82,6 +88,8 @@ An owner can [let one phone choose a country](https://github.com/DavidVoitenko/p
 In the [browser extension](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/browser-extension.md#optional-manual-ip-measurement), request an IP check only after selecting the group. Disconnecting clears the result. For [LAN access](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/gateway-lan.md), use a separate password and check the selected network again after sleep or an address change.
 
 **Source checkout.** To [run one trusted CI command](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/allowlist-from-usage.md#run-one-trusted-ci-command), choose a stopped group and specify the allowed hostnames, byte limit and timeout. `allowlist-from-usage run` limits traffic through the temporary port. By default the rules exclude direct connections. For trusted HTTPS jobs on Linux, combine [process isolation](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/allowlist-from-usage.md#require-private-networking-on-linux) and [destination checks](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/allowlist-from-usage.md#require-a-public-dns-answer-for-each-tunnel) with `--strict-linux --public-dns`. This mode rejects plain HTTP forwarding.
+
+**Source checkout.** In [DNS Lab](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/dns-lab.md#save-one-selection-for-the-gateway-and-mihomo), one comparison selects a DoT or DoH server for both Mihomo and a [personal port](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/proxybroker.md#resolve-the-personal-proxy-over-dot-or-doh). Approve the selection separately in each client.
 
 **Source checkout.** For a [separate personal port](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/proxybroker.md#start-a-personal-port-from-the-cli), quit Desktop and use `proxybroker serve --data DATA --list-accounts` to review endpoints and revisions locally. Supply the selected account, revision and `--confirm-owner` to start. Other processes on this computer can use the port.
 
@@ -130,6 +138,8 @@ proxy-workbench export --data ./my-run --top 20 --sort quality
 
 **Source checkout.** Use `export-events --collect` to [keep local summaries](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/export-events.md#collect-summaries-on-disk) across interruptions without duplicating recent events. Summaries omit addresses. To [resume a saved queue](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/proxybroker.md#resume-a-saved-queue), pass its cursor with the same input file.
 
+**Source checkout.** To save summaries for one collection in a [dedicated local folder](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/export-events.md#archive-reports-for-one-collection), run `export-events --archive DIR --collection ID --once`.
+
 <a id="faq"></a>
 
 ## Frequently asked questions
@@ -163,6 +173,8 @@ Compare your version with the [published releases](https://github.com/DavidVoite
 **Source checkout.** On Linux with NetworkManager, set `PROXY_WORKBENCH_HOST_VPN=1` before launch to enable [temporary WireGuard profiles](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/wireguard-profile.md#временный-wireguard-в-desktop-linux) in **Gateway**. Confirming a connection can change system routes and DNS.
 
 **Source checkout.** Open **Sources → VPN setup** and create an HTTPS invitation. To [include your screenshots](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/device-invite.md#invitation-pictures), attach them before sharing the link. The first person to activate the invitation receives the images.
+
+**Source checkout.** In VPN setup you can [check up to three ports from a phone](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/vpn-share-tls.md#check-up-to-three-ports-on-the-same-server) with one link. This requires a private HTTPS address, configured ports and recipient approval. For WhatsApp, [start the dedicated service on your Linux host](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/whatsapp-proxy.md#review-and-start).
 
 **Source checkout.** [Check client requirements](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/device-bundle.md#apply-the-servers-client-requirements) before export. For [encrypted DNS in Mihomo](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/dns-lab.md#export-dot-or-doh-to-mihomo), confirm the client trusts the certificate issuer. To [refresh OpenClash](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/router-profile.md#refresh-openclash-from-a-local-subscription), use a local subscription file.
 

@@ -52,6 +52,10 @@ The guides cover the current checkout. The downloadable 3.1.0 builds predate pri
 
 ## New in this checkout
 
+- [Check several HTTPS ports from a phone](vpn-share-tls.md#check-up-to-three-ports-on-the-same-server), [review a data release in Desktop](asset-catalog.md#review-a-local-release-in-desktop) or [select trusted networks for a device port](trusted-networks.md#pause-a-personal-gateway-when-the-network-changes).
+- [Start the WhatsApp service on a private host](whatsapp-proxy.md#review-and-start), [choose DNS for two clients](dns-lab.md#save-one-selection-for-the-gateway-and-mihomo) or [filter by IPv6 target evidence](personal-history.md#ipv6-for-a-selected-target).
+- [Archive a collection report](export-events.md#archive-reports-for-one-collection), [pull approved Docker Hub blobs](oci-cache.md#approve-docker-hub-blob-storage) or [stage the WinGet catalog offline](package-managers.md#stage-and-check-a-winget-catalog-offline).
+
 - [Resume interrupted inputs](run-stream-recovery.md#очередь-cli-и-повторный-запуск-pipeline), [poll progress with ETags](api.md#poll-several-jobs-in-one-snapshot) or [start a personal CLI port](proxybroker.md#start-a-personal-port-from-the-cli).
 - [Review a provider IP move](provider-allowlist.md#schedule-one-approved-move), [update signed check presets](region-presets.md#automatic-remote-updates) or [preview source and check bundles](asset-catalog.md#pin-and-preview-a-release).
 - [Export encrypted DNS](dns-lab.md#export-dot-or-doh-to-mihomo), [validate minimum client versions](device-bundle.md#apply-the-servers-client-requirements), [refresh an approved router file](router-profile.md#refresh-openclash-from-a-local-subscription) or [handle route loss](vpn-wake.md#events-and-limits).
