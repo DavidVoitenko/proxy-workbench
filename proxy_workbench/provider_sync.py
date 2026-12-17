@@ -132,7 +132,7 @@ def _save_schedule(conn, source, minutes, rate_floor=None):
 
 
 def _scheduled_at(account):
-    # For 429 the original column remains the exact manual retry deadline.
+    # The original column remains the exact manual retry deadline.
     # A longer chosen interval only postpones the automatic attempt.
     at = account['next_sync']
     if account['failure'] == 'provider_rate' and _timestamp(account['rate_floor']):
@@ -812,7 +812,7 @@ class Sync:
                 return
             elif self.busy or self.desk.running:
                 if scheduled:
-                    # A local reschedule after an expired 429 must not turn
+                    # A local reschedule after a provider pause must not turn
                     # the extra minute into a new provider-imposed pause.
                     conn.execute("""UPDATE provider_account SET next_sync=?,
                         failure=CASE WHEN failure='provider_rate' THEN '' ELSE failure END
@@ -969,10 +969,12 @@ class Sync:
                     failed_at = time.time()
                     next_sync = pause_until if pause_until is not None else failed_at + period
                     if pause_key is not None and isinstance(exc, provider_lists.ProviderRate):
-                        # Keep the full minimum even if the wall clock moved
-                        # backwards during cleanup of an interrupted response.
+                        # Only HTTP 429 carries a local minimum. A 503 pause
+                        # always has an explicit deadline from the provider.
                         failed_at = max(failed_at, exc.received_at)
-                        next_sync = max(failed_at + INTERVAL, getattr(exc, 'retry_at', 0))
+                        next_sync = exc.retry_at
+                        if exc.status_code == 429:
+                            next_sync = max(failed_at + INTERVAL, next_sync or 0)
                         pause_until = next_sync
                         self._pauses[pause_key] = (next_sync, None if account else storage)
                     if account:
@@ -993,12 +995,15 @@ class Sync:
                                 conn.execute("""CREATE TABLE IF NOT EXISTS provider_review(
                                     source TEXT PRIMARY KEY REFERENCES provider_account(source) ON DELETE CASCADE)""")
                                 conn.execute('INSERT OR IGNORE INTO provider_review VALUES(?)', (source,))
-                            if saved.rowcount and code == 'provider_rate' and _has_schedule(conn):
-                                # A local rejection for an already paused key
-                                # never starts another full interval.
-                                anchor = failed_at if isinstance(exc, provider_lists.ProviderRate) else None
-                                conn.execute("""UPDATE provider_schedule SET rate_floor=?+interval_minutes*60
-                                    WHERE source=?""", (anchor, source))
+                            if saved.rowcount and code == 'provider_rate':
+                                # Even the default interval can outlast a short
+                                # outage. A locally blocked attempt starts no new period.
+                                minutes = current['interval_minutes']
+                                floor = failed_at + minutes * 60
+                                if isinstance(exc, provider_lists.ProviderRate) and floor > next_sync:
+                                    _save_schedule(conn, source, minutes, floor)
+                                elif _has_schedule(conn):
+                                    conn.execute('UPDATE provider_schedule SET rate_floor=NULL WHERE source=?', (source,))
                         if (batch and not cancelled and contacted and saved.rowcount and code in _RETRY_CODES
                                 and not _awaiting_review(conn, account)):
                             key_id = _account_id(storage, source, account['ref'])

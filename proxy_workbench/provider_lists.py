@@ -19,19 +19,22 @@ _NAMES = frozenset({'ipv4', 'ipv6', 'mobile', 'isp', 'mix', 'mix_isp', 'resident
 
 
 class ProviderRate(personal.PersonalError):
-    """Keep only numeric times from the response, never its raw headers."""
+    """Keep only the status and numeric times, never raw headers."""
 
-    def __init__(self, headers):
+    def __init__(self, headers, *, status_code=429):
         super().__init__('provider_rate')
+        self.status_code = status_code
         self.received_at = time.time()
         until = sourcedesk.retry_after_from_response(headers, now=self.received_at)
-        if until is not None and until > self.received_at:
-            self.retry_at = until
+        self.retry_at = until if until is not None and until > self.received_at else None
 
 
 def check_rate_limit(response):
-    if response.status_code == 429:
-        error = ProviderRate(response.headers)
+    if response.status_code in (429, 503):
+        error = ProviderRate(response.headers, status_code=response.status_code)
+        # An outage without a future deadline remains an ordinary failure.
+        if response.status_code == 503 and error.retry_at is None:
+            return
         # Close once here so a broken stream cannot mask the pause when
         # the enclosing HTTPX context manager releases this response.
         with suppress(httpx.HTTPError, httpx.StreamError, OSError):
