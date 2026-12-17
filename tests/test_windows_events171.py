@@ -23,7 +23,8 @@ class FakeWindows:
             NotifyIpInterfaceChange=Mock(side_effect=lambda *args: self.register_ip('interface', 13, *args)),
             CancelMibChangeNotify2=Mock(side_effect=self.cancel))
         api = SimpleNamespace(**vars(ct))
-        dlls = {'powrprof.dll': self.power_api, 'iphlpapi.dll': self.ip_api}
+        self.wlan_api = SimpleNamespace()
+        dlls = {'powrprof.dll': self.power_api, 'iphlpapi.dll': self.ip_api, 'wlanapi.dll': self.wlan_api}
         api.WinDLL = Mock(side_effect=lambda name, winmode: dlls[name])
         api.WINFUNCTYPE = getattr(ct, 'WINFUNCTYPE', ct.CFUNCTYPE)
         self.load = api.WinDLL

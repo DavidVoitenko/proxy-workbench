@@ -22,6 +22,14 @@ use the [snapshot watcher](trusted-networks.md#optional-snapshot-watcher)
 instead, it can supply the fresh confirmation without a tab. It needs a
 higher sequence number and a new observation taken after the interruption.
 
+On Windows, enable **Watch Wi-Fi on Windows** in **Trusted networks** to
+recheck the current access point after a network change or wake, even
+with the browser closed. Complete any sign-in, wait for Windows to report
+full access and confirm **I am online without a sign-in page** again.
+The original port can resume only with prior permission for that connection.
+A familiar network name at a different access point cannot authorize a
+return. **Stop observing** ends automatic readings and roaming monitoring.
+
 On Linux, leave Desktop and the NetworkManager watcher running. You can
 close the browser. After completing Wi-Fi sign-in, wait for full access
 and a local route. Desktop checks the current connection against your
@@ -113,14 +121,28 @@ changes. Even the first change ends delivery if the local addresses stay
 the same. Desktop groups bursts into at most four reports per second.
 Changes to a secondary route or adapter can also require a new review.
 Desktop does not read Wi-Fi names or save interface identifiers for these
-events. If a Windows notification is unavailable, the remaining notifications
-and the five-second checks continue. These cases were tested with simulated
-Windows notifications and a local subscription server. Physical sleep and
-network switching on Windows remain unverified.
+events.
+
+When Native Wi-Fi is available, Desktop also listens for connection,
+disconnection and adapter changes. After an opted-in Windows Wi-Fi watcher
+successfully reads the current connection, Desktop requests roaming
+notifications too. A switch reported by either source interrupts delivery
+even when the IP address and interface stay the same. A change on a secondary
+adapter can also interrupt delivery. Desktop reads only the notification
+source and event code. Scans and signal strength changes have no effect.
+A change during a Wi-Fi reading invalidates the reading even if the device
+has already returned to the original access point.
+
+If Windows denies roaming notifications, connection events and the opted-in
+watcher's regular readings continue. A brief roam between readings can then
+go unnoticed. If another Windows notification is unavailable, the remaining
+notifications and five-second checks continue. Tests used simulated Windows
+notifications and loopback clients. Physical sleep and Wi-Fi roaming on
+Windows remain unverified.
 
 On Windows 10 version 2004 and later, Desktop reads the system's
 [aggregate connectivity hint](https://learn.microsoft.com/en-us/windows/win32/api/netioapi/nf-netioapi-getnetworkconnectivityhint)
-at startup, on wake and on route or interface changes. It also listens for
+at startup, on wake and on route, interface or Wi-Fi changes. It also listens for
 [connectivity notifications](https://learn.microsoft.com/en-us/windows/win32/api/netioapi/nf-netioapi-notifynetworkconnectivityhintchange)
 and rereads the hint every five seconds, even if registration fails. These
 are local API calls. Desktop sends no test requests and reads no network
@@ -132,6 +154,10 @@ names. Windows can perform its own connectivity checks independently.
 - Missing, hidden, unknown or unrecognized connectivity levels and read
   errors pause delivery with `network_unsettled`. A restriction revokes
   current links even if a full-access notification follows immediately.
+- The first full-access hint at wake or a Wi-Fi change may describe the
+  previous connection. Desktop keeps the pause in place until it reads
+  full access again after another connectivity notification or the next
+  five-second check. A route change alone cannot shorten this wait.
 - New and replacement links, invitations and renewals require a fresh
   full-access reading and an available local route. A wake or browser
   event alone cannot lift a pause. Review and consent are still required.
