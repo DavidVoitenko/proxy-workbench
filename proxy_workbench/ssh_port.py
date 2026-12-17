@@ -64,15 +64,16 @@ def _input(path, *, private):
     return data, stamp
 
 
-def _plan(args):
-    _require(
-        sys.platform in ('darwin', 'linux')
-        and os.getuid() != 0
-        and os.getuid() == os.geteuid()
-        and os.getgid() == os.getegid(),
-        'ordinary_user_required',
-    )
-    _require(os.access(_SSH, os.X_OK), 'openssh_required')
+def _plan(args, windows=None):
+    if windows is None:
+        _require(
+            sys.platform in ('darwin', 'linux')
+            and os.getuid() != 0
+            and os.getuid() == os.geteuid()
+            and os.getgid() == os.getegid(),
+            'ordinary_user_required',
+        )
+        _require(os.access(_SSH, os.X_OK), 'openssh_required')
     server = browser_origin.public_ipv4(args.server)
     _require(re.fullmatch('[a-z_][a-z0-9_-]{0,31}', args.user) and args.user != 'root')
     _require(
@@ -84,8 +85,12 @@ def _plan(args):
     # Never resolve a supplied name at the remote server or reach private networks.
     address = browser_origin.public_ipv4(str(ip))
     _require(not (address == server and service == args.ssh_port), 'invalid_destination')
-    identity, stamp = _input(args.identity, private=True)
-    public, host_stamp = _input(args.server_key, private=False)
+    read = windows.read if windows else _input
+    identity, stamp = read(args.identity, private=True)
+    public, host_stamp = read(args.server_key, private=False)
+    if windows:
+        public = windows.host_key(args, public)
+        _require(windows.current(), 'review_changed')
     fields = public.strip().split(maxsplit=2)
     _require(
         len(fields) >= 2 and fields[0] == b'ssh-ed25519' and len(public.strip().splitlines()) == 1,
@@ -122,6 +127,8 @@ def _plan(args):
         issued,
         nonce,
     )
+    if windows:
+        values += ('windows-stdio',)
     if getattr(args, 'check_https', False):
         values += ('GET / HTTPS 200',)
     # A confirmation binds the exact review. Keep raw key material out of
@@ -138,10 +145,13 @@ def _plan(args):
         'fingerprint': 'SHA256:' + base64.b64encode(hashlib.sha256(key).digest()).decode().rstrip('='),
         'stamps': ((args.identity, stamp), (args.server_key, host_stamp)),
         'review': review,
+        'windows': windows,
     }
 
 
 def _same(plan):
+    if plan.get('windows') and not plan['windows'].current():
+        return False
     return all(wireguard_nm._stamp(Path(name).lstat()) == stamp for name, stamp in plan['stamps'])
 
 
@@ -151,10 +161,15 @@ def _command(args, plan, folder):
     with hosts.open('x', encoding='ascii') as stream:
         stream.write(f'{name} ssh-ed25519 {plan["key"]}\n')
     return [
-        _SSH,
-        '-F',
-        '/dev/null',
-        '-n',
+        _SSH, '-F', '/dev/null', '-n',
+        *_ssh_options(args, args.identity, '/dev/null', hosts),
+        '-L', f'{folder / "channel"}:{plan["address"]}:{plan["service"]}',
+        args.server,
+    ]
+
+
+def _ssh_options(args, identity, global_hosts, hosts):
+    return [
         '-N',
         '-T',
         '-a',
@@ -178,7 +193,7 @@ def _command(args, plan, folder):
         '-o',
         'UpdateHostKeys=no',
         '-o',
-        'GlobalKnownHostsFile=/dev/null',
+        f'GlobalKnownHostsFile={global_hosts}',
         '-o',
         f'UserKnownHostsFile={hosts}',
         '-o',
@@ -188,14 +203,11 @@ def _command(args, plan, folder):
         '-o',
         'ServerAliveCountMax=2',
         '-i',
-        args.identity,
+        identity,
         '-l',
         args.user,
         '-p',
         str(args.ssh_port),
-        '-L',
-        f'{folder / "channel"}:{plan["address"]}:{plan["service"]}',
-        args.server,
     ]
 
 
@@ -286,56 +298,93 @@ async def _authenticate(reader, writer, password, plan):
     return True
 
 
-async def _client(reader, writer, password, plan, channel, supervisor):
+async def _client(reader, writer, password, plan, channel, current):
     from .gateway import pipe
 
     remote = None
+    process = None
     try:
         async with asyncio.timeout(6):
             if not await _authenticate(reader, writer, password, plan):
                 await writer.drain()
                 return
-            _require(supervisor.poll() is None and _same(plan), 'ssh_closed')
-            other, remote = await asyncio.open_unix_connection(channel['path'])
-            sock = remote.get_extra_info('socket')
-            _require(
-                wireguard_schedule._same_process(sock, channel['pid']) and supervisor.poll() is None,
-                'ssh_closed',
-            )
+            _require(current(), 'ssh_closed')
+            if plan.get('windows'):
+                process = await plan['windows'].connect(channel)
+                other, remote = process.stdout, process.stdin
+                _require(process.returncode is None and current(), 'ssh_closed')
+            else:
+                other, remote = await asyncio.open_unix_connection(channel['path'])
+                sock = remote.get_extra_info('socket')
+                _require(
+                    wireguard_schedule._same_process(sock, channel['pid']) and current(),
+                    'ssh_closed',
+                )
             writer.write(b'\x05\x00\x00\x01' + _ZERO)
             await writer.drain()
         async with asyncio.TaskGroup() as work:
-            work.create_task(pipe(reader, remote, 60))
-            work.create_task(pipe(other, writer, 60))
+            sending = work.create_task(pipe(reader, remote, 60))
+            receiving = work.create_task(pipe(other, writer, 60))
+            if process:
+                # An SSH failure or a departing client ends this dedicated channel.
+                _, pending = await asyncio.wait((sending, receiving), return_when=asyncio.FIRST_COMPLETED)
+                for task in pending:
+                    task.cancel()
     except (OSError, ValueError, asyncio.IncompleteReadError, ExceptionGroup):
         pass
     finally:
-        if remote:
-            remote.close()
-        writer.close()
+        try:
+            if remote:
+                remote.close()
+            writer.close()
+        finally:
+            if process:
+                await plan['windows'].finish(process)
+
+
+async def _server(accept, port):
+    if not hasattr(socket, 'SO_EXCLUSIVEADDRUSE'):
+        return await asyncio.start_server(accept, _LOOPBACK, port, limit=16384, reuse_address=False)
+    # On Windows another process using SO_REUSEADDR could otherwise bind
+    # over this listener and receive the internal check's SOCKS credentials.
+    sock = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+    try:
+        sock.setsockopt(socket.SOL_SOCKET, socket.SO_EXCLUSIVEADDRUSE, 1)
+        sock.bind((_LOOPBACK, port))
+        return await asyncio.start_server(accept, sock=sock, limit=16384)
+    except BaseException:
+        sock.close()
+        raise
 
 
 async def _listen(args, plan, password, supervisor, channel, stop, alive):
     tasks = set()
+    end = wall = 0
+
+    def healthy():
+        if windows := plan.get('windows'):
+            _require(not windows.failed, 'cleanup_unconfirmed')
+            return True
+        return supervisor.poll() is None
 
     def accept(reader, writer):
         if len(tasks) >= 16 or stop:
             writer.close()
             return
-        task = asyncio.create_task(_client(reader, writer, password, plan, channel, supervisor))
+        task = asyncio.create_task(_client(reader, writer, password, plan, channel, current))
         tasks.add(task)
         task.add_done_callback(tasks.discard)
 
     def current():
         return (not stop and time.monotonic() < end and time.time() < wall and alive()
-                and supervisor.poll() is None and server.is_serving() and _same(plan))
+                and healthy() and server.is_serving() and _same(plan))
 
     checks = plan.get('checks')
     once = getattr(args, 'check_https', False)
     measurement = None
-    server = await asyncio.start_server(accept, _LOOPBACK, args.port, limit=16384, reuse_address=False)
+    server = await _server(accept, args.port)
     try:
-        _require(alive() and supervisor.poll() is None and _same(plan) and not stop, 'ssh_closed')
+        _require(alive() and healthy() and _same(plan) and not stop, 'ssh_closed')
         print(
             json.dumps(
                 {
@@ -351,7 +400,7 @@ async def _listen(args, plan, password, supervisor, channel, stop, alive):
         )
         end, wall = time.monotonic() + args.seconds, time.time() + args.seconds
         while not stop and time.monotonic() < end and time.time() < wall and alive():
-            _require(supervisor.poll() is None and _same(plan), 'ssh_closed')
+            _require(healthy() and _same(plan), 'ssh_closed')
             if measurement is not None and measurement.done():
                 result = measurement.result()
                 measurement = None
@@ -386,42 +435,51 @@ def _start(args, plan):
     password = wireguard_port._password(args.password_stdin).encode('ascii')
     _require(_same(plan) and alive(), 'review_changed')
     with wireguard_port._signals() as stop:
-        cmd = paths.worker_command('ssh-port', '--supervise')
-        env = {k: os.environ[k] for k in ('APPDIR', 'TMPDIR', 'HOME') if k in os.environ}
-        if paths.FROZEN:
-            env['PYINSTALLER_RESET_ENVIRONMENT'] = '1'
-        proc = subprocess.Popen(
-            cmd,
-            cwd=paths.PACKAGE.parent,
-            stdin=subprocess.PIPE,
-            stdout=subprocess.PIPE,
-            stderr=subprocess.DEVNULL,
-            env=env,
-            close_fds=True,
-            start_new_session=True,
-            umask=0o077,
-        )
-        try:
-            proc.stdin.write(json.dumps(vars(args)).encode('ascii') + b'\n')
-            proc.stdin.flush()
-            _require(select.select([proc.stdout], [], [], 23)[0], 'ssh_timeout')
-            raw = proc.stdout.readline(1024)
-            _require(raw, 'ssh_unavailable')
-            channel = json.loads(raw)
-            asyncio.run(_listen(args, plan, password, proc, channel, stop, alive))
-        finally:
-            with suppress(OSError):
-                proc.stdin.close()
-            proc.stdout.close()
-            try:
-                status = proc.wait(timeout=6)
-            except subprocess.TimeoutExpired:
-                proc.terminate()
-                proc.wait(timeout=3)
-                raise VpnError('cleanup_unconfirmed') from None
-            if status and not stop and sys.exc_info()[0] is None:
-                raise VpnError('ssh_unavailable')
+        if windows := plan.get('windows'):
+            channel = windows.prepare(args, plan, _ssh_options)
+            asyncio.run(_listen(args, plan, password, None, channel, stop, alive))
+            _require(not windows.failed, 'cleanup_unconfirmed')
+        else:
+            _start_unix(args, plan, password, stop, alive)
     print(json.dumps({'state': 'closed'}), flush=True)
+
+
+def _start_unix(args, plan, password, stop, alive):
+    cmd = paths.worker_command('ssh-port', '--supervise')
+    env = {k: os.environ[k] for k in ('APPDIR', 'TMPDIR', 'HOME') if k in os.environ}
+    if paths.FROZEN:
+        env['PYINSTALLER_RESET_ENVIRONMENT'] = '1'
+    proc = subprocess.Popen(
+        cmd,
+        cwd=paths.PACKAGE.parent,
+        stdin=subprocess.PIPE,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.DEVNULL,
+        env=env,
+        close_fds=True,
+        start_new_session=True,
+        umask=0o077,
+    )
+    try:
+        proc.stdin.write(json.dumps(vars(args)).encode('ascii') + b'\n')
+        proc.stdin.flush()
+        _require(select.select([proc.stdout], [], [], 23)[0], 'ssh_timeout')
+        raw = proc.stdout.readline(1024)
+        _require(raw, 'ssh_unavailable')
+        channel = json.loads(raw)
+        asyncio.run(_listen(args, plan, password, proc, channel, stop, alive))
+    finally:
+        with suppress(OSError):
+            proc.stdin.close()
+        proc.stdout.close()
+        try:
+            status = proc.wait(timeout=6)
+        except subprocess.TimeoutExpired:
+            proc.terminate()
+            proc.wait(timeout=3)
+            raise VpnError('cleanup_unconfirmed') from None
+        if status and not stop and sys.exc_info()[0] is None:
+            raise VpnError('ssh_unavailable')
 
 
 class _Parser(argparse.ArgumentParser):
@@ -434,7 +492,8 @@ def _parser():
     parser.add_argument('--server', required=True, metavar='IPV4')
     parser.add_argument('--ssh-port', type=int, default=22)
     parser.add_argument('--user', required=True)
-    parser.add_argument('--server-key', required=True, metavar='HOST_ED25519_PUB')
+    parser.add_argument('--server-key', required=True, metavar='HOST_ED25519_PUB',
+                        help='One Ed25519 host key (single known_hosts entry on Windows).')
     parser.add_argument('--identity', required=True, metavar='PRIVATE_KEY')
     parser.add_argument('--allow', required=True, metavar='[HOST=]IPV4:PORT')
     parser.add_argument('--check-https', action='store_true',
@@ -447,32 +506,41 @@ def _parser():
     return parser
 
 
+def _run(args, windows=None):
+    plan = _plan(args, windows)
+    if args.confirm is None:
+        _require(not args.password_stdin)
+        print(
+            json.dumps(
+                {
+                    'state': 'preview',
+                    'host_fingerprint': plan['fingerprint'],
+                    'port': args.port,
+                    'seconds': args.seconds,
+                    'confirm': plan['review'],
+                    'system_routes': False,
+                    **({'check_https': 'GET / HTTPS 200'} if args.check_https else {}),
+                }
+            )
+        )
+    else:
+        _require(args.confirm_owner, 'owner_confirmation_required')
+        _start(args, plan)
+    return 0
+
+
 def main(argv=None):
     argv = list(sys.argv[1:] if argv is None else argv)
     try:
-        if argv == ['--supervise']:
+        if argv == ['--supervise'] and sys.platform != 'win32':
             return _supervise()
         args = _parser().parse_args(argv)
-        plan = _plan(args)
-        if args.confirm is None:
-            _require(not args.password_stdin)
-            print(
-                json.dumps(
-                    {
-                        'state': 'preview',
-                        'host_fingerprint': plan['fingerprint'],
-                        'port': args.port,
-                        'seconds': args.seconds,
-                        'confirm': plan['review'],
-                        'system_routes': False,
-                        **({'check_https': 'GET / HTTPS 200'} if args.check_https else {}),
-                    }
-                )
-            )
-        else:
-            _require(args.confirm_owner, 'owner_confirmation_required')
-            _start(args, plan)
-        return 0
+        if sys.platform == 'win32':
+            from .ssh_port_windows import session
+
+            with session() as windows:
+                return _run(args, windows)
+        return _run(args)
     except VpnError as exc:
         code = exc.code
     except (

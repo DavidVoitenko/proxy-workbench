@@ -1,7 +1,8 @@
 # One application through your own SSH server
 
 On Linux or macOS with `/usr/bin/ssh`, use Desktop or `ssh-port` as an ordinary user.
-It exposes an authenticated SOCKS5 listener on `127.0.0.1` for one approved
+On Windows use the [command line](#windows-command-line) with the system OpenSSH client.
+Workbench exposes an authenticated SOCKS5 listener on `127.0.0.1` for one approved
 TCP service. Use a server and destination that you own or have permission
 to use. Clients outside that listener keep their normal network settings.
 Workbench never creates cloud resources, installs software on the server
@@ -16,21 +17,57 @@ the server restriction and your review. Use TLS at the application layer
 for the connection from the server to the service.
 
 Keep the following two files on the local machine. Use absolute paths,
-no symbolic links and only one link to each file.
+no symbolic links and only one link to each file. Windows has separate
+[host file and permission requirements](#windows-command-line).
 
 - `--server-key` is the server's public Ed25519 host key in OpenSSH
-  public-key format. Obtain it from the server administrator through
+  public-key format on Linux and macOS. Obtain it from the server administrator through
   a trusted channel. Confirm its SHA-256 fingerprint independently.
 - `--identity` is a private OpenSSH client key owned by your login, mode
-  `0400` or `0600`. Use a dedicated, narrowly authorized identity. The
+  `0400` or `0600` on Linux and macOS. Use a dedicated, narrowly authorized identity. The
   client uses batch mode and no agent. A key requiring a passphrase or a
   second interactive prompt cannot be used in this mode. Keep existing
   general-purpose keys protected.
 
-The client uses [OpenSSH local forwarding](https://man.openbsd.org/ssh)
-through a private Unix socket. It uses a pinned host key and ignores
+Linux and macOS use [OpenSSH local forwarding](https://man.openbsd.org/ssh)
+through a private Unix socket. Each platform uses a pinned host key and ignores
 personal SSH client configuration. No remote command, shell or agent
 forwarding is requested.
+
+## Windows command line
+
+Use a non-elevated terminal. Workbench looks only for `OpenSSH\ssh.exe` in
+the Windows system directory. It does not install OpenSSH or search PATH.
+Use a client that supports `-F none` and [stdio forwarding with `-W`](https://man.openbsd.org/ssh).
+
+1. Put the dedicated OpenSSH private key and a separate host file in a
+   private folder on a fixed local drive. Use absolute paths without
+   junctions, symbolic links, hard links, alternate streams, `%` or `$`.
+   Keep the private key free of adjacent `.pub` and `-cert.pub` files.
+2. In **Properties → Security → Advanced**, check that **you** own both
+   files. Each file needs inheritance disabled and exactly one permission
+   entry granting your login **Read** or **Full control**. Use dedicated
+   files prepared with these permissions. Avoid changing shared keys.
+3. For `--server-key`, use one ASCII line in known_hosts format with
+   the reviewed SSH server address, Ed25519 type and verified key. For
+   port 22 use `192.0.2.10 ssh-ed25519 BASE64`. For port 2222 use
+   `[192.0.2.10]:2222 ssh-ed25519 BASE64`. Replace the address and
+   `BASE64` with trusted values. Omit comments, extra keys and wildcards.
+4. Replace the reserved addresses, login, name and paths below. Keep
+   `--check-https` on both calls for the single HTTPS root check. Follow
+   [Review and connect](#review-and-connect) for the confirmation and password.
+
+```powershell
+proxy-workbench ssh-port --server 192.0.2.10 --ssh-port 22 --user workbench --identity 'C:\Keys\identity' --server-key 'C:\Keys\known_hosts' --allow 'files.example.test=192.0.2.20:443' --seconds 600 --check-https
+```
+
+On Windows, `listening` confirms only the authenticated loopback listener.
+Each accepted SOCKS request starts a separate SSH client after the password
+and destination checks. Only the approved numeric address and port go to
+`-W`. Private process pipes carry the stream. There is no additional TCP
+forwarding port. If the SSH login or host pin fails, the connection closes
+and the listener remains available until stopped or expired. Use the
+HTTPS result to verify delivery. Closing the CLI ends its SSH children.
 
 ## Desktop Gateway
 
@@ -124,7 +161,7 @@ fresh preview. Omit it for other TCP protocols.
    without local DNS resolution. Numeric access to a named destination
    is denied. Other names and ports are also denied.
 4. Request the intended resource in your client and verify its response.
-   The listener confirms a local SSH channel. A SOCKS success reply alone
+   On Linux and macOS the listener confirms a local SSH channel. A SOCKS success reply alone
    cannot confirm that the remote service accepted the connection.
    The initial listener event therefore reports `delivery: unverified`.
    With `--check-https`, look for a separate `state: https` event and
@@ -133,9 +170,9 @@ fresh preview. Omit it for other TCP protocols.
    a result arrives, treat the check as incomplete.
 5. Close the client and press Ctrl+C. The default lifetime is 600 seconds
    with a maximum of 86,400. The listener accepts up to 16 simultaneous
-   client connections. Each launch uses one SSH connection. A changed
-   file, failed SSH session or lost owner ends the launch. Workbench has
-   no automatic alternate exit or direct retry.
+   client connections. A changed file or lost owner ends the launch.
+   Linux and macOS share a single SSH session and stop if it fails.
+   Workbench has no automatic alternate exit or direct retry.
 
 ## Checking HTTPS with My proxies
 
@@ -178,6 +215,11 @@ The approved service received a random marker and sent back the expected
 reply. Killing the CLI closed the connection and cleaned up the private
 socket directory. Real VPS accounts, cloud costs and Windows were outside
 this check.
+
+Windows CLI tests substitute synthetic files and a local stdio process,
+simulate the TLS handshake and use loopback SOCKS5. Native Windows file
+permissions, process ownership and Windows OpenSSH still require a Windows
+run.
 
 Desktop unit tests use synthetic key data and a local Unix echo socket in place
 of an SSH server. They exercise the Gateway controls, authenticated SOCKS5
