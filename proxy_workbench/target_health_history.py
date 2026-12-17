@@ -42,13 +42,14 @@ def _records(conn, scope, position, *, endpoint=None):
                                 scope['profile_id'], scope['profile_revision']))
 
 
-def _history(conn, scope, keys, selected):
+def _history(conn, scope, keys, selected, *, include_later=False):
     """Match queue items by endpoint across jobs. A position only identifies the anchor."""
     endpoint = selected[0]
     if not isinstance(endpoint, str) or not endpoint:
         raise ValueError
     records = []
-    for key in reversed(keys[keys.index(scope['job_id']):]):
+    candidates = keys if include_later else keys[keys.index(scope['job_id']):]
+    for key in reversed(candidates):
         if not conn.execute("SELECT 1 FROM job WHERE id=? AND profile_id=? AND profile_revision=?",
                             (key, scope['profile_id'], scope['profile_revision'])).fetchone():
             continue

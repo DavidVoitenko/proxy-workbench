@@ -8977,7 +8977,9 @@ class Handler(BaseHTTPRequestHandler):
             try:
                 conn = self.app.read_connection()
                 with closing(conn) if conn is not None else nullcontext():
-                    if 'item' in payload or 'attempt' in payload:
+                    if 'recovery' in payload:
+                        data = local_failures.recovery(conn, payload)
+                    elif 'item' in payload or 'attempt' in payload:
                         data = local_failures.explain(conn, payload)
                     elif payload:
                         data = local_failures.build(conn, payload)

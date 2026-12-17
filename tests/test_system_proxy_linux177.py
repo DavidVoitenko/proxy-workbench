@@ -19,7 +19,7 @@ from tests.test_system_proxy_runtime136 import wait
 DEFAULTS = {'mode': 'none', 'http.host': '', 'http.port': 8080, 'https.host': '', 'https.port': 0,
             'http.use-authentication': False, 'ftp.host': '', 'socks.host': '', 'use-same-proxy': False,
             'autoconfig-url': ''}
-TARGET = gnome.GNOME.target(PORT)
+TARGET = gnome.DesktopGNOME.target(PORT)
 
 
 class Tree:
@@ -74,7 +74,7 @@ class Tree:
             self.store.user[key] = 'foreign.invalid'
         return True
 
-    set_int = set_string = stage
+    set_boolean = set_int = set_string = stage
 
     def reset(self, name):
         self.stage(name, None)
@@ -126,6 +126,15 @@ class LinuxDesktop(unittest.TestCase):
 
     def session(self, **kw):
         self.switch.run(PORT, stop=Stop(), probe=lambda p: HEALTHY, confirmed=True, **kw)
+
+    def test_shared_default_is_suspended_only_during_the_approved_session(self):
+        with patch.dict(DEFAULTS, {'use-same-proxy': True}):
+            for original in ({}, {'use-same-proxy': False}):
+                self.store.user = dict(original)
+                active = []
+                self.session(on_active=lambda *args: active.append(dict(self.store.user)))
+                self.assertEqual(active, [TARGET])
+                self.assertEqual(self.store.user, original)
 
     def test_preview_and_availability(self):
         for platform in ('gnome', 'linux'):

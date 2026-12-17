@@ -173,6 +173,51 @@
       detail.hidden = true;
       detail.replaceChildren();
     }
+    function historyButton(row, ticket, job_id) {
+      const label = (name, args) => uiLabel('failures.' + name, args);
+      const show = button(text('history'), async () => {
+        const serial = ++request;
+        const current = () => serial === request && ticket === revision && dialog.open && jobs.value === job_id;
+        const title = node('h3', '', label('historyTitle', {item:fmt(row.item)}));
+        const dismiss = button(t('common.close'), () => { hideAttempt(); show.focus(); });
+        const content = node('div', '', uiLabel('provider.loading'));
+        content.setAttribute('role', 'status');
+        detail.replaceChildren(node('div', 'dialog-heading', title, dismiss), content);
+        detail.hidden = false;
+        detail.focus();
+        try {
+          const report = await api(path, {job_id, item:row.item, recovery:true});
+          if (!current()) return;
+          content.replaceChildren(node('p', 'hint', text('scope')),
+            node('p', '', label('historyCount', {used:fmt(report.used), total:fmt(report.total)})));
+          for (const target of report.targets) {
+            const heading = label('historyTarget', {n:fmt(target.target), incidents:fmt(target.incidents),
+              recoveries:fmt(target.recoveries), recurrences:fmt(target.recurrences)});
+            const list = node('ol');
+            let episode = 0;
+            for (const win of target.windows) {
+              const fields = [label('atOffset', {seconds:fmt(win.offset)})];
+              if (win.selected) fields.push(text('anchor'));
+              if (win.event === 'recovery') {
+                const delay = target.episodes[episode++]?.time_to_recovery_s;
+                fields.push(delay == null ? text('recovery') : label('recoveredAfter', {seconds:fmt(delay)}));
+              } else {
+                if (win.event) fields.push(text(win.event));
+                const name = {repeated_interruption:'interruption', rate_limit:'pause'}[win.finding] || win.finding;
+                fields.push(/^http_50[234]$/.test(name) ? 'HTTP ' + name.slice(5) : text(name));
+              }
+              list.append(node('li', '', fields.join(' · ')));
+            }
+            content.append(node('h4', '', heading), list);
+          }
+        } catch {
+          if (current()) content.textContent = text('historyGone');
+        }
+      });
+      show.setAttribute('aria-controls', detail.id);
+      show.dataset.recovery = String(row.item);
+      return show;
+    }
     function picker(row, ticket, job_id) {
       if (!row.attempt_numbers?.length) return '—';
       const numbers = node('select', '');
@@ -202,7 +247,7 @@
         }
       });
       open.setAttribute('aria-controls', detail.id);
-      return node('div', 'button-row', numbers, open);
+      return node('div', 'button-row', numbers, open, historyButton(row, ticket, job_id));
     }
     for (const key of ['', ...filters]) {
       const b = button(key ? reason(key) : text('all'), () => load(key));

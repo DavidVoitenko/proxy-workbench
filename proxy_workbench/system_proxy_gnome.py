@@ -288,9 +288,22 @@ def _entry(tree, key):
     return node, name
 
 
+class DesktopGNOME(GNOME):
+    # The keyfile-only diagnostic adapter does not manage this dconf key.
+    @staticmethod
+    def target(port):
+        return {**GNOME.target(port), 'use-same-proxy': False}
+
+    @staticmethod
+    def validate(fields):
+        if type(fields) is not dict or type(fields.get('use-same-proxy', False)) is not bool:
+            raise ProxyError('unsupported_settings')
+        GNOME.validate({k:v for k,v in fields.items() if k != 'use-same-proxy'})
+
+
 def _desktop_snapshot(tree):
     scope = _desktop_scope()
-    for key, safe in (('autoconfig-url', ''), ('use-same-proxy', False), ('http.use-authentication', False),
+    for key, safe in (('autoconfig-url', ''), ('http.use-authentication', False),
                       ('ftp.host', ''), ('socks.host', '')):
         node, name = _entry(tree, key)
         value = node.get_value(name).unpack()
@@ -299,7 +312,7 @@ def _desktop_snapshot(tree):
     # Preserve user overrides (including explicit defaults) separately from
     # effective values. An inherited route must never be treated as ours.
     fields, effective = {}, {}
-    for key in _KEYS:
+    for key in (*_KEYS, 'use-same-proxy'):
         node, name = _entry(tree, key)
         effective[key] = node.get_value(name).unpack()
         user = node.get_user_value(name)
@@ -307,9 +320,14 @@ def _desktop_snapshot(tree):
             fields[key] = user.unpack()
             if fields[key] != effective[key]:
                 raise ProxyError('unsupported_settings')
-    GNOME.validate(effective)
-    GNOME.validate(fields)
-    if effective['mode'] != 'none' and (fields != effective or fields != GNOME.target(effective['http.port'])):
+    # Stock GNOME can default to sharing the HTTP route with unrelated
+    # protocols even with mode=none. Switch that inherited value off only
+    # for the session. A deliberate shared-proxy override is not ours.
+    if fields.get('use-same-proxy') is True:
+        raise ProxyError('unsupported_settings')
+    DesktopGNOME.validate(effective)
+    DesktopGNOME.validate(fields)
+    if effective['mode'] != 'none' and (fields != effective or fields != DesktopGNOME.target(effective['http.port'])):
         raise ProxyError('unsupported_settings')
     return Snapshot(scope, fields, False, False, False, False)
 
@@ -337,24 +355,27 @@ class DesktopOperations:
         if type(expected) is not Snapshot or any(flag is not False for flag in (
                 expected.managed, expected.pac, expected.auto_detect, expected.authenticated)):
             return False
-        GNOME.validate(expected.fields)
-        GNOME.validate(replacement)
+        DesktopGNOME.validate(expected.fields)
+        DesktopGNOME.validate(replacement)
         before, after = expected.fields, replacement
         off, route = (before, after) if after.get('mode') == 'manual' else (after, before)
-        if (off.get('mode', 'none') != 'none' or route.get('mode') != 'manual'
-                or route != GNOME.target(route['http.port']) or self.read() != expected):
+        if (off.get('mode', 'none') != 'none' or off.get('use-same-proxy') is True or route.get('mode') != 'manual'
+                or route != DesktopGNOME.target(route['http.port']) or self.read() != expected):
             return False
 
         gio = _bindings()
         tree = _settings(gio, delay=True)
         root = tree['']
         try:
-            for key in _KEYS:
+            for key in (*_KEYS, 'use-same-proxy'):
                 if before.get(key) == after.get(key):
                     continue
                 node, name = _entry(tree, key)
                 if key not in after:
                     node.reset(name)
+                elif key == 'use-same-proxy':
+                    if not node.set_boolean(name, after[key]):
+                        raise ProxyError('write_failed')
                 elif key.endswith('.port'):
                     if not node.set_int(name, after[key]):
                         raise ProxyError('write_failed')

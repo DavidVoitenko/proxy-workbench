@@ -3,6 +3,7 @@ import json
 from itertools import islice
 import re
 import sqlite3
+import time
 
 from . import check_explanation, db, http_outcomes, jobrunner, jobs, quality
 
@@ -168,6 +169,47 @@ def explain(conn, body):
     except (ValueError, KeyError, TypeError, RecursionError, OverflowError):
         pass
     raise LocalFailureError('attempt_unavailable')
+
+
+def recovery(conn, body):
+    """Trace an actual failed result across eligible jobs in this read snapshot."""
+    from . import target_health, target_health_history as history
+
+    if (type(body) is not dict or set(body) != {'job_id', 'item', 'recovery'}
+            or body['recovery'] is not True or type(body['job_id']) is not str
+            or not re.fullmatch('job-[0-9a-f]{16}', body['job_id'])
+            or type(body['item']) is not int or not 1 <= body['item'] < 2**53):
+        raise LocalFailureError('invalid_request')
+    key, position = body['job_id'], body['item']
+    keys = [job['job_id'] for job in recent(conn)['jobs']]
+    if key not in keys:
+        raise LocalFailureError('job_unavailable')
+    try:
+        scope, raw = history._profile(conn, key)
+        config = target_health._decode(raw)
+        target_health._check_profile(config)
+        selected, = history._records(conn, scope, position)
+        now = time.time()
+        row, _ = target_health._saved_observation(selected, scope, config, {}, now)
+        if not row or not _attempts(row)[1]:
+            raise ValueError
+        records = history._history(conn, scope, keys, selected, include_later=True)
+        report = target_health._recovery(records, scope, config, {}, now, include_later=True)
+        # Match the clicked observation by job identity, never queue position or time.
+        sampled = [k for k, r in records if target_health._timestamp(r[1]) and r[1] <= now]
+        anchor = sampled.index(key) + 1
+        targets = []
+        for target in report['targets']:
+            series = target['observed']
+            windows = [dict(selected=anchor in w['rows'], offset=w['start_offset_s'],
+                            finding=w['finding'], event=w['event']) for w in series['windows']]
+            targets.append(dict(target=target['target'] + 1, incidents=series['incidents'],
+                                recoveries=series['recoveries'], recurrences=series['recurrences'],
+                                windows=windows, episodes=series['episodes']))
+        return dict(total=report['total'], used=report['total'] - report['unavailable'], targets=targets)
+    except (ValueError, KeyError, TypeError, AttributeError, IndexError, sqlite3.Error,
+            OSError, RecursionError, OverflowError):
+        raise LocalFailureError('attempt_unavailable') from None
 
 
 def build(conn, body):

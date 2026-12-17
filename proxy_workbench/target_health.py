@@ -1228,17 +1228,18 @@ def _check_resumed_reads(target, signals, history, measurements, windows):
                     signals[i] = 'read_progress_unconfirmed'
 
 
-def _recovery(records, scope, config, controls, now):
+def _recovery(records, scope, config, controls, now, *, include_later=False):
     from .proxytool import TARGET_OUTAGE_WINDOW_S
 
-    key, selected = records[-1]
+    key = scope['job_id']
+    selected, = (record for record_key, record in records if record_key == key)
     anchor, anchor_reports = _saved_observation(selected, scope, config, controls.get(key, {}), now)
     if not anchor or not isinstance(anchor.get('network_id'), str) or not anchor['network_id'].strip():
         raise ValueError
     history, measurements, intervals, times = [], [], [], []
     for key, record in records:
         at = record[1]
-        if not _timestamp(at) or at > anchor['checked_at']:
+        if not _timestamp(at) or at > (now if include_later else anchor['checked_at']):
             continue
         pair = controls.pop(key, {})
         if key == scope['job_id']:

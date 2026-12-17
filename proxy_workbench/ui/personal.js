@@ -816,6 +816,7 @@
           });
           plans.append(node('div', 'button-row', node('b', '', entry?.name || plan.id),
             node('span', '', uiLabel('personal.selected') + ' ' + plan.count + ' · ' + t('pool.nextAttempt') + ' ' + when), remove));
+          if (plan.pending > 0) plans.append(hint(t('progress.remaining', {count:fmt(plan.pending)})));
           const last = plan.last;
           if (last?.at) {
             const details = [t('sched.last') + ' ' + new Date(last.at * 1000).toLocaleString(lang)];

@@ -52,6 +52,9 @@ The guides cover the current checkout. The downloadable 3.1.0 builds predate pri
 
 ## New in this checkout
 
+- [Check recovery across saved jobs](target-health.md#local-job-failures), [continue a scheduled private check](personal-schedule.md#continuing-a-scheduled-check) and [relay UDP to one approved service](proxybroker.md#relay-udp-to-one-application-on-your-own-server).
+- [Use the system proxy in GNOME](system-proxy-gnome.md#linux-desktop), [back up and open a verified DMG](update-preflight.md#open-a-dmg-from-macos-desktop) or [sign and verify a Windows build](signing.md#sign-a-windows-release).
+
 - [Schedule WireGuard profiles in Desktop](wireguard-port.md#schedule-profiles-in-desktop), [import one signed profile](asset-catalog.md#import-one-profile-in-desktop) and [filter recent IPv6 checks](personal-history.md#ipv6-for-a-selected-target).
 - [Estimate one Webshare replacement](provider-replacement.md#estimate-one-replacement-in-desktop), [review recorded requests](provider-replacement.md#follow-up-in-desktop) and [respect saved service pauses](owner-fetch.md#read-the-response).
 

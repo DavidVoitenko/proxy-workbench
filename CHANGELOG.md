@@ -6,6 +6,11 @@ The format follows Keep a Changelog and semantic versioning.
 
 ### Integrated source changes awaiting acceptance
 
+- Reuse an unchanged collection when confirming a search plan. Index repeated filtered result pages by access scope. See later successes and recurring failures in the local results dialog.
+- Resume unfinished scheduled checks from an encrypted file after confirming the plan again. Retain origin-level Retry-After deadlines across API restarts.
+- Schedule private WireGuard profiles in Desktop. Offer a limited, opt-in SOCKS5 UDP port for one owned service and guarded recovery of GNOME proxy settings.
+- Compare recent IPv6 evidence, review Webshare estimates and import one signed check profile from Desktop. Open a verified Mac disk image after a backup and verify Windows publisher identity through packaging.
+
 - Open a dedicated WireGuard port from Desktop, keep one personal gateway port when changing trusted networks and require a compatible core for individual device subscriptions.
 - Resume large budget-limited queues and search saved measurements faster. Keep pending personal checks after repeated service errors. Limit Webshare IP changes to an approved home set and preview an eligible replacement without submitting it.
 - Save HomeProxy measurements with a reviewed link file, refresh local router profiles, export a private list of local ports and resolve regional DNS choices against approved local fingerprints.

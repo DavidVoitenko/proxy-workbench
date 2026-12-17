@@ -18,17 +18,19 @@ can use this route.
 ### What changes
 
 After approval, `DesktopOperations` reads GSettings through Gio. It verifies
-writability, rejects automatic configuration, shared proxy routing, active
+writability and rejects automatic configuration, an explicit shared proxy override, active
 authentication and configured SOCKS or FTP routes. It never requests proxy
 usernames or passwords. It saves only explicit user overrides for mode and
-the two HTTP and HTTPS host/port pairs. This distinguishes an absent key
-from an explicit value equal to its default. Exclusions stay untouched.
+the two HTTP and HTTPS host/port pairs and the shared-proxy flag.
+During use, Workbench turns off the inherited option to use HTTP settings
+for all protocols. On exit it resets the key if previously absent or
+restores the explicit false value. Exclusions stay untouched.
 
 The app arms its recovery process before the first change. It calls
 [GSettings.delay](https://docs.gtk.org/gio/class.Settings.html#delay-apply-mode)
 on the parent and then opens the
 [child settings](https://docs.gtk.org/gio/method.Settings.get_child.html).
-The children inherit delay mode. A single apply publishes the five fields
+The children inherit delay mode. A single apply publishes the six fields
 together. The app synchronizes the backend and checks a fresh view before
 reporting the connection. There is no sequence of individual command-line
 writes to the desktop.
@@ -93,8 +95,16 @@ journal for review.
 Run `python -m unittest tests.test_system_proxy_linux177` for the desktop
 workflow with a simulated Gio tree, session bus identity and recovery pipe.
 The tests cover grouped writes, permission and mode failures, partial writes,
-conflicting edits, recovery after relaunch and watcher recovery. A live
-GNOME session, dconf propagation and crash timing remain unverified.
+conflicting edits, recovery after relaunch and watcher recovery.
+
+A disposable Debian ARM64 guest with no external network adapter ran
+the real dconf service, Gio and GNOME settings schemas as an ordinary
+user. The gateway readiness signal was simulated. An independent
+`gsettings` process saw both loopback endpoints during use and the
+original values after a normal stop. After a second owner process exited
+abruptly, the watcher also restored those values, including the inherited
+shared-proxy setting, and cleared the journal. This did not exercise a
+graphical desktop or application traffic.
 
 For the other adapters, run `python -m unittest tests.test_system_proxy_gnome136`. The diagnostic
 test injects command results. The integration checks use temporary schemas
@@ -102,4 +112,4 @@ compiled with `glib-compile-schemas` and native `gsettings` on a temporary
 keyfile. Without the tools, those cases are skipped. The tests cover an
 empty profile, original manual routes, cancellation, exclusions, a failed
 staged edit and a conflicting writer. These checks ran on macOS with GLib.
-No real GNOME session, D-Bus service or desktop setting was exercised.
+The isolated keyfile tests do not involve a desktop session.

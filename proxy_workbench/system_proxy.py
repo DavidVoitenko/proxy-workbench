@@ -361,7 +361,7 @@ def main(argv=None):
     parser.add_argument('--port', required=True, type=int)
     args = parser.parse_args(argv)
     if args.platform in ('gnome', 'linux'):
-        from .system_proxy_gnome import GNOME as adapter
+        from .system_proxy_gnome import DesktopGNOME as adapter
     else:
         adapter = MacOS if args.platform == 'macos' else Windows
     try:

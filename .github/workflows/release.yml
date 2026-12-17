@@ -169,30 +169,53 @@ jobs:
       - name: Publish with PyPI Trusted Publishing
         uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086  # v1.14.3
 
-  # The two Windows binaries: a windowed GUI and a separate
-  # console CLI, plus the per-user installer.  Nothing here is signed - a
-  # certificate would have to exist in the runner's certificate store and be
-  # named by PROXY_WORKBENCH_SIGN_THUMBPRINT, and until one does the manifest
-  # records signed: false for every artifact.
+  # Only an owner-pushed release tag may reach the isolated signing runner.
+  # A partial configuration fails on the hosted runner, never as an unsigned fallback.
   windows-desktop:
     needs: source-archive
-    runs-on: windows-2022
+    runs-on: ${{ vars.PWB_WINDOWS_SIGNING == 'enabled' && vars.PROXY_WORKBENCH_SIGN_THUMBPRINT != '' && github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v') && github.actor == github.repository_owner && github.triggering_actor == github.repository_owner && 'pwb-windows-signing' || 'windows-2022' }}
     env:
       TAG: ${{ github.event.inputs.tag || github.ref_name }}
       NO_PROXY: 127.0.0.1,localhost
     steps:
+      - name: Require complete Windows signing configuration on a trusted runner
+        shell: pwsh
+        env:
+          MODE: ${{ vars.PWB_WINDOWS_SIGNING }}
+          PIN: ${{ vars.PROXY_WORKBENCH_SIGN_THUMBPRINT }}
+          TRUSTED: ${{ github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v') && github.actor == github.repository_owner && github.triggering_actor == github.repository_owner && runner.environment == 'self-hosted' }}
+        run: |
+          if (!$env:MODE -and !$env:PIN) { exit 0 }
+          if ($env:MODE -cne 'enabled' -or $env:PIN -cnotmatch '\A[0-9A-Fa-f]{40}\z' -or $env:TRUSTED -cne 'true') {
+            throw 'Windows signing requires both settings and an owner-pushed tag on the dedicated runner'
+          }
       - name: Check out source
         uses: actions/checkout@v7
+        with:
+          persist-credentials: false
       - name: Set up Python
         uses: actions/setup-python@v7
         with:
           python-version: '3.12'
       - name: Build, verify and package the desktop artifact
+        shell: pwsh
+        env:
+          PROXY_WORKBENCH_SIGN_THUMBPRINT: ${{ vars.PROXY_WORKBENCH_SIGN_THUMBPRINT }}
         run: |
+          $buildArgs = @()
+          $verifyArgs = @()
+          if ($env:PROXY_WORKBENCH_SIGN_THUMBPRINT) {
+            $buildArgs += '--sign'
+            $verifyArgs += @('--require-windows-publisher', $env:PROXY_WORKBENCH_SIGN_THUMBPRINT)
+          }
           python -m pip install --requirement requirements.txt pyinstaller==6.22.3 pystray==0.19.5 Pillow==13.0.0
-          python packaging/build_windows.py --dist dist --installer
+          if ($LASTEXITCODE) { throw 'Dependency installation failed' }
+          python packaging/build_windows.py --dist dist --installer @buildArgs
+          if ($LASTEXITCODE) { throw 'Desktop build failed' }
           python packaging/smoke.py dist/proxy-workbench-cli.exe
-          python packaging/verify_release.py (Get-ChildItem dist/proxy-workbench-*.manifest.json).FullName
+          if ($LASTEXITCODE) { throw 'CLI smoke test failed' }
+          python packaging/verify_release.py (Get-ChildItem dist/proxy-workbench-*.manifest.json).FullName @verifyArgs
+          if ($LASTEXITCODE) { throw 'Desktop verification failed' }
       - name: Checksum the artifacts
         shell: pwsh
         run: |

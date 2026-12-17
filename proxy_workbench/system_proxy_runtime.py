@@ -30,8 +30,8 @@ def native():
         from .system_proxy_windows import Operations
         return sp.Windows, Operations()
     if sys.platform.startswith('linux'):
-        from .system_proxy_gnome import GNOME, DesktopOperations
-        return GNOME, DesktopOperations()
+        from .system_proxy_gnome import DesktopGNOME, DesktopOperations
+        return DesktopGNOME, DesktopOperations()
     return None, None
 
 

@@ -342,6 +342,7 @@ class _PrivateCheckRun(engine._CheckRun):
         super().__init__(rate, config)
         self._stop = stop
         self.on_delay = None
+        self.scheduled = None
         # Only repeated endpoints need the extra task for concurrent waiters.
         uses = Counter(item['proxy'] for item in items)
         self.pending_dns = {proxy: None for proxy, count in uses.items() if count > 1}
@@ -349,6 +350,8 @@ class _PrivateCheckRun(engine._CheckRun):
     def check(self):
         # A DNS lookup or a pacing wait can finish before the desk's
         # cancellation loop wakes. Check again at the actual HTTP handoff.
+        if self.scheduled and not self.scheduled.permitted():
+            self._stop.set()
         if self._stop.is_set():
             raise asyncio.CancelledError
         super().check()
@@ -925,7 +928,7 @@ class PersonalDesk:
         else:
             listener.slots.set_limit(limits.get(key))
 
-    def start(self, items, body, *, launch_limits=None, manual=False, original=None):
+    def start(self, items, body, *, launch_limits=None, manual=False, original=None, scheduled=None):
         from . import personal_profiles, personal_recovery
         keep = body.get('keep_remaining', False)
         if type(keep) is not bool or (keep and (not manual or original is not None)):
@@ -957,7 +960,11 @@ class PersonalDesk:
         # Validate its own provider even when the selection is unrelated.
         self._refresh_listener_limit()
         limits = self._admission_limits(items)
-        remaining = personal_recovery.Remaining(items, task, config, minutes, retry, original=original) if manual else None
+        remaining = None
+        if manual or scheduled:
+            remaining = personal_recovery.Remaining(items, task, config, minutes, retry, original=original)
+        if scheduled:
+            limits = scheduled.begin(remaining, items, limits)
         if keep:
             remaining.saved = personal_recovery.Saved.create(self, items, remaining, limits)
         elif isinstance(original, personal_recovery.Saved):
@@ -971,8 +978,10 @@ class PersonalDesk:
         self._check_queue = _CheckQueue(items, limits, self.listener.slots if self.listener else None,
                                        launch_limits=launch_limits)
         self._check_queue.remaining = remaining
-        self._check_queue.network = (personal_recovery.NetworkWindow(items, task, resuming=original is not None)
-                                     if manual else None)
+        self._check_queue.scheduled = scheduled
+        resuming = original is not None or bool(scheduled and scheduled.resuming)
+        self._check_queue.network = (personal_recovery.NetworkWindow(items, task, resuming=resuming)
+                                     if remaining else None)
         self._check_queue.batch = (personal_recovery.EncryptedBatch(self._file, config)
                                    if remaining and remaining.saved and remaining.saved.storage == 'file' else None)
         self.worker = threading.Thread(target=self._worker, args=(items, config, rules), daemon=True,
@@ -1096,6 +1105,7 @@ class PersonalDesk:
         reference = personal_check.content_reference(config)
         limiter = _PrivateCheckRun(queue.rate, config, self.stop, items)
         network = queue.network
+        limiter.scheduled = queue.scheduled
 
         def record(rows):
             for row in rows:
@@ -1113,6 +1123,8 @@ class PersonalDesk:
                 # response races the completion of a different worker.
                 with self.lock:
                     self.progress['retry_at'] = when
+                    if queue.scheduled:
+                        queue.scheduled.delay(self, config, when)
                     if saved and saved.storage in self._db:
                         if queue.batch:
                             self._require_batch_vault(queue.batch)
@@ -1135,6 +1147,8 @@ class PersonalDesk:
         async def consume():
             while True:
                 with self.lock:
+                    if queue.scheduled and not queue.scheduled.permitted():
+                        self.stop.set()
                     if self.closed or self.stop.is_set() or limiter.backoff:
                         return
                     if queue.batch and queue.batch.due():
@@ -1447,6 +1461,8 @@ class PersonalDesk:
         if self._file is None:
             return
         try:
+            if self._check_queue and self._check_queue.scheduled:
+                self._check_queue.scheduled.checkpoint(self)
             self._file.save(self._db['file'])
         except Exception as exc:
             self._discard_file(exc)
@@ -1494,7 +1510,7 @@ class PersonalDesk:
         return self._file_status()
 
     def handle(self, action, body, *, launch_limits=None, public_conn=None, asn_lookup=None,
-               apply_saved_reference=True):
+               apply_saved_reference=True, scheduled=None):
         if type(body) is not dict:
             raise PersonalError('invalid_request')
         if action == 'device-options':
@@ -1552,12 +1568,13 @@ class PersonalDesk:
             if action == 'purchase-history':
                 return self._dispatch(action, body, public_conn=public_conn, asn_lookup=asn_lookup)
             result = self._dispatch(action, body, launch_limits=launch_limits,
-                                    manual=action == 'check' and apply_saved_reference)
+                                    manual=action == 'check' and apply_saved_reference, scheduled=scheduled)
             if action in ('import', 'update', 'delete', 'rotate', 'disconnect', 'profile-save', 'profile-delete'):
                 self._save_file()
             return result
 
-    def _dispatch(self, action, body, *, launch_limits=None, public_conn=None, asn_lookup=None, manual=False):
+    def _dispatch(self, action, body, *, launch_limits=None, public_conn=None, asn_lookup=None, manual=False,
+                  scheduled=None):
         if self.closed:
             raise PersonalError('unavailable')
         if action == 'attempt-report':
@@ -1727,7 +1744,7 @@ class PersonalDesk:
         if action == 'update':
             return self.update(items, body)
         if action == 'check':
-            return self.start(items, body, launch_limits=launch_limits, manual=manual)
+            return self.start(items, body, launch_limits=launch_limits, manual=manual, scheduled=scheduled)
         if action == 'export':
             return self.export(items, body)
         raise PersonalError('invalid_request')

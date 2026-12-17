@@ -28,6 +28,8 @@ proxy-workbench
 
 This is the pinned install path for [issue 3](https://github.com/DavidVoitenko/proxy-workbench/issues/3). If the executable is missing after installation, run `pipx ensurepath`, then open a new terminal. In an existing source checkout use `Start.bat`, `Start.command` or `./run.sh`.
 
+**Source checkout.** On a signed Mac build, [back up and open the DMG](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/update-preflight.md#open-a-dmg-from-macos-desktop) only after verifying the GitHub catalog in this session. Keep the backup password and confirm opening the disk image after Desktop stops. Installation remains manual.
+
 **Source checkout.** The [Wayland tray](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/platform-tray.md#wayland-graphical-acceptance) requires AppIndicator and a panel with StatusNotifier support. If the panel does not confirm registration within 15 seconds, the tray is reported as unavailable. The icon recovers automatically when the panel restarts.
 
 **Source checkout.** For a computer without internet access, [prepare a local Python index](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/python-package.md#install-by-name-without-internet-access). Use wheels for that computer’s OS, architecture and Python version to install by name.
@@ -43,6 +45,10 @@ This is the pinned install path for [issue 3](https://github.com/DavidVoitenko/p
 <a id="check"></a>
 
 ## First check
+
+**Source checkout.** In **Results → Local check failures**, select a finished job and choose [Check recovery](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/target-health.md#local-job-failures) for one row. The timeline includes later checks of the same network path. A gap between observations cannot establish the length or cause of an outage.
+
+**Source checkout.** To [resume a scheduled check](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/personal-schedule.md#continuing-a-scheduled-check) from an encrypted file, unlock it and confirm the same accounts, profile and interval. If you required a trusted network, approve that restriction again. The saved service deadline still applies.
 
 **Source checkout.** To [import a signed profile in Desktop](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/asset-catalog.md#import-one-profile-in-desktop), verify the package, preview the profile and confirm the import within two minutes. Choose the imported profile yourself before starting a check.
 
@@ -104,6 +110,10 @@ For regular checks, [save the pair in a personal profile](https://github.com/Dav
 Open **Gateway**, start the local listener and copy its displayed address. Enter it in your application's proxy settings. Typical values are `http://127.0.0.1:8899` and `socks5h://127.0.0.1:8899`. Use the actual port shown in the app. Keep LAN access off unless you explicitly intend to share access.
 
 Test your own page from that application. If a browser cannot connect, check that the gateway has at least one current match and is still running. Restore the browser's previous proxy setting when you stop the listener. Route sensitive traffic only through trusted endpoints.
+
+**Source checkout.** For [UDP to one service you own](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/proxybroker.md#relay-udp-to-one-application-on-your-own-server), use a separate personal SOCKS5 port and a verified echo service on that same IPv4 address. The client must supply its real UDP source port. This does not enable UDP for other applications automatically.
+
+**Source checkout.** On [Linux with GNOME](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/system-proxy-gnome.md#linux-desktop), start a personal gateway with the system proxy off. Review the change before confirming. Programs may ignore these settings. Avoid editing proxy preferences while the session is active.
 
 **Source checkout.** In the [private WireGuard panel](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/wireguard-port.md#schedule-profiles-in-desktop), select a daily schedule, enter two to eight files and their UTC start times, then approve each pair. The displayed profile number changes on the same port. Reconnect long-lived clients if needed.
 

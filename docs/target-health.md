@@ -25,6 +25,20 @@ The existing repeated-failure warning compares distinct addresses where another 
 
 ## Local job failures
 
+Choose **Check recovery** beside a failed row. The report follows the same
+endpoint, network and profile revision across up to 20 recent eligible jobs,
+including jobs that finished after the one you selected. It reads a single
+local SQLite snapshot. It never requests another check. Each target has a
+timeline with the selected check marked. Times are offsets from the first
+observation. A new success after a failure marks recovery on that path.
+A later failure starts another episode. A gap does not prove continuous
+downtime. These observations cannot by themselves establish a service outage.
+
+The same authenticated route accepts `{"job_id":"job-0123456789abcdef","item":1,"recovery":true}`.
+Use the original row number in the selected job. The response has counts,
+time offsets and fixed findings only. It excludes addresses, credentials and
+raw responses. For paired direct controls, see [the CLI](#follow-one-address-through-earlier-jobs).
+
 In **Results → Local check failures**, select a finished job and a reason.
 Use the page controls for additional rows. Refresh the list if a newer
 job has replaced one of the last 20. The authenticated desktop route
