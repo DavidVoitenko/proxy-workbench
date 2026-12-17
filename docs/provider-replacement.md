@@ -40,9 +40,47 @@ The form lives only in this panel. Changing provider or closing the panel
 clears it. To revisit a decision later, enter the same policy and period.
 The Desktop and CLI use the same local log and revision checks. Desktop
 shows private addresses from **My proxies** so you can identify the rows.
-The replacement request uses entry IDs and revisions, profile IDs and policy
-values. It takes no file, path, address or credential. The response identifies
-rows by position.
+The local replacement request uses entry IDs and revisions, profile IDs and
+policy values. The Webshare option adds a decimal plan ID, the selected row,
+the review revision and explicit approval for a dry run. The local request
+takes no file, path, address or credential. The response identifies rows by
+position.
+
+### Estimate one replacement in Desktop
+
+1. After **Review saved checks**, look for **Estimate with Webshare** on the
+   selected row. Only an eligible static Webshare proxy with a series of
+   refused TCP connections gets this option. Timeouts qualify only for
+   local decisions. Never use an estimate for a service block or rate limit.
+2. Check the [plan requirements](#check-one-address-with-webshare). Enter
+   **Webshare plan ID** as digits from 1 to 9223372036854775807 without
+   leading zeros. Keep your API key in the connected system vault.
+3. Choose **Estimate with Webshare** and check the proxy, plan and review
+   revision in the separate confirmation. Cancel to stay offline. Approving
+   allows Workbench to verify the plan and access and request one
+   `dry_run=true` estimate. Webshare receives the plan ID and IP and may
+   retain the calculation. A saved result for this approval can appear
+   without another call.
+4. An estimate leaves both the submission log and allowance unchanged.
+   Never use **Record an existing request** for this calculation. If the
+   reply is lost, check Webshare directly before taking further action.
+   Workbench never retries a lost creation request automatically and blocks
+   another one for that IP when the job ID is unknown. See the
+   [status and recovery instructions](#check-one-address-with-webshare).
+
+### Follow up in Desktop
+
+After a separate refresh in **Providers**, reopen the panel. Enter the
+original selections, dates, limit and external usage, even for an ended
+period. Choose **Follow up on recorded requests** directly. No new review,
+provider request or check is needed. Compare the last sync and decision times
+in UTC and read each [state and reason](#follow-up-on-submitted-requests).
+The report covers locally recorded submissions only. It never frees a slot.
+
+If the original entry or revision is missing from the selection, the row can
+show a dash and **Unknown**. When the original selections are no longer
+available in Desktop, use the CLI with the original private policy if you
+saved it. A new entry for the same IP cannot stand in for the old revision.
 
 ## Prepare a private policy
 
@@ -134,11 +172,11 @@ failure counts and first and last times in Unix seconds.
 
 ## Check one address with Webshare
 
-Use this optional CLI step only for a fixed address on your own Webshare
+Use this optional estimate only for a fixed address on your own Webshare
 account when the proxy itself refuses TCP connections. Never use it in
 response to an access restriction, a verification page, HTTP 403 or HTTP
 429. Wait for any service or provider pause to end. Only persisted pauses
-and recorded checks are visible to the CLI.
+and recorded checks are visible to Workbench.
 
 1. Run the offline preview. Verify the exact entry at the selected position
    in your private policy and check that its state is `review`. Every failure
@@ -168,7 +206,7 @@ before making another decision.
 The [Webshare request](https://apidocs.webshare.io/proxy-replacement/proxy_replacement/proxy_replacement_create)
 always sets `dry_run=true` and asks about exactly one IP with one unrestricted
 replacement. Webshare receives the plan ID and proxy IP and can keep a
-record of the calculation. The CLI sends no check history or service URLs.
+record of the calculation. Workbench sends no check history or service URLs.
 It cannot submit a real replacement, buy anything or change plan settings.
 
 - `validated` means Webshare estimated one address removed and one added.
@@ -178,7 +216,7 @@ It cannot submit a real replacement, buy anything or change plan settings.
   the same review can return the stored terminal result with `cached=true`.
 - `preview_timeout` or a connection loss can interrupt the
   [status check](https://apidocs.webshare.io/proxy-replacement/proxy_replacement/proxy_replacement_retrieve).
-  The CLI waits one second between polls, with up to ten follow-up polls
+  Workbench waits one second between polls, with up to ten follow-up polls
   and a 30-second request budget. If the job ID was saved, rerun the same
   command to resume with GET requests only. If the revision changed,
   review again and confirm the same entry and plan.
@@ -189,7 +227,7 @@ It cannot submit a real replacement, buy anything or change plan settings.
 - `preview_mismatch` means the provider response did not confirm the expected
   dry run. `preview_unknown` means a POST may still be in progress or its
   reply was lost before a trustworthy ID was saved. Check Webshare directly.
-  The CLI blocks another POST for that address in this data directory
+  Workbench blocks another POST for that address in this data directory
   while the result is unknown, even after a new review.
 
 The private index keeps the address and approval digests, the numeric
@@ -234,7 +272,7 @@ Keep the private policy used to record the requests. After a successful
 python -m proxy_workbench provider-replacement --data ./data --policy review.json --follow-up
 ```
 
-This read-only CLI report works even after the period ends or a listed entry
+This read-only report works even after the period ends or a listed entry
 disappears. It reads the local system-store index without starting a refresh
 or a check. It includes every local `submitted` decision for that provider
 and period. It excludes `kept` decisions and external requests listed only

@@ -10,7 +10,7 @@ from urllib.parse import urlsplit
 import httpx
 
 from . import personal, personal_recovery, provider_lists, provider_sync, secrets as vaults
-from .provider_replacement import _Refused, _digest, _index, _plan, _policy, _require
+from .provider_replacement import _Refused, _digest, _index, _plan, _policy, _refused_series, _require
 
 _BASE = 'https://proxy.webshare.io/api/'
 _REPLACE = 'v3/proxy/replace/'
@@ -31,7 +31,9 @@ def _allowed(conn):
 
 
 def _selection(conn, path, item, revision, plan_id):
-    policy = _policy(path)
+    # Desktop passes a validated object. The CLI must reread the policy
+    # file on each check to catch edits while verifying the provider list.
+    policy = path if isinstance(path, dict) else _policy(path)
     _require(policy['source'] == 'webshare', 'unsupported_provider')
     _require(1 <= item <= len(policy['static']), 'invalid_item')
     now = time.time()
@@ -41,10 +43,8 @@ def _selection(conn, path, item, revision, plan_id):
     _require(row['state'] == 'review', 'not_eligible')
     entry = policy['static'][item - 1]
     access = entry['id']
-    # personal_check._tcp_failure maps ConnectionRefusedError to proxy_error.
-    # A timeout can qualify for offline review only.
-    series = [e for e in samples[access] if e.at >= row['first_at']]
-    _require(all(e.status in ('proxy_error', 'connect_refused') for e in series), 'refusal_required')
+    series = _refused_series(row, samples[access])
+    _require(series, 'refusal_required')
     # A service Retry-After can be saved without a new observation. Literal
     # origins are redacted in history, so a match cannot be excluded for them.
     if personal_recovery._has(conn, 'private_check_delay'):
