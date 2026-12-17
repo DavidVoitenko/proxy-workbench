@@ -66,6 +66,11 @@ jobs:
             found { print }
           ' CHANGELOG.md > dist/notes.md
           test -s dist/notes.md || echo "See CHANGELOG.md." > dist/notes.md
+      - name: Review existing VirusTotal reports by digest
+        if: vars.PWB_VT_REVIEW == 'enabled'
+        env:
+          PWB_VT_API_KEY: ${{ secrets.PWB_VT_API_KEY }}
+        run: python packaging/review_release_reports.py --lookup-hashes dist/proxy-workbench-*.tar.gz
       - name: Attest the final release files
         uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6  # v4.2.2
         with:
@@ -107,6 +112,11 @@ jobs:
           python -m venv install-test
           install-test/bin/python -m pip install dist/*.whl
           python packaging/smoke.py install-test/bin/proxy-workbench
+      - name: Review existing VirusTotal reports by digest
+        if: vars.PWB_VT_REVIEW == 'enabled'
+        env:
+          PWB_VT_API_KEY: ${{ secrets.PWB_VT_API_KEY }}
+        run: python packaging/review_release_reports.py --lookup-hashes dist/*.whl
       - name: Attest the final release files
         uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6  # v4.2.2
         with:
@@ -190,6 +200,14 @@ jobs:
             $hash = (Get-FileHash -Algorithm SHA256 $_.FullName).Hash.ToLower()
             "$hash  $($_.Name)" | Set-Content -Encoding ascii "$($_.FullName).sha256"
           }
+      - name: Review existing VirusTotal reports by digest
+        if: vars.PWB_VT_REVIEW == 'enabled'
+        env:
+          PWB_VT_API_KEY: ${{ secrets.PWB_VT_API_KEY }}
+        run: |
+          $files = @(Get-ChildItem dist/*.exe, dist/*.zip -File | ForEach-Object { $_.FullName })
+          if ($files.Count -lt 4) { throw "Missing desktop build" }
+          python packaging/review_release_reports.py --lookup-hashes @files
       - name: Attest the final release files
         uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6  # v4.2.2
         with:
@@ -276,6 +294,11 @@ jobs:
         run: |
           cd dist
           shasum -a 256 proxy-workbench-*.zip proxy-workbench-*.dmg proxy-workbench-*.manifest.json > SHA256SUMS-macos-${{ matrix.arch }}
+      - name: Review existing VirusTotal reports by digest
+        if: vars.PWB_VT_REVIEW == 'enabled'
+        env:
+          PWB_VT_API_KEY: ${{ secrets.PWB_VT_API_KEY }}
+        run: python packaging/review_release_reports.py --lookup-hashes dist/proxy-workbench-*.zip dist/proxy-workbench-*.dmg
       - name: Attest the final release files
         uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6  # v4.2.2
         with:

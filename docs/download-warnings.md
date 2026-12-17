@@ -102,3 +102,25 @@ The checker reads local files without running the download or sending data. It r
 `--json` returns `ok`, `code`, `message`, `expected_sha256`, `actual_sha256`, `publisher_verified` and `malware_scan_performed`. Both verification flags remain false. Use the stable `code` field for automation. The message follows the terminal language.
 
 The list must be UTF-8, at most 1 MiB, with one 64-digit hexadecimal SHA-256 per line followed by two spaces or a space and `*`, then the bare filename. Paths, duplicate names, malformed lines and unnamed digests are rejected. Only the download explicitly selected on the command line is hashed.
+
+## Сверка готовых отчётов перед выпуском
+
+Сопровождающий выпуска может сопоставить файлы с уже полученными отчётами VirusTotal. Сначала сохраните исходные JSON-ответы от доверенного источника в отдельной папке. Имя каждого файла состоит из SHA-256 строчными буквами и окончания `.json`. В отчёте должны быть идентификатор файла, размер, SHA-256, дата и счётчики последнего анализа. Локальный отчёт не имеет собственной подписи. Используйте копии из доверенного канала.
+
+```sh
+python packaging/review_release_reports.py --reports ./reports ./dist/proxy-workbench-cli.exe
+```
+
+Команда не запускает сборку и не отправляет её содержимое. Код 0 означает, что во всех сопоставленных отчётах за последние семь дней нет подозрительных или вредоносных отметок и есть хотя бы один результат проверки. Код 1 требует разбора предупреждения, отсутствующего, устаревшего или неинформативного отчёта. Код 2 указывает на ошибку данных или транспорта. При любом предупреждении отложите выпуск, проверьте происхождение и разберите причину со специалистом. Решение об обращении к производителю антивируса остаётся за владельцем. Отсутствие отметок не гарантирует безопасность.
+
+Вместо `--reports ./reports` можно явно разрешить запросы по хешам флагом `--lookup-hashes`. Для этого требуется ключ `PWB_VT_API_KEY` из защищённого окружения. Проверьте [условия использования API](https://docs.virustotal.com/reference/public-vs-premium-api). Сам файл и его имя не отправляются, сервис увидит хеш и IP отправителя. Контроль для GitHub Actions выключен до установки переменной `PWB_VT_REVIEW=enabled` и одноимённого с ключом секрета. Каждая задача проверяет свои файлы до их добавления к выпуску. Отказ в одной задаче не отменяет предыдущие загрузки. Новые сборки часто ещё не имеют отчёта. Команда не отправляет образцы и не запрашивает повторный анализ.
+
+## Review existing reports before a release
+
+Use the offline command above with one to 32 packages. Store trusted, unmodified [file report responses](https://docs.virustotal.com/reference/file-info) as `<lowercase-sha256>.json` in the reports directory. The tool hashes each package locally, checks the file identifier, digest, size, [analysis time and counts](https://docs.virustotal.com/reference/files), and checks for changes before returning. It cannot authenticate a local JSON file. Obtain it from a trusted source.
+
+Exit 0 means no alerts in the matching reports from the last seven days. It does not certify safety. Exit 1 requires human review of alerts, missing reports, stale analysis or inconclusive results. Exit 2 indicates invalid data, missing credentials or transport failure. Keep the release on hold and investigate any alert before contacting an antivirus vendor.
+
+To query existing reports, replace `--reports ./reports` with `--lookup-hashes` and provide `PWB_VT_API_KEY` through a secret manager. Check the [API terms and limits](https://docs.virustotal.com/reference/public-vs-premium-api) for your use first. The tool sends only a digest and authentication header to VirusTotal. A lookup reveals the caller's IP and interest in the file. The tool never uploads samples, requests rescans or contacts vendors.
+
+The release workflow opts in with the repository variable `PWB_VT_REVIEW=enabled` and secret `PWB_VT_API_KEY`. For each job, the gate checks that job's packages before attaching them. Missing reports, including those for never-seen binaries, stop the job. A failure cannot retract attachments already uploaded by another job.

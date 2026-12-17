@@ -15,6 +15,18 @@ The recent error list stays in the current tab for up to 15 minutes.
 
 ## Local files and optional features
 
+In Desktop, optional daily signed catalog checks contact the GitHub API
+and GitHub release storage. The check retrieves metadata and the signed
+catalog. Downloading an installer requires separate confirmation. The
+private WireGuard panel shares the chosen path and destination with the
+local Desktop process. The temporary password is shown only in the opening
+tab and disappears on reload.
+
+Maintainers can opt into [release report lookups](download-warnings.md#review-existing-reports-before-a-release).
+This sends package SHA-256 digests and an API key to `www.virustotal.com`.
+The site sees the caller's IP address. The offline mode reads local JSON
+only. Neither mode uploads binaries.
+
 The optional `/api/fetch` HAR contains one request summary. It uses
 `owner.invalid` in place of the real URL. No request goes to that name.
 The original signed GET still goes to your approved service. Keep the
