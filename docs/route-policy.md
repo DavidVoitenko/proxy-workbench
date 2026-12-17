@@ -94,6 +94,20 @@ Import replaces the group's rules after validation. Export creates a new file co
 
 To remove the restriction completely, run `python -m proxy_workbench.route_policy clear --data DATA --group ID`. Start the port explicitly in the GUI after reviewing the result.
 
+## Use one CONNECT port without PAC
+
+Use this Desktop option for an HTTPS client that supports an HTTP proxy with CONNECT. It creates one temporary port on `127.0.0.1` for all local apps. Use a trusted computer and only destinations you own. The port has no login. Workbench leaves client and system settings unchanged.
+
+1. Start the intended groups. Open **Gateway → Group ports → Access rules → Client routes and PAC export**. Add routes or load a saved [client JSON](#review-a-route). Include at least one running group. Put exact exceptions before broad rules. For example, send `docs.example.test` to A, block `private.example.test` and send `*.example.test` to B.
+2. Approve each group and each direct destination. In **Local CONNECT port for clients without PAC**, supply one exact IPv4 address and port for each direct destination you own. Confirm ownership. The address and approvals are separate from the saved JSON.
+3. Enter a test target and choose **Preview CONNECT route**. A bare name assumes port 443. Check the first matching rule and the group's own access decision. Preview does no DNS lookup or connection to a destination. Choose **Start CONNECT port** after review. Changes to the list, test target, direct addresses or selected group instances require another review.
+4. Copy the displayed `127.0.0.1:PORT` to the client's HTTP proxy field for HTTPS. Disable fallback and bypass rules in that client. Only CONNECT with an explicit destination port is supported. Plain HTTP, SOCKS and UDP are unsupported.
+5. Remove the proxy from the client before choosing **Stop CONNECT port** in **Group ports** or changing networks. Stopping a selected group or exiting the app also closes the port and its tunnels. Recheck the new port on every start. Another process can reuse an old port.
+
+Unmatched and blocked targets receive HTTP 403. The selected group still applies its own restrictions, traffic limits and upstream checks. If it refuses or fails, no other route is tried. The router verifies the active listener and the accepted loopback connection before sending a fresh CONNECT without client headers. It allows up to 32 simultaneous clients. A tunnel closes after 90 seconds of inactivity in either direction or one hour in total.
+
+**Direct traffic bypasses the group and exposes your IP.** Use a public IPv4 for an exact public name and a [private device address](#create-and-move-a-local-device-list) for a local device. A literal device address must match exactly. For example, approving `printer.local` with `192.168.1.20:8443` allows only CONNECT to `printer.local:8443`. Workbench dials the pinned address without DNS and refuses any other port. It cannot verify ownership or inspect the tunnel. Keep certificate verification enabled. PAC exports have their own broader direct behavior, described below.
+
 ## Export client routes to a local PAC
 
 Use `proxy-workbench route-policy to-pac` to choose a route **in one PAC-aware client**. Group access rules above still apply after the client selects a group. This command leaves the group, client and system network settings unchanged.
@@ -257,6 +271,14 @@ Restore checks the exact backup bytes and the installed policy revision. A revis
 Общий шлюз и порты групп проверяют имя в адресе HTTP или CONNECT и в видимом заголовке `Host`. Если хотя бы одно имя защищено, шлюз возвращает HTTP 403 до выбора выхода. Разрешение IP в правилах группы этого не меняет. Счётчик `personal_only_refusals` учитывает такой отказ один раз. В SOCKS5 для защищённого имени ответом будет код 02. Если клиент передал только IP, шлюз не узнает имя. Чтобы пропускать только известные имена, разрешите их по отдельности и не добавляйте разрешений для IP и подсетей.
 
 Для импорта через командную строку остановите порт и закройте приложение. После импорта порт остаётся выключенным. При экспорте создаётся новый JSON только с правилами. Перед передачей файла проверьте, можно ли раскрывать указанные в нём имена и адреса.
+
+### Один порт CONNECT без PAC
+
+1. Запустите нужные группы и откройте **Шлюз → Порты групп → Правила доступа → Маршруты клиента и экспорт в PAC**. Составьте список или загрузите [клиентский JSON](#review-a-route). Выберите хотя бы одну работающую группу. Разместите исключения перед общими правилами. Подтвердите каждую группу и каждое прямое назначение.
+2. В разделе **Локальный порт CONNECT для клиентов без PAC** подтвердите, что разрешённые ресурсы принадлежат вам. Для каждого прямого маршрута введите точный IPv4 и порт. Для домена нужен публичный IPv4, для локального устройства — частный. Если в правиле указан IP, адрес должен совпадать. Например, для `printer.local` с адресом `192.168.1.20:8443` разрешён только запрос к `printer.local:8443`. Соединение идёт без DNS в обход группы и раскрывает ваш IP. Адреса и согласия не входят в JSON. Эти ограничения на прямой доступ не действуют в выгруженном PAC.
+3. Введите тестовый адрес и нажмите **Проверить маршрут CONNECT**. Для имени без порта используется 443. Проверьте первое совпадение и решение группы. Запрос без совпадения или с запретом получает HTTP 403. При отказе нет перехода к другой группе или прямому соединению.
+4. Нажмите **Запустить порт CONNECT**. Укажите показанный `127.0.0.1:ПОРТ` в клиенте как HTTP-прокси для HTTPS. Отключите обход прокси и прямое подключение при ошибке. Порт доступен всем местным приложениям без пароля. Используйте доверенный компьютер и сохраняйте проверку сертификатов. Поддерживается только CONNECT с явным портом назначения. Одновременно доступно до 32 подключений, до часа на туннель и до 90 секунд простоя в любом направлении.
+5. Перед сменой сети или остановкой удалите прокси из настроек клиента. В разделе **Порты групп** нажмите **Остановить порт CONNECT**. При остановке выбранной группы или выходе из приложения порт и туннели закроются. При новом запуске заново проверьте адрес.
 
 ### Выбор маршрута в клиенте через PAC
 

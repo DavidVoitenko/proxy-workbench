@@ -4,7 +4,7 @@
   if (!root) return;
   const path = '/api/group-ports';
   let data, timer, busy = false, editor, notice, emptyGroups, table, revision = 0;
-  let addGroup, openerKey, exportButton, lab;
+  let addGroup, openerKey, exportButton, lab, routerStatus;
   let labOpen = false, labSeen = false, labPending = false, labVersion = 0;
   const rowButtons = new Map();
 
@@ -280,10 +280,17 @@
     const checks = new Map();
     const policy = () => JSON.stringify({schema:1, rules:rows});
     const save = button(uiLabel('group.pacSave'), () => review(true), true);
+    const start = button(uiLabel('group.routeStart'), () => review(true, true), true);
+    const own = node('input');
+    own.type = 'checkbox';
+    own.autocomplete = 'off';
+    own.addEventListener('change', reset);
+    const direct = node('div');
+    const pins = new Map();
     function reset() {
       ++version;
       token = null;
-      save.disabled = true;
+      save.disabled = start.disabled = true;
       result.textContent = '';
     }
     function live(seq) {
@@ -292,6 +299,9 @@
     function drawRules() {
       reset();
       checks.clear();
+      pins.clear();
+      own.checked = false;
+      direct.replaceChildren();
       approvals.replaceChildren();
       list.replaceChildren();
       if (!rows.length) list.append(node('li', 'hint', uiLabel('group.pacEmpty')));
@@ -318,6 +328,16 @@
         check.autocomplete = 'off';
         check.addEventListener('change', reset);
         checks.set(value, {check, key});
+        if (!row.group) {
+          if (!pins.size) direct.append(node('p', 'hint', uiLabel('group.routeDirect')));
+          const pin = node('input');
+          pin.autocomplete = 'off';
+          pin.spellcheck = false;
+          pin.maxLength = 21;
+          pin.addEventListener('input', reset);
+          direct.append(field(uiLabel('group.routePin', {name:value}), pin));
+          pins.set(value, pin);
+        }
         approvals.append(node('label', 'check-label', check, row.group ?
           uiLabel('group.pacApprove') + ' · ' + label : uiLabel('group.pacOwn') + ' · ' + value));
       });
@@ -353,7 +373,7 @@
       file.value = '';
       if (chosen) validate(chosen);
     });
-    async function review(exporting) {
+    async function review(exporting, routing = false) {
       const fields = {policy:policy(), target:target.value.trim(), approved_group:[],
         approved_direct:[], approved_local:[]};
       if (exporting) fields.confirm = token;
@@ -367,9 +387,21 @@
         }
         fields[key].push(value);
       }
+      if (routing) {
+        if (!own.checked) {
+          result.textContent = uiLabel('group.pacMissing');
+          own.focus();
+          return;
+        }
+        fields.own_targets = true;
+        fields.approved_address = Object.fromEntries(Array.from(pins, ([name, input]) => [name, input.value.trim()]));
+      }
       result.textContent = t('common.busy');
       try {
-        const reply = await send(exporting ? 'pac-export' : 'pac-preview', fields);
+        const action = routing ? (exporting ? 'router-start' : 'router-preview') :
+          (exporting ? 'pac-export' : 'pac-preview');
+        const reply = await send(action, fields);
+        if (action === 'router-start') await request();
         if (!live(seq)) return;
         const d = reply.decision;
         const reason = d.rule ? uiLabel('group.policyRule', {n:d.rule}) : uiLabel('group.policyDefault');
@@ -377,26 +409,36 @@
           d.action === 'block' ? uiLabel('group.policyBlock') :
           uiLabel(d.reason === 'approved_local' ? 'group.pacLocal' : 'group.pacDirect');
         result.textContent = reason + ' · ' + via;
-        if (exporting) {
+        if (d.reason === 'unapproved_port') result.textContent += ' · ' + uiLabel('group.routePortDenied');
+        if (routing && exporting) {
+          if (reply.confirm !== fields.confirm || !localPort(reply.router?.port)) throw Error();
+          routerStatus.scrollIntoView({block:'nearest'});
+        } else if (exporting) {
           if (reply.confirm !== fields.confirm || typeof reply.pac !== 'string') throw Error();
           await saveAsFallback(new Blob([reply.pac], {type:'application/x-ns-proxy-autoconfig'}),
             'workbench-routes.pac');
         } else {
           token = reply.confirm;
-          save.disabled = !token;
+          if (routing) start.disabled = !token;
+          else save.disabled = !token;
         }
       } catch (error) {
-        if (live(seq)) result.textContent = uiLabel(['invalid_client_policy', 'invalid_target'].includes(error.code)
+        if (live(seq)) result.textContent = uiLabel(error.code === 'address_approval_required'
+          ? 'group.routePinError' : error.code === 'router_active' ? 'group.routeActive'
+          : ['invalid_client_policy', 'invalid_target'].includes(error.code)
           ? 'group.pacInvalid' : 'group.pacChanged');
       }
     }
-    panel.addEventListener('toggle', reset);
+    panel.addEventListener('toggle', () => { if (!panel.open) reset(); });
     panel.append(node('p', 'hint', uiLabel('group.pacHint')), list,
       node('div', 'field-grid two', field(uiLabel('group.pacMatch'), match), field(uiLabel('group.pacRoute'), route)),
       node('div', 'button-row', add, button(uiLabel('group.pacJson'), () => validate(policy(), true))),
       field(uiLabel('group.pacImport'), file), node('p', 'hint', uiLabel('group.pacPrivacy')), approvals,
       field(uiLabel('group.pacTarget'), target), node('p', 'hint', uiLabel('group.pacSafety')),
-      node('div', 'button-row', button(uiLabel('group.pacTest'), () => review(false)), save), result);
+      node('div', 'button-row', button(uiLabel('group.pacTest'), () => review(false)), save),
+      node('h4', '', uiLabel('group.routeTitle')), node('p', 'hint', uiLabel('group.routeHint')),
+      direct, node('label', 'check-label', own, uiLabel('group.routeOwn')),
+      node('div', 'button-row', button(uiLabel('group.routePreview'), () => review(false, true)), start), result);
     drawRules();
     return panel;
   }
@@ -725,7 +767,33 @@
     return node('div', '', budget, summary);
   }
 
+  function drawRouter() {
+    const active = data.router;
+    if (!active || active.host !== '127.0.0.1' || !localPort(active.port) || !/^[a-f0-9]{32}$/.test(active.session)) {
+      routerStatus.replaceChildren();
+      routerStatus.hidden = true;
+      delete routerStatus.dataset.session;
+      return;
+    }
+    if (routerStatus.dataset.session === active.session) return;
+    routerStatus.dataset.session = active.session;
+    routerStatus.hidden = false;
+    const stop = button(uiLabel('group.routeStop'), async () => {
+      stop.disabled = true;
+      try {
+        await api(path, {action:'router-stop', session:active.session});
+      } catch {
+        notice.textContent = stale();
+      } finally {
+        stop.disabled = false;
+        request();
+      }
+    });
+    routerStatus.replaceChildren(node('code', '', '127.0.0.1:' + active.port), uiLabel('group.routeActive'), stop);
+  }
+
   function draw() {
+    drawRouter();
     addGroup.disabled = exportButton.disabled = false;
     lab.refresh();
     const focused = table.contains(document.activeElement) && document.activeElement.dataset.groupAction;
@@ -852,6 +920,8 @@
     exportButton.setAttribute('aria-haspopup', 'dialog');
     openerKey = null;
     lab = networkLab();
+    routerStatus = node('div', 'button-row');
+    routerStatus.hidden = true;
     root.replaceChildren(node('div', 'card-title', node('h2', '', uiLabel('group.groupPorts')),
       addGroup,
       button(uiLabel('group.refresh'), async () => {
@@ -861,7 +931,7 @@
         if (openerKey === 'export' && editor.firstElementChild === view && currentTab === 'gateway') exportGroups();
       })),
       node('p', 'hint', uiLabel('group.onlyFreshExportedProxiesAreEligibleAny')),
-      editor, notice, emptyGroups, node('div', 'button-row', exportButton, lab.toggle),
+      routerStatus, editor, notice, emptyGroups, node('div', 'button-row', exportButton, lab.toggle),
       lab.info, lab.controls, table);
     if (data) draw();
     if (currentTab === 'gateway') request();
