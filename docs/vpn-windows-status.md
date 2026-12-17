@@ -7,11 +7,14 @@ on the same Windows computer and run
 proxy-workbench vpn-policy windows-status
 ```
 
-The default check uses two fixed samples. For split routing, [supply only the selected addresses](#check-selected-ipv4-routes).
+The default check uses two fixed samples. To include DNS, proxy and local
+return paths, [compare your Windows export](#compare-your-windows-export).
+For split routing, [supply only the selected addresses](#check-selected-ipv4-routes).
 Use `-h` or `--help` for usage. It reads local Windows IP Helper data
 without opening a connection, querying DNS, starting a tunnel or changing
-network settings. The command never opens the profile or inspects process
-arguments. Reports omit names, addresses, identifiers and raw system errors.
+network settings. Only the explicit profile comparison opens a file.
+No mode inspects process arguments. Reports omit names, addresses,
+identifiers and raw system errors.
 
 ## Choose the launcher
 
@@ -19,8 +22,9 @@ Use the [administrator-installed Windows service](vpn-windows-service.md)
 only with the Windows default-route export on a dedicated test host.
 It offers start and stop controls in Desktop. The ordinary external
 client option below remains available for both default and split routes.
-Neither launcher provides an independent Workbench firewall block on
-Windows. The route checks here work separately from service controls.
+The service requires separate approval for its [persistent WFP blocks](vpn-windows-service.md#persistent-network-guard).
+The external client does not install these rules. This check neither
+changes firewall rules nor verifies their enforcement.
 
 ## Export a personal profile
 
@@ -65,6 +69,50 @@ the number of matches. It never asserts that traffic is protected.
 
 The controls depend on the Windows host. Selecting Windows as the export
 target on another system cannot inspect the Windows device remotely.
+
+## Compare your Windows export
+
+Use a regular, non-elevated terminal after startup or a network switch.
+Source installations need Python 3.13 or later for this mode.
+Supply the absolute path to the exact file you approved on a fixed local
+drive. Use `--confirm-owner` only if you control the export and its exit.
+Keep credentials out of the filename and command line.
+
+```powershell
+proxy-workbench vpn-policy windows-status --profile "C:\Private\windows-personal-default-tun.yaml" --confirm-owner
+```
+
+This CLI mode accepts only the original Windows default-route export
+(up to 64 KiB). It reconstructs the expected file and checks every byte,
+including the strict routing, DNS interception, IPv6 rejection and proxy
+rules. An edit, a split profile, a link or an inaccessible file fails
+before route inspection. The command cannot establish that the client
+loaded this particular file.
+
+The report adds the following checks. Each destination is checked twice
+between adapter reads. All rows must match for exit code 0.
+
+| Field | Expected local observation | What to review on a mismatch |
+| --- | --- | --- |
+| `interface`, `ipv4`, `ipv6` | Active TUN and both sample routes selecting it | Competing routes or missing IPv6 capture. The profile requests rejection inside TUN. |
+| `proxy` | `other` on a stable, active, non-loopback interface | `review_proxy_route` warns of a possible loop if the proxy itself selects TUN, or loss of the outside path. |
+| `loopback4`, `loopback6` | `loopback` for both local return paths | For `review_loopback`, check whether another interface captures localhost. |
+| `dns`, `dns_routes` | `listed` on TUN and `adapter` for every DNS server listed on active interfaces | For `review_dns_routes`, check for missing TUN DNS or competing resolver paths. |
+| `doh` | `adapter` for the export's resolver address | Check for a direct route exception to the resolver. |
+
+The DNS comparison processes at most 64 server entries in memory, including
+IPv6 scope identifiers. Incomplete or ambiguous replies give exit code 2.
+A different list between reads, a replaced uplink reusing the same index
+or a changed route calls for another check after the network settles.
+If the connection drops, look for `no_route`, `inactive` or `missing`.
+The command takes one snapshot per run and does not block traffic.
+
+These are conservative checks of Windows' ordinary route choices. The
+export sends DoH through the personal proxy. The local lookup for its
+resolver tests what a separate, unbound connection would do. Process
+bindings or firewall rules can override those choices. A warning alone
+does not establish a leak, and a match cannot prove interception, proxy
+reachability, loop prevention or a working kill switch.
 
 ## Check selected IPv4 routes
 
@@ -111,13 +159,15 @@ before relying on the connection.
 
 | Exit | Meaning |
 | --- | --- |
-| 0 | The expected adapter was up and both route samples selected it consistently, or help was requested. |
-| 1 | The adapter or either route failed to match, or a change was detected during the check. |
+| 0 | All checks required by the chosen mode matched, or help was requested. |
+| 1 | An expected local observation failed to match, or a change was detected during the check. |
 | 2 | An adapter or route observation was inconclusive, or the invocation was rejected. |
 
 A completed check writes one JSON report to standard output. A rejected
-invocation writes a JSON `error` to standard error with `invalid_arguments`
-or `unsupported_platform`.
+invocation writes a JSON `error` to standard error with `invalid_arguments`,
+`unsupported_platform`, `invalid_targets` or `invalid_profile`. For
+`invalid_profile`, check the original file, its absolute path and that
+the terminal is running as an ordinary user.
 
 The Desktop view presents the same signals. A route mismatch on a
 split profile is expected for an address outside its approved selection.
@@ -152,7 +202,8 @@ change that keeps the same interface or different paths for other destinations.
 
 ## Interpret DNS separately
 
-`dns` reports whether the adapter has a DNS server list (`listed` or
+For Desktop and CLI checks without `--profile`, `dns` reports whether the adapter
+has a DNS server list (`listed` or
 `no_server`). The check reads no server addresses. A list can change its
 contents without changing this observation. `changed` means the list
 indicator differed between reads, `unknown` means a read was inconclusive,

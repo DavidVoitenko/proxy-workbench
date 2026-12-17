@@ -170,6 +170,36 @@
    предпросмотр. Если новых записей нет, кнопка недоступна. Отсутствующие
    в файле доступы и остальные пароли сохраняются.
 
+### Приостановка отсутствующей записи и возврат срока
+
+1. Откройте свежий список своих доступов и выберите хранилище. До импорта
+   нажмите **Показать отсутствующие и приостановленные записи**. Только
+   после этого появятся личные адреса, заметки и сроки. Логины и пароли
+   остаются скрытыми. Сверка охватывает все списки с меткой Scrapoxy
+   в выбранном хранилище. Проверьте, что запись действительно выбыла.
+2. Если на одном адресе несколько доступов с одинаковыми заметками,
+   присвойте им разные заметки без секретов в **Моих прокси**. До этого
+   такие записи недоступны для выбора. Записи под управлением провайдера
+   пропускаются. Дождитесь окончания проверок и остановите личный шлюз
+   для выбранного доступа.
+3. Нажмите **Приостановить отсутствующую запись** у одного нужного
+   адреса. Сверьте хранилище, заметку и дату, затем подтвердите. Для
+   действующей записи приложение заменит срок на вчерашнюю дату. Новые
+   проверки и запуск личного шлюза для неё станут недоступны. Пароль,
+   заметка и лимит сохранятся, результат последней проверки сбросится.
+   Действие не отзывает доступ у провайдера. Остальные записи не изменятся.
+4. Для возврата откройте тот же список заново и повторите первый шаг.
+   Подойдёт и новая выгрузка, если запись всё ещё отсутствует или
+   вернулась с тем же паролем. Нажмите **Вернуть прежний срок** и
+   подтвердите дату. Прочерк означает отсутствие срока. Если прежний срок
+   прошёл, запись останется неактивной. Перед использованием проверьте
+   восстановленный доступ. Ручная смена срока или метки отменяет возврат.
+
+Отмена подтверждения ничего не меняет. При изменении выбранной записи
+или истечении двух минут повторите просмотр. Каждое успешное действие
+завершает предпросмотр. Для импорта откройте файл заново. Повторный
+импорт сам по себе не приостанавливает и не восстанавливает записи.
+
 ### Перенос через обычный импорт и дальнейшая настройка
 
 1. **Подготовьте копию списка.** Оставьте протокол, адрес, порт и, если нужны, логин и пароль. Сохраните в UTF-8, до 1000 строк и 2 МиБ за один импорт. Выберите один из [примеров](#examples). Не загружайте пароли в публичные списки.
@@ -425,6 +455,35 @@ one record, comparison stops. Review duplicates in **My proxies**.
 5. **Import to My proxies** only adds new accounts and ends the preview.
    With no new accounts the button stays disabled. Missing accounts and
    all other passwords are kept.
+
+### Pause a missing account and restore its expiry
+
+1. Review a fresh export of your own accounts and select the store.
+   Before importing, choose **Show missing and paused accounts**. This
+   reveals private addresses, notes and dates. Logins and passwords stay
+   hidden. Check that the account really left your inventory. Other
+   Scrapoxy lists in this store can also be absent from the file.
+2. If accounts share an address and a note, give them distinct notes
+   without secrets in **My proxies** first. Those accounts stay out of
+   the selection until you can tell them apart. Provider-managed accounts
+   are skipped. Wait for checks to finish and stop the private gateway
+   for the account.
+3. Choose **Pause missing account** beside one active account. Review
+   the store, note and dates, then confirm. Its expiry changes to yesterday,
+   preventing new checks and private gateway starts. The password, note
+   and limit stay in place. The latest check result resets. This leaves
+   the provider account and other saved entries unchanged.
+4. To undo, review the same file and repeat step 1. A newer export works
+   too if the account is still missing or has returned with the same
+   password. Choose **Restore previous expiry** and confirm the date.
+   A dash means no expiry. A date already in the past leaves the account
+   inactive. Check the restored account before use. Manually changing the
+   expiry or provider label cancels the saved restoration.
+
+Canceling leaves the store unchanged. Review the file again if the selected
+account changes or the two-minute preview expires. Each successful action
+ends the preview. Reopen the file to import. Reimporting alone never
+pauses or restores accounts.
 
 ### Generic import and next steps
 

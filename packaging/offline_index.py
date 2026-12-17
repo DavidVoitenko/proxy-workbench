@@ -7,6 +7,7 @@ import json
 import os
 from pathlib import Path
 import platform
+import shutil
 import sys
 import tempfile
 import zipfile
@@ -98,9 +99,18 @@ def build(index, wheelhouse, lock_sha256, wheel, sha256, include_preview=False):
                 dependency_wheels=report['wheels'], include_preview=include_preview)
 
 
-def check(index, pipx, include_preview):
+def _guest():
+    smoke._require(sys.platform == 'linux' and os.geteuid() != 0,
+                   'use a disposable, unprivileged Linux guest account')
+    smoke._require({entry.name for entry in Path('/sys/class/net').iterdir()} == {'lo'},
+                   'guest must have only the loopback interface')
+
+
+def check(index, pipx, include_preview, *, gui_wheel=None, chrome=False):
     if os.name != 'posix':
         raise ValueError('pipx check requires POSIX')
+    if chrome and not gui_wheel:
+        raise ValueError('Chrome check requires a verified GUI wheel')
     with tempfile.TemporaryDirectory(prefix='pwb-index-') as name:
         root = Path(name).resolve()
         env = smoke._environment(root)
@@ -125,6 +135,8 @@ def check(index, pipx, include_preview):
                            'wrong CLI version')
             run(cli, 'profile-gallery', 'check', '--json')
 
+        if gui_wheel:
+            smoke._require(shutil.which(APP, path=env['PATH']) is None, 'pre-existing CLI in guest')
         venv = root / 'venv'
         python = venv / 'bin/python'
         run(sys.executable, '-m', 'venv', venv)
@@ -141,7 +153,23 @@ def check(index, pipx, include_preview):
         verify(venv / 'bin/python', APP)
         pipx_version = run(pipx, '--version').decode()
         smoke._require(not (root / 'events').exists(), 'unexpected network or browser action')
-        return dict(pip=pip_version, pipx=pipx_version, cli=True, pip_check=True)
+        result = dict(pip=pip_version, pipx=pipx_version, cli=True, pip_check=True)
+        if gui_wheel:
+            # Exercise native extensions and confirm the optional tray stayed out.
+            run(venv / 'bin/python', '-I', '-c',
+                'import _cffi_backend, cryptography.hazmat.bindings._rust, socksio, sys\n'
+                'if sys.platform == "linux": import secretstorage\n'
+                'from importlib.util import find_spec; '
+                'raise SystemExit(any(find_spec(m) for m in ("PIL", "pystray")))')
+            smoke._guard_gui(root, env, venv)
+            count, version = smoke._gui(root, env, APP, gui_wheel, handoff_version=__version__, chrome=chrome)
+            if chrome:
+                result.update(chrome=version, quick_start=True, configure_in_scan=True)
+            smoke._require((root / 'events').read_text().splitlines() == ['gui-bind', 'browser-handoff'],
+                           'unexpected socket or browser action')
+            result.update(gui_http=200, gui_assets=count, gui_exit=0, browser_handoff=True, gui_state=True,
+                          uid=os.geteuid(), tray=False)
+        return result
 
 
 if __name__ == '__main__':
@@ -154,12 +182,27 @@ if __name__ == '__main__':
     parser.add_argument('--include-preview', action='store_true')
     parser.add_argument('--check-pipx', type=Path, metavar='EXECUTABLE',
                         help='test both pip and pipx in disposable environments')
+    modes = parser.add_mutually_exclusive_group()
+    modes.add_argument('--check-chrome', action='store_true',
+                       help='test the installed UI in local Chrome on macOS or in an isolated Linux guest')
+    modes.add_argument('--check-gui', action='store_true',
+                       help='also open the installed GUI in an isolated Linux guest')
     args = parser.parse_args()
+    chrome = vars(args).pop('check_chrome')
+    gui = vars(args).pop('check_gui') or chrome
     pipx = vars(args).pop('check_pipx')
     try:
+        if gui:
+            if not pipx:
+                parser.error(('--check-chrome' if chrome else '--check-gui') + ' requires --check-pipx')
+            if chrome and sys.platform == 'darwin':
+                smoke._require(os.geteuid() != 0, 'use an unprivileged account')
+            else:
+                _guest()
         report = build(**vars(args))
         if pipx:
-            report['checks'] = check(args.index, pipx, args.include_preview)
+            wheel = smoke._wheel(args.index / APP / args.wheel.name, report['wheel_sha256'])[0] if gui else None
+            report['checks'] = check(args.index, pipx, args.include_preview, gui_wheel=wheel, chrome=chrome)
     except (OSError, ValueError, RuntimeError, zipfile.BadZipFile) as error:
         parser.exit(1, f'offline index failed: {error}\n')
     print(json.dumps(report, sort_keys=True))

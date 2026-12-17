@@ -48,6 +48,7 @@ def prepare(profile, output, arch, *, confirm_owner=False, confirm=None):
     digest = hashlib.sha256(raw).hexdigest()
     info = dict(service=_NAME, arch=arch, core=pin.version, core_sha256=pin.sha256, core_bytes=pin.size,
                 profile_sha256=digest, contains_credentials=exit_.entry.password is not None,
+                persistent_guard_required=True, network_loss_possible=True,
                 installed=False, applied=False, protection_verified=False)
     scope = ['windows-tun-handoff-v1',info,str(Path(profile).absolute()),str(dest),parent.st_dev,parent.st_ino]
     token = hashlib.sha256(json.dumps(scope, sort_keys=True).encode()).hexdigest()
@@ -206,8 +207,10 @@ class Panel:
                 if action == 'status':
                     token = secrets.token_hex(32)
                     self.pending = (token, time.monotonic()+60, tuple(choices), binding)
+                    # SCM reports ERROR_SERVICE_SPECIFIC_ERROR for the service's own codes.
+                    code = specific if state == 'stopped' and error == 1066 and 1 <= specific <= 9 else None
                     return dict(state=state, actions=choices, token=token, protection_verified=False,
-                                failed=state=='stopped' and bool(error or specific))
+                                service_code=code, failed=state=='stopped' and bool(error or specific))
                 if (review[3] != binding or time.monotonic() >= review[1] or action not in choices
                         or _observe(api, handle) != observed):
                     raise VpnError('preview_expired')

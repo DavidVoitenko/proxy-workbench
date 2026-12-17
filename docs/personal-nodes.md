@@ -45,7 +45,10 @@ command arguments, logs or screenshots. The file contains credentials.
 3. Read the HTTP status and elapsed time per attempted row. A 2xx reply
    passes. A site refusal, including a redirect or rate limit, ends the
    batch. An unconfirmed connection can reflect a bad route, a TLS problem
-   or a node failure. There are no direct retries.
+   or a node failure. There are no direct retries. Desktop and the CLI
+   load trusted certificates once per check, on the first successful
+   CONNECT. Each row still uses its own connection and verified TLS
+   handshake. A continuation loads the trust store again.
 4. To connect an application, choose **Check and open a port for row N**
    in the selector. Review and approve it separately. The selected row is
    tested again before its port becomes available. Use the displayed
@@ -73,9 +76,12 @@ response. Choose **Cancel** to stop starting new requests. A previously
 sent request may finish. Its result counts toward progress. To continue,
 leave the original path and hostname in place and choose **Review
 unfinished rows**. Review the remaining row numbers and confirm again.
-This action skips completed requests. The site refusing a request ends
-the series, including continuation. After changing networks, credentials,
-file contents, target, core or denylist, start a new review.
+This action skips completed requests. For example, if the core exits
+immediately after the sixth response in a list of eight, Desktop keeps
+that response and offers rows 7 and 8 for review. A refusal such as
+HTTP 429 ends the series even if the core exits at the same time.
+After changing networks, credentials, file contents, target, core or
+denylist, start a new review.
 
 In **Results**, select **Include my latest TLS node checks**. The private
 rows appear in the same table as ordinary proxies. They show the protocol,
@@ -113,6 +119,14 @@ with `--password-stdin`. No password appears in the CLI output.
 Stop with Ctrl+C. A refused check never opens a usable session.
 Exit 0 indicates success, 1 indicates an unsuccessful check and 2 means
 the input, approval, core or local runtime failed.
+
+If you interrupt a CLI batch with Ctrl+C after at least one completed
+attempt, the command exits with code 2 and reports `state` as
+`interrupted`. The `rows` array includes completed attempts, including
+an in-flight request that finished during cancellation. The same partial
+report is available when the core stops or fails to start the next row.
+Check `code` for the cause. The CLI keeps no checkpoint. Use Desktop
+if you need to continue a batch without repeating completed rows.
 
 ## Fetch a pinned private subscription
 
@@ -173,5 +187,7 @@ and a wrong TLS name failed. The test confirmed the target's /32 route
 and checked that the node and an unrelated address remained outside it.
 [Desktop and CLI tests](../tests/test_nodes201.py) cover review expiry,
 changed inputs, rejection, cleanup and Chrome with a simulated core.
+[Eight-row batch tests](../tests/test_batch206.py) simulate a core exit
+after a response, a refusal during shutdown and a CLI interruption.
 Native Windows and macOS tunnel operation and external providers were not
 tested. There is no public-node collection or automatic rotation.

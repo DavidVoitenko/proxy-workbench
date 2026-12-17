@@ -700,6 +700,73 @@ the previous signed history and Desktop binding. For either `updated` or
 binding before restarting clients. A hard interruption can leave private
 `.pwb-dns-*` directories containing credentials. Keep them protected.
 
+### Apply a signed revision in Desktop
+
+Use this route for a **credential-free** pair. First
+[transfer and install the signed release](region-presets.md#transfer-a-signed-dns-reference-to-another-computer)
+in the same Desktop data directory. Keep your independently trusted
+publisher key and release digest. Stop both clients. Leave your own
+loopback DNS stand running. Check [Mihomo trust](#export-dot-or-doh-to-mihomo)
+before approving any write.
+
+Create a private folder named `dns-region` beside the installed
+`region-presets` folder. Keep it separate from the output `dns-lab`.
+On POSIX use mode 0700 for the folder and 0600 for each file. Use
+ordinary files owned by your account. Copy the following inputs intact.
+
+- `device.yaml` is the original Workbench Clash export without logins.
+- `gateway.json` is the selection from `--save-lab-profile` for that export.
+- `lab-ca.pem` is the same public CA file used in that comparison.
+- `cases.json` contains your [reserved test cases](#cases-file), including
+  at least one A query with a nonempty expected answer.
+- Write `approval.json` locally using your independent records. For example,
+  replace each placeholder below with 64 hexadecimal digits. Use the exact
+  approved country, revision and signed profile name. The CA digest covers
+  the complete PEM file. Never copy a key or approval file from a release.
+
+```json
+{
+  "schema": 1,
+  "country": "DE",
+  "revision": 7,
+  "profile": "office",
+  "public_key": "<trusted Ed25519 public key>",
+  "release_sha256": "<approved complete signed release digest>",
+  "binding_sha256": "<independently recorded local selection binding>",
+  "ca_sha256": "<approved Mihomo CA digest>"
+}
+```
+
+For a first save, `dns-lab` must be absent. For a
+[refresh](#refresh-a-saved-regional-pair) on macOS or Linux, retain
+the old signed history and all four old files. Update the approved
+inputs for the newer release and add two fields to `approval.json`,
+for example `"previous_revision": 7` and
+`"previous_binding_sha256": "<previous Desktop gateway binding>"`.
+A three-file import or a credentialed pair cannot be replaced this way.
+
+1. Unlock the file vault and check the matching personal account in **My
+   proxies**. In **Gateway → DNS Lab for a personal gateway → Check status**,
+   select that account and choose **Review signed DNS revision**. This path
+   ignores the separate import fields. It accepts no key, address, path or
+   measurement from the browser.
+2. Review the country, revision, signed warning, account, endpoint, transport,
+   release and publisher fingerprints, CA and proposed Desktop binding.
+   Preview sends no queries. Confirm this exact set and choose **Measure and
+   apply DNS** within two minutes. Each attempt needs fresh consent.
+3. Review matching answers, timeouts, p95 latency and outcome counts. Desktop
+   runs two rounds over the selected DoT or DoH endpoint. All answers must
+   match. A failed measurement leaves the current pair in place. A changed
+   input, expired release or closed vault blocks publication. If the response
+   is lost, inspect the saved files before retrying. An already matching
+   refresh measures again without rewriting the files.
+4. After success, record the displayed **Desktop** binding and revision.
+   The binding may differ from the original selection because Desktop
+   re-encodes the export. Reload `dns-lab/mihomo.json` manually and
+   [review the personal gateway](#start-the-personal-gateway-in-desktop)
+   separately. Desktop starts neither client and changes no system DNS,
+   trust or routes. For a storage warning, follow the refresh checks above.
+
 ### Use the saved choice for a personal proxy
 
 After saving the selection, you can separately opt in to

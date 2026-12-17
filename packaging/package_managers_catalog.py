@@ -1,4 +1,4 @@
-"""Stage a verified release for review in a local Homebrew tap or Scoop bucket."""
+"""Stage a local kit, or use transfer --help to update checkouts from validated Actions catalogs."""
 from __future__ import annotations
 
 import argparse
@@ -140,6 +140,11 @@ def prepare(dist, version, out, *, tap=None, bucket=None, previous=None):
 
 
 def main(argv=None):
+    if argv is None:
+        argv = sys.argv[1:]
+    if argv[:1] == ['transfer']:
+        import package_managers_transfer
+        return package_managers_transfer.main(argv[1:])
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--dist', type=Path, required=True, help='local build manifests and artifacts')
     parser.add_argument('--version', required=True, help='stable X.Y.Z')

@@ -175,6 +175,21 @@ under the current login. It grants no access by itself. Bookmarks stay
 outside regular proxy tables, batch checks, schedules, exports and pools.
 Launching through **Gateway** or the CLI does not create or update a bookmark.
 
+### Reconnect after a dropped SSH connection
+
+On macOS and Linux, when the SSH client exits and cleanup succeeds, the
+local port and existing connections close. **My SSH servers** keeps the
+saved row visible as **Disconnected** on the next refresh. A refused
+reconnection also leaves the bookmark in place.
+
+Disconnect your application from the old port. Choose **Review SSH
+connection** on that server's row, verify the pinned key and service
+again and approve one attempt. A failed attempt uses up that approval.
+Use the newly displayed port and temporary password. If you have permission
+to request the HTTPS root, run **Check now** again before resuming work.
+**Last check** may describe an earlier session. For an unexpected worker
+failure, follow [Failure and verification scope](#failure-and-verification-scope).
+
 ## Review and connect
 
 Replace all example values with your own approved values. Documentation

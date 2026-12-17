@@ -1,7 +1,8 @@
-"""Sign, verify or fetch data releases. Select signed bundles or install a profile or country database offline."""
+"""Sign, verify or fetch data releases. Select signed bundles or install profiles or a country database offline."""
 from __future__ import annotations
 
 from contextlib import closing
+from dataclasses import replace
 from http.client import HTTPException, IncompleteRead
 import json
 import os
@@ -26,7 +27,8 @@ _CATALOG = 'catalog.json'
 _SIGNATURE = 'catalog.sig'
 _MAX_CATALOG = 65536
 _LIMITS = {'geodata': 1024 * 1024, 'filter': domain_blocklist.MAX_DOCUMENT_BYTES,
-           'profile': profile_gallery.MAX_FILE_BYTES, 'source_bundle': source_bundle.MAX_BYTES,
+           'profile': profile_gallery.MAX_FILE_BYTES, 'profile_bundle': gallery_bundle.MAX_BUNDLE_BYTES,
+           'source_bundle': source_bundle.MAX_BYTES,
            'check_bundle': check_bundle.MAX_BUNDLE_BYTES, 'geoip': geoip.MAX_DOWNLOAD_BYTES}
 
 
@@ -61,6 +63,8 @@ def _validate(kind, raw):
             return source_bundle.parse_bundle(raw)
         if kind == 'check_bundle':
             return check_bundle.parse_bundle(raw)
+        if kind == 'profile_bundle':
+            return gallery_bundle._parse_bundle([(Path(_asset_name(kind)), True, raw)], servicecatalog.load_catalog())
         doc = profile_gallery._parse_entry_bytes(raw, kind)
         if kind == 'profile':
             return profile_gallery.validate_entry(doc)
@@ -76,6 +80,12 @@ def _validate(kind, raw):
         raise VpnError('invalid_asset') from None
 
 
+def _profile_summary(entry):
+    return dict(kind='profile', id=entry.entry_id, entry_class=entry.entry_class,
+                maintainer=entry.maintainer, name=entry.name, digest=entry.digest,
+                targets=[target.id for target in entry.spec.targets])
+
+
 def _preview(kind, data, args):
     """Summarize the validated in-memory object without reopening or activating it."""
     if kind == 'geoip':
@@ -86,6 +96,8 @@ def _preview(kind, data, args):
     if kind == 'check_bundle':
         return dict(checks=len(data.checks), hosts=len(data.hosts), rule_types=data.rule_types,
                     config_sha256=data.config_sha256)
+    if kind == 'profile_bundle':
+        return [_profile_summary(item.entry) for item in data.items]
     if kind == 'profile':
         return dict(entry_class=data.entry_class, digest=data.digest)
     if kind == 'filter':
@@ -161,7 +173,7 @@ def _verify(root, public, args, expected=None, *, guard=None, bundles=None):
     names = {_CATALOG, _SIGNATURE, *(_asset_name(kind) for kind in doc['assets'])}
     pipx_mirror._names(root, names)
     before = kit._inventory(root, names)
-    profile = country = None
+    profile = profile_bundle = country = None
     for kind, pin in doc['assets'].items():
         raw = offline_delivery._read_bounded(root / _asset_name(kind), pin['size'], 'asset_mismatch')
         data = _checked_asset(kind, pin, raw)
@@ -169,6 +181,8 @@ def _verify(root, public, args, expected=None, *, guard=None, bundles=None):
             bundles[kind] = raw
         if kind == 'profile':
             profile = raw
+        if kind == 'profile_bundle':
+            profile_bundle = data
         if kind == 'geoip':
             country = raw
         if args.preview:
@@ -196,9 +210,20 @@ def _verify(root, public, args, expected=None, *, guard=None, bundles=None):
         unchanged()
         result.update(asset_catalog_geoip.install(args, public, doc, signature, country, unchanged))
     if args.command == 'verify' and args.db is not None:
-        _require(profile is not None, 'profile_unavailable')
+        selected = getattr(args, 'profile_id', None)
+        source = None
+        if selected:
+            _require(profile_bundle is not None, 'profile_bundle_unavailable')
+            wanted = set(selected)
+            items = tuple(item for item in profile_bundle.items if item.entry.entry_id in wanted)
+            _require(len(items) == len(selected), 'invalid_profile_selection')
+            # Keep the full authenticated content hash. The gallery plan additionally
+            # binds the exact selected entries in publisher order.
+            source = replace(profile_bundle, items=items)
+        else:
+            _require(profile is not None, 'profile_unavailable')
         try:
-            result.update(_profile_import(args, profile, digest, unchanged))
+            result.update(_profile_import(args, profile, digest, unchanged, source=source))
         except profile_gallery.GalleryError as exc:
             raise VpnError(exc.code) from None
         except (db.DbError, sqlite3.Error):
@@ -214,12 +239,22 @@ def _database_identity(path):
     return info.st_dev, info.st_ino, info.st_uid
 
 
-def _profile_import(args, raw, digest, unchanged, *, initialize=None):
-    # Feed the exact authenticated bytes through the bundle's stricter screening.
+def _archive_digest(conn, digest, identity, revision, profiles):
+    return _sha(_json(dict(kind='proxy-workbench/asset-profiles-archive/v1', catalog_sha256=digest,
+                           database=identity, path=gallery_bundle._database_target(conn),
+                           local_revision=revision, profiles=profiles)))
+
+
+def _profile_import(args, raw, digest, unchanged, *, initialize=None, source=None):
     catalog = servicecatalog.load_catalog()
-    source = gallery_bundle._parse_bundle([(Path('profile.json'), False, raw)], catalog)
-    entry = source.items[0].entry
-    profile_gallery.roundtrip(entry, catalog=catalog)
+    batch = source is not None
+    if not batch:
+        # Feed the exact authenticated bytes through the bundle's stricter screening.
+        source = gallery_bundle._parse_bundle([(Path('profile.json'), False, raw)], catalog)
+    install = args.install_profiles if batch else args.install_profile
+    archive = args.archive_profiles if batch else None
+    summaries = [_profile_summary(item.entry) for item in source.items]
+    gallery_bundle._roundtrip_all(source, catalog=catalog)
     target = dist._local(args.db)
     # Desktop can bootstrap its fixed database on explicit confirmation only.
     # A missing database and an existing empty database are distinct plans.
@@ -235,15 +270,27 @@ def _profile_import(args, raw, digest, unchanged, *, initialize=None):
         # The gallery confirmation covers the actual open path, profile rows and action.
         pin = _sha(_json(dict(kind='proxy-workbench/asset-profile-install/v1',
                               catalog_sha256=digest, gallery_sha256=confirmation, database=planned_identity)))
-        _require(args.install_profile is None or pin == args.install_profile, 'install_plan_mismatch')
-        return dict(code='profile_planned', applied=False, install_sha256=pin, local_revision=revision,
-                    profile=dict(kind='profile', id=entry.entry_id, entry_class=entry.entry_class,
-                                 maintainer=entry.maintainer, name=entry.name, digest=entry.digest,
-                                 targets=[target.id for target in entry.spec.targets]))
+        _require(install is None or pin == install, 'install_plan_mismatch')
+        result = dict(applied=False, install_sha256=pin, local_revision=revision)
+        if batch:
+            return dict(result, code='profiles_planned', profiles=summaries)
+        return dict(result, code='profile_planned', profile=summaries[0])
 
     def evaluate(conn):
         _require(identity == _database_identity(database), 'changed_file')
         db.assert_current(conn)
+        if archive is not None:
+            revision = gallery_bundle.store_revision(conn)[0]
+            store = gallery_bundle._HeldStore(conn, verify=False)
+            records = []
+            for item, summary in zip(source.items, summaries):
+                record = store.find(item.entry.name)
+                _require(record is not None and record.revision == 1 and not record.is_default
+                         and record.digest == item.entry.digest and record.spec.as_dict() == item.entry.spec.as_dict(),
+                         'archive_plan_mismatch')
+                records.append(dict(summary, **record.ref.as_dict()))
+            _require(archive == _archive_digest(conn, digest, identity, revision, records), 'archive_plan_mismatch')
+            return dict(local_revision=revision, profiles=records)
         revision, _, _, _, confirmation = gallery_bundle._evaluate_plan(
             conn, source, storage_mode='db', on_conflict='fail')
         return plan(revision, confirmation)
@@ -259,11 +306,10 @@ def _profile_import(args, raw, digest, unchanged, *, initialize=None):
             result = evaluate(reader)
         _require(identity == _database_identity(database), 'changed_file')
     unchanged()
-    if args.install_profile is None:
+    if install is None and archive is None:
         return result
 
-    # Repeat the decision under the writer lock. The single-entry catalog format
-    # lets us recheck the complete release *before* committing the gallery import.
+    # Repeat the decision under the writer lock and recheck the release before commit.
     if fresh:
         _require(not os.path.lexists(dist._local(database)), 'changed_file')
     with (initialize() if fresh else closing(db.connect(database))) as conn, conn:
@@ -273,13 +319,28 @@ def _profile_import(args, raw, digest, unchanged, *, initialize=None):
         conn.execute('BEGIN IMMEDIATE')
         result = evaluate(conn)
         store = gallery_bundle._HeldStore(conn, verify=False)
-        ref = profile_gallery.install(store, entry, on_conflict='fail', catalog=catalog)
-        saved = store.get(ref.profile_id, ref.revision)
-        _require(saved.name == entry.name and saved.digest == entry.digest
-                 and not saved.archived and not saved.is_default
-                 and saved.spec.as_dict() == entry.spec.as_dict(), 'profile_mismatch')
-        result.update(code='profile_installed', applied=True, **ref.as_dict(),
-                      local_revision_after=gallery_bundle.store_revision(conn)[0])
+        if archive is not None:
+            for record in result['profiles']:
+                store.archive(record['profile_id'])
+                _require(store.head(record['profile_id']).archived, 'profile_mismatch')
+            result.update(code='profiles_archived', applied=True)
+        else:
+            records = []
+            for item, summary in zip(source.items, summaries):
+                entry = item.entry
+                ref = profile_gallery.install(store, entry, on_conflict='fail', catalog=catalog)
+                saved = store.head(ref.profile_id)
+                _require(saved.revision == ref.revision == 1 and saved.name == entry.name
+                         and saved.digest == entry.digest and not saved.archived and not saved.is_default
+                         and saved.spec.as_dict() == entry.spec.as_dict(), 'profile_mismatch')
+                records.append(dict(summary, **ref.as_dict()))
+            if batch:
+                result.update(code='profiles_installed', applied=True, profiles=records)
+            else:
+                result.update(code='profile_installed', applied=True, **ref.as_dict())
+        result['local_revision_after'] = gallery_bundle.store_revision(conn)[0]
+        if batch and archive is None:
+            result['archive_sha256'] = _archive_digest(conn, digest, identity, result['local_revision_after'], records)
         _require(identity == _database_identity(database), 'changed_file')
         unchanged()
     return result
@@ -483,14 +544,20 @@ def _parser():
             cmd.add_argument('--directory', type=Path, required=True, help='local release directory')
             destination = cmd.add_mutually_exclusive_group()
             destination.add_argument('--data', type=Path, help='existing Workbench data folder for GeoIP')
-            destination.add_argument('--db', type=Path, help='existing Workbench database for a pinned profile plan or import')
+            destination.add_argument('--db', type=Path, help='existing Workbench database for profile operations')
             destination.add_argument('--bundles', type=Path, metavar='DATA',
                                      help='Workbench data folder for @signed sources and checks')
+            cmd.add_argument('--profile-id', action='append', metavar='ID',
+                             help='with --db, choose a profile_bundle entry. Repeat for each approved ID')
             action_group = cmd.add_mutually_exclusive_group()
             action_group.add_argument('--preview', action='store_true',
-                                      help='offline review. With --db and --confirm-sha256, plan one profile import')
+                                      help='offline review. With --db and --confirm-sha256, plan the selected profile import')
             action_group.add_argument('--install-profile', metavar='SHA256',
                                       help='use install_sha256 from --preview with --db and --confirm-sha256')
+            action_group.add_argument('--install-profiles', metavar='SHA256',
+                                      help='use install_sha256 from --preview with --db and --profile-id')
+            action_group.add_argument('--archive-profiles', metavar='SHA256',
+                                      help='undo the unchanged batch with archive_sha256 and the same profile IDs')
             action_group.add_argument('--install-geoip', metavar='SHA256',
                                       help='use install_sha256 from --preview with --data and --confirm-sha256')
             action_group.add_argument('--select-bundles', metavar='SHA256',
@@ -535,6 +602,13 @@ def main(argv=None):
                 if value is not None:
                     _require(args.bundles is not None, 'bundles_required')
                     _require(re.fullmatch('[a-f0-9]{64}', value), 'invalid_digest')
+            if args.profile_id:
+                _require(args.db is not None, 'database_required')
+                _require(args.install_profile is None, 'invalid_profile_selection')
+            for value in (args.install_profiles, args.archive_profiles):
+                if value is not None:
+                    _require(args.profile_id, 'profile_selection_required')
+                    _require(re.fullmatch('[a-f0-9]{64}', value), 'invalid_digest')
             if args.install_profile is not None:
                 _require(args.db is not None, 'database_required')
                 _require(re.fullmatch('[a-f0-9]{64}', args.install_profile), 'invalid_digest')
@@ -545,7 +619,8 @@ def main(argv=None):
                 _require(args.preview or args.install_geoip is not None, 'preview_required')
                 _require(args.confirm_sha256 is not None, 'catalog_pin_required')
             if args.db is not None:
-                _require(args.preview or args.install_profile is not None, 'preview_required')
+                _require(args.preview or args.install_profile is not None or args.install_profiles is not None
+                         or args.archive_profiles is not None, 'preview_required')
                 _require(args.confirm_sha256 is not None, 'catalog_pin_required')
             if args.country is not None:
                 _require(re.fullmatch('[A-Za-z]{2}', args.country), 'invalid_country')

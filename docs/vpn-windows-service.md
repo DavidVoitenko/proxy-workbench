@@ -2,11 +2,12 @@
 
 **Experimental source checkout.** This service changes routing for every
 user. Test it first on a disposable Windows machine with a local console.
-It has no independent Windows Filtering Platform traffic block. Traffic
-can leave directly during startup, after stopping, or if the service or
-driver fails. Do not use this option when direct connections must be
-prevented. Keep other tunnels stopped and close applications that should
-stay offline before starting a test.
+**The computer may stay offline after a crash or restart.** Have a
+local administrator and the [recovery procedure](#local-recovery) ready
+offline. Do not rely on remote administration. Driver operation and
+firewall enforcement have not been verified on Windows. Do not rely on
+this build to prevent leaks. Close sensitive applications and stop other
+tunnels first.
 
 The [standalone service](../native/windows-tun/) is separate from the
 Desktop package. Desktop never installs a service or driver, requests
@@ -62,14 +63,17 @@ go build -trimpath -buildvcs=false -mod=readonly -o service.exe .
 ```
 
 Check each exit code. Use a matching 64-bit build for the target system.
-Preserve the [x/sys license](../native/windows-tun/LICENSE-x-sys) with
-redistributed copies. Verify the origin and digest of the resulting binary
+Keep the [x/sys](../native/windows-tun/LICENSE-x-sys),
+[wf](../native/windows-tun/LICENSE-wf) and [netipx](../native/windows-tun/LICENSE-netipx)
+licenses with any redistributed service. Verify the origin and digest of the resulting binary
 independently. The development build is unsigned. Use the organization's
 code-signing process before distribution. Never bypass Windows warnings.
 
-| Direct build dependency | Evidence | Review |
+| Build dependency | Evidence | Review |
 | --- | --- | --- |
-| Go module `golang.org/x/sys` v0.32.0 | Locked module and go.mod hashes verified. Uses the [Windows service package](https://pkg.go.dev/golang.org/x/sys/windows/svc) and Win32 bindings. | No advisory report was supplied. Vulnerability applicability remains unassessed. Rebuild and repeat native checks after any change. |
+| Direct `golang.org/x/sys` v0.50.0 | Locked module and go.mod hashes verified. Uses the [Windows service package](https://pkg.go.dev/golang.org/x/sys/windows/svc) and Win32 bindings. | No advisory report was supplied. Vulnerability applicability remains unassessed. Rebuild and repeat native checks after any change. |
+| Direct `github.com/tailscale/wf` `v0.0.0-20261217075928-a7e78b7e3968` | Pinned [WFP bindings](https://pkg.go.dev/github.com/tailscale/wf), verified module and go.mod hashes. Used for transactions, filters and app IDs. | Native enforcement and advisory applicability remain unverified. |
+| Indirect `go4.org/netipx` `v0.0.0-20260823151212-3075585bcbeb` | Pinned address conversion dependency of wf. Both hashes verified. | No separate advisory assessment. |
 
 ## Administrator installation
 
@@ -87,11 +91,14 @@ before delegating any access.
    identities are accepted. Grant them full control on the directory, all
    child folders and files. Remove unrelated inherited permissions from
    this new directory only. Verify these permissions on every installed file.
-2. Install four ordinary files with no additional hard links. Copy the
-   reviewed `service.exe`, the pinned Windows `mihomo.exe`, the exact bytes
-   of the export renamed `profile.json`, and `profile.sha256`. Do not copy
-   a user-writable working directory or a third-party DLL. The core comes
-   separately from Workbench.
+2. [Prepare and verify the private kit](windows-tunnel-kit.md) with
+   explicit approval of possible network loss. Copy only its five runtime
+   files, `service.exe`, `mihomo.exe`, `profile.json`, `profile.sha256`
+   and `guard.approval`, as ordinary files without additional hard links.
+   Check the resulting ownership and ACLs. The separate approval contains
+   `pwb-wfp-v1`, one space and the complete digest file including LF.
+   An older four-file installation cannot activate this service. Do not
+   copy any DLL, writable working directory or previous approval.
 3. Independently compare both executable hashes and the exact profile
    hash in the final directory. Stop on any mismatch. The administrator
    should keep the intended hashes outside this directory as well.
@@ -137,8 +144,81 @@ own endpoint and resolver independently before relying on the connection.
 The local route samples cannot establish exit identity, DNS behavior or
 leak protection. Use **Stop installed Windows tunnel** and confirm the
 return to ordinary routing. Closing Desktop alone does not stop the
-system service. If the core exits or the required routes stay down, the
-service reports a failure. Review the system locally before another start.
+system service. A running service may be reconnecting. Refresh the
+panel after a transition or if startup takes longer than 30 seconds.
+
+## Persistent network guard
+
+After the pinned core passes offline configuration review, the service
+installs its own persistent Windows Filtering Platform (WFP) provider,
+sublayer and two outbound transport blocks in one transaction. Other than
+loopback, the blocks cover both IP families. They can interrupt access to
+the LAN, DNS, DHCP and remote administration. There is no LAN exception.
+The provider has no dependency on a running service. See Microsoft's
+[lifetime rules](https://learn.microsoft.com/en-us/windows/win32/fwp/object-management).
+
+The service then starts the core. Only after the adapter and both routes
+are ready does it create temporary exceptions in a dynamic session.
+Traffic may use the tunnel interface identified by its local identifier
+(LUID). The only external endpoint exception is the exact TCP port and
+IPv4 address of the personal HTTPS proxy. Separate ALE connect rules
+restrict new connections to that endpoint to the installed core image.
+These are [soft permits](https://learn.microsoft.com/en-us/windows/win32/fwp/filter-arbitration).
+Other firewall policies may still reject them. The program does not
+inspect the content of existing connections or bind them to a process.
+The [conditions differ by layer](https://learn.microsoft.com/en-us/windows/win32/fwp/filtering-conditions-available-at-each-filtering-layer).
+
+On a core exit or sustained route loss the supervisor closes the temporary
+exceptions and terminates the child. It keeps the persistent blocks and
+retries after 1, 2, 4 and 8 seconds. Five failures within 120 seconds
+stop the service with an error. When a running service receives a normal
+**Stop**, it removes the blocks only after both cleanup steps succeed.
+Shutdown, a lost control channel or an unexpected exit leaves the blocks
+in place. There is no automatic start at login. These are persistent
+filters, without early boot coverage. The service does not guarantee
+protection before activation, across engine restarts, for forwarded
+packets, or against changes by an administrator.
+
+## Local recovery
+
+Save these steps offline. Keep sensitive applications closed. Use an
+elevated PowerShell session at the physical Windows console. Verify the
+service executable against the administrator's trusted hash first.
+
+```powershell
+$folder = Join-Path ([Environment]::GetFolderPath('ProgramFiles')) 'ProxyWorkbenchTunnel'
+$exe = Join-Path $folder 'service.exe'
+Get-Service ProxyWorkbenchTunnel
+& $exe --guard-status
+```
+
+`guard_registration=present` means the provider and sublayer match the
+service's registration. It does not prove which packets are being blocked.
+On any nonzero exit treat the state as unknown. If the service is running,
+use the normal Stop action only when direct traffic can resume safely.
+If the service has failed and you wish to keep the machine offline, do
+not release the guard. Correct the cause and start the reviewed service
+again locally.
+
+To restore direct networking after a failure, first confirm the service
+has stopped, the core has exited, and you accept direct traffic for every
+user. If registration is still present, run
+
+```powershell
+& $exe --release-guard --allow-direct
+if ($LASTEXITCODE -ne 0) { throw 'Guard release unconfirmed' }
+& $exe --guard-status
+```
+
+Require `guard_registration=absent` and exit code 0. Check routes and DNS
+independently. The recovery command can run from a trusted copy of the
+same binary without a usable profile or a service registration. It
+refuses concurrent startup, a running service or a non-console session.
+Exit codes 2, 3 and 4 indicate invalid arguments or console rights, a
+busy or unconfirmed service, and an unconfirmed WFP operation respectively.
+If recovery fails, use the local administrator's recovery procedure.
+Never clear the system firewall. Preserve the verified recovery executable
+until cleanup is confirmed.
 
 ## Troubleshooting and removal
 
@@ -153,10 +233,12 @@ The service-specific failure codes contain no credentials.
 | 4 | Pinned core configuration preflight |
 | 5 | Child creation and job assignment |
 | 6 | Early core exit, adapter creation or missing routes |
-| 7 | Unconfirmed process termination |
+| 7 | Unconfirmed child termination or removal of temporary exceptions |
+| 8 | WFP operation, interface lookup or core application identity failed |
+| 9 | Concurrent operation or failure to acquire the guard lock |
 
 For removal or replacement, stop the service with the local administrator
-console. Confirm that its process and adapter have stopped and the original
+console. Verify the guard is absent. Confirm the process and adapter have stopped and the original
 routes and DNS have returned. If they have not, keep sensitive applications
 offline and use the administrator's network recovery procedure. Remove
 the service registration through normal Windows service administration
@@ -167,9 +249,12 @@ before retiring its files. Revoke compromised credentials at the provider.
 On macOS ARM64 we cross-compiled x64 and ARM64 Windows service and test
 executables. The portable Go tests verified exact agreement with three
 Python exports, rejected altered rules and endpoints and exercised the
-readiness state machine. Python tests exercised [the CLI and Chrome
+readiness state machine. [Portable guard tests](../native/windows-tun/guard_test.go)
+checked approval binding, the rolling retry limit and teardown ordering.
+Both service binaries were packed with the pinned Mihomo ZIP for their
+architecture and each kit was reverified offline. Python tests exercised [the CLI and Chrome
 controls](../tests/test_service203.py) with simulated service APIs.
-The Windows workflow includes native ACL and job-object tests without
+The Windows workflow includes non-mutating filter-plan, ACL and job-object tests without
 installing a service or starting a real tunnel. Those Windows tests have
 not run in this environment. Actual installation, driver loading, routing,
-forced shutdown, DNS behavior and restoration on Windows remain unverified.
+actual filter enforcement, forced shutdown, DNS behavior and recovery on Windows remain unverified.

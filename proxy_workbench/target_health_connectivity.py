@@ -3,28 +3,32 @@
 from . import target_health as health, target_health_transfer as transfer
 
 
-def _no_connection(item, *, summary=False):
+def _no_connection(item, *, summary=False, dns_only=False):
     """A refusal, reset, TLS failure or late read can mean a responder was reached."""
     if (item.get('wire') or item.get('headers_sent', False) is not False
             or item.get('bytes', 0) != 0 or not health._path_failure(item)):
         return False
     markers = [item[k] for k in ('error', 'error_code', 'code') if item.get(k) is not None]
     if not markers:
-        return summary and all(item.get(k) in (None, 'dns', 'tcp') for k in ('stage', 'error_stage'))
+        stages = (None, 'dns') if dns_only else (None, 'dns', 'tcp')
+        return summary and all(item.get(k) in stages for k in ('stage', 'error_stage'))
     if any(type(marker) is not str for marker in markers):
         return False
     # The checker promotes HTTPX ConnectError to DNS_ERROR on resolver failures.
     if item.get('error') == 'ConnectError' and item.get('error_code') == 'DNS_ERROR':
         markers.remove('ConnectError')
+    if dns_only and not any(marker in ('DNS_ERROR', 'DNS_TIMEOUT') for marker in markers):
+        return False  # Free text can mention DNS without identifying the failed stage.
     diagnoses = {health._classify_marker(marker) for marker in markers}
     if len(diagnoses) != 1:
         return False
     stage, code = diagnoses.pop()
-    return (code in ('DNS_ERROR', 'DNS_TIMEOUT', 'TCP_TIMEOUT', 'UNREACHABLE')
+    return ((not dns_only or stage == 'dns')
+            and code in ('DNS_ERROR', 'DNS_TIMEOUT', 'TCP_TIMEOUT', 'UNREACHABLE')
             and all(item.get(k) in (None, stage) for k in ('stage', 'error_stage')))
 
 
-def blocker(row, control, passed, targets):
+def blocker(row, control, passed, targets, *, dns_only=False):
     """Apply only after the history or batch checks for a unanimous pass or device failure."""
     samples = row['samples']
     summaries = row.get('probe_targets') or ()
@@ -53,12 +57,23 @@ def blocker(row, control, passed, targets):
                        or not 200 <= s['status'] < 400 for s in (*samples, *summaries, *direct))):
             return 'recovery_conflict'
         return None
-    if dns['ok'] or tcp['ok']:
+    if dns_only:
+        # A numeric service URL needs no lookup. A DNS failure reported for
+        # such a request cannot corroborate a problem resolving service names.
+        if any(not isinstance(health._comparison_host(t['url']), str) for t in targets):
+            return 'numeric_target'
+        if dns['ok'] or dns.get('code') != 'DEVICE_DNS_FAILURE' or not tcp['ok']:
+            return 'control_conflict'
+        if any(p.get('tls_verified', True) is not True for p in probes):
+            return 'control_conflict'
+        if any(p.get('method', 'GET') != 'GET' or p.get('headers') for p in (*direct, *targets, *samples)):
+            return 'control_mismatch'
+    elif dns['ok'] or tcp['ok']:
         return 'partial_device_failure'
-    if not all(_no_connection(p) for p in direct):
+    if not all(_no_connection(p, dns_only=dns_only) for p in direct):
         return 'direct_failure_unconfirmed'
-    if (not all(_no_connection(s) for s in samples)
-            or not all(_no_connection(s, summary=True) for s in (row, *summaries))):
+    if (not all(_no_connection(s, dns_only=dns_only) for s in samples)
+            or not all(_no_connection(s, summary=True, dns_only=dns_only) for s in (row, *summaries))):
         return 'ambiguous_connection'
     return None
 
@@ -81,6 +96,8 @@ def timeline(windows, blockers, control_times, seconds, *, whole_jobs=False):
             finding = 'target'
         elif finding in ('connection', 'single_address'):
             finding = 'path'
+        elif finding == 'dns_failure':
+            reasons.add('dns_failed_tcp_passed')
         result.append(dict(rows=base['rows'], start_offset_s=base['start_offset_s'],
                            end_offset_s=base['end_offset_s'], finding=finding,
                            control_times=len(times), reasons=sorted(reasons)))
@@ -116,7 +133,13 @@ def from_history(config, history, comparisons, seconds):
     ids = [entry['row'].get('network_id') for entry in history]
     mixed = any(value != ids[0] or value is not None and (type(value) is not str or not value.strip())
                 for value in ids)
+    windows = []
     for window in comparisons:
+        # Only a validated multi-control comparison reaches this branch.
+        # Preserve its broader device_network signal in the original report.
+        dns_only = window['finding'] == 'device_network' and all(
+            history[i - 1]['control']['probes'][1]['ok'] for i in window['rows'])
+        windows.append(dict(window, finding='dns_failure') if dns_only else window)
         if window['finding'] == 'unknown':
             continue
         for position in window['rows']:
@@ -127,8 +150,8 @@ def from_history(config, history, comparisons, seconds):
                 blockers[position - 1] = 'repeated_target_host'
             elif window['finding'] in ('device_network', 'passed'):
                 blockers[position - 1] = blocker(entry['row'], entry['control'], window['finding'] == 'passed',
-                                                 targets)
-    return timeline(comparisons, blockers, [e.get('control_at') for e in history], seconds)
+                                                 targets, dns_only=dns_only)
+    return timeline(windows, blockers, [e.get('control_at') for e in history], seconds)
 
 
 def from_jobs(records, seconds):

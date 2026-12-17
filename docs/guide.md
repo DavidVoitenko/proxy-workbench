@@ -5,8 +5,10 @@
 ## New in the development checkout
 
 The [Windows tunnel service](vpn-windows-service.md) is experimental and
-requires separate administrator installation. Without independent firewall
-protection, direct traffic is possible after a failure. You can also
+requires a separate [administrator kit](windows-tunnel-kit.md). Keep
+[local recovery instructions](vpn-windows-service.md#local-recovery) offline.
+The computer can stay disconnected after a crash. Filter enforcement still
+needs testing on Windows. You can also
 [check a client upgrade](vpn-subscription.md#check-the-installed-mihomo-core-from-desktop)
 or [download a signed update from your mirrors](update-mirrors.md#download-in-desktop).
 

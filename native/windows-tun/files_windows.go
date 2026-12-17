@@ -6,6 +6,7 @@ import (
 	"encoding/hex"
 	"errors"
 	"io"
+	"net/netip"
 	"os"
 	"path/filepath"
 	"runtime"
@@ -50,8 +51,9 @@ func privateDescriptor(sd *windows.SECURITY_DESCRIPTOR) bool {
 }
 
 type locked struct {
-	root  string
-	files []*os.File
+	root     string
+	files    []*os.File
+	endpoint netip.AddrPort
 }
 
 func (l *locked) close() {
@@ -140,7 +142,19 @@ func (l *locked) verify() error {
 		return err
 	}
 	receipt, err := io.ReadAll(io.LimitReader(digest, 66))
-	if err != nil || !approved(raw, receipt) {
+	if err != nil {
+		return refused
+	}
+	marker, err := l.open("guard.approval", false)
+	if err != nil {
+		return refused
+	}
+	consent, err := io.ReadAll(io.LimitReader(marker, int64(len(consentPrefix)+66)))
+	if err != nil {
+		return refused
+	}
+	l.endpoint, ok = guardEndpoint(raw, receipt, consent)
+	if !ok {
 		return refused
 	}
 	return nil

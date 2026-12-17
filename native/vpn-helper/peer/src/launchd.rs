@@ -52,3 +52,51 @@ mod tests {
         assert!(mode_only);
     }
 }
+
+// Darwin <libproc.h> and <sys/proc_info.h>, 64-bit ABI. Require the exact
+// socket_fdinfo byte count before decoding any of the fixed-width fields.
+unsafe extern "C" {
+    fn proc_pidinfo(pid: c_int, flavor: c_int, arg: u64, buf: *mut c_void, len: c_int) -> c_int;
+    fn proc_pidfdinfo(pid: c_int, fd: c_int, flavor: c_int, buf: *mut c_void, len: c_int) -> c_int;
+}
+
+/// Find the one connected utun kernel control held by this process.
+/// A truncated descriptor list, ambiguous sockets or inspection error denies.
+pub fn utun(pid: i32) -> Option<u32> {
+    const PROC_PIDLISTFDS: i32 = 1;
+    const PROC_PIDFDSOCKETINFO: i32 = 3;
+    const PROX_FDTYPE_SOCKET: i32 = 2;
+    let mut list = vec![[0_i32; 2]; 4096]; // proc_fdinfo (fd, type)
+    let size = std::mem::size_of_val(list.as_slice()) as i32;
+    // SAFETY: list owns size writable bytes, and the query retains no pointer.
+    let used = unsafe { proc_pidinfo(pid, PROC_PIDLISTFDS, 0, list.as_mut_ptr().cast(), size) };
+    if used <= 0 || used >= size || used % 8 != 0 {
+        return None;
+    }
+    let mut result = None;
+    for &[fd, kind] in &list[..used as usize / 8] {
+        if kind != PROX_FDTYPE_SOCKET {
+            continue;
+        }
+        let mut info = [0_u64; 99]; // 792 bytes, aligned for socket_fdinfo
+        let len = std::mem::size_of_val(&info) as i32;
+        // SAFETY: info owns len writable bytes for the duration of this call.
+        let n =
+            unsafe { proc_pidfdinfo(pid, fd, PROC_PIDFDSOCKETINFO, info.as_mut_ptr().cast(), len) };
+        if n != len {
+            return None;
+        }
+        let bytes = info.map(u64::to_ne_bytes);
+        let b = bytes.as_flattened();
+        // psi.soi_kind == SOCKINFO_KERN_CTL, then kcsi_name and kcsi_unit.
+        if b[256..260] == 6_u32.to_ne_bytes()
+            && b[288..].starts_with(b"com.apple.net.utun_control\0")
+        {
+            let unit = u32::from_ne_bytes(b[284..288].try_into().ok()?);
+            if result.replace(unit.checked_sub(1)?).is_some() {
+                return None;
+            }
+        }
+    }
+    result
+}

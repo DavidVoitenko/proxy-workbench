@@ -149,6 +149,9 @@ def _import_files(desk, body, item, identity, directory, review):
 def action(desk, body):
     if type(body) is not dict:
         raise personal.PersonalError('invalid_request')
+    if body.get('action') in ('region-preview', 'region-apply'):
+        from . import dns_gateway_region
+        return dns_gateway_region.action(desk, body)
     directory = desk.path.parent / 'dns-lab'
     paths = (directory / 'device.yaml', directory / 'gateway.json', directory / 'lab-ca.pem')
     with desk.lock:

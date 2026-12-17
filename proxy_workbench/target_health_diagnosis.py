@@ -4,6 +4,10 @@ from .proxytool import normalize_custom
 
 
 _ADVICE = {
+    'dns_failure': (
+        'Name resolution failed on the device, on direct requests and across all measured paths. '
+        'The direct TCP check by IP succeeded.',
+        'Review the device DNS settings and resolver logs for that period before changing any proxy.'),
     'target': ('The same gateway error occurred directly and through every measured proxy. Other services passed.',
                'Check the service and its gateway logs. Keep the proxy list unchanged.'),
     'path': ('One proxy path failed across services. Other paths and the direct check passed.',
@@ -148,7 +152,8 @@ def from_history(config, history, comparisons, connectivity):
             host = health._comparison_host(normalize_custom(history[failed[0] - 1]['row']['proxy']))
             pattern = (finding, host)
             details.update(failed_rows=failed)
-        review.add(pattern, finding, 'direct_and_peers_agree', **details)
+        reason = 'dns_failed_tcp_passed' if finding == 'dns_failure' else 'direct_and_peers_agree'
+        review.add(pattern, finding, reason, **details)
     return review.result()
 
 

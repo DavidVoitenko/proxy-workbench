@@ -114,6 +114,8 @@ class _PortLimit(_NetworkLimit):
         self.native_return = None
         self.native_review = None
         self.switching = False
+        self.settling = False
+        self.route_sample = None
         self.deadline = None
 
     def remaining(self):
@@ -149,11 +151,29 @@ class _PortLimit(_NetworkLimit):
         # attempting a return. A stay-only connection cannot clear a pause.
         return self.auto and identity in self.returns and self._right_exit(identity)
 
+    def observe_route(self):
+        # A single poll can catch a transient default while a dock connects.
+        # Only the watcher can advance this check, never status or admission.
+        if self.panel.observer != 'networkmanager' or len({item[2][0] for item in self.routes}) < 2:
+            return
+        with self.tracker._lock:
+            identity = self.panel._network_identity(self.tracker, self.tracker.status(), verify_file=False)
+            revision = self.panel.guard._revision
+            previous = self.route_sample
+            if identity not in self.returns:
+                self.route_sample = None
+                self.settling = True
+                return
+            self.route_sample = identity, revision, self.tracker._last_observed
+            self.settling = (previous is None or previous[:2] != (identity, revision)
+                             or self.tracker._now()[0] - previous[2] > tn.MAX_EVENT_AGE)
+
     def _right_exit(self, identity):
         # A home connection is part of the reviewed set, but has no exit.
         target = self.routes.get(identity)
-        return not self.routes or (target is not None and not self.switching and identity == self.active_network
-                                   and target.fresh() and target.matches(self.listener.gateway._grant_guard))
+        return not self.routes or (not self.settling and not self.switching and identity == self.active_network
+                                   and target is not None and target.fresh()
+                                   and target.matches(self.listener.gateway._grant_guard))
 
     def follow_network(self):
         # Called by the observer only, after permits() has closed admission.
@@ -171,7 +191,7 @@ class _PortLimit(_NetworkLimit):
                         or not self.auto):
                     return
                 identity = panel._network_identity(self.tracker, self.tracker.status())
-                if identity not in self.returns or self._right_exit(identity):
+                if self.settling or identity not in self.returns or self._right_exit(identity):
                     return
                 target = self.routes[identity]
                 # A host event must still reach this restriction while the
@@ -180,7 +200,8 @@ class _PortLimit(_NetworkLimit):
                 panel.handoff = self
             try:
                 if not target.matches(old.gateway._grant_guard):
-                    switch(desk, self, target)
+                    if not switch(desk, self, target, identity):
+                        return
                 else:
                     target.resolve(desk, opening=False)
                 with panel.guard._lock:
@@ -475,6 +496,8 @@ class _Panel:
                     self.review = None
                 self.observation = (tracker, result.seq, self.observed_revision, association, path)
                 limit = self._port_limit()
+                if limit and limit.routes:
+                    limit.observe_route()
                 if limit and self.observer == 'windows':
                     limit.native_return = None
                     if snapshot.captive == 'yes':
@@ -755,6 +778,7 @@ class _Panel:
                 limit.active_network = identity
                 limit.routes = {item: self.exits[n] for item, n in zip(limit.networks, numbers) if n != 'home'}
                 limit.returns = tuple(limit.routes)
+                limit.route_sample = identity, self.guard._revision, limit.tracker._last_observed
                 if identity not in limit.routes:
                     limit.pause()
             self.route_failed = False

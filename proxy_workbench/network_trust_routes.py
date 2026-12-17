@@ -67,13 +67,20 @@ class _Handoff:
     sock: object
 
 
-def switch(desk, limit, target):
+def switch(desk, limit, target, identity):
     """The panel owns desk.lock. No delivery or tracker lock across close or vault I/O."""
     old = limit.listener
     item = target.resolve(desk, opening=True)
     body = dict(ids=[item['id']], confirm=True, device_id=target.device)
     if desk._selected(body) != [item] or old.phone_paused or not old.gateway.can_admit_device():
         raise VpnError('stale_review')
+    # Resolution may block on the vault. If the interface disappeared
+    # meanwhile, leave the original meter paused for the next observation.
+    panel = limit.panel
+    with panel.guard._lock, limit.tracker._lock:
+        if (not limit.auto or not limit.remaining() or panel.guard._tracker is not limit.tracker
+                or panel._network_identity(limit.tracker, limit.tracker.status()) != identity):
+            return False
     # Never leave the port free between listeners. Only the normal Desk
     # paths settle reservations, claim a meter and open a checked access.
     sock, = old.server.sockets
@@ -86,3 +93,4 @@ def switch(desk, limit, target):
             raise VpnError('stale_review')
         handoff = _Handoff(old, target, limit, reserved)
         desk._open_listener([item], body, port=old.port, network_handoff=handoff)
+    return True

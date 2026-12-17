@@ -163,12 +163,62 @@ def inspect(data):
                 raise check.Refusal('recovery_changed')
 
         unchanged()
-        if not mac:
-            return desktop_updates_windows.restore_copy(home, path.parent, files, digest, unchanged)
-        output = transfer._local_path(home.parent / f'recovered-{PRODUCT_VERSION}-{secrets.token_hex(8)}')
-        if os.path.lexists(output):
-            raise check.Refusal('reserved_output')
-        recovery._publish(output, files, unchanged, digest, resume=False)
-        return output.name
+        return _restore_copy(home, path.parent, files, digest, unchanged)
 
     return dict(result, code='previous', restore_token=secrets.token_hex(16)), restore
+
+
+def _restore_copy(home, folder, files, digest, recheck):
+    """Remember only a random destination suffix, never a path or permission to resume."""
+    from . import corporate_bundle
+    from . import update_preflight_recovery as recovery
+    from . import workspace_transfer as transfer
+
+    marker = transfer._local_path(folder / ('restore-' + digest))
+    directory = folder.lstat()
+    vpn_distribution._safe(directory, directory=True)
+
+    def encode(suffix):
+        # Detect a damaged suffix or a marker accidentally copied from another point.
+        return suffix + hashlib.sha256(bytes.fromhex(digest) + suffix).hexdigest().encode('ascii')
+
+    retry = os.path.lexists(marker)
+    if not retry:
+        suffix = secrets.token_hex(8)
+        if os.path.lexists(home.parent / f'recovered-{PRODUCT_VERSION}-{suffix}'):
+            raise check.Refusal('reserved_output')
+        created = encode(suffix.encode('ascii'))
+        corporate_bundle.publish_private_file(marker, created, expected_parent=directory)
+    # Make the destination discoverable before writing any plaintext, including
+    # a retry after the previous process exited just after publishing the marker.
+    with corporate_bundle._directory(folder) as fd:
+        if fd is not None:
+            if not os.path.samestat(directory, os.fstat(fd)):
+                raise check.Refusal('changed_during_check')
+            os.fsync(fd)
+    raw, info = transfer._read_regular_file(marker, 80)
+    vpn_distribution._safe(info)
+    if (not re.fullmatch(rb'[a-f0-9]{80}', raw) or raw != encode(raw[:16])
+            or (not retry and raw != created)):
+        raise check.Refusal('restore_conflict')
+    output = transfer._local_path(home.parent / f"recovered-{PRODUCT_VERSION}-{raw[:16].decode('ascii')}")
+
+    def unchanged():
+        recheck()
+        saved, current = transfer._read_regular_file(transfer._local_path(marker), len(raw))
+        vpn_distribution._safe(current)
+        if saved != raw or transfer._stat_stamp(current) != transfer._stat_stamp(info):
+            raise check.Refusal('restore_conflict')
+
+    unchanged()
+    if retry:
+        try:
+            recovery._publish(output, files, unchanged, digest, resume=True)
+            return output.name
+        except check.Refusal as exc:
+            # The process may have exited after saving the suffix but before mkdir.
+            if str(exc) != 'restore_not_found':
+                raise
+            unchanged()
+    recovery._publish(output, files, unchanged, digest, resume=False)
+    return output.name

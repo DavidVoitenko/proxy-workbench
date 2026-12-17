@@ -28,6 +28,8 @@ proxy-workbench
 
 Это способ установки для [задачи №3](https://github.com/DavidVoitenko/proxy-workbench/issues/3). Если команда недоступна после установки, выполните `pipx ensurepath` и откройте новый терминал. В папке с исходниками используйте `Start.bat`, `Start.command` или `./run.sh`.
 
+**Рабочая ветка.** Проверьте [установку pipx в Chrome](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/python-package.md#test-the-installed-interface-in-chrome) через локальный индекс. Если на Mac прервался возврат резервной копии, [сверьте данные и продолжите восстановление](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/update-preflight.md#retry-a-macos-desktop-restore-after-a-forced-exit).
+
 **Рабочая ветка.** В Desktop можно [проверить параметры и продолжить загрузку с зеркал](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/update-mirrors.md#download-in-desktop). Предварительно сверьте ключ издателя, выпуск и контрольную сумму. Установка выполняется отдельно.
 
 **Рабочая ветка.** [Перенесите настройки переносимой сборки](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/portable.md#transfer-settings-between-windows-and-linux) между Windows и Linux AppImage. JSON не зашифрован. Выберите новую копию и проверьте контрольную сумму.
@@ -71,6 +73,10 @@ proxy-workbench
 <a id="check"></a>
 
 ## Первая проверка
+
+**Рабочая ветка.** При переносе из Scrapoxy можно [приостановить отсутствующую запись или вернуть прежний срок](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/migration-from-scrapoxy.md#приостановка-отсутствующей-записи-и-возврат-срока). Для Webshare [составьте очередь замен](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/provider-replacement.md#work-through-a-webshare-queue) и подтвердите каждую отдельно. При перебоях [дождитесь стабильного домашнего IP](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/provider-allowlist.md#wait-for-a-stable-home-connection).
+
+**Рабочая ветка.** В CLI можно [установить сразу несколько подписанных профилей](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/asset-catalog.md#install-selected-profiles-offline). Если проверки завершились ошибкой, [сравните результаты DNS и соединения](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/target-health.md#distinguish-dns-failures-from-connection-loss) и уточните давность последнего замера.
 
 **Рабочая ветка.** [Временный сервер IPv4 и IPv6](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/personal-history.md#run-the-temporary-family-echo-on-your-server) возвращает семейство адреса, которое видит в TCP-соединении. [Проверка Browser Use](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/mcp-status.md#browser-use) открывает одну свою страницу через одобренный личный порт.
 
@@ -179,7 +185,11 @@ proxy-workbench run --no-sources --input ./my-proxies.txt --url https://example.
 
 Откройте свою страницу из подключённой программы. Если браузер не подключается, убедитесь, что шлюз запущен и есть хотя бы один свежий адрес. При остановке верните прежние настройки браузера. Для конфиденциальных данных используйте только доверенные выходы.
 
-**Рабочая ветка.** Для экспериментального [установленного туннеля Windows](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/vpn-preview.ru.md#установленная-служба-windows) нужна отдельная установка службы администратором. Изменения затрагивают всех пользователей. При сбое возможны прямые подключения. Независимой блокировки межсетевым экраном нет.
+**Рабочая ветка.** Если получение доступа прервалось, [повторите активацию в той же вкладке](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/device-invite.md#claim-retry) в течение 30 секунд с первого нажатия. IP должен остаться прежним. В Desktop можно [измерить ответы DNS для подписанной ревизии](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/dns-lab.md#apply-a-signed-revision-in-desktop) перед обновлением двух остановленных клиентов.
+
+**Рабочая ветка.** В Windows [сверьте маршруты с экспортированным файлом](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/vpn-windows-status.md#compare-your-windows-export). На Mac с подписанным системным помощником заранее подготовьте команды для [включения и снятия фильтра PF](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/vpn-macos-service.md#optional-pf-filter) из локальной консоли. После остановки туннеля новые соединения могут остаться заблокированными. Действующие соединения могут сохраниться.
+
+**Рабочая ветка.** Для экспериментального [установленного туннеля Windows](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/vpn-preview.ru.md#установленная-служба-windows) нужна отдельная установка службы администратором. Изменения затрагивают всех пользователей. Правила могут оставить компьютер без сети после сбоя или перезагрузки. Заранее подготовьте [комплект](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/windows-tunnel-kit.md) и сохраните [инструкцию восстановления](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/vpn-windows-service.md#local-recovery). Фильтрация на Windows пока не проверена.
 
 **Рабочая ветка.** Администратор может [разрешить восстановление туннеля Linux после смены сети](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/vpn-preview.ru.md#восстановление-после-потери-сети). Служба может подключиться повторно через другую сеть. В Windows [проверьте точное имя службы Kerberos](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/corporate-pac.md#windows-kerberos-в-desktop) перед открытием порта PAC.
 
@@ -277,6 +287,10 @@ printf 'Authorization: Bearer %s\n' "${PROXY_WORKBENCH_KEY:?}" |
 ```
 
 При HTTP 403 проверьте права ключа и выбранную коллекцию. Если потерялся ответ на запуск задания, повторите тот же запрос с исходным ключом идемпотентности. [Описание API и примеры](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/api.md)
+
+**Рабочая ветка.** После закрытия прежнего соединения [подключите сохранённый SSH-профиль снова](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/ssh-port.md#reconnect-after-a-dropped-ssh-connection). Если прервалась серия проверок личных узлов TLS, подтвердите продолжение оставшихся строк в Desktop. При отказе сервиса серия прекращается. Для локального разбора ошибок в разрешённой сессии используйте [сохранённые квитанции](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/owner-fetch.md#review-a-session-offline).
+
+**Рабочая ветка.** В ProxyBroker можно [прочитать прежние поля очереди](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/proxybroker.md#read-a-legacy-queue-report) и [подключить старый скрипт к личному порту](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/proxybroker.md#serve-an-existing-personal-port) из процесса Desktop, которому принадлежит порт.
 
 **Рабочая ветка.** Можно [передавать результаты нескольким читателям](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/proxybroker.md#stream-a-collection-to-several-consumers) или [получить итог последней доставки](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/owner-fetch.md#look-up-the-latest-delivery-in-a-private-session) через закрытый файл сеанса.
 

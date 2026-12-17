@@ -920,9 +920,13 @@ can still narrow the first sort. This also applies when that many rows
 remain after filtering by protocol or a single country. For example, a request with
 `sort=speed&max_age_seconds=600&min_mbps=35&max_latency_ms=150`
 can sort just the matches if at most one eighth of the candidates pass.
-The server first checks that the published sort fields allow this.
-It applies the caller's access and filters again on each page. Broader
-queries build a shared order that later pages can reuse.
+For `sort=quality` and `sort=speed`, the server checks both sort
+measurements in one pass over all fresh rows, including those outside
+the filter. If a value such as NaN could change the order, it sorts the
+full candidate list first. When rows expire, a successful check still
+applies to the remaining rows. New admissions and new publications
+require a fresh check. Each page rechecks the caller's access and
+filters. Broader queries build a shared order that later pages can reuse.
 
 For example, try `sort=quality&min_mbps=1&max_age_seconds=3000&limit=50`
 or change `sort` to `speed`. With 131,073 to 262,144 candidates, a broad

@@ -8,7 +8,9 @@ To keep an existing `from proxybroker import Broker` line and
 `Broker(queue)` call, [run the script with the temporary import](#run-an-existing-script).
 To [start one checked personal account](#start-a-personal-port-from-the-cli), use the CLI.
 For a running personal gateway in the same process, use
-[Broker.serve](#serve-an-existing-personal-port). It takes no export.
+[Broker.serve](#serve-an-existing-personal-port) or
+[launch a trusted server script](#launch-a-server-script-from-desktop).
+Neither needs an export.
 
 ## What carries over
 
@@ -148,7 +150,8 @@ await broker.find(types=["HTTP", "HTTPS"], data=addresses, limit=10)
 ```
 
 Both Python imports accept `data=` on `find` and `grab`. Supply a list of
-strings or `(host, port)` pairs, or pass multiline text such as
+strings, `(host, port)` pairs or [typed addresses](#read-a-legacy-queue-report),
+or pass multiline text such as
 `Path("addresses.txt").read_text(encoding="ascii")`. Strings are always
 addresses or inline text. The adapter never opens a path supplied to
 `data=`.
@@ -356,6 +359,67 @@ For a file or collection, use the following queue operations.
   anonymity tuples, network tuning and `serve` are refused in these sessions.
   For paging use the direct Workbench import below. For `serve`, the Python
   host must [select a running personal listener](#serve-an-existing-personal-port).
+
+## Read a legacy queue report
+
+The [original queue examples](https://proxybroker.readthedocs.io/en/latest/examples.html)
+use a producer and a consumer that stops at `None`. Older consumers also
+read [Proxy fields](https://proxybroker.readthedocs.io/en/latest/api.html#proxy)
+and [request statistics](https://github.com/constverum/ProxyBroker/blob/master/proxybroker/proxy.py).
+Save this example as `report.py`. Use the [private collection arguments](#read-a-private-collection-directly)
+with `python -m proxy_workbench proxybroker run "$@" report.py`.
+Replace the sample addresses with your own. The example only prints local results.
+
+```python
+import asyncio
+from proxybroker import Broker
+
+async def report(queue):
+    while True:
+        item = await queue.get()
+        if item is None:
+            return
+        if item.is_working and item.error_rate is not None and item.error_rate <= 0.25:
+            print(item.host, item.port, item.geo.name, item.priority)
+
+queue = asyncio.Queue()
+broker = Broker(queue)
+addresses = {("192.0.2.1", "8080", ("HTTP", "HTTPS")), ("192.0.2.2", 8080, ("HTTP",))}
+loop = asyncio.get_event_loop()
+loop.run_until_complete(asyncio.gather(
+    broker.find(types=["HTTPS"], data=addresses, strict=True, countries=["DE"], limit=10),
+    report(queue)))
+loop.run_until_complete(asyncio.gather(broker.grab(countries=["NL"], limit=5), report(queue)))
+```
+
+A `(host, port, types)` triple follows the [original address tuple](https://proxybroker.readthedocs.io/en/latest/api.html#proxybroker.providers.Provider.proxies)
+format. Supply one to four plain type names in a tuple, list or set.
+Each triple narrows one address. By default the stored URI scheme must
+match one of its types. With `strict=True`, a single triple for that address
+must include all requested types, and the same saved result must prove
+them. The HTTPS call above can select an `http://` endpoint with a verified
+tunnel. Hints alone cannot establish protocol support. An untyped pair
+for the same address still selects any scheme. An invalid hint rejects the
+whole input. No provider connection is involved.
+
+Both imports expose these fields on queue items.
+
+| Field | Local meaning |
+|---|---|
+| `geo.code`, `geo.name` | Endpoint country code and its English name from the Workbench country list. An unknown name is `None`. |
+| `is_working` | True only for a saved successful transfer still within its validity window. Fresh JSON lacks this evidence and returns False. No network test or new permission check occurs. |
+| `stat` | A copy with `requests` and an `errors` counter. All failed attempts share the key `failed`. |
+| `error_rate` | Failed attempts divided by total attempts for the selected measurement, rounded to two decimals. |
+| `priority` | The pair `(error_rate, avg_resp_time)`. Check for missing values before sorting. |
+| `get_log()` | A tuple of timed attempts in recorded order. Each entry contains the uppercase endpoint scheme, `passed` or `failed`, and elapsed seconds. Target names, raw messages and credentials stay private. |
+
+Fresh JSON has only the minimum reliability across targets. It cannot
+supply an overall failure rate. For that source and for private rows with missing or inconsistent
+counts, `stat` and `error_rate` are `None` and `get_log()` returns `()`.
+The example skips these items. Older collection results with counts alone
+can still supply a rate. Untimed attempts contribute to counts only.
+The CLI and `as_json()` retain the Workbench schema. The original network
+methods, mutable statistics and full negotiation logs are unavailable.
 
 ## Python migration
 
@@ -594,7 +658,9 @@ either invalidates the cursor even if the same rows would still qualify.
 For a database, repeat all six collection options and the same filters on
 each page. Each request reads the current approved results again. A cursor
 is tied to the database, both IDs and revisions, and the complete ordered
-snapshot. A changed timing on another page or a result removed by expiry gives
+snapshot, including the saved counts and timed attempts exposed to Python.
+Restart a collection page sequence created before those fields were supported.
+A changed timing on another page or a result removed by expiry gives
 `invalid_cursor`. Start over without the cursor and handle any repeats.
 The cursor cannot authorize a different selection.
 
@@ -660,7 +726,11 @@ the account and provider budgets. There is no upstream rotation.
 
 Optional `--types` and `-c / --countries` filters check the upstream scheme
 and country recorded for the selected account before opening the port.
-A missing country fails a country filter. A mismatch returns
+A missing country fails a country filter. Use `--max-resp-time 0.25` to
+require the latest successful check to have taken at most 250 ms. Supply
+one positive finite value in seconds. Missing timings fail this filter.
+This is an admission check only. It leaves relay timeouts unchanged.
+A mismatch returns
 `account_filter_mismatch`. The pool cap `-l / --limit` must be positive
 (default 100). Every positive cap admits at most the single approved
 account. It sets no client or request limit. Omit these filters with
@@ -817,15 +887,63 @@ async def run_existing(app, selected_port):
 With an explicit queue, start `broker.serve("127.0.0.1", selected_port)`
 as a task alongside the consumer, as in the direct example below.
 With the temporary import only, `serve()` uses the approved port.
-Both imports accept `serve(host, port, limit, types=..., countries=...)`
-with the same single-account admission rules as the CLI. A different host
-or port, provider options, `find` and `grab` are refused. This mode requires
-the Python owner process. The CLI launcher `proxybroker run` accepts saved
-results only.
+Both imports accept `serve(host, port, limit, types=..., countries=..., max_resp_time=...)`
+with the same single-account admission rules as the CLI. The optional
+`max_resp_time` is in seconds. It compares the latest saved latency once
+at startup. Scripts can retain explicit `prefer_connect=False`, `post=False`,
+`strict=False`, `dnsbl=None` and `data=None`. Other values, a different
+host or port, provider options, `find` and `grab` are refused.
 
-For old **synchronous** server scripts using `Broker()` without a queue,
-provide a current, idle event loop before loading the script. The owner
-can run a trusted file unchanged inside the block.
+### Launch a server script from Desktop
+
+In the Python process that owns the running Desktop app, call the
+`proxybroker run` command with the live app object. Use a thread with
+no running event loop, separate from the listener. Only launch a
+[trusted script](#run-an-existing-script) on a trusted single-user
+computer. It runs with the owner's Python permissions and temporarily
+changes the process's imports, arguments and module search path.
+
+```python
+from proxy_workbench import proxybroker
+
+port = str(selected_port)
+status = proxybroker.main(
+    ["run", "--port", port, "--confirm-owner", "my_server.py", port],
+    app=app,
+)
+```
+
+The first port selects the already running listener. The second is
+`sys.argv[1]` for this example script. Omit the second if the script
+already knows the correct port. The launcher checks ownership and
+readiness before executing the script. Supplying the number in a
+separate terminal without the live app fails with `app_required`.
+Do not combine `--port` with collection, file or result filter options.
+
+For example, the server portion of `my_server.py` can keep its old import
+and synchronous startup. Here `use_proxy` is your own async client. It
+must finish reading the response and close its connections before returning.
+
+```python
+import asyncio
+import sys
+from proxybroker import Broker
+from my_client import use_proxy
+
+loop = asyncio.get_event_loop()
+host, port = "127.0.0.1", int(sys.argv[1])
+broker = Broker(loop=loop)
+broker.serve(host, port, 10, types=["HTTP", "HTTPS"], max_resp_time=0.25,
+             prefer_connect=False)
+try:
+    loop.run_until_complete(use_proxy(host, port))
+finally:
+    broker.stop()
+```
+
+The launcher supplies an idle loop when necessary and closes only a
+loop it created. If your application loads the file itself, provide a
+current, idle loop for synchronous `Broker()` scripts without a queue.
 
 ```python
 import asyncio
@@ -848,6 +966,8 @@ Each call checks readiness again. Even a replacement on the same port
 requires a new block. Finish consumers and await producers inside the block.
 Exiting also stops active leases and disables cached broker methods. Import
 `Broker` again inside each new block, including in any cached helper modules.
+
+### Use a managed connection
 
 With the direct Workbench import, pass the application to `Broker` and the
 approved port to `serve` explicitly.

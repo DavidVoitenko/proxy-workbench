@@ -128,7 +128,80 @@ administrator to inspect the installed set. Do not relax file permissions.
 Missing or unfamiliar diagnostic fields also prevent control. The checks
 are sequential. Keep other administrators from replacing files or reloading
 the job during a review. The handoff does not install a daemon, prompt for
-credentials, apply another profile or add a kill switch.
+credentials or apply another profile. PF requires separate approval.
+
+## Optional PF filter
+
+**A local administrator must be present. Arming can cut off remote access,
+local network traffic, DNS and even network renewal.** The filter stays
+loaded when the helper returns or Mihomo stops. Releasing it can immediately
+restore direct traffic.
+
+Use only a separately installed, signed helper supporting these actions.
+The Mac must already have PF enabled with this dedicated, empty anchor
+called by the first root filter rule.
+
+```text
+anchor "org.proxyworkbench.personal-tun" out on ! lo0 all
+```
+
+The administrator must verify that filtering covers the relevant interfaces,
+that no other policy skips it and that nobody else manages the anchor.
+If this setup is absent, stop here. Workbench never provisions the hook,
+changes root rules, enables PF or flushes existing states. Keep an authorized
+local terminal open and check recovery first.
+
+1. As an ordinary user prepare the two commands below. Each prints a
+   preview. Keep the two reviewed `administrator_command` values offline.
+   Verify the helper path, Team ID and executable digest independently.
+   In the administrator terminal run the reviewed **status** command only.
+   Require `PF anchor empty`. Never execute a preview through shell expansion.
+
+   ```sh
+   proxy-workbench vpn-policy macos-status installed pf-status --team-id "${TEAM_ID:?}"
+   proxy-workbench vpn-policy macos-status installed pf-release --team-id "${TEAM_ID:?}" --accept-direct
+   ```
+
+2. With the reviewed system job already running, prepare the activation
+   command as an ordinary user.
+
+   ```sh
+   proxy-workbench vpn-policy macos-status installed pf-arm --team-id "${TEAM_ID:?}" \
+     --profile ./macos-personal-default-tun.yaml --accept-disconnect
+   ```
+
+   Review it using the same administrator checks as for `stop`. The
+   administrator explicitly accepts the disconnection risk by running
+   the reviewed command including its final flag. No endpoint, interface,
+   anchor or rule text is supplied by the caller. The helper checks the
+   installed HTTPS exit, the running job's utun socket, both sampled routes
+   and the rules read back from PF. Repeat the administrator status check.
+   An error after loading may leave the block in force.
+
+3. To stop the tunnel, use the normal `stop` procedure. The filter remains
+   until separately released. Do not replace the job or reconnect another
+   VPN while the filter is armed. Interface names can be reused.
+
+### Local recovery
+
+At the physical console, use the reviewed administrator `pf-status` command.
+When direct traffic is acceptable, run the reviewed `pf-release` command
+with `--accept-direct`, then repeat `pf-status` and require `PF anchor empty`.
+These two actions work without the profile, Internet access or a loaded
+job. After a lost reply, inspect status and repeat release if necessary.
+If the receipt or rules differ, the helper refuses to clear an occupied
+anchor. Have the administrator compare its listing with the protected
+`pf.expected` file and reconcile only that dedicated anchor using the
+site's local PF recovery procedure. Never flush global rules or states.
+
+This is an opt-in filter for new outbound traffic. Existing PF states may
+continue, including sessions started before activation. It does not guard
+startup, follow interface changes or restore itself across PF reloads or
+reboots. A matching anchor does not establish traffic protection. See the
+[rule scope and ownership limits](vpn-helper.md#macos-pf-control). Live PF
+syntax, controller ownership, crash behavior and recovery on hardware
+remain unverified. Test these separately on an isolated Mac before relying
+on this workflow.
 
 ## Verification scope
 

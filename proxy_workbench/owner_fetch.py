@@ -49,6 +49,7 @@ class _Delivery(NamedTuple):
     identifier: str
     har_scope: str
     size: int
+    tag_until: float
 
 
 class _Receipt(NamedTuple):
@@ -548,7 +549,7 @@ class OwnerFetch:
         if (type(body) is not dict or set(body) - {
                 'url', 'group', 'country', 'retries', 'include_exit_ip', 'record_har', 'preset',
                 'request_receipt', 'repeat_scope', 'compare_group', 'repeat_digest', 'fixture_sha256',
-                'save_session', 'client_session', 'delivery_id'}
+                'save_session', 'client_session', 'delivery_id', 'compare_exit'}
                 or type(body.get('request_receipt', False)) is not bool
                 or ('preset' in body and (type(body['preset']) is not str or not _LABEL.fullmatch(body['preset'])))
                 or type(body.get('record_har', False)) is not bool
@@ -563,6 +564,8 @@ class OwnerFetch:
         receipt = body.get('request_receipt', False)
         session = 'save_session' in body
         continuing = 'client_session' in body
+        if 'compare_exit' in body and (body['compare_exit'] is not True or not continuing):
+            raise OwnerFetchError('invalid_request')
         if session or continuing or 'delivery_id' in body:
             if (body.get('save_session') is not True or not record_har or 'preset' not in body
                     or {'repeat_scope', 'compare_group', 'fixture_sha256'} & body.keys()
@@ -703,12 +706,19 @@ class OwnerFetch:
                 tag = result.get('exit_tag')
                 result = capture.document()
                 if session and retry_after is None and 200 <= capture.status < 300:
-                    delivery = _Delivery(os.urandom(16).hex(), capture.scope, capture.received)
+                    delivery = _Delivery(os.urandom(16).hex(), capture.scope, capture.received, self._tag_until)
                     token = self._receipt(target, group, route, capture.status, tag,
                                           session=body.get('client_session'), delivery=delivery)
                     now = time.monotonic()
                     _, item = self._live(token, now, session=True)
                     result = dict(recording=result, client_session=token, delivery=self._card(token, item, now))
+                    if body.get('compare_exit'):
+                        # The session may outlive a tag key. A change of key
+                        # alone says nothing about the service's reported IP.
+                        comparison = 'unknown'
+                        if tag and previous.exit_tag and previous.delivery.tag_until == delivery.tag_until:
+                            comparison = 'same' if hmac.compare_digest(previous.exit_tag, tag) else 'changed'
+                        result['exit_comparison'] = comparison
                 if paired and not second and retry_after is None and 200 <= capture.status < 300:
                     self._pending_pair = _PendingPair(time.monotonic() + 120, nonce,
                                                       owner_fetch_har.recording_digest(result))

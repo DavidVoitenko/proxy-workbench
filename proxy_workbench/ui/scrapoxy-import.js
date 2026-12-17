@@ -437,6 +437,63 @@
         merge.hidden = !review?.new || !review.changed;
         merge.disabled = merge.hidden || save.disabled || !selectedLines().length;
       }
+      function offerInventory(version) {
+        const scope = {ticket, storage:storage.value, comparison:review.comparison};
+        const active = () => current === request && version === revision && ticket === scope.ticket &&
+          storage.value === scope.storage && review?.comparison === scope.comparison && panel.isConnected;
+        const panel = node('div');
+        const showMissing = button(text('reviewMissing'), async () => {
+          if (!active() || showMissing.disabled) return;
+          showMissing.disabled = true;
+          status.textContent = personal('working');
+          try {
+            const result = await api('/api/personal/scrapoxy-selection', {...scope, inventory:true}, {timeoutMs:120000});
+            if (!active()) return;
+            status.textContent = '';
+            const list = node('ul');
+            for (const choice of result.choices) {
+              const {action, approval, proxy, note, expires, target} = choice;
+              const pause = action === 'pause-missing';
+              const label = text(pause ? 'pause' : 'restore');
+              const effect = text(pause ? 'pauseEffect' : 'restoreEffect');
+              const identity = [proxy, note && personal('note') + ' · ' + note,
+                personal('paidUntil') + ' ' + (expires || '—') + ' → ' + (target || '—')].filter(Boolean).join(' · ');
+              const apply = button(label, async () => {
+                if (!active() || rotating || conflicts.inert) return;
+                if (!confirm([label, storage.selectedOptions[0].textContent, identity, effect, text('own')].join('\n'))) return;
+                ticket = recompare = null;
+                clearTimeout(expiration);
+                file.disabled = true;
+                summary.replaceChildren();
+                status.textContent = personal('working');
+                try {
+                  await post({...scope, action, approval, confirm:true});
+                  document.dispatchEvent(new Event('pwb:provider-change'));
+                  if (request === current) status.textContent = text(pause ? 'paused' : 'restored');
+                } catch (error) {
+                  discard(scope.ticket);
+                  if (request === current) status.textContent = failure(error);
+                } finally {
+                  if (request === current) file.disabled = false;
+                }
+              });
+              list.append(node('li','',node('bdi','',identity),' ',apply));
+            }
+            panel.replaceChildren(hint(text('missingScope')), list.childElementCount ? list : hint(text('noChanges')),
+              button(personal('close'), () => {
+                panel.replaceChildren(showMissing);
+                showMissing.disabled = false;
+              }));
+          } catch (error) {
+            if (active()) {
+              showMissing.disabled = false;
+              status.textContent = failure(error);
+            }
+          }
+        });
+        panel.append(showMissing);
+        conflicts.append(panel);
+      }
       function showConflicts(lines, version) {
         const line = node('select');
         line.autocomplete = 'off';
@@ -588,6 +645,7 @@
           if (result.unchanged) offerGroup({ticket, storage:storage.value, comparison:result.comparison});
           existing.hidden = !!result.changed_lines?.length;
           if (result.changed_lines?.length) showConflicts(result.changed_lines, version);
+          if (result.missing || result.unchanged) offerInventory(version);
           update();
         } catch (error) {
           if (request === current && version === revision) status.textContent = failure(error);

@@ -858,6 +858,10 @@ def _parser():
     mode.add_argument('--webshare-status', action='append', metavar='CODE',
                       help='check a recorded Webshare submission by local code without resubmitting')
     parser.add_argument('--plan-id', action='append', help='Webshare plan number for preview, preparation or submission')
+    parser.add_argument('--webshare-queue', action='append', metavar='ITEMS',
+                        help='ordered proposal numbers, e.g. 3,1. Keep the original --revision for every step')
+    parser.add_argument('--confirm-zero-cost', action='append_const', const=True,
+                        help='confirm that this queued submission is included at no additional charge')
     mode.add_argument('--follow-up', action='store_true', help='compare logged submissions with the local synced list')
     mode.add_argument('--record', action='append', choices=('submitted', 'kept'), help='local decision only')
     parser.add_argument('--item', action='append', type=int, help='one-based position in the static list')
@@ -869,20 +873,24 @@ def main(argv=None):
     try:
         args = _parser().parse_args(argv)
         for name in ('data', 'policy', 'record', 'item', 'revision', 'webshare_preview', 'plan_id',
-                     'webshare_prepare', 'webshare_submit', 'webshare_status',
+                     'webshare_prepare', 'webshare_submit', 'webshare_status', 'webshare_queue', 'confirm_zero_cost',
                      'archive', 'reconcile', 'confirm_replacement'):
             values = getattr(args, name)
             if values is not None:
                 _require(len(values) == 1, 'invalid_arguments')
                 setattr(args, name, values[0])
         online = bool(args.webshare_preview or args.webshare_prepare or args.webshare_submit is not None)
+        queued = args.webshare_queue is not None
+        _require(not queued or online or not (args.record or args.follow_up or args.archive or args.reconcile
+                                              or args.list_periods or args.webshare_status), 'invalid_arguments')
+        _require(bool(args.confirm_zero_cost) == bool(queued and args.webshare_submit is not None), 'invalid_arguments')
         selection = bool(args.record or online)
         _require(selection == (args.item is not None) and (not args.confirm_replacement or args.reconcile)
-                 and bool(selection or args.confirm_replacement) == (args.revision is not None)
+                 and bool(selection or queued or args.confirm_replacement) == (args.revision is not None)
                  and (args.revision is None or re.fullmatch('[a-f0-9]{64}', args.revision))
                  and (args.webshare_submit is None or re.fullmatch('[a-f0-9]{64}', args.webshare_submit))
                  and (args.webshare_status is None or re.fullmatch('[a-f0-9]{12}', args.webshare_status))
-                 and online == (args.plan_id is not None), 'invalid_arguments')
+                 and (online or queued) == (args.plan_id is not None), 'invalid_arguments')
         history_mode = bool(args.list_periods or args.archive)
         _require(bool(history_mode or args.reconcile or args.webshare_status) == (args.policy is None), 'invalid_arguments')
         if args.reconcile:
@@ -895,6 +903,11 @@ def main(argv=None):
         elif args.webshare_status:
             from . import provider_replacement_webshare
             result = provider_replacement_webshare.status(args.data, args.webshare_status)
+        elif queued:
+            from . import provider_replacement_webshare as webshare
+            result = webshare.queue(args.data, args.policy, _plan_id(args.plan_id, 'invalid_arguments'),
+                                    args.revision, args.webshare_queue, args.item, args.webshare_preview,
+                                    args.webshare_submit)
         elif online:
             from . import provider_replacement_webshare as webshare
             plan_id = _plan_id(args.plan_id, 'invalid_arguments')

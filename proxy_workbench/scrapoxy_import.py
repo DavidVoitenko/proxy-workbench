@@ -210,7 +210,7 @@ def _preview(desk, entries, lines, report):
                 file_unlocked=plan['file_unlocked'])
 
 
-def _compare(desk, storage, differences=None, additions=None, matches=None):
+def _compare(desk, storage, differences=None, additions=None, matches=None, inventory=None):
     """Compare only this destination. Never persist an import manifest or a password digest."""
     native, deadline, entries = desk.ticket
     pending = {entry.key: (line, entry) for line, entry in zip(desk.scrapoxy_lines, entries, strict=True)}
@@ -228,13 +228,18 @@ def _compare(desk, storage, differences=None, additions=None, matches=None):
             tagged = row['provider'] == 'Scrapoxy'
             category = 'missing'
             line = None
-            if row['proxy'] in endpoints:
+            if row['proxy'] in endpoints or (inventory is not None and tagged):
                 access = desk._access(store, row)
                 with store.resolve(access.id, access_revision=row['revision']) as saved:
                     key = (row['proxy'], saved.username if access.secret_ref else None)
                     # Never choose between duplicate saved accounts by row order.
                     if key in matched:
                         raise personal.PersonalError('ambiguous_access')
+                    if inventory is not None and tagged:
+                        # Bind even a missing account to its current keychain entry.
+                        matched.add(key)
+                        binding = hmac.digest(native.encode('ascii'), json.dumps(
+                            [access.secret_ref, saved.username, saved.password]).encode('ascii'), 'sha256')
                     match = pending.pop(key, None)
                     if match is not None:
                         matched.add(key)
@@ -256,6 +261,8 @@ def _compare(desk, storage, differences=None, additions=None, matches=None):
                                 matches[line] = (row['id'], row['revision'])
             if category == 'missing' and not tagged:
                 continue
+            if inventory is not None and tagged:
+                inventory[row['id']] = (category, binding.hex(), dict(row))
             counts[category] += 1
             proof.update(json.dumps([row['id'], row['revision'], category, line]).encode('ascii'))
     if time.monotonic() >= deadline:
@@ -271,10 +278,11 @@ def _matches(desk, token):
             and hmac.compare_digest(token, _binding(desk.ticket[0])))
 
 
-def _verify(desk, payload, differences=None, additions=None, matches=None):
+def _verify(desk, payload, differences=None, additions=None, matches=None, inventory=None):
     proof = payload['comparison']
     if (type(proof) is not str or not re.fullmatch('[a-f0-9]{64}', proof)
-            or not hmac.compare_digest(proof, _compare(desk, payload['storage'], differences, additions, matches)['comparison'])):
+            or not hmac.compare_digest(proof, _compare(
+                desk, payload['storage'], differences, additions, matches, inventory)['comparison'])):
         raise personal.PersonalError('preview_expired')
 
 
@@ -334,6 +342,9 @@ def check_items(desk, body):
 
 def selection(desk, payload):
     """Resolve a file selection inside the locked private desk."""
+    if payload.get('inventory') is True:
+        from .scrapoxy_inventory import review
+        return review(desk, payload)
     if payload.keys() == {'batch'}:
         batch = _batch(desk, payload['batch'])
         if batch.progress is None:
@@ -520,6 +531,10 @@ def handler(app, payload):
     if type(payload) is not dict:
         raise personal.PersonalError('invalid_request')
     action = payload.get('action')
+    if action in ('pause-missing', 'restore-expiry'):
+        from .scrapoxy_inventory import apply
+        with app.personal.lock:
+            return apply(app.personal, payload)
     if action in ('review-group', 'check-group', 'group-progress', 'stop-group'):
         with app.personal.lock:
             return group_action(app.personal, payload)

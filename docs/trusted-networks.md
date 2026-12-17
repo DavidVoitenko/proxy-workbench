@@ -154,6 +154,20 @@ remaining byte ceiling and earliest deadline. Each exit also consumes its own
 grant and any account and provider budgets. **Refresh** shows the active
 exit number and assignments. Applications must reconnect after a change.
 
+When you assign exits to both Wi-Fi and Ethernet with **Watch NetworkManager**,
+Desktop pauses the port when it detects a changed or missing connection.
+It waits for two consecutive fresh readings of the same approved connection
+before switching exits or resuming the previous one. Leave the watcher
+running for the next poll (normally ten seconds). **Refresh** only shows
+the status. **Read the current Linux network** takes another reading.
+
+For example, if a dock briefly selects Ethernet and then falls back to
+Wi-Fi, the first Ethernet reading cannot start a new meter. A missing
+interface, failed read, different gateway, sign-in page or host interruption
+restarts the check. Even if the panel already says **Trusted**, check the
+port's pause status before reconnecting. If the route disappears during
+verification of a new exit, the previous meter stays paused.
+
 An unknown connection pauses the port. If the assigned exit cannot be
 verified, traffic stops without trying another exit. An error opening the
 new meter can close the port. Check the proxy and grant and start a fresh

@@ -6,7 +6,13 @@ The format follows Keep a Changelog and semantic versioning.
 
 ### Integrated source changes awaiting acceptance
 
-- Add an experimental demand-start Windows TUN service for one administrator-installed personal profile, a CLI digest review and Desktop controls. Windows routing and driver operation remain unverified. No independent Windows firewall block is included.
+- Add an experimental demand-start Windows TUN service for one administrator-installed personal profile, a CLI digest review and Desktop controls. Windows routing and driver operation remain unverified. The private kit now requires separate consent for persistent WFP rules. Local recovery can be necessary even after a reboot. Enforcement on Windows remains unverified.
+- Keep completed checks when the personal TLS core stops. Reconnect saved SSH accounts after confirmed cleanup. Review route changes, failures and recorded pauses from private session receipts offline.
+- Retry a failed Windows core with a rolling limit. Compare a profile against Windows IP Helper data and prepare an optional PF anchor for an installed Mac helper. The Mac filter requires separate activation and does not clear active PF states.
+- Speed up filtered API pages and saved private matches. Extend ProxyBroker queue reports and attach a trusted legacy script to an existing personal port inside Desktop.
+- Retry an interrupted device activation once in the original tab. Measure a signed DNS revision before applying it to Desktop and Mihomo. Distinguish a DNS failure from connection loss in saved history.
+- Pause missing Scrapoxy accounts, queue Webshare replacements for individual approval and wait for stable home IP observations. Restore a corporate PAC and resume an interrupted Mac backup restore.
+- Install a selection of signed check profiles together, transfer reviewed package catalogs offline and exercise an isolated pipx installation in Chrome.
 - Speed up private API matches after collection changes. Stream approved records to multiple queue consumers and show the latest delivery in a private owner session.
 - Check Browser Use on an approved page and run a temporary dual-stack peer-family endpoint. Verify the installed Mihomo core before pinning an activated device profile.
 - Download signed mirror updates from Desktop, transfer approved regional DNS settings and preserve the previous LXC digest across interrupted rollbacks. Recover the Windows tray icon after exhausted timers.

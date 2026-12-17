@@ -28,6 +28,8 @@ proxy-workbench
 
 This is the pinned install path for [issue 3](https://github.com/DavidVoitenko/proxy-workbench/issues/3). If the executable is missing after installation, run `pipx ensurepath`, then open a new terminal. In an existing source checkout use `Start.bat`, `Start.command` or `./run.sh`.
 
+**Source checkout.** Check a [pipx installation in Chrome](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/python-package.md#test-the-installed-interface-in-chrome) using a local index. On macOS, if a backup restore was interrupted, [review and resume the same restore](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/update-preflight.md#retry-a-macos-desktop-restore-after-a-forced-exit).
+
 **Source checkout.** You can [review and resume downloads from approved mirrors](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/update-mirrors.md#download-in-desktop) in Desktop. Review the publisher key, release and digest first. Installation is separate.
 
 **Source checkout.** You can [transfer portable settings](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/portable.md#transfer-settings-between-windows-and-linux) between a Windows kit and a Linux AppImage. The JSON is unencrypted. Use a fresh destination and check the digest.
@@ -71,6 +73,10 @@ This is the pinned install path for [issue 3](https://github.com/DavidVoitenko/p
 <a id="check"></a>
 
 ## First check
+
+**Source checkout.** During a Scrapoxy import, [pause a missing account or restore its previous expiry](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/migration-from-scrapoxy.md#pause-a-missing-account-and-restore-its-expiry). For Webshare, [queue replacements](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/provider-replacement.md#work-through-a-webshare-queue) and review each one before submission. [Wait for a stable home address](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/provider-allowlist.md#wait-for-a-stable-home-connection) on an unreliable connection.
+
+**Source checkout.** In the CLI, [install selected signed profiles together](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/asset-catalog.md#install-selected-profiles-offline). For failed checks, [compare DNS and connection results](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/target-health.md#distinguish-dns-failures-from-connection-loss) and check the age of the last observation.
 
 **Source checkout.** The [temporary dual-stack service](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/personal-history.md#run-the-temporary-family-echo-on-your-server) reports the IP family it observes from the TCP connection. A [Browser Use check](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/mcp-status.md#browser-use) tests one owned page through your approved personal port.
 
@@ -179,7 +185,11 @@ Open **Gateway**, start the local listener and copy its displayed address. Enter
 
 Test your own page from that application. If a browser cannot connect, check that the gateway has at least one current match and is still running. Restore the browser's previous proxy setting when you stop the listener. Route sensitive traffic only through trusted endpoints.
 
-**Source checkout.** The experimental [Installed Windows tunnel](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/vpn-windows-service.md#start-and-stop-from-desktop) requires an administrator-installed service and explicit confirmation. It affects all users. Direct connections may resume on failure. No independent firewall block is provided.
+**Source checkout.** After an interrupted activation, [try once in the same tab](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/device-invite.md#claim-retry) within 30 seconds from the first press. Keep the same IP address. In Desktop, [measure a signed DNS revision](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/dns-lab.md#apply-a-signed-revision-in-desktop) before updating the two stopped clients.
+
+**Source checkout.** On Windows, [compare the installed routes with your export](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/vpn-windows-status.md#compare-your-windows-export). On a Mac with a signed system helper, [prepare and release the optional PF filter](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/vpn-macos-service.md#optional-pf-filter) at a local console. It can block new connections after the tunnel stops. Existing connections may continue.
+
+**Source checkout.** The experimental [Installed Windows tunnel](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/vpn-windows-service.md#start-and-stop-from-desktop) requires an administrator-installed service and explicit confirmation. It affects all users. Its firewall rules can leave the entire computer offline after a crash or restart. Prepare the [private kit](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/windows-tunnel-kit.md) and save the [local recovery instructions](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/vpn-windows-service.md#local-recovery) before activation. Windows enforcement is unverified.
 
 **Source checkout.** An administrator can enable [Linux tunnel recovery after a network change](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/vpn-linux-tun.md#recover-after-a-network-change). The running service may reconnect through a different network. In Windows, [review the exact Kerberos service](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/corporate-pac.md#windows-kerberos-в-desktop) before opening a corporate PAC port.
 
@@ -277,6 +287,10 @@ printf 'Authorization: Bearer %s\n' "${PROXY_WORKBENCH_KEY:?}" |
 ```
 
 For HTTP 403, check the key's permissions and collection. For a lost response to a job submission, repeat the same request with its original idempotency key. [API guide and examples](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/api.md)
+
+**Source checkout.** [Reconnect a saved SSH profile](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/ssh-port.md#reconnect-after-a-dropped-ssh-connection) after the old connection closes. When a personal TLS batch stops, Desktop can resume unfinished rows with fresh consent. A refusal from the service stops the batch. Use [saved receipts](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/owner-fetch.md#review-a-session-offline) to find failures in an authorized session offline.
+
+**Source checkout.** Read [older ProxyBroker queue fields](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/proxybroker.md#read-a-legacy-queue-report) or [connect an existing script to a personal port](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/proxybroker.md#serve-an-existing-personal-port) from the owning Desktop process.
 
 **Source checkout.** [Stream checked records to multiple consumers](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/proxybroker.md#stream-a-collection-to-several-consumers) or [look up your latest delivery](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/owner-fetch.md#look-up-the-latest-delivery-in-a-private-session) using a protected session file.
 

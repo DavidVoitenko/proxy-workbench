@@ -633,6 +633,7 @@ class _HomePlan:
 
     def __init__(self, path):
         self.verify_on_poll = False
+        self.stable_polls = None
         self.source = _WatchFile(path, resume=True)
         _require(self.source.previous is not None, 'invalid_snapshot')
         self.doc = _home_snapshot(self.source.previous)
@@ -752,18 +753,23 @@ class _HomePlan:
     def phrases(self, interval):
         ips = ' '.join(self.doc['exclusive_ips'])
         maintain = f"MAINTAIN {self.doc['plan_id']} {self.ids[-1]} {self.remaining} {self.doc['expires_at']} {interval}"
+        if self.stable_polls:
+            maintain += f' STABLE {self.stable_polls}'
         return f'IPS {ips}', maintain + (' VERIFY' if self.verify_on_poll else '')
 
     def confirm(self, args, owned, current):
         ips = ' '.join(self.doc['exclusive_ips'])
         plan = self.doc['plan_id']
         until = self.doc['expires_at']
+        count = f'{self.stable_polls} consecutive' if self.stable_polls else 'Two'
         print(f"Webshare plan {plan} · {self.doc['proxy_type']} · USD {self.doc['monthly_price_usd']}/month\n"
               f"Current authorization {owned['id']} ({owned['ip_address']}). Observed {current}.\n"
               f"Up to {self.remaining} moves "
-              f"until {until}. Two readings {args.interval}s apart, then add and remove without prompting.\n"
+              f"until {until}. {count} readings {args.interval}s apart, then add and remove without prompting.\n"
               f"Verify exclusive control of every address, unused elsewhere, and zero extra cost.\n"
               f"Approved home addresses: {ips}", file=sys.stderr)
+        if self.stable_polls:
+            print('Switching between approved IPs resets the count and keeps monitoring.', file=sys.stderr)
         if self.verify_on_poll:
             print('After a lost removal reply, verify once next poll using GET only. '
                   'Continue only on an exact match.', file=sys.stderr)
@@ -781,17 +787,27 @@ class _HomePlan:
 
     def advance(self, api, reading, previous, progress):
         _, records, current = reading
+        matches = 1
         if previous is not None:
-            _require(reading == previous, 'state_changed')
-            try:
-                self.transfer(api, reading, progress)
-            except httpx.TransportError:
-                # The saved final list can settle a lost DELETE or final GET.
-                # Never try to infer the result of a lost POST.
-                if not (self.verify_on_poll and self.pending and progress['state'] == 'removal_unconfirmed'):
-                    raise
-        elif current != records[self.ids[-1]]['ip_address']:
-            return reading
+            last, count = previous
+            # observe() already checked both IPs against the plan. Only the
+            # observed IP may change, even on a return to the authorized IP.
+            _require(reading[:2] == last[:2], 'state_changed')
+            if current == last[2]:
+                matches += count
+            else:
+                _require(self.stable_polls, 'state_changed')
+        if current == records[self.ids[-1]]['ip_address']:
+            return None
+        if matches < (self.stable_polls or 2):
+            return reading, matches
+        try:
+            self.transfer(api, reading, progress)
+        except httpx.TransportError:
+            # The saved final list can settle a lost DELETE or final GET.
+            # Never try to infer the result of a lost POST.
+            if not (self.verify_on_poll and self.pending and progress['state'] == 'removal_unconfirmed'):
+                raise
         return None
 
     def before_write(self):
@@ -802,7 +818,7 @@ class _HomePlan:
         old = records[self.ids[-1]]
         _require(self.remaining > 0 and current != old['ip_address']
                  and current in self.doc['exclusive_ips'], 'ip_changed')
-        # Give write capability only to this specific, twice-observed pair.
+        # Give write capability only to this specific, repeatedly observed pair.
         pair = dict(self.doc, schema='webshare-allowlist/1', new_ip=current, owned_authorization=old)
         move = _Webshare(api.wire, api.key, pair)
         move.deadline = api.deadline
@@ -943,6 +959,7 @@ def _maintain(args, progress):
         progress['state'] = 'revoked'
         return
     home.verify_on_poll = bool(args.verify_on_poll)
+    home.stable_polls = args.stable_polls
     home.load(reconcile=args.reconcile_ip, inspect_pending=home.verify_on_poll, recover_add=args.recover_add_ip)
     if home.retry_at > time.time():
         progress['wait_seconds'] = math.ceil(home.retry_at - time.time())
@@ -980,6 +997,8 @@ def _maintain(args, progress):
                     _require(not home.pending, 'unavailable')
                     if previous is not None:
                         progress['state'] = 'pending'
+                        if home.stable_polls:
+                            progress.update(matches=previous[1], required=home.stable_polls)
                     return
                 if home.pending:
                     print('Removal unconfirmed. Next poll will only verify the move.', file=sys.stderr)
@@ -1010,6 +1029,8 @@ def _parser():
                         help='with --apply, schedule one confirmed move to the exact approved IPv4')
     parser.add_argument('--maintain-ip', action='count', default=0,
                         help='preview or, with --apply, follow an expiring webshare-home/1 plan')
+    parser.add_argument('--stable-polls', action='append', type=int, metavar='N',
+                        help='with --maintain-ip, require 3–10 matching polls and reset on approved IP switches')
     parser.add_argument('--verify-on-poll', action='count', default=0,
                         help='with --maintain-ip --apply, verify saved removals by GET on restart or next poll')
     parser.add_argument('--reconcile-ip', action='count', default=0,
@@ -1036,11 +1057,13 @@ def main(argv=None):
         _require(args.verify_on_poll <= args.maintain_ip and args.verify_on_poll <= args.apply,
                  'invalid_arguments')
         args.snapshot = args.snapshot[0]
-        for name in ('interval', 'checks'):
+        for name in ('interval', 'checks', 'stable_polls'):
             values = getattr(args, name)
             if values is not None:
                 _require(len(values) == 1, 'invalid_arguments')
                 setattr(args, name, values[0])
+        if args.stable_polls is not None:
+            _require(args.maintain_ip and 3 <= args.stable_polls <= 10, 'invalid_arguments')
         for name in ('draft', 'watch_state'):
             values = getattr(args, name)
             if values is not None:

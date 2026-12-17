@@ -470,14 +470,21 @@ def main(argv=None):
                                   help='Read the Windows adapter and selected routes without sending test traffic')
     windows.add_argument('--split-stdin', action='store_true',
                          help='Read up to 256 approved IPv4 service addresses from stdin')
+    windows.add_argument('--profile', type=Path, help='Compare the private default-route export with local routes')
+    windows.add_argument('--confirm-owner', action='store_true', help='Confirm the profile is your own')
     status = commands.add_parser('macos-status', allow_abbrev=False,
                                  help='Read the local tunnel or prepare an administrator command')
     installed = status.add_subparsers(dest='scope').add_parser('installed', allow_abbrev=False)
     controls = installed.add_subparsers(dest='operation', required=True)
-    for operation in ('status', 'start', 'stop'):
+    for operation in ('status', 'start', 'stop', 'pf-arm', 'pf-status', 'pf-release'):
         action = controls.add_parser(operation, allow_abbrev=False)
-        action.add_argument('--profile', required=True)
+        if operation not in ('pf-status', 'pf-release'):
+            action.add_argument('--profile', required=True)
         action.add_argument('--team-id', required=True)
+        if operation == 'pf-arm':
+            action.add_argument('--accept-disconnect', action='store_true', required=True)
+        elif operation == 'pf-release':
+            action.add_argument('--accept-direct', action='store_true', required=True)
     service = commands.add_parser('windows-service', allow_abbrev=False,
                                   help='Prepare the approval digest for the administrator-installed Windows tunnel')
     service.add_argument('--profile', type=Path, required=True, help='Exact private Windows default-route export')

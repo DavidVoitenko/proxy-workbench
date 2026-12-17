@@ -296,8 +296,75 @@ such as `service_error` or `network_down` identify inconclusive evidence.
 Keep the same policy for each individual decision or Webshare estimate.
 Only a row with `state=review` can proceed. Review again after each decision
 or change to the checks or policy, as the priority order and revision can
-change. There is no batch submission. Remove `proposal_hours` to return
-to ordinary policy order and local review of TCP timeouts.
+change. To keep your chosen order across approvals, use the
+[Webshare queue](#work-through-a-webshare-queue). Remove `proposal_hours`
+to return to ordinary policy order and local review of TCP timeouts.
+
+## Work through a Webshare queue
+
+**CLI only. Each submission permanently removes one IP.** The Webshare
+estimate gives counts without a binding quote. Use this workflow only
+if you can independently confirm zero additional cost for each change.
+There is no unattended submission or purchase.
+
+1. Prepare [ranked proposals](#prepare-a-batch-of-proposals) with
+   `proposal_hours` and check the [Webshare requirements](#submit-one-included-webshare-replacement).
+   Choose 1–10 distinct numbers from `proposals` in the order you want.
+   For example, if the report suggests `[2, 3]`, choose `3,2` to consider
+   item 3 first. Set `REVISION` to the **original** offline digest.
+   Keep the same policy, data directory, plan ID, order and original digest
+   throughout. This shell example defines a shortcut and reads progress
+   locally. Replace the sample plan ID and numbers.
+
+```sh
+review_queue() {
+  python -m proxy_workbench provider-replacement --data ./data --policy review.json \
+    --plan-id 123 --webshare-queue 3,2 --revision "$REVISION" "$@"
+}
+review_queue
+```
+
+2. Check `state=ready` and `next_item`. For item 3, authorize one
+   [online estimate](#check-one-address-with-webshare). After `validated`,
+   request the approval using the same queue.
+
+```sh
+review_queue --item 3 --webshare-preview
+review_queue --item 3 --webshare-prepare
+```
+
+3. Confirm `queue_order`, `queue_position`, the static entry, monthly price,
+   included balance and a single unrestricted replacement. The remaining
+   queue must fit the current included balance. `provider_price_quote=false`
+   means the estimated zero extra cost is inferred from the plan.
+   **Stop if you cannot verify that this step is included at no extra
+   cost.** Only after verifying, set `APPROVAL` to this step's `approval`
+   and explicitly authorize that one change.
+
+```sh
+review_queue --item 3 --webshare-submit "$APPROVAL" --confirm-zero-cost
+review_queue
+```
+
+4. Repeat steps 2 and 3 only for the returned `next_item`, here 2, using
+   a fresh approval. Keep `REVISION` unchanged. The separate `step_revision`
+   identifies the current local review. At `completed`, refresh the same
+   connection, check the issued entries and [match each verified pair](#match-a-completed-replacement-in-the-cli).
+
+After an interruption run `review_queue` without any action first. For
+`stopped`, use the latest `history[].code` with
+[`--webshare-status`](#check-the-recorded-webshare-job). Only a confirmed
+pair unlocks the next item. A lost POST reply without a saved job ID
+leaves `unknown`. Never resend it. Verify the outcome directly with
+Webshare. An unresolved job on this plan blocks a new queue with
+`queue_pending`. A failed job also stops its queue and keeps its reservation.
+
+The local index stores the queue digest, position, plan fingerprint and
+next review digest with each reservation. Changes to checks, policy, account
+or synced entries can invalidate the queue. An unexpected balance, changed
+plan terms or an unverified fee also stops progress. Recheck the archive and
+provider balance before starting another review. No item is skipped, added
+or retried automatically.
 
 ## Check one address with Webshare
 

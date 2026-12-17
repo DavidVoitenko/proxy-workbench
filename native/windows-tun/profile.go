@@ -123,3 +123,20 @@ var cores = map[string]pin{
 	"amd64": {61185024, "ae3ac5ffb692123e0ab06a0a2620a73381d945a5222ed9c3a843038e0c203db0"},
 	"arm64": {55825920, "3e673a3fe151bc27648a04a48067512fc51cf2995703869d4d0ce4045b9a4d16"},
 }
+
+const consentPrefix = "pwb-wfp-v1 "
+
+// The separate, versioned consent binds persistent filtering to these exact
+// bytes. Installing a new binary over a pre-guard profile never opts it in.
+func guardEndpoint(raw, receipt, consent []byte) (netip.AddrPort, bool) {
+	var p fields
+	if !approved(raw, receipt) || string(consent) != consentPrefix+string(receipt) || json.Unmarshal(raw, &p) != nil {
+		return netip.AddrPort{}, false
+	}
+	target := p.Proxies[0]
+	addr, err := netip.ParseAddr(target.Server)
+	if err != nil {
+		return netip.AddrPort{}, false
+	}
+	return netip.AddrPortFrom(addr, uint16(target.Port)), true
+}

@@ -205,6 +205,7 @@ command never removes a proxy or changes a route.
 
 | `diagnosis.finding` | Interpretation and next step |
 | --- | --- |
+| `dns_failure` | In a version 2 history file, DNS lookups failed repeatedly while direct TCP by IP worked. Review the device DNS settings and resolver logs for that period. See [the required evidence](#distinguish-dns-failures-from-connection-loss). |
 | `target` | Every path and the matching direct check received the same rejected 502, 503 or 504. Other services passed. Check the service and gateway logs for `status` and zero-based `target`. |
 | `path` | Only one proxy path failed across services. Other paths and the direct check passed. Inspect the original one-based `failed_item` with `--item N --recovery --peers` in place of `--batch`. A history file gives `failed_rows` from the last window instead. |
 | `possible_internet_connection` | All measured paths failed, as did DNS, TCP and the direct request. Check the device connection first. One job can record only one direct check, even when many rows match it. |
@@ -735,6 +736,38 @@ gateway refusals count as `repeated` until a later `passed` window records
 observed recoveries. A gap, a rate limit or a network failure changes
 neither count. This history cannot establish uninterrupted downtime,
 current availability or a global outage.
+
+### Distinguish DNS failures from connection loss
+
+Run `python -m proxy_workbench service-evidence --file ./history.json`
+on your saved version 2 measurements. Check `diagnosis.latest_window_fresh`
+first. It is true only when every row and paired control in the last
+chronological window is at most 60 seconds old at review time and no row
+has expired. A missing control makes it false. This flag describes age
+only. An old window can still explain a past failure if its controls were
+valid at the time.
+
+Read `connectivity.windows` in order. A broad `device_network` comparison
+becomes `dns_failure` with reason `dns_failed_tcp_passed` when all these
+conditions hold in the same window.
+
+- The [comparison requirements](#compare-failures-across-addresses-and-targets)
+  hold, including three distinct endpoint hosts, at least two control times
+  and complete attempts. Each service uses a distinct hostname. A numeric
+  service address cannot confirm a lookup failure.
+- Every device control records `DEVICE_DNS_FAILURE` on its lookup and
+  succeeds on its TCP connection to an IP address.
+- The direct GET for the first service, all other saved direct GETs and
+  every attempt through each address recorded `DNS_ERROR` or `DNS_TIMEOUT`. The
+  checks use GET without custom headers. A missing direct GET, a TCP
+  timeout, a reply or conflicting evidence leaves the cause unknown.
+
+For example, consecutive windows of `dns_failure`, `internet_connection`
+and `passed` show that the TCP control first worked, then failed along
+with DNS, then all checks passed. The overall diagnosis is `unstable`
+with `latest_finding` set to `passed`. Only the second window opens a
+connection-loss episode. DNS errors alone cannot identify which lookup
+or resolver failed, prove filtering or establish that a service was down.
 
 ### Compare failures across addresses and targets
 

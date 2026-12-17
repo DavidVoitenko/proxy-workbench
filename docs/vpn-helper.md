@@ -674,3 +674,45 @@ An approval UI, durable approvals, a general launcher for passing individual
 command descriptors and Windows transport remain unimplemented. The macOS
 service has no bridge to these unprivileged command descriptors. This suite
 provides no evidence of VPN operation or traffic leak protection.
+
+## macOS PF control
+
+The [administrator procedure and local recovery](vpn-macos-service.md#optional-pf-filter)
+use three actions in the existing signed `macos-control` entry. There is no
+privileged Python process, PF daemon, shell, elevation request or listener.
+
+* `pf-arm` uses the full running-job handoff plus `--accept-disconnect`.
+  [The Darwin seam](../native/vpn-helper/peer/src/launchd.rs) inspects that
+  PID's descriptors via `proc_pidinfo` and `proc_pidfdinfo`. It expects one
+  utun kernel control, maps its nonzero unit to `utun(unit-1)` and requires
+  both route samples on that interface. This assumes Darwin's 64-bit
+  `proc_fdinfo` and `socket_fdinfo` layouts and unit numbering. Ambiguous
+  results or changed process checks deny confirmation.
+* [The filter](../native/vpn-helper/src/macos_pf.rs) uses only quick outbound
+  drops, never a pass or a state flush. The administrator's first filter
+  hook excludes lo0. The helper excludes the sampled utun and blocks direct
+  IPv6, other IPv4 destinations, fragments, other TCP ports, non-root and
+  unknown TCP owners and protocol numbers 1–255 except TCP. PF protocol
+  zero is a wildcard and cannot be selected separately. Do not use this as
+  a boundary against raw packets from privileged software. The exception
+  is for a root socket to one approved IP and port, without process binding.
+* The helper locks its verified executable during PF operations, requires
+  an empty dedicated anchor, checks syntax, then saves the expected rule
+  listing as `pf.expected` (root, 0600, exclusive creation) in the installation
+  directory. The receipt contains private network details. Only filter rules
+  in that anchor are loaded from generated standard input. A timeout,
+  mismatched listing or lost observation after loading leaves the receipt
+  and any active rules in place.
+* `pf-status TEAM HELPER_SHA256` and
+  `pf-release TEAM HELPER_SHA256 --accept-direct` require the same trusted
+  signed helper. Recovery skips job, core, routes and profile checks.
+  The latter operation only loads an empty filter after matching the
+  receipt twice against the anchor, then verifies emptiness before removing
+  the receipt. A second attempt can finish after a lost reply. Exclusive
+  administrative ownership is essential. PF readback and load are separate
+  calls and cannot prevent a competing writer.
+
+On a Mac, run `python3 -m unittest tests.test_macpf204` with Cargo installed.
+The test uses the ordinary CLI, temporary files and a Rust test double for
+every system command and interface observation. This does not exercise a
+real PF parser, kernel socket layout, administrator account or traffic path.

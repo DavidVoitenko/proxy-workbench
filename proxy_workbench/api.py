@@ -341,6 +341,9 @@ class _ExportView:
             self._by_name = previous._by_name
             # So do the collections: a removal only narrows the fresh subset.
             self._collections = previous._collections
+            # A positive validation survives deletions. A failure may have
+            # come from the row that expired, so check that order anew.
+            self._subset_sorts = {name: True for name, valid in previous._subset_sorts.items() if valid}
 
     def ordered(self, sort):
         # Only the finite set of supported sorts is cached. Never retain a
@@ -741,8 +744,21 @@ class _ExportView:
             if sort in self._subset_sorts:
                 return self._subset_sorts[sort]
         try:
-            valid = all(math.isfinite(value) for field in _SORT_FIELDS[sort]
-                        for value in map(itemgetter(field), self.fresh) if value is not None)
+            fields = _SORT_FIELDS[sort]
+            if len(fields) == 2:
+                # Read both keys while the row is hot. Two separate scans of
+                # a large publication used to dominate the first narrow page.
+                first, second = fields
+                valid = True
+                for row in self.fresh:
+                    a, b = row[first], row[second]
+                    if ((a is not None and not math.isfinite(a))
+                            or (b is not None and not math.isfinite(b))):
+                        valid = False
+                        break
+            else:
+                valid = all(math.isfinite(value) for field in fields
+                            for value in map(itemgetter(field), self.fresh) if value is not None)
         except (KeyError, TypeError, ValueError, OverflowError):
             valid = False
         with self._lock:

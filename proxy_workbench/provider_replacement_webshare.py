@@ -4,6 +4,7 @@ from __future__ import annotations
 import hashlib
 import hmac
 import ipaddress
+import json
 import math
 import re
 import sqlite3
@@ -170,7 +171,18 @@ def _client(token):
     return httpx.Client(headers=headers, trust_env=False, follow_redirects=False, timeout=6)
 
 
+def _no_extra_charge(record, *, plan=False):
+    # A quota is never permission to accept a separate fee. Reject even an
+    # ambiguous new price field, including a string or boolean value.
+    for field, value in record.items():
+        if plan and field == 'monthly_price':
+            continue
+        if re.search(r'(?:^|_)(?:cost|price|charge|surcharge|fee|amount)(?:_|$)', field.lower()):
+            _require(type(value) in (float, int) and value == 0, 'cost_unconfirmed')
+
+
 def _validate(reply, body, request_id, plan_id):
+    _no_extra_charge(reply)
     state = reply.get('state')
     _require(_positive(reply.get('id')) and (request_id is None or reply['id'] == request_id)
              and _positive(reply.get('plan_id', plan_id)) and reply.get('plan_id', plan_id) == plan_id
@@ -199,7 +211,7 @@ def _result(item, state, cached=False):
     return result
 
 
-def _run(conn, path, plan_id, item, revision):
+def _run(conn, path, plan_id, item, revision, *, step=None):
     selection = _selection(conn, path, item, revision, plan_id)
     address, binding, ref, identity, entry, endpoint = selection
     conn.execute(_PREVIEWS)
@@ -208,6 +220,7 @@ def _run(conn, path, plan_id, item, revision):
     request_id = None
     if saved:
         _require(saved['state'] != 'unknown', 'preview_unknown')
+    if saved and not step:
         if saved['state'] == 'validating':
             _require(saved['binding'] == binding and _positive(saved['request_id']), 'preview_conflict')
             request_id = saved['request_id']
@@ -218,13 +231,21 @@ def _run(conn, path, plan_id, item, revision):
     credentials = _credentials(conn, ref, entry)
     deadline = time.monotonic() + 30
     with _client(credentials[0]) as client:
-        _verify(conn, client, deadline, plan_id, identity, endpoint, *credentials[1:])
+        plan, row = _verify(conn, client, deadline, plan_id, identity, endpoint, *credentials[1:])
+        if step:
+            binding = _queue_binding(step, binding, plan, row, credentials[0])
         _require(credentials == _credentials(conn, ref, entry), 'account_unavailable')
         conn.execute('BEGIN IMMEDIATE')
         _require(selection == _selection(conn, path, item, revision, plan_id), 'revision_conflict')
         _allowed(conn)
         current = conn.execute('SELECT * FROM provider_webshare_preview WHERE address_key=?', (address,)).fetchone()
         _require(current == saved, 'preview_conflict')
+        if step and saved:
+            if saved['state'] == 'validating':
+                _require(saved['binding'] == binding and _positive(saved['request_id']), 'preview_conflict')
+                request_id = saved['request_id']
+            elif saved['binding'] == binding and saved['review'] == revision:
+                return _result(item, saved['state'], cached=True)
         if request_id is None:
             _require(time.monotonic() < deadline, 'preview_timeout')
             # Commit BEFORE sending. With a lost POST reply we cannot tell whether
@@ -289,6 +310,7 @@ def _validated_preview(conn, address, binding, revision):
 
 
 def _included(plan):
+    _no_extra_charge(plan, plan=True)
     # Webshare's Manual Proxy Replacement terms include ten individual
     # replacements per paid plan. Reject enlarged or inconsistent balances.
     total = plan.get('proxy_replacements_total')
@@ -332,15 +354,21 @@ def _replacement(conn, client, deadline, job, original):
         return _address_key('webshare', {'proxy': 'http://' + address})
 
     port = row.get('replaced_with_port')
-    _require(row.get('reason') == 'proxy_replaced' and key('proxy') == original
+    linked_job = row.get('proxy_list_replacement', job['request_id'])
+    _require(_positive(linked_job) and linked_job == job['request_id']
+             and row.get('reason') == 'proxy_replaced' and key('proxy') == original
              and _positive(row.get('proxy_port')) and row['proxy_port'] == job['old_port']
              and _positive(port) and port <= 65535, 'replacement_unverified')
     new = key('replaced_with')
-    _require(new != original, 'replacement_unverified')
+    _, context = _submission(conn, 'webshare', _request_code(job['review']))
+    before = json.loads(context['inventory'])
+    _require(isinstance(before, dict) and list(before.values()).count(original) == 1
+             and new != original and new not in before.values(), 'replacement_unverified')
     return _digest([new, port])
 
 
 def _progress(reply, job):
+    _no_extra_charge(reply)
     state = reply.get('state')
     request_id = reply.get('id')
     plan = reply.get('plan_id', job['plan_id'])
@@ -402,18 +430,24 @@ def _poll(conn, client, deadline, review, original, body=None):
         return _summary(job, 'submission_pending')
 
 
-def prepare_or_submit(data, path, plan_id, item, revision, approval):
+def prepare_or_submit(data, path, plan_id, item, revision, approval, *, step=None):
     with _online(data) as conn:
         selection = _selection(conn, path, item, revision, plan_id)
         address, binding, ref, identity, entry, endpoint = selection
         _require(ipaddress.ip_address(urlsplit(endpoint).hostname).version == 4, 'inventory_conflict')
-        preview_id = _validated_preview(conn, address, binding, revision)
+        if not step:
+            preview_id = _validated_preview(conn, address, binding, revision)
+        else:
+            _require(_has_ledger(conn, 'provider_webshare_preview'), 'preview_required')
         _allowed(conn)
         conn.commit()
         credentials = _credentials(conn, ref, entry)
         deadline = time.monotonic() + 30
         with _client(credentials[0]) as client:
             plan, row = _verify(conn, client, deadline, plan_id, identity, endpoint, *credentials[1:])
+            if step:
+                binding = _queue_binding(step, binding, plan, row, credentials[0])
+                preview_id = _validated_preview(conn, address, binding, revision)
             available = _included(plan)
             _require(row['valid'] is False, 'provider_failure_unconfirmed')
             body = _body(endpoint, dry_run=False)
@@ -423,7 +457,8 @@ def prepare_or_submit(data, path, plan_id, item, revision, approval):
             if approval is not None:
                 _require(hmac.compare_digest(approval, digest), 'approval_conflict')
             conn.execute('BEGIN IMMEDIATE')
-            current = _selection(conn, path, item, revision, plan_id, reserve=approval is not None)
+            policy = _policy(path) if step else path
+            current = _selection(conn, policy, item, revision, plan_id, reserve=approval is not None)
             _require(selection == current, 'revision_conflict')
             _require(preview_id == _validated_preview(conn, address, binding, revision), 'preview_required')
             _allowed(conn)
@@ -433,14 +468,21 @@ def prepare_or_submit(data, path, plan_id, item, revision, approval):
                         'included_available': available, 'included_required': 1,
                         'estimated_additional_cost_usd': 0, 'provider_price_quote': False,
                         'cost_basis': 'included_plan_balance',
+                        **({'monthly_price_usd': plan['monthly_price']} if step else {}),
                         'proxies_removed': 1, 'proxies_added': 1, 'replace_with': 'any'}
-            _require(_submission(conn, 'webshare', _request_code(revision))[0]['review'] == revision,
-                     'submission_conflict')
+            decision, context = _submission(conn, 'webshare', _request_code(revision))
+            _require(decision['review'] == revision, 'submission_conflict')
+            if step:
+                _queue_clear(conn, plan_id)
+                before = json.loads(context['inventory'])
+                _require(isinstance(before, dict) and list(before.values()).count(address) == 1, 'inventory_conflict')
             conn.execute(_JOBS)
             conn.execute("""INSERT INTO provider_webshare_job
                 (review,approval,plan_id,preview_id,available,body_key,old_port,state)
                 VALUES(?,?,?,?,?,?,?,'unknown')""",
                 (revision, approval, plan_id, preview_id, available, _digest(body), urlsplit(endpoint).port))
+            if step:
+                _reserve_step(conn, policy, step, plan, credentials[0])
             _require(time.monotonic() < deadline, 'preview_timeout')
             conn.commit()
             return _poll(conn, client, deadline, revision, address, body)
@@ -461,3 +503,94 @@ def status(data, code):
         conn.commit()
         with _client(_token(account['ref'])[1]) as client:
             return _poll(conn, client, time.monotonic() + 30, decision['review'], decision['address_key'])
+
+
+# Each row is committed with its single-IP reservation, before the POST.
+# Only this precise chain of local decisions may advance the original review.
+_QUEUE = """CREATE TABLE IF NOT EXISTS provider_webshare_queue(
+    queue_key TEXT NOT NULL, position INTEGER NOT NULL,
+    review TEXT UNIQUE NOT NULL REFERENCES provider_webshare_job(review),
+    next_revision TEXT NOT NULL, terms TEXT NOT NULL, PRIMARY KEY(queue_key,position))"""
+
+
+def _queue_clear(conn, plan_id):
+    # A new offline digest must not bypass an unresolved job on this plan.
+    if _has_ledger(conn, 'provider_webshare_job'):
+        pending = conn.execute("""SELECT 1 FROM provider_webshare_job
+            WHERE plan_id=? AND state NOT IN ('completed','failed') LIMIT 1""", (plan_id,)).fetchone()
+        _require(not pending, 'queue_pending')
+
+
+def _queue_step(conn, path, plan_id, revision, order):
+    key = _digest(['webshare-queue/1', plan_id, revision, order])
+    history = []
+    terms = available = None
+    if _has_ledger(conn, 'provider_webshare_queue'):
+        for row in conn.execute('SELECT * FROM provider_webshare_queue WHERE queue_key=? ORDER BY position', (key,)):
+            index = len(history)
+            job = _webshare_job(conn, row['review'])
+            _require(index < len(order) and row['position'] == index and row['review'] == revision
+                     and job and job['plan_id'] == plan_id and (not history or
+                     (terms == row['terms'] and job['available'] == available)), 'queue_conflict')
+            history.append(dict(item=order[index], code=_request_code(revision), state=job['state']))
+            revision, terms, available = row['next_revision'], row['terms'], job['available'] - 1
+            if job['state'] != 'completed':
+                return 'stopped', history, None
+    if len(history) == len(order):
+        return 'completed', history, None
+    _queue_clear(conn, plan_id)
+    policy = _policy(path)
+    _require(policy['source'] == 'webshare' and 'proposal_hours' in policy, 'queue_policy_required')
+    report = _plan(conn, policy, time.time())[0]
+    _require(report['revision'] == revision, 'revision_conflict')
+    remaining = order[len(history):]
+    _require(set(remaining) <= set(report['proposals']), 'not_eligible')
+    return 'ready', history, dict(key=key, revision=revision, position=len(history),
+                                  remaining=len(remaining), item=remaining[0], terms=terms, available=available)
+
+
+def _terms(plan, token):
+    # The two counters change after each job. Bind the rest of the plan and
+    # the account key, without retaining either in the index.
+    stable = {k: v for k, v in plan.items() if k not in
+              ('proxy_replacements_used', 'proxy_replacements_available', 'updated_at')}
+    return hmac.new(token.encode(), _digest(stable).encode(), 'sha256').hexdigest()
+
+
+def _queue_binding(step, binding, plan, row, token):
+    available = _included(plan)
+    _require(row['valid'] is False, 'provider_failure_unconfirmed')
+    _require(available >= step['remaining'], 'provider_limit')
+    if step['position']:
+        _require(available == step['available'] and _terms(plan, token) == step['terms'], 'queue_plan_changed')
+    return _digest([step['key'], step['position'], binding, plan])
+
+
+def _reserve_step(conn, policy, step, plan, token):
+    # Recompute after _record in the same transaction. An unrelated local
+    # change after this commit invalidates the next step, even if still eligible.
+    next_revision = _plan(conn, policy, time.time())[0]['revision']
+    conn.execute(_QUEUE)
+    conn.execute('INSERT INTO provider_webshare_queue VALUES(?,?,?,?,?)',
+                 (step['key'], step['position'], step['revision'], next_revision, _terms(plan, token)))
+
+
+def queue(data, path, plan_id, revision, items, item, estimate, approval):
+    _require(re.fullmatch(r'[1-9][0-9]{0,2}(?:,[1-9][0-9]{0,2}){0,9}', items), 'invalid_arguments')
+    order = [int(value) for value in items.split(',')]
+    _require(len(set(order)) == len(order), 'invalid_arguments')
+    with _index(data, write=False) as conn:
+        state, history, step = _queue_step(conn, path, plan_id, revision, order)
+    if item is None:
+        return dict(schema='provider-webshare-queue/1', state=state, order=order, history=history,
+                    next_item=step['item'] if step else None, dry_run=True, provider_changes=0)
+    _require(step and item == step['item'], 'queue_out_of_order')
+    if estimate:
+        with _online(data) as conn:
+            result = _run(conn, path, plan_id, item, step['revision'], step=step)
+    else:
+        result = prepare_or_submit(data, path, plan_id, item, step['revision'], approval, step=step)
+    if 'revision' in result:
+        result.update(revision=revision, step_revision=step['revision'])
+    result.update(queue_order=order, queue_position=step['position'] + 1, queue_revision=revision)
+    return result

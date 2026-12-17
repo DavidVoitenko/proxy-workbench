@@ -1,4 +1,4 @@
-"""One TCP tunnel for this macOS application or its verified curl child."""
+"""One TCP tunnel for this macOS application or one verified child."""
 from __future__ import annotations
 
 import base64
@@ -44,15 +44,26 @@ def _app():
     return _process_path(os.getpid()).name
 
 
-def _owns(pid, port, peer=None):
+def _owns(pid, port, peer=None, *, strict=False):
     state = 'LISTEN' if peer is None else 'ESTABLISHED'
     result = subprocess.run(
         ['/usr/sbin/lsof', '-nP', '-a', '-p', str(pid), f'-iTCP@{_HOST}:{port}', '-sTCP:' + state, '-Fn'],
         env={'LC_ALL': 'C'}, stdin=subprocess.DEVNULL, capture_output=True, timeout=2)
     lines = result.stdout.splitlines()
     expected = f'n{_HOST}:{port}' + ('' if peer is None else f'->{_HOST}:{peer}')
-    return (result.returncode == 0 and not result.stderr and lines[:1] == [f'p{pid}'.encode()]
-            and lines.count(expected.encode()) == 1)
+    # No selected files is normal for another child. A failed query must
+    # never silently remove a possible owner from a multiple-child check.
+    if result.returncode == 1 and not lines and not result.stderr:
+        return False
+    matches = lines.count(expected.encode())
+    if (result.returncode or result.stderr or lines[:1] != [f'p{pid}'.encode()]
+            or len(lines) < 3 or len(lines) % 2 != 1 or matches > 1
+            or any(not re.fullmatch(rb'f[0-9]+', field) for field in lines[1::2])
+            or any(not field.startswith(b'n') for field in lines[2::2])):
+        if strict:
+            raise VpnError('unverified_client')
+        return False
+    return matches == 1
 
 
 def _connect(child, sock, port, app, pid):
@@ -168,7 +179,7 @@ _CLIENT_SANDBOX = """(version 1)
 
 def _identify(children, source, port):
     # Restrict lsof and proc_pidpath to the launcher and its named children.
-    matches = [child for child in children if _owns(child.pid, source, port)]
+    matches = [child for child in children if _owns(child.pid, source, port, strict=True)]
     if len(matches) != 1 or not _owns(os.getpid(), port, source):
         raise VpnError('unverified_client')
     child, = matches
@@ -186,7 +197,7 @@ def _verify_client(child, client, port):
         raise VpnError('unverified_client')
 
 
-def _exchange(client, tunnel):
+def _exchange(client, tunnel, verify):
     client.settimeout(8)
     while True:
         ready, _, _ = select.select([client, tunnel], [], [], 8)
@@ -196,7 +207,52 @@ def _exchange(client, tunnel):
             block = stream.recv(65536)
             if not block:
                 return
+            # The client may have exited or exec'd while the other endpoint
+            # was idle. Recheck before releasing bytes in either direction.
+            verify()
             (tunnel if stream is client else client).sendall(block)
+
+
+def _forward_child(client, sock, ports, host, port, verify):
+    verify()
+    with _tunnel(sock, ports, host, port) as tunnel:
+        _exchange(client, tunnel, verify)
+
+
+def route_child(data, exit_, client, children, apps, host, port, *, blocked_apps=None,
+                include_credentials=False, confirm=False):
+    """Relay one accepted loopback connection to a fixed target, returning its verified app name.
+
+    The caller owns the socket and the approved Popen -> absolute Path map.
+    No routing decision, target or proxy credential comes from client bytes.
+    """
+    if sys.platform != 'darwin' or os.geteuid() == 0:
+        raise VpnError('macos_user_required')
+    _check_target(host, port)
+    if type(children) is not dict:
+        raise VpnError('unverified_client')
+    approved = children.copy()
+    if type(apps) is not list:
+        raise VpnError('invalid_apps')
+    allowed = apps.copy()
+    vpn_app_routes.validate_apps(allowed, [], [] if blocked_apps is None else blocked_apps, False)
+    child, name = vpn_app_routes.verified_child(client, approved)
+    if name not in allowed:
+        raise VpnError('app_blocked')
+    pid = child.pid
+
+    def verify():
+        if child.pid != pid or vpn_app_routes.verified_child(client, approved) != (child, name):
+            raise VpnError('unverified_client')
+
+    try:
+        # Keep the authenticated core hop bound to the launcher. Recheck
+        # the originating child after core startup, before sending CONNECT.
+        with _bound(data, exit_, _app(), include_credentials, confirm) as (sock, ports, _):
+            _forward_child(client, sock, ports, host, port, verify)
+    except (OSError, subprocess.SubprocessError):
+        raise VpnError('client_failed') from None
+    return name
 
 
 def curl_get(data, exit_, host, port, path='/', *, https=True, include_credentials=False, confirm=False):
@@ -229,9 +285,8 @@ def curl_get(data, exit_, host, port, path='/', *, https=True, include_credentia
                 with child.stdin:
                     child.stdin.write(f'url = "{url}"\n'.encode('ascii'))
                 with listener.accept()[0] as client:
-                    _verify_client(child, client, inbound)
-                    with _tunnel(sock, ports, host, port) as tunnel:
-                        _exchange(client, tunnel)
+                    _forward_child(client, sock, ports, host, port,
+                                   lambda: _verify_client(child, client, inbound))
                 if child.wait(timeout=3):
                     raise VpnError('client_failed')
                 output.seek(0)

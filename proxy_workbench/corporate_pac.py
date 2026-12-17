@@ -1340,7 +1340,7 @@ def _parser() -> argparse.ArgumentParser:
     )
     targets.add_argument(
         '--personal-pac', action=_SingleValue, metavar='DATA',
-        help='review a pinned HTTPS update to an existing DATA/corporate-pac/proxy.pac for personal CONNECT',
+        help='review a pinned local or HTTPS update to DATA/corporate-pac/proxy.pac for personal CONNECT',
     )
     targets.add_argument(
         '--serve-kerberos', action=_SingleValue, metavar='DATA',
@@ -1357,6 +1357,14 @@ def _parser() -> argparse.ArgumentParser:
     parser.add_argument(
         '--expect-pac-sha256', action=_SingleValue, metavar='SHA256',
         help='confirmed SHA-256 of the installed personal PAC before updating',
+    )
+    parser.add_argument(
+        '--expect-proxy', action=_SingleValue, metavar='URI',
+        help='approved upstream in the installed personal PAC if different from --approved-proxy',
+    )
+    parser.add_argument(
+        '--keep-previous', action='store_true',
+        help='save a private copy of the installed personal PAC before confirmed replacement',
     )
     parser.add_argument(
         '--confirm-owned-host', action='append', metavar='NAME',
@@ -1483,8 +1491,8 @@ def main(argv=None) -> int:
         parser.error('comparison requires a URL file')
     if args.urls_file is not None and (args.check_status or args.reveal_proxy):
         parser.error('batch previews are redacted and cannot check status')
-    update_opts = (args.expect_direct_host, args.expect_pac_sha256, args.confirm_update_sha256)
-    if args.personal_pac is None and any(value is not None for value in update_opts):
+    update_opts = (args.expect_direct_host, args.expect_pac_sha256, args.confirm_update_sha256, args.expect_proxy)
+    if args.personal_pac is None and (args.keep_previous or any(value is not None for value in update_opts)):
         parser.error('personal PAC update options without a profile')
     serving = args.serve_kerberos is not None
     if not serving and (args.confirm_kerberos_spn is not None or args.seconds is not None):
@@ -1497,8 +1505,8 @@ def main(argv=None) -> int:
                 or args.check_status or args.reveal_proxy or args.disallow_direct and args.confirm_direct_host):
             parser.error('personal PAC requires one proxy and distinct owned service names')
         if args.personal_pac is not None:
-            if args.pac_url is None or args.expect_pac_sha256 is None:
-                parser.error('personal PAC update requires one HTTPS source and the old pin')
+            if args.expect_pac_sha256 is None:
+                parser.error('personal PAC update requires the old pin')
         elif args.pac is None or args.confirm_sha256 is None or args.previous_pac is not None:
             parser.error('CONNECT comparison requires one pinned local file')
     try:

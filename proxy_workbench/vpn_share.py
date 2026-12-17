@@ -88,6 +88,7 @@ class _Claim:
     at: float
     monotonic: float
     reply: str = 'waiting'
+    metered: bool = True
 
 
 def _port_report(owner, key, since):
@@ -403,12 +404,38 @@ class DeviceShare:
             self._ledger.set_pictures(body['id'], body['ticket'], payload, body['sequence'])
             return {'attached': bool(payload)}
 
-    def _claim(self, ticket, *, peer=None):
+    def _device_access(self, key):
+        """Read only. None means this optional device policy is absent."""
+        try:
+            usage = device_usage.DeviceUsageStore(self.owner._data, clock=self.owner._clock, read_only=True)
+        except VpnError as exc:
+            if exc.code == 'not_created':
+                return None
+            raise
+        access = usage.check_access(key)
+        return None if access['reasons'] == ['unknown_device'] else access['allowed']
+
+    def _check_retry(self, key, peer, deadline):
+        owner = self.owner
+        claim = self._claims.get(key)
+        if (claim is None or not hmac.compare_digest(self.phone._peers.get(key, b''), self.phone._peer(key, peer))):
+            raise VpnError('denied')
+        # A missing meter must not turn a previously limited claim into an unlimited one.
+        access = self._device_access(key)
+        if access is False or (access is None and claim.metered):
+            raise VpnError('denied')
+        self._ledger.check_deadline(deadline)
+        if not (0 <= owner._monotonic() - claim.monotonic < 30 and 0 <= owner._clock() - claim.at < 30):
+            raise VpnError('denied')
+
+    def _claim(self, ticket, *, peer=None, retry_key=None):
         with self.owner._lock:
-            if self._stopping.is_set() or not self.owner._permits_delivery() or self.owner._limited():
+            if (self.owner._closed or self._stopping.is_set() or not self.owner._permits_delivery()
+                    or self.owner._limited() or (peer is not None and not self.settings.allows(peer))):
                 raise VpnError('denied')
             try:
-                key, token, kind, pictures = self._ledger.claim_with_pictures(ticket)
+                key, token, kind, pictures, retry_deadline = self._ledger.claim_for_delivery(
+                    ticket, retry_key=retry_key, peer=peer)
             except VpnError:
                 self.owner._fail()
                 raise
@@ -428,10 +455,18 @@ class DeviceShare:
                 with suppress(VpnError):
                     self.owner.revoke(key)
                 raise VpnError('denied') from None
-            if peer is not None:
-                self.phone.claimed(key, peer)
-            self._claims[key] = _Claim(self.owner._clock(), self.owner._monotonic())
-            self.owner._claimed(served)
+            if retry_deadline is None:
+                if peer is not None:
+                    self.phone.claimed(key, peer)
+                claim = self._claims[key] = _Claim(self.owner._clock(), self.owner._monotonic())
+                if retry_key is not None:
+                    with suppress(VpnError, OSError, LookupError):
+                        claim.metered = self._device_access(key) is not None
+                self.owner._claimed(served)
+            else:
+                self._check_retry(key, peer, retry_deadline)
+                if self._stopping.is_set() or not self.owner._permits_delivery():
+                    raise VpnError('denied')
             result = dict(url=self.settings.origin + '/sub/' + token, kind=kind)
             if kind == 'clash' and served.country_plan is None:
                 result['mihomo_profile'] = True
@@ -596,7 +631,8 @@ def _handler(share):
 
         def do_POST(self):
             allowed = (('/check/proof',) if self.server.proof_only else
-                       ('/claim', '/invite/status', '/check/begin', '/check/finish', *phone_control.ROUTES))
+                       ('/claim', '/invite/received', '/invite/status', '/check/begin', '/check/finish',
+                        *phone_control.ROUTES))
             if (not self._addressed() or self.path not in allowed
                     or self.headers.get_all('Origin') != [share.settings.origin]
                     or self.headers.get_all('Content-Type') != ['application/json']
@@ -608,13 +644,18 @@ def _handler(share):
                 body = json.loads(raw.decode('utf-8'), object_pairs_hook=route_policy.unique_fields)
                 if type(body) is not dict:
                     raise VpnError('denied')
-                if self.path == '/claim':
-                    if set(body) != {'ticket'}:
+                if self.path in ('/claim', '/invite/received'):
+                    keyed = set(body) == {'ticket', 'retry_key'} and body['retry_key'] is not None
+                    if not keyed and (self.path != '/claim' or set(body) != {'ticket'}):
                         raise VpnError('denied')
                     with owner._lock:
                         if self.server is not share._server:
                             raise VpnError('denied')
-                        result = share._claim(body['ticket'], peer=self.client_address[0])
+                        if self.path == '/invite/received':
+                            share._ledger.received(body['ticket'], body['retry_key'], self.client_address[0])
+                            return self._send(204)
+                        result = share._claim(body['ticket'], peer=self.client_address[0],
+                                              retry_key=body.get('retry_key'))
                         return self._send(200, json.dumps(result).encode('ascii'),
                                           'application/json; charset=utf-8')
                 else:

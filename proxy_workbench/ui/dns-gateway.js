@@ -68,8 +68,13 @@
     pin.spellcheck = false;
     pin.pattern = '[A-Fa-f0-9]{64}';
     select.required = pin.required = true;
-    content.append(node('p', 'hint', label(importing ? 'importHint' : 'existing')),
-      node('div', 'field-grid', node('label', '', label('account'), select), node('label', '', label('pin'), pin)));
+    content.append(node('label', '', label('account'), select),
+      node('p', 'hint', label('regionHint')), button('regionPreview', () => {
+        if (!select.reportValidity()) return;
+        const item = items[select.value];
+        run({action:'region-preview', ids:[item.id], expected_accesses:[['file', item.revision]]});
+      }), node('hr'), node('p', 'hint', label(importing ? 'importHint' : 'existing')),
+      node('label', '', label('pin'), pin));
     const uploads = [];
     if (importing) {
       const fields = node('div', 'field-grid');
@@ -95,11 +100,40 @@
   function details(item) {
     content.append(node('p', '', account(item.account)),
       node('p', '', item.transport === 'dot' ? 'DoT' : 'DoH', ' · ', node('code', '', item.server)));
-    for (const [key, hash] of [['pin', item.binding_sha256], ['ca', item.ca_sha256]]) {
+    const hashes = [['pin', item.binding_sha256], ['ca', item.ca_sha256]];
+    if (item.release_sha256) hashes.push(['regionRelease', item.release_sha256], ['regionPublisher', item.publisher_sha256]);
+    for (const [key, hash] of hashes) {
       const code = node('code');
       for (let i = 0; i < hash.length; i += 16) code.append(hash.slice(i, i + 16), node('wbr'));
       content.append(node('p', 'hint', label(key), ' ', code));
     }
+  }
+  function regionReview(reply, body) {
+    const {region:item, report} = reply;
+    const previous = item.previous_revision ? 'v' + item.previous_revision + ' → ' : '';
+    content.append(node('h3', '', item.country, ' · ', item.profile, ' · ', previous, 'v' + item.revision),
+      node('p', '', item.warning[document.documentElement.lang] || item.warning.en));
+    details(item);
+    content.append(node('p', '', label('regionCases'), ' ', String(item.cases), ' × ', String(item.rounds)));
+    if (report) {
+      const {matched, queries, timeouts, latency_ms:latency, outcomes} = report.summary;
+      message.textContent = label(report.profile.status === 'refused' ? 'regionRefused' : 'regionSaved');
+      content.append(node('p', '', label('regionMatched'), ' ', matched + '/' + queries,
+        ' · ', label('regionTimeouts'), ' ', String(timeouts), ' · p95 ', latency.p95 == null ? '—' : latency.p95 + ' ms'),
+        node('code', '', Object.entries(outcomes).map(([outcome, count]) => outcome + ' ' + count).join(' · ')));
+      if (report.profile.warnings?.length) content.append(node('p', '', label('regionWarning')));
+      return;
+    }
+    const consent = node('input');
+    consent.type = 'checkbox';
+    const apply = button('regionApply', () => {
+      if (consent.checked) run({...body, action:'region-apply', review:reply.review, confirm:true});
+    });
+    apply.disabled = true;
+    consent.addEventListener('change', () => { apply.disabled = !consent.checked; });
+    content.append(node('label', '', consent, ' ', label('regionConsent')),
+      node('div', 'button-row', apply, button('cancel', reset)));
+    timer = setTimeout(reset, 120000);
   }
   function review(reply, body) {
     const importing = !!reply.import_candidate;
@@ -131,10 +165,12 @@
         body[key] = await encode(file, key, limit);
         if (id !== generation) return;
       }
-      const reply = await api('/api/personal/dns-gateway', body);
+      const reply = await api('/api/personal/dns-gateway', body,
+        body.action === 'region-apply' ? {timeoutMs:80000} : undefined);
       if (id !== generation) return;
       message.textContent = reply.saved ? label('saved') : '';
-      if (reply.active) {
+      if (reply.region) regionReview(reply, body);
+      else if (reply.active) {
         const item = reply.active;
         message.textContent = label(item.current ? 'running' : 'changed');
         if (item.current) content.append(node('code', '', item.url));
@@ -146,7 +182,9 @@
     } catch (error) {
       if (id !== generation) return;
       const code = error?.code;
-      if (code === 'dns_folder_exists') message.textContent = label('existing');
+      if (body.action.startsWith('region-')) {
+        message.textContent = label(body.action === 'region-apply' && !code ? 'uncertain' : 'regionFailed');
+      } else if (code === 'dns_folder_exists') message.textContent = label('existing');
       else if (body.action === 'import-save') message.textContent = label('uncertain');
       else if (code === 'invalid_dns_files') message.textContent = label('invalidFiles');
       else message.textContent = label(

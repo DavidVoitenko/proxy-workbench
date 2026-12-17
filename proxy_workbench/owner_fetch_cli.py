@@ -10,7 +10,7 @@ import sys
 
 import httpx
 
-from . import har_report_compare, owner_fetch, owner_fetch_har, web_bot_keys
+from . import har_report_compare, owner_fetch, owner_fetch_har, owner_fetch_receipts, web_bot_keys
 from .route_policy import unique_fields
 
 
@@ -33,8 +33,12 @@ class _Selection(argparse.Action):
 def _parser():
     parser = _Parser(prog='proxy-workbench owner-har', description=__doc__, allow_abbrev=False,
                      epilog='Set PROXY_WORKBENCH_FETCH_URL and PROXY_WORKBENCH_FETCH_GROUP as on Desktop.')
-    parser.add_argument('--port', required=True, type=int, help='trusted Desktop GUI port on 127.0.0.1')
-    parser.add_argument('--header-file', required=True, help='private fetch.header file (mode 0600)')
+    parser.add_argument('--port', type=int, help='trusted Desktop GUI port on 127.0.0.1, except offline review')
+    parser.add_argument('--header-file', help='private fetch.header file (mode 0600), except offline review')
+    parser.add_argument('--save-receipt', metavar='FILE', action=_Selection,
+                        help='save a private review receipt with --save-session or --report-unavailable')
+    parser.add_argument('--review-session', metavar='FILE', nargs='+', action=_Selection,
+                        help='offline only, check private receipts from the first request in order')
     parser.add_argument('--preset', help='named preset configured on Desktop')
     parser.add_argument('--country', help='two-letter uppercase group filter, if set')
     parser.add_argument('--output', help='new private HAR file, required for a GET')
@@ -145,7 +149,7 @@ def _post(port, token, body):
             if len(raw) + len(chunk) > owner_fetch_har.MAX_HAR_BYTES:
                 raise _Error('Desktop recording too large')
             raw.extend(chunk)
-        return raw, delay is not None
+        return raw, int(delay or 0)
 
 
 def _sample(raw, *, timeline=False, entry=None, fixture_sha256=None):
@@ -206,13 +210,13 @@ def _public_card(card):
     return {k: v for k, v in card.items() if k != 'delivery_id'}
 
 
-def _local(args, token, pair):
+def _local(args, token, pair, receipt):
     body = dict(pair, feedback='unavailable') if args.report_unavailable else dict(client_session=pair['client_session'])
     try:
-        raw, paused = _post(args.port, token, body)
+        raw, delay = _post(args.port, token, body)
         result = json.loads(raw.decode('utf-8'), object_pairs_hook=unique_fields)
         if args.report_unavailable:
-            if (not paused or set(result) != {'paused', 'retry_after'} or result['paused'] is not True
+            if (not delay or set(result) != {'paused', 'retry_after'} or result['paused'] is not True
                     or type(result['retry_after']) is not int or not 300 <= result['retry_after'] < 10**12):
                 raise ValueError
             report = result
@@ -221,6 +225,12 @@ def _local(args, token, pair):
             report['current'] = result['delivery_id'] == pair['delivery_id']
     except (httpx.HTTPError, OSError, ValueError, TypeError, KeyError, RecursionError):
         raise _Error('session operation failed, check Desktop and service pause') from None
+    if receipt:
+        try:
+            owner_fetch_receipts.save(receipt, pair, None, 'unavailable', 0, 'unknown',
+                                      max(delay, report['retry_after']))
+        except (OSError, ValueError):
+            raise _Error('report accepted, honor Retry-After. Could not save the receipt') from None
     print(json.dumps(report))
     return int(not report.get('current', True))
 
@@ -231,10 +241,24 @@ def _destination(stack, path):
         os.stat(name, dir_fd=parent, follow_symlinks=False)
     except FileNotFoundError:
         return parent, name
-    raise _Error('choose a new --output or --save-session file')
+    raise _Error('choose a new --output, --save-session or --save-receipt file')
 
 
 def _run(args):
+    if args.review_session is not None:
+        if any(value is not None and value is not False for name, value in vars(args).items()
+               if name != 'review_session'):
+            raise _Error('use --review-session alone with private receipts in order')
+        try:
+            report = owner_fetch_receipts.review(args.review_session, _read)
+        except (OSError, ValueError, TypeError, RecursionError):
+            raise _Error('check private 0600 receipts, start at the first request and keep one session in order') from None
+        print(json.dumps(report))
+        return int(report['review_required'])
+    if args.port is None or not args.header_file:
+        raise _Error('Desktop operations require --port and --header-file')
+    if args.save_receipt is not None and args.save_session is None and not args.report_unavailable:
+        raise _Error('--save-receipt requires --save-session or --report-unavailable')
     if args.repeat is not None and args.timeline:
         raise _Error('use --repeat without --timeline, choose --entry N for a saved timeline')
     if args.entry is not None and args.repeat is None:
@@ -260,7 +284,9 @@ def _run(args):
     except (OSError, ValueError):
         raise _Error('check the private 0600 fetch header file') from None
     if local:
-        return _local(args, match[1].decode('ascii'), pair)
+        with ExitStack() as stack:
+            receipt = _destination(stack, args.save_receipt) if args.save_receipt is not None else None
+            return _local(args, match[1].decode('ascii'), pair, receipt)
     before = None
     history = []
     source = args.repeat if args.repeat is not None else args.before
@@ -291,25 +317,41 @@ def _run(args):
             folder, filename = _destination(stack, args.save_session)
             if name.casefold() == filename.casefold() and os.path.samestat(os.fstat(parent), os.fstat(folder)):
                 raise _Error('use separate HAR and session files')
+        if args.save_receipt is not None:
+            receipt = _destination(stack, args.save_receipt)
+            for directory, basename in ((parent, name), (folder, filename)):
+                if (basename.casefold() == receipt[1].casefold()
+                        and os.path.samestat(os.fstat(directory), os.fstat(receipt[0]))):
+                    raise _Error('use separate HAR, session and receipt files')
+            if pair:
+                body['compare_exit'] = True
         if args.timeline:
             started = owner_fetch_har.utc_start()
             previous = history[-1]['startedDateTime'] if history else owner_fetch_har.PLACEHOLDER_DATE
             if started <= previous:
                 raise _Error('check the local clock, timeline starts must increase')
         try:
-            raw, paused = _post(args.port, match[1].decode('ascii'), body)
+            raw, delay = _post(args.port, match[1].decode('ascii'), body)
         except (httpx.HTTPError, OSError, ValueError):
             raise _Error('Desktop connection failed, the GET may already have been sent') from None
         try:
-            if args.fixture_sha256 is not None and paused:
+            if args.fixture_sha256 is not None and delay:
                 raise _Error('service paused, no fixture saved')
             session = None
+            exit_comparison = 'unknown'
             if args.save_session is not None:
                 envelope = json.loads(raw.decode('utf-8'), object_pairs_hook=unique_fields)
                 if type(envelope) is dict and 'recording' in envelope:
                     token = envelope['client_session']
                     card = envelope['delivery']
-                    if (set(envelope) != {'recording', 'client_session', 'delivery'} or paused
+                    fields = {'recording', 'client_session', 'delivery'}
+                    if body.get('compare_exit'):
+                        fields.add('exit_comparison')
+                        exit_comparison = envelope['exit_comparison']
+                        if exit_comparison not in ('unknown', 'same', 'changed') or (
+                                exit_comparison != 'unknown' and 'exit_tag' not in card):
+                            raise ValueError
+                    if (set(envelope) != fields or delay
                             or not re.fullmatch('[0-9a-f]{64}', token)
                             or pair and (token != pair['client_session'] or card['delivery_id'] == pair['delivery_id'])):
                         raise ValueError
@@ -321,7 +363,7 @@ def _run(args):
             raise _Error('invalid Desktop HAR, check the Desktop version') from None
         item = document['log']['entries'][0]
         report = _summary(item)
-        review = item['_result'] != 'success' or paused
+        review = item['_result'] != 'success' or bool(delay)
         if args.save_session is not None:
             if review:
                 if session is not None:
@@ -355,6 +397,8 @@ def _run(args):
         web_bot_keys._publish(parent, name, json.dumps(document, allow_nan=False).encode('ascii'))
         if session is not None:
             web_bot_keys._publish(folder, filename, json.dumps(session).encode('ascii'))
+        if args.save_receipt is not None:
+            owner_fetch_receipts.save(receipt, pair, session, report['result'], report['status'], exit_comparison, delay)
     print(json.dumps(report, allow_nan=False))
     return int(review)
 

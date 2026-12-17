@@ -71,12 +71,12 @@ def windows(root, win):
     run_tool('winget.exe', 'validate', '--manifest', str(folder.resolve()), '--disable-interactivity')
 
 
-def homebrew(win, tap, expected):
+def homebrew_plan(win, tap, expected):
     target = tap['targets'].get('homebrew')
     if target is None:
         if CASK in expected or not tap.get('skipped', {}).get('homebrew'):
             raise pm.PackageManagerError('Missing Homebrew verification result')
-        return dict(status='not_checked', reason=tap['skipped']['homebrew'])
+        return None, None, dict(status='not_checked', reason=tap['skipped']['homebrew'])
     # Never evaluate a downloaded Ruby file. Rebuild the cask with our trusted
     # template and compare bytes by digest before sending it to the native DSL.
     version = pm._strict(win['version'], pm.VERSION_RE, 'version')
@@ -92,10 +92,17 @@ def homebrew(win, tap, expected):
     text = pm.render_homebrew(version, images, project)['homebrew/proxy-workbench.rb'].encode()
     if catalog.sha(text) != expected[CASK]:
         raise pm.PackageManagerError('Cask differs from the trusted generator')
+    return text, wanted, dict(status='passed', check='Homebrew CaskLoader', architectures=list(pm.MAC_ARCHES))
+
+
+def homebrew(win, tap, expected):
+    text, wanted, receipt = homebrew_plan(win, tap, expected)
+    if text is None:
+        return receipt
     stdout = run_tool('brew', 'ruby', str(Path(__file__).with_suffix('.rb').resolve()), data=text)
     if json.loads(stdout, object_pairs_hook=local._unique) != wanted:
         raise pm.PackageManagerError('Homebrew resolved unexpected app, URL, version or checksum')
-    return dict(status='passed', check='Homebrew CaskLoader', architectures=list(pm.MAC_ARCHES))
+    return receipt
 
 
 def validate(root, platform, *, winget_install=False):

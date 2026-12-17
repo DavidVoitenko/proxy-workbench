@@ -125,11 +125,14 @@ def verified_child(client, children):
                 or type(children) is not dict or not 1 <= len(children) <= MAX_APPS):
             raise VpnError('unverified_client')
         approved = dict(children)
+        pids = set()
         for child, path in approved.items():
             if (not isinstance(child, Popen) or not isinstance(path, PurePath)
                     or not path.is_absolute() or '..' in path.parts or type(child.pid) is not int
-                    or not 0 < child.pid <= 0xffffffff or child.pid == os.getpid() or child.poll() is not None):
+                    or not 0 < child.pid <= 0xffffffff or child.pid == os.getpid() or child.pid in pids
+                    or child.poll() is not None):
                 raise VpnError('unverified_client')
+            pids.add(child.pid)
         if sys.platform == 'darwin':
             from .vpn_app_routes_macos import _identify
         elif sys.platform == 'win32':

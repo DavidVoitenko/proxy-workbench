@@ -3,6 +3,7 @@ from __future__ import annotations
 
 from contextlib import contextmanager, nullcontext
 import base64
+from functools import cache
 import hashlib
 import hmac
 from http.client import HTTPConnection, HTTPException
@@ -205,7 +206,7 @@ def _listener(runtime, core, node, target, number, password, address):
         yield member, port
 
 
-def _probe(target, port, password, address=None):
+def _probe(target, port, password, tls_context, address=None):
     """One CONNECT, one TLS session, no retries, redirects or direct fallback."""
     started = time.monotonic()
     conn = HTTPConnection(_LOCAL, port, timeout=8)
@@ -214,7 +215,7 @@ def _probe(target, port, password, address=None):
     try:
         conn.connect()
         conn.auto_open = False
-        conn.sock = _context().wrap_socket(conn.sock, server_hostname=target)
+        conn.sock = tls_context().wrap_socket(conn.sock, server_hostname=target)
         conn.request('HEAD', '/', headers={'Host':target, 'Accept-Encoding':'identity', 'Connection':'close'})
         with conn.getresponse() as response:
             status = response.status
@@ -246,12 +247,20 @@ def _execute(args, *, emit=wireguard_port._output, cancelled=None, password=None
         if cancelled is not None:
             if cancelled() or (args.serve and args.confirm and not password):
                 raise VpnError('interrupted')
-            return _run(args, runtime, emit, cancelled, password)
+            return _run(args, runtime, emit, cancelled, password, [])
         with wireguard_port._signals() as stop:
-            return _run(args, runtime, emit, lambda: bool(stop), None)
+            rows = []
+            try:
+                return _run(args, runtime, emit, lambda: bool(stop), None, rows)
+            except VpnError as exc:
+                if (not rows or args.serve or args.tun or exc.code not in
+                        ('interrupted', 'core_stopped', 'core_start_failed', 'core_timeout')):
+                    raise
+                emit(ok=False, state='interrupted', code=exc.code, rows=rows)
+                return 2
 
 
-def _run(args, runtime, emit, cancelled, supplied):
+def _run(args, runtime, emit, cancelled, supplied, rows):
     from .wireguard_port_runtime import launcher_alive
     path, stamp, pin, selected, token, export, policy = _review(args)
     seconds = (args.seconds or 600) if args.serve else 0
@@ -269,7 +278,9 @@ def _run(args, runtime, emit, cancelled, supplied):
     secret = (supplied or wireguard_port._password(args.password_stdin)) if args.serve else None
     if not 0 <= int(time.time()) - int(token.split('.')[1]) < 300:
         raise VpnError('review_expired')
-    rows = []
+    # Load trusted roots once per approved run, only after the first CONNECT.
+    # Each row still gets a new connection and a verified TLS handshake.
+    tls_context = cache(_context)
     still_running = launcher_alive()
     def current():
         if cancelled() or not still_running():
@@ -285,14 +296,14 @@ def _run(args, runtime, emit, cancelled, supplied):
             password = secret or secrets.token_urlsafe(32)
             with _listener(runtime, core, node, args.target, args.port, password, args.route_ip) as (child, port):
                 current()
-                measurement = _probe(args.target, port, password, args.route_ip)
-                if child.poll() is not None:
-                    raise VpnError('core_stopped')
+                measurement = _probe(args.target, port, password, tls_context, args.route_ip)
+                # Record the completed attempt before testing liveness. A core
+                # exit after HEAD must never turn a refusal into a retry.
                 rows.append(dict(row=index, protocol=node.kind, **measurement))
-                # Finish the in-flight HEAD even if the user pressed Stop.
-                # A refusal still ends the entire sequence, including resume.
                 if hasattr(args, 'panel_source'):
                     emit(state='progress', measurement=rows[-1])
+                if child.poll() is not None:
+                    raise VpnError('core_stopped')
                 current()
                 if measurement['result'] == 'target_refused':
                     break

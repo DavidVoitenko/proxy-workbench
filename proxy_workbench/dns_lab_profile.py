@@ -100,7 +100,7 @@ def _region_choice(args):
     return profile, binding, ref
 
 
-def run_profile(args, cases, *, rounds, timeout, qps):
+def run_profile(args, cases, *, rounds, timeout, qps, review_only=False, publication_guard=None):
     """Measure a saved selection. Only an explicit regional export may write a pair."""
     if not args.confirm_owner:
         raise lab.LabInputError('profile_confirmation_required')
@@ -139,6 +139,13 @@ def run_profile(args, cases, *, rounds, timeout, qps):
     # The watcher can publish a new revision during file review or TLS setup.
     if regional and _region_choice(args) != choice:
         raise lab.LabInputError('revision_changed')
+    if review_only:
+        # Desktop must show the binding of the *published* gateway export.
+        # Its canonical encoding may differ from that of the source file.
+        if not desktop or not _enough_samples(len(cases) * rounds, cases):
+            raise lab.LabInputError('insufficient_data')
+        digest = hashlib.sha256(inputs['device.yaml']).hexdigest()
+        return _selection(f'{lab.HOST}:{port}', transport, digest, ca)
     report = lab._run_single(port, exchange, transport, cases, rounds, timeout, qps)
     if not desktop:
         return report
@@ -165,6 +172,8 @@ def run_profile(args, cases, *, rounds, timeout, qps):
     recheck()
     with ExitStack() as publication:
         def before_publish():
+            if publication_guard is not None:
+                publication.enter_context(publication_guard())
             # Hold the install lock from the staged check through the rename,
             # never during TLS queries. A busy updater invalidates this attempt.
             try:

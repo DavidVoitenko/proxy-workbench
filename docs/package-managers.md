@@ -145,6 +145,57 @@ final upload. The workflow does not install a tap or cask.
    directory works as [the local tool's previous kit](#stage-a-local-homebrew-tap-or-scoop-bucket-offline)
    if you transferred those files unchanged.
 
+## Update local checkouts from a validated artifact
+
+After the [Actions review](#check-the-catalog-trees-from-actions), use
+`packaging/package_managers_catalog.py transfer` for one or more local
+checkouts. This command works offline. It never runs installers or package
+managers, calls Git, submits changes or publishes a package.
+
+Start with separate, private, existing directories on local filesystems
+that support hard links. Keep other writers out during the transfer. From
+the **validated** job log, copy **Native validation report SHA-256** into
+`native_hash`. Set `commit` to the full release commit. Use the actual stable
+version and the same generator revision as the workflow. For a first
+transfer to three empty directories, preview the plan in a POSIX shell.
+
+```sh
+python packaging/package_managers_catalog.py transfer \
+  --validated catalogs --native-sha256 "$native_hash" \
+  --version 3.2.0 --commit "$commit" \
+  --tap ../homebrew-tap --bucket ../scoop-bucket --winget ../winget-pkgs
+```
+
+Check the release identity, native results and each absolute path in the
+JSON plan. Each change includes SHA-256 values before and after transfer.
+A null `before` means the file must be absent. Repeat the command with
+`--apply` to rerun all checks and write the selected files. Inspect the
+diffs before submission. Keep the validated artifact for the next update.
+
+For upgrades, add `--previous older-catalogs/tap-and-bucket` to both
+commands. This must be the trusted kit used for the last tap or bucket
+transfer. The new version must be higher. Each selected file in that
+kit must still match its checkout byte for byte. A newly selected target
+absent from the kit requires an empty destination path. WinGet keeps the
+old manifests and adds a new version directory only when all existing
+entries for this identifier are older stable version directories.
+
+The command verifies the log digest, both kit reports, their common review
+and release identity, every file and checksum list, and native receipts
+against the local templates. It requires the current report format with
+a WinGet installation result. Omit `--winget` if that result is
+`not_checked` or `--tap` if there is no validated cask. A requested target
+without passing checks stops the entire batch. The WinGet ID remains the
+workflow placeholder. Use the [separate WinGet procedure](#stage-and-check-a-winget-catalog-offline)
+for a different ID.
+
+On a write or verification error the tool attempts to restore replaced
+files and remove its new files in reverse order. It refuses to overwrite a
+later edit during recovery. If it reports `Incomplete rollback`, inspect the
+named paths and any retained `.proxy-workbench-*/old` copies before retrying.
+A crash or power loss can interrupt a multi-directory update. Check all
+three diffs against the retained kits before resuming.
+
 ## Review and hand off
 
 1. Extract the artifact in a fresh directory. From that directory run
@@ -355,9 +406,9 @@ such a release, ask for `--target winget --target scoop` only.
 
 ## Tests
 
-`python -m unittest tests.test_package_manager_release147 tests.test_package_managers tests.test_package_managers_catalog tests.test_winget169 tests.test_distribution171 tests.test_catalog178 tests.test_scoop188 tests.test_winget197`
+`python -m unittest tests.test_package_manager_release147 tests.test_package_managers tests.test_package_managers_catalog tests.test_winget169 tests.test_distribution171 tests.test_catalog178 tests.test_scoop188 tests.test_winget197 tests.test_packaging205`
 runs the workflow fixture, the local generator tests and offline
-catalog creation, reproducibility, upgrade and conflict checks.
+catalog creation, reproducibility, upgrade, conflict and rollback checks.
 The fixture simulates GitHub, native signature tools and package validators.
 It exercises tag and commit checks, verifies the output checksums and covers
 a changed release between runners, tampered catalogs, missing tools and

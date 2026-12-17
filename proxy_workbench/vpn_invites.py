@@ -98,6 +98,16 @@ def _cipher(ticket):
     return AESGCM(key)
 
 
+def _recovery(ticket, retry_key, peer):
+    if (type(ticket) is not str or not _TICKET.fullmatch(ticket) or type(peer) is not str or not peer
+            or type(retry_key) is not str or not re.fullmatch('[a-f0-9]{64}', retry_key)):
+        raise VpnError('denied')
+    # Only the requesting page has the second random secret. The lookup
+    # fingerprint in memory cannot decrypt the entry, even with the original QR.
+    key = hashlib.sha256(b'pwb-claim-recovery-v1\0' + (ticket + retry_key + peer).encode('ascii')).digest()
+    return hashlib.sha256(key).digest(), AESGCM(key)
+
+
 def _aad(grant_id, kind, deadline):
     return f'{grant_id}\0{kind}\0{deadline.hex()}'.encode('ascii')
 
@@ -126,6 +136,7 @@ class Invitations:
         self._lock = threading.Lock()
         self._pending: dict[bytes, _Pending] = {}
         self._active: set[str] = set()
+        self._replies: dict[bytes, _Pending] = {}
 
     def __repr__(self):
         return 'Invitations(<private>)'
@@ -188,6 +199,7 @@ class Invitations:
             sealed = b''
             if payload:
                 used = sum(len(item.pictures) for item in self._pending.values())
+                used += sum(len(item.pictures) for item in self._replies.values())
                 if used - len(row.pictures) + len(payload) + 28 > _LEDGER_LIMIT:
                     raise VpnError('busy')
                 nonce = secrets.token_bytes(12)
@@ -199,27 +211,62 @@ class Invitations:
         return self.claim_with_pictures(ticket)[:3]
 
     def claim_with_pictures(self, ticket):
+        return self.claim_for_delivery(ticket)[:4]
+
+    def claim_for_delivery(self, ticket, *, retry_key=None, peer=None):
+        """Consume once. A keyed claim permits one matching retry until receipt or expiry."""
         if type(ticket) is not str or not _TICKET.fullmatch(ticket):
             raise VpnError('denied')
         digest = _lookup(ticket)
+        if retry_key is not None:
+            fingerprint, cipher = _recovery(ticket, retry_key, peer)
         with self._lock:
+            now = self._now()
             row = self._pending.get(digest)
+            retry = row is None and retry_key is not None
+            if retry:
+                row = self._replies.pop(fingerprint, None)
+            if row is None or now >= row.deadline or (retry and row.grant_id not in self._active):
+                raise VpnError('denied')
+            aad = _aad(row.grant_id, row.kind, row.deadline)
+            reader = cipher if retry else _cipher(ticket)
             try:
-                if row is not None and self._now() < row.deadline:
-                    aad = _aad(row.grant_id, row.kind, row.deadline)
-                    token = _cipher(ticket).decrypt(row.nonce, row.ciphertext, aad).decode('ascii')
-                    if vpn_grants._TOKEN.fullmatch(token):
-                        pictures = {}
-                        if row.pictures:
-                            plaintext = _cipher(ticket).decrypt(row.pictures[:12], row.pictures[12:], b'pictures\0' + aad)
-                            pictures = json.loads(plaintext)
-                        self._active.add(row.grant_id)
-                        del self._pending[digest]
-                        return row.grant_id, token, row.kind, pictures
+                token = reader.decrypt(row.nonce, row.ciphertext, aad).decode('ascii')
+                if not vpn_grants._TOKEN.fullmatch(token):
+                    raise ValueError
+                pictures = {}
+                if row.pictures:
+                    plaintext = reader.decrypt(row.pictures[:12], row.pictures[12:], b'pictures\0' + aad)
+                    pictures = json.loads(plaintext)
             except (InvalidTag, ValueError, TypeError):
-                pass
-        # Leave expired entries for sweep() to return to the grant owner.
-        raise VpnError('denied')
+                token = None
+            if token is None:
+                raise VpnError('denied')
+            if retry:
+                return row.grant_id, token, row.kind, pictures, row.deadline
+            if retry_key is not None:
+                deadline = min(now + 30, row.deadline)
+                binding = _aad(row.grant_id, row.kind, deadline)
+                nonce = secrets.token_bytes(12)
+                sealed = cipher.encrypt(nonce, token.encode('ascii'), binding)
+                images = b''
+                if row.pictures:
+                    iv = secrets.token_bytes(12)
+                    images = iv + cipher.encrypt(iv, plaintext, b'pictures\0' + binding)
+                self._replies[fingerprint] = _Pending(row.grant_id, row.kind, deadline, nonce, sealed, images)
+            self._active.add(row.grant_id)
+            del self._pending[digest]
+            return row.grant_id, token, row.kind, pictures, None
+
+    def received(self, ticket, retry_key, peer):
+        fingerprint, _ = _recovery(ticket, retry_key, peer)
+        with self._lock:
+            self._replies.pop(fingerprint, None)
+
+    def check_deadline(self, deadline):
+        with self._lock:
+            if self._now() >= deadline:
+                raise VpnError('denied')
 
     def is_active(self, grant_id) -> bool:
         with self._lock:
@@ -230,20 +277,26 @@ class Invitations:
             return
         with self._lock:
             self._active.discard(grant_id)
-            for key, row in self._pending.items():
-                if row.grant_id == grant_id:
-                    del self._pending[key]
-                    break
+            for entries in (self._pending, self._replies):
+                for key, row in entries.items():
+                    if row.grant_id == grant_id:
+                        del entries[key]
+                        break
 
     def clear(self) -> None:
         with self._lock:
             self._pending.clear()
             self._active.clear()
+            self._replies.clear()
 
     def sweep(self) -> tuple[str, ...]:
         with self._lock:
-            if not self._pending:
+            if not self._pending and not self._replies:
                 return ()
             now = self._now()
+            # Expired replies are not unclaimed grants. Never revoke their subscriptions.
+            for key, row in tuple(self._replies.items()):
+                if row.deadline <= now:
+                    del self._replies[key]
             expired = [key for key, row in self._pending.items() if row.deadline <= now]
             return tuple(self._pending.pop(key).grant_id for key in expired)

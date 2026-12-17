@@ -49,33 +49,61 @@ def _preview(action, profile, team):
     if (status._job(installed=True) != (service, job)
             or (pid and status._core(pid) != (core, start))):
         raise VpnError('service_changed')
-    if action != 'status' and (action == 'stop') != bool(pid):
+    if (action in ('stop', 'pf-arm') and not pid) or (action == 'start' and pid):
         raise VpnError('wrong_state')
     # No paths or uncontrolled strings from the profile enter this command.
     command = [status._HELPER, 'macos-control', action, team, helper,
                hashlib.sha256(raw).hexdigest(), runs, pid or '-', start_digest]
+    if action == 'pf-arm':
+        command.append('--accept-disconnect')
     return dict(service=service, action=action, administrator_command=' '.join(command),
                 requested=False, installed_profile_verified=False, protection_verified=False)
 
 
 def main(args):
     if args in (['-h'], ['--help']):
-        print('usage: proxy-workbench vpn-policy macos-status installed {status,start,stop} '
-              '--profile FILE --team-id TEAM\n'
+        print('usage: proxy-workbench vpn-policy macos-status installed ACTION [OPTIONS]\n'
+              '  {status,start,stop} --profile FILE --team-id TEAM\n'
+              '  pf-arm --profile FILE --team-id TEAM --accept-disconnect\n'
+              '  pf-status --team-id TEAM\n'
+              '  pf-release --team-id TEAM --accept-direct\n'
+              'WARNING: PF may disconnect this Mac until local recovery. Release permits direct traffic.\n'
               'Prepare a fixed command for the administrator. No elevation or service changes.')
         return 0
     try:
-        if (len(args) != 5 or args[0] not in ('status', 'start', 'stop')
-                or set(args[1::2]) != {'--profile', '--team-id'}):
+        action = args[0] if args else ''
+        flags = {'pf-arm': '--accept-disconnect', 'pf-release': '--accept-direct'}
+        flag = flags.get(action)
+        options = list(args[1:])
+        if flag:
+            if flag not in options:
+                raise VpnError('disconnect_consent_required' if action == 'pf-arm' else 'direct_consent_required')
+            options.remove(flag)
+        independent = action in ('pf-status', 'pf-release')
+        required = {'--team-id'} if independent else {'--profile', '--team-id'}
+        if (not independent and action not in ('status', 'start', 'stop', 'pf-arm')
+                or len(options) != 2 * len(required) or set(options[::2]) != required):
             raise VpnError('invalid_arguments')
-        options = dict(zip(args[1::2], args[2::2]))
+        options = dict(zip(options[::2], options[1::2]))
         if not re.fullmatch('[A-Z0-9]{10}', options['--team-id']):
             raise VpnError('invalid_team_id')
         if sys.platform != 'darwin':
             raise VpnError('unsupported_platform')
         if not os.getuid() or os.getuid() != os.geteuid() or os.getgid() != os.getegid():
             raise VpnError('ordinary_user_required')
-        print(json.dumps(_preview(args[0], options['--profile'], options['--team-id'])))
+        team = options['--team-id']
+        if independent:
+            command = [status._HELPER, 'macos-control', action, team, _helper(team)]
+            if flag:
+                command.append(flag)
+            report = dict(action=action, administrator_command=' '.join(command), requested=False,
+                          installed_profile_verified=False, protection_verified=False)
+        else:
+            report = _preview(action, options['--profile'], team)
+        if action.startswith('pf-'):
+            report['warning'] = ('Use a local administrator console. Arming may disconnect this Mac '
+                                 'even after the job exits. Release allows direct traffic.')
+        print(json.dumps(report))
         return 0
     except VpnError as exc:
         error = exc.code

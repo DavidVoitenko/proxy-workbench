@@ -55,6 +55,8 @@ class Handoff(unittest.TestCase):
         raw = self.render()
         plan = self.cli()
         self.assertTrue(plan['contains_credentials'])
+        self.assertTrue(plan['persistent_guard_required'] and plan['network_loss_possible'])
+        self.assertFalse(plan['protection_verified'])
         self.assertFalse(plan['installed'] or plan['applied'] or self.output.exists())
         self.assertEqual(plan['core_bytes'],55825920)
         options = ('--confirm',plan['confirmation'])
@@ -150,6 +152,17 @@ class Decisions(unittest.TestCase):
             self.call('stop',token=status['token'],confirm=True)
         self.call('stop',token=self.call('status')['token'],confirm=True)
         self.assertEqual(self.api.commands,[('start',10,0,None),('stop',10,1)])
+
+    def test_only_known_stopped_service_errors_reach_desktop(self):
+        for state, error, specific, expected in (
+                ('stopped', 1066, 6, 6), ('stopped', 1066, 8, 8), ('stopped', 1066, 10, None),
+                ('stopped', 5, 6, None), ('active', 1066, 6, None)):
+            observation = (state, 0 if state == 'stopped' else 119, 1, error, specific, _PATH)
+            with patch.object(service, '_observe', return_value=observation):
+                result = self.call('status')
+            self.assertEqual(result['service_code'], expected)
+            self.assertFalse(result['protection_verified'])
+            self.assertNotIn('release', result['actions'])
 
     def test_expiry_and_network_hold(self):
         token = self.call('status')['token']

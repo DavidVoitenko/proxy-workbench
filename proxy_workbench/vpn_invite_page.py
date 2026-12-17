@@ -174,6 +174,8 @@ _SCRIPT = r"""(() => {
       android: 'On Android, use a compatible client from its official publisher.',
       ios: 'On iPhone or iPad, use a compatible client from the App Store.',
       activate: 'Activate invitation', activating: 'Activating…',
+      retry: 'Retry activation',
+      interrupted: 'Connection interrupted. Stay on this network and retry once here within 30 seconds of the first tap. Do not reload.',
       invalid: 'Open the full invitation link sent by the owner.',
       failed: 'Activation failed. Ask the owner for a new invitation.',
       ready: 'Subscription ready.', format: 'Profile format', links: 'Proxy links', base64: 'Base64 links',
@@ -234,6 +236,8 @@ _SCRIPT = r"""(() => {
       android: 'На Android установите совместимое приложение из официального источника разработчика.',
       ios: 'На iPhone или iPad установите совместимое приложение из App Store.',
       activate: 'Активировать приглашение', activating: 'Активация…',
+      retry: 'Повторить активацию',
+      interrupted: 'Связь прервалась. В той же сети можно повторить попытку один раз в течение 30 секунд с первого нажатия. Не обновляйте страницу.',
       invalid: 'Откройте полную ссылку на приглашение от владельца.',
       failed: 'Не удалось активировать приглашение. Попросите владельца прислать новое.',
       ready: 'Подписка готова.', format: 'Формат профиля', links: 'Ссылки на прокси', base64: 'Ссылки в Base64',
@@ -270,6 +274,7 @@ _SCRIPT = r"""(() => {
     ['links', 'text/plain; charset=utf-8'], ['base64', 'text/plain; charset=us-ascii']
   ]);
   let url = '', kind = '', deadline = 0, timer, checked = false;
+  let pending = null;
   let startupAllowed = false, fileStatus = '', blobURL = '', releaseTimer;
   let status = valid ? '' : 'invalid';
   let profileResult = 'unchecked', verdict = '', delivery = null;
@@ -380,6 +385,7 @@ _SCRIPT = r"""(() => {
     document.documentElement.lang = lang;
     document.title = text.title + ' · Proxy Workbench';
     for (const element of document.querySelectorAll('[data-text]')) element.textContent = text[element.dataset.text];
+    if (status === 'interrupted') id('claim').textContent = text.retry;
     const platform = id('platform').value;
     const selected = id('client').value;
     const suggested = kind || (selected === 'auto' ? '' : selected);
@@ -442,6 +448,8 @@ _SCRIPT = r"""(() => {
     id('pictures')?.replaceChildren();
     removeQR();
     ticket = url = kind = '';
+    pending = null;
+    id('claim').disabled = true;
     checked = startupAllowed = false;
     releaseFile();
     updateDownload();
@@ -475,34 +483,66 @@ _SCRIPT = r"""(() => {
       response.headers.get('Content-Type') === media.get(kind) &&
       /^[1-9][0-9]*$/.test(response.headers.get('Content-Length'));
   }
+  function failClaim() {
+    clear();
+    show('failed');
+  }
   async function activate() {
-    if (!ticket) return;
-    id('claim').disabled = true;
-    const body = JSON.stringify({ticket});
-    ticket = '';
-    id('sources')?.replaceChildren();
-    removeQR();
+    const button = id('claim');
+    if (button.disabled || controller.signal.aborted || (!ticket && !pending)) return;
+    button.disabled = true;
+    const retry = Boolean(pending);
+    if (!retry) {
+      // Only this live document can repeat the POST. Never put its second
+      // secret in the fragment, a cookie, browser storage or the QR.
+      const bytes = globalThis.crypto?.getRandomValues(new Uint8Array(32));
+      const retry_key = bytes && Array.from(bytes, n => n.toString(16).padStart(2, '0')).join('');
+      pending = {body:JSON.stringify({ticket, retry_key}), keyed:Boolean(bytes), started:Date.now()};
+      ticket = '';
+      id('sources')?.replaceChildren();
+      removeQR();
+      timer = setTimeout(failClaim, 30000);
+    }
+    const inTime = () => pending && Date.now() >= pending.started && Date.now() - pending.started < 30000;
+    if (!inTime()) return failClaim();
     show('activating');
+    let result;
     try {
       const reply = await fetch('/claim', {...options, method:'POST', headers:{'Content-Type':'application/json'},
-                                           referrerPolicy:'same-origin', body});
-      if (reply.status !== 200 || reply.redirected) throw new Error();
-      const result = await reply.json();
+                                           referrerPolicy:'same-origin', body:pending.body});
       if (controller.signal.aborted) return;
-      if (!accept(result)) throw new Error();
+      if (reply.status !== 200 || reply.redirected) return failClaim();
+      result = await reply.json();
+    } catch {
+      if (controller.signal.aborted) return;
+      if (retry || !inTime() || !pending.keyed) return failClaim();
+      button.disabled = false;
+      status = 'interrupted';
+      return update();
+    }
+    if (controller.signal.aborted) return;
+    try {
+      if (!inTime() || !accept(result)) return failClaim();
       url = new URL(result.url).href;
       kind = result.kind;
       startupAllowed = result.mihomo_profile === true;
-      deadline = Date.now() + 60000;
-      timer = setTimeout(clear, 60000);
-      id('claim').hidden = true;
+      deadline = pending.started + 60000;
+      clearTimeout(timer);
+      timer = setTimeout(clear, deadline - Date.now());
+      if (pending.keyed) {
+        // Receipt can only discard a reply. Lost acknowledgements expire server-side.
+        request('/invite/received', {method:'POST', headers:{'Content-Type':'application/json'},
+          referrerPolicy:'same-origin', body:pending.body}).catch(() => {});
+      }
+      pending = null;
+      button.hidden = true;
       id('actions').hidden = false;
       if (id('connection')) id('connection').hidden = false;
       showPictures(result.pictures);
       status = 'ready';
       update();
     } catch {
-      if (!controller.signal.aborted) show('failed');
+      failClaim();
     }
   }
   document.addEventListener('DOMContentLoaded', () => {
@@ -513,7 +553,7 @@ _SCRIPT = r"""(() => {
     prepareQR();
     update();
     id('claim').disabled = !ticket;
-    id('claim').addEventListener('click', activate, {once:true});
+    id('claim').addEventListener('click', activate);
     id('clear').addEventListener('click', clear);
     id('download')?.addEventListener('click', download);
     id('review')?.addEventListener('click', async () => {

@@ -30,6 +30,8 @@ _TICKET = re.compile(r'sp1\.([0-9]{10})\.([0-9a-f]{32})\.([0-9a-f]{64})')
 _PREFIX = b'\x00\x00\x00\x0bssh-ed25519\x00\x00\x00\x20'
 _LOOPBACK = '127.0.0.1'
 _ZERO = bytes(6)
+# Private supervisor exit after reaping a previously connected SSH client.
+_SSH_DISCONNECTED = 3
 
 
 def _require(test, code='invalid_arguments'):
@@ -252,7 +254,7 @@ def _supervise():
                         _require(stat.S_ISSOCK(info.st_mode) and info.st_uid == os.getuid())
                         print(json.dumps({'path': str(path), 'pid': proc.pid}), flush=True)
                         ready = True
-            return 2
+            return _SSH_DISCONNECTED if ready else 2
         finally:
             if proc.poll() is None:
                 proc.terminate()
@@ -472,6 +474,14 @@ def _start_unix(args, plan, password, stop, alive):
         _require(raw, 'ssh_unavailable')
         channel = json.loads(raw)
         asyncio.run(_listen(args, plan, password, proc, channel, stop, alive))
+    except VpnError as exc:
+        # Desktop can report a closed port and keep the saved rows visible
+        # only after the listener unwound and the supervisor confirmed cleanup.
+        # An unexplained worker exit must still fail closed. CLI reports loss.
+        if (exc.code != 'ssh_closed' or plan.get('checks') is None
+                or proc.poll() != _SSH_DISCONNECTED):
+            raise
+        return
     finally:
         with suppress(OSError):
             proc.stdin.close()
@@ -482,8 +492,8 @@ def _start_unix(args, plan, password, stop, alive):
             proc.terminate()
             proc.wait(timeout=3)
             raise VpnError('cleanup_unconfirmed') from None
-        if status and not stop and sys.exc_info()[0] is None:
-            raise VpnError('ssh_unavailable')
+    if status and not stop:
+        raise VpnError('ssh_unavailable')
 
 
 class _Parser(argparse.ArgumentParser):

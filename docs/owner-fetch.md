@@ -293,6 +293,54 @@ applies to the configured HTTPS origin for at least 300 seconds, including
 other pages and groups for that origin in this data folder. Longer service
 deadlines remain in effect. Reporting never rotates, replaces or bans a proxy.
 
+### Review a session offline
+
+To find the first failure or a change in the exit seen by your service,
+add `--save-receipt FILE` to **each** authorized recording above, starting
+with the first one. Use a new private filename each time. For example,
+use `--save-receipt first.receipt` with `--save-session first.session`,
+then `--save-receipt second.receipt` with the continuation. Enable
+[exit tags](#match-an-exit-to-a-receipt) before recording to compare
+reported exits. This adds no requests. Existing HARs and session keys
+alone cannot reconstruct these receipts.
+
+Read up to 100 receipts in order, even after Desktop has stopped.
+
+~~~sh
+proxy-workbench owner-har --review-session first.receipt second.receipt
+~~~
+
+If you already reported a problem with `--report-unavailable` and saved
+its receipt using `--save-receipt problem.receipt`, append that filename
+to the review command. Reporting starts a pause. Reviewing never sends
+feedback, reads a capability, contacts Desktop or changes a pause.
+
+- `requests` numbers GETs from 1. `exit_changes` lists the requests where
+  the page reported a different normalized address from the preceding
+  request. `exit_comparison` is `same`, `changed` or `unknown`. The first
+  request, a missing tag, a new 120-second tag window or an unsuccessful
+  delivery gives `unknown`. The listener must stay the same throughout.
+  This cannot identify an upstream proxy or prove why a request failed.
+- `failures` includes non-2xx replies, transfer errors even with status
+  200, and the GET you marked unavailable. An accepted report adds
+  `feedback` to that row. A failed transfer with a saved HAR, a refusal,
+  a pause or feedback ends the series. A Desktop error without a recording
+  produces no GET receipt. Always check standard error for `Retry-After`.
+- `recorded_pause` is `active`, `elapsed` or `unobserved`. For an active
+  wait, `retry_after` estimates seconds left, rounded up using the local
+  clock. The files cannot show later pauses or extensions. Always follow
+  the longest applicable wait, even if the review shows zero seconds.
+- Exit 1 flags an exit change, failure or recorded wait, including one
+  that has elapsed. Exit 0 means none of those were recorded. Exit 2
+  indicates invalid arguments, unsafe files or an inconsistent sequence.
+
+Use your own originals. Each private 0600 receipt contains the recording
+time, result, status, comparison, wait and opaque links between deliveries.
+No key, address, URL, tag or body is copied. The links help detect missing
+intermediate records, duplicates, reordering and mixed sessions. They cannot
+authenticate edited files or detect a missing tail. These files are local
+summaries and cannot be submitted as API credentials or feedback receipts.
+
 ### Session requests from local scripts
 
 Use the same authenticated loopback `POST /api/fetch` for every operation.
@@ -310,6 +358,11 @@ cannot authorize a POST.
    `{"client_session":"<key>","delivery_id":"<id>","feedback":"unavailable"}`.
    An expired key, mismatched delivery or stale report returns HTTP 403.
    The server accepts neither a caller-supplied route nor a feedback target URL.
+
+For a continuation in step 3 only, optional `"compare_exit":true` requests
+`exit_comparison` alongside a successful delivery, using the
+[offline review](#review-a-session-offline) rules. It does not enable
+exit tagging. The client uses this field when saving a continuation receipt.
 
 ## Repeat one recorded GET
 

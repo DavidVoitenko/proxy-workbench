@@ -39,7 +39,7 @@ class _Link(NamedTuple):
     v6: int = 0
 
 
-def _find_link(buf, size):
+def _find_link(buf, size, inspect=None):
     start = c.addressof(buf)
     end = start + size
     ptr = start
@@ -60,7 +60,10 @@ def _find_link(buf, size):
         raw = buf[offset:min(offset + len(_ALIAS), size)]
         if len(raw) < len(_ALIAS) and not any(raw[i:i + 2] == b'\0\0' for i in range(0, len(raw), 2)):
             return _Link('unknown')
-        if raw.lower() != _ALIAS:
+        tun = raw.lower() == _ALIAS
+        if inspect is not None:
+            inspect(buf, size, row, tun)
+        if not tun:
             continue
         if found or not row.luid:
             return _Link('unknown')
@@ -70,7 +73,7 @@ def _find_link(buf, size):
             state = 'inactive'
         else:
             return _Link('unknown')
-        # Presence only. Do not follow the DNS list or read server addresses.
+        # The basic check only needs presence. Only the profile inspector follows the list.
         dns = 'listed' if row.dns else 'no_server'
         if row.dns and not start <= row.dns <= end - 8:
             dns = 'unknown'
@@ -78,7 +81,7 @@ def _find_link(buf, size):
     return found or _Link('missing')
 
 
-def _adapter(read):
+def _adapter(read, inspect=None):
     size = _DWORD(15 * 1024)
     for _ in range(3):
         buf = c.create_string_buffer(size.value)
@@ -89,7 +92,7 @@ def _adapter(read):
             continue
         if code or size.value > len(buf):
             break
-        return _find_link(buf, size.value)
+        return _find_link(buf, size.value, inspect)
     return _Link('unknown')
 
 
@@ -100,6 +103,8 @@ def _route(read, destination):
     v4 = destination.version == 4
     address[0] = 2 if v4 else 23
     c.memmove(c.byref(address, 4 if v4 else 8), destination.packed, len(destination.packed))
+    if not v4 and destination.scope_id:
+        address[6] = int(destination.scope_id)
     index = _DWORD()
     code = read(address, c.byref(index))
     if code in (232, 1168, 1231, 1232):  # No data, not found, network/host unreachable
@@ -121,7 +126,7 @@ def _compare(first, second, expected):
     return 'adapter' if first == expected else 'other'
 
 
-def _observe(destinations):
+def _api():
     helper = c.WinDLL('iphlpapi.dll', winmode=_SYSTEM32)
     adapters = helper.GetAdaptersAddresses
     adapters.argtypes = [_DWORD, _DWORD, c.c_void_p, c.c_void_p, c.POINTER(_DWORD)]
@@ -129,10 +134,10 @@ def _observe(destinations):
     best = helper.GetBestInterfaceEx
     best.argtypes = [c.c_void_p, c.POINTER(_DWORD)]
     best.restype = _DWORD
-    before = _adapter(adapters)
-    first = [_route(best, address) for address in destinations]
-    last = [_route(best, address) for address in destinations]
-    after = _adapter(adapters)
+    return adapters, best
+
+
+def _stable_link(before, after):
     if 'unknown' in (before.state, after.state):
         link = _Link('unknown', 'unknown')
     elif before._replace(dns=after.dns) != after:
@@ -141,6 +146,16 @@ def _observe(destinations):
         link = before._replace(dns='unknown' if 'unknown' in (before.dns, after.dns) else 'changed')
     else:
         link = before
+    return link
+
+
+def _observe(destinations):
+    adapters, best = _api()
+    before = _adapter(adapters)
+    first = [_route(best, address) for address in destinations]
+    last = [_route(best, address) for address in destinations]
+    after = _adapter(adapters)
+    link = _stable_link(before, after)
     routes = tuple(_compare(a, b, (link.v4 if addr.version == 4 else link.v6) if link.luid else None)
                    for addr, a, b in zip(destinations, first, last))
     return link, routes
@@ -199,15 +214,32 @@ def _snapshot(targets=None):
 def main(argv=None):
     args = list(sys.argv[1:] if argv is None else argv)
     if args in (['--help'], ['-h']):
-        print('usage: proxy-workbench vpn-policy windows-status [--split-stdin]\n'
+        print('usage: proxy-workbench vpn-policy windows-status [--split-stdin | --profile PATH --confirm-owner]\n'
               'Check the Windows adapter, IPv4 and IPv6 routes and DNS listing.\n'
               'For split routing, pipe 1 to 256 distinct public IPv4 service addresses, one per line.\n'
+              'For your own Windows default-route export, supply its absolute local path and confirm ownership.\n'
+              'This also checks the proxy, DNS and loopback routes. No packets are sent.\n'
               'Interface ownership, DNS operation and traffic protection remain unverified.')
         return 0
-    if args not in ([], ['--split-stdin']) or sys.platform != 'win32':
-        error = 'invalid_arguments' if args not in ([], ['--split-stdin']) else 'unsupported_platform'
-        print(json.dumps({'error': error}), file=sys.stderr)
+    if args[:1] == ['--confirm-owner'] and len(args) == 3:
+        args = args[1:] + args[:1]
+    profile = (len(args) == 3 and args[0] == '--profile' and args[2] == '--confirm-owner'
+               and args[1] and not args[1].startswith('-'))
+    if args not in ([], ['--split-stdin']) and not profile:
+        print(json.dumps({'error': 'invalid_arguments'}), file=sys.stderr)
         return 2
+    if sys.platform != 'win32':
+        print(json.dumps({'error': 'unsupported_platform'}), file=sys.stderr)
+        return 2
+    if profile:
+        from . import vpn_windows_profile_status
+        try:
+            code, report = vpn_windows_profile_status.check(args[1])
+        except (ValueError, OSError, AttributeError, TypeError, OverflowError, c.ArgumentError):
+            print(json.dumps({'error': 'invalid_profile'}), file=sys.stderr)
+            return 2
+        print(json.dumps(report))
+        return code
     targets = None
     if args:
         try:

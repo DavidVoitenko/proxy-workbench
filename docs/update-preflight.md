@@ -142,17 +142,27 @@ After a failed installation, use this option when the trusted **previous version
 3. Choose **Decrypt and restore a copy** and keep Desktop open. The authenticated local session accepts no paths. It checks the original receipt and public key again, matches the encrypted bytes to both digests, then verifies the signed release, previous version, database and settings. The restore runs offline and saves no passphrase. It never starts another program, changes the active data folder or replaces an existing destination.
 4. On success, note the displayed `recovered-VERSION-RANDOM` folder beside the data folder. Its private files are **unencrypted**. Review the data and schedules before using them separately with the previous trusted version. Vaults remain separate. If the operation is interrupted or cannot be verified, keep any output, including a possible hidden `.pwb-recovery-*` staging directory, private and separate. Preserve the original point and check the recorded details before retrying.
 
+#### Retry a macOS Desktop restore after a forced exit
+
+Wait for the previous process to exit. If a newer app might have migrated the database, leave the old app closed and use the [previous trusted CLI](#check-the-saved-point-and-rehearse-a-restore).
+
+Otherwise, open the same trusted previous app with the original data folder. Desktop checks the live app's Developer ID team and version again. The DMG can stay closed. If you see **Previous version**, [retry the interrupted copy](#retry-the-interrupted-copy).
+
 #### Retry a Windows Desktop restore after a forced exit
 
-Wait for the previous process to exit. Leave the encrypted point, the private data folder and any partial or completed output in place. Start the same trusted previous version, check for **Previous version** and repeat steps 2 and 3 with the original code, saved SHA-256 and passphrase. Startup alone never resumes a restore.
+Wait for the previous process to exit. If setup damaged the installed GUI, first [check the saved executable](#recover-the-previous-windows-app-after-an-interrupted-installation). Use the same trusted previous version with the original data folder only if a newer app has not migrated it. Check for **Previous version** and [retry the interrupted copy](#retry-the-interrupted-copy). Desktop compares the running GUI file with the SHA-256 checked at startup.
 
-Windows Desktop compares the GUI file with the SHA-256 checked at startup and requires the signed setup description inside the encrypted point to match the receipt exactly. After authentication it records a random folder suffix and checksum in `.desktop-install/restore-SHA256` for that point. Keep this local record private and unchanged. It contains no password or approval.
+#### Retry the interrupted copy
+
+On either platform, leave the encrypted point and any partial or completed output in place. Repeat [steps 2 and 3](#restore-a-separate-copy-in-desktop) with the original code, saved SHA-256 and passphrase. Startup alone never resumes a restore.
+
+Desktop requires the signed package description inside the encrypted point to match the receipt exactly. After authentication it records a random folder suffix and checksum in `.desktop-install/restore-SHA256` for that point. Keep this local record private and unchanged. It contains no password or approval.
 
 * If the process stopped before writing any files, Desktop can start the copy. With a matching `.pwb-recovery-*` directory it checks the saved files and any partial last file against the decrypted point before continuing.
 * If the final folder is already present, Desktop only checks it. An exact match reports the same folder without rewriting it. Desktop stops if the contents differ or both folders exist.
 * If the check fails, keep all copies separate. For a different destination, an interrupted restore from an older build without this record, or a damaged record, use the [previous trusted CLI with a fresh destination](#check-the-saved-point-and-rehearse-a-restore).
 
-Tests interrupted a local recovery process before staging, during database writing and after the final rename. The Windows signature tools and platform were simulated.
+Tests stopped a local recovery process during database writing and after the final rename. They used simulated platform signatures and installer handoffs. No installer ran and no image was mounted.
 
 ## Preview a local candidate
 

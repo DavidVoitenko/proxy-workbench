@@ -4,6 +4,8 @@ Use `asset-catalog` to distribute a numbered set of data files.
 `create` and `verify` work offline. `fetch` downloads the exact release you
 request into a private directory. Importing one gallery profile requires explicit
 confirmation in Desktop or `verify --install-profile` in the CLI.
+To [install selected profiles offline](#install-selected-profiles-offline),
+use a release with a `profile_bundle` and the CLI.
 For a release containing GeoIP, use the [Desktop country database panel](#install-or-restore-geoip-in-desktop) or the CLI.
 You can also [select signed sources and checks](#select-signed-sources-and-checks)
 for explicit use in later commands. The `asset-catalog` commands never activate
@@ -387,6 +389,74 @@ in use, including a similar spelling or archived name, returns
 `profile_conflict`. A release without `profile.json` returns
 `profile_unavailable`.
 
+## Install selected profiles offline
+
+A publisher can include a [gallery bundle](gallery-bundle.md) with
+`--asset profile_bundle ./entries.json` in [create](#prepare-a-release).
+Supply a UTF-8 JSON array of 1–64 approved gallery entries. Workbench
+checks every entry, including ones you leave out of the installation.
+Duplicate IDs, equivalent names and duplicate settings invalidate the
+whole bundle. Use the CLI for these releases. Desktop folder review
+does not support this file type.
+
+1. Obtain the public key, version and `CATALOG_SHA256` independently.
+   Use an existing Workbench database as described [above](#install-one-verified-profile-offline).
+   Review all entries first, without opening the workspace.
+
+   ```sh
+   proxy-workbench asset-catalog verify --directory ./assets/v7 --version 7 \
+     --public-key-file ./publisher.pub --confirm-sha256 "$CATALOG_SHA256" --preview
+   ```
+
+2. Check the publisher and expiry. Compare names, maintainers, settings
+   digests and targets in `preview.profile_bundle` with `profile_bundle.json`.
+   Inspect the actual settings and choose only the approved entry IDs.
+   Repeat `--profile-id` once per ID to preview this selection.
+
+   ```sh
+   proxy-workbench asset-catalog verify --directory ./assets/v7 --version 7 \
+     --public-key-file ./publisher.pub --confirm-sha256 "$CATALOG_SHA256" \
+     --db "$WORKBENCH_DB" --profile-id demo-public-api --profile-id demo-status-page --preview
+   ```
+
+3. Check `profiles_planned`, `applied: false` and the exact list in
+   `profiles`. The list follows the order in the signed file. The separate
+   `profile.json`, if present, stays out of the batch. Copy `install_sha256`
+   to `INSTALL_SHA256` and repeat the same selection.
+
+   ```sh
+   proxy-workbench asset-catalog verify --directory ./assets/v7 --version 7 \
+     --public-key-file ./publisher.pub --confirm-sha256 "$CATALOG_SHA256" \
+     --db "$WORKBENCH_DB" --profile-id demo-public-api --profile-id demo-status-page \
+     --install-profiles "$INSTALL_SHA256"
+   ```
+
+The importer checks the selection, release and local profile history again
+before committing one transaction. A conflict with even one existing or
+archived name blocks the batch. A failed write rolls back all new entries.
+On `profiles_installed`, save the report with each new local `profile_id`,
+its revision and the single `archive_sha256`. Your default stays unchanged.
+No checks run.
+
+### Undo the batch
+
+To archive the entire batch, use the same release, database and gallery
+IDs while the release is still valid. Compare the installed profiles
+with your saved report and set `ARCHIVE_SHA256` to its `archive_sha256`.
+
+```sh
+proxy-workbench asset-catalog verify --directory ./assets/v7 --version 7 \
+  --public-key-file ./publisher.pub --confirm-sha256 "$CATALOG_SHA256" \
+  --db "$WORKBENCH_DB" --profile-id demo-public-api --profile-id demo-status-page \
+  --archive-profiles "$ARCHIVE_SHA256"
+```
+
+Expect `profiles_archived`. History stays readable and archived names
+remain reserved. A change to the profile library, even to an unrelated
+profile, can invalidate the receipt. On `archive_plan_mismatch` or if the
+release expired, review the saved IDs and archive individual profiles
+manually as needed. Never roll back the whole database to remove a batch.
+
 ## Install or update the offline country database
 
 For CLI installation, use a release containing the `geoip` asset. Workbench looks up country
@@ -479,7 +549,7 @@ Stop on a digest mismatch and recover from an independent trusted backup.
 
 Choose a new positive decimal version of up to 15 digits, without leading
 zeros. Never reuse a number, including when renewing an expired release.
-Supply one to six files, at most one of each kind. JSON files use UTF-8.
+Supply one to seven files, at most one of each kind. JSON files use UTF-8.
 
 | `--asset` kind | Accepted input | Published name | Maximum |
 | --- | --- | --- | --- |
@@ -487,11 +557,12 @@ Supply one to six files, at most one of each kind. JSON files use UTF-8.
 | `geodata` | Country locale and time zone table following [exit-regions.json](../proxy_workbench/data/exit-regions.json) | `geodata.json` | 1 MiB |
 | `filter` | Nonempty compiled [domain blocklist](domain-blocklist.md) | `filter.json` | 64 MiB |
 | `profile` | One validated [profile gallery entry](profile-gallery.md) | `profile.json` | 64 KiB |
+| `profile_bundle` | [Gallery array](#install-selected-profiles-offline) of 1–64 entries | `profile_bundle.json` | 1 MiB |
 | `source_bundle` | [Public source declarations](source-bundle.md) | `source_bundle.json` | 256 KiB |
 | `check_bundle` | [Declarative HTTPS checks](check-bundle.md) | `check_bundle.json` | 256 KiB |
 
 Clients that do not recognize a kind reject the whole release. Check client
-support before including either bundle or a GeoIP file.
+support before including a bundle or a GeoIP file.
 
 Use `--asset geoip ./dbip-country-lite.csv.gz` with `create` to include
 country ranges. Supply a single gzip member containing up to 128 MiB

@@ -3,7 +3,10 @@
 #![forbid(unsafe_code)]
 use super::*;
 use std::ffi::OsString;
-use std::io::Read;
+use std::io::{Read, Write};
+
+#[path = "macos_pf.rs"]
+mod pf;
 
 const CTL: &str = "/bin/launchctl";
 const TARGET: &str = "system/org.proxyworkbench.personal-tun";
@@ -22,20 +25,36 @@ struct Request<'a> {
 
 impl<'a> Request<'a> {
     fn parse(args: &[&'a str]) -> Result<Self, Denied> {
-        let &[action, team, helper, profile, runs, pid, start] = args else {
+        let fields = match args {
+            [action @ ("pf-status" | "pf-release"), team, helper, flags @ ..] => {
+                if (*action == "pf-status" && !flags.is_empty())
+                    || (*action == "pf-release" && flags != ["--accept-direct"])
+                {
+                    return Err(Denied);
+                }
+                [*action, *team, *helper, *helper, "0", "-", "-"]
+            }
+            ["pf-arm", team, helper, profile, runs, pid, start, "--accept-disconnect"] => {
+                ["pf-arm", *team, *helper, *profile, *runs, *pid, *start]
+            }
+            [action @ ("status" | "start" | "stop"), team, helper, profile, runs, pid, start] => {
+                [*action, *team, *helper, *profile, *runs, *pid, *start]
+            }
+            _ => return Err(Denied),
+        };
+        let [action, team, helper, profile, runs, pid, start] = fields;
+        if team.len() != 10 {
             return Err(Denied);
         };
-        if !matches!(action, "start" | "stop" | "status")
-            || team.len() != 10
-            || !team
-                .bytes()
-                .all(|c| c.is_ascii_uppercase() || c.is_ascii_digit())
+        if !team
+            .bytes()
+            .all(|c| c.is_ascii_uppercase() || c.is_ascii_digit())
             || runs.parse::<u32>().map_err(|_| Denied)?.to_string() != runs
         {
             return Err(Denied);
         }
         let running = match (pid, start) {
-            ("-", "-") if action != "stop" => None,
+            ("-", "-") if !matches!(action, "stop" | "pf-arm") => None,
             _ if action != "start" && runs != "0" => {
                 let n = pid.parse::<u32>().map_err(|_| Denied)?;
                 if !(2..=99999).contains(&n) || n.to_string() != pid {
@@ -168,16 +187,39 @@ fn descriptors(output: &str, pid: &str, core: &Metadata, profile: &Metadata) -> 
 }
 
 fn read(tool: &str, args: &[&str]) -> Result<String, Denied> {
+    run_read(tool, args, None)
+}
+
+fn run_read(tool: &str, args: &[&str], input: Option<&str>) -> Result<String, Denied> {
     let mut child = Command::new(tool)
         .env_clear()
         .env("LC_ALL", "C")
         .current_dir("/")
         .args(args)
-        .stdin(Stdio::null())
+        .stdin(if input.is_some() {
+            Stdio::piped()
+        } else {
+            Stdio::null()
+        })
         .stderr(Stdio::null())
         .stdout(Stdio::piped())
         .spawn()
         .map_err(|_| Denied)?;
+    if let Some(data) = input {
+        // Only compact, generated PF input. Fits in an empty Darwin pipe.
+        if data.len() > 4096
+            || child
+                .stdin
+                .take()
+                .ok_or(Denied)?
+                .write_all(data.as_bytes())
+                .is_err()
+        {
+            let _ = child.kill();
+            let _ = child.wait();
+            return Err(Denied);
+        }
+    }
     let stdout = child.stdout.take().ok_or(Denied)?;
     let (send, recv) = std::sync::mpsc::channel();
     std::thread::spawn(move || {
@@ -210,6 +252,7 @@ fn read(tool: &str, args: &[&str]) -> Result<String, Denied> {
     }
 }
 
+#[allow(clippy::too_many_arguments)]
 fn control(
     request: Request<'_>,
     root: &Path,
@@ -218,6 +261,7 @@ fn control(
     release: (u64, Revision),
     mut inspect: impl FnMut(&str, &[&str]) -> Result<String, Denied>,
     mut call: impl FnMut(Command) -> Result<(), Denied>,
+    firewall: &mut impl pf::Backend,
 ) -> Result<&'static str, &'static str> {
     directory(root, uid, false).map_err(|_| "untrusted installation")?;
     let helper = TrustedFile::open(root.join(HELPER), uid, Kind::Executable)
@@ -243,6 +287,14 @@ fn control(
         .args(["--verify", "--strict", "-R", &requirement])
         .arg(std::process::id().to_string());
     call(cmd).map_err(|_| "signature unverified")?;
+    // Serialize all PF transitions using the fixed, verified helper inode.
+    if request.action.starts_with("pf-") {
+        helper.file.try_lock().map_err(|_| "PF control busy")?;
+        helper.check().map_err(|_| "helper changed")?;
+        if request.action != "pf-arm" {
+            return pf::recover(root, uid, request.action == "pf-release", firewall);
+        }
+    }
     let plist = TrustedFile::open(plist.into(), uid, Kind::Cache).map_err(|_| "untrusted plist")?;
     if !check(&plist, Revision::parse(PLIST_PIN).unwrap(), 65536) {
         return Err("unexpected plist");
@@ -266,6 +318,24 @@ fn control(
     request.observe(&mut inspect).map_err(|_| changed)?;
     for file in [&helper, &plist, &core, &digest, &profile] {
         file.check().map_err(|_| "installation changed")?;
+    }
+    if request.action == "pf-arm" {
+        let pid = request
+            .running
+            .ok_or(changed)?
+            .0
+            .parse()
+            .map_err(|_| changed)?;
+        let bytes = profile
+            .read(profile.original.len())
+            .map_err(|_| "profile changed")?;
+        return pf::arm(root, uid, pid, &bytes, firewall, || {
+            request.observe(&mut inspect)?;
+            for file in [&helper, &plist, &core, &digest, &profile] {
+                file.check()?;
+            }
+            Ok(())
+        });
     }
     let mut command = Command::new(CTL);
     command.env_clear().current_dir("/");
@@ -300,14 +370,22 @@ pub fn macos_control(args: &[OsString]) -> Result<(), &'static str> {
         .collect::<Option<Vec<_>>>()
         .ok_or("invalid request")?;
     let request = Request::parse(&values).map_err(|_| "invalid request")?;
-    for path in [
-        root.join(HELPER),
-        PLIST.into(),
-        CTL.into(),
-        CODESIGN.into(),
-        "/bin/ps".into(),
-        "/usr/sbin/lsof".into(),
-    ] {
+    let mut paths = vec![root.join(HELPER), CODESIGN.into()];
+    if !matches!(request.action, "pf-status" | "pf-release") {
+        paths.extend([
+            PathBuf::from(PLIST),
+            CTL.into(),
+            "/bin/ps".into(),
+            "/usr/sbin/lsof".into(),
+        ]);
+    }
+    if request.action.starts_with("pf-") {
+        paths.push(pf::TOOL.into());
+        if request.action == "pf-arm" {
+            paths.push(pf::ROUTE.into());
+        }
+    }
+    for path in paths {
         for parent in path
             .ancestors()
             .skip(1)
@@ -329,6 +407,7 @@ pub fn macos_control(args: &[OsString]) -> Result<(), &'static str> {
         preflight::release().map_err(|_| "unsupported core")?,
         read,
         |cmd| invoke(Step::Signature, cmd, None),
+        &mut pf::System,
     )?;
     println!("{result}");
     Ok(())
@@ -449,6 +528,7 @@ fn python_control_handoff() {
                     }
                     Ok(())
                 },
+                &mut pf::Unreachable,
             );
             assert_eq!(
                 result.is_ok(),

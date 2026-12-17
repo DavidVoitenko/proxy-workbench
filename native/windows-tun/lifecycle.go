@@ -1,9 +1,11 @@
 // SPDX-License-Identifier: MIT
 package main
 
+import "time"
+
 // These states are also used by the platform-independent lifecycle tests.
 // The process handle, never its current image name, determines which child
-// can be stopped. No automatic reconnect or start after a failure.
+// can be stopped.
 type phase int
 
 const (
@@ -48,4 +50,52 @@ func (r *readiness) observe(alive, routed bool) phase {
 		}
 	}
 	return r.phase
+}
+
+// Keep the budget across successful reconnects. A momentary healthy
+// sample must not buy another four launches in the same window.
+type failures struct{ recent []time.Time }
+
+func (f *failures) next(now time.Time) (time.Duration, bool) {
+	for len(f.recent) > 0 && now.Sub(f.recent[0]) >= 2*time.Minute {
+		f.recent = f.recent[1:]
+	}
+	if len(f.recent) >= 4 {
+		return 0, false
+	}
+	delay := time.Second << len(f.recent)
+	f.recent = append(f.recent, now)
+	return delay, true
+}
+
+// The default exit path retains the persistent blocks. Even a requested
+// stop cannot remove them when child termination or revocation is uncertain.
+type activeTunnel struct {
+	stopChild func() bool
+	revoke    func() error
+	luid      uint64
+}
+
+func (a *activeTunnel) stop() bool {
+	ok := true
+	if a.revoke != nil {
+		ok = a.revoke() == nil
+		a.revoke = nil
+	}
+	if a.stopChild != nil {
+		ok = a.stopChild() && ok
+		a.stopChild = nil
+	}
+	a.luid = 0
+	return ok
+}
+
+func (a *activeTunnel) finish(explicitStop bool, release func() error) uint32 {
+	if !a.stop() {
+		return 7
+	}
+	if explicitStop && release() != nil {
+		return 8
+	}
+	return 0
 }

@@ -350,7 +350,7 @@ python -m proxy_workbench provider-allowlist --snapshot home.json --maintain-ip 
 Read the preview and type both displayed phrases. `IPS` lists each
 approved IP in file order. `MAINTAIN` confirms the plan, current record
 ID, remaining moves, expiry and poll interval. No more prompts appear
-during that run. Automatic moves require two consecutive matching Webshare
+during that run. By default, moves require two consecutive matching Webshare
 observations at least one interval apart, followed by a fresh check of the
 individual record, complete list, public IP, plan revision, price and
 capacity. Each verified move uses the add-first sequence above. Only the
@@ -361,13 +361,13 @@ list of record identities stops the command.
 
 The interval defaults to 300 seconds and accepts 60–86400. Add `--checks N`
 to cap polls for one run, including its preview. Exit 0 reports `monitoring`
-for no move, `pending` for one unconfirmed observation or `verified` for
+for no move, `pending` for an unconfirmed change or `verified` for
 a completed move. Check `remaining` for the plan's unused moves. The
 command stops at zero. Expiry stops further writes with `stale_snapshot`.
 
 **Pause and resume.** Press Ctrl+C between polls. Repeat the same command,
 enter your key and confirm both phrases again. Keep the original file
-unchanged. Each launch requires two fresh matching polls. No key or typed
+unchanged. Each launch requires a fresh series of matching polls. No key or typed
 confirmation is saved. The private sibling `webshare-*.home.json` holds
 fingerprints, the sequence of authorization IDs and any saved retry
 deadline. Once enrolled, an HTTP 429 during maintenance saves a wait that
@@ -391,6 +391,31 @@ during a move or if a claim blocks restart, check the dashboard before
 acting. No interrupted write is repeated. For a new plan, review the live
 record again and use a fresh approval time.
 
+### Wait for a stable home connection
+
+If your router briefly switches to a backup connection, use
+`--stable-polls N` with `--maintain-ip` in the terminal. Both connections
+must have exclusively owned addresses already approved in the home plan.
+Choose 3–10 consecutive matching polls. Omit `--apply` and `--interval` for
+a read-only preview.
+
+```sh
+python -m proxy_workbench provider-allowlist --snapshot home.json --maintain-ip --apply --stable-polls 3 --interval 60
+```
+
+Check the extra `STABLE 3` in the `MAINTAIN` phrase, before `VERIFY` if
+enabled. With A authorized, readings B, B, A, B, B, B move access to B
+only on the sixth poll, after the usual fresh checks. Returning to A
+clears the count. Switching to another approved destination starts its
+count at one. Neither reset spends a move. With the default settings or
+in Desktop, a switch during a pending move still stops the run.
+
+An unapproved IP, a failed observation or a change to the plan or list
+during the count, including usage timestamps, still stops maintenance.
+If `--checks` ends mid-count, `pending` reports `matches` and `required`.
+The setting and count last only for this run. Repeat the option when
+restarting and allow a full series for each move, including a return.
+
 ### Verify a lost reply on the next poll
 
 Select the checkbox before the Desktop check or start the CLI with this
@@ -408,7 +433,7 @@ final list as in [manual verification](#verify-an-interrupted-home-move).
 A match counts one move. Desktop shows **Move verified** and the updated
 balance. The CLI reports the number of such matches in `reconciled`.
 If moves remain, the same approved run continues at the chosen interval.
-Any further move needs two fresh matching polls.
+Any further move needs a fresh series of matching polls.
 
 Verification consumes one poll from `--checks`. A lost creation reply,
 a mismatch, a failed verification, HTTP 429 or exhaustion of the checks

@@ -353,6 +353,51 @@ def _matches(wb, identity, selected, policy, denylist, minimum, now, window, job
         yield item
 
 
+def _cached_ranges(conn, collection, pattern, after, bounds, cap, by_address, by_country):
+    """Cover the requested key range once, starting with a bounded index walk."""
+    metadata = 'LEFT JOIN candidate_meta c ON c.proxy=e.canonical'
+    table, column = 'endpoints e', 'e.canonical'
+    ordered = f'{table} {metadata} CROSS JOIN membership m ON m.endpoint_id=e.id'
+    if by_country:
+        # Without GeoIP, an address without metadata cannot qualify. Probe
+        # endpoints and membership only for matching metadata rows.
+        table, column = 'candidate_meta c', 'c.proxy'
+        ordered = (f'{table} CROSS JOIN endpoints e ON e.canonical=c.proxy '
+                   'CROSS JOIN membership m ON m.endpoint_id=e.id')
+    where, params = f'{column} IS NOT NULL', []
+    if after is not None:
+        where += f' AND {column} > ?'
+        params.append(after)
+    if bounds is not None:
+        # A previous read established the exact range, including aliases.
+        where += (f' AND {column} BETWEEN (SELECT canonical FROM endpoints WHERE id=?)'
+                  ' AND (SELECT canonical FROM endpoints WHERE id=?)')
+        params.extend(bounds)
+    elif pattern != '*':
+        where += f' AND {column} GLOB ?'
+        params.append(pattern)
+
+    # Avoid counting the entire collection for every short page. Probe at
+    # most four pages of keys, and only if the collection itself is larger.
+    prefix = 4 * cap
+    if not by_address and conn.execute('SELECT 1 FROM membership WHERE collection_id=? LIMIT 1 OFFSET ?',
+                                       (collection, prefix)).fetchone():
+        edge = conn.execute(f'SELECT {column} FROM {table} WHERE {where} ORDER BY {column} LIMIT 1 OFFSET ?',
+                            (*params, prefix)).fetchone()
+        if edge is None:
+            by_address = True
+        else:
+            yield ordered, column, where + f' AND {column} <= ?', (*params, edge[0])
+            where += f' AND {column} > ?'
+            params.append(edge[0])
+
+    if by_address or engine._prefer_protocol_index(conn, collection, [pattern]):
+        yield ordered, column, where, params
+    else:
+        source = f'membership m CROSS JOIN endpoints e ON m.endpoint_id=e.id {metadata}'
+        yield source, column, where, params
+
+
 def _cached_candidates(conn, args, countries, geo, cap, *, after=None, added_by=None,
                        bounds=None, by_address=False):
     """Stop at the eligible prefix without building a job queue."""
@@ -361,44 +406,31 @@ def _cached_candidates(conn, args, countries, geo, cap, *, after=None, added_by=
     pattern = '*'
     if args.protocol != 'all':
         pattern = commonprefix(_protocol_prefixes(args.protocol)) + '*'
-    # Use canonical order directly for dense ranges. Small, sparse collections
-    # should sort their own members instead of probing unrelated endpoints.
-    metadata = 'LEFT JOIN candidate_meta c ON c.proxy=e.canonical'
-    if by_address or engine._prefer_protocol_index(conn, args.collection, [pattern]):
-        # Reject known country mismatches before looking up membership and access.
-        source = f'endpoints e {metadata} CROSS JOIN membership m ON m.endpoint_id=e.id'
-    else:
-        source = f'membership m CROSS JOIN endpoints e ON m.endpoint_id=e.id {metadata}'
-    query = (f'SELECT m.endpoint_id,e.canonical,c.country FROM {source} '
-             f'WHERE m.collection_id=? AND {_owned_member_sql(conn)}')
+    filters = f'm.collection_id=? AND {_owned_member_sql(conn)}'
     params = [args.collection]
     if after is not None:
-        query += ' AND e.canonical > ? AND m.added_at <= ?'
-        params.extend((after, added_by))
-    if bounds is not None:
-        # A versioned preview already established the exact address range.
-        # Avoid letting a broader protocol index range override these bounds.
-        query += (' AND e.canonical BETWEEN (SELECT canonical FROM endpoints WHERE id=?)'
-                  ' AND (SELECT canonical FROM endpoints WHERE id=?)')
-        params.extend(bounds)
-    elif pattern != '*':
-        query += ' AND e.canonical GLOB ?'
-        params.append(pattern)
+        filters += ' AND m.added_at <= ?'
+        params.append(added_by)
     if countries:
         # Only reject canonical country codes here. Preserve Python strip/upper
         # semantics for legacy metadata and the optional GeoIP fallback.
         marks = ','.join('?' * len(countries))
         fallback = ' OR c.country IS NULL' if geo else ''
-        query += f" AND (c.country NOT GLOB '[A-Z][A-Z]' OR c.country IN ({marks}){fallback})"
+        filters += f" AND (c.country NOT GLOB '[A-Z][A-Z]' OR c.country IN ({marks}){fallback})"
         params.extend(countries)
     members, selected = {}, {}
-    for endpoint, address, declared in conn.execute(query + ' ORDER BY e.canonical', params):
-        eligible, country = _eligible_member(endpoint, address, declared, args.protocol, countries, geo)
-        if eligible:
-            selected[address] = country
-            members[endpoint] = address
-            if len(members) == cap:
-                break
+    ranges = _cached_ranges(conn, args.collection, pattern, after, bounds, cap, by_address,
+                            by_country=bool(countries and not geo))
+    for source, column, where, values in ranges:
+        query = (f'SELECT m.endpoint_id,e.canonical,c.country FROM {source} '
+                 f'WHERE {filters} AND {where} ORDER BY {column}')
+        for endpoint, address, declared in conn.execute(query, (*params, *values)):
+            eligible, country = _eligible_member(endpoint, address, declared, args.protocol, countries, geo)
+            if eligible:
+                selected[address] = country
+                members[endpoint] = address
+                if len(members) == cap:
+                    return members, selected
     return members, selected
 
 

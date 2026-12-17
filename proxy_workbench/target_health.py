@@ -1076,7 +1076,7 @@ def _compare_history(config, history, measurements, intervals, windows):
 
 def _review_history(document, now):
     from . import target_health_connectivity, target_health_diagnosis
-    from .proxytool import TARGET_OUTAGE_WINDOW_S
+    from .proxytool import TARGET_OUTAGE_WINDOW_S, row_fresh
 
     if set(document) != {'version', 'config', 'history'}:
         raise ValueError
@@ -1101,10 +1101,15 @@ def _review_history(document, now):
                for i, profile in enumerate(config['targets'])]
     comparisons = _compare_history(config, history, measurements, intervals, windows)
     connectivity = target_health_connectivity.from_history(config, history, comparisons, TARGET_OUTAGE_WINDOW_S)
+    diagnosis = target_health_diagnosis.from_history(config, history, comparisons, connectivity)
+    # Keep historical findings intact. Age the complete last window, including
+    # its real control times (the grouping intervals omit stale controls).
+    diagnosis['latest_window_fresh'] = all(
+        'control_at' in entry and now - min(entry['row']['checked_at'], entry['control_at']) <= TARGET_OUTAGE_WINDOW_S
+        and row_fresh(entry['row'], now) for entry in (history[i] for i in windows[-1]))
     return dict(version=2, total=len(history), sampled=len(history), measurements=measurements,
                 window_seconds=TARGET_OUTAGE_WINDOW_S, targets=targets,
-                comparisons=comparisons, connectivity=connectivity,
-                diagnosis=target_health_diagnosis.from_history(config, history, comparisons, connectivity))
+                comparisons=comparisons, connectivity=connectivity, diagnosis=diagnosis)
 
 
 def _number(text):
