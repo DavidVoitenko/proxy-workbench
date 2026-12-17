@@ -32,7 +32,7 @@ The demonstration addresses in this guide are for offline examples only.
    a fresh optional WebRTC measurement for this phase. Confirm again and
    choose **Capture after and compare**. The second capture uses the
    same origin, policy, device ID, run ID and revision as the first.
-4. Review the four channel verdicts and the separate local browser comparison.
+4. Review the overall result, the four channel verdicts and this tab’s WebRTC comparison.
    **Save report without addresses** exports JSON counts, fixed result codes
    and evidence availability. It omits addresses, hostnames, raw device and
    run IDs, policy contents and the temporary run ticket. The exported report
@@ -69,9 +69,9 @@ inside the observation panel for this run.
    The observation panel never starts or stops a VPN. It waits for the
    successful connection action in this tab, then checks the saved profile
    revision and the single owned activation again before measuring.
-4. Save the same address-free report. This mode has no external WebRTC file
-   input. That channel remains incomplete and the local browser comparison
-   stays separate. Use manual capture to include independent WebRTC evidence.
+4. Review this tab’s WebRTC comparison and save the address-free report.
+   The external WebRTC channel remains incomplete in this mode. Use manual
+   capture to include independent WebRTC evidence.
 
 On Linux, use a saved NetworkManager profile. During a confirmed WireGuard
 connection, NetworkManager 1.52.1 can advance the profile's `VersionId` once.
@@ -92,12 +92,31 @@ VPN connection you made in place. It cannot recall traffic already sent.
 
 ### Browser evidence
 
-The paired capture uses the same local-only ICE routine as **WebRTC in this
-tab** below. The visible address sets stay in this tab. The paired panel
-sends only counts, capture time, visibility state and comparison codes to
-the local Workbench process. It never gives a host candidate the status
-of an externally observed address. Hidden candidates, missing families,
-timeouts and failed collection remain inconclusive.
+Both Desktop modes include a local WebRTC check in the measurement consent.
+Each phase uses the same [local ICE routine](#compare-webrtc-host-candidates-in-one-tab)
+with no STUN or TURN servers. The visible address sets stay in this tab.
+Only counts, capture time, visibility state and comparison codes go to the
+local Workbench process. Even **Show the observed addresses** keeps these
+local candidates hidden.
+
+The result shows how many distinct public host addresses remained visible
+in both phases for each family. For example, if one of two IPv4 addresses
+changes, the set changed but one address remains. In the saved report,
+`tab_webrtc.after.baseline_matches` records each count. A missing family,
+an opaque mDNS name, a timeout or failed collection can leave a count
+unknown (`null`). Zero means both readings were usable and shared no address.
+
+The Desktop summary and `tab_webrtc.status` distinguish three outcomes.
+
+- `retained` means at least one address remained visible.
+- `inconclusive` means no match was established and at least one family
+  could not be compared.
+- `disjoint` means both families were comparable with no matches.
+
+The first two outcomes limit an otherwise clear Desktop result to
+`incomplete`. An external `leak_signal` always takes priority. A local
+comparison alone cannot establish a leak, confirm an exit or clear an
+incomplete channel. The four external channel verdicts stay unchanged.
 
 For a complete four-channel comparison, optionally provide the results
 of your own independent external WebRTC observations. Each file must be a

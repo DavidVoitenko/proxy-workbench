@@ -26,13 +26,21 @@ def _raw(text):
 def _tab(document, policy, previous, now):
     """Only counts and fixed codes can leave the tab. Never use these as egress IPs."""
     fields = {'captured_at', 'state', 'ipv4', 'ipv6', 'comparison'}
-    _require(type(document) is dict and document.keys() == fields)
+    _require(type(document) is dict)
+    if previous and 'baseline_matches' in document:
+        fields.add('baseline_matches')
+    _require(document.keys() == fields)
     stamp = document['captured_at']
     _require(type(stamp) is int and policy['valid_from'] <= stamp <= now and now - stamp <= 60)
     _require(document['state'] in ('visible', 'partial', 'unavailable'))
     codes = document['comparison']
     _require(type(codes) is dict and codes.keys() == {'ipv4', 'ipv6'})
     result = dict(state=document['state'], comparison={})
+    if previous:
+        matches = document.get('baseline_matches', {})
+        if 'baseline_matches' in document:
+            _require(type(matches) is dict and matches.keys() == codes.keys())
+        result['baseline_matches'] = {}
     for channel in ('ipv4', 'ipv6'):
         count = document[channel]
         _require(type(count) is int and 0 <= count <= leaks.MAX_ADDRESSES)
@@ -41,9 +49,30 @@ def _tab(document, policy, previous, now):
             _require(previous and previous['state'] == document['state'] == 'visible'
                      and previous[channel] and count)
             _require(codes[channel] != 'rtcSame' or previous[channel] == count)
+        if previous:
+            # Older tabs reported set equality only. A changed set alone
+            # cannot establish that all addresses have been replaced.
+            same = codes[channel] == 'rtcSame'
+            overlap = matches.get(channel, count if same else None)
+            if codes[channel] == 'rtcUnknown':
+                _require(overlap is None)
+            elif matches:
+                _require(type(overlap) is int and 0 <= overlap <= min(previous[channel], count))
+                _require((previous[channel] == count == overlap) == same)
+            result['baseline_matches'][channel] = overlap
         result[channel] = count
         result['comparison'][channel] = codes[channel]
     return result
+
+
+def _include_tab(report, before, after):
+    matches = after['baseline_matches'].values()
+    status = 'retained' if any(matches) else 'inconclusive' if None in matches else 'disjoint'
+    report['tab_webrtc'] = dict(before=before, after=after, status=status)
+    # Host candidates can raise uncertainty, never prove an egress leak
+    # or replace missing independent evidence.
+    if status != 'disjoint' and report['verdict'] == 'no_leak_observed':
+        report['verdict'] = 'incomplete'
 
 
 def _external(raw, policy, phase, now, first):
@@ -223,7 +252,7 @@ class _Panel:
                 report = leaks.evaluate_pair(observe._json(pair.first), observe._json(snapshot),
                                              observe._json(pair.policy))
                 _require(report['verdict'] != 'invalid_input')
-                report['tab_webrtc'] = {'before': pair.tab, 'after': tab}
+                _include_tab(report, pair.tab, tab)
                 report['external_webrtc'] = {
                     'before': pair.first['channels']['webrtc'] != 'unknown',
                     'after': external != 'unknown',
