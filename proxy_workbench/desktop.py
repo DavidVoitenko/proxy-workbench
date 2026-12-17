@@ -2021,12 +2021,12 @@ class PlatformObserver:
     On macOS the menu bar helper forwards the real ``NSWorkspace`` notifications
     and the real network path, because only the system knows when the lid
     closed. Linux can receive logind and NetworkManager events over the system
-    bus independently of the tray. Underneath the native observers, a poll
+    bus independently of the tray. Windows registers power and IP Helper
+    callbacks without a window. Underneath the native observers, a poll
     compares the wall clock with the monotonic clock: a machine that slept
     comes back with a wall clock that jumped forward and a monotonic clock that
     did not, and that difference is the slept time.  Windows counts sleep inside
-    its monotonic clock, so there the poll sees nothing; that is stated rather
-    than papered over.
+    its monotonic clock, so the poll alone can miss sleep there.
     """
 
     def __init__(self, on_sleep, on_wake, on_network, *, gap_s=WAKE_GAP_S, poll_s=PLATFORM_POLL_S,
@@ -2042,6 +2042,7 @@ class PlatformObserver:
         self._clock_lock = threading.Lock()
         self._native_lock = threading.Lock()
         self._linux_events = None
+        self._windows_events = None
         self._native_sleeping = False
         self._origin_wall = time.time()
         self._origin_mono = time.monotonic()
@@ -2052,8 +2053,12 @@ class PlatformObserver:
         if self._thread is None and not self._stop.is_set():
             if self.platform == 'linux':
                 from .desktop_linux_events import LinuxEvents
-                self._linux_events = LinuxEvents(self._linux_event)
+                self._linux_events = LinuxEvents(self._platform_event)
                 self._linux_events.start()
+            elif self.platform == 'win32':
+                from .desktop_windows_events import WindowsEvents
+                self._windows_events = WindowsEvents(self._platform_event)
+                self._windows_events.start()
             self._thread = threading.Thread(target=self._loop, name='desktop-platform', daemon=True)
             self._thread.start()
         return self
@@ -2062,6 +2067,8 @@ class PlatformObserver:
         self._stop.set()
         if self._linux_events is not None:
             self._linux_events.stop()
+        if self._windows_events is not None:
+            self._windows_events.stop()
         thread, self._thread = self._thread, None
         if thread is not None and thread is not threading.current_thread():
             thread.join(timeout=self.poll_s + 1.0)
@@ -2084,19 +2091,34 @@ class PlatformObserver:
             return max(0.0, drift)
 
     def _poll(self):
-        # Leave a pending logind sleep to its matching wake. The latter
+        # Leave a pending native sleep to its matching wake. The latter
         # consumes the elapsed clock gap even when the timer runs first.
-        gap = None if self._native_sleeping else self._clock_gap()
-        if gap is not None:
-            self.on_wake(slept_s=gap, source='clock')
-        current = network_fingerprint()
+        with self._native_lock:
+            gap = None if self._native_sleeping else self._clock_gap()
+            if gap is not None:
+                self.on_wake(slept_s=gap, source='clock')
+            self._check_network()
+
+    def _check_network(self, *, path_changed=False):
+        try:
+            current = network_fingerprint()
+        except (OSError, ValueError):
+            # A failed sample must not swallow a native path interruption.
+            current = ()
         if current != self._network:
             previous, self._network = self._network, current
             self.on_network(previous=previous, current=current, source='address')
+        elif path_changed:
+            self.on_network(source='path')
 
-    def _linux_event(self, name, body):
+    def _platform_event(self, name, body):
         with self._native_lock:
             if self._stop.is_set():
+                return
+            if name == 'path':
+                # IP Helper sends changes only, never a baseline. A path
+                # change need not involve an address change.
+                self._check_network(path_changed=True)
                 return
             if name == 'sleep':
                 self._native_sleeping = True
@@ -3248,7 +3270,7 @@ class DesktopHost:
     def adopt(self, server):
         self.server = server
         # start_platform precedes GUI startup. Apply the baseline and any
-        # outstanding logind sleep before accepting a subsequent wake.
+        # outstanding native sleep before accepting a subsequent wake.
         with self.observer._native_lock if self.observer is not None else contextlib.nullcontext():
             self.app = getattr(server, 'app', None)
             preview = getattr(self.app, 'vpn_preview', None)
@@ -3721,7 +3743,7 @@ class DesktopHost:
             preview = getattr(self.app, 'vpn_preview', None)
             if preview is not None:
                 preview.delivery.set_network_state(network_state=network_state)
-        if not initial and (changed or (status and source == 'system')):
+        if not initial and (changed or source == 'path' or (status and source == 'system')):
             from .vpn_wake import interrupt
             try:
                 interrupt(self.app, 'network', network_state=network_state,
