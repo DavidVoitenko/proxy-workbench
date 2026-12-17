@@ -287,6 +287,7 @@ class _ExportView:
         self._orders = {}
         self._countries = None
         self._country_union = None
+        self._subset_sorts = {}
         self._by_name = None
         self._collections = None
         self._uniform = {}
@@ -446,7 +447,7 @@ class _ExportView:
             return None
         return column
 
-    def measurement_columns(self, rows, sort, protocol, countries, *, exclude_hosting):
+    def measurement_columns(self, rows, sort, protocol, countries, *, exclude_hosting, latency_only=False):
         """Latency and negated throughput in the selected order.
 
         Like country_union, retain a single order, never thresholds, caller
@@ -457,12 +458,19 @@ class _ExportView:
         """
         if len(rows) > _MAX_MEASUREMENT_ROWS:
             return None
-        key = (sort if sort in _SORT_KEYS else None, protocol, countries, exclude_hosting)
+        # None marks a latency-only entry. Both hosting modes share the
+        # latency column, but a throughput query always needs a complete pair.
+        key = (sort if sort in _SORT_KEYS else None, protocol, countries,
+               None if latency_only else exclude_hosting)
         with self._lock:
             cached = self._measurements
-        if cached is not None and cached[0] == key:
+        if cached is not None and (cached[0] == key or (latency_only and cached[0][:3] == key[:3])):
             return cached[1]
-        columns = self._build_measurements(rows, exclude_hosting=exclude_hosting)
+        if latency_only:
+            latency = self._build_latencies(rows, sort)
+            columns = (latency, None) if latency is not None else None
+        else:
+            columns = self._build_measurements(rows, exclude_hosting=exclude_hosting)
         if columns is None:
             return None
         with self._lock:
@@ -707,6 +715,23 @@ class _ExportView:
                 lat_col = self._latencies.setdefault(lat_key, lat_col)
         return entry, lat_col
 
+    def can_sort_subset(self, sort):
+        """A non-finite key outside a selection can change the relative order inside it."""
+        if sort not in _SORT_KEYS or len(self.fresh) <= _MAX_COUNTRY_UNION_ROWS:
+            # These orders already filtered before sorting.
+            return True
+        with self._lock:
+            if sort in self._subset_sorts:
+                return self._subset_sorts[sort]
+        try:
+            valid = all(math.isfinite(value) for field in _SORT_FIELDS[sort]
+                        for value in map(itemgetter(field), self.fresh) if value is not None)
+        except (KeyError, TypeError, ValueError, OverflowError):
+            valid = False
+        with self._lock:
+            self._subset_sorts[sort] = valid
+        return valid
+
     def country_union(self, sort, protocol, countries):
         """One shared order for a cursor walk, local to this exact freshness window."""
         # parse_countries already sorted and deduplicated the two-letter codes.
@@ -714,25 +739,28 @@ class _ExportView:
         key = (sort if sort in _SORT_KEYS else None, protocol, countries)
         with self._lock:
             cached = self._country_union
+            order = self._orders.get(sort) if len(self.fresh) > _MAX_COUNTRY_UNION_ROWS else None
         if cached is not None and cached[0] == key:
             return cached[1]
-        # For a large publication reuse the usual order, so an oversized
-        # selection never triggers a full sort per page. Otherwise sort only
-        # the matching rows, preserving publication order for equal keys.
-        small = len(self.fresh) <= _MAX_COUNTRY_UNION_ROWS
-        source = self.fresh if small else self.ordered(sort)
-        if protocol:
-            if small:
-                try:
-                    source = [row for row in source if row['protocol'] == protocol]
-                except KeyError:
-                    source = [row for row in source if row.get('protocol') == protocol]
-            else:
+
+        # The limit applies to the selected rows, even when the publication
+        # itself is much larger. Reuse an existing full order if available.
+        def matching(source):
+            if protocol:
                 source = (row for row in source if row.get('protocol') == protocol)
-        rows = self.by_country(source, countries)
+            return self.by_country(source, countries)
+
+        if order is None and not self.can_sort_subset(sort):
+            order = self.ordered(sort)
+        rows = matching(order if order is not None else self.fresh)
         if len(rows) > _MAX_COUNTRY_UNION_ROWS:
-            return rows
-        if small and sort in _SORT_KEYS:
+            if order is not None or sort not in _SORT_KEYS:
+                return rows
+            # This combination cannot be retained. Build the shared order
+            # once so later pages never sort an oversized selection again.
+            del rows
+            return matching(self.ordered(sort))
+        if order is None and sort in _SORT_KEYS:
             rows = sort_rows(rows, sort)
         selected = tuple(rows)
         with self._lock:
@@ -831,9 +859,15 @@ class _ExportView:
                 if self._countries is None:
                     groups = {}
                     for row in rows:
-                        code = geo.normalize_code(row.get('country'))
-                        if code:
-                            groups.setdefault(code, []).append(row)
+                        raw = row.get('country')
+                        # Only normalized codes can be keys in groups.
+                        group = groups.get(raw) if type(raw) is str else None
+                        if group is not None:
+                            group.append(row)
+                        else:
+                            code = geo.normalize_code(raw)
+                            if code:
+                                groups.setdefault(code, []).append(row)
                     self._countries = {key: tuple(group) for key, group in groups.items()}
                 return self._countries.get(next(iter(criterion.include)), ())
         # Most claims are already normalized. Validate non-matches once per
@@ -1433,6 +1467,13 @@ _SORT_KEYS = {
                               -_number(row.get('score'), float('-inf')), row.get('proxy') or ''),
 }
 _DEFAULT_SORT_KEYS = dict(_SORT_KEYS)
+_SORT_FIELDS = {
+    'quality': ('score', 'latency_ms'),
+    'speed': ('latency_ms', 'reliability'),
+    'stability': ('jitter_ms', 'latency_ms'),
+    'uptime': ('uptime', 'checks', 'score'),
+    'bandwidth': ('mbps', 'score'),
+}
 
 
 def _numeric_column(rows, field, missing):
@@ -1906,7 +1947,7 @@ class WorkbenchService(apiv1.Service):
             # An affirmative verdict on every fresh row also covers the
             # selected countries and protocol. Never index a filtered subset
             # under the key of the full order.
-            if (max_age is None or view.status.get('reader_state') != 'ok'
+            if (view.status.get('reader_state') != 'ok'
                     or view.uniform_scope_match(query) is not True):
                 return None
         if bound is not None:
@@ -1921,8 +1962,10 @@ class WorkbenchService(apiv1.Service):
             ceiling = -float(minimum)
             if not math.isfinite(ceiling) or view.status.get('reader_state') != 'ok':
                 return None
-        elif bound is not None and len(countries) > 1 and (
-                max_age is None or view.status.get('reader_state') != 'ok'):
+        # A malformed key in another country can leave the selected
+        # measurements out of order. Prefix searches would then miscount.
+        if len(countries) > 1 and (
+                view.status.get('reader_state') != 'ok' or not view.can_sort_subset(sort)):
             return None
         checked = None
         cutoff = None
@@ -1991,7 +2034,8 @@ class WorkbenchService(apiv1.Service):
         if bound is not None:
             if len(countries) > 1:
                 if columns is None:
-                    columns = view.measurement_columns(rows, sort, protocol, countries, exclude_hosting=False)
+                    columns = view.measurement_columns(rows, sort, protocol, countries,
+                                                       exclude_hosting=False, latency_only=True)
                 if columns is None:
                     return None
                 column = columns[0]
