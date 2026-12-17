@@ -1,15 +1,83 @@
-# OpenClash, HomeProxy and Passwall2 exports for OpenWrt
+# OpenClash, HomeProxy, Passwall2 and Podkop exports for OpenWrt
 
 OpenClash is the default target for a Mihomo rule-mode profile. HomeProxy
 and [Passwall2](#save-passwall2-links-directly-from-vpn-setup) accept node lists.
 VPN setup and the CLI support all three formats.
-The CLI can update an approved local file for any of the three targets.
+The CLI also prepares [one Podkop outbound](#prepare-a-podkop-outbound-from-the-cli)
+and can update an approved local file for any of the four targets.
 It never fetches a subscription, installs a profile, changes router settings
 or contacts a proxy.
 
 **Compatibility is checked at the file-structure level only.** The tests
 use synthetic Workbench data. They do not run the router software,
 validate firmware or test a live connection.
+
+## Prepare a Podkop outbound from the CLI
+
+Podkop's [Proxy → Outbound Config](https://podkop.net/docs/sections/)
+field accepts [one sing-box outbound](https://podkop.net/docs/own-outbound/).
+Workbench writes a single JSON object per file. Podkop
+[assigns the section tag](https://github.com/itdoginfo/podkop/blob/main/podkop/files/usr/lib/sing_box_config_facade.sh#L1488-L1499).
+This CLI export supports [HTTP CONNECT](https://sing-box.sagernet.org/configuration/outbound/http/)
+including HTTPS with certificate verification, and
+[SOCKS5](https://sing-box.sagernet.org/configuration/outbound/socks/) with
+`network` set to `tcp`.
+
+1. Save a fresh personal links export for **one** reviewed access you own.
+   Use a private folder and a new destination. On POSIX use mode `0700` for
+   the folder and `0600` for input files. On Windows restrict access to
+   your account. Without measurements the input must have been saved
+   less than 15 minutes ago.
+2. Proceed only if you manage routing, DNS, UDP rejection, LAN access
+   and IPv6 separately. A TCP outbound alone cannot enforce those rules.
+   If you depend on site, country, application or other device restrictions,
+   keep a full profile in a compatible client. Preview the export.
+
+```sh
+proxy-workbench router-profile --target podkop --input-format links \
+  --input personal-device.txt --output podkop.json \
+  --confirm-owner --confirm-nodes-only --preview
+```
+
+3. Check the selected and omitted positions (starting at zero), file size,
+   omitted policies and credential counts. To include credentials from
+   the source in **plaintext**, add both `--include-credentials` and
+   `--confirm-credentials` to **both** commands. A new preview replaces
+   the previous one. Use the latest `preview_token` in place of `CODE`
+   within 120 seconds, keeping the files and options unchanged.
+
+```sh
+proxy-workbench router-profile --target podkop --input-format links \
+  --input personal-device.txt --output podkop.json \
+  --confirm-owner --confirm-nodes-only --save --confirm-preview CODE
+```
+
+4. On your own OpenWrt router, use the **Proxy** section's **Outbound Config**
+   field for the entire contents of `podkop.json`. Check the server, port,
+   protocol and any TLS settings against the reviewed access. Supply any
+   missing credentials privately. Protect the file and clipboard. Review
+   router policies before using the section.
+
+**Choosing one of several nodes.** For 2–30 candidates, include
+`--measurements checks.json` in both commands. Use the complete
+[matched pair from VPN setup](#choose-the-best-measured-nodes), either
+HomeProxy or Passwall2 links with their matching results, as input.
+Even with a larger `--max-exits`, the file contains only the top-ranked
+node. If that object exceeds `--max-bytes` (default 65,536, maximum
+262,144), export stops. Workbench never substitutes a lower-ranked node.
+
+Every candidate must be representable. Workbench rejects SOCKS4, SOCKS5h,
+duplicate identities after credential removal and ambiguous SOCKS DNS
+settings. With `--input-format clash`, only the standard unrestricted
+Workbench `Personal` selector is eligible. Extra rules, pinned routes
+and deny-all policies block export.
+
+**Local refresh.** A one-time save consumes its approval. To allow local
+updates, use a new destination, replace `--preview` with `--preview-refresh`
+and replace `--save` with `--enable-refresh`. Follow the
+[local refresh and revocation steps](#refresh-homeproxy-from-local-files)
+with `--target podkop` and the same paths. Review each new outbound before
+manual import. Revocation leaves the last file and router settings intact.
 
 ## Save Passwall2 links directly from VPN setup
 

@@ -1,4 +1,4 @@
-"""Private on-disk evidence for ranked HomeProxy and Passwall2 exports."""
+"""Private on-disk evidence for ranked HomeProxy, Passwall2 and Podkop exports."""
 from __future__ import annotations
 
 import hashlib
@@ -7,9 +7,9 @@ import math
 import re
 import time
 
-from . import route_policy
-from .router_profile import MAX_BYTES, MAX_SELECTION, _node_links, _node_entries, _node_report, _review
-from .vpn_exits import VpnError
+from . import route_policy, vpn_core, vpn_devices
+from .router_profile import MAX_BYTES, MAX_SELECTION, _node_links, _node_entries, _node_report, _node_schemes, _review
+from .vpn_exits import Exit, Source, VpnError
 from .vpn_personal import MAX_AGE
 
 
@@ -88,6 +88,19 @@ def _scores(results):
         raise VpnError('incomparable_checks') from None
 
 
+def _podkop(entry, count, max_bytes, credentials):
+    """Podkop assigns a section tag to a single sing-box outbound object."""
+    outbound = vpn_devices._outbound(Exit(entry, Source.IMPORT), credentials)
+    del outbound['tag']
+    if outbound['type'] == 'socks':
+        outbound['network'] = 'tcp'
+    raw = vpn_core._encode(outbound).to_bytes()
+    if len(raw) > max_bytes:
+        raise VpnError('profile_too_large')
+    return raw, dict(target='podkop', nodes_only=True, rules_exported=False, exits=1, source_exits=count,
+                     omitted=count - 1, bytes=len(raw), credentials='username' in outbound)
+
+
 def prepare(args, raw, source_info, evidence):
     source, labelled = raw, None
     if evidence is not None and args.input_format == 'links' and b'#' in raw:
@@ -96,9 +109,9 @@ def prepare(args, raw, source_info, evidence):
         if len(raw) > MAX_BYTES or raw.count(b'\n') > MAX_SELECTION:
             raise VpnError('invalid_limit')
         urls = [line.partition(b'#')[0] for line in raw.removesuffix(b'\n').split(b'\n')]
-        # A legacy HomeProxy pair is also a valid input for Passwall2. Once
-        # any TLS flag appears, require the entire Passwall2 representation.
-        labelled = 'passwall2' if args.target == 'passwall2' and b'?' in raw else 'homeproxy'
+        # Accept either Desktop pair for Passwall2 or Podkop. Once any TLS
+        # flag appears, require the entire Passwall2 representation.
+        labelled = 'passwall2' if args.target in ('passwall2', 'podkop') and b'?' in raw else 'homeproxy'
         if labelled == 'passwall2':
             urls = [url.removesuffix(b'?allowinsecure=0') for url in urls]
         source = b'\n'.join(urls) + b'\n'
@@ -109,10 +122,17 @@ def prepare(args, raw, source_info, evidence):
     # removal. A future selection must never silently merge two accounts.
     if len({item.key for item in entries}) != len(entries):
         raise VpnError(f'{args.target}_duplicate_node')
-    _, full = _node_links(entries, MAX_SELECTION, MAX_BYTES, args.include_credentials, target=args.target)
+    if args.target == 'podkop':
+        _node_schemes(entries, args.target)
+        if not args.include_credentials and len({item.endpoint.canonical for item in entries}) != len(entries):
+            raise VpnError('podkop_duplicate_node')
+        # One Outbound Config field takes one object, even with a larger CLI cap.
+        trim = len(entries) > 1
+    else:
+        _, full = _node_links(entries, MAX_SELECTION, MAX_BYTES, args.include_credentials, target=args.target)
+        trim = len(entries) > args.max_exits or full['bytes'] > args.max_bytes or full['omitted']
     if labelled is not None and _node_links(entries, MAX_SELECTION, MAX_BYTES, True, target=labelled)[0] != raw:
         raise VpnError('invalid_profile')
-    trim = len(entries) > args.max_exits or full['bytes'] > args.max_bytes or full['omitted']
     order = list(range(len(entries)))
     profile = None
     if evidence is not None:
@@ -125,9 +145,12 @@ def prepare(args, raw, source_info, evidence):
         deadline = source_info.st_mtime + MAX_AGE
         if not source_info.st_mtime <= time.time() < deadline:
             raise VpnError('snapshot_expired')
-    output, report = _node_links([entries[i] for i in order], args.max_exits, args.max_bytes,
-                                 args.include_credentials, target=args.target)
-    _node_report(report, entries, order, args.max_exits, args.include_credentials)
+    if args.target == 'podkop':
+        output, report = _podkop(entries[order[0]], len(entries), args.max_bytes, args.include_credentials)
+    else:
+        output, report = _node_links([entries[i] for i in order], args.max_exits, args.max_bytes,
+                                     args.include_credentials, target=args.target)
+    _node_report(report, entries, order, 1 if args.target == 'podkop' else args.max_exits, args.include_credentials)
     rows = (_review(raw)['proxies'] if args.input_format == 'clash' else
             [item.endpoint.url(item if item.username is not None else None) for item in entries])
     return output, report, rows, profile, deadline
