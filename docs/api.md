@@ -771,7 +771,11 @@ of the numeric bounds. No access key, cursor or requested threshold is
 stored in the index. It expires on a freshness transition or publication.
 
 - `sort=speed&max_latency_ms=400` can find the last qualifying latency
-  by binary search for all countries or one selected country.
+  by binary search, including for a list such as `country=DE,NL`.
+  For several countries, the server can sort just the fresh rows matching
+  the countries and protocol, even in a larger publication. It retains
+  one such order of up to 131,072 rows. Later pages can use the same
+  latency column without reading throughput or walking earlier pages.
 - `sort=bandwidth&min_mbps=4` uses binary search on descending throughput.
   Equal readings are included. A missing measurement never meets a limit.
 - You can combine `min_mbps` with `max_latency_ms`, multiple countries,
@@ -799,9 +803,10 @@ positions in a request-local array. A page reads the selected row objects
 at those positions. Reusing the same cursor still rechecks the caller and
 the current time. An expired tail can produce an empty page.
 
-For fresh rows with no numeric limits, the service can verify once per
-publication window that a collection, profile, revision or anonymity level
-is uniform. It records only the uniformity flag for each requested field.
+For fresh rows, the service can verify once per publication window
+that a collection, profile, revision or anonymity level is uniform.
+This also works with latency and throughput limits. The server records
+only the uniformity flag for each requested field.
 Each caller still needs access to the whole publication to use this shortcut.
 
 Larger selections, partial permissions, mixed fields, additional filters
