@@ -832,10 +832,17 @@ positions on the way to a deep page.
 The index covers one order and hosting mode per freshness window. It uses
 one 32-bit position array and at most 384 KiB of measurement bitmap data.
 For restricted reads, the server can group rows by collection, profile,
-revision and anonymity during the first measurement scan. This can add
-work to the first page when few rows meet the limits. The groups share
-the same row order, using up to 64 disjoint bitmaps. Each bitmap needs
-at most 16 KiB of bits.
+revision and anonymity during the first measurement scan. It reuses the
+first page’s separate latency and throughput masks on the next page and
+adjusts the expired positions for the current time. Building these masks
+can add work to the first page when few rows meet the limits. The groups
+share the same row order, using up to 64 disjoint bitmaps. Each bitmap
+needs at most 16 KiB of bits.
+
+Finding even one collection outside the key’s scope lets the server skip
+a separate scan of all collection IDs. It can skip per-row or per-group
+access checks only after confirming that the key covers every collection.
+
 The server checks each group's access on every request and discards the
 combined selection after use. More groups or unsupported fields fall back
 to the usual scan. Changing sort, protocol, countries or hosting mode can

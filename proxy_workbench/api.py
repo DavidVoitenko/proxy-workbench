@@ -298,6 +298,7 @@ class _ExportView:
         self._subset_sorts = {}
         self._by_name = None
         self._collections = None
+        self._collection_sample = None
         self._uniform = {}
         self._scope_order = None
         # Not carried into the next window: a column is rebuilt from the
@@ -307,7 +308,7 @@ class _ExportView:
         self._checked_at = None
         self._rank_lock = threading.Lock()
         self._rank_key = None
-        self._ranks = None
+        self._first_masks = self._ranks = None
         self._scope_groups = None
         # A token cannot alias a newer view, even when Python reuses a row id.
         # Holding just the token in an ETag cache never retains the publication.
@@ -628,47 +629,39 @@ class _ExportView:
             return None
         scope_masks = _ScopeMasks(n) if scoped else None
         inf = math.inf
-        ca_vals = [0.0] * n
-        lat_vals = [inf] * n
-        bw_vals = [inf] * n
+        timestamps = array('d', [0.0]) * n
+        latency = array('d', [inf]) * n
+        bandwidth = array('d', [inf]) * n
+        oldest, newest = inf, -inf
         try:
             for i, row in enumerate(rows):
                 checked = row['checked_at']
                 if type(checked) not in _NUMERIC_TYPES:
                     return None
-                ca_vals[i] = checked
+                checked = float(checked)
+                if not math.isfinite(checked):
+                    return None
+                if checked < oldest:
+                    oldest = checked
+                if checked > newest:
+                    newest = checked
+                timestamps[i] = checked
                 if scope_masks is not None:
                     scope_masks.add(i, row)
                 ms = row['latency_ms']
                 if ms is not None:
-                    if type(ms) not in _NUMERIC_TYPES:
+                    if type(ms) not in _NUMERIC_TYPES or ms != ms:
                         return None
-                    lat_vals[i] = ms
+                    latency[i] = ms
                 mb = row['mbps']
                 if mb is not None:
-                    if type(mb) not in _NUMERIC_TYPES:
+                    if type(mb) not in _NUMERIC_TYPES or mb != mb:
                         return None
                     if exclude_hosting and row['hosting']:
-                        if type(mb) is float:
-                            if mb != mb:
-                                return None
-                        else:
-                            float(mb)
+                        float(mb)  # Preserve overflow checks even for excluded rows.
                     else:
-                        bw_vals[i] = -mb
-            timestamps = array('d', ca_vals)
-            latency = array('d', lat_vals)
-            bandwidth = array('d', bw_vals)
+                        bandwidth[i] = -mb
         except (KeyError, TypeError, ValueError, OverflowError):
-            return None
-        oldest = min(timestamps)
-        newest = max(timestamps)
-        if not (math.isfinite(oldest) and math.isfinite(newest)):
-            return None
-        if math.isnan(sum(timestamps)) and any(map(math.isnan, timestamps)):
-            return None
-        if (math.isnan(sum(latency)) and any(map(math.isnan, latency))) or (
-                math.isnan(sum(bandwidth)) and any(map(math.isnan, bandwidth))):
             return None
         entry = timestamps, oldest, newest
         columns = latency, bandwidth
@@ -804,7 +797,7 @@ class _ExportView:
             first = key != self._rank_key
             if first:
                 self._rank_key = key
-                self._ranks = self._scope_groups = None
+                self._first_masks = self._ranks = self._scope_groups = None
                 if not scoped:
                     return None
             if scoped and self._scope_groups is None:
@@ -819,22 +812,31 @@ class _ExportView:
             if scoped and not self._scope_groups:
                 return None
             latency, bandwidth = columns
-            if first:
-                # The groups replace the first page's per-row access scan.
-                # Only a repeat needs a sorted timestamp column.
-                bits = bytearray((len(rows) + 7) // 8)
-                for i, stamp in enumerate(timestamps):
-                    if stamp >= cutoff and latency[i] <= bound and bandwidth[i] <= ceiling:
-                        bits[i >> 3] |= 1 << (i & 7)
-                return _MaskedRows(rows, int.from_bytes(bits, 'little'), self._scope_groups)
             if self._ranks is None:
-                sort, _, _, exclude_hosting = key
-                self._ranks = (_ThresholdMask(ordered=sort == 'speed'),
-                               _ThresholdMask(ordered=sort == 'bandwidth' and not exclude_hosting),
-                               _AgePrefix(timestamps))
-            ms, throughput, age = self._ranks
-            matches = ms.match(latency, bound) & throughput.match(bandwidth, ceiling)
-            matches &= ~age.expired(timestamps, cutoff)
+                if self._first_masks is None:
+                    sort, _, _, exclude_hosting = key
+                    ms = _ThresholdMask(ordered=sort == 'speed')
+                    throughput = _ThresholdMask(ordered=sort == 'bandwidth' and not exclude_hosting)
+                    expired = 0
+                else:
+                    ms, throughput, expired = self._first_masks
+                if first:
+                    # Build each independent mask once. The timestamp order
+                    # is only needed when the cutoff can change on a repeat.
+                    digits = bytearray(b'0') * len(rows)
+                    for i, stamp in enumerate(timestamps):
+                        if stamp < cutoff:
+                            digits[i] = 49
+                    digits.reverse()
+                    expired = int(digits, 2)
+                    self._first_masks = ms, throughput, expired
+                else:
+                    self._ranks = (ms, throughput, _AgePrefix(timestamps, expired))
+                    self._first_masks = None
+            if self._ranks is not None:
+                ms, throughput, age = self._ranks
+                expired = age.expired(timestamps, cutoff)
+            matches = ms.match(latency, bound) & throughput.match(bandwidth, ceiling) & ~expired
             return _MaskedRows(rows, matches, self._scope_groups if scoped else None)
 
     def _uniform_field(self, field):
@@ -885,15 +887,23 @@ class _ExportView:
                 self._scope_order = rows, selected
         return selected
 
-    def collection_ids(self):
-        """Every ``collection_id`` the generation carries, fresh or not."""
+    def all_collections_allowed(self, allowed):
+        """One out-of-scope collection disproves full access. Only a full scan proves it."""
         with self._lock:
             if self._collections is None:
+                if len(self.rows) >= _MIN_RANK_ROWS:
+                    if self._collection_sample is None:
+                        sample = self.rows[:16] + self.rows[-16:]
+                        self._collection_sample = frozenset(row.get('collection_id')
+                                                            for row in sample)
+                    if not self._collection_sample <= allowed:
+                        return False
                 try:
                     self._collections = frozenset({row['collection_id'] for row in self.rows})
                 except KeyError:
                     self._collections = frozenset(row.get('collection_id') for row in self.rows)
-            return self._collections
+                self._collection_sample = None
+            return self._collections <= allowed
 
     def find(self, name):
         """The first published match for each public result identifier."""
@@ -1049,9 +1059,13 @@ class _ThresholdMask:
 class _AgePrefix:
     """Recent expired prefixes by position count, never by request time."""
 
-    def __init__(self, column):
+    def __init__(self, column, expired=0):
         self.order = array('I', sorted(range(len(column)), key=column.__getitem__))
         self.recent = OrderedDict()
+        if expired:
+            # All positions below the first cutoff form a strict prefix,
+            # including ties. Only the count, never the cutoff, is retained.
+            self.recent[expired.bit_count()] = expired
 
     def expired(self, column, cutoff):
         count = bisect_left(self.order, cutoff, key=column.__getitem__)
@@ -2104,7 +2118,7 @@ class WorkbenchService(apiv1.Service):
         allowed = _scope_values(call.principal, 'collections')
         # Every row of this generation inside the key's scope: the per-row
         # collection check could not remove anything.
-        in_scope = allowed is None or view.collection_ids() <= allowed
+        in_scope = allowed is None or view.all_collections_allowed(allowed)
         countries = geoip.parse_countries(str(query['country'])) if query.get('country') else ()
         # A legacy table can contain non-numeric or NaN sort keys. Keep
         # its original sort-before-filter order even for a single country.
