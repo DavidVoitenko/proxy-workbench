@@ -57,6 +57,7 @@ _TOOLS = {
     'home-metrics': '--data= --min= --max-age= --label= --format= --write=',
     'vpn-policy/explain': '--file= --blocklist= --transport=',
     'vpn-policy/linux-status': '--verify-firewall',
+    'vpn-policy/windows-status': '--split-stdin',
     'vpn-policy/macos-status': '',
     'vpn-policy/macos-service': '--profile= --output= --data= --confirm-owner --confirm=',
     'vpn-policy/linux-guard': '--profile= --output= --core-uid= --systemd= --confirm-owner --confirm=',

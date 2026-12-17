@@ -36,7 +36,7 @@ def wait(message, probe, timeout=25):
 class MemoryRun:
     """The worker has no access to the user's Run key through winreg."""
 
-    HKEY_CURRENT_USER, KEY_SET_VALUE, REG_SZ = 1, 2, 1
+    HKEY_CURRENT_USER, KEY_QUERY_VALUE, KEY_SET_VALUE, REG_SZ = 1, 1, 2, 1
     line = None
 
     def OpenKey(self, root, path, *args):
@@ -184,7 +184,7 @@ def exercise(home, enabled):
     platform_tray.remember(layout, True)
     entry = desktop.enable_autostart(layout, gateway=enabled)
     require(entry.enabled and registry.line == subprocess.list2cmdline(entry.command)
-            and entry.command[:2] == (sys.executable, str(Path(desktop.__file__).resolve()))
+            and entry.command[:2] == (str(desktop._windows_programs(sys.executable)[0]), str(Path(desktop.__file__).resolve()))
             and entry.command[2:] == ('--background', '--data', str(layout.data)),
             'incorrect Windows login command')
     result = []

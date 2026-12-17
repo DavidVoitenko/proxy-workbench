@@ -167,13 +167,26 @@ Keep the directory private. This saved-settings mode requires `--once` and refus
 
 ### Periodic private snapshots of running ports
 
-On macOS or Linux, start the interface with local archive support for
-this session. Use the same data directory for both commands. This opt-in
-allows the interface to signal which group ports are running. It creates
-no schedule and opens no extra listener.
+Start the interface with local archive support for this session. Use the
+same account and data directory for both commands. This opt-in allows the
+interface to signal which group ports are running. It creates no schedule
+and opens no extra listener.
+
+On macOS or Linux, run the following command.
 
 ```sh
 PROXY_WORKBENCH_LOCAL_ARCHIVE=1 proxy-workbench gui --data ./data
+```
+
+On Windows, use Python 3.13 or later for both processes. Keep the data and
+archive on a fixed local disk with Windows file permissions and locking,
+such as NTFS. Network drives, junctions and other reparse points are
+refused. Start the interface from a dedicated PowerShell window and close
+that window after quitting the interface.
+
+```powershell
+$env:PROXY_WORKBENCH_LOCAL_ARCHIVE = '1'
+proxy-workbench gui --data ./data
 ```
 
 In **Rotating Gateway → Group ports**, review the group and start its
@@ -186,6 +199,17 @@ In a second terminal, preview a one-hour session with checks every
 
 ```sh
 until_time=$(($(date +%s) + 3600))
+```
+
+In PowerShell, set the deadline with this command instead.
+
+```powershell
+$until_time = [DateTimeOffset]::UtcNow.ToUnixTimeSeconds() + 3600
+```
+
+Then run the same preview command on either platform.
+
+```sh
 proxy-workbench export-events --data ./data --archive ./private/history --local-port 8901 --watch-local --interval 900 --local-until "$until_time"
 ```
 
@@ -222,9 +246,11 @@ Before using a copy, check the selected group again. Another program can
 reuse a stopped port. The interface holds an exclusive lock on a temporary
 owner-only file in the data directory and refreshes it from each selected
 listener's event loop every two seconds. A missing lock or a timestamp
-six seconds old fails verification. This local signal requires a trusted
-account and filesystem with advisory locking. It cannot certify upstream
-availability or keep the port running after a check.
+six seconds old fails verification. On Windows, the interface updates the
+open file handle. The watcher checks the owner, access rules, file identity
+and exclusive lock. Windows deletes the signal file when its handles close.
+This local signal requires a trusted account and filesystem. It cannot
+certify upstream availability or keep the port running after a check.
 
 ## Enable local delivery explicitly
 

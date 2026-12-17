@@ -54,6 +54,7 @@ class WindowsPort(Case):
                      '--allow', 'service.example.test=192.0.2.3:443', '--seconds', '1']
         self.events, self.results = [], []
         self.allow_all, self.foreign, self.invalid = False, False, False
+        self.on_greeting = lambda: None
 
     def track(self, endpoint, **kwargs):
         self.assertEqual(endpoint[0], _ADDR)
@@ -83,6 +84,8 @@ class WindowsPort(Case):
         number = config['mixed-port']
         self.api.rows = [_row(number)]
         with ThreadingTCPServer((config['bind-address'], number), _Socks) as mixed:
+            mixed.method = b'\x05\x02'
+            mixed.on_greeting = self.on_greeting
             mixed.password, mixed.results, mixed.allow_all = _PASSWORD.encode(), self.results, self.allow_all
             thread = threading.Thread(target=mixed.serve_forever, args=(.01,), daemon=True)
             thread.start()
@@ -121,6 +124,25 @@ class WindowsPort(Case):
                 self.assertEqual(self.invoke('--confirm', token, code=2), [dict(ok=False, code=reason)])
                 self.assertEqual(self.events, ['check', 'start', 'stop'])
                 self.assertEqual(self.results, [False])
+
+    def _replace_listener(self):
+        row = self.api.rows[0]
+        self.api.rows[0] = row[:24] + (124).to_bytes(8, 'little') + row[32:]
+
+    def test_same_process_rebind_before_password(self):
+        self.on_greeting = self._replace_listener
+        token = self.invoke()[0]['confirm']
+        self.assertEqual(self.invoke('--confirm', token, code=2), [dict(ok=False, code='not_owned')])
+        self.assertEqual(self.results, [])
+        self.assertEqual(self.events, ['check', 'start', 'stop'])
+
+    def test_same_process_rebind_during_service_stops_job(self):
+        token = self.invoke()[0]['confirm']
+        with patch.object(port.time, 'sleep', side_effect=lambda _: self._replace_listener()):
+            listening, error = self.invoke('--confirm', token, code=2)
+        self.assertEqual(listening['state'], 'listening')
+        self.assertEqual(error['code'], 'not_owned')
+        self.assertEqual(self.events, ['check', 'start', 'stop'])
 
     def test_invalid_or_replaced_core_never_listens(self):
         token = self.invoke()[0]['confirm']

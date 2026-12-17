@@ -138,6 +138,9 @@ class WindowsCheck(unittest.TestCase):
     def test_both_tun_checks_send_exact_rendered_document_on_stdin(self):
         for options, document in (
             (dict(tun_dns=DNS, split_file=True), core.split_document(POOL, DNS)),
+            (dict(target='windows', tun_dns=DNS, split_file=True), core.split_document(POOL, DNS, target='windows')),
+            (dict(target='windows', default_resolver=DNS.upstream_ip),
+             core.default_route_document(POOL, DNS.upstream_ip, target='windows')),
             (dict(default_resolver=DNS.upstream_ip), core.default_route_document(POOL, DNS.upstream_ip)),
         ):
             self.assertIs(self.adapter.check(POOL, **options), CheckStatus.OK)

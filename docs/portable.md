@@ -383,7 +383,10 @@ There is no native Arm64 desktop package. The separate core follows the
 native host reported by [IsWow64Process2](https://learn.microsoft.com/en-us/windows/win32/api/wow64apiset/nf-wow64apiset-iswow64process2).
 The core manager reports `unsupported_platform` if this call is unavailable,
 fails or reports an unsupported machine. Selecting an archive does not enable
-drivers or establish VPN connectivity.
+drivers or establish VPN connectivity. Before offering a Windows x64
+update on Arm64, the updater also requires a successful
+[Windows x64 capability check](https://learn.microsoft.com/en-us/windows/win32/api/wow64apiset/nf-wow64apiset-iswow64guestmachinesupported).
+An unknown result stops the update.
 
 From the extracted **kit** directory in PowerShell, check both paths and
 the `platform` field offline. The CLI writes redirected reports in UTF-8.

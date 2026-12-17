@@ -12,7 +12,7 @@ from types import SimpleNamespace
 import unittest
 from unittest.mock import patch
 
-from proxy_workbench import __main__ as launcher, desktop, gui
+from proxy_workbench import __main__ as launcher, desktop, gui, platform_tray, tray_settings
 
 
 class RunKey:
@@ -157,6 +157,65 @@ class WindowsLogin(unittest.TestCase):
                 desktop.enable_autostart(self.layout)
         self.assertFalse(self.path.exists())
         self.assertFalse(self.reg.writes)
+
+    def _tray_app(self):
+        os.environ.pop(platform_tray.TRAY_ENV, None)
+        self.tray = self.enterContext(patch.object(platform_tray, 'PlatformTray')).return_value
+        self.tray.status.return_value = dict(running=True)
+        host = desktop.DesktopHost(self.layout)
+        host.app = SimpleNamespace(data=self.data, _desktop_host=host)
+        return host.app
+
+    def test_help_apply_saves_login_and_tray_once_then_syncs_the_tray(self):
+        desktop.update_preferences(self.layout, platform_tray={'icon': 'saved.ico'})
+        app = self._tray_app()
+        for enabled in (True, False):
+            with self.subTest(enabled=enabled), patch.object(
+                    desktop, 'save_preferences', wraps=desktop.save_preferences) as save:
+                result = tray_settings.handler(app, dict(action='save', confirmed=True, enabled=enabled,
+                                                         autostart=enabled, gateway=enabled))
+                self.assertTrue(result['ok'])
+                save.assert_called_once()
+                self.assertIs(self.reg.value is not None, enabled)
+                for field in ('enabled', 'autostart', 'gateway'):
+                    self.assertIs(result[field], enabled)
+                prefs = desktop.read_preferences(self.layout)
+                self.assertIs(prefs['autostart']['enabled'], enabled)
+                self.assertIs(prefs['autostart']['gateway'], enabled)
+                self.assertIs(prefs['platform_tray']['enabled'], enabled)
+                self.assertEqual(prefs['platform_tray']['icon'], 'saved.ico')
+                self.assertIs(app._desktop_host.tray, self.tray if enabled else None)
+        self.tray.start.assert_called_once_with()
+        self.tray.stop.assert_called_once_with()
+
+    def test_help_apply_failure_restores_run_and_preserves_both_choices(self):
+        # Opposite settings ensure Apply forwards the tray choice independently of login.
+        desktop.update_preferences(self.layout, platform_tray={'enabled': True})
+        app = self._tray_app()
+        command = subprocess.list2cmdline(desktop.autostart_command(layout=self.layout))
+        login = (command, self.reg.REG_SZ)
+        for enabled in (True, False):
+            if not enabled:
+                desktop.enable_autostart(self.layout, gateway=True, tray_enabled=False)
+            with self.subTest(enabled=enabled):
+                previous = self.reg.value
+                original = self.path.read_bytes()
+                self.reg.writes.clear()
+                with patch.object(desktop, 'save_preferences', side_effect=PermissionError) as save:
+                    result = tray_settings.handler(app, dict(action='save', confirmed=True, enabled=not enabled,
+                                                             autostart=enabled, gateway=False))
+                self.assertEqual(result, dict(ok=False, code='save_failed'))
+                save.assert_called_once()
+                self.assertIs(save.call_args.args[1]['platform_tray']['enabled'], not enabled)
+                self.assertEqual(self.reg.writes, [login if enabled else None, previous])
+                self.assertEqual(self.reg.value, previous)
+                self.assertEqual(self.path.read_bytes(), original)
+                status = tray_settings.handler(app, dict(action='status'))
+                self.assertIs(status['autostart'], not enabled)
+                self.assertIs(status['gateway'], not enabled)
+                self.assertIs(status['enabled'], enabled)
+        self.tray.start.assert_not_called()
+        self.tray.stop.assert_not_called()
 
     def test_failed_preferences_write_restores_exact_legacy_value_or_absence(self):
         desktop.update_preferences(self.layout, custom={'preserve': True}, platform_tray={'icon': 'saved.ico'})

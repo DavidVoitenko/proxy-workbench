@@ -28,6 +28,8 @@ proxy-workbench
 
 Это способ установки для [задачи №3](https://github.com/DavidVoitenko/proxy-workbench/issues/3). Если команда недоступна после установки, выполните `pipx ensurepath` и откройте новый терминал. В папке с исходниками используйте `Start.bat`, `Start.command` или `./run.sh`.
 
+**Рабочая ветка.** В Windows в разделе «Помощь» можно одновременно настроить [фоновый запуск при входе и значок в трее](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/windows-login.md). Desktop откроет выбранный профиль. Перед установкой проверьте [совместимость с x64 и ARM64](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/portable.md#windows-architecture-and-core-selection). Если обновление прервалось, [возобновите восстановление](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/update-preflight.md#retry-a-windows-desktop-restore-after-a-forced-exit).
+
 **Рабочая ветка.** В подписанной версии Mac можно [однократно сверить подготовленный выпуск](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/update-mirrors.md#check-github-once-on-macos) без включения ежедневного опроса GitHub. Для резервного копирования и открытия DMG нужно отдельное подтверждение.
 
 **Рабочая ветка.** [Зашифрованный перенос](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/workspace-transfer.md#scope) со схемы 20 восстанавливает коллекции в новой папке со схемой 21. Сохраните исходные файлы до сравнения коллекций.
@@ -150,6 +152,8 @@ proxy-workbench run --no-sources --input ./my-proxies.txt --url https://example.
 Откройте «Шлюз», включите локальный порт и скопируйте адрес. Укажите его в настройках прокси нужной программы. Обычно это `http://127.0.0.1:8899` или `socks5h://127.0.0.1:8899`. Используйте порт, который показывает приложение. Оставьте доступ из локальной сети выключенным, если вам не нужно подключать другие устройства.
 
 Откройте свою страницу из подключённой программы. Если браузер не подключается, убедитесь, что шлюз запущен и есть хотя бы один свежий адрес. При остановке верните прежние настройки браузера. Для конфиденциальных данных используйте только доверенные выходы.
+
+**Рабочая ветка.** Для [личного туннеля Windows](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/vpn-preview.ru.md#профиль-для-windows) выберите Windows в настройках VPN. Сохраните профиль для маршрута по умолчанию или списка адресов. Запустите совместимый клиент отдельно и [проверьте маршруты](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/vpn-windows-status.md#check-selected-ipv4-routes). Для одного разрешённого TCP-сервиса есть команды [WireGuard](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/wireguard-port.md#open-one-port-on-windows) и [OpenSSH](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/ssh-port.md#windows-command-line).
 
 **Рабочая ветка.** В настройках VPN можно [открыть порт с паролем](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/vpn-preview.ru.md#локальный-порт-с-паролем) для одного проверенного личного прокси. Для Mac [выберите macOS при выгрузке](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/vpn-preview.ru.md#профиль-для-macos). Для установки службы нужен подписанный помощник. В Linux [сверьте свежий снимок правил](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/vpn-linux-status.md#verify-a-recent-firewall-snapshot) через `vpn-policy linux-status --verify-firewall`.
 
@@ -292,6 +296,8 @@ printf 'Authorization: Bearer %s\n' "${PROXY_WORKBENCH_KEY:?}" |
 proxy-workbench export --data ./my-run --top 20 --sort quality
 ```
 
+**Рабочая ветка.** В Windows с Python 3.13 и новее можно [периодически сохранять снимки работающих портов групп](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/export-events.md#periodic-private-snapshots-of-running-ports) в закрытой папке локального диска. После перезапуска порта подтвердите новый сеанс.
+
 **Рабочая ветка.** Для [серии разрешённых замеров в одном HAR](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/owner-fetch.md#save-several-checks-in-one-har) используйте `owner-har --timeline`. Передайте прежний файл через `--before` и укажите новый путь для результата.
 
 **Рабочая ветка.** Для [выгрузки одной очереди](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/proxybroker.md#save-a-queue-to-a-new-file) укажите источник и параметры `proxybroker find -f txt -o addresses.txt`. Перед [обновлением региональных настроек DNS](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/dns-lab.md#refresh-a-saved-regional-pair) остановите оба клиента и подтвердите новую ревизию.
@@ -367,6 +373,8 @@ proxy-workbench export --data ./my-run --top 20 --sort quality
 <a id="help"></a>
 
 ## Решение проблем
+
+**Рабочая ветка.** При смене Wi-Fi в Windows [сверьте текущее подключение](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/vpn-wake.md#events-and-limits) перед возобновлением личного шлюза. Если панель задач перезапустилась, см. [восстановление значка в трее](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/platform-tray.md#windows-explorer-restarts).
 
 **Рабочая ветка.** Остановите личный порт перед [сверкой и обновлением корпоративного PAC](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/corporate-pac.md#personal-pac-update). На Mac [проверьте состояние службы](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/vpn-macos-status.md) от обычной учётной записи.
 

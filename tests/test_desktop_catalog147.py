@@ -66,7 +66,8 @@ class DesktopCatalog(unittest.TestCase):
         else:
             args = ['--catalog', str(self.output), '--release-dir', str(self.dist)]
         args.extend(['--data', str(self.data), '--publisher-key', public or self.public])
-        with patch.object(check.sys, 'platform', system), patch.object(check.platform, 'machine', return_value=machine):
+        with patch.object(check.sys, 'platform', system), patch.object(check, '_windows_x64_available', return_value=machine.lower() in ('amd64', 'x86_64')), \
+                patch.object(check.platform, 'machine', return_value=machine):
             result = self.invoke(__main__.main, ['update-preflight', *args])
         self.assertFalse(result['applied'] or result['backup_created'])
         return result

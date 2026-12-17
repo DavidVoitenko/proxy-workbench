@@ -173,12 +173,35 @@ def _require_release_dir(directory):
     raise Refusal('local_release_directory_required')
 
 
+def _windows_x64_available():
+    """Desktop ships as x64. A native ARM64 core is a separate download."""
+    import ctypes
+    from . import vpn_distribution
+
+    try:
+        native = vpn_distribution._windows_machine()
+        if native != 'arm64':
+            return native == 'amd64'
+        # ARM64 may support only x86 emulation. Require a successful HRESULT
+        # and a positive BOOL for IMAGE_FILE_MACHINE_AMD64 specifically.
+        kernel = ctypes.WinDLL('kernel32.dll', winmode=0x800)
+        guest = kernel.IsWow64GuestMachineSupported
+        guest.argtypes = [ctypes.c_ushort, ctypes.POINTER(ctypes.c_int)]
+        guest.restype = ctypes.c_int32
+        supported = ctypes.c_int()
+        status = guest(0x8664, ctypes.byref(supported))
+        return status == 0 and bool(supported.value)
+    except (AttributeError, ctypes.ArgumentError, OSError):
+        return False
+
+
 def _target(version):
-    machine = platform.machine().lower()
-    if sys.platform == 'darwin' and machine in ('arm64', 'x86_64'):
-        suffix = 'macos-' + machine + '.dmg'
-    elif sys.platform == 'win32' and machine in ('amd64', 'x86_64'):
+    if sys.platform == 'win32':
+        if not _windows_x64_available():
+            raise Refusal('unsupported_desktop_target')
         suffix = 'windows-x64-setup.exe'
+    elif sys.platform == 'darwin' and (machine := platform.machine().lower()) in ('arm64', 'x86_64'):
+        suffix = 'macos-' + machine + '.dmg'
     else:
         raise Refusal('unsupported_desktop_target')
     return f'proxy-workbench-{version}-{suffix}'

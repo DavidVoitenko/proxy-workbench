@@ -6,6 +6,9 @@ The format follows Keep a Changelog and semantic versioning.
 
 ### Integrated source changes awaiting acceptance
 
+- Windows Desktop can apply tray and sign-in choices together, recover the tray after Explorer restarts, recheck Wi-Fi on a roam and resume a signed restore. The x64 desktop checks host compatibility separately from the native VPN core.
+- Export Windows default-route and split TUN profiles, check syntax locally and inspect the adapter and selected routes without sending probes. Windows CLI support covers one authorized TCP service per WireGuard or OpenSSH session and local snapshots of running group ports. Native Windows acceptance is pending.
+
 - Keep a pending UDP echo read alive during group health polling. The listener still stops on group revocation and expiry.
 
 - Restore schema 20 collections from encrypted workspace transfers. Verify the schema before a managed workspace upgrade. Refresh the OpenAPI continuation fields and handle sub-millisecond timestamps in n8n.

@@ -79,17 +79,24 @@ def handler(app, payload):
             before = _view(host, auto)
             if not save:
                 return before
+            save_tray_separately = before['enabled'] != payload['enabled']
             if (before['autostart'], before['gateway']) != (payload['autostart'], payload['gateway']):
                 if not auto.supported:
                     return dict(ok=False, code='login_unavailable')
+                # On Windows the same Apply owns both the Run change and the
+                # JSON preference. A second save could leave a partial choice.
+                changes = {}
+                if host.platform == 'win32' and save_tray_separately:
+                    changes['tray_enabled'] = payload['enabled']
+                    save_tray_separately = False
                 if payload['autostart']:
                     auto = desktop.enable_autostart(host.layout, platform=host.platform,
-                                                    gateway=payload['gateway'])
+                                                    gateway=payload['gateway'], **changes)
                 else:
-                    auto = desktop.disable_autostart(host.layout, platform=host.platform)
+                    auto = desktop.disable_autostart(host.layout, platform=host.platform, **changes)
                 if auto.enabled != payload['autostart']:
                     return dict(ok=False, code='login_unavailable')
-            if before['enabled'] != payload['enabled']:
+            if save_tray_separately:
                 stored = desktop.read_preferences(host.layout).get(platform_tray.PREFERENCE_KEY)
                 icon = stored.get('icon') if isinstance(stored, dict) else None
                 platform_tray.remember(host.layout, payload['enabled'],

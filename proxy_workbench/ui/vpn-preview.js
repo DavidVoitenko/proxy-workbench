@@ -214,7 +214,56 @@
     return node('details', 'advanced-accordion', node('summary','',title('activity')),
       hint(title('logNote')), show, output);
   }
-  function localRoutesPanel(owner) {
+  function windowsRoutes(owner, panel) {
+    const label = (key, values) => uiLabel('windowsRoutes.' + key, values);
+    const targets = node('textarea');
+    Object.assign(targets, {rows:3, autocomplete:'off', spellcheck:false});
+    const output = node('div');
+    output.setAttribute('role', 'status');
+    const both = button(label('both'), () => check(false));
+    const split = button(label('split'), () => check(true));
+    split.disabled = true;
+    targets.addEventListener('input', () => {
+      output.replaceChildren();
+      split.disabled = !targets.value.trim();
+    });
+    async function check(selected) {
+      if (owner !== generation || both.disabled || (selected && split.disabled)) return;
+      const body = {action:'windows-status', confirm:true};
+      if (selected) {
+        const lines = targets.value.trim().split(/\r?\n/, 257).map(line => line.trim());
+        if (targets.value.length > 8192 || lines.length > 256 || new Set(lines).size !== lines.length ||
+            lines.some(line => !/^(?:\d{1,3}\.){3}\d{1,3}$/.test(line))) {
+          output.replaceChildren(hint(label('targets')));
+          return;
+        }
+        body.targets = lines;
+      }
+      if (!confirm(label(selected ? 'split' : 'both') + '\n\n' + label('ask') + '\n' + label('scope'))) return;
+      both.disabled = split.disabled = targets.readOnly = true;
+      output.replaceChildren(hint(uiLabel('personal.working')));
+      try {
+        const report = await post(body);
+        if (owner !== generation) return;
+        if (report.ownership_verified !== false || report.protection_verified !== false ||
+            typeof report.local_checks_match !== 'boolean' || (selected &&
+            (report.checked !== body.targets.length || !Number.isInteger(report.matched) ||
+             report.matched < 0 || report.matched > report.checked))) throw new Error();
+        const routes = selected ? label('count', {matched:fmt(report.matched), checked:fmt(report.checked)}) :
+          'IPv4 · ' + label(report.ipv4) + ' · IPv6 · ' + label(report.ipv6);
+        output.replaceChildren(hint('pwbtun0 · ' + label(report.interface) + ' · DNS · ' + label(report.dns)),
+          hint(routes), hint(label(report.hint)), hint(label('scope')));
+      } catch (error) {
+        if (owner === generation) output.replaceChildren(hint(error?.code === 'invalid_targets' ?
+          label('targets') : title('localRoutesFailed')));
+      } finally {
+        both.disabled = targets.readOnly = false;
+        split.disabled = !targets.value.trim();
+      }
+    }
+    panel.append(both, node('label', '', label('targets'), targets), split, output);
+  }
+  function localRoutesPanel(owner, windows) {
     const output = node('div');
     output.setAttribute('role', 'status');
     const check = button(title('localRoutes'), async () => {
@@ -248,7 +297,9 @@
       }
     });
     check.id = 'vpn-local-routes';
-    return node('div', '', check, hint(title('localRoutesScope')), output);
+    const panel = node('div', '', check, hint(title('localRoutesScope')), output);
+    if (windows) windowsRoutes(owner, panel);
+    return panel;
   }
   function zoneVerdict(report) {
     if (report?.verdict === 'match') return title('zoneMatch');
@@ -666,9 +717,10 @@
     message.setAttribute('role', 'status');
     const details = node('div');
     const linux = anchor.dataset?.linuxTun === '1';
+    const off = hint('');
     root.replaceChildren(node('div', 'card-title', node('h2', '', title('title')),
       node('div', 'button-row', button(uiLabel('traffic.refresh'), load),
-        button(uiLabel('personal.close'), reset))), ...(linux ? [] : [hint(title('off'))]), hint(title('use')), details, message);
+        button(uiLabel('personal.close'), reset))), ...(linux ? [] : [off]), hint(title('use')), details, message);
     let status;
     try {
       status = await post({action:'status'});
@@ -687,6 +739,8 @@
     }
     if (current !== generation) return;
     message.textContent = '';
+    const windows = ['windows-amd64', 'windows-arm64'].includes(status.core.platform);
+    off.textContent = windows ? uiLabel('windowsRoutes.scope') : title('off');
     const pause = networkPause(status.delivery?.network_state);
     if (status.delivery?.reason && (status.delivery.sleeping || (!pause && !status.restore?.has_pending))) {
       details.append(hint(title(status.delivery.sleeping ? 'sleeping' : 'interrupted')));
@@ -720,7 +774,7 @@
         review.disabled = false;
       }
     });
-    details.append(review, inventory, localRoutesPanel(current));
+    details.append(review, inventory, localRoutesPanel(current, windows));
     if (linux) details.append(linuxTunPanel(current));
     const devices = node('div'), secretLink = node('div'), restores = node('div');
     let removing = false;
@@ -1501,7 +1555,7 @@
       const platform = node('select');
       platform.autocomplete = 'off';
       platform.append(new Option('Linux', 'linux'), new Option('macOS', 'macos'), new Option('Windows', 'windows'));
-      if (['windows-amd64', 'windows-arm64'].includes(status.core.platform)) platform.value = 'windows';
+      if (windows) platform.value = 'windows';
       const platformNote = hint('');
       function platformLabel(key) {
         return uiLabel((platform.value === 'windows' ? 'windowsTun.' : 'macTun.') + key);

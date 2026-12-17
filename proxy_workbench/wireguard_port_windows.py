@@ -120,9 +120,9 @@ def verified_core(binary, digest, version):
             yield core
 
 
-def _authenticate(child, ports, password):
+def _authenticate(owner, ports, password):
     deadline = time.monotonic() + 8
-    while not proof._check(child, ports):
+    while not owner.check():
         if time.monotonic() >= deadline:
             raise VpnError('listener_unverified')
         time.sleep(.05)
@@ -133,12 +133,12 @@ def _authenticate(child, ports, password):
         with socket.create_connection(endpoint, timeout=3) as sock:
             local, remote = sock.getsockname(), sock.getpeername()
             peer = proof.Peer(local[1], remote[1])
-            if local[0] != proof._LOCAL or remote != endpoint or not proof._owned(child, ports, peer):
+            if local[0] != proof._LOCAL or remote != endpoint or not owner.owns(peer, ports.mixed_port):
                 raise VpnError('not_owned')
             sock.sendall(b'\x05\x02\x00\x02')
             if proof._read_pair(sock) != b'\x05\x02':
                 raise VpnError('auth_not_enforced')
-            if not proof._owned(child, ports, peer):
+            if not owner.owns(peer, ports.mixed_port):
                 raise VpnError('not_owned')
             sock.sendall(proof.socks5_username_password('workbench', password if valid else 'invalid'))
             protocol, status = proof._read_pair(sock)
@@ -147,11 +147,11 @@ def _authenticate(child, ports, password):
 
 
 class _Listener:
-    def __init__(self, child, ports):
-        self.child, self.ports = child, ports
+    def __init__(self, child, owner):
+        self.child, self.owner = child, owner
 
     def poll(self):
-        if not proof._check(self.child, self.ports):
+        if not self.owner.check():
             raise VpnError('listener_unverified')
         return self.child.poll()
 
@@ -162,8 +162,9 @@ def start(core, port, config, *, password):
     with job.run(core, payload, check=True) as test:
         if test.poll(5000) != 0:
             raise VpnError('invalid_core_config')
-    # _check inspects a set of requested ports. There is only one here.
+    # Pin the same single listener from handshake through the last poll.
     ports = SimpleNamespace(control_port=port, mixed_port=port)
     with job.run(core, payload) as child:
-        _authenticate(child, ports, password)
-        yield _Listener(child, ports)
+        owner = proof._Owner(child, ports)
+        _authenticate(owner, ports, password)
+        yield _Listener(child, owner)

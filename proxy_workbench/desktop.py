@@ -3933,10 +3933,9 @@ class DesktopHost:
                 self.platform_state['network_changed_at'] = time.time()
                 with contextlib.suppress(ValueError, OSError):
                     recover_current(self.app, listener, getattr(self.app, 'gateway_network_changed', None))
-        # Native hints need the local route in memory only.
+        # Store only cardinality. A route change must not copy local IPs into the journal.
         journal(self.layout, 'platform.network', source=source, status=status, initial=initial,
-                previous=list(previous or ()) if source == 'address' else [],
-                current=list(current or ()) if source == 'address' else [])
+                previous_count=len(previous or ()), current_count=len(current or ()))
         return self.platform_state
 
     # -- startup -----------------------------------------------------------

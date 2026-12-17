@@ -8,7 +8,7 @@ import struct
 import unittest
 from unittest.mock import Mock, patch
 
-from proxy_workbench import vpn_windows_status as status
+from proxy_workbench import __main__ as cli, vpn_windows_status as status
 
 
 _PRIVATE = 'private-link.example'
@@ -94,6 +94,39 @@ class WindowsStatus(unittest.TestCase):
                          ['GetAdaptersAddresses'] + ['GetBestInterfaceEx'] * 4 + ['GetAdaptersAddresses'])
         self.assertFalse(self.paths[_V4] or self.paths[_V6])
 
+    def _selected(self, text, code):
+        out, err = StringIO(), StringIO()
+        with patch.object(status.sys, 'stdin', StringIO(text)), redirect_stdout(out), redirect_stderr(err):
+            self.assertEqual(cli.main(['vpn-policy', 'windows-status', '--split-stdin']), code)
+        output = out.getvalue() + err.getvalue()
+        self.assertNotIn('93.184.', output)
+        self.assertNotIn(_PRIVATE, output)
+        self.assertNotIn(str(_INDEX4), output)
+        return json.loads(output)
+
+    def test_split_route_cli_reports_counts_without_private_pins(self):
+        for other, code, hint in [([_INDEX4, _INDEX4], 0, 'verify_ownership_and_traffic_separately'),
+                                  ([9, 9], 1, 'review_split_routes'),
+                                  ([9, _INDEX4], 1, 'retry_after_transition'),
+                                  ([(5,), (5,)], 2, 'check_ip_helper')]:
+            with self.subTest(hint=hint):
+                self.links = [adapters({})] * 2
+                self.paths = {bytes.fromhex('02000000 5db8d8' + last) + bytes(20): values
+                              for last, values in [('22', [_INDEX4, _INDEX4]), ('23', other)]}
+                result = self._selected('93.184.216.34\r\n93.184.216.35\r\n', code)
+                self.assertEqual(result, dict(checked=2, matched=2 if not code else 1,
+                                              interface='up', dns='listed', hint=hint,
+                                              local_checks_match=code == 0, ownership_verified=False,
+                                              protection_verified=False))
+                self.assertFalse(any(self.paths.values()))
+
+    def test_split_rejects_bad_input_before_ip_helper(self):
+        for text in ('', '93.184.216.34\n93.184.216.34', '192.168.3.1', '::1', _PRIVATE,
+                     '93.184.216.34:443', '93.184.216.34\n\n', '1' * 8193,
+                     '\n'.join('93.184.' + str(i // 254) + '.' + str(i % 254 + 1) for i in range(257))):
+            self.assertEqual(self._selected(text, 2), {'error': 'invalid_targets'})
+        self.load.assert_not_called()
+
     def test_adapter_absent_inactive_and_ambiguous(self):
         for result, state, code in [
             (adapters({'name': 'pwbtun01'}), 'missing', 1), (Mock(return_value=232), 'missing', 1),
@@ -170,7 +203,9 @@ class WindowsStatus(unittest.TestCase):
         self.load.assert_not_called()
 
 
-@unittest.skipUnless(os.name == 'nt' and os.environ.get('GITHUB_ACTIONS') == 'true', 'Windows CI only')
+@unittest.skipUnless(os.name == 'nt' and (os.environ.get('GITHUB_ACTIONS') == 'true'
+                                      or os.environ.get('PWB_WINDOWS_NATIVE_TEST') == '1'),
+                     'Windows CI or explicit native run only')
 class NativeWindowsStatus(unittest.TestCase):
     def test_local_ip_helper(self):
         # The runner has no test tunnel. Exercise native structures without

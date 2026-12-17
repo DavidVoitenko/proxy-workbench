@@ -421,6 +421,9 @@ No external provider, mobile client or system VPN was used.
 
 ## Save a personal split TUN profile
 
+For Windows, follow the [Windows profile and route checks](vpn-windows-status.md#export-a-personal-profile).
+For macOS, use the [Mac profile](vpn-macos-service.md). The unprefixed name below is the Linux export.
+
 In Desktop, go to **Sources → Show VPN setup for this session** and
 confirm the reload. Save any edits first. The panel remains available
 until Desktop exits. A launch with `PROXY_WORKBENCH_VPN_PREVIEW=0`

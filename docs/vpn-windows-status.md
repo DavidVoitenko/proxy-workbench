@@ -1,17 +1,81 @@
 # Check the Windows personal tunnel after startup
 
-After starting the Windows personal TUN profile, open a regular terminal
+After starting the Windows default-route TUN profile, open a regular terminal
 on the same Windows computer and run
 
 ```powershell
 proxy-workbench vpn-policy windows-status
 ```
 
-The check takes no paths, credentials, adapter names or destinations.
+The default check uses two fixed samples. For split routing, [supply only the selected addresses](#check-selected-ipv4-routes).
 Use `-h` or `--help` for usage. It reads local Windows IP Helper data
 without opening a connection, querying DNS, starting a tunnel or changing
 network settings. The command never opens the profile or inspects process
 arguments. Reports omit names, addresses, identifiers and raw system errors.
+
+## Export a personal profile
+
+In Desktop, choose **Sources → Show VPN setup for this session**. Save any
+pending edits first. After the reload, choose a recently checked personal
+proxy with a public IPv4 address. [Install the pinned core](vpn-distribution.md)
+in this profile. On Windows the [version and syntax check](vpn-foundation.md#preflight-and-status)
+requires Python 3.13 or later and a private local folder with ACL support.
+
+Select **Windows** as the export platform. An identified Windows host
+preselects it. A change of platform clears consent.
+
+- For the default route, choose an HTTPS proxy with a trusted certificate
+  and a distinct public IPv4 for your DNS over HTTPS server at `/dns-query`.
+  The server certificate must cover that IP. The file
+  `windows-personal-default-tun.yaml` requests strict routing and DNS
+  interception on `pwbtun0`. It routes IPv4 TCP through the personal exit.
+  The rules reject ordinary UDP and IPv6 entering the tunnel.
+- For [selected destinations](vpn-devices.md#save-a-personal-split-tun-profile),
+  provide the DNS address to capture, the public IPv4 of your DNS over TLS
+  resolver and 1–256 distinct public IPv4 service addresses. Save
+  `windows-personal-split-tun.yaml`. The client leaves system DNS unchanged.
+  The TLS resolver is reached directly. Other destinations stay outside TUN.
+
+Confirm trust and choose the check and save action. Review the addresses
+and approve any credentials separately. Each approval expires after two
+minutes and works for one exact file. Keep the download private as it may
+contain a plaintext password. Workbench checks the syntax without installing
+a driver or changing routes. Start the profile separately in a compatible
+Windows client. Closing that client can restore direct traffic. To operate
+a VPN already configured in Windows, use [saved Windows VPNs](host-vpn.md#windows-desktop).
+
+## Read routes in Desktop
+
+Open **VPN setup** on the Windows computer. Choose **Check Windows routes
+for IPv4 and IPv6** for a default route. For a split profile, enter only
+the public IPv4 service addresses, one per line, then choose **Check
+selected IPv4 addresses**. Confirm the local read each time. This works
+without an installed core or a saved proxy. The panel shows the adapter
+state, whether a DNS server is listed and either the two route choices or
+the number of matches. It never asserts that traffic is protected.
+
+The controls depend on the Windows host. Selecting Windows as the export
+target on another system cannot inspect the Windows device remotely.
+
+## Check selected IPv4 routes
+
+Use the same service addresses as the split export, one per line. Supply
+just those addresses, never the configuration or its secrets. From PowerShell
+in a source installation run
+
+```powershell
+Get-Content .\addresses.txt | proxy-workbench vpn-policy windows-status --split-stdin
+```
+
+With a packaged CLI replace `proxy-workbench` with `.\proxy-workbench-cli.exe`.
+The command rejects duplicate, private or malformed addresses, names,
+ports, more than 256 entries and input over 8192 characters. It compares
+two local route selections per address against one stable adapter.
+`checked` counts supplied addresses and `matched` counts consistent
+selections of that adapter. The report omits the addresses and their order.
+Exit code 0 requires every selection to match on an active interface.
+`review_split_routes` means at least one route failed to match. The
+default IPv4 and IPv6 sample results below do not apply to a split profile.
 
 ## Read the result
 
@@ -45,6 +109,9 @@ before relying on the connection.
 A completed check writes one JSON report to standard output. A rejected
 invocation writes a JSON `error` to standard error with `invalid_arguments`
 or `unsupported_platform`.
+
+The Desktop view presents the same signals. A route mismatch on a
+split profile is expected for an address outside its approved selection.
 
 ## Follow the hint
 

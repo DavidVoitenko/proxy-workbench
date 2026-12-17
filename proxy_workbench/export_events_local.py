@@ -44,7 +44,18 @@ def _files(ports):
 
 
 def _plan(data, archive, ports, checksums, *, schedule=None, existing=False):
+    windows_watch = schedule is not None and os.name == 'nt'
+    if windows_watch:
+        from .export_events_live_windows import check_local
+
+        check_local(data, archive)
     folder, groups = browser_groups._snapshot(data)
+    if windows_watch:
+        # Match GroupPorts' path spelling without accepting redirection.
+        canonical = folder.resolve(strict=True)
+        if folder != canonical:
+            raise ValueError
+        folder = canonical
     source = folder.lstat()
     _owner((folder / group_ports.CONFIG).lstat())
     target, parent = _destination(archive, source, existing)

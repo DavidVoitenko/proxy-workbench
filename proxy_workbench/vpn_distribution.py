@@ -58,7 +58,7 @@ def _windows_machine():
     import ctypes
 
     try:
-        kernel = ctypes.WinDLL('kernel32.dll')
+        kernel = ctypes.WinDLL('kernel32.dll', winmode=0x800)
         current = kernel.GetCurrentProcess
         current.argtypes = []
         current.restype = ctypes.c_void_p

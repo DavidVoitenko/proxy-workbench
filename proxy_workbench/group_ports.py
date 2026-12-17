@@ -10,6 +10,7 @@ from pathlib import Path
 import re
 import secrets
 import sqlite3
+import sys
 import threading
 import time
 
@@ -623,7 +624,8 @@ class GroupPorts:
                 listener=listener,
                 config_stamp=self._config_stamp,
             )
-        if os.name == 'posix' and os.environ.get('PROXY_WORKBENCH_LOCAL_ARCHIVE') == '1':
+        if (os.environ.get('PROXY_WORKBENCH_LOCAL_ARCHIVE') == '1'
+                and (os.name == 'posix' or (os.name == 'nt' and sys.version_info >= (3, 13)))):
             from .export_events_live import ListenerLease
             try:
                 self._archive_leases[identifier] = ListenerLease(self, group, listener)

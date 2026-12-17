@@ -39,7 +39,8 @@ def _windows(data, *, publisher=_CERT, status=0):
         return subprocess.CompletedProcess(argv, status, publisher.encode('ascii') + b'\r\n', b'')
 
     with patch.object(win, 'sys', machine), patch.object(check, 'sys', machine), \
-            patch.object(check.platform, 'machine', return_value='AMD64'), \
+            patch.object(check, '_windows_x64_available', return_value=True), \
+                patch.object(check.platform, 'machine', return_value='AMD64'), \
             patch.object(desktop, 'frozen', return_value=True), patch.object(win, 'run', side_effect=probe) as run, \
             patch.object(win, '_tools', return_value=(system, system / 'signtool.exe')):
         yield run

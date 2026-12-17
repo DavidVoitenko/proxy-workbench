@@ -7,6 +7,7 @@ import hashlib
 import hmac
 import json
 import secrets
+import sys
 import threading
 import time
 
@@ -101,6 +102,53 @@ def _local_routes():
         return failed('file_unreadable')
     except (TypeError, ValueError, LookupError, OverflowError):
         return failed()
+
+
+def _windows_status(body):
+    """Keep local observations separate from profile exports and their approvals."""
+    if body.get('confirm') is not True:
+        raise VpnError('confirmation_required')
+    if set(body) - {'action', 'confirm', 'targets'}:
+        raise VpnError('invalid_request')
+    if sys.platform != 'win32':
+        raise VpnError('unsupported_platform')
+    from . import vpn_windows_status
+
+    targets = None
+    if 'targets' in body:
+        try:
+            targets = vpn_windows_status.split_targets(body['targets'])
+        except ValueError:
+            raise VpnError('invalid_targets') from None
+    code, report = vpn_windows_status._snapshot(targets) if targets else vpn_windows_status._snapshot()
+
+    # Only fixed states and bounded counts may cross the desktop boundary.
+    if type(report) is not dict or type(code) is not int or code not in (0, 1, 2):
+        raise VpnError('unavailable')
+    states = dict(interface=('up', 'inactive', 'missing', 'changed', 'unknown'),
+                  dns=('listed', 'no_server', 'not_checked', 'changed', 'unknown'),
+                  hint=('check_ip_helper', 'retry_after_transition', 'review_adapter',
+                        'review_split_routes' if targets else 'review_both_routes',
+                        'verify_ownership_and_traffic_separately'))
+    if targets:
+        checked, matched = report.get('checked'), report.get('matched')
+        if (type(checked) is not int or checked != len(targets)
+                or type(matched) is not int or not 0 <= matched <= checked):
+            raise VpnError('unavailable')
+        details = dict(checked=checked, matched=matched)
+        match = matched == checked
+    else:
+        states['ipv4'] = states['ipv6'] = ('adapter', 'other', 'no_route', 'uncompared', 'changed', 'unknown')
+        details = {}
+        match = report.get('ipv4') == report.get('ipv6') == 'adapter'
+    match = match and report.get('interface') == 'up'
+    if (any(report.get(key) not in choices for key, choices in states.items())
+            or report.get('ownership_verified') is not False or report.get('protection_verified') is not False
+            or report.get('local_checks_match') is not match or (code == 0) != match
+            or (report['hint'] == 'verify_ownership_and_traffic_separately') != match):
+        raise VpnError('unavailable')
+    return dict(local_checks_match=match, ownership_verified=False, protection_verified=False,
+                **{key: report[key] for key in states}, **details)
 
 
 def _direct_consent(body, *, subscription):
@@ -395,6 +443,8 @@ class Preview:
             if set(body) != {'action', 'confirm'}:
                 raise VpnError('invalid_request')
             return _local_routes()
+        if action == 'windows-status':
+            return _windows_status(body)
         if action == 'platform-evidence':
             from . import vpn_platform_evidence
             if set(body) != {'action', 'document'} or body['document'] is None:

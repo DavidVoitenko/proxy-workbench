@@ -81,5 +81,5 @@ native evidence.
 
 The synthetic server does not exercise core installation, binary pinning or
 the installed core's protocol implementation. Native Windows execution with
-the pinned core remains unverified. This experiment does not enable Windows
-profile preflight or provider updates.
+the pinned core remains unverified. The [Windows profile preflight](vpn-foundation.md#preflight-and-status) is a separate action.
+This experiment does not update providers.

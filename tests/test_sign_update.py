@@ -84,6 +84,7 @@ class SignUpdate(unittest.TestCase):
         args = ['--manifest', str(self.output), '--artifact', str(artifact or self.artifact),
                 '--data', str(self.data), '--publisher-key', self.public]
         with patch.object(check.sys, 'platform', system), \
+                patch.object(check, '_windows_x64_available', return_value=machine.lower() in ('amd64', 'x86_64')), \
                 patch.object(check.platform, 'machine', return_value=machine), \
                 patch.object(desktop, 'apply_update', side_effect=AssertionError('unexpected install')), \
                 redirect_stdout(out):

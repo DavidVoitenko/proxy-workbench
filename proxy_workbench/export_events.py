@@ -679,7 +679,7 @@ def _parser():
     parser.add_argument('--local-port', action='append', metavar='PORT',
                         help='select a saved loopback group port for --archive (repeat to select more)')
     parser.add_argument('--watch-local', action='store_true',
-                        help='preview or run a time-limited archive of running local ports (macOS/Linux)')
+                        help='preview or run a time-limited archive of running local ports (macOS, Linux, Windows with Python 3.13+)')
     parser.add_argument('--local-until', type=int, metavar='UNIX',
                         help='exclusive Unix deadline for --watch-local, up to 24 hours ahead')
     parser.add_argument('--confirm-local', metavar='SHA256',

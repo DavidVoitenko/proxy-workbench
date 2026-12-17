@@ -47,6 +47,7 @@ class UpdateMirrors(unittest.TestCase):
         self.key = Ed25519PrivateKey.from_private_bytes(bytes(range(32)))
         self.public = self.key.public_key().public_bytes_raw().hex()
         self.enterContext(patch.object(check, 'sys', SimpleNamespace(platform='darwin')))
+        self.enterContext(patch.object(check, '_windows_x64_available', return_value=True))
         self.machine = self.enterContext(patch.object(check.platform, 'machine', return_value='arm64'))
         self.transport = self.enterContext(patch.object(dist, '_response', side_effect=self.reply))
         self.enterContext(patch('subprocess.Popen', side_effect=AssertionError('unexpected process')))

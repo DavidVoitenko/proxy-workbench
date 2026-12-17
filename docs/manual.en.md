@@ -28,6 +28,8 @@ proxy-workbench
 
 This is the pinned install path for [issue 3](https://github.com/DavidVoitenko/proxy-workbench/issues/3). If the executable is missing after installation, run `pipx ensurepath`, then open a new terminal. In an existing source checkout use `Start.bat`, `Start.command` or `./run.sh`.
 
+**Source checkout.** On Windows, choose [quiet startup and the tray](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/windows-login.md) together in Help. Desktop uses the selected profile at sign-in. Check [x64 and Arm64 support](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/portable.md#windows-architecture-and-core-selection) before installing. After an interrupted update, [resume the verified restore](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/update-preflight.md#retry-a-windows-desktop-restore-after-a-forced-exit).
+
 **Source checkout.** In the signed Mac app, [check a staged release once](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/update-mirrors.md#check-github-once-on-macos) without enabling daily GitHub checks. Backup and opening the DMG still require confirmation.
 
 **Source checkout.** [Encrypted workspace transfers](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/workspace-transfer.md#scope) created on schema 20 can restore collections into a new workspace on schema 21. Keep the original until you compare the restored collections.
@@ -150,6 +152,8 @@ For regular checks, [save the pair in a personal profile](https://github.com/Dav
 Open **Gateway**, start the local listener and copy its displayed address. Enter it in your application's proxy settings. Typical values are `http://127.0.0.1:8899` and `socks5h://127.0.0.1:8899`. Use the actual port shown in the app. Keep LAN access off unless you explicitly intend to share access.
 
 Test your own page from that application. If a browser cannot connect, check that the gateway has at least one current match and is still running. Restore the browser's previous proxy setting when you stop the listener. Route sensitive traffic only through trusted endpoints.
+
+**Source checkout.** To [prepare a Windows tunnel](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/vpn-windows-status.md#export-a-personal-profile), choose Windows in VPN setup. Save a default route or a list of selected addresses. Start the compatible client separately and [check the routes](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/vpn-windows-status.md#check-selected-ipv4-routes). For one authorized TCP service, the Windows CLI also supports [WireGuard](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/wireguard-port.md#open-one-port-on-windows) and [OpenSSH](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/ssh-port.md#windows-command-line).
 
 **Source checkout.** In VPN setup, [open a password-protected port](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/vpn-devices.md#open-a-password-protected-personal-port) for one checked personal access. For a Mac, [choose macOS when exporting](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/vpn-macos-service.md#select-the-target-system). Installing the service requires a signed helper. In Linux, [verify a recent guard snapshot](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/vpn-linux-status.md#verify-a-recent-firewall-snapshot) with `vpn-policy linux-status --verify-firewall`.
 
@@ -292,6 +296,8 @@ To export existing measurements again without a new check, use the same director
 proxy-workbench export --data ./my-run --top 20 --sort quality
 ```
 
+**Source checkout.** On Windows with Python 3.13 or later, keep [periodic snapshots of running group ports](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/export-events.md#periodic-private-snapshots-of-running-ports) on a private local drive. Approve a new session after a port restarts.
+
 **Source checkout.** [Save several authorized measurements in one HAR](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/owner-fetch.md#save-several-checks-in-one-har) with `owner-har --timeline`. To append a new measurement, pass the previous file with `--before` and select a fresh output file.
 
 **Source checkout.** [Save one queue](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/proxybroker.md#save-a-queue-to-a-new-file) with `proxybroker find -f txt -o addresses.txt` and your input options. To replace a regional DNS pair, [stop both clients and approve the new revision](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/dns-lab.md#refresh-a-saved-regional-pair).
@@ -367,6 +373,8 @@ Compare your version with the [published releases](https://github.com/DavidVoite
 <a id="help"></a>
 
 ## Troubleshooting
+
+**Source checkout.** When Windows changes Wi-Fi networks, [review the current connection](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/vpn-wake.md#events-and-limits) before resuming the personal gateway. If the taskbar was restarted, use [tray recovery](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/platform-tray.md#windows-explorer-restarts).
 
 **Source checkout.** For a managed corporate proxy, [compare and update an existing PAC](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/corporate-pac.md#personal-pac-update) with the personal port stopped. For the Mac service, [read local status](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/vpn-macos-status.md) as an ordinary user.
 

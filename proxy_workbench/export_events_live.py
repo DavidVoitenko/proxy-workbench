@@ -1,7 +1,7 @@
 """Opt-in proof of a running group port for a separate, local archive process."""
 from __future__ import annotations
 
-from contextlib import suppress
+from contextlib import contextmanager, suppress
 import os
 from pathlib import Path
 import tempfile
@@ -19,8 +19,6 @@ class ListenerLease:
     """The Desktop owns the exclusive lock. Only the listener loop renews its timestamp."""
 
     def __init__(self, manager, group, listener):
-        import fcntl
-
         current = manager._current_binding(group['id'])
         if current is None or current.listener is not listener:
             raise ValueError
@@ -29,10 +27,21 @@ class ListenerLease:
         self.key = group['id']
         self.lock = threading.Lock()
         revision = browser_groups._selection(manager.data, group)['revision']
-        self.fd, name = tempfile.mkstemp(dir=manager.data, prefix=_PREFIX + revision + '-')
-        self.path = Path(name)
+        prefix = _PREFIX + revision + '-'
+        self.windows = None
+        if os.name == 'nt':
+            from .export_events_live_windows import WindowsFiles
+
+            self.windows = WindowsFiles()
+            self.fd, self.path = self.windows.create(manager.data, prefix)
+        else:
+            import fcntl
+
+            self.fd, name = tempfile.mkstemp(dir=manager.data, prefix=prefix)
+            self.path = Path(name)
         try:
-            fcntl.flock(self.fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            if self.windows is None:
+                fcntl.flock(self.fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
             listener.loop.call_soon_threadsafe(self._pulse)
         except BaseException:
             self.close()
@@ -46,7 +55,10 @@ class ListenerLease:
                 current = self.manager._current_binding(self.key)
                 if (current and current.listener is self.listener
                         and self.manager._config_stamp == group_ports._config_stamp(self.manager.path)):
-                    os.utime(self.fd)
+                    if self.windows is None:
+                        os.utime(self.fd)
+                    else:
+                        self.windows.pulse(self.fd, self.path)
                     self.listener.loop.call_later(_PULSE, self._pulse)
                     return
             except (OSError, RuntimeError, ValueError):
@@ -56,19 +68,47 @@ class ListenerLease:
     def close(self):
         with self.lock:
             if self.fd is not None:
-                with suppress(OSError):
-                    if os.path.samestat(self.path.lstat(), os.fstat(self.fd)):
-                        self.path.unlink()
+                if self.windows is None:
+                    with suppress(OSError):
+                        if os.path.samestat(self.path.lstat(), os.fstat(self.fd)):
+                            self.path.unlink()
                 with suppress(OSError):
                     os.close(self.fd)
                 self.fd = None
 
 
+@contextmanager
+def _posix_probe(path, info):
+    import fcntl
+
+    fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
+    try:
+        current = os.fstat(fd)
+        vpn_distribution._safe(current)
+        if not os.path.samestat(current, info) or current.st_size:
+            raise ValueError
+        try:
+            # Shared probes do not make a crashed writer look active
+            # to another simultaneous probe.
+            fcntl.flock(fd, fcntl.LOCK_SH | fcntl.LOCK_NB)
+        except BlockingIOError:
+            yield current
+        else:
+            yield None
+    finally:
+        os.close(fd)
+
+
 def bindings(folder, selections):
     """Reject missing, stale or ambiguous leases. A restart always changes the approval."""
-    if os.name != 'posix':
+    if os.name == 'nt':
+        from .export_events_live_windows import WindowsFiles
+
+        probe = WindowsFiles().probe
+    elif os.name == 'posix':
+        probe = _posix_probe
+    else:
         raise ValueError
-    import fcntl
 
     wanted = {item['revision'] for item in selections}
     found = {}
@@ -82,21 +122,11 @@ def bindings(folder, selections):
             path = folder / entry.name
             info = path.lstat()
             vpn_distribution._safe(info)
-            fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
-            try:
-                current = os.fstat(fd)
-                vpn_distribution._safe(current)
-                if not os.path.samestat(current, info) or current.st_size:
+            with probe(path, info) as current:
+                if current is None:
+                    continue
+                if (revision in found or not 0 <= time.time() - current.st_mtime < 3 * _PULSE
+                        or not os.path.samestat(current, path.lstat())):
                     raise ValueError
-                try:
-                    # Shared probes do not make a crashed writer look active
-                    # to another simultaneous probe.
-                    fcntl.flock(fd, fcntl.LOCK_SH | fcntl.LOCK_NB)
-                except BlockingIOError:
-                    if (revision in found or not 0 <= time.time() - current.st_mtime < 3 * _PULSE
-                            or not os.path.samestat(current, path.lstat())):
-                        raise ValueError
-                    found[revision] = (entry.name, current.st_dev, current.st_ino)
-            finally:
-                os.close(fd)
+                found[revision] = (entry.name, current.st_dev, current.st_ino)
     return [found[item['revision']] for item in selections]

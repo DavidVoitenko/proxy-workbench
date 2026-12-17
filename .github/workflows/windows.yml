@@ -148,3 +148,44 @@ jobs:
             dist/proxy-workbench-*.zip
             dist/proxy-workbench-*-setup.exe
             dist/proxy-workbench-*.manifest.json
+
+  windows-runtime:
+    name: Windows runtime / ${{ matrix.target }}
+    needs: windows-artifact
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: windows-2022
+            target: windows-amd64
+          - runner: windows-11-arm
+            target: windows-arm64
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      # Run the same x64 Desktop package on both hosts. Check the physical
+      # machine independently of the Python interpreter and frozen process.
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+          architecture: x64
+
+      - name: Install runtime dependencies
+        run: python -m pip install --requirement requirements.txt pystray==0.19.5 Pillow==13.0.0
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # v8.0.2
+        with:
+          name: proxy-workbench-windows-x64
+          path: dist
+
+      - name: Verify the downloaded delivery before launching either binary
+        shell: pwsh
+        run: python packaging/verify_release.py (Get-ChildItem dist/proxy-workbench-*.manifest.json).FullName
+
+      - name: Exercise Desktop, login, local ports and IP Helper
+        shell: pwsh
+        run: python packaging/verify_windows_runtime.py --expected-core ${{ matrix.target }} --dist dist

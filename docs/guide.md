@@ -4,6 +4,11 @@
 
 ## New in the development checkout
 
+On Windows, [set up quiet sign-in](windows-login.md) and
+[check the routes selected for your personal tunnel](vpn-windows-status.md#read-routes-in-desktop).
+After a Wi-Fi change, [confirm the connection again](vpn-wake.md#events-and-limits)
+before resuming a personal port.
+
 You can [compare a private check with a trusted file](integrity.md),
 [export group ports for your browser](browser-groups.md) and
 [test client recovery on a separate port](network-lab.md).

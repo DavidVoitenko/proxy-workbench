@@ -449,6 +449,9 @@ class _Parser(argparse.ArgumentParser):
 
 def main(argv=None):
     argv = list(sys.argv[1:] if argv is None else argv)
+    if argv[:1] == ['windows-status']:
+        from . import vpn_windows_status
+        return vpn_windows_status.main(argv[1:])
     if argv[:1] == ['macos-status']:
         from . import vpn_macos_status
         return vpn_macos_status.main(argv[1:])
@@ -461,6 +464,10 @@ def main(argv=None):
                                 help='Read Linux units, interface and route status without sending network traffic')
     linux.add_argument('--verify-firewall', action='store_true',
                        help='Require the matching fresh administrator snapshot')
+    windows = commands.add_parser('windows-status', allow_abbrev=False,
+                                  help='Read the Windows adapter and selected routes without sending test traffic')
+    windows.add_argument('--split-stdin', action='store_true',
+                         help='Read up to 256 approved IPv4 service addresses from stdin')
     commands.add_parser('macos-status', allow_abbrev=False,
                         help='Read local macOS service, process, routes and DNS hints without test traffic')
     mac = commands.add_parser('macos-service', allow_abbrev=False,

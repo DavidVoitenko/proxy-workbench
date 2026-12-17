@@ -56,7 +56,8 @@ class LocalPreview(SignedFixture):
         if key != '':
             args += ['--publisher-key', self.key if key is None else key]
         stream = io.StringIO()
-        with patch.object(check.sys, 'platform', system), patch.object(check.platform, 'machine', return_value=machine), \
+        with patch.object(check.sys, 'platform', system), patch.object(check, '_windows_x64_available', return_value=machine.lower() in ('amd64', 'x86_64')), \
+                patch.object(check.platform, 'machine', return_value=machine), \
                 patch.object(desktop, 'signature_of', side_effect=AssertionError('unexpected OS tool')), \
                 patch.object(desktop, 'apply_update', side_effect=AssertionError('unexpected install')), \
                 redirect_stdout(stream):

@@ -121,7 +121,7 @@ def _compare(first, second, expected):
     return 'adapter' if first == expected else 'other'
 
 
-def _read():
+def _observe(destinations):
     helper = c.WinDLL('iphlpapi.dll', winmode=_SYSTEM32)
     adapters = helper.GetAdaptersAddresses
     adapters.argtypes = [_DWORD, _DWORD, c.c_void_p, c.c_void_p, c.POINTER(_DWORD)]
@@ -130,8 +130,8 @@ def _read():
     best.argtypes = [c.c_void_p, c.POINTER(_DWORD)]
     best.restype = _DWORD
     before = _adapter(adapters)
-    first4, first6 = _route(best, _V4), _route(best, _V6)
-    last4, last6 = _route(best, _V4), _route(best, _V6)
+    first = [_route(best, address) for address in destinations]
+    last = [_route(best, address) for address in destinations]
     after = _adapter(adapters)
     if 'unknown' in (before.state, after.state):
         link = _Link('unknown', 'unknown')
@@ -141,45 +141,86 @@ def _read():
         link = before._replace(dns='unknown' if 'unknown' in (before.dns, after.dns) else 'changed')
     else:
         link = before
-    ipv4 = _compare(first4, last4, link.v4 if link.luid else None)
-    ipv6 = _compare(first6, last6, link.v6 if link.luid else None)
+    routes = tuple(_compare(a, b, (link.v4 if addr.version == 4 else link.v6) if link.luid else None)
+                   for addr, a, b in zip(destinations, first, last))
+    return link, routes
+
+
+def _read():
+    link, (ipv4, ipv6) = _observe((_V4, _V6))
     return link.state, ipv4, ipv6, link.dns
 
 
-def _snapshot():
+def split_targets(lines):
+    """Only explicit public IPv4 pins from a split profile. Do not resolve names."""
+    from .browser_origin import public_ipv4
+
+    if type(lines) not in (list, tuple) or not 1 <= len(lines) <= 256:
+        raise ValueError('invalid_targets')
+    targets = tuple(ipaddress.IPv4Address(public_ipv4(value)) for value in lines)
+    if len(set(targets)) != len(targets):
+        raise ValueError('invalid_targets')
+    return targets
+
+
+def _snapshot(targets=None):
+    if targets is not None:
+        if type(targets) is not tuple or not 1 <= len(targets) <= 256 or any(
+                type(t) is not ipaddress.IPv4Address for t in targets):
+            raise ValueError('invalid_targets')
+        targets = split_targets([str(t) for t in targets])
     try:
-        interface, ipv4, ipv6, dns = _read()
+        if targets is None:
+            interface, ipv4, ipv6, dns = _read()
+            routes = (ipv4, ipv6)
+        else:
+            link, routes = _observe(targets)
+            interface, dns = link.state, link.dns
     except (OSError, ValueError, AttributeError, c.ArgumentError, OverflowError):
-        interface = ipv4 = ipv6 = dns = 'unknown'
-    if 'unknown' in (interface, ipv4, ipv6):
+        interface = dns = 'unknown'
+        routes = ('unknown',) * (len(targets) if targets else 2)
+    if interface == 'unknown' or 'unknown' in routes:
         code, hint = 2, 'check_ip_helper'
-    elif 'changed' in (interface, ipv4, ipv6):
+    elif interface == 'changed' or 'changed' in routes:
         code, hint = 1, 'retry_after_transition'
     elif interface != 'up':
         code, hint = 1, 'review_adapter'
-    elif ipv4 != 'adapter' or ipv6 != 'adapter':
-        code, hint = 1, 'review_both_routes'
+    elif not all(route == 'adapter' for route in routes):
+        code, hint = 1, 'review_split_routes' if targets else 'review_both_routes'
     else:
         code, hint = 0, 'verify_ownership_and_traffic_separately'
-    return code, {
-        'local_checks_match': code == 0, 'interface': interface,
-        'ipv4': ipv4, 'ipv6': ipv6, 'dns': dns,
-        'ownership_verified': False, 'protection_verified': False, 'hint': hint,
-    }
+    # Never echo the pinned addresses, names, indices or even the failed position.
+    details = (dict(checked=len(targets), matched=routes.count('adapter')) if targets
+               else dict(ipv4=routes[0], ipv6=routes[1]))
+    return code, dict(local_checks_match=code == 0, interface=interface, dns=dns,
+                      ownership_verified=False, protection_verified=False, hint=hint, **details)
 
 
 def main(argv=None):
     args = list(sys.argv[1:] if argv is None else argv)
     if args in (['--help'], ['-h']):
-        print('usage: proxy-workbench vpn-policy windows-status\n'
-              'Check the local Windows adapter, IPv4 and IPv6 routes and DNS listing.\n'
+        print('usage: proxy-workbench vpn-policy windows-status [--split-stdin]\n'
+              'Check the Windows adapter, IPv4 and IPv6 routes and DNS listing.\n'
+              'For split routing, pipe 1 to 256 distinct public IPv4 service addresses, one per line.\n'
               'Interface ownership, DNS operation and traffic protection remain unverified.')
         return 0
-    if args or sys.platform != 'win32':
-        error = 'invalid_arguments' if args else 'unsupported_platform'
+    if args not in ([], ['--split-stdin']) or sys.platform != 'win32':
+        error = 'invalid_arguments' if args not in ([], ['--split-stdin']) else 'unsupported_platform'
         print(json.dumps({'error': error}), file=sys.stderr)
         return 2
-    code, report = _snapshot()
+    targets = None
+    if args:
+        try:
+            if sys.stdin is None or sys.stdin.isatty():
+                raise ValueError
+            text = sys.stdin.read(8193)
+            if len(text) > 8192 or not text.isascii():
+                raise ValueError
+            targets = split_targets(text.splitlines())
+        except (ValueError, OSError):
+            print(json.dumps({'error': 'invalid_targets'}), file=sys.stderr)
+            return 2
+    code, report = _snapshot(targets)
     print(json.dumps(report))
     return code
 
