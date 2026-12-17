@@ -94,6 +94,12 @@ def _awaiting_review(conn, account):
         'SELECT 1 FROM provider_review WHERE source=?', (account['source'],)).fetchone() is not None)
 
 
+def _require_review(conn, source):
+    conn.execute("""CREATE TABLE IF NOT EXISTS provider_review(
+        source TEXT PRIMARY KEY REFERENCES provider_account(source) ON DELETE CASCADE)""")
+    conn.execute('INSERT OR IGNORE INTO provider_review VALUES(?)', (source,))
+
+
 def _accounts(conn, source=None):
     # Keep the original account table readable by existing installations.
     # Passive calendar reads never create the optional settings table.
@@ -519,8 +525,10 @@ class Sync:
             self._pages[storage] = pages
             return pages
         pages = self._pages.get(storage)
-        if pages is None or not hmac.compare_digest(pages.binding, proof):
+        if pages is not None and not hmac.compare_digest(pages.binding, proof):
             self._discard_pages(storage)
+            raise personal.PersonalError('provider_conflict')
+        if pages is None:
             pages = providers.WebsharePages(proof, _account_id(storage, SOURCE, account['ref']))
             self._pages[storage] = pages
         else:
@@ -535,6 +543,14 @@ class Sync:
             return provider_sync_pages.public(self.desk._db['file'], self.desk._file.unlock_id, self._file_attempt)
         return None
 
+    def _show_progress(self, item, ref):
+        progress = self._page_status(item['storage'], item['source'], ref)
+        if progress:
+            if progress['state'] == 'paused':
+                progress['can_discard'] = not (self.busy or self.desk.running)
+                progress['can_resume'] = progress['can_discard'] and not item.get('rate_limited_until')
+            item['sync_progress'] = progress
+
     def _reset_pages(self, storage, source, body):
         if (source != SOURCE or set(body) != {'source', 'storage', 'progress_id', 'confirm'}
                 or body['confirm'] is not True or type(body['progress_id']) is not str):
@@ -547,6 +563,10 @@ class Sync:
                     or body['progress_id'] != current['progress_id']):
                 raise personal.PersonalError('preview_expired')
             if current['state'] == 'paused':
+                # A refresh may already have claimed this checkpoint before
+                # opening the vault. Never let a reset turn it into a fresh run.
+                if self.busy or self.desk.running:
+                    raise personal.PersonalError('busy')
                 self._discard_pages(storage)
             else:
                 # Keep the stop visible until the in-flight response closes.
@@ -572,15 +592,13 @@ class Sync:
                           next_sync=_scheduled_at(account) if account['automatic'] else None,
                           error=account['failure'] if account['failure'] in _FETCH_CODES else '',
                           count=len(_links(conn, source)))
-            progress = self._page_status(storage, source, account['ref'])
-            if progress:
-                status['sync_progress'] = progress
             if status['error'] == 'provider_rate':
                 until = _rate_deadline(account, time.time())
                 if until is None:
                     status['error'] = ''
                 else:
                     status['rate_limited_until'] = until
+            self._show_progress(status, account['ref'])
         return status
 
     def _selection_id(self, accounts):
@@ -621,9 +639,7 @@ class Sync:
                                   last_sync=_timestamp(last), next_sync=scheduled, manual_at=manual,
                                   available_now=manual == now, overdue=scheduled is not None and scheduled < now,
                                   rate_limited_until=until, error=error))
-                progress = self._page_status(storage, source, ref)
-                if progress:
-                    items[-1]['sync_progress'] = progress
+                self._show_progress(items[-1], ref)
         # Never publish a key identifier, even for an unsaved preview. A
         # rejected retry does not add a row or move the original deadline.
         for (source, _), (until, storage) in self._pauses.items():
@@ -793,7 +809,7 @@ class Sync:
         if self.desk.listener and any(k == self.desk.listener.access_id for k, _ in plan.remove):
             raise personal.PersonalError('disconnect_first')
 
-    def _fetch(self, storage, key, *, scheduled=False, source=SOURCE, batch=None, expected=None):
+    def _fetch(self, storage, key, *, scheduled=False, source=SOURCE, batch=None, expected=None, progress_id=None):
         with self.desk.lock:
             if self.desk.closed:
                 raise personal.PersonalError('unavailable')
@@ -818,6 +834,11 @@ class Sync:
                         failure=CASE WHEN failure='provider_rate' THEN '' ELSE failure END
                         WHERE source=?""", (now + 60, source))
                 raise personal.PersonalError('busy')
+            if progress_id is not None:
+                current = account and self._page_status(storage, source, account['ref'])
+                if (not current or current['state'] != 'paused' or current['progress_id'] != progress_id
+                        or providers.ADAPTERS[source] is not providers.webshare):
+                    raise personal.PersonalError('preview_expired')
             if bool(account) != (key is None):
                 raise personal.PersonalError('provider_conflict')
             until = _rate_deadline(account, now)
@@ -862,6 +883,8 @@ class Sync:
                     return
                 stamp = _stamp(conn)
                 adapter = providers.ADAPTERS[source]
+                if progress_id is not None and _account(conn, source) != account:
+                    raise personal.PersonalError('preview_expired')
                 if source == SOURCE and account and adapter is providers.webshare:
                     if storage != 'file' and batch and batch.retry:
                         self._discard_pages(storage)
@@ -915,10 +938,19 @@ class Sync:
                 summary = plan.summary()
                 review = account and summary['removed'] > 0 and (
                     batch is not None or _awaiting_review(conn, account)
-                    or (pages and storage == 'file' and pages.public()['pages'] > 1)
+                    or (pages and pages.public()['pages'] > 1)
                     or source in ('proxycheap', 'proxyseller') or summary['removed'] > summary['added'])
                 if review and scheduled:
                     raise personal.PersonalError('provider_reduced')
+                if review and not _awaiting_review(conn, account):
+                    # Closing the manual review or losing its ticket must not
+                    # let a later single-page refresh silently remove an ID.
+                    with conn:
+                        conn.execute('BEGIN IMMEDIATE')
+                        if _stamp(conn) != stamp:
+                            raise personal.PersonalError('preview_expired')
+                        _require_review(conn, source)
+                        stamp = _stamp(conn)
                 if account and not review:
                     _apply(store, plan, stamp=stamp, credential=payload, source=source)
                     if batch:
@@ -948,6 +980,9 @@ class Sync:
                     paused = not cancelled and code in ('provider_unavailable', 'provider_rate') and pages.pause()
                     if not paused or storage == 'file':
                         del self._pages[storage]
+                    else:
+                        # An in-flight stop must not double as consent to discard or resume.
+                        pages.progress_id = secrets.token_hex(16)
                     if not paused and storage == 'file':
                         provider_sync_pages.clear(conn)
                 if cancelled and code != 'provider_rate':
@@ -956,8 +991,8 @@ class Sync:
                     if contacted and not self.desk.closed:
                         conn.execute("""UPDATE provider_account SET next_sync=max(next_sync, ?),
                             failure=CASE WHEN failure='provider_rate' THEN '' ELSE failure END
-                            WHERE ref=? AND next_sync=? AND automatic=1""",
-                            (time.time() + period, account['ref'], account['next_sync']))
+                            WHERE ref=? AND next_sync=? AND automatic=1 AND failure=?""",
+                            (time.time() + period, account['ref'], account['next_sync'], account['failure']))
                     if batch:
                         return
                     if self.desk.closed:
@@ -992,9 +1027,7 @@ class Sync:
                             # an automatic replacement. Preserve it independently
                             # of the latest error and any provider retry deadline.
                             if saved.rowcount and current['failure'] == 'provider_reduced' and code != 'provider_reduced':
-                                conn.execute("""CREATE TABLE IF NOT EXISTS provider_review(
-                                    source TEXT PRIMARY KEY REFERENCES provider_account(source) ON DELETE CASCADE)""")
-                                conn.execute('INSERT OR IGNORE INTO provider_review VALUES(?)', (source,))
+                                _require_review(conn, source)
                             if saved.rowcount and code == 'provider_rate':
                                 # Even the default interval can outlast a short
                                 # outage. A locally blocked attempt starts no new period.
@@ -1092,6 +1125,12 @@ class Sync:
                     self._expire(body.get('ticket'))
             raise personal.PersonalError('invalid_request')
         if action == 'provider-refresh':
+            if set(body) - {'source', 'storage'}:
+                if (source != SOURCE or set(body) != {'source', 'storage', 'progress_id', 'confirm'}
+                        or body['confirm'] is not True or type(body['progress_id']) is not str
+                        or not re.fullmatch('[0-9a-f]{32}', body['progress_id'])):
+                    raise personal.PersonalError('invalid_request')
+                return self._fetch(storage, None, source=source, progress_id=body['progress_id'])
             return self._fetch(storage, None, source=source)
         with self.desk.lock:
             if self.desk.closed:

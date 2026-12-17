@@ -31,6 +31,7 @@
     provider_limit: 'provider.theListExceedsTheTimeSize',
     interval_active: 'personal.waitForCheck',
     check_selection_changed: 'resumeOwn.stale',
+    scrapoxy_stale: 'scrapoxy.batchStale',
     check_profile_changed: 'resumeOwn.profile',
     check_cooldown: 'resumeOwn.cooldown',
     check_plan_exists: 'keepCheck.exists',
@@ -2179,6 +2180,80 @@
   }
 
   document.addEventListener('pwb:language', reset);
+  // The import card holds only an opaque receipt. Keep the one-time choice in
+  // My proxies, separate from ordinary filters, saved selections and Check all.
+  document.addEventListener('pwb:scrapoxy-batch', event => {
+    const batch = event.detail?.batch;
+    if (currentTab !== 'sources' || document.hidden || typeof batch !== 'string' ||
+        !/^[a-f0-9]{64}$/.test(batch)) return;
+    openPanel((area, status, run, active) => {
+      const read = () => post('scrapoxy-selection', {batch});
+      const refresh = () => run(read, render);
+      function render(data) {
+        area.replaceChildren();
+        if (!data.lines) {
+          const {running, checked, total, skipped, passed, error} = data;
+          status.textContent = uiLabel('resumeOwn.live', {done:checked, total, skipped});
+          area.append(node('strong', '', uiLabel('scrapoxy.batchResults')),
+            node('div', 'imp-counters', counter(uiLabel('personal.working2'), passed),
+              counter(uiLabel('personal.errors'), checked - passed),
+              counter(uiLabel('personal.unchecked'), total + skipped - checked)));
+          if (error) area.append(hint(uiLabel(Object.hasOwn(statuses, error) ? statuses[error] :
+            'personal.actionFailedCheckTheInputAnd')));
+          if (running) timer = setTimeout(refresh, 1000);
+          else document.dispatchEvent(new Event('pwb:check-settled'));
+          return;
+        }
+        const target = input('url'), rows = node('div', 'field-grid two'), count = hint('');
+        const store = {session:sessionTitle, file:fileTitle, system:systemTitle}[data.storage]();
+        const selected = new Set(data.lines);
+        target.required = true;
+        target.maxLength = 2048;
+        target.placeholder = 'https://example.org/';
+        const start = button(uiLabel('personal.checkSelected'), () => {
+          if (!active() || !selected.size || !target.reportValidity()) return;
+          const url = new URL(target.value);
+          if (!['http:', 'https:'].includes(url.protocol) || url.username || url.password || url.hash) {
+            status.textContent = uiLabel(errors.invalid_target);
+            return;
+          }
+          if (!window.confirm([uiLabel('scrapoxy.batchConfirm', {count:selected.size}),
+              store, target.value].join('\n'))) return;
+          run(() => post('check', {scrapoxy_batch:batch, lines:[...selected], target:target.value,
+            confirm:true}), result => {
+            if (!result.started) throw new Error();
+            area.replaceChildren();
+            status.textContent = uiLabel('personal.checkingProxies');
+            timer = setTimeout(refresh, 500);
+          });
+        }, 'primary');
+        function update() {
+          count.textContent = uiLabel('personal.selected') + ' ' + selected.size;
+          start.disabled = !selected.size;
+        }
+        for (const line of data.lines) {
+          const box = input('checkbox');
+          box.checked = true;
+          box.addEventListener('change', () => {
+            if (box.checked) selected.add(line);
+            else selected.delete(line);
+            update();
+          });
+          rows.append(label(uiLabel('personal.line') + ' ' + line, box));
+        }
+        update();
+        area.append(node('strong', '', 'Scrapoxy · ' + store),
+          hint(uiLabel('scrapoxy.batchScope', {count:data.lines.length})), hint(warning()),
+          label(uiLabel('personal.siteToCheck'), target), count, start, rows);
+        requestAnimationFrame(() => {
+          if (!active() || !area.contains(target)) return;
+          target.scrollIntoView({block:'center'});
+          target.focus({preventScroll:true});
+        });
+      }
+      refresh();
+    });
+  });
   document.addEventListener('pwb:scrapoxy-open', event => {
     const item = event.detail;
     if (currentTab !== 'sources' || document.hidden || !item ||

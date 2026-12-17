@@ -144,11 +144,18 @@
         status.textContent = personal('working');
         try {
           const result = await post({action:'import', ticket:receipt, storage:destination,
-            comparison:review.comparison, confirm:true});
+            comparison:review.comparison, confirm:true, include_batch:true});
           document.dispatchEvent(new Event('pwb:personal-change'));
           if (request !== current) return;
           status.textContent = personal('added') + ' ' + result.added + ' ' + personal('skipped') + ' ' + result.skipped;
           summary.replaceChildren(hint(text('next')));
+          if (result.added && result.batch) {
+            summary.append(button(text('reviewBatch'), () => {
+              if (request === current) document.dispatchEvent(new CustomEvent('pwb:scrapoxy-batch', {
+                detail:{batch:result.batch}
+              }));
+            }));
+          }
         } catch (error) {
           discard(receipt);
           if (request !== current) return;

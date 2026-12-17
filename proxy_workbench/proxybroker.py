@@ -111,11 +111,62 @@ def _proxy(uri, country, checked, until, latency=None):
                  min(until, checked + core.DEFAULT_MAX_AGE_SECONDS))
 
 
-def _read(file):
+def _read_bytes(file):
     try:
-        raw = read_export(_local_path(file))
+        return read_export(_local_path(file))
     except (OSError, ValueError, TypeError):
         raise BrokerError('invalid_file') from None
+
+
+def _addresses(data):
+    """Legacy data only narrows a saved selection. Never treat it as a source."""
+    if data is None:
+        return None
+    if type(data) is str:
+        if len(data) > personal.MAX_INPUT:
+            raise BrokerError('invalid_filter')
+        # A scalar is inline text, never a path or a URL to fetch.
+        if data and ':' not in data:
+            raise BrokerError('unsupported_mode')
+        data = data.replace('\r\n', '\n').removesuffix('\n').split('\n', personal.MAX_ROWS) if data else []
+    if type(data) not in (list, tuple, set, frozenset):
+        raise BrokerError('unsupported_mode')
+    if len(data) > personal.MAX_ROWS:
+        raise BrokerError('invalid_filter')
+    addresses = set()
+    for item in data:
+        if type(item) in (tuple, list) and len(item) == 2:
+            host, port = item
+            if type(host) is not str or len(host) > 4096:
+                raise BrokerError('invalid_filter')
+            if type(port) is int and 1 <= port <= 65535:
+                port = str(port)
+            if type(port) is not str or not re.fullmatch('[0-9]{1,5}', port):
+                raise BrokerError('invalid_filter')
+            item = f'[{host}]:{port}' if ':' in host else f'{host}:{port}'
+        if type(item) is not str or len(item) > 4096 or not item.isascii() or '@' in item or '%' in item:
+            raise BrokerError('invalid_filter')
+        item = item.removesuffix('\n').removesuffix('\r')
+        uri = item if '://' in item else 'http://' + item
+        try:
+            entry = personal.parse_entry(uri)
+        except personal.PersonalError:
+            raise BrokerError('invalid_filter') from None
+        if entry.username is not None or entry.endpoint.canonical != uri or contains_credential(uri):
+            raise BrokerError('invalid_filter')
+        addresses.add(item)
+    return addresses
+
+
+def _selected(row, addresses):
+    if addresses is None:
+        return True
+    uri = str(row)
+    return uri in addresses or uri.partition('://')[2] in addresses
+
+
+def _read(file):
+    raw = _read_bytes(file)
     try:
         rows = json.loads(raw.decode('utf-8'), object_pairs_hook=unique_fields)
         if type(rows) is not list or len(rows) > personal.MAX_ROWS:
@@ -242,11 +293,12 @@ def _latency_options(max_latency_ms, sort):
     return None if max_latency_ms is None else float(max_latency_ms) / 1000, sort is not None
 
 
-def _matches(rows, protocols, regions, limit, maximum, fastest, *, at=None):
+def _matches(rows, protocols, regions, limit, maximum, fastest, addresses, *, at=None):
     seen = set()
     matches = []
     for proxy in rows:
-        if (protocols is not None and proxy.scheme.upper() not in protocols
+        if (not _selected(proxy, addresses)
+                or protocols is not None and proxy.scheme.upper() not in protocols
                 or regions is not None and proxy.geo.code not in regions
                 or maximum is not None and (proxy.avg_resp_time is None or proxy.avg_resp_time > maximum)
                 or not proxy.checked_at <= (time.time() if at is None else at) < proxy.valid_until):
@@ -262,7 +314,8 @@ def _matches(rows, protocols, regions, limit, maximum, fastest, *, at=None):
     return matches[:limit] if limit else matches
 
 
-def _results(file, types, countries, limit, page_size, cursor, *, source=None, max_latency_ms=None, sort=None):
+def _results(file, types, countries, limit, page_size, cursor, *, source=None, max_latency_ms=None, sort=None,
+             data=None):
     if type(limit) is not int or limit < 0 or source is not None and limit > personal.MAX_ROWS:
         raise BrokerError('invalid_limit')
     if page_size is not None and (type(page_size) is not int or not 1 <= page_size <= _MAX_PAGE or limit):
@@ -271,15 +324,18 @@ def _results(file, types, countries, limit, page_size, cursor, *, source=None, m
         raise BrokerError('invalid_cursor')
     protocols = _codes(types)
     regions = _codes(countries, countries=True)
+    addresses = _addresses(data)
     maximum, fastest = _latency_options(max_latency_ms, sort)
     # Validate and fingerprint the same read, including rows outside this page.
     raw, rows = _read_source(file, source)
     if page_size is None:
-        return _matches(rows, protocols, regions, limit, maximum, fastest), None
+        return _matches(rows, protocols, regions, limit, maximum, fastest, addresses), None
 
     filters = [sorted(protocols or ()), sorted(regions or ())]
     if maximum is not None or fastest:
         filters.extend((maximum, fastest))
+    if addresses is not None:
+        filters.append(sorted(addresses))
     scope = hashlib.sha256(raw).digest() + json.dumps(filters).encode()
 
     def token(started, offset):
@@ -295,7 +351,7 @@ def _results(file, types, countries, limit, page_size, cursor, *, source=None, m
 
     # Rebuild the original order *before* skipping newly expired entries.
     # Expiry must neither shift the offset nor promote a later duplicate.
-    original = _matches(rows, protocols, regions, 0, maximum, fastest, at=started)
+    original = _matches(rows, protocols, regions, 0, maximum, fastest, addresses, at=started)
     if cursor is not None and offset >= len(original):
         raise BrokerError('invalid_cursor')
     page = []
@@ -461,14 +517,14 @@ class Broker:
         self._lease = None
 
     async def find(self, types=None, countries=None, limit=0, *, page_size=None, cursor=None,
-                   max_latency_ms=None, sort=None):
+                   max_latency_ms=None, sort=None, data=None):
         """Return the next cursor after the queue marker, or None when complete."""
         if self._app is not None:
             raise BrokerError('file_required')
         try:
             rows, next_cursor = await asyncio.to_thread(
                 _results, self.file, types, countries, limit, page_size, cursor, source=self._source,
-                max_latency_ms=max_latency_ms, sort=sort)
+                max_latency_ms=max_latency_ms, sort=sort, data=data)
             for row in rows:
                 await _put_fresh(self.queue, row)
         except Exception:
@@ -541,7 +597,7 @@ class Broker:
 
 
 @contextmanager
-def local_proxybroker(*, file=None, source=None, confirm_owner=False, max_latency_ms=None, sort=None):
+def local_proxybroker(*, file=None, source=None, confirm_owner=False, max_latency_ms=None, sort=None, data=None):
     """Temporarily provide 'import proxybroker' for a trusted, single-process script."""
     if confirm_owner is not True:
         raise BrokerError('owner_confirmation_required')
@@ -551,9 +607,10 @@ def local_proxybroker(*, file=None, source=None, confirm_owner=False, max_latenc
     # the file nor waiting for a future observation can add more addresses.
     _check_source(file, source, confirm_owner)
     ceiling, ordered = _latency_options(max_latency_ms, sort)
+    addresses = _addresses(data)
     _, rows = _read_source(file, source)
     now = time.time()
-    snapshot = tuple(row for row in rows if row.checked_at <= now < row.valid_until
+    snapshot = tuple(row for row in rows if _selected(row, addresses) and row.checked_at <= now < row.valid_until
                      and (ceiling is None or row.avg_resp_time is not None and row.avg_resp_time <= ceiling))
     module = ModuleType('proxybroker')
     active = set()
@@ -568,7 +625,7 @@ def local_proxybroker(*, file=None, source=None, confirm_owner=False, max_latenc
             self._loop = loop
             self._producer = None
 
-        async def _publish(self, protocols, regions, limit, maximum, fastest):
+        async def _publish(self, protocols, regions, limit, maximum, fastest, selection):
             rows = snapshot
             if source is not None:
                 # A long-running legacy script can outlive a membership or access change.
@@ -580,7 +637,7 @@ def local_proxybroker(*, file=None, source=None, confirm_owner=False, max_latenc
                     raise
                 approved = set(current)
                 rows = (row for row in snapshot if row in approved)
-            for row in _matches(rows, protocols, regions, limit, maximum, fastest or ordered):
+            for row in _matches(rows, protocols, regions, limit, maximum, fastest or ordered, selection):
                 await _put_fresh(self.queue, row)
                 # Even an unbounded consumer must have an opportunity to stop.
                 await asyncio.sleep(0)
@@ -595,17 +652,18 @@ def local_proxybroker(*, file=None, source=None, confirm_owner=False, max_latenc
                     raise BrokerError('scope_closed')
                 if self._loop is not None and self._loop is not asyncio.get_running_loop():
                     raise BrokerError('wrong_loop')
-                if options or data is not None or post is not False or strict is not False or dnsbl is not None:
+                if options or post is not False or strict is not False or dnsbl is not None:
                     raise BrokerError('unsupported_mode')
                 if type(limit) is not int or limit < 0 or source is not None and limit > personal.MAX_ROWS:
                     raise BrokerError('invalid_limit')
                 protocols, regions = _codes(types), _codes(countries, countries=True)
+                selection = _addresses(data)
                 maximum, fastest = _latency_options(max_latency_ms, sort)
             except BrokerError:
                 self.queue.put_nowait(None)
                 raise
             active.add(self)
-            self._producer = asyncio.create_task(self._publish(protocols, regions, limit, maximum, fastest))
+            self._producer = asyncio.create_task(self._publish(protocols, regions, limit, maximum, fastest, selection))
             try:
                 await self._producer
             except asyncio.CancelledError:
@@ -646,11 +704,22 @@ def local_proxybroker(*, file=None, source=None, confirm_owner=False, max_latenc
             del sys.modules['proxybroker']
 
 
+def _input_data(args):
+    if args.input_file is None:
+        return None
+    if len(args.input_file) != 1:
+        raise BrokerError('invalid_arguments')
+    try:
+        return _read_bytes(args.input_file[0]).decode('ascii')
+    except UnicodeError:
+        raise BrokerError('invalid_filter') from None
+
+
 def _run_script(args):
     import runpy
 
     with local_proxybroker(file=args.file, source=_cli_source(args), confirm_owner=args.confirm_owner,
-                           max_latency_ms=args.max_latency_ms, sort=args.sort):
+                           max_latency_ms=args.max_latency_ms, sort=args.sort, data=_input_data(args)):
         try:
             script = _local_path(args.script)
             if not script.endswith('.py') or not stat.S_ISREG(os.lstat(script).st_mode):
@@ -676,6 +745,8 @@ def _source_options(command, *, launch=False):
     mode = command.add_mutually_exclusive_group(required=True)
     mode.add_argument('--file', help='Workbench Fresh JSON for your own endpoints')
     mode.add_argument('--data', help='Read saved private results in this local Workbench directory')
+    command.add_argument('-i', '--input-file', action='append', metavar='FILE',
+                         help='Restrict saved results to one local list of host:port entries or proxy URIs')
     command.add_argument('--collection', help='Private collection ID from proxybroker scopes')
     command.add_argument('--collection-revision', type=int, help='Approved collection revision')
     command.add_argument('--profile', help='Saved profile ID without revision suffix')
@@ -763,7 +834,7 @@ def main(argv=None):
             raise BrokerError('invalid_arguments')
         rows, next_cursor = _results(args.file, args.types, args.countries, args.limit, args.page_size,
                                      args.cursor, source=_cli_source(args), max_latency_ms=args.max_latency_ms,
-                                     sort=args.sort)
+                                     sort=args.sort, data=_input_data(args))
     except BrokerError as error:
         print(json.dumps(dict(error=str(error))), file=sys.stderr)
         return 2

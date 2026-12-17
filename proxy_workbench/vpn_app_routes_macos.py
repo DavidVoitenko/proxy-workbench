@@ -1,4 +1,4 @@
-"""One TCP tunnel for the calling macOS application through an approved local exit."""
+"""One TCP tunnel for this macOS application or its verified curl child."""
 from __future__ import annotations
 
 import base64
@@ -9,6 +9,8 @@ from ipaddress import IPv4Address
 import json
 import os
 from pathlib import Path
+import re
+import select
 import socket
 import subprocess
 import sys
@@ -31,11 +33,15 @@ _SANDBOX = """(version 1)
 """
 
 
-def _app():
+def _process_path(pid):
     path = ctypes.create_string_buffer(4096)
-    if ctypes.CDLL(None).proc_pidpath(os.getpid(), path, len(path)) <= 0:
+    if ctypes.CDLL(None).proc_pidpath(pid, path, len(path)) <= 0:
         raise VpnError('unknown_client')
-    return Path(os.fsdecode(path.value)).name
+    return Path(os.fsdecode(path.value))
+
+
+def _app():
+    return _process_path(os.getpid()).name
 
 
 def _owns(pid, port, peer=None):
@@ -90,6 +96,7 @@ def _bound(data, exit_, app, include_credentials, confirm, *, log=subprocess.DEV
             # Only this socket can use the rule. Keep it open until the child
             # has exited and require a fresh password even on this loopback port.
             config.update({'bind-address': _HOST, 'port': port, 'authentication': ['workbench:' + ports.password],
+                           'find-process-mode': 'off',
                            'tun': {'enable': False}, 'dns': {'enable': False}, 'geo-auto-update': False,
                            'log-level': 'silent' if log == subprocess.DEVNULL else 'info',
                            'rules': ['NETWORK,UDP,REJECT', f'SRC-PORT,{source},{proxy["name"]}', 'MATCH,REJECT']})
@@ -114,15 +121,19 @@ def _bound(data, exit_, app, include_credentials, confirm, *, log=subprocess.DEV
                     child.wait(timeout=2)
 
 
-@contextmanager
-def open_tunnel(data, exit_, app, host, port, *, include_credentials=False, confirm=False):
-    """Yield one connected socket. The caller must supply a currently approved exit and explicit IPv4 target."""
+def _check_target(host, port):
     if type(host) is not str or type(port) is not int or not 1 <= port <= 65535:
         raise VpnError('invalid_target')
     try:
         IPv4Address(host)
     except ValueError:
         raise VpnError('invalid_target') from None
+
+
+@contextmanager
+def open_tunnel(data, exit_, app, host, port, *, include_credentials=False, confirm=False):
+    """Yield one connected socket. The caller must supply a currently approved exit and explicit IPv4 target."""
+    _check_target(host, port)
     with _bound(data, exit_, app, include_credentials, confirm) as (sock, ports, _):
         with _tunnel(sock, ports, host, port) as stream:
             yield stream
@@ -142,3 +153,85 @@ def _tunnel(sock, ports, host, port):
         except (OSError, HTTPException):
             raise VpnError('tunnel_failed') from None
         yield client.sock
+
+
+_CURL = Path('/usr/bin/curl')
+_MAX_BODY = 1024 * 1024
+_CLIENT_SANDBOX = """(version 1)
+(allow default)
+(deny network*)
+(allow network-outbound (remote ip "localhost:{port}"))
+(deny file-write*)
+(allow file-write* (subpath (param "LAB")) (literal "/dev/null"))
+"""
+
+
+def _verify_client(child, client, port):
+    # Check only our child and our own socket. Never look up the PID of a
+    # stranger connecting first, and never replace the accepted socket.
+    address, source = client.getpeername()
+    if (address != _HOST or client.getsockname() != (_HOST, port) or child.poll() is not None
+            or not _owns(child.pid, source, port) or not _owns(os.getpid(), port, source)
+            or _process_path(child.pid) != _CURL or child.poll() is not None):
+        raise VpnError('unverified_client')
+
+
+def _exchange(client, tunnel):
+    client.settimeout(8)
+    while True:
+        ready, _, _ = select.select([client, tunnel], [], [], 8)
+        if not ready:
+            raise VpnError('client_timeout')
+        for stream in ready:
+            block = stream.recv(65536)
+            if not block:
+                return
+            (tunnel if stream is client else client).sendall(block)
+
+
+def curl_get(data, exit_, host, port, path='/', *, https=True, include_credentials=False, confirm=False):
+    """Run one verified system curl GET. Return a 2xx body up to 1 MiB."""
+    if sys.platform != 'darwin' or os.geteuid() == 0:
+        raise VpnError('macos_user_required')
+    _check_target(host, port)
+    if (type(https) is not bool or type(path) is not str or len(path) > 2048
+            or not re.fullmatch(r'/[A-Za-z0-9._~/-]*', path)):
+        raise VpnError('invalid_target')
+    # No user-supplied flags, redirects, curlrc, proxy environment or URL in argv.
+    url = f'{"https" if https else "http"}://{host}:{port}{path}'
+    try:
+        with (_bound(data, exit_, _app(), include_credentials, confirm) as (sock, ports, _),
+              tempfile.TemporaryDirectory(prefix='pwb-curl-') as name, socket.socket() as listener,
+              tempfile.TemporaryFile(dir=name) as output):
+            directory = Path(name).resolve()
+            listener.bind((_HOST, 0))
+            listener.listen(1)
+            listener.settimeout(8)
+            inbound = listener.getsockname()[1]
+            command = ['/usr/bin/sandbox-exec', '-D', 'LAB=' + str(directory), '-p',
+                       _CLIENT_SANDBOX.format(port=inbound), _CURL, '--disable', '--silent', '--http1.1',
+                       '--max-time', '20', '--max-filesize', str(_MAX_BODY), '--write-out', '%{http_code}',
+                       '--connect-to', f'::{_HOST}:{inbound}', '--config', '-']
+            child = subprocess.Popen(command, env={'HOME': str(directory), 'TMPDIR': str(directory)},
+                                     cwd=directory, umask=0o077, stdin=subprocess.PIPE, stdout=output,
+                                     stderr=subprocess.DEVNULL)
+            try:
+                with child.stdin:
+                    child.stdin.write(f'url = "{url}"\n'.encode('ascii'))
+                with listener.accept()[0] as client:
+                    _verify_client(child, client, inbound)
+                    with _tunnel(sock, ports, host, port) as tunnel:
+                        _exchange(client, tunnel)
+                if child.wait(timeout=3):
+                    raise VpnError('client_failed')
+                output.seek(0)
+                reply = output.read(_MAX_BODY + 4)
+                if len(reply) > _MAX_BODY + 3 or not re.fullmatch(rb'2[0-9]{2}', reply[-3:]):
+                    raise VpnError('client_failed')
+                return reply[:-3]
+            finally:
+                if child.poll() is None:
+                    child.kill()
+                    child.wait(timeout=2)
+    except (OSError, subprocess.SubprocessError):
+        raise VpnError('client_failed') from None

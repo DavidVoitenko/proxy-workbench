@@ -56,6 +56,49 @@ metadata. Broker takes the timing directly from the same admitted result
 as the timestamps, including the selected profile and revision. It never
 borrows a value from another check of that address.
 
+## Filter by an existing address list
+
+If your script already calls `find(data=...)`, keep that list to select
+from your checked results. The list can only narrow the selection. Missing,
+expired and disallowed addresses yield no item. An empty list selects
+nothing. Workbench never tests an address from the list or adds it to
+your collection.
+
+```python
+addresses = ["192.0.2.1:8080", ("192.0.2.2", 8080), "https://owned.invalid:8443"]
+await broker.find(types=["HTTP", "HTTPS"], data=addresses, limit=10)
+```
+
+Both Python imports accept `data=` on `find` and `grab`. Supply a list of
+strings or `(host, port)` pairs, or pass multiline text such as
+`Path("addresses.txt").read_text(encoding="ascii")`. Strings are always
+addresses or inline text. The adapter never opens a path supplied to
+`data=`.
+
+For the CLI, put one entry per line in a private local ASCII file.
+Use `--input-file` (`-i`) alongside the collection arguments above or
+`--file` for Fresh JSON. The CLI's `--data` still names the Workbench
+directory.
+
+```sh
+python -m proxy_workbench proxybroker find "$@" -i addresses.txt --limit 10
+python -m proxy_workbench proxybroker grab --file my-fresh.json -i addresses.txt
+python -m proxy_workbench proxybroker run "$@" -i addresses.txt examples/proxybroker/queue_app.py
+```
+
+- A bare `host:port` or pair matches any saved scheme at that address.
+  A canonical URI such as `https://owned.invalid:8443` also requires the
+  same scheme. Use `[2001:db8::1]:1080` in text or `("2001:db8::1", 1080)`
+  in Python. Use lowercase names and the spelling from your results.
+- Use at most 1,000 entries. Files and inline text are limited to 2 MiB.
+  A malformed entry, blank line or login rejects the full list. The file
+  must be regular and cannot be a symbolic link.
+- Saved result order applies unless you sort by latency. Repeated entries
+  have no effect. Keep the same set of entries when resuming a page.
+- `run -i` and `local_proxybroker(data=...)` apply the selection before
+  the script starts. The script can narrow the queue further on each call.
+  This filter only affects the adapter. Run trusted scripts only.
+
 ## Select by recorded latency
 
 For example, to take the five fastest fresh results at or below 250 ms,
@@ -162,9 +205,9 @@ The temporary module exports `Broker`, `Proxy` and `BrokerError`.
 - Use `await broker.find(types=['HTTP', 'HTTPS'], countries=['DE'], limit=10)`
   or `await broker.grab(countries=['NL'], limit=5)`. Either accepts all three
   filters by keyword. Positional calls can use
-  `find(types, None, countries, False, False, None, limit)` and
-  `grab(countries, limit)`. The placeholders keep data, post, strict and
-  dnsbl disabled.
+  `find(types, data, countries, False, False, None, limit)` and
+  `grab(countries, limit)`. Use an [address list](#filter-by-an-existing-address-list)
+  or `None` for `data`. The placeholders keep post, strict and dnsbl disabled.
 - Read through the final `None` and await the producer to catch errors.
   Calling `broker.stop()` on the producer loop withdraws pending results
   from an active queue and leaves a single `None`. Already consumed items

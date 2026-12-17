@@ -14,6 +14,8 @@ from .corporate_bundle import local_path
 
 _LIMIT = 128 * 1024
 _PATH = re.compile(r'/[A-Za-z0-9._~/-]*')
+_PATTERN = re.compile(r'/[A-Za-z0-9._~/*-]*\$?')
+_INVALID_TEXT = re.compile(r'[\x00-\x08\x0b\x0c\x0e-\x1f\x7f-\x9f\u2028\u2029\ud800-\udfff]')
 
 
 def _stamp(info):
@@ -43,8 +45,8 @@ def _policy(data):
 
 
 def _rules(text):
-    """Only literal prefixes. Reject unsupported policy rather than dropping a directive."""
-    if type(text) is not str:
+    """Reject unsupported policy even in a group for a different agent."""
+    if type(text) is not str or _INVALID_TEXT.search(text):
         raise ValueError
     agent = branding.PRODUCT_ID.lower()
     groups = {agent: [], '*': []}
@@ -66,7 +68,7 @@ def _rules(text):
                 started = False
             agents.add(value.lower())
         elif agents and name in ('allow', 'disallow'):
-            if not _PATH.fullmatch(value) and not (name == 'disallow' and not value):
+            if not (name == 'disallow' and not value) and ('**' in value or not _PATTERN.fullmatch(value)):
                 raise ValueError
             started = True
             for key in groups:
@@ -78,6 +80,46 @@ def _rules(text):
     if not started or not selected:
         raise ValueError
     return selected
+
+
+def _matches(path, pattern):
+    """Match literal pieces in order without backtracking across wildcards."""
+    exact = pattern.endswith('$')
+    body = pattern.removesuffix('$')
+    if '*' not in body:
+        return path == body if exact else path.startswith(body)
+    first, *pieces = body.split('*')
+    if not path.startswith(first):
+        return False
+    start, end = len(first), len(path)
+    if exact:
+        # Reserve the final occurrence, even when the suffix occurs earlier too.
+        last = pieces.pop()
+        end -= len(last)
+        if end < start or not path.endswith(last):
+            return False
+    for piece in pieces:
+        index = path.find(piece, start, end)
+        if index < 0:
+            return False
+        start = index + len(piece)
+    return True
+
+
+def _permitted(path, rules):
+    matches = [(pattern, allow) for pattern, allow in rules if pattern and _matches(path, pattern)]
+    if not matches:
+        return True
+    # Never let counting or ignoring operators turn a denial into approval.
+    # Preserve the old Allow tie only for identical literal prefixes.
+    for length in (len, lambda p: len(p) - p.count('*') - p.count('$')):
+        longest = max(length(pattern) for pattern, _ in matches)
+        winners = [(pattern, allow) for pattern, allow in matches if length(pattern) == longest]
+        if all(allow for _, allow in winners):
+            continue
+        if not any(allow for _, allow in winners) or any('*' in p or '$' in p for p, _ in winners):
+            return False
+    return True
 
 
 def _check_targets(config, origin, rules):
@@ -96,9 +138,7 @@ def _check_targets(config, origin, rules):
         path = url[len(origin):]
         if not _PATH.fullmatch(path) or str(httpx.URL(url)) != url:
             raise ValueError
-        # Case-sensitive longest prefix; Allow wins an equal-length tie.
-        if not max(((len(prefix), allow) for prefix, allow in rules if prefix and path.startswith(prefix)),
-                   default=(0, True))[1]:
+        if not _permitted(path, rules):
             raise ValueError
 
 
