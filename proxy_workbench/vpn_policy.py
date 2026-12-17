@@ -448,8 +448,24 @@ class _Parser(argparse.ArgumentParser):
 
 
 def main(argv=None):
+    argv = list(sys.argv[1:] if argv is None else argv)
+    if argv[:1] == ['linux-status']:
+        from . import vpn_linux_status
+        return vpn_linux_status.main(argv[1:])
     parser = _Parser(prog='python -m proxy_workbench.vpn_policy', description=__doc__, allow_abbrev=False)
     commands = parser.add_subparsers(dest='command', required=True)
+    commands.add_parser('linux-status', allow_abbrev=False,
+                        help='Read Linux units, interface and route status without sending network traffic')
+    guard = commands.add_parser('linux-guard', allow_abbrev=False,
+                                help='Review or save a Linux firewall pair for a personal default TUN profile')
+    guard.add_argument('--profile', type=Path, required=True, help='Exact private personal-default-tun.yaml')
+    guard.add_argument('--output', type=Path, required=True, help='New folder under a private directory')
+    guard.add_argument('--core-uid', type=int, required=True, help='Dedicated non-root Linux service UID')
+    guard.add_argument('--confirm-owner', action='store_true', required=True,
+                       help='I control this profile and exit. Installing these rules affects every local user')
+    guard.add_argument('--systemd', choices=('arm64', 'amd64'),
+                       help='Also prepare systemd units for a dedicated Linux UID and GID with the same number')
+    guard.add_argument('--confirm', help='Write only the reviewed pair. Does not change network settings')
     validate = commands.add_parser('validate', allow_abbrev=False)
     validate.add_argument('file', type=Path, help='Local JSON file or - for stdin')
     explain = commands.add_parser('explain', allow_abbrev=False,
@@ -468,6 +484,12 @@ def main(argv=None):
         command.add_argument('--blocklist', type=Path, action='append', help='One compiled local domain list')
     try:
         args = parser.parse_args(argv)
+        if args.command == 'linux-guard':
+            from . import vpn_linux_guard
+            plan = vpn_linux_guard.plan(args.profile, args.output, args.core_uid,
+                                        confirm_owner=args.confirm_owner, confirm=args.confirm, systemd=args.systemd)
+            print(json.dumps(plan))
+            return 0
         if args.blocklist and len(args.blocklist) != 1:
             raise VpnError('invalid_arguments')
         blocklist = domain_blocklist.read_document(args.blocklist[0]) if args.blocklist else None

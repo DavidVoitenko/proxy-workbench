@@ -5,6 +5,10 @@ start a tunnel, change a system setting, install a service, download a binary,
 or contact a provider. The intended external core is mihomo (GPL-3.0).
 Proxy Workbench is independent of its authors. No core is linked or bundled.
 
+See [the Linux service pair](vpn-linux-tun.md) to use the default-route
+export with a dedicated Linux account and an independent firewall guard.
+The standalone check below performs no installation or activation.
+
 ## Trust boundary
 
 `vpn_exits.from_personal(entry, *, source)` takes an existing

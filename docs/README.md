@@ -15,7 +15,9 @@ The guides cover the current checkout. The downloadable 3.1.0 builds predate pri
 | Control traffic costs | [Shared provider budgets](provider-budget.md) · [Compare trial bills](provider-cost.md) · [Block media](media-budget.md) · [Block selected domains](domain-blocklist.md) · [Group limits](traffic-budget.md) |
 | Find matches in your own collection | [Quick find](quick-find.md) · [Run forecasts](api.md#estimate-remaining-work) |
 | Change a local installation | [Signed pipx update](pipx-update.md) · [Offline guest service](proxmox.md) |
+| Route a Linux device through a personal HTTPS proxy | [Profile and guard](vpn-linux-tun.md) · [Service status](vpn-linux-status.md) · [Настройка в Desktop](vpn-preview.ru.md#личный-tun-для-маршрута-по-умолчанию) |
 | Use one personal proxy for selected TCP addresses | [Open VPN setup and save a split TUN profile](vpn-devices.md#save-a-personal-split-tun-profile) · [Настройка в Desktop](vpn-preview.ru.md#профиль-tun-для-выбранных-адресов) |
+| Resume personal checks and access | [Schedule](personal-schedule.md#continuing-a-scheduled-check) · [Trusted networks](trusted-networks.md#temporarily-pause-the-port-and-automatic-return) · [Webshare](provider-allowlist.md#verify-a-lost-reply-on-the-next-poll) |
 | Track a check after an interruption | [Resume collection](run-stream-recovery.md#поведение-после-возобновления) · [Compare recovery across proxies](target-health.md#compare-recovery-with-other-addresses) · [Find a replacement](provider-replacement.md#find-a-single-webshare-change) |
 | Prepare private delivery | [Compatible profiles](device-bundle.md) · [Family transfer](family-kit.md) |
 | Work with recorded evidence | [Explain a saved result](check-explanation.md#from-a-desktop-result) · [Propose destination rules](allowlist-from-usage.md) · [Run one trusted CI command](allowlist-from-usage.md#run-one-trusted-ci-command) |

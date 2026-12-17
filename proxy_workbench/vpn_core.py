@@ -134,6 +134,44 @@ def split_document(exits, tun_dns: TunDns) -> PrivateConfig:
     return _encode(config)
 
 
+def default_route_document(exits, resolver: str) -> PrivateConfig:
+    """One trusted TLS exit. No direct path, local listeners, or controller in this file."""
+    from .browser_origin import public_ipv4
+
+    if type(exits) not in (tuple, list) or len(exits) != 1:
+        raise VpnError('invalid_selection')
+    config = _inline(exits, None)
+    entry, = config['proxies']
+    if entry['type'] != 'http' or entry.get('tls') is not True or entry.get('skip-cert-verify') is not False:
+        raise VpnError('https_exit_required')
+    try:
+        if public_ipv4(entry['server']) == public_ipv4(resolver):
+            raise ValueError
+    except ValueError:
+        raise VpnError('invalid_tun_dns') from None
+    # Use a literal endpoint on both sides. No DNS is needed to reach the
+    # exit or the resolver. Bind actual lookups to the only approved proxy.
+    doh = f'https://{resolver}/dns-query#Personal'
+    config['dns'] = {
+        'enable': True, 'ipv6': False, 'prefer-h3': False,
+        'use-hosts': False, 'use-system-hosts': False, 'fallback': [],
+        'enhanced-mode': 'fake-ip', 'fake-ip-range': '198.19.0.1/16', 'fake-ip-filter': [],
+        'nameserver': [doh], 'default-nameserver': [doh],
+        'proxy-server-nameserver': [doh], 'direct-nameserver': [doh],
+    }
+    config['ipv6'] = True  # Capture IPv6 too, then reject it in the rules.
+    config['tun'] = {
+        'enable': True, 'device': 'pwbtun0', 'stack': 'gvisor', 'strict-route': True,
+        'auto-route': True, 'auto-detect-interface': True, 'auto-redirect': False,
+        'inet6-address': ['fd00:7777::1/126'], 'dns-hijack': ['any:53', 'tcp://any:53'],
+    }
+    config['rules'] = [
+        'NETWORK,UDP,REJECT', 'IP-CIDR6,::/0,REJECT,no-resolve', 'DST-PORT,53,REJECT',
+        'NETWORK,TCP,Personal', 'MATCH,REJECT',
+    ]
+    return _encode(config)
+
+
 def render_supervised(exits, bindings: Bindings, *, tun_dns: TunDns | None = None) -> tuple[PrivateConfig, PrivateConfig]:
     """Prepare a pinned file-backed private pool. Caller owns the approved.json lifetime."""
     config = json.loads(render_config(exits, bindings, tun_dns=tun_dns).to_bytes())
@@ -244,7 +282,8 @@ class Mihomo:
     expected_version: str | None = field(default=None, kw_only=True)
     timeout: float = field(default=5, kw_only=True)
 
-    def check(self, exits, *, tun_dns: TunDns | None = None, split_file=False) -> CheckStatus:
+    def check(self, exits, *, tun_dns: TunDns | None = None, split_file=False,
+              default_resolver: str | None = None) -> CheckStatus:
         """Check the selected inline profile. A syntax check does not exercise routes or TLS."""
         if type(self.sha256) is not str or not re.fullmatch('[a-fA-F0-9]{64}', self.sha256):
             return CheckStatus.INVALID_PIN
@@ -254,8 +293,14 @@ class Mihomo:
         pin = self.sha256.lower()
         try:
             with reserve_ports() as bindings:
-                config = (split_document(exits, tun_dns) if split_file else
-                          render_config(exits, bindings, tun_dns=tun_dns))
+                if default_resolver is not None:
+                    if split_file or tun_dns is not None:
+                        return CheckStatus.INVALID_POOL
+                    config = default_route_document(exits, default_resolver)
+                elif split_file:
+                    config = split_document(exits, tun_dns)
+                else:
+                    config = render_config(exits, bindings, tun_dns=tun_dns)
                 with tempfile.TemporaryDirectory(prefix='pwb-core-') as name:
                     base = Path(name)
                     if stat.S_IMODE(base.stat().st_mode) != 0o700:

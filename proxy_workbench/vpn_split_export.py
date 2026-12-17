@@ -1,4 +1,4 @@
-"""Approve an exact personal split TUN file, without altering the host or starting a VPN."""
+"""Approve one exact split or default-route TUN file, without altering the host or starting a VPN."""
 from __future__ import annotations
 
 import hashlib
@@ -19,17 +19,17 @@ def _measurement(pool, grant):
     return current[1]['checked_at']
 
 
-def _validate(profile, desk, exits):
+def _validate(upstream_ip, targets, desk, exits):
     if desk.running or desk.sync.busy:
         raise VpnError('busy')
     try:
         # The loopback resolver used in the disposable guest is never accepted here.
-        addresses = (profile.upstream_ip, *profile.targets)
+        addresses = (upstream_ip, *targets)
         blocked = proxytool.load_local_denylist(desk.path.parent)
         if blocked.error or any(blocked.match(f'https://{browser_origin.public_ipv4(ip)}:443') for ip in addresses):
             raise ValueError
         server = browser_origin.public_ipv4(exits[0].entry.endpoint.host)
-        if server == profile.upstream_ip:
+        if server == upstream_ip:
             raise ValueError
     except (ValueError, UnicodeError):
         raise VpnError('invalid_tun_dns') from None
@@ -38,11 +38,15 @@ def _validate(profile, desk, exits):
 def export(preview, pool, body):
     """Only save returns file contents. A review expires on use, relock or network change."""
     pending, preview._split_review = preview._split_review, None
-    fields = {'action', 'selection', 'confirm', 'step', 'dns_ip', 'upstream_ip', 'targets'}
+    default = body.get('action') == 'default-tun-export'
+    fields = {'action', 'selection', 'confirm', 'step', 'upstream_ip'}
+    if not default:
+        fields.update(('dns_ip', 'targets'))
     step = body.get('step')
     if step == 'save':
-        fields.update(('token', 'confirm_routes', 'confirm_credentials'))
-    if (step not in ('review', 'save') or set(body) != fields or type(body['targets']) is not list
+        fields.update(('token', 'confirm_default_route' if default else 'confirm_routes', 'confirm_credentials'))
+    if (step not in ('review', 'save') or set(body) != fields
+            or (not default and type(body['targets']) is not list)
             or len(_selection(body['selection'])) != 1):
         raise VpnError('invalid_request')
     if body['confirm'] is not True:
@@ -52,28 +56,38 @@ def export(preview, pool, body):
         if (pending is None or type(token) is not str or len(token) != 64 or not token.isascii()
                 or not hmac.compare_digest(token, pending[2]) or time.monotonic() >= pending[0]):
             raise VpnError('preview_expired')
-        if body['confirm_routes'] is not True:
+        if body['confirm_default_route' if default else 'confirm_routes'] is not True:
             raise VpnError('confirmation_required')
-    profile = vpn_core.TunDns(body['upstream_ip'], body['dns_ip'], tuple(body['targets']))
+    upstream = body['upstream_ip']
+    targets = () if default else tuple(body['targets'])
+    if default:
+        options = dict(default_resolver=upstream)
+        filename = 'personal-default-tun.yaml'
+    else:
+        profile = vpn_core.TunDns(upstream, body['dns_ip'], targets)
+        options = dict(tun_dns=profile, split_file=True)
+        filename = 'personal-split-tun.yaml'
     desk = preview.desk
     location = desk.path.parent
     try:
         with desk.lock:
             pool.approve(body['selection'], confirm=True)
             exits = tuple(pool.resolve())
-            _validate(profile, desk, exits)
+            _validate(upstream, targets, desk, exits)
             grant, = pool._approved
             stamp = _measurement(pool, grant)
-            content = vpn_core.split_document(exits, profile).to_bytes()
+            document = (vpn_core.default_route_document(exits, upstream) if default
+                        else vpn_core.split_document(exits, profile))
+            content = document.to_bytes()
         path, pin, version = vpn_distribution.resolve_pinned(location)
         auth = exits[0].entry.username is not None
-        context = [grant.key, grant.connection, grant.identity.hex(), stamp, pin, version,
+        context = [body['action'], grant.key, grant.connection, grant.identity.hex(), stamp, pin, version,
                    preview.delivery.state()['revision']]
         key = secrets.token_bytes(32) if step == 'review' else pending[1]
         proof = hmac.new(key, json.dumps(context).encode() + b'\0' + content, 'sha256').hexdigest()
         if step == 'review':
             check = vpn_core.Mihomo(path, pin, expected_version=version)
-            if check.check(exits, tun_dns=profile, split_file=True) is not vpn_core.CheckStatus.OK:
+            if check.check(exits, **options) is not vpn_core.CheckStatus.OK:
                 raise VpnError('invalid_profile')
         elif not hmac.compare_digest(proof, token) or time.monotonic() >= pending[0]:
             raise VpnError('preview_expired')
@@ -82,12 +96,12 @@ def export(preview, pool, body):
         with desk.lock:
             if tuple(pool.resolve()) != exits or _measurement(pool, grant) != stamp:
                 raise VpnError('preview_expired')
-            _validate(profile, desk, exits)
+            _validate(upstream, targets, desk, exits)
             if step == 'review':
                 preview._split_review = (time.monotonic() + 120, key, proof)
                 return dict(token=proof, credentials=auth, expires_in=120)
             if time.monotonic() >= pending[0]:
                 raise VpnError('preview_expired')
-            return dict(filename='personal-split-tun.yaml', content=content.decode('utf-8'))
+            return dict(filename=filename, content=content.decode('utf-8'))
     finally:
         pool.revoke()

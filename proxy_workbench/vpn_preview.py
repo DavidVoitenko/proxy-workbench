@@ -419,7 +419,7 @@ class Preview:
             return dict(version=1, can_enable_tunnel=False, checks=checks)
         pool = PersonalPool(self.desk, clock=self._now)
         data = self.desk.path.parent
-        if action == 'split-tun-export':
+        if action in ('split-tun-export', 'default-tun-export'):
             from . import vpn_split_export
             return vpn_split_export.export(self, pool, body)
         if action == 'two-hop-export':

@@ -56,6 +56,8 @@ _TOOLS = {
     'vpn-grants/shorten': '--id= --until= --reason= --confirm=',
     'home-metrics': '--data= --min= --max-age= --label= --format= --write=',
     'vpn-policy/explain': '--file= --blocklist= --transport=',
+    'vpn-policy/linux-status': '',
+    'vpn-policy/linux-guard': '--profile= --output= --core-uid= --systemd= --confirm-owner --confirm=',
     'vpn-policy/validate': '--blocklist=',
     'vpn-policy/dry-run': '--file= --app= --exit-id= --answer= --blocklist=',
     'vpn-conflicts': '--local --format= --json --data-dir= --lang= --guidance',
@@ -253,6 +255,7 @@ def _grammar(names):
     table['value/home-metrics/--format'] = home_metrics.OUTPUT_FILES.keys()
     table['value/vpn-conflicts/--format'] = ['auto', 'json', *(k for k in vpn_conflicts.FORMATS if k != 'records')]
     table['value/vpn-conflicts/--lang'] = vpn_conflicts.LANGUAGES
+    table['value/vpn-policy/linux-guard/--systemd'] = ['arm64', 'amd64']
     table['value/vpn-policy/explain/--transport'] = ['tcp', 'udp', 'quic']
     from . import filter_presets
     table['value/domain-blocklist/preset/--name'] = tuple(filter_presets.PRESETS)

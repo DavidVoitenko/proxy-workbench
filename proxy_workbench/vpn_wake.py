@@ -188,6 +188,7 @@ class DeliveryGuard:
         if action not in ('status', 'wake-status', 'restore-status', 'restore-issue',
                           'issue', 'invite', 'reach-issue', 'renew', 'label', 'export', 'country-export', 'app-export', 'router-export',
                           'udp-template', 'udp-import', 'udp-probe', 'udp-export', 'two-hop-export', 'split-tun-export',
+                          'default-tun-export',
                           'check', 'readiness', 'formats'):
             return dispatch(body)
         reading = action in ('status', 'wake-status', 'restore-status')

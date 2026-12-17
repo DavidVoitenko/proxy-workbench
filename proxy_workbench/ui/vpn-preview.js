@@ -595,6 +595,66 @@
     generation++;
     root.replaceChildren(button(title('open'), load));
   }
+  function linuxTunPanel(current) {
+    const label = key => uiLabel('linuxTun.' + key);
+    const postLinux = data => api('/api/linux-tun', data, {timeoutMs:30000});
+    const message = hint('');
+    message.setAttribute('role','status');
+    const actions = node('div', 'button-row');
+    const refresh = button(label('status'), () => run());
+    const panel = node('details', 'advanced-accordion',
+      node('summary', '', label('title')), hint(label('scope')), refresh, message, actions);
+    panel.id = 'vpn-linux-tun';
+    const prompts = {start:'confirmStart', stop:'confirmStop', release:'confirmRelease'};
+    const visible = () => current === generation && panel.open && panel.isConnected;
+    const complete = (action, state) => {
+      if (action === 'start') return state.ready || state.core === 'failed';
+      if (action === 'stop') return state.core === 'stopped' && state.interface === 'missing';
+      if (action === 'release') return state.guard_unit === 'stopped';
+      return true;
+    };
+    async function run(action, token) {
+      if (refresh.disabled || !visible()) return;
+      if (action && !confirm(label(prompts[action]))) return;
+      refresh.disabled = true;
+      actions.replaceChildren();
+      message.textContent = uiLabel('personal.working');
+      try {
+        if (action) {
+          const result = await postLinux({action, token, confirm:true});
+          if (result.queued !== action) throw new Error();
+        }
+        let state;
+        for (let attempt = 0; visible() && attempt < 12; attempt++) {
+          if (action) await new Promise(resolve => setTimeout(resolve, attempt === 0 ? 300 : 1000));
+          if (!visible()) return;
+          state = await postLinux({action:'status'});
+          if (complete(action, state)) break;
+        }
+        if (!visible()) return;
+        const idle = state.core === 'stopped' && state.guard_unit === 'stopped';
+        message.textContent = label(state.ready ? 'active' : state.guard_unit === 'active' ? 'held' :
+          idle ? 'idle' : 'missing');
+        if (action && (!complete(action, state) || state.core === 'failed')) {
+          message.textContent += ' ' + label('failed');
+        }
+        if (/^[0-9a-f]{64}$/.test(state.token) && Array.isArray(state.actions)) {
+          for (const op of ['start','stop','release']) {
+            if (state.actions.includes(op)) actions.append(button(label(op), () => run(op, state.token)));
+          }
+        }
+      } catch {
+        if (visible()) message.textContent = label('failed');
+      } finally {
+        refresh.disabled = false;
+      }
+    }
+    panel.addEventListener('toggle', () => {
+      actions.replaceChildren();
+      if (panel.open) run();
+    });
+    return panel;
+  }
   async function load() {
     stopWake();
     clearLink();
@@ -605,9 +665,10 @@
     const message = hint(uiLabel('provider.loading'));
     message.setAttribute('role', 'status');
     const details = node('div');
+    const linux = anchor.dataset?.linuxTun === '1';
     root.replaceChildren(node('div', 'card-title', node('h2', '', title('title')),
       node('div', 'button-row', button(uiLabel('traffic.refresh'), load),
-        button(uiLabel('personal.close'), reset))), hint(title('off')), hint(title('use')), details, message);
+        button(uiLabel('personal.close'), reset))), ...(linux ? [] : [hint(title('off'))]), hint(title('use')), details, message);
     let status;
     try {
       status = await post({action:'status'});
@@ -660,6 +721,7 @@
       }
     });
     details.append(review, inventory, localRoutesPanel(current));
+    if (linux) details.append(linuxTunPanel(current));
     const devices = node('div'), secretLink = node('div'), restores = node('div');
     let removing = false;
     async function revoke(id) {
@@ -1372,72 +1434,105 @@
       routeReview.disabled = !ready || !confirmed || !routeHost.value?.trim();
     }
     const splitText = key => uiLabel('splitTun.' + key);
-    const dnsTarget = node('input'), resolver = node('input'), destinations = node('textarea');
-    for (const field of [dnsTarget, resolver, destinations]) {
-      Object.assign(field, {required:true, autocomplete:'off', spellcheck:false});
-      field.addEventListener('input', policyChanged);
-    }
-    destinations.rows = 3;
-    const splitTargets = () => destinations.value.trim().split(/\r?\n/).map(x => x.trim());
-    function splitReady() {
-      return !!status.core.ok && selected.size === 1 && !application.active() &&
-        !byCountry.input.checked && !restrict.input.checked && budget.value === '' &&
-        !!dnsTarget.value.trim() && !!resolver.value.trim() && !!destinations.value.trim();
-    }
-    const splitSave = button(splitText('review'), async () => {
-      if (current !== generation || controls.inert || splitSave.disabled || !splitReady() || !trust.input.checked) return;
-      const body = confirmed({action:'split-tun-export', step:'review', selection:[...selected.values()],
-        confirm:true, dns_ip:dnsTarget.value.trim(), upstream_ip:resolver.value.trim(), targets:splitTargets()});
-      const active = () => current === generation && splitSave.isConnected && trust.input.checked && splitReady() &&
-        dnsTarget.value.trim() === body.dns_ip && resolver.value.trim() === body.upstream_ip &&
-        JSON.stringify(splitTargets()) === JSON.stringify(body.targets) &&
-        JSON.stringify([...selected.values()]) === JSON.stringify(body.selection);
-      controls.inert = restores.inert = true;
-      report.replaceChildren();
-      message.textContent = uiLabel('personal.working');
-      try {
-        const review = await post(body);
-        if (!active()) return;
-        if (!/^[0-9a-f]{64}$/.test(review.token) || typeof review.credentials !== 'boolean' ||
-            review.expires_in !== 120 || 'content' in review) throw new Error();
-        message.textContent = '';
-        const prompt = [candidateLabel([...selected.keys()][0]), splitText('dns') + ' · ' + body.dns_ip,
-          splitText('resolver') + ' · ' + body.upstream_ip, ...body.targets, splitText('confirm')];
-        if (!confirm(prompt.join('\n')) || !active()) return;
-        if (review.credentials && (!confirm(routeLabel('passwords') + '\n\n' + title('passwordWarning')) ||
-            !active())) return;
-        const result = await post({...body, step:'save', token:review.token, confirm_routes:true,
-          confirm_credentials:review.credentials});
-        if (!active()) return;
-        if (result.filename !== 'personal-split-tun.yaml' || typeof result.content !== 'string') throw new Error();
-        const doc = JSON.parse(result.content);
-        const dns = body.dns_ip.includes(':') ? '[' + body.dns_ip + ']' : body.dns_ip;
-        const routes = [body.dns_ip + (dns === body.dns_ip ? '/32' : '/128'), ...body.targets.map(ip => ip + '/32')];
-        const rules = ['NETWORK,UDP,REJECT', 'DST-PORT,53,REJECT',
-          ...body.targets.map(ip => 'IP-CIDR,' + ip + '/32,Personal,no-resolve'), 'MATCH,REJECT'];
-        if (!doc.tun.enable || doc['allow-lan'] !== false || doc.proxies.length !== 1 ||
-            ['external-controller', 'secret', 'mixed-port', 'authentication'].some(key => key in doc) ||
-            doc.proxies.some(p => 'username' in p || 'password' in p) !== review.credentials ||
-            JSON.stringify(doc.tun['route-address']) !== JSON.stringify(routes) ||
-            JSON.stringify(doc.tun['dns-hijack']) !== JSON.stringify(['udp://' + dns + ':53']) ||
-            JSON.stringify(doc.dns.nameserver) !== JSON.stringify(['tls://' + body.upstream_ip + ':853']) ||
-            doc.dns.fallback.length !== 0 || JSON.stringify(doc.rules) !== JSON.stringify(rules)) throw new Error();
-        await saveAsFallback(new Blob([result.content], {type:'application/octet-stream'}), result.filename);
-        if (active()) message.textContent = splitText('ready');
-      } catch (error) {
-        if (current === generation) message.textContent = error?.code === 'preview_expired' ?
-          title('interrupted') : splitText('invalid');
-      } finally {
-        controls.inert = restores.inert = false;
-        if (current === generation) resetConsents();
+    function tunPanel(useDefault) {
+      const label = key => useDefault ? uiLabel('defaultTun.' + key) : splitText(key);
+      const resolver = node('input');
+      const dnsTarget = useDefault ? null : node('input');
+      const destinations = useDefault ? null : node('textarea');
+      for (const field of [resolver, dnsTarget, destinations].filter(Boolean)) {
+        Object.assign(field, {required:true, autocomplete:'off', spellcheck:false});
+        field.addEventListener('input', policyChanged);
       }
-    });
-    const splitPanel = node('details', 'advanced-accordion',
-      node('summary', '', splitText('title')), hint(splitText('scope')),
-      node('label', '', splitText('dns'), dnsTarget), node('label', '', splitText('resolver'), resolver),
-      node('label', '', splitText('targets'), destinations), node('div', 'button-row', splitSave));
-    splitPanel.id = 'vpn-split-tun';
-    if (!status.core.ok) splitPanel.append(hint(splitText('requires')));
+      if (destinations) destinations.rows = 3;
+      function ready() {
+        return !!status.core.ok && selected.size === 1 && !application.active() &&
+          !byCountry.input.checked && !restrict.input.checked && budget.value === '' &&
+          !!resolver.value.trim() && (useDefault ? [...selected.keys()][0].scheme === 'https' :
+            !!dnsTarget.value.trim() && !!destinations.value.trim());
+      }
+      function selection() {
+        const request = {action:useDefault ? 'default-tun-export' : 'split-tun-export',
+          step:'review', selection:[...selected.values()], confirm:true, upstream_ip:resolver.value.trim()};
+        if (!useDefault) {
+          request.dns_ip = dnsTarget.value.trim();
+          request.targets = destinations.value.trim().split(/\r?\n/).map(x => x.trim());
+        }
+        return confirmed(request);
+      }
+      function validate(doc, body, credentials) {
+        const equal = (left, right) => JSON.stringify(left) === JSON.stringify(right);
+        const rules = useDefault ? ['NETWORK,UDP,REJECT', 'IP-CIDR6,::/0,REJECT,no-resolve',
+          'DST-PORT,53,REJECT', 'NETWORK,TCP,Personal', 'MATCH,REJECT'] :
+          ['NETWORK,UDP,REJECT', 'DST-PORT,53,REJECT',
+            ...body.targets.map(ip => 'IP-CIDR,' + ip + '/32,Personal,no-resolve'), 'MATCH,REJECT'];
+        if (!doc.tun.enable || doc['allow-lan'] !== false || doc.proxies.length !== 1 ||
+            ['external-controller', 'secret', 'mixed-port', 'authentication', 'proxy-providers'].some(key => key in doc) ||
+            doc.proxies.some(p => 'username' in p || 'password' in p) !== credentials ||
+            !doc.dns.enable || !equal(doc.dns.fallback, []) || !equal(doc.rules, rules)) throw new Error();
+        const upstream = useDefault ? 'https://' + body.upstream_ip + '/dns-query#Personal' :
+          'tls://' + body.upstream_ip + ':853';
+        for (const key of ['nameserver', 'default-nameserver', 'direct-nameserver', 'proxy-server-nameserver']) {
+          if (!equal(doc.dns[key], [upstream])) throw new Error();
+        }
+        if (useDefault) {
+          const proxy = doc.proxies[0];
+          if (proxy.type !== 'http' || proxy.tls !== true || proxy['skip-cert-verify'] !== false ||
+              !doc.tun['auto-route'] || !doc.tun['strict-route'] || 'route-address' in doc.tun ||
+              !equal(doc.tun['dns-hijack'], ['any:53', 'tcp://any:53'])) throw new Error();
+        } else {
+          const dns = body.dns_ip.includes(':') ? '[' + body.dns_ip + ']' : body.dns_ip;
+          const routes = [body.dns_ip + (dns === body.dns_ip ? '/32' : '/128'), ...body.targets.map(ip => ip + '/32')];
+          if (!equal(doc.tun['route-address'], routes) ||
+              !equal(doc.tun['dns-hijack'], ['udp://' + dns + ':53'])) throw new Error();
+        }
+      }
+      const save = button(label('review'), async () => {
+        if (current !== generation || controls.inert || save.disabled || !ready() || !trust.input.checked) return;
+        const body = selection();
+        const active = () => current === generation && save.isConnected && trust.input.checked && ready() &&
+          JSON.stringify(selection()) === JSON.stringify(body);
+        controls.inert = restores.inert = true;
+        report.replaceChildren();
+        message.textContent = uiLabel('personal.working');
+        try {
+          const review = await post(body);
+          if (!active()) return;
+          if (!/^[0-9a-f]{64}$/.test(review.token) || typeof review.credentials !== 'boolean' ||
+              review.expires_in !== 120 || 'content' in review) throw new Error();
+          message.textContent = '';
+          const prompt = [label('title'), candidateLabel([...selected.keys()][0]), label('resolver') + ' · ' + body.upstream_ip];
+          if (!useDefault) prompt.push(label('dns') + ' · ' + body.dns_ip, ...body.targets);
+          prompt.push(label('confirm'));
+          if (!confirm(prompt.join('\n')) || !active()) return;
+          if (review.credentials && (!confirm(routeLabel('passwords') + '\n\n' + title('passwordWarning')) ||
+              !active())) return;
+          const result = await post({...body, step:'save', token:review.token,
+            [useDefault ? 'confirm_default_route' : 'confirm_routes']:true, confirm_credentials:review.credentials});
+          if (!active()) return;
+          const name = useDefault ? 'personal-default-tun.yaml' : 'personal-split-tun.yaml';
+          if (result.filename !== name || typeof result.content !== 'string') throw new Error();
+          validate(JSON.parse(result.content), body, review.credentials);
+          await saveAsFallback(new Blob([result.content], {type:'application/octet-stream'}), name);
+          if (active()) message.textContent = splitText('ready');
+        } catch (error) {
+          if (current === generation) message.textContent = error?.code === 'preview_expired' ?
+            title('interrupted') : label('invalid');
+        } finally {
+          controls.inert = restores.inert = false;
+          if (current === generation) resetConsents();
+        }
+      });
+      const panel = node('details', 'advanced-accordion',
+        node('summary', '', label('title')), hint(label('scope')));
+      panel.id = useDefault ? 'vpn-default-tun' : 'vpn-split-tun';
+      if (dnsTarget) panel.append(node('label', '', label('dns'), dnsTarget));
+      panel.append(node('label', '', label('resolver'), resolver));
+      if (destinations) panel.append(node('label', '', label('targets'), destinations));
+      panel.append(node('div', 'button-row', save));
+      if (!status.core.ok) panel.append(hint(splitText('requires')));
+      return {panel, update(confirmed) { save.disabled = !confirmed || !ready(); }};
+    }
+    const splitTun = tunPanel(false), defaultTun = tunPanel(true);
     function policyChanged() {
       forgetHomeReview();
       homeConsent.input.checked = false;
@@ -1511,7 +1606,8 @@
       const confirmed = trust.input.checked && selected.size && selected.size <= 30;
       updateUdp(confirmed);
       updatePair(confirmed);
-      splitSave.disabled = !confirmed || !splitReady();
+      splitTun.update(confirmed);
+      defaultTun.update(confirmed);
       if (!confirmed) udpPasswords.input.checked = false;
       const incompatible = (restrict.input.checked || byCountry.input.checked) && !portableRules();
       const single = byCountry.input.checked && selected.size < 2;
@@ -2049,7 +2145,7 @@
       node('label', '', uiLabel('homeRouter.format'), routerTarget), routerExplanation,
       countField,
       node('label', '', title('routerMaxBytes'), routerSize), routerSecrets.label, routerNote, routerSave, homeReview));
-    controls.append(application.panel, pairPanel, splitPanel);
+    controls.append(application.panel, pairPanel, splitTun.panel, defaultTun.panel);
     if (status.share === 'ready') {
       controls.append(node('strong', '', uiLabel('familyHelp.invite')), hint(title('inviteReady')), node('label', '', title('inviteBudget'), budget),
         hint(title('inviteBudgetHint')), invite);

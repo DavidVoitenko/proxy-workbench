@@ -58,6 +58,8 @@ This is the pinned install path for [issue 3](https://github.com/DavidVoitenko/p
 
 ## First check
 
+**Source checkout.** [Scheduled checks](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/personal-schedule.md#continuing-a-scheduled-check) save their queue before sending requests. An uncertain TCP timeout or a [service response inside TLS](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/personal-history.md) no longer counts as proxy authentication failure. After a lost Webshare reply, [verify the saved move on the next poll](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/provider-allowlist.md#verify-a-lost-reply-on-the-next-poll).
+
 **Source checkout.** [Use a signed pair of inputs](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/asset-catalog.md#select-signed-sources-and-checks) with `run --source-bundle @signed --check-bundle @signed`. After a pause, [resume the same run](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/run-stream-recovery.md#поведение-после-возобновления) to keep addresses already read. [Compare failures across addresses](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/target-health.md#compare-recovery-with-other-addresses) with `service-evidence --recovery --peers` and your saved item number.
 
 **Source checkout.** [Use a fixed IPv6 destination](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/personal-history.md#use-a-fixed-ipv6-address-for-your-https-domain) while retaining the original HTTPS name. Desktop can [resume an interrupted Webshare schedule](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/provider-adapters.md#resume-an-interrupted-webshare-list) and [import owned Scrapoxy Proxy List records](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/migration-from-scrapoxy.md#import-a-scrapoxy-proxy-list).
@@ -145,6 +147,8 @@ Open **Gateway**, start the local listener and copy its displayed address. Enter
 
 Test your own page from that application. If a browser cannot connect, check that the gateway has at least one current match and is still running. Restore the browser's previous proxy setting when you stop the listener. Route sensitive traffic only through trusted endpoints.
 
+**Source checkout.** To route a Linux device through your HTTPS proxy, [prepare the profile and service pair](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/vpn-linux-tun.md) from a local console. In VPN setup, use **Installed Linux tunnel** with administrator authorization. [Check both routes](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/vpn-linux-status.md) before relying on them. Stopping the tunnel keeps the traffic block until you explicitly remove it. On a trusted network, you can separately [pause personal gateway recovery](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/trusted-networks.md#temporarily-pause-the-port-and-automatic-return).
+
 **Source checkout.** In **Sources**, choose [Show VPN setup for this session](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/vpn-devices.md#save-a-personal-split-tun-profile). A confirmed reload opens the tools without starting a VPN. Select one checked account to save a split TUN profile. DNS goes directly to your TLS resolver. Other destinations stay outside the tunnel. After a [network change](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/vpn-wake.md#events-and-limits), wait for a fresh route check before resuming the personal gateway.
 
 **Source checkout.** [Test a UDP client on loopback](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/network-lab.md#test-a-local-udp-client). A routine health poll keeps the current receive active. Changing the group or ending the session stops further replies.
@@ -222,6 +226,8 @@ printf 'Authorization: Bearer %s\n' "${PROXY_WORKBENCH_KEY:?}" |
 
 For HTTP 403, check the key's permissions and collection. For a lost response to a job submission, repeat the same request with its original idempotency key. [API guide and examples](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/api.md)
 
+**Source checkout.** For repeat [private searches](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/quick-find.md#поиск-через-локальный-api), use the same request and key. To check a page you control, [select an approved Desktop listener](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/change-monitor.md#select-the-approved-port-through-desktop) or [choose a Crawlee tier before the session](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/crawlee.md#choose-an-approved-tier-before-a-session).
+
 **Source checkout.** [Read progress](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/api.md#read-progress-and-decide-what-to-do-next) with `?progress=true`. MCP can [save an exact count](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/mcp-status.md#export-an-exact-count-without-showing-addresses-to-the-client) from an approved private job. For a service in LXC, [check which version actually started](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/proxmox.md#как-проверить-результат-обновления).
 
 **Source checkout.** The [n8n Private Find node](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/n8n.md#find-approved-endpoints-by-country) handles API timestamps between two clock ticks. Expired results still fail validation.
@@ -277,6 +283,8 @@ To export existing measurements again without a new check, use the same director
 ```sh
 proxy-workbench export --data ./my-run --top 20 --sort quality
 ```
+
+**Source checkout.** [Save one queue](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/proxybroker.md#save-a-queue-to-a-new-file) with `proxybroker find -f txt -o addresses.txt` and your input options. To replace a regional DNS pair, [stop both clients and approve the new revision](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/dns-lab.md#refresh-a-saved-regional-pair).
 
 **Source checkout.** [Refresh a router file](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/router-profile.md#follow-my-proxies-without-re-exporting-checks) from personal measurement history. [Check profiles for several clients](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/device-bundle.md#check-several-saved-profiles-with-a-server-snapshot) against one saved server snapshot.
 
@@ -349,6 +357,8 @@ Compare your version with the [published releases](https://github.com/DavidVoite
 <a id="help"></a>
 
 ## Troubleshooting
+
+**Source checkout.** For measurements before and after a connection, [run your HTTPS observer](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/vpn-leaks.md#prepare-the-measurement-service). For an offline core check, use the [local Rust helper](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/vpn-helper.md#check-the-installed-core).
 
 **Source checkout.** After a full Webshare sync, [review one suggested replacement](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/provider-replacement.md#find-a-single-webshare-change) and check it before acceptance. For SSH, [check HTTPS on the confirmed service](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/ssh-port.md#checking-https-with-my-proxies) through the running port.
 
