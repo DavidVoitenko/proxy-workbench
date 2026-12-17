@@ -346,6 +346,7 @@ class Exchange:
         self._started = None if reached else stats._monotonic()
         self._epoch = stats._clock_resets
         self.status = None
+        self.failure_cause = None
         self._scan = kind == 'forward'
         self._filtered = False
 
@@ -393,6 +394,8 @@ class Exchange:
 
     def cause(self):
         """Who an error points at, only as far as the observed facts allow."""
+        if self.failure_cause is not None:
+            return self.failure_cause
         if not self.reached:
             return 'connection'      # no exit produced a usable tunnel
         if self.kind == 'forward':

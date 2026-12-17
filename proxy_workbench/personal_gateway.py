@@ -96,6 +96,7 @@ class _Client:
     reader: _ClientReader
     writer: asyncio.StreamWriter
     admitted: bool = False
+    setup_failure: str | None = None
 
 
 class _ProviderSlots:
@@ -424,6 +425,45 @@ class _PrivateGateway(gateway.Gateway):
         if self.shutting_down or self._admission_paused() or (self._grant_guard is not None and not await self._check_grant(fresh=True)):
             raise gateway.UpstreamError('NO_PROXIES')
         return await super().connect(*args, **kwargs)
+
+    def _handshake_failed(self, proxy, error):
+        # A single private access has one attempt per client. Keep its verdict
+        # on that client, never on a listener shared by overlapping handshakes.
+        client = self._client.get()
+        if isinstance(error, gateway.ProxyRejected):
+            client.setup_failure = 'connection'
+            super()._handshake_failed(proxy, error)
+        elif isinstance(error, gateway.TargetRefused):
+            client.setup_failure = 'destination'
+            self.pool.outcome(proxy, 'upstream_unavailable')
+        elif not (isinstance(error, gateway.UpstreamError) and str(error) == 'NO_PROXIES'):
+            client.setup_failure = 'unknown'
+
+    def _finish_setup_error(self, exchange, exc):
+        client = self._client.get(None)
+        cause = client.setup_failure if client else None
+        if cause is None or isinstance(exc, asyncio.CancelledError):
+            # Admission, local policy, shutdown or a client leaving the queue.
+            exchange.finish('stopped')
+        else:
+            exchange.failure_cause = cause
+            exchange.finish('error')
+
+    def _relay_health(self, exchange, proxy, kind, status):
+        if kind in ('closed_empty', 'no_response') or (kind == 'upstream_refused' and status is None):
+            # A silent tunnel or interrupted response cannot identify the peer
+            # that closed first. Preserve the byte charge and the prior streak.
+            exchange.failure_cause = 'unknown'
+            return
+        if status is not None and status >= 400:
+            # Through SOCKS the login already succeeded. Even a 407 then
+            # belongs to the site, just as in an explicit access check.
+            if status == 407 and self.endpoint.scheme in ('http', 'https'):
+                exchange.failure_cause = 'connection'
+            else:
+                exchange.failure_cause = 'destination'
+                kind = 'upstream_unavailable'
+        super()._relay_health(exchange, proxy, kind, status)
 
     def _current_payload(self):
         # Keep SQLite on the GUI side. Edits to this access require stopping
