@@ -41,7 +41,7 @@ def export(preview, pool, body):
     default = body.get('action') == 'default-tun-export'
     fields = {'action', 'selection', 'confirm', 'step', 'upstream_ip'}
     target = body.get('target', 'linux')
-    if target not in ('linux', 'macos'):
+    if target not in ('linux', 'macos', 'windows'):
         raise VpnError('invalid_request')
     if 'target' in body:
         fields.add('target')
@@ -72,9 +72,9 @@ def export(preview, pool, body):
         profile = vpn_core.TunDns(upstream, body['dns_ip'], targets)
         options = dict(tun_dns=profile, split_file=True)
         filename = 'personal-split-tun.yaml'
-    if target == 'macos':
+    if target != 'linux':
         options['target'] = target
-        filename = 'macos-' + filename
+        filename = target + '-' + filename
     desk = preview.desk
     location = desk.path.parent
     try:

@@ -131,6 +131,11 @@ def _device_document(config, target, *, whole_device):
         # a Linux name or choose a number by reading the exporter's devices.
         del config['tun']['device']
         config['tun']['dns-mode'] = 'native' if whole_device else 'disabled'
+    elif target == 'windows':
+        # The split case must not opt the whole device into resolver changes.
+        # Both exports retain the same name used by the local route inspector.
+        config['tun']['dns-mode'] = 'hijack' if whole_device else 'disabled'
+        config['tun']['strict-route'] = whole_device
     elif target != 'linux':
         raise VpnError('invalid_target')
     return _encode(config)

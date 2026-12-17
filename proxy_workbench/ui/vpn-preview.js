@@ -1500,11 +1500,19 @@
       const label = key => useDefault ? uiLabel('defaultTun.' + key) : splitText(key);
       const platform = node('select');
       platform.autocomplete = 'off';
-      platform.append(new Option('Linux', 'linux'), new Option('macOS', 'macos'));
-      const platformNote = hint(uiLabel(useDefault ? 'macTun.dns' : 'macTun.split'));
-      platformNote.hidden = true;
+      platform.append(new Option('Linux', 'linux'), new Option('macOS', 'macos'), new Option('Windows', 'windows'));
+      if (['windows-amd64', 'windows-arm64'].includes(status.core.platform)) platform.value = 'windows';
+      const platformNote = hint('');
+      function platformLabel(key) {
+        return uiLabel((platform.value === 'windows' ? 'windowsTun.' : 'macTun.') + key);
+      }
+      function describePlatform() {
+        platformNote.hidden = platform.value === 'linux';
+        platformNote.textContent = platformNote.hidden ? '' : platformLabel(useDefault ? 'dns' : 'split');
+      }
+      describePlatform();
       platform.addEventListener('change', () => {
-        platformNote.hidden = platform.value !== 'macos';
+        describePlatform();
         policyChanged();
       });
       const resolver = node('input');
@@ -1543,7 +1551,12 @@
             !doc.dns.enable || !equal(doc.dns.fallback, []) || !equal(doc.rules, rules)) throw new Error();
         if (body.target === 'macos') {
           if ('device' in doc.tun || doc.tun['dns-mode'] !== (useDefault ? 'native' : 'disabled')) throw new Error();
-        } else if (doc.tun.device !== 'pwbtun0' || 'dns-mode' in doc.tun) throw new Error();
+        } else if (body.target === 'windows') {
+          if (doc.tun.device !== 'pwbtun0' || doc.tun['strict-route'] !== useDefault ||
+              doc.tun['dns-mode'] !== (useDefault ? 'hijack' : 'disabled')) throw new Error();
+        } else if (body.target !== 'linux' || doc.tun.device !== 'pwbtun0' || 'dns-mode' in doc.tun) {
+          throw new Error();
+        }
         const upstream = useDefault ? 'https://' + body.upstream_ip + '/dns-query#Personal' :
           'tls://' + body.upstream_ip + ':853';
         for (const key of ['nameserver', 'default-nameserver', 'direct-nameserver', 'proxy-server-nameserver']) {
@@ -1576,7 +1589,7 @@
               review.expires_in !== 120 || 'content' in review) throw new Error();
           message.textContent = '';
           const prompt = [label('title'), candidateLabel([...selected.keys()][0]), label('resolver') + ' · ' + body.upstream_ip];
-          if (body.target === 'macos') prompt.push(platformNote.textContent, uiLabel('macTun.confirm'));
+          if (body.target !== 'linux') prompt.push(platformNote.textContent, platformLabel('confirm'));
           if (!useDefault) prompt.push(label('dns') + ' · ' + body.dns_ip, ...body.targets);
           prompt.push(label('confirm'));
           if (!confirm(prompt.join('\n')) || !active()) return;
@@ -1585,7 +1598,7 @@
           const result = await post({...body, step:'save', token:review.token,
             [useDefault ? 'confirm_default_route' : 'confirm_routes']:true, confirm_credentials:review.credentials});
           if (!active()) return;
-          const name = (body.target === 'macos' ? 'macos-' : '') +
+          const name = (body.target === 'linux' ? '' : body.target + '-') +
             (useDefault ? 'personal-default-tun.yaml' : 'personal-split-tun.yaml');
           if (result.filename !== name || typeof result.content !== 'string') throw new Error();
           validate(JSON.parse(result.content), body, review.credentials);
@@ -1593,7 +1606,7 @@
           if (active()) message.textContent = splitText('ready');
         } catch (error) {
           if (current === generation) message.textContent = error?.code === 'preview_expired' ?
-            title('interrupted') : body.target === 'macos' ? uiLabel('macTun.invalid') : label('invalid');
+            title('interrupted') : body.target === 'linux' ? label('invalid') : platformLabel('invalid');
         } finally {
           controls.inert = restores.inert = false;
           if (current === generation) resetConsents();
