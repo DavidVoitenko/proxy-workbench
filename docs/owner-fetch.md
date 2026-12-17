@@ -376,7 +376,8 @@ This setting is off by default. It affects only the signed GET service.
    authorized page. Do not combine it with HAR recording. A completed
    response without a service pause includes a private `receipt`.
 2. Within 120 seconds, use the same authenticated endpoint to report one
-   of `refused`, `incomplete` or `unavailable`. Send only these two fields.
+   of `refused`, `incomplete` or `unavailable`. Send these two fields and
+   optionally [request diagnostics](#check-the-reported-route).
 
 ~~~json
 {"feedback":"incomplete","receipt":"REPLACE_WITH_THE_RETURNED_VALUE"}
@@ -388,9 +389,62 @@ This setting is off by default. It affects only the signed GET service.
    service deadline still applies. Timed limits include other pages and
    groups for the same HTTPS origin in this working directory.
 
-Workbench retains only the hashes of up to 32 live receipts in memory.
+Workbench keeps up to 32 live receipt hashes in memory, each with its
+expiration, scope digest, listener digest when available and site status.
 A successful report invalidates all outstanding receipts. They cannot
 be used after restart. A receipt does not replace caller authentication.
 A report never issues another GET, selects a different address, changes
 the pool or discloses an upstream credential. The stored pause follows
 the same rules as [a service refusal](#wait-after-a-service-refusal).
+
+### Check the reported route
+
+Add `"diagnostics":true` to the **report** sent to `POST /api/fetch`.
+Use it only to report a real problem. It consumes the receipt and starts
+the same pause as a report without diagnostics.
+
+~~~json
+{"feedback":"incomplete","receipt":"REPLACE_WITH_THE_RETURNED_VALUE","diagnostics":true}
+~~~
+
+For example, the third incomplete report for this route can return
+
+~~~json
+{
+  "paused": true,
+  "retry_after": 900,
+  "diagnostics": {
+    "scope": "group_listener",
+    "status": 200,
+    "feedback": "incomplete",
+    "window_seconds": 1800,
+    "reports": {"incomplete": 3, "refused": 0, "unavailable": 0},
+    "interrupted_reads": 1,
+    "listener_retry_after": 900
+  }
+}
+~~~
+
+- `status` belongs to the response that issued this receipt. `reports`
+  counts accepted client reports including this one, even when earlier
+  reports omitted diagnostics. `interrupted_reads` counts separately
+  observed failures while reading the body of a 2xx response,
+  including truncation and timeouts. Only requests with
+  `request_receipt:true` contribute. A failed transfer issues no receipt.
+- Counts cover the last 30 minutes for the same HTTPS origin and the
+  same run of the approved group listener. Desktop keeps at most 32
+  reports and 32 interrupted reads in memory across listeners. A late
+  report stays with the original listener. These counts cannot establish
+  the exit address or cause of a failure. With no verified listener
+  identity, diagnostics contain only `scope:"unknown"`, status and feedback.
+- Three or more `incomplete` reports in that window pause this listener
+  for that origin for 900 seconds from the latest incomplete report.
+  The rule applies with feedback enabled even if diagnostics are omitted.
+  It covers ordinary GETs and recordings, regardless of preset or country
+  field. Interrupted reads alone do not trigger this additional pause.
+- Follow the **HTTP Retry-After** for the longer of the two waits.
+  The 300-second minimum and longer service deadlines still apply to
+  every listener. Only that origin-wide deadline persists on disk.
+  A new listener has separate counts. Restarting Desktop clears local
+  diagnostics. No URL, address, raw listener ID, receipt, credential
+  or content is kept in the diagnostic history or returned in the report.
