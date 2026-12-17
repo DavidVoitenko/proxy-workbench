@@ -7,6 +7,44 @@ account. There is no installer, PyInstaller step, first-run download or pip
 bootstrap. The ZIP includes the base application without optional tray or MCP
 extras, a VPN core or anyone's profile.
 
+## Build with GitHub Actions
+
+A maintainer can build and check the ZIP without installing Python locally.
+Use a trusted checkout. The manual **Windows x64 embedded ZIP** workflow runs
+on a Windows x64 runner with read-only repository access. It does not publish
+a release or run on pushes, tags or pull requests.
+
+1. In **Settings → Secrets and variables → Actions → Variables**, set both
+   repository variables. Use `WINDOWS_EMBED_PYTHON_VERSION` for the exact
+   standard CPython release (3.13 or 3.14, including its patch number).
+   Use `WINDOWS_EMBED_PYTHON_SHA256` for the 64 hexadecimal digits of the
+   independently verified SHA-256 of that release's official
+   `python-<version>-embed-amd64.zip`. Update the pair together. The
+   regular x64 interpreter for that release must be available to
+   `actions/setup-python`.
+2. Open **Actions → Windows x64 embedded ZIP → Run workflow**, select the
+   trusted ref and start the run. Preview Workbench versions are accepted.
+   The runner downloads the pinned archive from python.org, builds the
+   Workbench wheel, resolves binary wheels from PyPI, then locks their
+   versions and hashes. The lock records this run's dependency selection.
+   Review the transitive dependencies before distributing a build.
+3. After the run succeeds, download **proxy-workbench-windows-x64-embedded**
+   from **Artifacts**. Unpack the Actions download to obtain the original
+   product ZIP, its `.zip.sha256`, `requirements.lock` and `receipt.json`.
+   Match the inner ZIP's digest to the verification step's final log line.
+   Keep the receipt and lock for review. Supply the verified ZIP digest to
+   recipients independently, then follow [destination verification](#verify-and-start-on-the-destination).
+
+The verifier uses the locked wheels on the runner. It extracts a separate
+copy, checks the CLI version, embedded interpreter and portable paths,
+then launches the windowed desktop entry point with the browser, tray,
+API and gateway disabled. It checks the loopback page, service catalog,
+status and clean shutdown. It moves the extracted folder with a test file
+in its profile and repeats those checks under a fresh temporary user home.
+Only the original, unchanged ZIP and the three verification files are
+uploaded. The ZIP is unsigned. The manual job does not test a browser
+window or Windows trust prompts.
+
 ## Prepare the inputs
 
 Use a private local NTFS directory on Windows x64. Start from the trusted

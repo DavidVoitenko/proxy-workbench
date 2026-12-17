@@ -34,6 +34,7 @@ from contextlib import contextmanager
 from http.server import BaseHTTPRequestHandler
 from array import array
 from bisect import bisect_left, bisect_right
+from collections import OrderedDict
 from collections.abc import Sequence
 from itertools import compress, islice
 import math
@@ -275,6 +276,8 @@ _MAX_COUNTRY_ALIASES = 512
 
 # Only repeated large three-bound queries justify sorting timestamps.
 _MIN_RANK_ROWS = 4096
+# At most 3 * 8 * 16 KiB of bitmap payload per indexed order.
+_MAX_MASKS_PER_COLUMN = 8
 _MAX_SCOPE_GROUPS = 64
 _SCOPE_FIELDS = ('collection_id', 'profile_id', 'profile_revision', 'anonymity')
 
@@ -825,7 +828,10 @@ class _ExportView:
                         bits[i >> 3] |= 1 << (i & 7)
                 return _MaskedRows(rows, int.from_bytes(bits, 'little'), self._scope_groups)
             if self._ranks is None:
-                self._ranks = _ThresholdMask(), _ThresholdMask(), _AgePrefix(timestamps)
+                sort, _, _, exclude_hosting = key
+                self._ranks = (_ThresholdMask(ordered=sort == 'speed'),
+                               _ThresholdMask(ordered=sort == 'bandwidth' and not exclude_hosting),
+                               _AgePrefix(timestamps))
             ms, throughput, age = self._ranks
             matches = ms.match(latency, bound) & throughput.match(bandwidth, ceiling)
             matches &= ~age.expired(timestamps, cutoff)
@@ -1004,50 +1010,72 @@ class _LatencyBound(Sequence):
 
 
 class _ThresholdMask:
-    """One inclusive upper bound per measurement, protected by the view's rank lock.
+    """Recent measurement intervals, protected by the view's rank lock.
 
-    Store only observed values bracketing the bound. Any limit in this
+    Store only observed values bracketing each bound. Any limit in this
     interval selects the same rows, including ties and missing values (+inf).
     """
 
-    def __init__(self):
-        self.lower = self.upper = self.mask = 0
+    def __init__(self, *, ordered=False):
+        self.ordered = ordered
+        self.recent = []
 
     def match(self, column, bound):
-        if not self.lower <= bound < self.upper:
-            lower, upper = -math.inf, math.inf
-            # Pack the binary digits in C. Row zero is the least significant bit.
-            digits = bytearray(b'0') * len(column)
-            for i, value in enumerate(column):
-                if value <= bound:
-                    digits[i] = 49  # ASCII '1'
-                    if value > lower:
-                        lower = value
-                elif value < upper:
-                    upper = value
-            self.lower, self.upper = lower, upper
-            digits.reverse()
-            self.mask = int(digits, 2)
-        return self.mask
+        if self.ordered:
+            return (1 << bisect_right(column, bound)) - 1
+        for index, (lower, upper, mask) in enumerate(self.recent):
+            if lower <= bound < upper:
+                if index:
+                    self.recent.insert(0, self.recent.pop(index))
+                return mask
+        lower, upper = -math.inf, math.inf
+        # Pack the binary digits in C. Row zero is the least significant bit.
+        digits = bytearray(b'0') * len(column)
+        for i, value in enumerate(column):
+            if value <= bound:
+                digits[i] = 49  # ASCII '1'
+                if value > lower:
+                    lower = value
+            elif value < upper:
+                upper = value
+        digits.reverse()
+        mask = int(digits, 2)
+        self.recent.insert(0, (lower, upper, mask))
+        if len(self.recent) > _MAX_MASKS_PER_COLUMN:
+            self.recent.pop()
+        return mask
 
 
 class _AgePrefix:
-    """Sorted positions and a bitmap of timestamps strictly before the cutoff."""
+    """Recent expired prefixes by position count, never by request time."""
 
     def __init__(self, column):
         self.order = array('I', sorted(range(len(column)), key=column.__getitem__))
-        self.count = self.mask = 0
+        self.recent = OrderedDict()
 
     def expired(self, column, cutoff):
         count = bisect_left(self.order, cutoff, key=column.__getitem__)
-        if count != self.count:
-            start, end = sorted((count, self.count))
-            changes = bytearray((len(column) + 7) // 8)
-            for position in self.order[start:end]:
-                changes[position >> 3] |= 1 << (position & 7)
-            self.mask ^= int.from_bytes(changes, 'little')
-            self.count = count
-        return self.mask
+        if not count:
+            return 0
+        if count in self.recent:
+            self.recent.move_to_end(count)
+            return self.recent[count]
+        # A moving clock can advance several different age limits between
+        # polls. Start at the closest prefix, including the two endpoints.
+        nearest = min((0, len(column), *self.recent), key=lambda prior: abs(prior - count))
+        if nearest == len(column):
+            mask = (1 << nearest) - 1
+        else:
+            mask = self.recent.get(nearest, 0)
+        start, end = sorted((count, nearest))
+        changes = bytearray((len(column) + 7) // 8)
+        for position in self.order[start:end]:
+            changes[position >> 3] |= 1 << (position & 7)
+        mask ^= int.from_bytes(changes, 'little')
+        self.recent[count] = mask
+        if len(self.recent) > _MAX_MASKS_PER_COLUMN:
+            self.recent.popitem(last=False)
+        return mask
 
 
 class _ScopeMasks:

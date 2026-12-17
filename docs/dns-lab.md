@@ -411,6 +411,64 @@ For an export containing a login, keep it private and add
   system DNS and trust stores unchanged. To stop using the selection, omit
   `run-profile` from your workflow.
 
+### Export a saved selection to sing-box
+
+Use the original Workbench **Clash selector** and the selection from
+`--save-lab-profile` above or the `gateway.json` from `--save-client-pair`.
+Keep the server and client on the same host. Review the selected port and
+transport when you create the selection and record its `binding_sha256`
+independently. Use that trusted value for `DNS_BINDING`. If you lack it,
+repeat the comparison. A checksum copied from a replacement selection
+cannot establish approval.
+
+Choose the exact installed sing-box release. This export accepts
+**1.12.0 through 1.15.0** for typed DNS servers and the default domain
+resolver. Preview the conversion offline with a new output path.
+
+```sh
+proxy-workbench dns-lab export-sing-box \
+  --profile personal-device.yaml selected-dns.json --ca-file lab-ca.pem \
+  --binding-sha256 "$DNS_BINDING" --client-version 1.14.0 \
+  --output personal-dns.json --confirm-owner
+```
+
+Check `profile.status` for `preview`, the transport, exit count, site
+restrictions and credential status. The command creates no file yet.
+For a source with a login, keep it private (mode `0600` on POSIX) and
+add `--confirm-credentials` to **both** commands to approve plaintext
+copying. Set `PREVIEW` to the returned `profile.preview_sha256` only after
+review. Keep both digests private. Confirm the same plan with
+
+```sh
+proxy-workbench dns-lab export-sing-box \
+  --profile personal-device.yaml selected-dns.json --ca-file lab-ca.pem \
+  --binding-sha256 "$DNS_BINDING" --client-version 1.14.0 \
+  --output personal-dns.json --confirm-owner --confirm-export "$PREVIEW"
+```
+
+- `written` means a new private JSON file was created. It keeps the selector,
+  default exit, UDP rejection and any exact-domain policy. A profile that
+  assigns domains directly to individual exits has no manual selector and
+  is refused. Existing DNS overrides and DIRECT routes are refused too.
+- The sole DNS server is the approved loopback IP and port, with DoT
+  (`tls`) or DoH (`https` at `/dns-query`). Internal DNS and outbound
+  hostname resolution both select it. Its TLS settings require TLS 1.2
+  or newer, verify the IP identity and include the approved public PEM
+  certificates for this DNS connection only. No fallback resolver,
+  direct outbound, listener or system trust change is added.
+- On exit 2, inspect `reason`. For `incompatible_target`, check the exact
+  version. For `invalid_lab_profile` or `lab_binding_mismatch`, verify the
+  original files and trusted record. Repeat selection if they changed.
+  For `plan_changed`, preview again and review the new plan. An existing
+  file gives `output_exists`. No error authorizes a different resolver.
+- `client_check: not_run` means Workbench checked the structure offline.
+  Neither step queries the server or starts a client. Use `run-profile`
+  to retest the selected server. Before use, check the file with your
+  approved `sing-box check -c personal-dns.json` and verify in isolation
+  that an untrusted certificate stops resolution. This export covers
+  client lookups only. It cannot control where a remote proxy resolves
+  destination names or how other applications perform DNS.
+
 ### Run a regional DNS selection
 
 Use this when an [installed regional preset](region-presets.md#dns-lab-reference)

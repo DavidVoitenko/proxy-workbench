@@ -20,6 +20,8 @@ CLI::
         [--save-lab-profile INPUT SELECTION --confirm-owner]
     python -m proxy_workbench dns-lab run-profile --profile INPUT SELECTION
         --ca-file ca.pem --cases cases.json --confirm-owner
+    python -m proxy_workbench dns-lab export-sing-box --profile INPUT SELECTION --ca-file FILE
+        --binding-sha256 HEX --client-version X.Y.Z --output FILE --confirm-owner [--confirm-export HEX]
     python -m proxy_workbench.dns_lab self-test [--rounds N] [--transport auto|udp|tcp]
 
 Integration interface (v1, stable):
@@ -969,6 +971,20 @@ def _parser():
                                   help='run cases using a saved local DoT or DoH selection')
     profile.add_argument('--profile', nargs=2, required=True, metavar=('INPUT', 'SELECTION'),
                          help='original reviewed Workbench Clash export and private DNS Lab selection')
+    export = commands.add_parser('export-sing-box', allow_abbrev=False,
+                                 help='preview or save a sing-box copy with an approved local DoT or DoH selection')
+    export.add_argument('--profile', nargs=2, action='append', required=True, metavar=('INPUT', 'SELECTION'),
+                        help='original Workbench Clash selector and private DNS Lab selection')
+    export.add_argument('--ca-file', action='append', required=True, metavar='FILE',
+                        help='same local PEM file used during selection')
+    export.add_argument('--binding-sha256', action='append', metavar='HEX',
+                        help='required independently approved binding_sha256 from selection')
+    export.add_argument('--client-version', action='append', required=True, metavar='X.Y.Z',
+                        help='exact sing-box release with typed DNS servers')
+    export.add_argument('--output', action='append', required=True, metavar='FILE',
+                        help='new private sing-box JSON file')
+    export.add_argument('--confirm-export', action='append', metavar='HEX',
+                        help='write the exact plan from profile.preview_sha256 (default: preview only)')
     region = commands.add_parser('run-region', allow_abbrev=False,
                                  help='use a signed country reference to an approved local DoT or DoH selection')
     region.add_argument('--data', required=True, help='local Workbench data directory')
@@ -1009,11 +1025,11 @@ def _parser():
                          help='save one measured DoT/DoH selection for both Mihomo and a personal gateway')
     servers.add_argument('--save-lab-profile', nargs=2, action='append', metavar=('INPUT', 'SELECTION'),
                          help='save a private DoT or DoH choice for DNS Lab only, bound to a reviewed export')
-    for command in (servers, profile, region):
+    for command in (servers, profile, region, export):
         command.add_argument('--confirm-owner', action='store_true',
                              help='I own and approve the input exits, local DNS servers and any supplied CA')
         command.add_argument('--confirm-credentials', action='store_true',
-                             help='I approve a credentialed input and plaintext copying for --apply-to-clash or --save-client-pair')
+                             help='I approve a credentialed input and copying any login in plaintext to client exports')
     for command in (compare, servers, profile, region):
         command.add_argument('--output', metavar='FILE',
                              help='write the JSON report to a new local file instead of stdout')
@@ -1026,7 +1042,13 @@ def _parser():
 def main(argv=None):
     args = _parser().parse_args(argv)
     output_path = None
-    if args.command == 'self-test':
+    if args.command == 'export-sing-box':
+        from .dns_lab_sing_box import export
+        try:
+            report = export(args)
+        except LabInputError as error:
+            report = _invalid(error.code)
+    elif args.command == 'self-test':
         report = self_test(args.rounds, args.transport) if 1 <= args.rounds <= MAX_ROUNDS \
             else _invalid('invalid_rounds')
     else:
