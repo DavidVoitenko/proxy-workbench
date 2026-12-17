@@ -103,6 +103,19 @@ def _local_routes():
         return failed()
 
 
+def _direct_consent(body, *, subscription):
+    required = {'approved_direct', 'confirm_direct'}
+    if subscription:
+        required.add('confirm_direct_subscription')
+    if not required.intersection(body):
+        return {}
+    if (type(body.get('approved_direct')) is not list or not body['approved_direct']
+            or body.get('confirm_direct') is not True
+            or (subscription and body.get('confirm_direct_subscription') is not True)):
+        raise VpnError('invalid_policy')
+    return {key: body.pop(key) for key in required}
+
+
 class Preview:
     def __init__(self, desk, *, clock=None, owner_id=None, uid_getter=None,
                  record_ttl=DEFAULT_RECORD_TTL, confirmation_ttl=DEFAULT_CONFIRMATION_TTL, tracker=None):
@@ -479,6 +492,7 @@ class Preview:
                     raise VpnError('invalid_limit')
             body['action'] = action = 'issue'
         country_plan = None
+        direct_subscription = False
         document = None
         if 'country_routes' in body:
             from . import vpn_country_plan
@@ -488,15 +502,13 @@ class Preview:
             if self.desk.running or self.desk.sync.busy:
                 raise VpnError('busy')
             body = dict(body)
-            direct = {}
-            if 'approved_direct' in body or 'confirm_direct' in body:
-                if (action not in ('country-export', 'formats') or body.get('confirm_direct') is not True
-                        or type(body.get('approved_direct')) is not list or not body['approved_direct']):
-                    raise VpnError('invalid_policy')
-                direct = dict(approved_direct=body.pop('approved_direct'), confirm_direct=body.pop('confirm_direct'))
+            subscription = action in ('issue', 'restore-issue')
+            direct = _direct_consent(body, subscription=subscription)
+            if direct and (invite or action == 'router-export'):
+                raise VpnError('invalid_policy')
+            direct_subscription = direct.get('confirm_direct_subscription', False)
             policy, country_plan = vpn_country_plan.prepare(
-                pool, body.get('selection'), body.pop('country_routes'),
-                subscription=action in ('issue', 'restore-issue'), **direct)
+                pool, body.get('selection'), body.pop('country_routes'), subscription=subscription, **direct)
             body['destination_policy'] = policy
         elif action == 'country-export':
             raise VpnError('invalid_policy')
@@ -517,7 +529,8 @@ class Preview:
                 raise VpnError('preview_expired')
             issued = self.subscriptions.issue(
                 selection, kind=fmt, ttl=minutes * 60, confirm=True,
-                include_credentials=include_creds, confirm_credentials=confirm_creds, destination_policy=document, country_plan=country_plan)
+                include_credentials=include_creds, confirm_credentials=confirm_creds, destination_policy=document,
+                country_plan=country_plan, confirm_direct_subscription=direct_subscription)
             try:
                 if not self.delivery.matches_revision(revision):
                     raise VpnError('preview_expired')
@@ -546,13 +559,16 @@ class Preview:
             self.restore.track_label(body['id'], body['name'].strip(' '))
             return self._devices()
         if action == 'renew':
+            body = dict(body)
+            direct = _direct_consent(body, subscription=True)
             if set(body) != {'action', 'id', 'minutes', 'confirm'}:
                 raise VpnError('invalid_request')
             if type(body['minutes']) is not int or not 1 <= body['minutes'] <= 1440:
                 raise VpnError('invalid_lifetime')
             if self.desk.running or self.desk.sync.busy:
                 raise VpnError('busy')
-            devices = self._devices(self.subscriptions.renew(body['id'], ttl=body['minutes'] * 60, confirm=body['confirm']))
+            devices = self._devices(self.subscriptions.renew(
+                body['id'], ttl=body['minutes'] * 60, confirm=body['confirm'], **direct))
             renewed = next((item['grant'] for item in devices['served'] if item['grant']['id'] == body['id']), None)
             if renewed is not None:
                 self.restore.track_renewed(body['id'], minutes=body['minutes'], expires_at=renewed['expires_at'])
@@ -638,7 +654,8 @@ class Preview:
             issued = self.subscriptions.issue(
                 body['selection'], kind=body['format'], ttl=body['minutes'] * 60, confirm=body['confirm'],
                 include_credentials=body['include_credentials'], confirm_credentials=body['confirm_credentials'],
-                destination_policy=document, country_plan=country_plan)
+                destination_policy=document, country_plan=country_plan,
+                confirm_direct_subscription=direct_subscription)
             try:
                 if not self.delivery.matches_revision(revision):
                     raise VpnError('preview_expired')

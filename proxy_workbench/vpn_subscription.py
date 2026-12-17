@@ -251,6 +251,13 @@ def _profile_binding(token, served, exits, document):
     return hmac.digest(token, b'pwb-subscription-input-v1\0' + payload, 'sha256')
 
 
+def _direct_options(kind, credentials, country_plan):
+    if country_plan is None or not country_plan.approved_direct:
+        return {}
+    scope = json.dumps((kind, credentials), separators=(',', ':')).encode('ascii')
+    return dict(direct_proof=hashlib.sha256(scope + b'\0' + country_plan.proof_bytes()).digest())
+
+
 class _Served:
     __slots__ = ('grant_id', 'kind', 'credentials', 'identities', 'policy_digest', 'country_plan', 'sealed',
                  'refresh', 'client', 'last_result', 'last_sent_at', 'last_checked_at', 'last_revision', 'last_members')
@@ -274,6 +281,20 @@ class _Served:
         self.client = None
         self.last_result = self.last_sent_at = self.last_checked_at = self.last_revision = None
         self.last_members = ()
+
+    def direct_options(self):
+        options = _direct_options(self.kind, self.credentials, self.country_plan)
+        if options:
+            size = len(self.identities)
+            if self.refresh != Refresh(tuple(range(1, size + 1)), size) or self.client is not None:
+                raise VpnError('denied')
+        return options
+
+    def describe_routes(self, grant):
+        if self.country_plan is not None:
+            grant['country_routed'] = True
+            if self.country_plan.approved_direct:
+                grant['direct_routed'] = True
 
     def client_summary(self):
         if self.kind not in device_bundle_check.PROGRAMS:
@@ -336,7 +357,7 @@ class Subscriptions:
     # -- owner actions ---------------------------------------------------
 
     def issue(self, selection, *, kind, ttl, confirm, include_credentials=False, confirm_credentials=False,
-              destination_policy=None, country_plan=None) -> dict:
+              destination_policy=None, country_plan=None, confirm_direct_subscription=False) -> dict:
         """Owner action: grant one device the current approved selection. The
         returned 'url' carries the only copy of the token."""
         if confirm is not True or type(include_credentials) is not bool or type(confirm_credentials) is not bool:
@@ -350,6 +371,9 @@ class Subscriptions:
             from .vpn_country_plan import CountryPlan
             if type(country_plan) is not CountryPlan or policy is None or len(country_plan.bindings) < 2:
                 raise VpnError('invalid_policy')
+        options = _direct_options(kind, include_credentials, country_plan)
+        if confirm_direct_subscription is not bool(options):
+            raise VpnError('invalid_policy')
         with self._lock, self._desk.lock:
             if self._closed or self._desk.closed:
                 raise VpnError('closed')
@@ -365,7 +389,7 @@ class Subscriptions:
             finally:
                 self._pool.revoke()
             issued = store.issue(selection, available=available, ttl=ttl, confirm=True,
-                                 destination_policy=policy)
+                                 destination_policy=policy, **options)
             grant = issued.grant
             try:
                 port = self._listen()
@@ -373,12 +397,13 @@ class Subscriptions:
                 self._end(grant['id'])
                 raise
             token = issued.take()
-            self._served[_digest(token)] = _Served(grant, kind, include_credentials, available, policy, country_plan)
-            if country_plan is not None:
-                grant['country_routed'] = True
+            served = _Served(grant, kind, include_credentials, available, policy, country_plan)
+            self._served[_digest(token)] = served
+            served.describe_routes(grant)
             return dict(grant=grant, url=f'http://{HOST}:{port}/sub/{token}')
 
-    def renew(self, grant_id, *, ttl, confirm) -> dict:
+    def renew(self, grant_id, *, ttl, confirm, approved_direct=(), confirm_direct=False,
+              confirm_direct_subscription=False) -> dict:
         """Reset the lifetime of an active local grant without reissuing its URL."""
         if confirm is not True:
             raise VpnError('confirmation_required')
@@ -390,6 +415,11 @@ class Subscriptions:
             if served is None:
                 raise VpnError('unknown_grant')
             vpn_grants._ttl(ttl)
+            options = served.direct_options()
+            expected = served.country_plan.approved_direct if options else ()
+            if (confirm_direct is not bool(expected) or confirm_direct_subscription is not bool(expected)
+                    or type(approved_direct) not in (tuple, list) or tuple(approved_direct) != expected):
+                raise VpnError('invalid_policy')
             served.sealed = None
             # Never prompt for a credential on an inactive grant. The write
             # transaction below owns the final expiry and revocation checks.
@@ -397,7 +427,7 @@ class Subscriptions:
             grant = next((row for row in grants if row['id'] == grant_id), None)
             available = []
             if grant is not None and grant['state'] == 'active':
-                document = served.checked_policy(self._store.destination_policy(grant_id))
+                document = served.checked_policy(self._store.destination_policy(grant_id, **options))
                 rows = grant['selection']
                 available = self._pool.candidates()
                 # Missing or rotated accesses go straight to the store so it
@@ -418,7 +448,7 @@ class Subscriptions:
                         # A fresh access can still have moved to another country
                         # during the last eligibility read. Keep its original binding.
                         served.country_plan.check(self._pool)
-            self._store.renew(grant_id, ttl=ttl, available=available)
+            self._store.renew(grant_id, ttl=ttl, available=available, **served.direct_options())
             return self.status()
 
     def revoke(self, grant_id) -> dict:
@@ -449,8 +479,7 @@ class Subscriptions:
                 for row in rows:
                     item = served.get(row['id'])
                     if item is not None and row['state'] == 'active':
-                        if item.country_plan is not None:
-                            row['country_routed'] = True
+                        item.describe_routes(row)
                         grants.append(dict(grant=row, kind=item.kind, credentials=item.credentials))
             port = self._server.server_address[1] if self._server is not None else None
             return dict(listening=port is not None, port=port, closed=self._closed, store=store,
@@ -550,6 +579,8 @@ class Subscriptions:
         return self._checked_group(served)[0]
 
     def _checked_group(self, served):
+        if served.direct_options():
+            raise VpnError('denied')
         members = self._shared_members(served)
         if served.country_plan is not None:
             served.country_plan.check(self._pool)
@@ -573,7 +604,7 @@ class Subscriptions:
         # authorize() would charge two uses for a single device request.
         with self._desk.lock:
             available = self._pool.candidates()
-            grant = self._store.authorize(token, available=available)
+            grant = self._store.authorize(token, available=available, **served.direct_options())
             if grant.grant_id != served.grant_id:
                 raise VpnError('denied')
             served.check_members(grant._keys)
@@ -703,7 +734,7 @@ class Subscriptions:
                 now = self._clock()
                 current = bool(members) and all(
                     observed_country(members[key][1], now=now) == refresh.country for key in identities)
-            if not self._store._still_active(grant):
+            if not self._store._still_active(grant, **served.direct_options()):
                 raise VpnError('denied')
             return metadata if current else None
 

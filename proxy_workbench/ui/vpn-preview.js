@@ -417,6 +417,19 @@
     const policy = transport?.udp_policy?.[format] ?? snapshot.udp_policy?.[format];
     return title(policy === 'blocked' ? 'udpBlocked' : 'udpUnknown');
   }
+  function directConsent(names, subscription) {
+    if (!names.length) return {};
+    const warning = title('directExposure') + (subscription ? '\n\n' + title('directSubscription') : '');
+    // Keep every name visible even when the native dialog truncates long messages.
+    for (let i = 0; i < names.length;) {
+      const block = [names[i++]];
+      while (i < names.length && block.length < 12 && block.join('\n').length + names[i].length < 800) {
+        block.push(names[i++]);
+      }
+      if (!confirm(warning + '\n\n' + block.join('\n') + '\n\n' + title('directConfirm'))) return null;
+    }
+    return {approved_direct:names, confirm_direct:true, ...(subscription ? {confirm_direct_subscription:true} : {})};
+  }
   function siteList(restoring, changed, byCountry = false) {
     const field = node('textarea');
     field.rows = 3;
@@ -432,7 +445,6 @@
       node('span', '', title(byCountry ? 'countryInput' : 'domainInput')), field),
       hint(title(note)), feedback);
     if (!byCountry) box.append(hint(title('domainScope')));
-    const canDirect = byCountry && !restoring;
     const label = /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/;
     const valid = name => name.length <= 253 && name.includes('.') &&
       name.split('.').every(part => label.test(part)) && !/\.(?:[0-9]+|0x[\da-f]+)$/.test(name);
@@ -444,7 +456,7 @@
       const names = rows.map(row => {
         if (byCountry) {
           const pair = /^([a-z]{2}|DIRECT)\s+(\S+)$/i.exec(row);
-          if (!pair || (!canDirect && pair[1].length > 2) || /[^\x00-\x7f]/.test(pair[2])) return '';
+          if (!pair || /[^\x00-\x7f]/.test(pair[2])) return '';
           codes.push(pair[1].toUpperCase());
           row = pair[2];
         }
@@ -464,7 +476,7 @@
       feedback.textContent = '';
       changed();
     });
-    if (!canDirect) return {box, field, policy};
+    if (!byCountry || restoring) return {box, field, policy};
 
     const base = node('input'), sample = hint(''), preview = node('div');
     Object.assign(base, {autocomplete:'off', spellcheck:false, placeholder:'site.invalid'});
@@ -663,21 +675,34 @@
         removing = false;
       }
     }
-    async function renew(grant, field) {
+    async function renew(grant, field, directField) {
       if (removing || current !== generation || !field.reportValidity() ||
-          !Number.isInteger(field.valueAsNumber) || !confirm(title('renewConsent'))) return;
+          !Number.isInteger(field.valueAsNumber)) return;
+      let direct = {};
+      if (directField) {
+        const names = directField.value.split(/\r?\n/).map(x => x.trim()).filter(Boolean);
+        if (!names.length || names.length > 256 || names.some(name => !/^[a-zA-Z0-9.-]{1,254}$/.test(name))) {
+          message.textContent = title('directMismatch');
+          directField.focus();
+          return;
+        }
+        direct = directConsent(names.map(name => name.toLowerCase().replace(/\.$/, '')), true);
+        if (!direct) return;
+      }
+      if (!confirm(title('renewConsent'))) return;
       removing = true;
       message.textContent = uiLabel('personal.working');
       try {
         const remaining = await post(confirmed({action:'renew', id:grant.id,
-          minutes:field.valueAsNumber, confirm:true}));
+          minutes:field.valueAsNumber, confirm:true, ...direct}));
         if (current !== generation) return;
         drawDevices(remaining);
         message.textContent = title('updated');
       } catch (error) {
         if (current === generation) {
           clearLink();
-          message.textContent = title(error?.code === 'preview_expired' ? 'interrupted' : 'failed');
+          message.textContent = title(error?.code === 'preview_expired' ? 'interrupted' :
+            directField && error?.code === 'invalid_policy' ? 'directMismatch' : 'failed');
         }
       } finally {
         removing = false;
@@ -716,6 +741,8 @@
         name.autocomplete = 'off';
         name.value = device_name || '';
         name.setAttribute('aria-label', title('deviceName') + ' · ' + cut);
+        const directField = grant.direct_routed ? node('textarea') : null;
+        if (directField) Object.assign(directField, {rows:2, autocomplete:'off', spellcheck:false});
         devices.append(node('div', 'button-row', node('code', '', cut),
           node('label', '', node('span', '', title('deviceName')), name),
           button(title('saveName') + ' · ' + cut, () => rename(grant, name)),
@@ -726,7 +753,8 @@
             (grant.country_routed ? ' · ' + title('countrySaved') :
               grant.destination_restricted ? ' · ' + title('domainRestricted') : '')),
           node('label', '', node('span', '', title('renewMinutes')), ttl),
-          button(title('renew') + ' · ' + cut, () => renew(grant, ttl)),
+          ...(directField ? [node('label', '', title('directRenew') + ' · ' + cut, directField)] : []),
+          button(title('renew') + ' · ' + cut, () => renew(grant, ttl, directField)),
           button(title('revoke') + ' · ' + cut, () => revoke(grant.id))));
       }
       if (data.listening) devices.append(button(title('revokeAll'), () => revoke(null)));
@@ -767,6 +795,7 @@
             live?.grant.state !== 'active' || !body.selection.every(key => candidateFor(state, key)) ||
             Boolean(live.grant.destination_restricted) !== Boolean(body.destination_policy || body.country_routes) ||
             Boolean(live.grant.country_routed) !== Boolean(body.country_routes) ||
+            Boolean(live.grant.direct_routed) !== Boolean(body.confirm_direct_subscription) ||
             (body.entry_id && (result.restored_from !== body.entry_id || result.reused_token !== false ||
               live.credentials !== body.include_credentials || live.kind !== body.format))) {
           throw {code:'preview_expired'};
@@ -918,7 +947,15 @@
               !confirm(notice + udpWarning(format, snapshot) + '\n\n' + title('grantWarning'))) return;
           const credentials = include?.input.checked === true;
           if (credentials && !confirm(title('restoreSecret'))) return;
-          run({action:'restore-issue', entry_id, format, minutes, restore_revision,
+          const direct = entry.country_routed
+            ? directConsent(policy.filter(row => row.country === 'DIRECT').map(row => row.domain), true) : {};
+          if (!direct) {
+            trust.input.checked = false;
+            if (include) include.input.checked = false;
+            update();
+            return;
+          }
+          run({action:'restore-issue', entry_id, format, minutes, restore_revision, ...direct,
             ...(entry.country_routed ? {country_routes:policy} : policy ? {destination_policy:policy} : {}),
             delivery_revision:report.delivery.revision, selection, confirm:true,
             include_credentials:credentials, confirm_credentials:credentials});
@@ -1197,6 +1234,8 @@
     minutes.value = '15';
     minutes.step = '1';
     const restrict = checkbox(title('domainLimit')), byCountry = checkbox(title('countryRouting'));
+    const directSubscription = checkbox(title('directSubscription'));
+    directSubscription.input.addEventListener('change', update);
     const ruleArea = node('div'), modeNote = hint('');
     const sites = siteList(false, policyChanged), routes = siteList(false, policyChanged, true);
     const portableRules = () => output.value === 'clash' || output.value === 'sing-box';
@@ -1380,10 +1419,13 @@
       rank.disabled = keep.disabled = byCountry.input.checked || selected.size < 2;
       const hasApps = application.active();
       modeNote.textContent = hasApps ? uiLabel('appRules.separate') :
-        incompatible ? title('domainFormats') : direct ? title('directFileOnly') : single ? title('countryMinimum') : '';
+        incompatible ? title('domainFormats') : single ? title('countryMinimum') : direct ? title('directFileOnly') : '';
       download.disabled = !confirmed || incompatible || hasApps;
-      issue.disabled = !!pause || download.disabled || single || direct;
-      invite.disabled = status.share !== 'ready' || issue.disabled;
+      directSubscription.label.hidden = !direct || incompatible || single;
+      directSubscription.input.disabled = !confirmed;
+      if (!confirmed || directSubscription.label.hidden) directSubscription.input.checked = false;
+      issue.disabled = !!pause || download.disabled || single || (direct && !directSubscription.input.checked);
+      invite.disabled = status.share !== 'ready' || issue.disabled || direct;
       application.update(selected.size === 1 ? selected.keys().next().value : null,
         !restrict.input.checked && !byCountry.input.checked && output.value === 'clash' && budget.value === '', confirmed);
       const links = nodeTarget();
@@ -1713,13 +1755,13 @@
         }
         const direct = rules.filter(row => row.country === 'DIRECT').map(row => row.domain);
         if (direct.length) {
-          if (!['export', 'formats'].includes(action) ||
-              !confirm(title('directExposure') + '\n\n' + direct.join('\n') + '\n\n' + title('directConfirm'))) {
+          if (!['export', 'formats', 'issue'].includes(action) || (action === 'issue' && issue.disabled)) return;
+          const consent = directConsent(direct, action === 'issue');
+          if (!consent) {
             resetConsents();
             return;
           }
-          body.approved_direct = direct;
-          body.confirm_direct = true;
+          Object.assign(body, consent);
         }
         body.country_routes = rules;
         if (action === 'export') body.action = 'country-export';
@@ -1863,7 +1905,7 @@
     controls.append(hint(title('trust')), choices, count, ranking, trust.label, check, hint(title('note')),
       node('label', '', node('span', '', title('format')), output), udpReport, udpPanel, restrict.label, byCountry.label,
       ruleArea, modeNote, include.label, formats, transportReport, report, download,
-      node('label', '', node('span', '', title('duration')), minutes), issue);
+      node('label', '', node('span', '', title('duration')), minutes), directSubscription.label, issue);
     routerMode();
     controls.append(node('details', 'advanced-accordion',
       node('summary', '', uiLabel('passwall.title')),

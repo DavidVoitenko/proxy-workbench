@@ -133,8 +133,16 @@ def _policy_text(document):
         raise VpnError('invalid_policy') from None
 
 
-def _policy_digest(grant_id, text):
-    return hashlib.sha256(grant_id.encode('ascii') + b'\0' + text.encode('ascii')).digest()
+def _policy_digest(grant_id, text, *, direct_proof=None, selection=None):
+    data = grant_id.encode('ascii') + b'\0' + text.encode('ascii')
+    if direct_proof is not None:
+        # A plain destination allowlist cannot represent DIRECT. Bind the grant
+        # to its in-memory country plan and exact accesses, including vault proofs.
+        # Older readers and ordinary renewals cannot validate this digest.
+        if type(direct_proof) is not bytes or len(direct_proof) != 32 or type(selection) is not str:
+            raise VpnError('invalid_policy')
+        data += b'\0direct-v1\0' + direct_proof + selection.encode('utf-8')
+    return hashlib.sha256(data).digest()
 
 
 def _unrestricted(row):
@@ -143,8 +151,10 @@ def _unrestricted(row):
                  (row['destination_policy'] is None and row['destination_digest'] is None)))
 
 
-def _checked_policy(row):
+def _checked_policy(row, *, direct_proof=None):
     if _unrestricted(row):
+        if direct_proof is not None:
+            raise VpnError('invalid_policy')
         return None
     verifier = row['verifier']
     if (type(verifier) is not bytes or len(verifier) != 33 or not verifier.startswith(_RESTRICTED)
@@ -153,7 +163,8 @@ def _checked_policy(row):
     text, digest = row['destination_policy'], row['destination_digest']
     try:
         if (type(digest) is not bytes or type(text) is not str or len(text) > route_policy.MAX_BYTES
-                or not hmac.compare_digest(digest, _policy_digest(row['id'], text))):
+                or not hmac.compare_digest(digest, _policy_digest(
+                    row['id'], text, direct_proof=direct_proof, selection=row['selection']))):
             raise ValueError
         return route_policy.Policy(text)
     except (ValueError, RecursionError):
@@ -475,12 +486,14 @@ class GrantStore:
     # -- application API -------------------------------------------------
 
     def issue(self, selection, *, available, ttl=DEFAULT_TTL, confirm=False, destination_policy=None,
-              listener_hours=None) -> IssuedGrant:
+              listener_hours=None, direct_proof=None) -> IssuedGrant:
         """Bind a new device token to the exact access IDs and revisions."""
         if confirm is not True:
             raise VpnError('confirmation_required')
         policy = _policy_text(destination_policy)
         keys = vpn_personal._selection(selection)
+        if direct_proof is not None and (policy is None or len(keys) < 2):
+            raise VpnError('invalid_policy')
         ttl = _ttl(ttl)
         current = _current(available)
         if any(key not in current or current[key][:2] != (rev, storage) for key, rev, storage in keys):
@@ -510,12 +523,14 @@ class GrantStore:
                     if _schema(conn) == _SCHEMA:
                         _upgrade_policies(conn)
                     verifier = _RESTRICTED + verifier
+                selected = json.dumps(sorted(keys))
                 conn.execute('INSERT INTO grants(id, verifier, selection, state, created_at, expires_at) '
                              "VALUES (?, ?, ?, 'active', ?, ?)",
-                             (grant_id, verifier, json.dumps(sorted(keys)), now, now + ttl))
+                             (grant_id, verifier, selected, now, now + ttl))
                 if policy is not None:
                     conn.execute('UPDATE grants SET destination_policy=?, destination_digest=? WHERE id=?',
-                                 (policy, _policy_digest(grant_id, policy), grant_id))
+                                 (policy, _policy_digest(grant_id, policy, direct_proof=direct_proof,
+                                                         selection=selected), grant_id))
                 if listener_hours is not None:
                     grant_hours.store(conn, grant_id, 0, listener_hours)
                 self._log(conn, now, grant_id, 'issued')
@@ -556,11 +571,11 @@ class GrantStore:
             return float(row['expires_at']), _checked_policy(row), grant_hours.read(row)
         return float(row['expires_at']), _checked_policy(row)
 
-    def destination_policy(self, grant_id) -> route_policy.Policy | None:
+    def destination_policy(self, grant_id, *, direct_proof=None) -> route_policy.Policy | None:
         """Resolve the current rules for an active grant. Only an unrestricted grant returns None."""
-        return _checked_policy(self._active_grant(grant_id))
+        return _checked_policy(self._active_grant(grant_id), direct_proof=direct_proof)
 
-    def authorize(self, token, *, available) -> Authorization:
+    def authorize(self, token, *, available, direct_proof=None) -> Authorization:
         """Check revocation, expiry and binding on every request; count the use."""
         current = _current(available)
         verifier = _verifier(token) if type(token) is str and _TOKEN.fullmatch(token) else None
@@ -593,7 +608,7 @@ class GrantStore:
                         event = 'denied_unavailable'
                     else:
                         try:
-                            policy = _checked_policy(row)
+                            policy = _checked_policy(row, direct_proof=direct_proof)
                         except VpnError:
                             event = 'denied_unavailable'
                         else:
@@ -606,7 +621,7 @@ class GrantStore:
             raise VpnError('denied')
         return result
 
-    def _still_active(self, grant: Authorization) -> bool:
+    def _still_active(self, grant: Authorization, *, direct_proof=None) -> bool:
         """Check the exact authorization again without recording another use."""
         with self._transaction(write=False) as conn:
             now, rolled = self._tick(conn, write=False)
@@ -615,12 +630,13 @@ class GrantStore:
             try:
                 if rolled or row is None or tuple(_keys(row['selection'])) != grant._keys:
                     return False
-                text = row['destination_policy'] if _checked_policy(row) is not None else None
+                policy = _checked_policy(row, direct_proof=direct_proof)
+                text = row['destination_policy'] if policy is not None else None
                 return text == grant._policy
             except VpnError:
                 return False
 
-    def renew(self, grant_id, *, available, ttl=DEFAULT_TTL) -> dict:
+    def renew(self, grant_id, *, available, ttl=DEFAULT_TTL, direct_proof=None) -> dict:
         """Extend an active, unexpired grant to now + ttl. Refused after a clock rollback."""
         grant_id = _grant_id(grant_id)
         ttl = _ttl(ttl)
@@ -639,7 +655,7 @@ class GrantStore:
             elif now >= row['expires_at']:
                 error = 'expired'
             else:
-                _checked_policy(row)
+                _checked_policy(row, direct_proof=direct_proof)
                 binding = _binding(_keys(row['selection']), current)
                 if binding == 'stale':
                     self._end(conn, row, now, 'stale')
