@@ -36,7 +36,7 @@ For a client supporting [standard input and output](https://modelcontextprotocol
 }
 ```
 
-The [Python SDK](https://github.com/modelcontextprotocol/python-sdk) handles the stdio transport. The server opens no listening socket. By default it only makes GET requests to distinct ports on `127.0.0.1`. The optional `start_run` tool can also submit a fixed job to the same API port. Verify which programs own those ports before providing credentials.
+The [Python SDK](https://github.com/modelcontextprotocol/python-sdk) handles the stdio transport. The server opens no listening socket. By default it only makes GET requests to distinct ports on `127.0.0.1`. The optional `start_run` tool can submit a fixed job to the same API port. A separate opt-in adds `cancel_run` for that job. Verify which programs own those ports before providing credentials.
 
 | Tool | Information returned | Authentication |
 | --- | --- | --- |
@@ -261,7 +261,7 @@ python -m proxy_workbench.mcp_status --api-port 8765 --allow-run \
 All five run options are required together. The revision is a positive
 integer. The operation label accepts up to 64 ASCII letters, digits,
 underscores and hyphens, beginning with a letter or digit. The special
-`unprofiled` selector is refused. Export requires a separate opt-in.
+`unprofiled` selector is refused. Cancellation and export each require a separate opt-in.
 
 Call `start_run()` with no arguments. The tool rejects extra arguments,
 including targets, sources, addresses, tokens and overrides of the limits.
@@ -294,6 +294,33 @@ and `accepted: true` with an error means the progress read failed after
 HTTP 202. Keep the same label when recovering. Use a new label only to
 authorize a new run. A different API identity has its own idempotency
 namespace.
+
+### Cancel the approved run
+
+Add `--allow-cancel` to the complete `--allow-run` command above only if the
+same collection-scoped key already has `jobs.control`. The flag grants no
+permissions. The API permission covers more actions than this tool exposes.
+Keep the key private and use one MCP process per trusted client.
+
+Call `start_run()` and wait for a verified job ID. Then call `cancel_run()`
+with no arguments. A job ID from a list or status call never authorizes
+cancellation. The tool rejects arguments and checks the original credential,
+job ID, input digest, collection, profile revision and stored-only mode.
+A fresh progress read requires current `jobs.read` access. For an active or
+paused job the tool sends one empty JSON object to `POST /v1/jobs/{id}/cancel`
+with its own idempotency key. Both calls share the monitor limits. The API
+checks control rights and collection access before cancelling.
+
+Success returns only `{"state":"cancelled"}`. Saved observations remain.
+An already cancelled job gives the same answer without another POST.
+Other terminal states return `run_finished`. If a response is lost or
+the API returns `run_conflict`, check `job_status(job_id)` for the outcome.
+
+A new process returns `run_required` until a successful `start_run()`.
+To recover the previous job, replay the original submission against the
+same API and job store with the same key, operation label and settings.
+A new label or identity can start another job. Cancellation itself never
+submits a run.
 
 ### Require the owner's local robots.txt rules
 
