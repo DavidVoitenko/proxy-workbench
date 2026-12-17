@@ -188,7 +188,7 @@ class DeliveryGuard:
         if action not in ('status', 'wake-status', 'restore-status', 'restore-issue',
                           'issue', 'invite', 'reach-issue', 'renew', 'label', 'export', 'country-export', 'app-export', 'router-export',
                           'udp-template', 'udp-import', 'udp-probe', 'udp-export', 'two-hop-export', 'split-tun-export',
-                          'default-tun-export',
+                          'default-tun-export', 'private-port-open',
                           'check', 'readiness', 'formats'):
             return dispatch(body)
         reading = action in ('status', 'wake-status', 'restore-status')
@@ -212,7 +212,7 @@ class DeliveryGuard:
                     raise VpnError('preview_expired')
                 if body.get('confirm') is not True:
                     raise VpnError('confirmation_required')
-                if held and action in ('issue', 'restore-issue', 'invite', 'reach-issue', 'renew', 'udp-probe'):
+                if held and action in ('issue', 'restore-issue', 'invite', 'reach-issue', 'renew', 'udp-probe', 'private-port-open'):
                     raise VpnError(state)
 
         # Poll only the local delivery guard. Preparing a restore review here

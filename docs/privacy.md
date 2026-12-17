@@ -15,6 +15,22 @@ The recent error list stays in the current tab for up to 15 minutes.
 
 ## Local files and optional features
 
+On macOS, **Check GitHub once** uses the GitHub release API to compare
+a verified local catalog and DMG with the published metadata. It shares
+the daily request limit and does not enable scheduled checks.
+
+For one explicit Webshare replacement, the CLI reads the plan, access
+and remaining balance. Only `--webshare-submit` sends the actual change.
+The provider receives the selected address. The action consumes a slot
+and changes the proxy list. The local status log retains the request
+reference and evidence for reconciliation. The zero extra charge is an
+estimate based on the included allowance, not a quoted price.
+
+A protected personal port returns a fresh password to its opening tab
+once. It does not expose the upstream login. Exported VPN profiles can
+contain plaintext credentials. Preparing macOS service files verifies
+local bytes. It neither contacts a provider nor starts the tunnel.
+
 In Desktop, optional daily signed catalog checks contact the GitHub API
 and GitHub release storage. The check retrieves metadata and the signed
 catalog. Downloading an installer requires separate confirmation. The

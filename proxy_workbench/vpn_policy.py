@@ -449,13 +449,27 @@ class _Parser(argparse.ArgumentParser):
 
 def main(argv=None):
     argv = list(sys.argv[1:] if argv is None else argv)
+    if argv[:1] == ['macos-status']:
+        from . import vpn_macos_status
+        return vpn_macos_status.main(argv[1:])
     if argv[:1] == ['linux-status']:
         from . import vpn_linux_status
         return vpn_linux_status.main(argv[1:])
     parser = _Parser(prog='python -m proxy_workbench.vpn_policy', description=__doc__, allow_abbrev=False)
     commands = parser.add_subparsers(dest='command', required=True)
-    commands.add_parser('linux-status', allow_abbrev=False,
-                        help='Read Linux units, interface and route status without sending network traffic')
+    linux = commands.add_parser('linux-status', allow_abbrev=False,
+                                help='Read Linux units, interface and route status without sending network traffic')
+    linux.add_argument('--verify-firewall', action='store_true',
+                       help='Require the matching fresh administrator snapshot')
+    commands.add_parser('macos-status', allow_abbrev=False,
+                        help='Read local macOS service, process, routes and DNS hints without test traffic')
+    mac = commands.add_parser('macos-service', allow_abbrev=False,
+                              help='Check a macOS profile and prepare launchd files. Never installs or starts')
+    mac.add_argument('--profile', type=Path, required=True, help='Exact macos-personal-default-tun.yaml')
+    mac.add_argument('--data', type=Path, required=True, help='Workbench folder containing the verified Mac core')
+    mac.add_argument('--output', type=Path, required=True, help='New folder under a private directory')
+    mac.add_argument('--confirm-owner', action='store_true', required=True, help='I control this profile and exit')
+    mac.add_argument('--confirm', help='Write only the reviewed plist and checksum without credentials')
     guard = commands.add_parser('linux-guard', allow_abbrev=False,
                                 help='Review or save a Linux firewall pair for a personal default TUN profile')
     guard.add_argument('--profile', type=Path, required=True, help='Exact private personal-default-tun.yaml')
@@ -484,6 +498,12 @@ def main(argv=None):
         command.add_argument('--blocklist', type=Path, action='append', help='One compiled local domain list')
     try:
         args = parser.parse_args(argv)
+        if args.command == 'macos-service':
+            from . import vpn_macos_service
+            plan = vpn_macos_service.plan(args.profile, args.output, args.data,
+                                           confirm_owner=args.confirm_owner, confirm=args.confirm)
+            print(json.dumps(plan))
+            return 0
         if args.command == 'linux-guard':
             from . import vpn_linux_guard
             plan = vpn_linux_guard.plan(args.profile, args.output, args.core_uid,

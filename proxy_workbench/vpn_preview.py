@@ -186,6 +186,8 @@ class Preview:
             self._split_review = None
             self._udp.clear()
             try:
+                from . import vpn_private_port
+                vpn_private_port.interrupt(self.desk)
                 if not permanent:
                     # Only grants still active in the authoritative store
                     # can be offered for review after an interruption.
@@ -419,6 +421,9 @@ class Preview:
             return dict(version=1, can_enable_tunnel=False, checks=checks)
         pool = PersonalPool(self.desk, clock=self._now)
         data = self.desk.path.parent
+        if action in ('private-port-open', 'private-port-close'):
+            from . import vpn_private_port
+            return vpn_private_port.action(self.desk, pool, body)
         if action in ('split-tun-export', 'default-tun-export'):
             from . import vpn_split_export
             return vpn_split_export.export(self, pool, body)
@@ -448,6 +453,7 @@ class Preview:
                 raise VpnError('busy')
             return dict(selection=pool.rank(body['selection'], limit=body['limit']))
         if body == {'action':'status'}:
+            from . import vpn_private_port
             # This pool is new and unapproved. Use one eligibility snapshot
             # and expose only the protocol in addition to the chooser fields.
             with self.desk.lock:
@@ -460,6 +466,7 @@ class Preview:
                     raise VpnError('unavailable') from None
             return dict(running=False, tunnel=False, core=vpn_distribution.status(data),
                         candidates=candidates, devices=self._devices(),
+                        **vpn_private_port.public(self.desk),
                         **({'udp_probe_ready': True} if self._udp.configured() else {}),
                         **({'share': self.share.ready} if self.share.ready != 'off' else {}),
                         udp_policy=vpn_devices.udp_policy(), restore=self.restore.summary())

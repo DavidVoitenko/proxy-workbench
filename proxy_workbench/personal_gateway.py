@@ -221,10 +221,11 @@ class _PrivateGateway(gateway.Gateway):
     _client = ContextVar('personal_gateway_client')
 
     def __init__(self, data, bind, endpoint, access, vault, expires, slots, traffic_budget=None, media_filter=None,
-                 domain_blocklist=None, asset_cache=None, grant_guard=None, upstream_dns=None):
+                 domain_blocklist=None, asset_cache=None, grant_guard=None, upstream_dns=None, client_token=None):
         cache_options = {'asset_cache': asset_cache} if asset_cache is not None else {}
         super().__init__(_PrivatePool(data, endpoint, access, asset_cache), bind=bind, attempts=1, max_clients=24,
-                         private=True, drain_timeout=0, idle_timeout=90, traffic_budget=traffic_budget, **cache_options)
+                         private=True, token=client_token, token_origin='generated' if client_token else None,
+                         drain_timeout=0, idle_timeout=90, traffic_budget=traffic_budget, **cache_options)
         self.endpoint, self.access, self.vault = endpoint, access, vault
         self.expires = date.fromisoformat(expires) if expires else None
         self.slots = slots
@@ -586,7 +587,11 @@ class _PrivateGateway(gateway.Gateway):
 class PersonalListener(gateway.Background):
     def __init__(self, data, endpoint, access, vault, expires, *, port=0, traffic_budget=None, provider_budget=None,
                  provider_key='', provider_limit=None, media_filter=None, domain_blocklist=None, asset_cache=None,
-                 device_limit=None, grant_guard=None, upstream_dns=None, network_handoff=None, udp_associate=None):
+                 device_limit=None, grant_guard=None, upstream_dns=None, network_handoff=None, udp_associate=None, protected=False):
+        if type(protected) is not bool or protected and (
+                port != 0 or network_handoff is not None or udp_associate is not None or grant_guard is not None):
+            raise ValueError('incompatible_private_port')
+        self.protected_binding = secrets.token_hex(16) if protected else None
         if udp_associate is not None and any(option is not None for option in
                 (grant_guard, device_limit, upstream_dns, network_handoff, asset_cache, media_filter, domain_blocklist)):
             raise ValueError('incompatible_udp_mode')
@@ -620,6 +625,7 @@ class PersonalListener(gateway.Background):
             traffic_budget.pin_session_limit(device_limit)
         self.slots = _ProviderSlots(provider_key, provider_limit)
         super().__init__(data, host='127.0.0.1', port=port, lan=False, endpoint=endpoint,
+                         token=gateway.new_gateway_token() if protected else None,
                          access=access, vault=vault, expires=expires, traffic_budget=traffic_budget,
                          slots=self.slots, media_filter=media_filter, domain_blocklist=domain_blocklist,
                          asset_cache=asset_cache, grant_guard=grant_guard, upstream_dns=upstream_dns,
@@ -631,7 +637,9 @@ class PersonalListener(gateway.Background):
 
     async def _listen(self, data, *, bind, token, network_handoff=None, **options):
         if self._udp_associate is None:
-            server_gateway = await asyncio.to_thread(_PrivateGateway, data, bind, **options)
+            if self.protected_binding is not None and not token:
+                raise ValueError('missing_local_password')
+            server_gateway = await asyncio.to_thread(_PrivateGateway, data, bind, client_token=token, **options)
         else:
             from .personal_udp import UdpGateway
             server_gateway = await asyncio.to_thread(UdpGateway, data, bind, approval=self._udp_associate, **options)
@@ -716,6 +724,8 @@ class PersonalListener(gateway.Background):
     def info(self):
         result = dict(id=self.access_id, url=f'http://127.0.0.1:{self.port}',
                       provider_queue=self.slots.snapshot())
+        if getattr(self, 'protected_binding', None):
+            result['password_required'] = True
         cache = getattr(self.gateway, 'asset_cache', None)
         if cache is not None:
             counts = cache.snapshot()

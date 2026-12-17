@@ -130,8 +130,10 @@ If the table already exists, creation fails instead of replacing it.
 
 Run [the status command](vpn-linux-status.md) as an ordinary user.
 `ready` covers the two units, the interface and two route lookups.
-`firewall_verified` remains false. Independently inspect the actual table
-and validate connectivity to your own service before relying on the route.
+By default `firewall_verified` remains false. To compare the actual rules,
+[verify an administrator snapshot](vpn-linux-status.md#verify-a-recent-firewall-snapshot)
+with `--verify-firewall`. This checks one instant. Independently validate
+connectivity to your own service before relying on the route.
 
 To operate the installed pair from Desktop, start the local Linux Desktop
 with `PROXY_WORKBENCH_HOST_VPN=1`. Open **Sources → VPN setup → Installed

@@ -1319,7 +1319,7 @@ class PersonalDesk:
                 record(network.release())
 
     def _open_listener(self, items, body, *, port=0, upstream_dns=None, network_handoff=None,
-                       udp_associate=None, pac_guard=None):
+                       udp_associate=None, pac_guard=None, protected=False):
         from . import personal_blocklist, personal_usage, provider_budget
         from .personal_gateway import MediaFilter, PersonalListener, asset_cache_from_request
         if self.listener or len(items) != 1 or body.get('confirm') is not True:
@@ -1397,6 +1397,7 @@ class PersonalDesk:
                                                  provider_limit=provider_limit, media_filter=media_filter,
                                                  domain_blocklist=domain_blocklist, asset_cache=asset_cache,
                                                  upstream_dns=upstream_dns,
+                                                 **({'protected': True} if protected else {}),
                                                  **({'udp_associate': udp_associate}
                                                     if udp_associate is not None else {}),
                                                  **({'network_handoff': network_handoff}
@@ -1421,7 +1422,7 @@ class PersonalDesk:
                 self.listener.prior_hold = max(item['traffic_bytes'], self.listener.prior_hold)
         # PAC callers publish only after their readiness probe. A full
         # listing would also initialize the OS vault for a file-only job.
-        if pac_guard is None:
+        if pac_guard is None and not protected:
             return self.listing()
 
     @staticmethod

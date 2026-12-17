@@ -729,3 +729,17 @@ CLI. It checks refusal of an unlisted repository, an unbound tag and a
 config digest used as a manifest. It then pulls by digest and by pinned
 tag and compares the stored manifest, config and uncompressed layer
 digests. The image stays in the guest until you discard the VM.
+
+### Cold cache with two runners
+
+In an isolated ARM64 Linux guest, two network namespaces were connected
+over a virtual Ethernet pair with no external adapter or default route.
+The cache started empty. The first authorized client fetched a pinned
+manifest, configuration and one layer over a private Workbench gateway
+and a synthetic HTTPS registry. The registry saw exactly three GETs.
+A mismatched certificate and source IP were refused. After the registry
+and gateway stopped, the first client still obtained the manifest and
+Docker pulled the image with a different client certificate. The digest,
+configuration ID and layer matched. An unlisted repository was refused.
+No container was started. This checks an authorized local registry, without
+using external registry accounts or a physical LAN.

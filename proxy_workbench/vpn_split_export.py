@@ -40,6 +40,11 @@ def export(preview, pool, body):
     pending, preview._split_review = preview._split_review, None
     default = body.get('action') == 'default-tun-export'
     fields = {'action', 'selection', 'confirm', 'step', 'upstream_ip'}
+    target = body.get('target', 'linux')
+    if target not in ('linux', 'macos'):
+        raise VpnError('invalid_request')
+    if 'target' in body:
+        fields.add('target')
     if not default:
         fields.update(('dns_ip', 'targets'))
     step = body.get('step')
@@ -67,6 +72,9 @@ def export(preview, pool, body):
         profile = vpn_core.TunDns(upstream, body['dns_ip'], targets)
         options = dict(tun_dns=profile, split_file=True)
         filename = 'personal-split-tun.yaml'
+    if target == 'macos':
+        options['target'] = target
+        filename = 'macos-' + filename
     desk = preview.desk
     location = desk.path.parent
     try:
@@ -76,12 +84,12 @@ def export(preview, pool, body):
             _validate(upstream, targets, desk, exits)
             grant, = pool._approved
             stamp = _measurement(pool, grant)
-            document = (vpn_core.default_route_document(exits, upstream) if default
-                        else vpn_core.split_document(exits, profile))
+            document = (vpn_core.default_route_document(exits, upstream, target=target) if default
+                        else vpn_core.split_document(exits, profile, target=target))
             content = document.to_bytes()
         path, pin, version = vpn_distribution.resolve_pinned(location)
         auth = exits[0].entry.username is not None
-        context = [body['action'], grant.key, grant.connection, grant.identity.hex(), stamp, pin, version,
+        context = [body['action'], target, grant.key, grant.connection, grant.identity.hex(), stamp, pin, version,
                    preview.delivery.state()['revision']]
         key = secrets.token_bytes(32) if step == 'review' else pending[1]
         proof = hmac.new(key, json.dumps(context).encode() + b'\0' + content, 'sha256').hexdigest()

@@ -1395,7 +1395,10 @@
         });
         const stopGateway = button(uiLabel('personal.stopPrivateGateway'),
           () => run(() => post('disconnect', {}), render), 'danger');
-        if (udp) area.append(hint(uiLabel('personalUdp.client')), stopGateway);
+        if (data.listener.password_required) {
+          area.append(hint(uiLabel('privatePort.started')), node('code', '', url),
+            hint(uiLabel('privatePort.forgotten')), stopGateway);
+        } else if (udp) area.append(hint(uiLabel('personalUdp.client')), stopGateway);
         else area.append(hint(uiLabel('personal.privateGatewayRunningUntilStoppedOr')),
           node('div', 'button-row', node('code', '', url),
             copy('Chrome', '--proxy-server=' + url),

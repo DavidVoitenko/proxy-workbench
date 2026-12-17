@@ -1747,6 +1747,13 @@ class Gateway:
             return True
         return hmac.compare_digest(password or b'', self.token.encode())
 
+    def _client_authenticated(self, user, password, writer):
+        # A password-protected personal port is not a pool selector. Never
+        # interpret extra session or provider options on that local account.
+        if self._traffic.private and self.token and user != b'workbench':
+            return False
+        return self.password_ok(password, writer)
+
     @staticmethod
     def basic_credentials(headers):
         scheme, _, encoded = headers.get(b'proxy-authorization', b'').partition(b' ')
@@ -2243,7 +2250,7 @@ class Gateway:
             # Direct Prometheus scrapes use Basic HTTP authentication.
             headers[b'proxy-authorization'] = headers.get(b'authorization', b'')
         user, password = self.basic_credentials(headers)
-        if not self.password_ok(password, writer):
+        if not self._client_authenticated(user, password, writer):
             self.auth_backoff.failed(peer)
             writer.write(b'HTTP/1.1 407 Proxy Authentication Required\r\n'
                          b'Proxy-Authenticate: Basic realm="proxy-workbench"\r\nConnection: close\r\nContent-Length: 0\r\n\r\n')
@@ -2422,10 +2429,14 @@ class Gateway:
         await writer.drain()
         user = b''
         if wanted == 2:
-            await reader.readexactly(1)
+            auth_version = await reader.readexactly(1)
+            if self._traffic.private and self.token and auth_version != b'\x01':
+                self.auth_backoff.failed(peer)
+                writer.write(b'\x01\x01')
+                return await writer.drain()
             user = await reader.readexactly((await reader.readexactly(1))[0])
             password = await reader.readexactly((await reader.readexactly(1))[0])
-            granted = not self.auth_backoff.retry_after(peer) and self.password_ok(password, writer)
+            granted = not self.auth_backoff.retry_after(peer) and self._client_authenticated(user, password, writer)
             if not granted:
                 self.auth_backoff.failed(peer)
             writer.write(b'\x01\x00' if granted else b'\x01\x01')

@@ -436,7 +436,9 @@ def prepare_or_submit(data, path, plan_id, item, revision, approval):
             if approval is None:
                 return {'schema': 'provider-webshare-approval/1', 'state': 'confirmation_required',
                         'item': item, 'revision': revision, 'approval': digest, 'dry_run': True, 'provider_changes': 0,
-                        'included_available': available, 'included_required': 1, 'additional_cost_usd': 0,
+                        'included_available': available, 'included_required': 1,
+                        'estimated_additional_cost_usd': 0, 'provider_price_quote': False,
+                        'cost_basis': 'included_plan_balance',
                         'proxies_removed': 1, 'proxies_added': 1, 'replace_with': 'any'}
             _require(_submission(conn, 'webshare', _request_code(revision))[0]['review'] == revision,
                      'submission_conflict')

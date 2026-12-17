@@ -87,7 +87,9 @@ class Submission(unittest.TestCase):
         self.cli(*self.approve)
         self.queue.extend([PLAN, ROW])
         result = self.cli('--webshare-prepare', *self.selection)
-        self.assertEqual((result['additional_cost_usd'], result['included_available'], result['included_required']),
+        self.assertIs(result['provider_price_quote'], False)
+        self.assertEqual(result['cost_basis'], 'included_plan_balance')
+        self.assertEqual((result['estimated_additional_cost_usd'], result['included_available'], result['included_required']),
                          (0, 1, 1))
         self.assertEqual(self.cli(), self.offline)
         self.submit = ['--policy', str(self.file), '--webshare-submit', result['approval'], *self.selection]

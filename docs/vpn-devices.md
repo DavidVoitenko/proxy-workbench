@@ -454,3 +454,27 @@ verify the client's routes or prevent traffic after the client exits.
 In the [isolated IPv6 experiment](vm-lab.md#check-the-ipv6-destination-in-a-disposable-guest)
 the guest needed an explicit /128 route. Check the effective routes
 before relying on the profile.
+
+## Open a password-protected personal port
+
+Open **Sources → VPN setup** for this session and select one checked
+personal proxy with credentials. Leave application and destination rules
+and invitation limits off. Confirm trust and choose **Open password-protected
+port**. If another personal port is open, close it first.
+
+The app selects a temporary port on `127.0.0.1` and generates a new password.
+Use the address shown, user name `workbench` and **Show temporary password**
+in the opening tab. Both HTTP and SOCKS5 require authentication. The
+password is separate from the upstream login. It also protects local
+status and metrics. The gateway applies the existing provider and traffic
+limits. A confirmed transfer can consume the provider allowance.
+
+The visible password is hidden after 30 seconds. Reloading the page
+discards it. Reopen VPN setup to close the original port and create
+another with a new password. Closing the tab alone does not stop the
+listener. Sleep, network interruption, vault lock and Desktop shutdown
+stop it. A stale close command cannot stop a later session.
+
+This operation does not enable TUN, UDP or LAN sharing. Existing personal
+gateway integrations that require an unauthenticated local port must use
+the separate, explicitly approved **My proxies** workflow.

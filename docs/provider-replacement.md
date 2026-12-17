@@ -319,7 +319,9 @@ python -m proxy_workbench provider-replacement --data ./data --policy review.jso
 
 2. Check for `confirmation_required`, one IP removed, one added,
    `included_required=1`, a positive `included_available` and
-   `additional_cost_usd=0`. Verify the selected item against your policy.
+   `estimated_additional_cost_usd=0`. The field `provider_price_quote=false`
+   indicates that Workbench inferred this from the included balance.
+   Confirm the terms of your account before proceeding.
    Stopping here leaves the list and both allowances unchanged.
 
    Webshare [includes ten manual replacements per month on paid plans](https://help.webshare.io/en/articles/8375639-manual-proxy-replacement).

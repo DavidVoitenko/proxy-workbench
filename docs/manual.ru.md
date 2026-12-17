@@ -28,6 +28,8 @@ proxy-workbench
 
 Это способ установки для [задачи №3](https://github.com/DavidVoitenko/proxy-workbench/issues/3). Если команда недоступна после установки, выполните `pipx ensurepath` и откройте новый терминал. В папке с исходниками используйте `Start.bat`, `Start.command` или `./run.sh`.
 
+**Рабочая ветка.** В подписанной версии Mac можно [однократно сверить подготовленный выпуск](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/update-mirrors.md#check-github-once-on-macos) без включения ежедневного опроса GitHub. Для резервного копирования и открытия DMG нужно отдельное подтверждение.
+
 **Рабочая ветка.** [Зашифрованный перенос](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/workspace-transfer.md#scope) со схемы 20 восстанавливает коллекции в новой папке со схемой 21. Сохраните исходные файлы до сравнения коллекций.
 
 **Рабочая ветка.** [Сохраните копию, созданную перед переходом на схему 21](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/storage.md#workbench-database-backups). С заранее проверенным ключом можно [установить или восстановить базу стран в Desktop](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/asset-catalog.md#install-or-restore-geoip-in-desktop).
@@ -57,6 +59,8 @@ proxy-workbench
 <a id="check"></a>
 
 ## Первая проверка
+
+**Рабочая ветка.** При [повторном переносе из Scrapoxy](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/migration-from-scrapoxy.md#сверка-и-повторный-перенос) можно выбрать одну запись и подтвердить замену пароля. Результат проверки сбрасывается. Отдельная [команда замены Webshare](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/provider-replacement.md#submit-one-included-webshare-replacement) необратимо меняет адрес у провайдера и расходует одну замену. Перед применением сверьте условия и остаток квоты.
 
 **Рабочая ветка.** [Проверки по расписанию](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/personal-schedule.md#continuing-a-scheduled-check) сохраняют очередь до отправки запросов. Таймаут без достаточных данных и [ответ сайта внутри TLS](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/personal-history.md) не считаются ошибкой пароля прокси. При потере ответа Webshare [сверьте результат на следующем опросе](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/provider-allowlist.md#verify-a-lost-reply-on-the-next-poll).
 
@@ -147,6 +151,8 @@ proxy-workbench run --no-sources --input ./my-proxies.txt --url https://example.
 
 Откройте свою страницу из подключённой программы. Если браузер не подключается, убедитесь, что шлюз запущен и есть хотя бы один свежий адрес. При остановке верните прежние настройки браузера. Для конфиденциальных данных используйте только доверенные выходы.
 
+**Рабочая ветка.** В настройках VPN можно [открыть порт с паролем](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/vpn-preview.ru.md#локальный-порт-с-паролем) для одного проверенного личного прокси. Для Mac [выберите macOS при выгрузке](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/vpn-preview.ru.md#профиль-для-macos). Для установки службы нужен подписанный помощник. В Linux [сверьте свежий снимок правил](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/vpn-linux-status.md#verify-a-recent-firewall-snapshot) через `vpn-policy linux-status --verify-firewall`.
+
 **Рабочая ветка.** Для Linux [подготовьте профиль личного HTTPS-прокси и службы](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/vpn-preview.ru.md#личный-tun-для-маршрута-по-умолчанию). Используйте локальную консоль. В настройках VPN откройте «Установленный туннель Linux» и [проверьте оба маршрута](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/vpn-linux-status.md). Остановка туннеля сохраняет блокировку трафика до отдельного подтверждения. В доверенной сети можно [приостановить автовозврат личного шлюза](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/trusted-networks.md#temporarily-pause-the-port-and-automatic-return).
 
 **Рабочая ветка.** В **Источниках** выберите [Показать настройки VPN в этом сеансе](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/vpn-preview.ru.md#профиль-tun-для-выбранных-адресов). Подтвердите перезагрузку страницы и выберите один проверенный личный прокси для профиля TUN. Запросы DNS пойдут напрямую к вашему серверу по TLS. Остальные назначения останутся вне туннеля. После [смены сети](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/vpn-wake.md#events-and-limits) личный шлюз дожидается повторной проверки маршрута.
@@ -226,6 +232,8 @@ printf 'Authorization: Bearer %s\n' "${PROXY_WORKBENCH_KEY:?}" |
 
 При HTTP 403 проверьте права ключа и выбранную коллекцию. Если потерялся ответ на запуск задания, повторите тот же запрос с исходным ключом идемпотентности. [Описание API и примеры](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/api.md)
 
+**Рабочая ветка.** Чтобы разрешить доверенным клиентам CI [загрузку отсутствующего образа через личный шлюз](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/oci-cache.md#allow-private-runners-to-fill-the-cache), закрепите хеш, сертификаты клиентов и общий лимит. По умолчанию раздача остаётся автономной.
+
 **Рабочая ветка.** При повторном [поиске в личной коллекции](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/quick-find.md#поиск-через-локальный-api) используйте тот же запрос и ключ. Для проверки своей страницы [выберите подтверждённый порт Desktop](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/change-monitor.md#select-the-approved-port-through-desktop) или [уровень Crawlee до начала сеанса](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/crawlee.md#choose-an-approved-tier-before-a-session).
 
 **Рабочая ветка.** Для [получения прогресса](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/api.md#read-progress-and-decide-what-to-do-next) добавьте `?progress=true`. MCP может [сохранить заданное число адресов](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/mcp-status.md#export-an-exact-count-without-showing-addresses-to-the-client) из разрешённой личной очереди. В LXC [проверьте, какая версия запустилась](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/proxmox.md#как-проверить-результат-обновления).
@@ -283,6 +291,8 @@ printf 'Authorization: Bearer %s\n' "${PROXY_WORKBENCH_KEY:?}" |
 ```sh
 proxy-workbench export --data ./my-run --top 20 --sort quality
 ```
+
+**Рабочая ветка.** Для [серии разрешённых замеров в одном HAR](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/owner-fetch.md#save-several-checks-in-one-har) используйте `owner-har --timeline`. Передайте прежний файл через `--before` и укажите новый путь для результата.
 
 **Рабочая ветка.** Для [выгрузки одной очереди](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/proxybroker.md#save-a-queue-to-a-new-file) укажите источник и параметры `proxybroker find -f txt -o addresses.txt`. Перед [обновлением региональных настроек DNS](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/dns-lab.md#refresh-a-saved-regional-pair) остановите оба клиента и подтвердите новую ревизию.
 
@@ -357,6 +367,8 @@ proxy-workbench export --data ./my-run --top 20 --sort quality
 <a id="help"></a>
 
 ## Решение проблем
+
+**Рабочая ветка.** Остановите личный порт перед [сверкой и обновлением корпоративного PAC](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/corporate-pac.md#personal-pac-update). На Mac [проверьте состояние службы](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/vpn-macos-status.md) от обычной учётной записи.
 
 **Рабочая ветка.** Для замеров до и после подключения можно [запустить свой HTTPS-наблюдатель](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/vpn-leaks.md#prepare-the-measurement-service). Для автономной проверки ядра доступен [локальный помощник на Rust](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/vpn-helper.md#check-the-installed-core).
 

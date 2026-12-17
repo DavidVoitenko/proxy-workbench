@@ -15,6 +15,9 @@ The guides cover the current checkout. The downloadable 3.1.0 builds predate pri
 | Control traffic costs | [Shared provider budgets](provider-budget.md) · [Compare trial bills](provider-cost.md) · [Block media](media-budget.md) · [Block selected domains](domain-blocklist.md) · [Group limits](traffic-budget.md) |
 | Find matches in your own collection | [Quick find](quick-find.md) · [Run forecasts](api.md#estimate-remaining-work) |
 | Change a local installation | [Signed pipx update](pipx-update.md) · [Offline guest service](proxmox.md) |
+| Protect a local personal port | [HTTP and SOCKS5 authentication](vpn-devices.md#open-a-password-protected-personal-port) · [Порт с паролем](vpn-preview.ru.md#локальный-порт-с-паролем) |
+| Prepare a Mac tunnel | [Profile and administrator handoff](vpn-macos-service.md) · [Local status](vpn-macos-status.md) · [Настройка macOS](vpn-preview.ru.md#профиль-для-macos) |
+| Share one verified image across CI runners | [Allow cold cache fills](oci-cache.md#allow-private-runners-to-fill-the-cache) |
 | Route a Linux device through a personal HTTPS proxy | [Profile and guard](vpn-linux-tun.md) · [Service status](vpn-linux-status.md) · [Настройка в Desktop](vpn-preview.ru.md#личный-tun-для-маршрута-по-умолчанию) |
 | Use one personal proxy for selected TCP addresses | [Open VPN setup and save a split TUN profile](vpn-devices.md#save-a-personal-split-tun-profile) · [Настройка в Desktop](vpn-preview.ru.md#профиль-tun-для-выбранных-адресов) |
 | Resume personal checks and access | [Schedule](personal-schedule.md#continuing-a-scheduled-check) · [Trusted networks](trusted-networks.md#temporarily-pause-the-port-and-automatic-return) · [Webshare](provider-allowlist.md#verify-a-lost-reply-on-the-next-poll) |

@@ -125,16 +125,27 @@ def _inline(exits, tun_dns):
     }
 
 
-def split_document(exits, tun_dns: TunDns) -> PrivateConfig:
+def _device_document(config, target, *, whole_device):
+    if target == 'macos':
+        # The pinned Darwin backend allocates the next free utun. Do not copy
+        # a Linux name or choose a number by reading the exporter's devices.
+        del config['tun']['device']
+        config['tun']['dns-mode'] = 'native' if whole_device else 'disabled'
+    elif target != 'linux':
+        raise VpnError('invalid_target')
+    return _encode(config)
+
+
+def split_document(exits, tun_dns: TunDns, *, target='linux') -> PrivateConfig:
     """One external-client file. It must not expose any controller or proxy listener."""
     if type(tun_dns) is not TunDns or type(exits) not in (tuple, list) or len(exits) != 1:
         raise VpnError('invalid_tun_dns')
     config = _inline(exits, tun_dns)
     tun_dns.apply(config)
-    return _encode(config)
+    return _device_document(config, target, whole_device=False)
 
 
-def default_route_document(exits, resolver: str) -> PrivateConfig:
+def default_route_document(exits, resolver: str, *, target='linux') -> PrivateConfig:
     """One trusted TLS exit. No direct path, local listeners, or controller in this file."""
     from .browser_origin import public_ipv4
 
@@ -169,7 +180,7 @@ def default_route_document(exits, resolver: str) -> PrivateConfig:
         'NETWORK,UDP,REJECT', 'IP-CIDR6,::/0,REJECT,no-resolve', 'DST-PORT,53,REJECT',
         'NETWORK,TCP,Personal', 'MATCH,REJECT',
     ]
-    return _encode(config)
+    return _device_document(config, target, whole_device=True)
 
 
 def render_supervised(exits, bindings: Bindings, *, tun_dns: TunDns | None = None) -> tuple[PrivateConfig, PrivateConfig]:
@@ -283,7 +294,7 @@ class Mihomo:
     timeout: float = field(default=5, kw_only=True)
 
     def check(self, exits, *, tun_dns: TunDns | None = None, split_file=False,
-              default_resolver: str | None = None) -> CheckStatus:
+              default_resolver: str | None = None, target='linux') -> CheckStatus:
         """Check the selected inline profile. A syntax check does not exercise routes or TLS."""
         if type(self.sha256) is not str or not re.fullmatch('[a-fA-F0-9]{64}', self.sha256):
             return CheckStatus.INVALID_PIN
@@ -296,9 +307,11 @@ class Mihomo:
                 if default_resolver is not None:
                     if split_file or tun_dns is not None:
                         return CheckStatus.INVALID_POOL
-                    config = default_route_document(exits, default_resolver)
+                    config = default_route_document(exits, default_resolver, target=target)
                 elif split_file:
-                    config = split_document(exits, tun_dns)
+                    config = split_document(exits, tun_dns, target=target)
+                elif target != 'linux':
+                    return CheckStatus.INVALID_POOL
                 else:
                     config = render_config(exits, bindings, tun_dns=tun_dns)
                 with tempfile.TemporaryDirectory(prefix='pwb-core-') as name:

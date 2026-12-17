@@ -1087,6 +1087,47 @@
     if (!pause && status.share === 'ready' && window.pwbReachability) {
       details.append(window.pwbReachability(status.delivery?.revision));
     }
+    const portText = key => uiLabel('privatePort.' + key);
+    const portBox = node('div');
+    portBox.id = 'vpn-local-port';
+    function displayPort(info) {
+      const {port, binding, password} = info;
+      if (!Number.isInteger(port) || port < 1 || port > 65535 ||
+          !/^[a-f0-9]{32}$/.test(binding) || (password !== undefined && !/^[a-zA-Z0-9_-]{32}$/.test(password))) {
+        throw new Error();
+      }
+      const value = node('code');
+      let timer;
+      function hide() {
+        clearTimeout(timer);
+        value.textContent = '';
+        reveal.textContent = portText('show');
+      }
+      const reveal = button(portText('show'), () => {
+        if (value.textContent) return hide();
+        value.textContent = password;
+        reveal.textContent = portText('hide');
+        timer = setTimeout(hide, 30000);
+      });
+      const stop = button(portText('stop'), async () => {
+        hide();
+        if (current !== generation || stop.disabled) return;
+        stop.disabled = true;
+        try {
+          const result = await post({action:'private-port-close', binding, confirm:true});
+          if (current !== generation) return;
+          if (!result.closed) throw new Error();
+          await load();
+        } catch {
+          if (current === generation) message.textContent = portText('failed');
+          stop.disabled = false;
+        }
+      });
+      portBox.replaceChildren(hint(portText('started')), node('code', '', '127.0.0.1:' + port),
+        ...(password ? [reveal, value] : [hint(portText('forgotten'))]), stop);
+    }
+    details.append(portBox);
+    if (status.private_port) displayPort(status.private_port);
     if (!status.candidates.length) {
       details.append(hint(title('noEntries')));
       return;
@@ -1095,6 +1136,27 @@
     const output = node('select'), count = hint(''), controls = node('div');
     output.append(new Option('sing-box JSON', 'sing-box'), new Option('Clash YAML', 'clash'),
       new Option(title('links'), 'links'), new Option(title('links') + ' · Base64', 'base64'));
+    const startPort = button(portText('open'), async () => {
+      if (current !== generation || controls.inert || startPort.disabled || !trust.input.checked ||
+          !confirm(portText('approve'))) return;
+      const body = confirmed({action:'private-port-open', confirm:true, confirm_port:true, selection:[...selected.values()]});
+      message.textContent = uiLabel('personal.working');
+      controls.inert = true;
+      try {
+        const response = await post(body);
+        if (current !== generation) return;
+        if (!response.password) throw new Error();
+        status.private_port = {port:response.port, binding:response.binding};
+        displayPort(response);
+        portBox.scrollIntoView({block:'nearest'});
+        message.textContent = '';
+      } catch {
+        if (current === generation) message.textContent = portText('failed');
+      } finally {
+        controls.inert = false;
+        if (current === generation) resetConsents();
+      }
+    });
     const check = button(title('check'), () => submit('check'));
     const download = button(title('download'), () => submit('export'));
     const formats = button(title('checkFormats'), () => submit('formats'));
@@ -1436,6 +1498,15 @@
     const splitText = key => uiLabel('splitTun.' + key);
     function tunPanel(useDefault) {
       const label = key => useDefault ? uiLabel('defaultTun.' + key) : splitText(key);
+      const platform = node('select');
+      platform.autocomplete = 'off';
+      platform.append(new Option('Linux', 'linux'), new Option('macOS', 'macos'));
+      const platformNote = hint(uiLabel(useDefault ? 'macTun.dns' : 'macTun.split'));
+      platformNote.hidden = true;
+      platform.addEventListener('change', () => {
+        platformNote.hidden = platform.value !== 'macos';
+        policyChanged();
+      });
       const resolver = node('input');
       const dnsTarget = useDefault ? null : node('input');
       const destinations = useDefault ? null : node('textarea');
@@ -1452,7 +1523,8 @@
       }
       function selection() {
         const request = {action:useDefault ? 'default-tun-export' : 'split-tun-export',
-          step:'review', selection:[...selected.values()], confirm:true, upstream_ip:resolver.value.trim()};
+          step:'review', selection:[...selected.values()], confirm:true, upstream_ip:resolver.value.trim(),
+          target:platform.value};
         if (!useDefault) {
           request.dns_ip = dnsTarget.value.trim();
           request.targets = destinations.value.trim().split(/\r?\n/).map(x => x.trim());
@@ -1469,6 +1541,9 @@
             ['external-controller', 'secret', 'mixed-port', 'authentication', 'proxy-providers'].some(key => key in doc) ||
             doc.proxies.some(p => 'username' in p || 'password' in p) !== credentials ||
             !doc.dns.enable || !equal(doc.dns.fallback, []) || !equal(doc.rules, rules)) throw new Error();
+        if (body.target === 'macos') {
+          if ('device' in doc.tun || doc.tun['dns-mode'] !== (useDefault ? 'native' : 'disabled')) throw new Error();
+        } else if (doc.tun.device !== 'pwbtun0' || 'dns-mode' in doc.tun) throw new Error();
         const upstream = useDefault ? 'https://' + body.upstream_ip + '/dns-query#Personal' :
           'tls://' + body.upstream_ip + ':853';
         for (const key of ['nameserver', 'default-nameserver', 'direct-nameserver', 'proxy-server-nameserver']) {
@@ -1501,6 +1576,7 @@
               review.expires_in !== 120 || 'content' in review) throw new Error();
           message.textContent = '';
           const prompt = [label('title'), candidateLabel([...selected.keys()][0]), label('resolver') + ' · ' + body.upstream_ip];
+          if (body.target === 'macos') prompt.push(platformNote.textContent, uiLabel('macTun.confirm'));
           if (!useDefault) prompt.push(label('dns') + ' · ' + body.dns_ip, ...body.targets);
           prompt.push(label('confirm'));
           if (!confirm(prompt.join('\n')) || !active()) return;
@@ -1509,14 +1585,15 @@
           const result = await post({...body, step:'save', token:review.token,
             [useDefault ? 'confirm_default_route' : 'confirm_routes']:true, confirm_credentials:review.credentials});
           if (!active()) return;
-          const name = useDefault ? 'personal-default-tun.yaml' : 'personal-split-tun.yaml';
+          const name = (body.target === 'macos' ? 'macos-' : '') +
+            (useDefault ? 'personal-default-tun.yaml' : 'personal-split-tun.yaml');
           if (result.filename !== name || typeof result.content !== 'string') throw new Error();
           validate(JSON.parse(result.content), body, review.credentials);
           await saveAsFallback(new Blob([result.content], {type:'application/octet-stream'}), name);
           if (active()) message.textContent = splitText('ready');
         } catch (error) {
           if (current === generation) message.textContent = error?.code === 'preview_expired' ?
-            title('interrupted') : label('invalid');
+            title('interrupted') : body.target === 'macos' ? uiLabel('macTun.invalid') : label('invalid');
         } finally {
           controls.inert = restores.inert = false;
           if (current === generation) resetConsents();
@@ -1525,6 +1602,7 @@
       const panel = node('details', 'advanced-accordion',
         node('summary', '', label('title')), hint(label('scope')));
       panel.id = useDefault ? 'vpn-default-tun' : 'vpn-split-tun';
+      panel.append(node('label', '', uiLabel('macTun.platform'), platform), platformNote);
       if (dnsTarget) panel.append(node('label', '', label('dns'), dnsTarget));
       panel.append(node('label', '', label('resolver'), resolver));
       if (destinations) panel.append(node('label', '', label('targets'), destinations));
@@ -1608,6 +1686,8 @@
       updatePair(confirmed);
       splitTun.update(confirmed);
       defaultTun.update(confirmed);
+      startPort.disabled = !confirmed || selected.size !== 1 || !!status.private_port || !!pause ||
+        application.active() || restrict.input.checked || byCountry.input.checked || budget.value !== '';
       if (!confirmed) udpPasswords.input.checked = false;
       const incompatible = (restrict.input.checked || byCountry.input.checked) && !portableRules();
       const single = byCountry.input.checked && selected.size < 2;
@@ -2136,6 +2216,7 @@
     const ranking = node('div', 'vpn-rank', hint(title('rankNote')),
       node('label', '', title('rankLimit'), keep), rank);
     controls.append(hint(title('trust')), choices, count, ranking, trust.label, check, hint(title('note')),
+      hint(portText('scope')), startPort,
       node('label', '', node('span', '', title('format')), output), udpReport, udpPanel, restrict.label, byCountry.label,
       ruleArea, modeNote, include.label, formats, transportReport, report, download,
       node('label', '', node('span', '', title('duration')), minutes), directSubscription.label, issue);
