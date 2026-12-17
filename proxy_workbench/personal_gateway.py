@@ -6,11 +6,12 @@ from contextvars import ContextVar
 from dataclasses import dataclass
 from datetime import date
 import secrets
+import sys
 import threading
 import time
 from urllib.parse import unquote_to_bytes
 
-from . import gateway, personal_check, proxytool as engine, route_policy, secrets as vaults
+from . import gateway, personal_check, personal_dial, proxytool as engine, route_policy, secrets as vaults
 
 
 QUEUE_TIMEOUT = 15
@@ -564,12 +565,22 @@ class _PrivateGateway(gateway.Gateway):
                     except BaseException:
                         stream[1].close()
                         raise
-        if self._upstream_dns is None:
+        if self._upstream_dns is not None:
+            address = await self._upstream_dns(self.endpoint)
+        elif self._grant_guard is not None:
+            # Device grants, network assignments and PAC keep their own pin.
             address = await personal_check.resolve_address(self.endpoint)
         else:
-            address = await self._upstream_dns(self.endpoint)
-        numeric = f'[{address}]' if ':' in address else address
-        if rules.match(f'{self.endpoint.scheme}://{numeric}:{self.endpoint.port}'):
+            address = await personal_check.resolve_address(self.endpoint, dual=True)
+
+        def recheck():
+            if (self.shutting_down or self._admission_paused() or self._grant_guard is not None
+                    or self.expires and self.expires < date.today()
+                    or self.traffic_budget is not None and self.traffic_budget.exhausted):
+                raise gateway.UpstreamError('NO_PROXIES')
+
+        address = personal_dial.select(self.endpoint, address, rules, recheck)
+        if address is None:
             raise gateway.UpstreamError('NO_PROXIES')
         try:
             auth = await asyncio.to_thread(self._read_access)
@@ -624,8 +635,11 @@ class PersonalListener(gateway.Background):
                 raise ValueError('invalid_client_limits')
         self._client_timeout = client_timeout
         self._client_limit = client_limit
+        # VPN requests still choose an ephemeral port. A reviewed local
+        # import can reserve a non-privileged port with a fresh password.
         if type(protected) is not bool or protected and (
-                port != 0 or network_handoff is not None or udp_associate is not None or grant_guard is not None):
+                type(port) is not int or (port != 0 and not 1024 <= port <= 65535)
+                or network_handoff is not None or udp_associate is not None or grant_guard is not None):
             raise ValueError('incompatible_private_port')
         self.protected_binding = secrets.token_hex(16) if protected else None
         # Bind explicit VPN replacement consent to this ordinary listener,
@@ -702,7 +716,10 @@ class PersonalListener(gateway.Background):
 
         loop = asyncio.get_running_loop()
         if network_handoff is None:
-            server = await loop.create_server(protocol, '127.0.0.1', bind.port, reuse_address=False,
+            # POSIX can reuse a closed fixed port while old connections
+            # drain in TIME_WAIT. Never share a listening socket.
+            reuse = self.protected_binding is not None and bind.port != 0 and sys.platform != 'win32'
+            server = await loop.create_server(protocol, '127.0.0.1', bind.port, reuse_address=reuse,
                                               backlog=self.backlog)
         else:
             server_gateway.network_limit = network_handoff.limit

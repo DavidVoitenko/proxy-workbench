@@ -531,6 +531,10 @@ def handler(app, payload):
     if type(payload) is not dict:
         raise personal.PersonalError('invalid_request')
     action = payload.get('action')
+    if action in ('start-group-port', 'stop-group-port'):
+        from .scrapoxy_port import handle
+        with app.personal.lock:
+            return handle(app.personal, payload)
     if action in ('pause-missing', 'restore-expiry'):
         from .scrapoxy_inventory import apply
         with app.personal.lock:

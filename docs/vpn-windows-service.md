@@ -161,18 +161,43 @@ The service then starts the core. Only after the adapter and both routes
 are ready does it create temporary exceptions in a dynamic session.
 Traffic may use the tunnel interface identified by its local identifier
 (LUID). The only external endpoint exception is the exact TCP port and
-IPv4 address of the personal HTTPS proxy. Separate ALE connect rules
+IPv4 address of the personal HTTPS proxy on the selected external
+interface. Separate ALE connect rules
 restrict new connections to that endpoint to the installed core image.
 These are [soft permits](https://learn.microsoft.com/en-us/windows/win32/fwp/filter-arbitration).
 Other firewall policies may still reject them. The program does not
 inspect the content of existing connections or bind them to a process.
 The [conditions differ by layer](https://learn.microsoft.com/en-us/windows/win32/fwp/filtering-conditions-available-at-each-filtering-layer).
 
-On a core exit or sustained route loss the supervisor closes the temporary
-exceptions and terminates the child. It keeps the persistent blocks and
-retries after 1, 2, 4 and 8 seconds. Five failures within 120 seconds
-stop the service with an error. When a running service receives a normal
-**Stop**, it removes the blocks only after both cleanup steps succeed.
+## Sleep, wake and network changes
+
+Leave the installed service running when switching between Ethernet and
+Wi-Fi. On a suspend notification it closes the temporary exceptions and
+pauses recovery. On wake it repeats the route checks, even if Windows
+skipped the suspend notification. A healthy core can continue after two
+matching samples. There is no need to reopen Desktop.
+
+The service checks the local route table about once a second while
+connected. Both IPv4 and IPv6 samples must select `pwbtun0`. For the
+approved proxy IP it examines routes outside that tunnel because the
+core selects its outbound interface separately. The most specific route
+to the proxy and the IPv4 default route must select the same connected
+interface. The service uses the combined route and interface metrics
+and refuses ambiguous results. It checks again on both sides of creating
+the temporary exceptions. This local check sends no requests to the proxy
+and cannot detect a failed login or an unreachable upstream server.
+
+The first missing route sample closes the temporary exceptions. A change
+of interface or gateway, a core exit or sustained route loss triggers a
+restart under the persistent blocks. All retries share the same delays
+of 1, 2, 4 and 8 seconds. Five failures within 120 seconds stop the service
+with an error. Refresh Desktop and check the service code below. A Wi-Fi
+login page or DHCP renewal may be blocked. There is no automatic portal
+exception. Use a network that is ready to connect, or follow
+[local recovery](#local-recovery) if ordinary routing is acceptable.
+
+On a normal **Stop**, the service removes the blocks only after closing
+the temporary exceptions and confirming the core has stopped.
 Shutdown, a lost control channel or an unexpected exit leaves the blocks
 in place. There is no automatic start at login. These are persistent
 filters, without early boot coverage. The service does not guarantee
@@ -236,6 +261,7 @@ The service-specific failure codes contain no credentials.
 | 7 | Unconfirmed child termination or removal of temporary exceptions |
 | 8 | WFP operation, interface lookup or core application identity failed |
 | 9 | Concurrent operation or failure to acquire the guard lock |
+| 10 | No stable external route to the approved proxy after retries. Check the IPv4 default interface, gateway and any conflicting or equally preferred routes. The persistent blocks remain installed. |
 
 For removal or replacement, stop the service with the local administrator
 console. Verify the guard is absent. Confirm the process and adapter have stopped and the original
@@ -251,10 +277,14 @@ executables. The portable Go tests verified exact agreement with three
 Python exports, rejected altered rules and endpoints and exercised the
 readiness state machine. [Portable guard tests](../native/windows-tun/guard_test.go)
 checked approval binding, the rolling retry limit and teardown ordering.
+[Supervisor tests](../native/windows-tun/supervisor_test.go) simulated
+sleep and wake, conflicting routes, loss of a route, interface changes,
+a route change during WFP activation and a manual stop during suspension.
 Both service binaries were packed with the pinned Mihomo ZIP for their
 architecture and each kit was reverified offline. Python tests exercised [the CLI and Chrome
 controls](../tests/test_service203.py) with simulated service APIs.
 The Windows workflow includes non-mutating filter-plan, ACL and job-object tests without
 installing a service or starting a real tunnel. Those Windows tests have
 not run in this environment. Actual installation, driver loading, routing,
-actual filter enforcement, forced shutdown, DNS behavior and recovery on Windows remain unverified.
+actual filter enforcement, forced shutdown, power notification delivery,
+live adapter changes, DNS behavior and recovery on Windows remain unverified.

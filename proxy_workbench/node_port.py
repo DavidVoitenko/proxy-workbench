@@ -153,7 +153,8 @@ def _review(args):
     raw, stamp = _private(path)
     nodes = vpn_nodes.parse(raw)
     if args.tun is not None:
-        if args.serve is not None or not args.platform or not args.output or not args.route_ip:
+        if (args.serve is not None or args.platform not in ('linux', 'macos', 'windows')
+                or not args.route_ip or (not args.output and not getattr(args, 'panel_source', None))):
             raise VpnError('invalid_tun_selection')
         try:
             vpn_nodes.public_ipv4(args.route_ip)
@@ -172,7 +173,12 @@ def _review(args):
     if args.tun is not None:
         if selected[0][1].server == args.route_ip:
             raise VpnError('route_conflict')
-        export = _destination(args)
+        # The Desktop can only return one profile to the initiating request.
+        # Its reviewed batch supplies the source. It never accepts a file destination.
+        if not hasattr(args, 'panel_source'):
+            export = _destination(args)
+        elif args.output is not None:
+            raise VpnError('invalid_tun_selection')
     # A Desktop continuation can only shorten this exact file's original
     # queue. Never obtain a start position or a fingerprint from the page.
     after = getattr(args, 'resume_after', 0)
@@ -271,9 +277,9 @@ def _run(args, runtime, emit, cancelled, supplied, rows):
              rows=[dict(row=i, protocol=n.kind) for i, n in selected],
              port=args.port or 0, seconds=seconds, confirm=token,
              **(dict(route=args.route_ip + '/32', platform=args.platform, contains_credentials=True,
-                     system_routes_changed=False) if export else {}))
+                     system_routes_changed=False) if args.tun is not None else {}))
         return 0
-    if not args.confirm_owner or (export and not (args.confirm_route and args.confirm_credentials)):
+    if not args.confirm_owner or (args.tun is not None and not (args.confirm_route and args.confirm_credentials)):
         raise VpnError('confirmation_required')
     secret = (supplied or wireguard_port._password(args.password_stdin)) if args.serve else None
     if not 0 <= int(time.time()) - int(token.split('.')[1]) < 300:
@@ -321,10 +327,16 @@ def _run(args, runtime, emit, cancelled, supplied, rows):
                             next_review = time.monotonic() + 1
                         time.sleep(.25)
     success = len(rows) == len(selected) and all(row['result'] == 'passed' for row in rows)
-    if export and success:
+    if args.tun is not None and success:
         current()
         profile = vpn_nodes.render(selected[0][1], args.target, None, None, address=args.route_ip,
                                    platform=args.platform)
+        if export is None:
+            # Reopen the private source, policy and pinned core after the
+            # numeric check. Never include the profile in a progress event.
+            _review(args)
+            current()
+            return profile
         device_bundle._publish(*export, {'personal-node.yaml':profile.to_bytes()}, current)
         emit(ok=True, state='exported', rows=rows, platform=args.platform, system_routes_changed=False)
         return 0

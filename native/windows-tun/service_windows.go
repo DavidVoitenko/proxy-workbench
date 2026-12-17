@@ -100,11 +100,17 @@ func (service) Execute(args []string, commands <-chan svc.ChangeRequest, states 
 	if err != nil || app == "" || toLUID.Find() != nil || setGuard(true) != nil {
 		return true, 8
 	}
-	var attempts failures
-	var active activeTunnel
-	var core *child
-	var state readiness
-	var next time.Time
+	var active supervisor
+	sample := func() routePath {
+		luid := routeLUID()
+		if luid == 0 {
+			return routePath{}
+		}
+		return routePath{luid, readUplink(lockedFiles.endpoint.Addr(), luid)}
+	}
+	allow := func(path routePath) (func() error, error) {
+		return allowTunnel(lockedFiles.endpoint, app, path.tunnel, path.external.luid)
+	}
 	defer func() {
 		if !active.stop() {
 			specific = true
@@ -124,67 +130,44 @@ func (service) Execute(args []string, commands <-chan svc.ChangeRequest, states 
 			if cmd.Cmd == svc.Interrogate {
 				states <- status
 			}
+			if cmd.Cmd == svc.PowerEvent {
+				if !active.power(cmd.EventType) {
+					return true, 7
+				}
+				if active.revoke == nil {
+					clock.Reset(250 * time.Millisecond)
+				}
+			}
 		case now := <-clock.C:
-			if status.State == svc.StartPending && (core == nil || state.ticks%12 == 0) {
+			if active.sleeping {
+				continue
+			}
+			if status.State == svc.StartPending && (active.running == nil || active.state.ticks%12 == 0) {
 				status.CheckPoint++
 				states <- status
 			}
-			if core == nil {
-				if now.Before(next) {
+			if active.running == nil {
+				if now.Before(active.next) {
 					continue
 				}
 				// An adapter remaining after a previous job is never adopted.
 				if idx, _, e := link(); e == nil && idx == 0 {
-					core, err = launch(lockedFiles.root, dir, false)
-					if err == nil {
-						active.stopChild = core.close
+					if core, err := launch(lockedFiles.root, dir, false); err == nil {
+						active.running, active.stopChild = core.running, core.close
 					}
 				}
-				state = readiness{}
 			}
-			alive := core != nil && core.running()
-			var luid uint64
-			if alive {
-				luid = routeLUID()
+			if code := active.check(sample, allow); code != 0 {
+				return true, code
 			}
-			if active.luid != 0 && luid != 0 && luid != active.luid {
-				alive = false
-			}
-			switch state.observe(alive, luid != 0) {
-			case failed:
-				missing := core == nil
-				if !active.stop() {
-					return true, 7
-				}
-				core = nil
-				delay, retry := attempts.next(time.Now())
-				if !retry {
-					if missing {
-						return true, 5
-					}
-					return true, 6
-				}
-				next = time.Now().Add(delay)
+			if active.revoke == nil {
 				clock.Reset(250 * time.Millisecond)
-			case connected:
-				if active.revoke == nil {
-					if luid == 0 || routeLUID() != luid || !core.running() {
-						return true, 6
-					}
-					active.revoke, err = allowTunnel(lockedFiles.endpoint, app, luid)
-					if err != nil {
-						return true, 8
-					}
-					active.luid = luid
-					if routeLUID() != luid || !core.running() {
-						return true, 6
-					}
-					if status.State != svc.Running {
-						status = svc.Status{State: svc.Running, Accepts: svc.AcceptStop | svc.AcceptShutdown}
-						states <- status
-					}
-					clock.Reset(time.Second)
+			} else {
+				if status.State != svc.Running {
+					status = svc.Status{State: svc.Running, Accepts: svc.AcceptStop | svc.AcceptShutdown | svc.AcceptPowerEvent}
+					states <- status
 				}
+				clock.Reset(time.Second)
 			}
 		}
 	}

@@ -135,7 +135,7 @@ class GatewayDNS(unittest.TestCase):
         self.options = []
         with patch.object(personal_check, 'resolve_address', return_value=PUBLIC) as resolver:
             self.request(success=True)
-            resolver.assert_awaited_once_with(self.entry.endpoint)
+            resolver.assert_awaited_once_with(self.entry.endpoint, dual=True)
 
     def test_existing_lab_reuse_and_gateway_numeric_denylist(self):
         self.select_dns()

@@ -196,10 +196,17 @@ def _verify(root, public, args, expected=None, *, guard=None, bundles=None):
                  and doc == _catalog(root, public, args.version), 'changed_file')
 
     unchanged()
-    code = {'create': 'catalog_created', 'fetch': 'catalog_fetched', 'verify': 'catalog_verified'}[args.command]
+    code = {'create': 'catalog_created', 'fetch': 'catalog_fetched',
+            'verify': 'catalog_verified', 'update-set': 'catalog_verified'}[args.command]
     result = dict(ok=True, code=code, catalog_sha256=digest, **doc)
     if args.preview:
         result['preview'] = preview
+    if args.command == 'update-set':
+        from . import asset_catalog_bundles
+        _require(country is not None, 'geoip_unavailable')
+        signature = offline_delivery._read_bounded(root / _SIGNATURE, 64, 'invalid_catalog_signature')
+        unchanged()
+        result.update(asset_catalog_bundles.update_set(args, public, doc, signature, country, unchanged))
     if args.command == 'verify' and getattr(args, 'bundles', None) is not None:
         from . import asset_catalog_bundles
         result.update(asset_catalog_bundles.select(args, public, doc, unchanged))
@@ -530,9 +537,9 @@ def _parser():
     parser = dist._Parser(prog='proxy-workbench asset-catalog', description=__doc__, allow_abbrev=False)
     parser.set_defaults(preview=False, confirm_sha256=None)
     commands = parser.add_subparsers(dest='command', required=True)
-    for action in ('create', 'verify', 'fetch', 'restore-geoip', 'update-bundles'):
+    for action in ('create', 'verify', 'fetch', 'restore-geoip', 'update-bundles', 'update-set'):
         cmd = commands.add_parser(action, allow_abbrev=False)
-        if action != 'update-bundles':
+        if action not in ('update-bundles', 'update-set'):
             cmd.add_argument('--public-key-file', type=Path, required=True, help='trusted external Ed25519 hex file')
         cmd.add_argument('--version', type=_version, required=True, help='exact positive release number')
         if action != 'create':
@@ -570,16 +577,20 @@ def _parser():
                                       help='use restore_sha256 from previewing the previous signed bundles')
             cmd.add_argument('--target', help='with --preview, test one name against the signed filter locally')
             cmd.add_argument('--country', help='with --preview, look up a two-letter code in the signed geodata')
-        elif action == 'update-bundles':
+        elif action in ('update-bundles', 'update-set'):
             cmd.add_argument('--data', type=Path, required=True, help='Workbench folder with asset-publisher.pub')
             cmd.add_argument('--mirror', action='append',
                              help='with --preview, fetch if missing from gcs:BUCKET or s3:BUCKET')
             cmd.add_argument('--resume', action='store_true',
                              help='with --preview and --mirror, save and recheck complete files between attempts')
             choice = cmd.add_mutually_exclusive_group(required=True)
-            choice.add_argument('--preview', action='store_true', help='review both bundles with --confirm-sha256')
-            choice.add_argument('--select-bundles', metavar='SHA256',
-                                help='offline activation with select_sha256 from the reviewed pair')
+            choice.add_argument('--preview', action='store_true', help='review the update with --confirm-sha256')
+            if action == 'update-set':
+                choice.add_argument('--apply-set', metavar='SHA256',
+                                    help='select sources and checks and install GeoIP offline with set_sha256')
+            else:
+                choice.add_argument('--select-bundles', metavar='SHA256',
+                                    help='offline activation with select_sha256 from the reviewed pair')
         elif action == 'restore-geoip':
             cmd.add_argument('--data', type=Path, required=True, help='existing Workbench data folder')
             choice = cmd.add_mutually_exclusive_group(required=True)
@@ -632,7 +643,7 @@ def main(argv=None):
         with kit._errors('file_unavailable'):
             if args.command == 'create':
                 result = _create(args)
-            elif args.command == 'update-bundles':
+            elif args.command in ('update-bundles', 'update-set'):
                 from . import asset_catalog_bundles
                 result = asset_catalog_bundles.update(args)
             elif args.command == 'restore-geoip':

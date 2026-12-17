@@ -59,6 +59,10 @@ def _isolation():
     if sys.platform == 'darwin':
         return ['/usr/bin/sandbox-exec', '-p', '(version 1)(allow default)(deny network*)']
     if sys.platform == 'linux':
+        # BusyBox lacks --map-current-user. Use the same user/network
+        # namespace mapping directly, still leaving loopback down.
+        if Path('/usr/bin/unshare').resolve().name == 'busybox' and not getattr(sys, 'frozen', False):
+            return [sys.executable, '-I', '-S', '-B', str(Path(__file__).with_name('device_bundle_linux.py')), '--net']
         return ['/usr/bin/unshare', '--user', '--map-current-user', '--net', '--']
     raise VpnError('check_unavailable')
 

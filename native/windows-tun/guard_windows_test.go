@@ -13,7 +13,7 @@ func TestWFPPlan(t *testing.T) {
 	target := netip.MustParseAddrPort("93.184.216.34:8443")
 	const image = "test-core.exe"
 	static := blocks()
-	rules, err := sessionRules(target, image, 66)
+	rules, err := sessionRules(target, image, 66, 77)
 	if err != nil || len(static) != 2 || len(rules) != 5 {
 		t.Fatal("unexpected WFP plan")
 	}
@@ -58,16 +58,22 @@ func TestWFPPlan(t *testing.T) {
 	if deny.Layer != wf.LayerALEAuthConnectV4 || deny.Action != wf.ActionBlock || len(deny.Conditions) != 3 ||
 		app.Layer != deny.Layer || app.Action != wf.ActionPermit || app.Weight <= deny.Weight || len(app.Conditions) != 4 ||
 		app.Conditions[3].Field != wf.FieldALEAppID || app.Conditions[3].Value != image ||
-		transport.Layer != wf.LayerOutboundTransportV4 || transport.Action != wf.ActionPermit || transport.Weight <= static[0].Weight {
+		transport.Layer != wf.LayerOutboundTransportV4 || transport.Action != wf.ActionPermit || transport.Weight <= static[0].Weight ||
+		len(transport.Conditions) != 4 || transport.Conditions[3].Field != wf.FieldIPLocalInterface || transport.Conditions[3].Value != uint64(77) {
 		t.Fatal("wrong endpoint priorities")
 	}
-	if _, err = sessionRules(target, image, 0); err == nil {
+	for _, external := range []uint64{0, 66} {
+		if _, err = sessionRules(target, image, 66, external); err == nil {
+			t.Fatal("invalid external interface")
+		}
+	}
+	if _, err = sessionRules(target, image, 0, 77); err == nil {
 		t.Fatal("zero LUID")
 	}
-	if _, err = sessionRules(target, "", 66); err == nil {
+	if _, err = sessionRules(target, "", 66, 77); err == nil {
 		t.Fatal("no application")
 	}
-	if _, err = sessionRules(netip.MustParseAddrPort("127.0.0.1:443"), image, 66); err == nil {
+	if _, err = sessionRules(netip.MustParseAddrPort("127.0.0.1:443"), image, 66, 77); err == nil {
 		t.Fatal("local endpoint")
 	}
 }

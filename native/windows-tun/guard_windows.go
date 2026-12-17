@@ -37,8 +37,8 @@ func blocks() []*wf.Rule {
 
 // Transport sees the endpoint but not the image. Authorize new connects
 // to this tuple separately at ALE. Soft permits respect other sublayers.
-func sessionRules(target netip.AddrPort, app string, luid uint64) ([]*wf.Rule, error) {
-	if !target.IsValid() || !public(target.Addr().String()) || target.Port() == 0 || app == "" || luid == 0 {
+func sessionRules(target netip.AddrPort, app string, luid, external uint64) ([]*wf.Rule, error) {
+	if !target.IsValid() || !public(target.Addr().String()) || target.Port() == 0 || app == "" || luid == 0 || external == 0 || external == luid {
 		return nil, refused
 	}
 	endpoint := []*wf.Match{
@@ -47,11 +47,12 @@ func sessionRules(target netip.AddrPort, app string, luid uint64) ([]*wf.Rule, e
 		{Field: wf.FieldIPRemotePort, Op: wf.MatchTypeEqual, Value: target.Port()},
 	}
 	tunnel := &wf.Match{Field: wf.FieldIPLocalInterface, Op: wf.MatchTypeEqual, Value: luid}
+	uplink := &wf.Match{Field: wf.FieldIPLocalInterface, Op: wf.MatchTypeEqual, Value: external}
 	image := &wf.Match{Field: wf.FieldALEAppID, Op: wf.MatchTypeEqual, Value: app}
 	return []*wf.Rule{
 		filter(5, wf.LayerALEAuthConnectV4, wf.ActionBlock, 1, endpoint...),
 		filter(6, wf.LayerALEAuthConnectV4, wf.ActionPermit, 2, append(endpoint, image)...),
-		filter(7, wf.LayerOutboundTransportV4, wf.ActionPermit, 2, endpoint...),
+		filter(7, wf.LayerOutboundTransportV4, wf.ActionPermit, 2, append(endpoint, uplink)...),
 		filter(8, wf.LayerOutboundTransportV4, wf.ActionPermit, 3, tunnel),
 		filter(9, wf.LayerOutboundTransportV6, wf.ActionPermit, 3, tunnel),
 	}, nil
@@ -139,8 +140,8 @@ func setGuard(enable bool) error {
 
 func releaseGuard() error { return setGuard(false) }
 
-func allowTunnel(target netip.AddrPort, app string, luid uint64) (func() error, error) {
-	rules, err := sessionRules(target, app, luid)
+func allowTunnel(target netip.AddrPort, app string, luid, external uint64) (func() error, error) {
+	rules, err := sessionRules(target, app, luid, external)
 	if err != nil {
 		return nil, err
 	}

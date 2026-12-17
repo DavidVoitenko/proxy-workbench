@@ -50,7 +50,7 @@ from collections import OrderedDict
 from datetime import date
 from pathlib import Path
 
-from . import exit_screen, gateway_quarantine, geoip, reputation, route_policy, secrets as secretstore, socks4, tls
+from . import exit_screen, gateway_quarantine, geoip, personal_dial, reputation, route_policy, secrets as secretstore, socks4, tls
 from .api import Exports, is_loopback, select
 from .auth_backoff import AuthBackoff
 from .gateway_stats import CountedWriter, GatewayStats, classify_target_host, openmetrics_requested
@@ -1112,14 +1112,19 @@ async def open_tunnel(proxy, host, port, forward=False, ssl_context=None, creden
     proxy_host = proxy_host.strip('[]')
     # A caller that checked DNS pins the vetted IP. Preserve the hostname
     # for the upstream TLS certificate, including when using an IPv6 address.
-    connect_host = proxy_host if connect_address is None else str(ipaddress.ip_address(connect_address))
     options = dict(ssl=ssl_context or tls.default_context(), server_hostname=proxy_host) if scheme == 'https' else {}
     try:
-        reader, writer = await asyncio.open_connection(connect_host, int(proxy_port), limit=MAX_HEAD, **options)
+        if isinstance(connect_address, personal_dial.Route):
+            reader, writer = await connect_address.open_stream(int(proxy_port), limit=MAX_HEAD, **options)
+        else:
+            connect_host = proxy_host if connect_address is None else str(ipaddress.ip_address(connect_address))
+            reader, writer = await asyncio.open_connection(connect_host, int(proxy_port), limit=MAX_HEAD, **options)
     except ConnectionRefusedError:
         # Only the private listener pins an already vetted proxy address.
         # Refusals during DNS or the later target handshake are ambiguous.
-        if connect_address is None:
+        if connect_address is None or isinstance(connect_address, personal_dial.Route) and connect_address.used_other:
+            # One family had no route, so the refusal does not establish
+            # that the provider is down across both addresses.
             raise
         raise ProxyRejected('TCP_REFUSED') from None
     try:

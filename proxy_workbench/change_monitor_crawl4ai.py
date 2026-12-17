@@ -130,14 +130,18 @@ def checked_html(route, page, marker, *, delay):
     if delay:
         time.sleep(1)
     route.ready()
+    if route.meter:
+        route.meter.begin()
     try:
         body = asyncio.run(_page(page, route.url))
     except MonitorError:
         raise
     except (OSError, httpx.HTTPError, httpx.InvalidURL, ValueError):
         raise MonitorError('fetch_failed') from None
-    route.verify()
     _verify(body, marker)
+    if route.meter:
+        route.meter.finish()
+    route.verify()
     return body
 
 
@@ -184,6 +188,6 @@ def monitor(url, *, port=None, confirmed, owner, marker, baseline=None, engine='
                     changed=None if previous is None else not hmac.compare_digest(previous[page], digest))
                for page, digest in digests.items()]
     if not also_pages:
-        return dict(ok=True, identity_verified=desktop is not None, **results[0])
+        return dict(ok=True, identity_verified=desktop is not None, **results[0], **route.report())
     changed = None if previous is None else any(item['changed'] for item in results)
-    return dict(ok=True, identity_verified=desktop is not None, pages=results, changed=changed)
+    return dict(ok=True, identity_verified=desktop is not None, pages=results, changed=changed, **route.report())

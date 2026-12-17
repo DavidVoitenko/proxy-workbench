@@ -680,7 +680,7 @@
         } while (action && state.state === 'transition' && Date.now() < until);
         if (state.failed || (action && state.state === (action === 'start' ? 'stopped' : 'active')))
           message.textContent += ' ' + label('unavailable');
-        if (state.failed && Number.isInteger(state.service_code) && state.service_code >= 1 && state.service_code <= 9)
+        if (state.failed && Number.isInteger(state.service_code) && state.service_code >= 1 && state.service_code <= 10)
           message.textContent += ' (SCM ' + state.service_code + ')';
         if (/^[0-9a-f]{64}$/.test(state.token) && Array.isArray(state.actions)) {
           for (const op of ['start','stop']) {

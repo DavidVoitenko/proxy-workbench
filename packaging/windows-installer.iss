@@ -31,6 +31,11 @@ AppName={#AppName}
 AppVersion={#ProductVersion}
 AppVerName={#AppName} {#ProductVersion}
 AppPublisher={#AppPublisher}
+; Bind the exact GUI (already signed before ISCC) to this signed setup version.
+VersionInfoProductName={#AppName}
+VersionInfoProductTextVersion={#ProductVersion}
+VersionInfoDescription=Proxy Workbench GUI SHA256 {#GetSHA256OfFile(AddBackslash(SourceDir) + AppExeName)}
+RestartApplications=no
 DefaultDirName={localappdata}\Programs\Proxy Workbench
 DefaultGroupName={#AppName}
 DisableProgramGroupPage=yes
@@ -52,7 +57,6 @@ Uninstallable=no
 CreateUninstallRegKey=no
 UsePreviousAppDir=no
 CloseApplications=no
-RestartApplications=no
 #else
 UninstallDisplayIcon={app}\{#AppExeName}
 ; The "addtopath" task edits the user's Path. Without this, Explorer is never
@@ -98,7 +102,7 @@ Root: HKCU; Subkey: "Environment"; ValueType: expandsz; ValueName: "Path"; \
   ValueData: "{olddata};{app}"; Check: NeedsAddPath(ExpandConstant('{app}')); Tasks: addtopath
 
 [Run]
-Filename: "{app}\{#AppExeName}"; Description: "Start {#AppName}"; Flags: nowait postinstall skipifsilent
+Filename: "{app}\{#AppExeName}"; Description: "Start {#AppName}"; Flags: nowait postinstall skipifsilent; Check: OrdinaryInstall
 
 [UninstallRun]
 ; A running application holds its executable open and it could not be removed.
@@ -106,6 +110,12 @@ Filename: "{app}\{#AppExeName}"; Description: "Start {#AppName}"; Flags: nowait 
 Filename: "{app}\{#AppExeName}"; Parameters: "--quit"; Flags: runhidden waituntilterminated; RunOnceId: "QuitProxyWorkbench"
 
 [Code]
+; The Desktop watcher owns the only restart prompt for a verified handoff.
+function OrdinaryInstall: Boolean;
+begin
+  Result := ExpandConstant('{param:PWBUPDATE|0}') <> '1';
+end;
+
 function NeedsAddPath(Param: string): boolean;
 var
   OrigPath: string;

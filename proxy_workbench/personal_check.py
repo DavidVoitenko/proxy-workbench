@@ -9,7 +9,7 @@ from types import SimpleNamespace
 import httpcore
 import httpx
 
-from . import http_outcomes, proxytool as engine, secrets as vaults
+from . import http_outcomes, personal_dial, proxytool as engine, secrets as vaults
 from .exit_country import Evidence
 
 
@@ -96,7 +96,7 @@ def check_config(target, *, status=None, contains=None):
     return engine.validate_targets([rule], args)
 
 
-async def resolve_address(endpoint):
+async def resolve_address(endpoint, *, dual=False):
     """Pin one public address only after validating every resolution."""
     if endpoint.is_hostname:
         if engine._is_blocked_source_hostname(endpoint.host):
@@ -109,8 +109,16 @@ async def resolve_address(endpoint):
     if not addresses:
         raise socket.gaierror('empty answer')
     for address in addresses:
-        if engine._is_blocked_source_ip(address):
+        if '%' in address or engine._is_blocked_source_ip(address):
             raise ValueError('non-public proxy')
+    if dual and len(addresses) > 1:
+        first = ipaddress.ip_address(addresses[0])
+        first = getattr(first, 'ipv4_mapped', None) or first
+        for address in addresses[1:]:
+            other = ipaddress.ip_address(address)
+            other = getattr(other, 'ipv4_mapped', None) or other
+            if first.version != other.version:
+                return personal_dial.Pair(str(first), str(other))
     return addresses[0]
 
 
@@ -118,11 +126,11 @@ async def _check_address(endpoint, limiter):
     """Share only a live lookup in this run. getaddrinfo supplies no TTL."""
     pending = getattr(limiter, 'pending_dns', None)
     if not pending or not endpoint.is_hostname or endpoint.canonical not in pending:
-        return await resolve_address(endpoint)
+        return await resolve_address(endpoint, dual=True)
     key = endpoint.canonical
     lookup = pending[key]
     if lookup is None or lookup.task.done():
-        lookup = SimpleNamespace(task=asyncio.create_task(resolve_address(endpoint)), waiters=0)
+        lookup = SimpleNamespace(task=asyncio.create_task(resolve_address(endpoint, dual=True)), waiters=0)
         pending[key] = lookup
     lookup.waiters += 1
     try:
@@ -147,6 +155,8 @@ class _PinnedBackend:
     async def connect_tcp(self, host, port, **kwargs):
         if host != self.endpoint.host or port != self.endpoint.port:
             raise httpx.ConnectError('unexpected proxy destination')
+        if isinstance(self.address, personal_dial.Route):
+            return await self.address.connect_tcp(self.base, port, **kwargs)
         return await self.base.connect_tcp(host=self.address, port=port, **kwargs)
 
     async def sleep(self, seconds):
@@ -358,8 +368,13 @@ async def _single(store, access, endpoint, config, limiter, rules, *, countries=
         if address is None:
             async with asyncio.timeout(config['connect_timeout']):
                 address = await _check_address(endpoint, limiter)
-        numeric = f'[{address}]' if ':' in address else address
-        if rules.match(f'{endpoint.scheme}://{numeric}:{endpoint.port}'):
+        def recheck():
+            limiter.check()
+            if bound:
+                require_current_ca(config)
+
+        address = personal_dial.select(endpoint, address, rules, recheck)
+        if address is None:
             return 'blocked', None, None, 'local_denied', 0, None
     except OSError as exc:
         if (local := engine.local_os_error(exc)) is not None:
@@ -454,6 +469,10 @@ async def _single(store, access, endpoint, config, limiter, rules, *, countries=
         if (local := engine.local_os_error(exc)) is not None:
             return _network_down(limiter, local)
         raise
+    if isinstance(address, personal_dial.Route) and address.used_other and tcp_failure == 'proxy_error':
+        # The first address could not be reached from this network. Do not
+        # quarantine a whole account on a refusal from the other family.
+        tcp_failure = 'unknown'
     status, observation = _outcome(sample, access.mode, target, tcp_failure)
     if status != 'passed':
         country = family = None
@@ -479,7 +498,7 @@ async def _single(store, access, endpoint, config, limiter, rules, *, countries=
     from .wire_report import private_sample
     # Only companion GETs in this same check may reuse the pinned address.
     if share_address and status == 'passed':
-        measurement.proxy_address = address
+        measurement.proxy_address = address.address if isinstance(address, personal_dial.Route) else address
     measurement.lesson = private_sample(sample, endpoint.scheme, target['url'].partition(':')[0].lower())
     measurement.country_evidence = evidence
     measurement.reference_status = sample.get('reference_status')

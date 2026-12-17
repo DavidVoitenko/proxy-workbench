@@ -30,7 +30,7 @@ class LiveDesktop(sdk.CrawleeSDK):
                                      PROXY_WORKBENCH_NETWORK_WATCH='',
                                      PYTHON_KEYRING_BACKEND='keyring.backends.null.Keyring'))
 
-        async def local_peer(endpoint):
+        async def local_peer(endpoint, *, dual=False):
             self.assertIn(endpoint.host, {f'{name}.invalid' for name in LABELS})
             self.assertEqual(endpoint.port, self.server.server_port)
             return '127.0.0.1'

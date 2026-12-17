@@ -18,7 +18,7 @@ from cryptography.exceptions import UnsupportedAlgorithm
 from cryptography.hazmat.primitives import hashes, serialization
 from cryptography.hazmat.primitives.asymmetric import ec
 
-from . import device_bundle_check, vpn_core, vpn_devices
+from . import device_bundle_check, device_bundle_linux as linux, vpn_core, vpn_devices
 from . import vpn_app_routes_macos as mac
 from .vpn_exits import Source, VpnError, parse_exit
 
@@ -98,26 +98,36 @@ def _run(work, kind, inbound, outbound, config):
     with vpn_core._new_file(directory / filename) as stream:
         stream.write(vpn_core._encode(config).to_bytes())
     args = ['run', '-c', filename] if kind == 'sing-box' else ['-d', '.', '-f', filename]
-    # The OS enforces the only allowed next hop independently of the config.
-    command = ['/usr/bin/sandbox-exec', '-D', 'LAB=' + str(directory), '-p',
-               mac._SANDBOX.format(inbound=inbound, exit_port=outbound), directory / 'client', *args]
+    # Linux runs the whole pair in one fresh network namespace.
+    command = [directory / 'client', *args]
+    if sys.platform == 'darwin':
+        command = ['/usr/bin/sandbox-exec', '-D', 'LAB=' + str(directory), '-p',
+                   mac._SANDBOX.format(inbound=inbound, exit_port=outbound), *command]
+    owns = linux._owns if sys.platform == 'linux' else mac._owns
     env = {key: str(directory) for key in ('HOME', 'XDG_CONFIG_HOME', 'XDG_CACHE_HOME', 'TMPDIR')}
     with subprocess.Popen(command, env=env, cwd=directory, stdin=subprocess.DEVNULL,
                           stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
-                          start_new_session=True, umask=0o077) as child:
+                          start_new_session=sys.platform == 'darwin', umask=0o077) as child:
         try:
             until = time.monotonic() + _TIMEOUT
-            while not mac._owns(child.pid, inbound):
+            while not owns(child.pid, inbound):
                 if child.poll() is not None:
                     raise VpnError('loopback_unavailable')
                 if time.monotonic() >= until:
                     raise TimeoutError
                 time.sleep(.04)
+            if sys.platform == 'linux':
+                linux.verify(child, directory / 'client')
             yield child
+            if sys.platform == 'linux':
+                linux.verify(child, directory / 'client')
         finally:
             if child.poll() is None:
                 try:
-                    os.killpg(child.pid, signal.SIGKILL)
+                    if sys.platform == 'linux':
+                        child.kill()
+                    else:
+                        os.killpg(child.pid, signal.SIGKILL)
                 except ProcessLookupError:
                     pass
 
@@ -134,13 +144,20 @@ def _expect(stream, payload):
 
 def _exchange(client, server, ports, listener, sock):
     destination = listener.getsockname()[1]
-    mac._connect(client, sock, ports.mixed_port, mac._app(), os.getpid())
+    if sys.platform == 'linux':
+        linux.connect(client, sock, ports.mixed_port)
+        owns = linux._owns
+    else:
+        mac._connect(client, sock, ports.mixed_port, mac._app(), os.getpid())
+        owns = mac._owns
     with mac._tunnel(sock, ports, _HOST, destination) as tunnel:
         request = secrets.token_bytes(32)
         tunnel.sendall(request)
         with listener.accept()[0] as origin:
             host, source = origin.getpeername()
-            if host != _HOST or not mac._owns(server.pid, source, destination):
+            if host != _HOST or not owns(server.pid, source, destination):
+                raise VpnError('loopback_unverified_peer')
+            if sys.platform == 'linux' and not linux.linked(client.pid, server.pid, ports.control_port):
                 raise VpnError('loopback_unverified_peer')
             _expect(origin, request)
             # A CONNECT success, reflected request or fixed reply cannot pass.
@@ -154,13 +171,21 @@ def _exchange(client, server, ports, listener, sock):
 def _probe(kind, client_pin, server_pin, protocol):
     if protocol not in ('http', 'https', 'socks5'):
         raise VpnError('loopback_unsupported')
-    if sys.platform != 'darwin' or os.geteuid() == 0:
+    if (sys.platform not in ('darwin', 'linux') or os.geteuid() == 0
+            or client_pin is None or server_pin is None):
         raise VpnError('loopback_unavailable')
     # Fresh verified copies, separate from the offline profile parser. Neither
     # running process gets any user-supplied profile, address or credential.
     with (device_bundle_check._versioned_binary('clash', server_pin) as (server_dir, _, _),
-          device_bundle_check._versioned_binary(kind, client_pin) as (client_dir, _, _),
-          socket.socket() as listener, socket.socket() as sock):
+          device_bundle_check._versioned_binary(kind, client_pin) as (client_dir, _, _)):
+        if sys.platform == 'linux':
+            linux.probe(kind, protocol, server_dir, client_dir)
+        else:
+            _pair(kind, protocol, server_dir, client_dir)
+
+
+def _pair(kind, protocol, server_dir, client_dir):
+    with socket.socket() as listener, socket.socket() as sock:
         for stream in (listener, sock):
             stream.settimeout(_TIMEOUT)
             stream.bind((_HOST, 0))

@@ -1,6 +1,7 @@
 """One private choice of signed sources and checks, consumed only on explicit request."""
 from __future__ import annotations
 
+from contextlib import nullcontext
 import json
 import os
 import re
@@ -10,7 +11,7 @@ from types import SimpleNamespace
 from cryptography.exceptions import UnsupportedAlgorithm
 
 from . import asset_catalog as catalog, corporate_bundle as files, offline_kit as kit
-from . import paths, pipx_mirror, vpn_distribution as dist
+from . import asset_catalog_geoip as country_db, paths, pipx_mirror, vpn_distribution as dist
 from .asset_catalog_geoip import _replace, _stamp
 from .offline_delivery import _read_bounded
 from .pipx_update import _json, _require, _sha
@@ -69,14 +70,17 @@ def _read(path, public):
 
 
 def update(args):
-    """Optionally fill an empty cache slot, then review or apply the exact local pair."""
+    """Fetch only for preview. Confirm the exact local pair or full set offline."""
+    full = args.command == 'update-set'
+    approval = args.apply_set if full else args.select_bundles
+    required = (*_KINDS, 'geoip') if full else _KINDS
     _require(args.confirm_sha256 is not None, 'catalog_pin_required')
     if args.resume:
         _require(args.preview, 'preview_required')
         _require(args.mirror, 'invalid_mirrors')
     if not args.preview:
         _require(args.mirror is None, 'preview_required')
-        _require(_digest(args.select_bundles), 'invalid_digest')
+        _require(_digest(approval), 'invalid_digest')
     cache, key, target = _locations(args.data, allow_missing_cache=True)
     public = pipx_mirror._key(cache, key)
     root = dist._local(cache / f'v{args.version}')
@@ -85,13 +89,17 @@ def update(args):
     if args.mirror and not root.exists():
         state = _read(target, public)
         _require(not state or args.version > state['highest'], 'version_not_newer')
+        if full:
+            _, history = country_db._paths(args.data)
+            _require(args.version > country_db._latest(history, public)[0], 'version_not_newer')
         fetch = SimpleNamespace(command='fetch', preview=False, cache=cache, mirror=args.mirror, **pins)
-        fetched = catalog._fetch(fetch, required=_KINDS, resume=args.resume)
+        fetched = catalog._fetch(fetch, required=required, resume=args.resume)
     dist._safe(cache.lstat(), directory=True)
     dist._safe(dist._local(root).lstat(), directory=True)
-    verify = SimpleNamespace(command='verify', directory=root, bundles=target.parent, pair=True,
-                             preview=args.preview, select_bundles=args.select_bundles,
-                             data=None, db=None, country=None, target=None, **pins)
+    verify = SimpleNamespace(command='update-set' if full else 'verify', directory=root,
+                             bundles=target.parent, pair=True, preview=args.preview,
+                             select_bundles=None if full else approval, apply_set=approval if full else None,
+                             data=target.parent if full else None, db=None, country=None, target=None, **pins)
     result = catalog._verify(root, public, verify)
     if args.resume:
         result['reused_assets'] = fetched['reused_assets'] if fetched else sorted(result['assets'])
@@ -111,7 +119,47 @@ def _changes(cache, public, active, doc):
                        after=doc['assets'][kind]['sha256']) for kind in _KINDS}
 
 
-def select(args, public, doc, unchanged):
+def update_set(args, public, doc, signature, raw, unchanged):
+    """Bind one approval to both local plans. Keep both writer locks through the switch."""
+    cache, _, selection = _locations(args.data)
+    target, _ = country_db._paths(args.data)
+    review = SimpleNamespace(**dict(vars(args), preview=True))
+    with (nullcontext() if args.preview else dist._writer(cache)):
+        pair = select(review, public, doc, unchanged)
+        geo = country_db.install(review, public, doc, signature, raw, unchanged, allow_current=True)
+        pair_pin = pair.pop('select_sha256', None)
+        geo_pin = geo.pop('install_sha256', None)
+        report = dict(code='set_planned', applied=False, bundles=pair, geoip=geo)
+        if pair_pin is None and geo_pin is None:
+            _require(args.preview, 'version_not_newer')
+            return dict(report, code='set_current')
+        pin = _sha(_json(dict(action='update-set-v1', catalog=args.confirm_sha256, publisher=_sha(public),
+                              selection=_stamp(selection), pair=pair, pair_pin=pair_pin,
+                              geoip=geo, geoip_pin=geo_pin)))
+        if args.preview:
+            return dict(report, set_sha256=pin)
+        _require(pin == args.apply_set, 'install_plan_mismatch')
+
+        # Use the normal GeoIP receipt and version floor. After a crash the
+        # next review can finish metadata or just the remaining pair switch.
+        with country_db._writer(target, country_db._stamps(target)) as writer:
+            if geo_pin is None:
+                current = country_db.install(review, public, doc, signature, raw, unchanged, allow_current=True)
+                _require(current == geo, 'changed_file')
+            else:
+                args.install_geoip = geo_pin
+                geo = country_db.install(args, public, doc, signature, raw, unchanged, writer=writer)
+                geo.pop('install_sha256')
+            if pair_pin is not None:
+                args.select_bundles = pair_pin
+                pair = select(args, public, doc, unchanged, cache_locked=True)
+                pair.pop('select_sha256')
+            else:
+                _require(select(review, public, doc, unchanged) == pair, 'changed_file')
+        return dict(code='set_applied', applied=True, bundles=pair, geoip=geo, set_sha256=pin)
+
+
+def select(args, public, doc, unchanged, *, cache_locked=False):
     cache, key, target = _locations(args.bundles)
     root = cache / f'v{args.version}'
     _require(dist._local(args.directory) == root and dist._local(args.public_key_file) == key,
@@ -157,7 +205,7 @@ def select(args, public, doc, unchanged):
     if args.preview:
         return report
     _require(pin == (args.restore_bundles if restore else args.select_bundles), 'install_plan_mismatch')
-    with dist._writer(cache), files._directory(target.parent) as fd:
+    with (nullcontext() if cache_locked else dist._writer(cache)), files._directory(target.parent) as fd:
         if fd is not None:
             _require(os.path.samestat(os.fstat(fd), target.parent.lstat()), 'changed_file')
         _replace((fd, identity), target, _json(after), before, recheck)

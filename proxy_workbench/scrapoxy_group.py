@@ -164,10 +164,11 @@ def group_action(desk, payload):
             _stale()
     group = batch.group
     if action == 'review-group':
+        from .scrapoxy_port import choices
         rows = group.rows(desk, batch)
         group.approval = secrets.token_hex(32)
         return dict(batch=batch.token, approval=group.approval, storage=batch.storage,
-                    lines=list(group.matches), profiles=list(group.profiles(desk)),
+                    lines=list(group.matches), profiles=list(group.profiles(desk)), exits=list(choices(group, rows)),
                     expired=[n for n, r in zip(group.matches, rows, strict=True) if r['status'] == 'expired'])
     if action == 'check-group':
         return group.start(desk, batch, payload)

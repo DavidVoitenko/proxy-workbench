@@ -6,6 +6,11 @@ The format follows Keep a Changelog and semantic versioning.
 
 ### Integrated source changes awaiting acceptance
 
+- Reduce the cost of short match queries on sparsely published collections. Try the other IP family once when a personal proxy has no route before TCP connects.
+- Keep a reviewed Scrapoxy account on a fixed password-protected port. Let a page monitor retain its port and remaining budget across two approved networks.
+- Download a personal split TUN file in Desktop and export Telegram SOCKS5 links and QR codes from the encrypted file with separate consent for plaintext credentials.
+- Check local Mihomo and sing-box clients on Linux. Recheck Windows service routes after sleep, verify signed Windows setup before an optional restart and move portable settings between signed Windows ZIPs.
+- Resume a signed source, check and GeoIP update using approved mirrors.
 - Add opt-in checks for the current network IP and measured public exits. Temporarily exclude a measured exit in the local gateway and group ports when the provider flags both proxy activity and possible compromise.
 - Reuse the last broad throughput selection across API pages while all filter boundaries and permissions still match. Identify the affected service in a saved multi-target check even without a direct comparison for that service.
 - Check authenticated HTTPS proxy compatibility with local Mihomo and sing-box. Export personal entries with both exit and destination IPv6 evidence. Change or restore corporate PAC settings and configure stable home IP observations in Desktop.

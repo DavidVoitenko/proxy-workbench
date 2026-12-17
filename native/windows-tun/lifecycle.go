@@ -76,12 +76,17 @@ type activeTunnel struct {
 	luid      uint64
 }
 
-func (a *activeTunnel) stop() bool {
-	ok := true
-	if a.revoke != nil {
-		ok = a.revoke() == nil
-		a.revoke = nil
+func (a *activeTunnel) block() bool {
+	if a.revoke == nil {
+		return true
 	}
+	revoke := a.revoke
+	a.revoke = nil
+	return revoke() == nil
+}
+
+func (a *activeTunnel) stop() bool {
+	ok := a.block()
 	if a.stopChild != nil {
 		ok = a.stopChild() && ok
 		a.stopChild = nil

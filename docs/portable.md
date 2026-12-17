@@ -13,6 +13,8 @@ a privileged system helper still require their own setup.
 | Windows | Extract the whole kit to a fresh folder and open `proxy-workbench-gui.exe` | Both EXEs, the marker, `data`, `cache` and `logs` |
 | Linux | Make the image executable and open it | The image and `<exact image filename>.profile` beside it |
 
+For a signed Windows kit, use the [Windows upgrade](#upgrade-a-signed-windows-kit-and-keep-the-previous-copy)
+to keep the previous folder available for rollback.
 On Linux, use the [side-by-side upgrade](#upgrade-a-linux-appimage-and-keep-the-previous-copy) to retain the old image and its own profile.
 For [a private WireGuard port](wireguard-port.md), run the image once with
 `--print-paths` and install the pinned core in its own data directory. Pass
@@ -81,6 +83,65 @@ instead of the host keyring. Explicit exports, the system browser and
 operating-system temporary files have their own storage. A profile can still
 contain sensitive data. Its marker prevents accidental adoption and provides
 no proof of authorship or encryption.
+
+## Upgrade a signed Windows kit and keep the previous copy
+
+Use the `upgrade` command from a trusted source checkout on Windows with
+64-bit Python 3.13 or later, the project dependencies, Windows PowerShell
+and the Windows SDK's x64 SignTool. Run as your ordinary desktop account.
+Use absolute paths on fixed local NTFS drives with private folders owned
+by your account. Copy a removable installation to private local storage
+first. Keep a separate backup.
+
+1. Quit Desktop with the old CLI's `--quit` and stop all workers and writers.
+   Keep the original kit ZIP for the installed version and obtain the newer
+   x64 kit ZIP. Both must be marked `-portable-kit.zip` builds. Get the two
+   SHA-256 values and the shared signing certificate's 40-digit thumbprint
+   independently from trusted release records. The installed program files,
+   README and marker must still match the old archive.
+2. In PowerShell, replace the example paths and all three trust values.
+   The destination's parent must already exist. Choose an unused folder name.
+
+   ```powershell
+   $options = @(
+     'upgrade', 'C:\Private\proxy-workbench-3.2.0-windows-x64-portable-kit.zip',
+     '--current', 'C:\Private\Current',
+     '--current-kit', 'C:\Private\proxy-workbench-3.1.0-windows-x64-portable-kit.zip',
+     '--current-sha256', 'OLD_SHA256', '--sha256', 'NEW_SHA256',
+     '--publisher', 'CERTIFICATE_THUMBPRINT', '--into', 'C:\Private\Next'
+   )
+   python -B packaging/build_portable.py @options
+   ```
+
+3. Review both versions, archive hashes, `publisher`, `profile_bytes`,
+   `launch` and `rollback`. The preview verifies the old executables and
+   both ZIPs without extracting the new programs. Repeat with the returned
+   `plan_id` to verify the new signatures and prepare the copy.
+
+   ```powershell
+   python -B packaging/build_portable.py @options --confirm PLAN_ID
+   ```
+
+   Both GUI and CLI in each version must pass Authenticode verification
+   with the selected publisher and a timestamp. The tool never launches
+   either build. Windows trust checks may contact certificate services.
+   Data is copied only after the new programs pass. The tool verifies the
+   copy and publishes the folder by a single rename without replacement.
+4. After `ready`, run `C:\Private\Next\proxy-workbench-cli.exe --print-paths`
+   and `C:\Private\Next\proxy-workbench-cli.exe profile list --json`. Check
+   that the data path ends in `Next\data` and that the expected profiles
+   appear before opening `launch`. To **roll back**, quit the new copy,
+   stop its workers and open the old GUI at `rollback`. Changes made in the
+   new folder stay there. Never open its migrated database with the old build.
+
+The copy includes the recognized `data` profile, cache and logs, including
+any private files and credentials. The new instance recreates its own
+runtime locks. Each tree allows at most 512 MiB, 2,048 entries and eight
+nested directory levels. Shared permissions, links, pending writes, active
+locks, an invalid database or changes since preview can block the upgrade.
+On exit 2, keep the old copy, resolve the reported problem and preview
+again. Never start a partial staging folder. This procedure requires
+signed kits and does not imply that a signed release is available.
 
 ## Upgrade a Linux AppImage and keep the previous copy
 
@@ -645,7 +706,11 @@ launch during this upgrade need separate checks.
 Both desktop checks used a program that recorded the browser URL. Rendering
 in a desktop browser, physical media and other Linux architectures need
 separate checks. The simulated Windows fixture does not verify native
-Windows startup.
+Windows startup. `tests.test_winportable209` runs the Windows kit upgrade
+command with synthetic PE files and simulated Windows platform, ACL handles
+and signature tools. The packaged Python CLI reopens the same saved profile
+from each folder. Native Windows locking, ACLs, SDK verification and signed
+executable launches still need a Windows test.
 
 | Part | State |
 | --- | --- |
@@ -658,7 +723,7 @@ Windows startup.
 | Verified Linux source folder | `packaging/build_linux_portable.py` |
 | Linux portable source launch | `packaging/linux_portable.py` |
 | AppDir and Linux type-2 AppImage builder | `packaging/build_linux_appimage.py` builds offline. Native arm64 CLI and desktop host verified with FUSE and extraction. |
-| Portable updates | Windows verified `install --update` preserves the marker decision. Linux [confirmed side-by-side upgrade](#upgrade-a-linux-appimage-and-keep-the-previous-copy) keeps the old pair. No unattended binary replacement. |
+| Portable updates | Windows [signed kit upgrade](#upgrade-a-signed-windows-kit-and-keep-the-previous-copy) keeps the old folder. Windows verified `install --update` preserves the marker decision. Linux [confirmed side-by-side upgrade](#upgrade-a-linux-appimage-and-keep-the-previous-copy) keeps the old pair. No unattended binary replacement. |
 | Signed builds, antivirus false-positive work | separate tasks. The kit only records signing state |
 
 ## Pass an echo key to one AppImage session

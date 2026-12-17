@@ -8,7 +8,7 @@ import threading
 import time
 from types import SimpleNamespace
 
-from . import node_port, wireguard_port_panel
+from . import node_port, vpn_core, wireguard_port_panel
 from .vpn_exits import VpnError
 
 
@@ -16,7 +16,7 @@ def _error(exc):
     allowed = {'not_installed', 'binary_mismatch', 'review_changed', 'review_expired', 'invalid_row',
                'invalid_node_list', 'invalid_target', 'private_conf_required', 'disabled', 'lan_enabled',
                'invalid_request', 'busy', 'cleanup_unconfirmed', 'stale_review', 'listener_unverified',
-               'profile_changed', 'local_policy'}
+               'profile_changed', 'local_policy', 'invalid_destination', 'route_conflict'}
     code = getattr(exc, 'code', None)
     return dict(ok=False, state='error', code=code if code in allowed else 'unavailable')
 
@@ -77,15 +77,18 @@ class Panel:
             raise VpnError('disabled')
         return wireguard_port_panel._local(app)
 
+    def _cancelled(self, app, binding):
+        if self.stop.is_set():
+            return True
+        try:
+            current, revision = self._current(app)
+            return current is not binding[0] or revision != binding[1]
+        except VpnError:
+            return True
+
     def _run(self, app, args, binding, session):
         def cancelled():
-            if self.stop.is_set():
-                return True
-            try:
-                current, revision = self._current(app)
-                return current is not binding[0] or revision != binding[1]
-            except VpnError:
-                return True
+            return self._cancelled(app, binding)
 
         def emit(**row):
             with self.lock:
@@ -171,18 +174,23 @@ class Panel:
                 return dict(self.status)
             gateway, generation = self._current(app)
             fields = {'action', 'path', 'target', 'serve', 'seconds'}
-            if ((action == 'preview' and set(body) == fields)
+            tun = action == 'tun_preview'
+            if ((tun and set(body) == {'action', 'path', 'target', 'row', 'batch', 'route_ip', 'platform'})
+                    or (action == 'preview' and set(body) == fields)
                     or (action in ('resume', 'from_row') and set(body) == fields | {'batch'})):
-                path, target, row, seconds = (body[k] for k in ('path', 'target', 'serve', 'seconds'))
+                path, target = body['path'], body['target']
+                row, seconds = (body['row'], None) if tun else (body['serve'], body['seconds'])
                 if (type(path) is not str or not os.path.isabs(path) or not path.endswith('.conf')
                         or len(path) > 4096 or type(target) is not str or len(target) > 253
                         or type(row) is not int or not 0 <= row <= 8
-                        or type(seconds) is not int or not 1 <= seconds <= 86400):
+                        or (not tun and (type(seconds) is not int or not 1 <= seconds <= 86400))):
                     raise VpnError('invalid_request')
-                args = SimpleNamespace(conf=path, target=target, data=str(app.data), serve=row or None,
+                args = SimpleNamespace(conf=path, target=target, data=str(app.data),
+                                       serve=None if tun else row or None,
                                        seconds=seconds if row else None, port=None, confirm=None,
-                                       confirm_owner=False, password_stdin=False, route_ip=None, platform=None,
-                                       tun=None, output=None, confirm_route=False, confirm_credentials=False,
+                                       confirm_owner=False, password_stdin=False,
+                                       route_ip=body.get('route_ip'), platform=body.get('platform'),
+                                       tun=row if tun else None, output=None, confirm_route=False, confirm_credentials=False,
                                        fetch_sha256=None)
                 args.panel_source = None
                 args.resume_after = 0
@@ -203,36 +211,74 @@ class Panel:
                 args.confirm = result['confirm']
                 handle = secrets.token_hex(32)
                 self.review = (handle, args, gateway, generation, time.monotonic() + 60)
-                return dict(ok=True, state='preview', rows=result['rows'], core=result['core'], confirmation=handle)
-            if (action != 'apply' or set(body) != {'action', 'confirm', 'confirmation'}
-                    or body['confirm'] is not True):
+                return dict(ok=True, state='preview', rows=result['rows'], core=result['core'], confirmation=handle,
+                            **(dict(route=result['route'], platform=result['platform']) if tun else {}))
+            download = action == 'tun_download'
+            approvals = {'confirm', 'confirm_route', 'confirm_credentials'} if download else {'confirm'}
+            if (action not in ('apply', 'tun_download') or set(body) != {'action', 'confirmation'} | approvals
+                    or any(body[key] is not True for key in approvals)):
                 raise VpnError('invalid_request')
             if (not review or type(body['confirmation']) is not str or not body['confirmation'].isascii()
                     or not secrets.compare_digest(body['confirmation'], review[0]) or gateway is not review[2]
                     or generation != review[3] or time.monotonic() >= review[4]):
                 raise VpnError('stale_review')
             args = review[1]
+            if download != (args.tun is not None):
+                raise VpnError('invalid_request')
             args.confirm_owner = True
             self.stop.clear()
             session = secrets.token_hex(16)
-            self.password = secrets.token_urlsafe(32) if args.serve else None
-            self.claim = secrets.token_hex(32) if args.serve else None
-            self.binding = (gateway, generation)
-            if args.resume_after:
-                self.batch.interrupted = False
-            else:
-                self.batch = _Batch(args.panel_source, self.binding, args.reviewed_total)
-            self.status = dict(ok=True, state='checking', session=session,
-                               total=self.batch.total, rows=list(self.batch.rows))
-            self.job = threading.Thread(target=self._run, args=(app, args, self.binding, session),
-                                        daemon=True, name='personal-node')
-            try:
-                self.job.start()
-            except RuntimeError:
-                self.password = self.claim = self.job = None
-                self.status = _error(None)
-                raise
-            return dict(self.status, **({'claim':self.claim} if self.claim else {}))
+            binding = (gateway, generation)
+            if not download:
+                return self._start(app, args, binding, session)
+            if not self.batch or not self.batch.valid(app) or self.batch.source != args.panel_source:
+                raise VpnError('stale_review')
+            args.confirm_route = args.confirm_credentials = True
+            previous = self.status
+            self.status = dict(ok=True, state='checking', session=session, total=1, rows=[])
+            self.job = threading.current_thread()
+
+        # Reserve the panel, but let Desktop shutdown and stop interrupt the check.
+        # Only this POST receives the profile. Never attach it to shared state.
+        def cancelled():
+            return self._cancelled(app, binding)
+
+        try:
+            profile = node_port._execute(args, emit=lambda **event: None, cancelled=cancelled)
+            with self.lock:
+                if cancelled():
+                    raise VpnError('stale_review')
+                if not isinstance(profile, vpn_core.PrivateConfig):
+                    return dict(ok=False, state='tun_failed')
+                return dict(ok=True, state='exported', profile=profile.to_bytes().decode('utf-8'))
+        except VpnError as exc:
+            if exc.code == 'cleanup_unconfirmed':
+                previous = _error(exc)
+            raise
+        finally:
+            with self.lock:
+                self.status = previous
+                self.job = None
+
+    def _start(self, app, args, binding, session):
+        self.password = secrets.token_urlsafe(32) if args.serve else None
+        self.claim = secrets.token_hex(32) if args.serve else None
+        self.binding = binding
+        if args.resume_after:
+            self.batch.interrupted = False
+        else:
+            self.batch = _Batch(args.panel_source, self.binding, args.reviewed_total)
+        self.status = dict(ok=True, state='checking', session=session,
+                           total=self.batch.total, rows=list(self.batch.rows))
+        self.job = threading.Thread(target=self._run, args=(app, args, self.binding, session),
+                                    daemon=True, name='personal-node')
+        try:
+            self.job.start()
+        except RuntimeError:
+            self.password = self.claim = self.job = None
+            self.status = _error(None)
+            raise
+        return dict(self.status, **({'claim':self.claim} if self.claim else {}))
 
 
 def handler(app, payload):

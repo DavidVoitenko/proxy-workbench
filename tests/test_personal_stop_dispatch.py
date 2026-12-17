@@ -60,7 +60,7 @@ class PrivateDispatch(unittest.TestCase):
     def test_stop_during_resolution_prevents_the_pending_request(self):
         calls = []
 
-        async def stop_when_resolved(endpoint):
+        async def stop_when_resolved(endpoint, *, dual=False):
             self.desk.handle('stop', {})
             return '192.0.2.1'
 

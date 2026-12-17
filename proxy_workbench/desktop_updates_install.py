@@ -59,8 +59,8 @@ def _dialog(text, *, confirm=False, info=False):
     return box(None, text, PRODUCT_NAME, 0x131 if confirm else (0x40 if info else 0x10)) == 1
 
 
-def _launch(package):
-    """Ask the system shell to open the setup normally, with no arguments or elevation verb."""
+def _launch(package, *, watch=None):
+    """Use the normal shell verb. A watched setup must suppress its own Start checkbox."""
     import ctypes as c
     from ctypes import wintypes as w
 
@@ -76,7 +76,7 @@ def _launch(package):
     # SEE_MASK_NOASYNC | SEE_MASK_NOCLOSEPROCESS. Keep pins through shell processing.
     request = ShellExecuteInfo(cbSize=c.sizeof(ShellExecuteInfo), fMask=0x140, lpVerb='open',
                                lpFile=str(package), lpDirectory=str(win.vpn_local_routes._windows_directory()),
-                               nShow=1)
+                               lpParameters='/PWBUPDATE=1' if watch else None, nShow=1)
     ole = c.WinDLL('ole32')
     if ole.CoInitializeEx(None, 2) not in (0, 1):  # COINIT_APARTMENTTHREADED
         raise check.Refusal('windows_shell_unavailable')
@@ -88,7 +88,11 @@ def _launch(package):
             raise c.WinError(error)
         if not request.hProcess:
             raise check.Refusal('windows_launch_unconfirmed')
-        c.WinDLL('kernel32').CloseHandle(w.HANDLE(request.hProcess))
+        try:
+            if watch:
+                watch(request.hProcess)
+        finally:
+            c.WinDLL('kernel32').CloseHandle(w.HANDLE(request.hProcess))
         return True
     finally:
         ole.CoUninitialize()
@@ -158,12 +162,16 @@ def _handoff(data, catalog, state, pins, password, stopped):
                 if mac.verify_image(package, candidate, recheck) != state['developer_team']:
                     raise check.Refusal('macos_signature_failed')
             else:
-                certificate, current = win.verify_setup(package, candidate, recheck)
+                certificate, current, gui = win.verify_setup(package, candidate, recheck, with_gui=True)
                 if certificate != state['certificate_sha256'] or current != platform_pin:
                     raise check.Refusal('windows_signature_failed')
             check._artifact_digest(package, package_stamp, candidate.sha256)
+            return None if image else gui
 
-        verify()
+        restart_gui = verify()
+        if restart_gui:
+            from . import desktop_updates_restart as restart
+            restart.ordinary_user()
         for name in recovery._LIMITS:
             path = data / name
             if os.path.lexists(path):
@@ -209,6 +217,11 @@ def _handoff(data, catalog, state, pins, password, stopped):
                         'Отмена сохранит только копию данных. Запишите путь и SHA-256 прежней программы.',
                         'Save the previous app and open Windows setup? Cancel keeps only the data backup. '
                         'Record the previous app path and SHA-256.')
+            if restart_gui:
+                prompt += tr(' После успешной установки отдельное окно предложит запустить проверенную версию. '
+                             'Для этого сохранённая копия будет следить за завершением установки.',
+                             ' After setup, the saved copy will offer to start the verified version. '
+                             'It runs in the background to check the setup result.')
             prompt += f'\n{fallback}\nSHA-256 {previous_gui}'
             signer = f"Authenticode SHA-256 {state['certificate_sha256']}"
             dialog = _dialog
@@ -217,7 +230,8 @@ def _handoff(data, catalog, state, pins, password, stopped):
                       f"SHA-256 {candidate.sha256}\n{signer}\n\n"
                       f"{backup}\n{point}\nSHA-256 {digest}", confirm=True):
             return False
-        verify()
+        if verify() != restart_gui:
+            raise check.Refusal('changed_during_check')
         with check._checked_open(point, stamps[point]) as stream:
             if hashlib.file_digest(stream, 'sha256').hexdigest() != digest:
                 raise check.Refusal('recovery_changed')
@@ -239,6 +253,11 @@ def _handoff(data, catalog, state, pins, password, stopped):
         verify_copy()
         record()
         verify_copy()
+        if restart_gui:
+            def watch(process):
+                restart.start(process, fallback, key, digest, candidate.sha256, restart_gui,
+                              state['certificate_sha256'], previous_gui)
+            return _launch(package, watch=watch)
         return _launch(package)
 
 

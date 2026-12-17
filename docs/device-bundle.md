@@ -81,7 +81,9 @@ when some or all files are blocked. Check each row before confirming.
 
 The checker runs a verified private copy with a clean environment and
 network access blocked by macOS `/usr/bin/sandbox-exec` or Linux
-`/usr/bin/unshare` with user and network namespaces. Both commands
+user and network namespaces with loopback down. Linux uses
+`/usr/bin/unshare --user --map-current-user --net` or the equivalent
+kernel calls when that path points to BusyBox. Both checks
 have a five-second timeout each. Platforms without working isolation
 can still use the default structural preview. Each check uses a temporary
 directory (mode `0700`) with a private candidate file (mode `0600`).
@@ -142,7 +144,7 @@ identify a running process, query a remote host or verify connectivity.
 
 ### Test a local server and client together
 
-On macOS, run as a regular user and add `--confirm-loopback-check` to
+On macOS or Linux, run as a regular user and add `--confirm-loopback-check` to
 the installed-core command. For example, to test the installed Mihomo
 server with both pinned clients, run
 
@@ -187,7 +189,22 @@ A local socket issues HTTP CONNECT to the client. The client uses the
 protocol in the table to reach the server, which connects to a temporary
 listener on `127.0.0.1`.
 The macOS sandbox limits each program to its own listening port and the
-next local port. Workbench checks the socket owners, sends random bytes
+next local port.
+
+On Linux, use a Python installation or virtual environment with Workbench
+and its dependencies available in isolated mode (`python -I`). The kernel
+must allow unprivileged user and network namespaces and access to the
+child processes through `/proc`. Workbench starts a separate helper for
+each pair and protocol. It creates a new network namespace and brings up
+only its own `lo`. Both programs share this private loopback network.
+The host's interfaces and routes stay unchanged. Linux checks each
+program's executable, user, group, privileges and network namespace,
+then matches TCP sockets to process descriptors. If isolation or
+verification fails, Workbench blocks the export. It never retries on
+the host network. Use only trusted executables. Network namespaces
+do not restrict access to your files.
+
+Workbench checks the socket owners, sends random bytes
 and requires a separate random reply through the same tunnel. It stops
 the temporary processes and removes their private directories. The
 running pair receives no private profile data. The test cannot verify the

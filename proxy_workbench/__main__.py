@@ -152,6 +152,11 @@ def main(argv=None):
             return 2
         from . import wireguard_port_guard
         return wireguard_port_guard.main(argv[1:])
+    if argv == ['--windows-update-watch']:
+        if sys.platform != 'win32' or not getattr(sys, 'frozen', False):
+            return 2
+        from .desktop_updates_windows import watch_setup
+        return watch_setup()
     if argv == ['--system-proxy-watch']:
         from .system_proxy_watch import main as watch_main
         return watch_main()

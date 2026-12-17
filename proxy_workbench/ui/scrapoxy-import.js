@@ -274,6 +274,7 @@
       function failure(error) {
         const code = error?.code;
         if (['scrapoxy_stale','check_selection_changed','invalid_selection'].includes(code)) return text('groupStale');
+        if (code === 'scrapoxy_port_busy') return text('portBusy');
         if (code === 'expired') return personal('expired');
         if (code === 'interval_active') return personal('skipCount');
         if (code === 'invalid_target') return personal('enterAnHttpOrHttpsAddress');
@@ -362,6 +363,7 @@
               status.textContent = '';
               plan.approval = result.approval;
               run = result.run;
+              gateway.replaceChildren();
               report.replaceChildren();
               stop.hidden = false;
               stop.focus();
@@ -410,9 +412,11 @@
               report.replaceChildren(rows);
               if (data.running) setTimeout(() => poll(version), 600);
               else {
+                document.dispatchEvent(new Event('pwb:personal-change'));
+                if (!data.expired && data.rows.some(row => row.country)) await refreshPorts();
+                else if (!data.expired) ports([]);
                 release();
                 start.disabled = data.expired;
-                document.dispatchEvent(new Event('pwb:personal-change'));
               }
             } catch (error) {
               if (!active() || generation !== version) return;
@@ -426,7 +430,87 @@
             hint(personal('useOnlyTrustedProxiesTheOperator')));
           if (plan.expired.length) panel.append(hint(personal('expired') + ' · ' + plan.expired.join(', ')));
           if (plan.profiles.length) panel.append(label(text('groupProfile'),profiles), details);
-          panel.append(label(personal('siteToCheck'),url), start, stop, report);
+          const gateway = node('div'), port = node('input');
+          port.type = 'number';
+          port.min = '1024';
+          port.max = '65535';
+          port.required = true;
+          port.autocomplete = 'off';
+          let lastLine;
+          async function refreshPorts() {
+            const review = await post({action:'review-group', batch:plan.batch});
+            if (!active()) return;
+            plan.approval = review.approval;
+            ports(review.exits);
+          }
+          function ports(exits) {
+            gateway.replaceChildren(hint(text('portCheck')));
+            if (!exits.length) return;
+            const account = node('select');
+            account.autocomplete = 'off';
+            for (const exit of exits) {
+              account.append(new Option(personal('line') + ' ' + exit.line + ' · ' + exit.country, exit.line));
+            }
+            if (exits.some(exit => exit.line === lastLine)) account.value = String(lastLine);
+            const launch = button(text('portStart'), async () => {
+              if (!active() || !port.reportValidity()) return;
+              const selection = exits[account.selectedIndex], number = port.valueAsNumber;
+              const name = account.selectedOptions[0].text;
+              if (!confirm([text('portStart'), store, name, '127.0.0.1:' + number, text('portHelp'),
+                  text('own')].join('\n'))) return;
+              summary.inert = file.disabled = true;
+              notice.textContent = personal('working');
+              try {
+                const info = await post({action:'start-group-port', batch:plan.batch, ...selection,
+                  port:number, confirm:true});
+                document.dispatchEvent(new Event('pwb:private-port-changed'));
+                if (!active()) return;
+                clearTimeout(expiration);
+                ticket = recompare = null;
+                summary.replaceChildren(group);
+                notice.textContent = '';
+                lastLine = selection.line;
+                start.disabled = true;
+                showPort(name, info);
+              } catch (error) {
+                notice.textContent = failure(error);
+              } finally {
+                summary.inert = file.disabled = false;
+              }
+            });
+            gateway.append(hint(text('portHelp')), label(text('portAccount'),account),
+              label(text('portNumber'),port), launch);
+          }
+          function showPort(name, info) {
+            const value = node('code');
+            const reveal = button(uiLabel('privatePort.show'), () => {
+              value.textContent = info.password;
+              info.password = '';
+              reveal.remove();
+              setTimeout(() => { value.textContent = ''; }, 30000);
+            });
+            const close = button(personal('stopPrivateGateway'), async () => {
+              if (!active() || !confirm(text('portStop'))) return;
+              close.disabled = true;
+              try {
+                await post({action:'stop-group-port', binding:info.binding, confirm:true});
+                document.dispatchEvent(new Event('pwb:private-port-changed'));
+                if (!active()) return;
+                gateway.replaceChildren();
+                notice.textContent = '';
+                await refreshPorts();
+                start.disabled = false;
+              } catch (error) {
+                notice.textContent = failure(error);
+                close.disabled = false;
+              }
+            });
+            gateway.replaceChildren(hint(store + ' · ' + name), node('code','','127.0.0.1:' + info.port),
+              hint(text('portUser') + ' · workbench'), hint(text('portPassword')), reveal, value,
+              hint(text('portActive')), close);
+          }
+          panel.append(label(personal('siteToCheck'),url), start, stop, report, gateway);
+          ports(plan.exits);
           start.disabled = plan.expired.length === plan.lines.length;
           (plan.profiles.length ? profiles : url).focus();
         }

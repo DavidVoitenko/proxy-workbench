@@ -158,6 +158,33 @@ test sends CONNECT to the numeric address and verifies the service's name
 in TLS. Only a successful test allows the export. Choose `linux`, `macos`
 or `windows` for the external client and review the exact IP and row.
 
+### Download from Desktop
+
+1. Set the browser to ask where to save files, or use a private download
+   directory. The downloaded profile contains the selected node's credential.
+2. After checking your list, choose **Split TUN** next to a passed row
+   in **Gateway → Personal TLS nodes**. In **Results**, enable **Include
+   my latest TLS node checks** to get the same action. Keep the original
+   file path and hostname in Gateway, or re-enter both after a reload.
+3. Enter the public IPv4 of your own HTTPS service, choose the client
+   platform and select **Review split TUN**. Check the row and protocol,
+   file path, service name, core version, /32 route and platform.
+   Preview sends no traffic. Editing a field cancels approval.
+4. Within one minute, confirm ownership, the route and the private
+   credential export. Choose **Recheck and download profile**. Desktop
+   checks the numeric destination once through the selected node with
+   the original TLS name. If the check passes and the reviewed inputs,
+   core, network and local policy still match, save `personal-node.yaml`
+   in your private directory. The browser controls the file permissions.
+   Desktop never starts the tunnel or changes routes.
+
+Only this download receives the profile. No copy is kept in Desktop
+results or included in bulk exports. A cancelled download needs a fresh
+review. If the batch is stale, check the nodes again. Clearing Desktop
+results leaves downloaded files in place.
+
+### Export from the CLI
+
 ```sh
 set -- node-port --data ./data --conf ./nodes.conf --target status.example.test \
   --tun 1 --route-ip "${SERVICE_IPV4:?}" --platform linux --output ./private-route
@@ -165,8 +192,10 @@ proxy-workbench "$@"
 proxy-workbench "$@" --confirm-owner --confirm-credentials --confirm-route --confirm "${APPROVAL:?}"
 ```
 
-**The file contains the node credential.** Keep `private-route/personal-node.yaml`
-private. Workbench only writes the file. Review it locally before loading
+### Using either profile
+
+**The file contains the node credential.** Keep `personal-node.yaml`
+private. Review it locally before loading
 it in an external compatible client with permission to manage routes.
 The client captures the selected IPv4 /32. It permits TCP port 443 to
 that address, blocks other captured traffic and opens no proxy or
@@ -189,5 +218,7 @@ and checked that the node and an unrelated address remained outside it.
 changed inputs, rejection, cleanup and Chrome with a simulated core.
 [Eight-row batch tests](../tests/test_batch206.py) simulate a core exit
 after a response, a refusal during shutdown and a CLI interruption.
-Native Windows and macOS tunnel operation and external providers were not
-tested. There is no public-node collection or automatic rotation.
+[Desktop download tests](../tests/test_desktopnode209.py) cover the
+one-time approval, input changes during recheck and a Chrome download
+with simulated node traffic. Native Windows and macOS tunnel operation
+and external providers were not tested. There is no public-node collection or automatic rotation.

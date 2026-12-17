@@ -151,7 +151,13 @@ class PairDefaultBrowser(unittest.TestCase):
         expect(area).to_contain_text('.js · Matches reference')
         self.assertEqual([url for _, url, _ in self.requests], [SERVICE, PAIR['text'], PAIR['js']])
         use.uncheck()
-        button(area, 'Check all now').click()
+        # The button can still be enabled while the async POST is in flight.
+        # Observe this exact dispatch before waiting for its completion.
+        with self.page.expect_response('**/api/personal/check') as second:
+            button(area, 'Check all now').click()
+        self.assertEqual(second.value.status, 200)
+        self.desk.worker.join(5)
+        self.assertFalse(self.desk.running)
         expect(button(area, 'Check all now')).to_be_enabled()
         self.assertEqual([url for _, url, _ in self.requests], [SERVICE, PAIR['text'], PAIR['js'], SERVICE])
         profiles.click()

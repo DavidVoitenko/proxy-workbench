@@ -224,6 +224,8 @@ or both from one release you control. The selection applies only where
 you pass `@signed`. Other commands and Desktop keep their existing sources
 and profiles. Selection and rollback work offline. For a release that must
 include both files, use [update-bundles](#update-both-bundles-together).
+To include the country database in the same approval, use
+[update-set](#update-sources-checks-and-geoip-together).
 
 1. Set `DATA` to an existing Workbench data directory. Use the same
    [protected key and cache locations](#install-or-restore-geoip-in-desktop)
@@ -359,6 +361,63 @@ An unexpected file, including a temporary file left by a crash during a
 disk write, blocks reuse. After resolving the cause, omit `--resume` for a
 fresh download. This leaves the partial folder in place. Never use its
 files directly or replace a published version with it.
+
+### Update sources, checks and GeoIP together
+
+Use `update-set` for one release containing **all three** of
+`source_bundle`, `check_bundle` and `geoip`. The checks contain the
+declarative rules for your HTTPS targets. Additional signed files are
+verified and cached. The command leaves profiles and domain filters alone.
+
+1. Pause checks and other updates. Set `DATA` to your existing Workbench
+   directory and put the trusted public key in `$DATA/asset-publisher.pub`
+   as [described above](#install-or-restore-geoip-in-desktop). Obtain the
+   release number and `CATALOG_SHA256` independently of the mirrors. Replace
+   the example buckets with approved ones.
+
+   ```sh
+   proxy-workbench asset-catalog update-set --data "$DATA" --version 8 \
+     --confirm-sha256 "$CATALOG_SHA256" --preview --resume \
+     --mirror gcs:your-first-bucket --mirror s3:your-backup-bucket
+   ```
+
+   For offline use, place the complete release in `$DATA/signed-assets/v8`
+   and omit `--resume` and both mirrors. A missing declaration stops a
+   download before any data file is requested. An incomplete or damaged
+   final directory blocks activation. After a network interruption, repeat
+   the same mirror preview. The [resume rules](#resume-an-interrupted-pair-download)
+   apply to all files, including GeoIP. Check `reused_assets` for locally
+   verified files. Preview leaves the active files unchanged.
+
+2. Expect `set_planned`. Review the publisher, expiry, addresses and check
+   rules, `bundles.current`, `bundles.bundle_changes`, `geoip.previous_sha256`
+   and `preview.geoip` range counts. Keep the report outside the cache.
+   Copy `set_sha256` into `SET_SHA256`. Confirm once, offline.
+
+   ```sh
+   proxy-workbench asset-catalog update-set --data "$DATA" --version 8 \
+     --confirm-sha256 "$CATALOG_SHA256" --apply-set "$SET_SHA256"
+   ```
+
+3. Expect `set_applied`. The approval binds both local plans to the
+   reviewed release and workspace. Workbench rechecks all files and both
+   histories before applying changes. New checks use the installed GeoIP
+   database by default. Restart clients that already loaded the old ranges.
+   Use `--source-bundle @signed --check-bundle @signed` to opt into the
+   selected pair.
+
+**After an interrupted confirmation**, keep checks paused and repeat
+the offline preview. GeoIP, its status and the bundle selection are
+published in separate steps. A crash or disk error can leave the new
+database alongside the previous pair. `geoip.metadata_only` means the
+status needs repair. `geoip.code` of `geoip_current` or `bundles.code`
+of `bundles_current` means that part is already in place. Review the
+remaining changes and approve the fresh `set_sha256`. `set_current`
+means all three are in place and no confirmation is needed.
+
+Both version histories remain in force. Recovery to earlier releases
+uses the separate [bundle rollback](#roll-back-a-bundle-selection)
+and [GeoIP restore](#restore-the-previous-country-database) procedures.
 
 ### Roll back a bundle selection
 

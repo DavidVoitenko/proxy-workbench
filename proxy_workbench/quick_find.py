@@ -357,40 +357,46 @@ def _cached_ranges(conn, collection, pattern, after, bounds, cap, by_address, by
     """Cover the requested key range once, starting with a bounded index walk."""
     metadata = 'LEFT JOIN candidate_meta c ON c.proxy=e.canonical'
     table, column = 'endpoints e', 'e.canonical'
-    ordered = f'{table} {metadata} CROSS JOIN membership m ON m.endpoint_id=e.id'
+    ordered = f'{table} CROSS JOIN membership m ON m.endpoint_id=e.id {metadata}'
     if by_country:
         # Without GeoIP, an address without metadata cannot qualify. Probe
         # endpoints and membership only for matching metadata rows.
         table, column = 'candidate_meta c', 'c.proxy'
         ordered = (f'{table} CROSS JOIN endpoints e ON e.canonical=c.proxy '
                    'CROSS JOIN membership m ON m.endpoint_id=e.id')
-    where, params = f'{column} IS NOT NULL', []
-    if after is not None:
-        where += f' AND {column} > ?'
-        params.append(after)
+    lower, start = f'{column} IS NOT NULL', ()
+    upper, end = '', ()
     if bounds is not None:
         # A previous read established the exact range, including aliases.
-        where += (f' AND {column} BETWEEN (SELECT canonical FROM endpoints WHERE id=?)'
-                  ' AND (SELECT canonical FROM endpoints WHERE id=?)')
-        params.extend(bounds)
+        lower, start = f'{column} >= (SELECT canonical FROM endpoints WHERE id=?)', (bounds[0],)
+        upper, end = f' AND {column} <= (SELECT canonical FROM endpoints WHERE id=?)', (bounds[1],)
     elif pattern != '*':
-        where += f' AND {column} GLOB ?'
-        params.append(pattern)
+        # SQLite can prefer a GLOB's implicit upper bound to the nearer
+        # page edge and scan the rest of the scheme. Use the same binary
+        # prefix range explicitly (all protocol prefixes are ASCII).
+        prefix = pattern[:-1]
+        lower, start = f'{column} >= ?', (prefix,)
+        upper, end = f' AND {column} < ?', (prefix[:-1] + chr(ord(prefix[-1]) + 1),)
+    if after is not None:
+        lower, start = f'{column} > ? AND {lower}', (after, *start)
 
-    # Avoid counting the entire collection for every short page. Probe at
-    # most four pages of keys, and only if the collection itself is larger.
-    prefix = 4 * cap
+    # First try four pages. For a short page interleaved with unrelated
+    # addresses, try a wider index range before paying for a membership
+    # sort on every page (including the Broker's live reread).
     if not by_address and conn.execute('SELECT 1 FROM membership WHERE collection_id=? LIMIT 1 OFFSET ?',
-                                       (collection, prefix)).fetchone():
-        edge = conn.execute(f'SELECT {column} FROM {table} WHERE {where} ORDER BY {column} LIMIT 1 OFFSET ?',
-                            (*params, prefix)).fetchone()
-        if edge is None:
-            by_address = True
-        else:
-            yield ordered, column, where + f' AND {column} <= ?', (*params, edge[0])
-            where += f' AND {column} > ?'
-            params.append(edge[0])
+                                       (collection, 4 * cap)).fetchone():
+        for width in (4 * cap, 2 * engine.CANDIDATE_PAGE):
+            edge = conn.execute(f'SELECT {column} FROM {table} WHERE {lower}{upper} '
+                                f'ORDER BY {column} LIMIT 1 OFFSET ?', (*start, *end, width)).fetchone()
+            if edge is None:
+                by_address = True
+                break
+            yield ordered, column, lower + f' AND {column} <= ?', (*start, edge[0])
+            lower, start = f'{column} > ?', (edge[0],)
+            if width >= 2 * engine.CANDIDATE_PAGE:
+                break
 
+    where, params = lower + upper, start + end
     if by_address or engine._prefer_protocol_index(conn, collection, [pattern]):
         yield ordered, column, where, params
     else:

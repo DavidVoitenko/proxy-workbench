@@ -4,6 +4,8 @@
 
 **Proxy Workbench sends no usage analytics or automatic crash reports to the project.** You do not need a project account. Network checks still contact other people’s servers. Their operators may keep logs.
 
+[Telegram export](telegram-profile.md) can write usernames and passwords from your encrypted file into unencrypted HTML, links and QR codes. The [personal node TUN file](personal-nodes.md) can also contain secrets. Choose a private download location, avoid shared screenshots and delete copies when finished.
+
 The [home gateway files](vpn-linux-tun.md)
 include the LAN address, approved IP and MAC addresses and exit details.
 Keep them private. [WebRTC samples](vpn-leaks.md)

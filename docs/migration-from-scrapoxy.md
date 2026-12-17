@@ -90,6 +90,35 @@
    позже. Если срок истёк, профиль изменился или открыт другой список,
    заново откройте файл и выберите хранилище.
 
+### Личная группа на постоянном порту с паролем
+
+1. Для запуска нужен доступ с логином и паролем и успешная проверка
+   выхода менее 15 минут назад. Включите определение страны в профиле
+   HTTPS-проверки из раздела выше. Две [локальные базы стран](purchase-history.md#cross-check-the-measured-exit-country)
+   должны подтвердить один код. До запуска Desktop укажите абсолютный
+   путь ко второй базе в `PROXY_WORKBENCH_EXIT_COUNTRY_CSV`.
+2. Нажмите **Сверить все совпавшие записи** после переноса или при
+   просмотре того же файла в том же хранилище. Если проверка ещё свежая,
+   повторять её не нужно. После новой групповой проверки доступны только
+   успешно проверенные в ней строки. Остановите другой личный шлюз.
+3. В поле **Проверенный доступ и страна выхода** выберите одну строку.
+   Введите свободный порт от 1024 до 65535 и нажмите **Запустить защищённый
+   шлюз группы**. Сверьте номер строки, страну, хранилище и порт, затем
+   подтвердите запуск. Если порт занят, приложение оставит его владельцу.
+4. Укажите в клиенте HTTP или SOCKS5, адрес `127.0.0.1`, выбранный порт
+   и логин `workbench`. Нажмите **Показать временный пароль**. Он появится
+   один раз на 30 секунд. Пароль провайдера остаётся в приложении.
+   До остановки все подключения идут через выбранный доступ. Ошибка
+   соединения не переключает его на другую строку или публичный пул.
+   Провайдер может менять внешний IP. Страна проверяется при запуске
+   по последнему замеру.
+5. Нажмите **Остановить личный шлюз** и подтвердите закрытие соединений.
+   В пределах двух минут с переноса или предпросмотра можно снова запустить
+   шлюз с той же строкой и портом. Обновите пароль в клиенте при каждом
+   запуске. Если срок сверки истёк, снова откройте файл и выберите то же
+   хранилище. При закрытии панели шлюз продолжает работать, остановить
+   его можно в **Моих прокси**.
+
 ### Проверка новых записей
 
 Если добавлены новые записи, нажмите **Выбрать новые записи для проверки**.
@@ -380,6 +409,34 @@ the protocol.
    import or the original preview. A running check can finish later.
    After expiry, a profile change or opening another list, review the
    file again and select the store.
+
+### Use a private group on a fixed port with a password
+
+1. Use a password-protected account with a successful exit check less
+   than 15 minutes old. Enable exit lookup in the HTTPS check profile
+   described above. Both [local country databases](purchase-history.md#cross-check-the-measured-exit-country)
+   must agree. Set `PROXY_WORKBENCH_EXIT_COUNTRY_CSV` to the absolute path
+   of the second database before opening Desktop.
+2. Choose **Review all matching accounts** after import or when reviewing
+   the same file in the same store. A recent check works without another
+   network request. After a new group check only records successfully
+   checked in that run qualify. Stop any other private gateway first.
+3. Under **Verified account and exit country**, select one record.
+   Enter a free port from 1024 to 65535 and choose **Start protected group
+   gateway**. Confirm the record number, country, store and port. If the
+   port is busy, the existing listener stays in place.
+4. Configure your HTTP or SOCKS5 client with `127.0.0.1`, that port and
+   username `workbench`. Choose **Show temporary password**. It appears
+   once for 30 seconds. The provider password stays in the app. Every
+   connection stays on that account until you stop the gateway, even after
+   a failure. There is no public fallback. The provider can change the
+   external IP. Desktop checks the latest measured country at startup.
+5. Choose **Stop private gateway** and confirm closing connections.
+   Within two minutes of import or preview, you can start again with
+   the same record and port. Update the client password on every start.
+   After the review expires, reopen the file and select the same store.
+   Closing the panel leaves the gateway running. You can still stop it
+   from **My proxies**.
 
 ### Check the newly added accounts
 

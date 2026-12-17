@@ -90,6 +90,65 @@ discard any new settings. Future changedetection.io requests are independent
 of these checks. Select the exported entry for each watch and restrict
 watches to the approved service.
 
+### Keep one port across two trusted networks
+
+For two networks you control, use [Desktop's exit assignments](trusted-networks.md#choose-a-private-exit-for-each-trusted-network).
+Remember two different checked exits with finite grants allowing only the
+same owned host. Confirm one exit per network on the final personal port.
+Keep the watcher running and the port dedicated to this job.
+
+In the trusted Desktop integration, review the final response to the
+assignment or send an authenticated `POST /api/network-trust` with
+`{"action":"status"}`. Check the two `port.networks` and corresponding
+`port.routes` in order, the current rule and exit, and the final port
+number. Keep that original `port.number` and `port.revocation` in memory.
+Do not refresh them automatically. In the [helper above](#select-the-approved-port-through-desktop)
+use the following session and add `"--trusted-port"` alongside
+`"--desktop-stdin"`. Keep both IDs and the assignment out of logs.
+
+```python
+session = dict(api_port=desktop_port, api_token=owner_token,
+               access_id=selected_access_id, port=approved_port,
+               assignment=approved_revocation)
+```
+
+1. On the first network, run the helper for the desired workflow. For
+   example, use `run_monitor("--firecrawl", page, "--owner-meta", marker,
+   "--state-dir", watch_directory)` with a fresh private directory.
+   The same options work with `--crawl4ai`. Use a separate directory
+   for each converter.
+2. Finish the entire command before moving. After the watcher reports
+   the second approved network, its expected exit and an unpaused port,
+   review the remaining allowance. Authorize the next command with the
+   **new active** `selected_access_id`. Keep the original port and
+   assignment and the same watch directory. A changed fingerprint gives
+   exit 3 as usual.
+3. For changedetection.io use a new private project for each
+   [bounded series](#run-a-bounded-series). Both projects get the same
+   proxy URL. Keep the watches paused. The standalone `proxies.json`
+   and `--client-settings` exports also keep the URL. Independently
+   launched clients do not perform these per-request checks.
+
+On success, `limit_bytes` is the current device session ceiling,
+`remaining_bytes` is its latest balance and `measured_bytes` sums meter
+decreases during verified page requests (zero for settings alone). A new
+exit inherits at most the previous unused balance and its own grant limit.
+Account and provider limits still apply. The private fingerprint record
+binds to the reviewed assignment, port and network-to-exit mapping.
+A new assignment needs a new directory. Without `--trusted-port`, Desktop
+fingerprints remain bound to one access and its byte limits.
+
+Workbench never chooses another exit on failure. A changed session,
+port, unknown network or pause stops the command, including between
+checks in a series. Desktop checks are snapshots and cannot prevent every
+race with a network event. Each managed GET reserves the
+[shared browser hold](mcp-status.md#keep-one-browser-port-across-trusted-networks).
+Only a measured, complete 200 with a verified marker releases it. A
+refusal, lost marker or interrupted GET can leave `mcp-browser.blocked`
+in place across network changes and restarts, also blocking browser
+probes and exports. Stop the job and follow the owner review procedure
+in the linked guide. Never retry a refusal via the other network.
+
 ### Manual readiness
 
 In [My proxies](personal.md), start the personal gateway for one checked
@@ -637,3 +696,22 @@ After admission, three GETs returned two distinct versions. The client's
 API returned both expected text snapshots, one paused watch and a global
 pause. Bringing up the UI added no tunnel. The test intercepted the two
 300-second sleeps, so it did not measure elapsed scheduling time.
+
+For [two trusted networks](#keep-one-port-across-two-trusted-networks),
+`python -m unittest tests.test_changemonitor209` exercises the CLI with
+a real Desktop listener, two loopback TLS peers and synthetic network
+readings. It substitutes the Markdown converters, verifies both settings
+and fingerprints across a switch and checks the settled byte totals. A
+wrong port or access, an unknown network, a change during a check or
+between checks and HTTP 429 each stop the run. The separate installed
+test ran two two-check series in a loopback-only Linux ARM64 guest with
+changedetection.io 0.71.3 and Docker Compose. Both used the same port,
+separate paused datastores and the carried byte allowance. It intercepted
+the 300-second waits. No physical network change, external site or
+independent client schedule was exercised.
+
+The installed converter test ran a second isolated Linux guest with
+the Firecrawl Go converter and Crawl4AI SDK under Compose. It detected
+the changed test page with the same state directory and gateway port
+after reassignment, retained the byte allowance and rejected the old
+access ID. This covered the local conversion workers only.

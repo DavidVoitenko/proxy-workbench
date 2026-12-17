@@ -6,6 +6,11 @@
 
 ## Новые команды и действия
 
+- Для [личных прокси с IPv4 и IPv6](personal.ru.md#если-нет-маршрута-по-ipv4-или-ipv6) добавлена попытка по другому семейству при отсутствии маршрута. [Быстрый поиск](quick-find.md#получить-только-готовые-результаты) быстрее отбирает короткую страницу, когда опубликована малая часть коллекции.
+- Для [личной группы Scrapoxy](migration-from-scrapoxy.md#личная-группа-на-постоянном-порту-с-паролем) доступны постоянный номер порта и разовый пароль. [Наблюдение за страницей](change-monitor.md#keep-one-port-across-two-trusted-networks) поддерживает одно назначение порта при смене двух разрешённых сетей.
+- В Desktop можно [скачать профиль TUN для личного узла](personal-nodes.md#download-from-desktop), в CLI [создать страницу QR-кодов Telegram из зашифрованного файла](telegram-profile.md#export-from-the-encrypted-file). Оба файла могут содержать открытые реквизиты.
+- Для Linux есть [локальная проверка двух клиентов](device-bundle.md#test-a-local-server-and-client-together). Для Windows подготовлены [восстановление службы после сна](vpn-windows-service.md#sleep-wake-and-network-changes), [перенос между подписанными ZIP](portable.md#upgrade-a-signed-windows-kit-and-keep-the-previous-copy) и [перезапуск после установки](update-preflight.md#what-permits-the-restart). В Windows эти сценарии требуют испытания.
+- [Источники, проверки и GeoIP](asset-catalog.md#update-sources-checks-and-geoip-together) можно получить с нескольких зеркал с повторным использованием полностью загруженных и сверенных файлов.
 - В **Шлюзе** доступна [проверка IP по сведениям proxycheck.io](connection-review.md#check-my-ip-or-a-measured-exit). Двойной сигнал риска при проверке выбранного выхода ограничивает новые подключения в текущем процессе. Сетевой запрос возможен только после согласия.
 - В Desktop появились [смена и возврат корпоративного PAC](corporate-pac.md#смена-и-возврат-в-desktop), [порог подтверждения домашнего IP](provider-allowlist.md#wait-for-a-stable-home-connection) и номер сервиса при HTTP 502, 503 или 504 на нескольких маршрутах.
 - В CLI доступны [выборка по двум признакам IPv6](personal-history.md#export-ipv6-matches-for-your-program), [сверка полей двух HAR](owner-fetch.md#compare-verified-json-fields) и [продолжение архива локальных портов](export-events.md#continue-the-same-history).

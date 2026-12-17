@@ -1,4 +1,4 @@
-"""Verify Windows files without launching them and preserve the previous signed GUI."""
+"""Verify signed Windows builds and preserve the previous GUI before setup."""
 from __future__ import annotations
 
 import hashlib
@@ -51,6 +51,12 @@ try {
     [Console]::WriteLine($hash)
     [Console]::WriteLine($info.ProductName)
     [Console]::WriteLine($info.ProductVersion)
+    if ($info.FileDescription -and $info.FileDescription.StartsWith('Proxy Workbench GUI SHA256 ', [StringComparison]::Ordinal)) {
+        [Console]::WriteLine($info.FileDescription)
+    }
+    if ($env:PWB_INSTALLED) {
+        [Console]::WriteLine((Fingerprint $env:PWB_INSTALLED))
+    }
 } finally {
     $sha.Dispose()
     if ($setup) { $setup.Dispose() }
@@ -77,13 +83,13 @@ def _tools():
     raise OSError
 
 
-def verify_setup(package, candidate, recheck):
+def verify_setup(package, candidate, recheck, *, with_gui=False, installed=None):
     """Pin the signer to the running, independently trusted frozen GUI."""
     if (sys.platform != 'win32' or not package.name.endswith('-windows-x64-setup.exe')
             or package.name != check._target(candidate.version)
             or desktop.compare_versions(candidate.version, PRODUCT_VERSION) <= 0):
         raise check.Refusal('unsupported_desktop_target')
-    return _verify(recheck, package, candidate)
+    return _verify(recheck, package, candidate, with_gui=with_gui, installed=installed)
 
 
 def verify_running(recheck, *, with_pin=False):
@@ -136,7 +142,7 @@ def preserve_gui(pin, destination, recheck):
     return verify
 
 
-def _verify(recheck, package=None, candidate=None):
+def _verify(recheck, package=None, candidate=None, *, with_gui=False, installed=None):
     host = Path(sys.executable)
     if not desktop.frozen() or not host.is_absolute() or host.name.lower() != 'proxy-workbench-gui.exe':
         raise check.Refusal(_HOST)
@@ -176,6 +182,8 @@ def _verify(recheck, package=None, candidate=None):
     paths = [(host, _HOST)]
     if package is not None:
         paths.append((package, _SETUP))
+    if installed is not None:
+        paths.append((installed, _SETUP))
     for path, error in paths:
         result = desktop.signature_of(path, platform='win32', finder=lambda _: tool, runner=sdk)
         if not result.signed or result.kind != 'authenticode':
@@ -183,7 +191,8 @@ def _verify(recheck, package=None, candidate=None):
 
     report = probe([str(shell), '-NoProfile', '-NonInteractive', '-Command', _REPORT],
                    PWB_PID=str(os.getpid()), PWB_APP=str(host), PWB_APP_SHA256=digest.upper(),
-                   PWB_SETUP=str(package) if package is not None else '')
+                   PWB_SETUP=str(package) if package is not None else '',
+                   PWB_INSTALLED=str(installed) if installed is not None else '')
     if report.returncode == 10:
         raise check.Refusal(_HOST)
     lines = report.stdout.splitlines()
@@ -192,6 +201,14 @@ def _verify(recheck, package=None, candidate=None):
             raise check.Refusal(_HOST)
         check._artifact_digest(host, original, digest)
         return lines[0].decode('ascii').lower(), (host, original, digest)
+    if installed is not None and (len(lines) != 7 or lines.pop() != lines[0]):
+        raise check.Refusal(_SETUP)
+    gui = None
+    if len(lines) == 6:
+        marker = re.fullmatch(rb'Proxy Workbench GUI SHA256 ([a-fA-F0-9]{64})', lines.pop())
+        if not marker:
+            raise check.Refusal(_SETUP)
+        gui = marker.group(1).decode('ascii').lower()
     if (report.returncode or report.stderr or len(lines) != 5
             or not re.fullmatch(rb'[A-F0-9]{64}', lines[0]) or lines[0] != lines[1]):
         raise check.Refusal(_SETUP)
@@ -200,4 +217,10 @@ def _verify(recheck, package=None, candidate=None):
     if lines[3:] != [PRODUCT_NAME.encode('ascii'), candidate.version.encode('ascii')]:
         raise check.Refusal('windows_product_mismatch')
     check._artifact_digest(host, original, digest)
-    return lines[0].decode('ascii').lower(), (host, original, digest)
+    result = lines[0].decode('ascii').lower(), (host, original, digest)
+    return (*result, gui) if with_gui else result
+
+
+def watch_setup():
+    from .desktop_updates_restart import watch
+    return watch()

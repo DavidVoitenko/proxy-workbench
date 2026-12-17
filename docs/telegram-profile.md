@@ -1,11 +1,14 @@
 # Export personal SOCKS5 settings for Telegram
 
 Save a private HTML page with a Telegram setup link and a QR code for
-each SOCKS5 endpoint you own. The exporter works offline. It reads a saved
-Fresh JSON file without fetching lists, contacting servers, opening Telegram
-or changing your settings.
+each SOCKS5 endpoint you own. The exporter works offline. Choose a Fresh
+JSON download for addresses without credentials or the [encrypted personal
+file](storage.md) for addresses with a username and password. Neither
+export fetches lists, contacts servers, opens Telegram or changes settings.
 
 ## Prepare and export
+
+For addresses without credentials, use Fresh JSON.
 
 1. In Workbench **Results → Fresh**, filter to your recently checked SOCKS5
    endpoints. Include only servers you know require no credentials. Download
@@ -30,6 +33,60 @@ Batch mode requires a recorded latency for each address. The page lists
 the lowest measured latency first and keeps the file order for ties.
 The single-result mode still accepts `null` latency.
 
+## Export from the encrypted file
+
+**The HTML, setup links and QR codes contain plaintext credentials.**
+Use a private local folder outside the Workbench data directory. Avoid
+shared folders, cloud sync, online scanners, screenshots and browser
+extensions that read local files. Delete the page when finished. If a
+copy escaped your control, rotate the password on the proxy server.
+
+1. In **Sources → Encrypted file**, use only your own SOCKS5 accounts.
+   Save a private check profile in that file with URL
+   `https://telegram.org/`, expected status `200` and required text
+   `Telegram`. Run the check for those accounts. This separate check
+   contacts the website through the proxy. Its success only confirms the
+   website response. It does not test the Telegram app or calls.
+2. Note the rows in the encrypted file, lock it and close Workbench.
+   Run the preview against the folder containing `personal.pwv`.
+   Enter its passphrase at the hidden prompt. For automation,
+   `--passphrase-stdin` reads one line from a pipe on either command.
+   Never put passwords in arguments.
+
+```sh
+python -m proxy_workbench telegram-profile --data ./workbench
+```
+
+3. Review `rows` sorted by measured latency. Each has a one-based
+   `file_row` in the full encrypted list, `checked_at` in Unix seconds,
+   `latency_ms` and a selection `token`. The preview omits addresses and
+   credentials. Replace the placeholders below with tokens for 1–32
+   distinct addresses you recognize. Use `--confirm` to confirm ownership
+   and `--confirm-credentials` to approve the plaintext export.
+
+```sh
+python -m proxy_workbench telegram-profile --data ./workbench \
+  --select TOKEN1 TOKEN2 --output ./phone.html --confirm --confirm-credentials
+```
+
+Only authenticated SOCKS5 accounts with a successful **latest** check on
+the current credential revision qualify. The saved profile must match
+the URL and response requirements above. A name alone is insufficient.
+An empty preview means no accounts qualified. Future or ambiguous checks,
+checks aged 900 seconds or more, missing latency, expired, quarantined,
+over-budget and locally blocked accounts are excluded. The exporter
+compares hostnames with local rules without resolving them.
+
+You can reuse a token while its check is fresh and the encrypted file
+and local denylist rules remain unchanged. Each export still requires
+the vault passphrase and both confirmations. If an account becomes
+ineligible before publication, the entire export fails. Repeat the preview
+after rechecking accounts or changing the data.
+
+The page sorts by increasing latency and keeps selection order for ties.
+The 213-byte limit applies to the whole encoded link, including
+the credentials. A longer link cancels the export (`qr_too_long`).
+
 ## Choose a saved address
 
 Open the file in a browser. Each entry shows its server and port, recorded
@@ -42,12 +99,14 @@ The page embeds the same QR encoder used by Workbench. It needs no
 external scripts, Node installation, QR service or internet access to
 display the codes. Links also work with JavaScript disabled. Each follows
 the [Telegram SOCKS5 syntax](https://core.telegram.org/api/links#socks5-proxy-links)
-and supplies only `server` and `port`. The client may connect to the proxy
+and supplies `server` and `port`. Encrypted-file exports also include
+`user` and `pass`. Percent encoding provides no secrecy. The client
+may receive credentials and connect to the proxy
 when you activate the link. MTProto and SOCKS5h are outside this export.
 
 ## Input and privacy
 
-The input must be a regular local UTF-8 file of up to 2 MiB in the
+The Fresh JSON input must be a regular local UTF-8 file of up to 2 MiB in the
 six-field Fresh JSON format. This example uses documentation addresses
 and illustrative Unix timestamps.
 
@@ -91,9 +150,10 @@ continued availability. **Saved links and QR codes never expire on their
 own.** Changes to the JSON file do not update a saved page. Recheck the
 address before reusing an old page.
 
-Only file paths and flags belong on the command line. Workbench creates
+Only paths, flags and preview tokens belong on the command line. Workbench creates
 a new file without overwriting an existing path. On POSIX the file uses
 owner-only permissions. On Windows choose a folder with a private access
 control list. The command prints a JSON status without addresses, links
-or file paths. Batch mode includes the exported `count`. Exit 0 means the
-file was saved. Exit 2 returns a fixed error on stderr.
+or file paths. Batch and encrypted-file exports include the exported `count`.
+Exit 0 means the preview succeeded or the requested file was saved.
+Exit 2 returns a fixed error on stderr.

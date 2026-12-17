@@ -263,10 +263,12 @@ def _scan_source_tree(
                 raise WorkspaceStoreError('instance_running')
             if name.startswith(_PENDING_TEMP_PREFIXES) or name.endswith('.tmp'):
                 raise WorkspaceStoreError('pending_changes')
+            # Windows DirEntry.stat() may report zero file IDs and link counts.
+            # Ask the filesystem for the actual identity without following links.
             if name.endswith(_WAL_SUFFIXES):
                 # Inspect before refusing to flag symlinks/hardlinks cleanly.
                 try:
-                    sinfo = entry.stat(follow_symlinks=False)
+                    sinfo = Path(entry.path).lstat()
                 except OSError:
                     raise WorkspaceStoreError('pending_wal_changes') from None
                 if stat.S_ISLNK(sinfo.st_mode) or _is_reparse_point(sinfo) or not stat.S_ISREG(sinfo.st_mode):
@@ -276,7 +278,7 @@ def _scan_source_tree(
                 raise WorkspaceStoreError('pending_wal_changes')
 
             try:
-                info = entry.stat(follow_symlinks=False)
+                info = Path(entry.path).lstat()
             except OSError:
                 raise WorkspaceStoreError('source_changed') from None
             if stat.S_ISLNK(info.st_mode) or _is_reparse_point(info):

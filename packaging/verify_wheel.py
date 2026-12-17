@@ -34,6 +34,7 @@ def verify(path):
                        'vpn_windows_profile_status', 'dns_gateway_region', 'scrapoxy_inventory', 'owner_fetch_receipts',
                        'vpn_linux_home_resume', 'dns_lab_windows', 'export_events_repo', 'mcp_playwright_windows',
                        'change_monitor_snapshot', 'exit_screen', 'ipv6_pair_export', 'portable_upgrade',
+                       'desktop_updates_restart', 'device_bundle_linux', 'personal_dial', 'scrapoxy_port',
                        'group_network_lab', 'network_lab', 'network_recovery', 'proposal_sample', 'source_sample',
                        'private_matches', 'phone_control_port', 'api_job_reads', 'corporate_pac_policy',
                        'route_policy', 'vpn_leaks', 'vpn_wake', 'vpn_observe_pair',

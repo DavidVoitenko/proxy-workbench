@@ -155,7 +155,8 @@ class Decisions(unittest.TestCase):
 
     def test_only_known_stopped_service_errors_reach_desktop(self):
         for state, error, specific, expected in (
-                ('stopped', 1066, 6, 6), ('stopped', 1066, 8, 8), ('stopped', 1066, 10, None),
+                ('stopped', 1066, 6, 6), ('stopped', 1066, 8, 8), ('stopped', 1066, 10, 10),
+                ('stopped', 1066, 11, None),
                 ('stopped', 5, 6, None), ('active', 1066, 6, None)):
             observation = (state, 0 if state == 'stopped' else 119, 1, error, specific, _PATH)
             with patch.object(service, '_observe', return_value=observation):

@@ -1,17 +1,20 @@
-"""Export your Fresh SOCKS5 results as a private offline Telegram setup page."""
+"""Export your Fresh or encrypted personal SOCKS5 results as a private offline Telegram setup page."""
 from __future__ import annotations
 
 import argparse
 import base64
-from dataclasses import dataclass
+from contextlib import ExitStack, closing
+from dataclasses import dataclass, field
 from datetime import datetime, timezone
 import hashlib
 from html import escape
 from importlib.resources import files
 import json
+import re
+import sqlite3
 import sys
 import time
-from urllib.parse import urlencode
+from urllib.parse import quote, urlencode
 
 from . import core, exportsvc, personal, route_policy, vpn_sensitive
 from .backup_guard import contains_credential
@@ -33,6 +36,7 @@ class _Measurement:
     checked: float
     deadline: float
     latency: float | None
+    credentials: tuple[str, str] | None = field(default=None, repr=False)
 
 
 def _stamp(path):
@@ -54,10 +58,7 @@ def _snapshot(source, error='invalid_result'):
         raise ProfileError(error) from None
 
 
-def _measurement(row):
-    if not row['min_target_reliability']:
-        raise ProfileError('unconfirmed_result')
-    uri = row['proxy']
+def _endpoint(uri):
     if contains_credential(uri):
         raise ProfileError('invalid_result')
     entry = personal.parse_entry(uri)
@@ -70,6 +71,13 @@ def _measurement(row):
     host = route_policy._host(endpoint.host)
     if type(host) is str and vpn_sensitive._name(host) != host:
         raise ProfileError('invalid_result')
+    return endpoint
+
+
+def _measurement(row):
+    if not row['min_target_reliability']:
+        raise ProfileError('unconfirmed_result')
+    endpoint = _endpoint(row['proxy'])
     checked = row['checked_at']
     deadline = min(row['valid_until'], checked + core.DEFAULT_MAX_AGE_SECONDS)
     return _Measurement(endpoint, checked, deadline, row['latency_ms'])
@@ -140,7 +148,10 @@ def _utc(timestamp):
 
 def _section(item, number):
     endpoint = item.endpoint
-    link = 'tg://socks?' + urlencode(dict(server=endpoint.host, port=endpoint.port))
+    fields = dict(server=endpoint.host, port=endpoint.port)
+    if item.credentials is not None:
+        fields['user'], fields['pass'] = item.credentials
+    link = 'tg://socks?' + urlencode(fields, quote_via=quote)
     # Workbench makeQR uses byte mode, level M, up to version 10 (213 bytes).
     if len(link.encode('ascii')) > 213:
         raise ProfileError('qr_too_long')
@@ -160,6 +171,8 @@ Measurement expires {_utc(item.deadline)}</p>
 def _page(results):
     sections = ''.join(_section(item, i) for i, item in enumerate(results, 1))
     script, digest = qr_script('telegram-batch' if len(results) > 1 else 'telegram')
+    warning = ('<p><strong>Links and QR codes contain plaintext usernames and passwords.</strong> '
+               'Only use a trusted scanner on your own device.</p>' if results[0].credentials else '')
     return f"""<!doctype html>
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -167,7 +180,7 @@ def _page(results):
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-{digest}'; base-uri 'none'; form-action 'none'">
 <title>Telegram SOCKS5 · Proxy Workbench</title></head>
 <body><main><h1>Telegram SOCKS5</h1>
-<p>Keep this file private. Scan one code or open its link on your device.</p>
+{warning}<p>Keep this file private. Scan one code or open its link on your device.</p>
 <p>Workbench did not test Telegram connectivity or calls. Links have no automatic expiry.
 Recheck the address before using an old link.</p>
 {sections}</main><script>{script}</script></body></html>
@@ -205,6 +218,130 @@ def export(source, output, *, confirmed=False, batch=False):
     return status
 
 
+def _eligible(desk, item, task, rules):
+    from . import personal_history, proxybroker_serve
+    if (not proxybroker_serve._fresh(item) or not item['proxy'].startswith('socks5://')
+            or rules.match(item['proxy']) or not personal_history._number(item['latency_ms'])):
+        return False
+    # The summary excludes future events and averages latency. Match the
+    # exact last attempt to the private row, including its recorded latency.
+    stamp = item['checked_at']
+    row = desk._db['file'].execute(
+        'SELECT events FROM personal_history WHERE id=? AND revision=?',
+        (item['id'], item['revision'])).fetchone()
+    latest = [e for e in personal_history._events(row[0]) if e.at >= stamp] if row else []
+    if len(latest) != 1 or (item['history']['trimmed_at'] or 0) >= stamp:
+        return False
+    event = latest[0]
+    return (event.at == stamp and event.status == 'passed' and event.task == task
+            and event.origin == 'https://telegram.org' and event.latency == item['latency_ms'])
+
+
+def _candidates(desk, ids=None):
+    from . import personal_history, personal_profiles, proxybroker_serve, proxytool
+    # Match the Telegram website preset, never a similarly named profile.
+    task = personal_history.profile_id(dict(url='https://telegram.org/', statuses=[200], contains='Telegram'))
+    if not any(row['id'] == task for row in personal_profiles.entries(desk._db)):
+        raise ProfileError('profile_not_found')
+    data = desk.path.parent
+    proxybroker_serve._regular(data / 'denylist.txt', missing=True)
+    rules = proxytool.load_local_denylist(data)
+    if rules.error or rules.invalid:
+        raise ProfileError('invalid_denylist')
+    rows = {}
+    for position, item in enumerate(desk._items(access_ids=ids), 1):
+        if not _eligible(desk, item, task, rules):
+            continue
+        endpoint = _endpoint(item['proxy'])
+        # No password-derived value or access ID leaves the desk. A change
+        # of vault, policy, account revision or measurement voids the token.
+        binding = [desk._file.stamp, rules.digest, task, item['id'], item['revision'], item['checked_at']]
+        token = hashlib.sha256(json.dumps(binding).encode()).hexdigest()[:32]
+        public = dict(token=token, file_row=position, checked_at=item['checked_at'], latency_ms=item['latency_ms'])
+        rows[token] = item, endpoint, public
+    desk._file.require_current(desk._file.unlock_id)
+    return rows
+
+
+def _from_vault(desk, selected, target, parent):
+    from . import workspace_transfer
+    rows = _candidates(desk)
+    if not selected:
+        preview = sorted((row for _, _, row in rows.values()), key=lambda row: row['latency_ms'])
+        return dict(rows=preview)
+    if not rows.keys() >= set(selected):
+        raise ProfileError('selection_changed')
+    chosen = [rows[token] for token in selected]
+    if len({endpoint for _, endpoint, _ in chosen}) != len(chosen):
+        raise ProfileError('duplicate_endpoint')
+    store = desk._store('file')
+    results = []
+    for item, endpoint, _ in chosen:
+        access = desk._access(store, item)
+        with store.resolve(access.id, access_revision=item['revision']) as resolved:
+            credentials = (personal._credential(resolved.username, 'socks5', login=True),
+                           personal._credential(resolved.password, 'socks5'))
+        stamp = item['checked_at']
+        results.append(_Measurement(endpoint, stamp, stamp + core.DEFAULT_MAX_AGE_SECONDS,
+                                    item['latency_ms'], credentials))
+    results.sort(key=lambda result: result.latency)
+    _require_fresh(results)
+
+    def recheck():
+        current = _candidates(desk, [item['id'] for item, _, _ in chosen])
+        if not current.keys() >= set(selected):
+            raise ProfileError('selection_changed')
+        _require_fresh(results)
+
+    workspace_transfer._publish_file(target, _page(results), parent, recheck)
+    return dict(written=True, format='html', telegram_tested=False, count=len(results))
+
+
+def _vault_command(args):
+    from . import file_vault, group_plan, proxybroker_serve, proxytool, secrets, workspace_transfer
+    from .maintenance import exclusive_lock
+
+    if (len(args.data) != 1 or args.batch or len(args.output or ()) != int(bool(args.select))
+            or not args.select and (args.confirm or args.confirm_credentials)
+            or len(args.select) > MAX_BATCH or len(set(args.select)) != len(args.select)
+            or any(not re.fullmatch('[a-f0-9]{32}', token) for token in args.select)):
+        raise ProfileError('invalid_arguments')
+    if args.select and not (args.confirm and args.confirm_credentials):
+        raise ProfileError('confirmation_required')
+    if not file_vault.supported():
+        raise ProfileError('vault_unsupported')
+    try:
+        data = group_plan._check_folder(workspace_transfer._local_path(args.data[0]))
+        target = parent = None
+        if args.output:
+            target = workspace_transfer._local_path(args.output[0])
+            if target.suffix.lower() != '.html' or target.is_relative_to(data) or ':' in target.name:
+                raise ProfileError('invalid_output')
+            parent = group_plan._check_folder(target.parent).lstat()
+            if target.exists():
+                raise ProfileError('output_exists')
+        lock = data / group_plan.LOCK
+        proxybroker_serve._regular(lock, missing=True)
+        proxybroker_serve._regular(data / file_vault.FILENAME)
+        with ExitStack() as stack:
+            try:
+                stack.enter_context(exclusive_lock(lock))
+            except RuntimeError:
+                raise ProfileError('gui_or_manager_busy') from None
+            desk = stack.enter_context(closing(personal.PersonalDesk(data, file_only=True)))
+            proxybroker_serve._unlock(desk, args.passphrase_stdin)
+            return _from_vault(desk, args.select, target, parent)
+    except ProfileError:
+        raise
+    except (group_plan.PlanError, workspace_transfer.WorkspaceTransferError, personal.PersonalError) as exc:
+        raise ProfileError(exc.code) from None
+    except (proxybroker_serve.ServeError, file_vault.VaultError) as exc:
+        raise ProfileError(str(exc)) from None
+    except (OSError, sqlite3.Error, TypeError, ValueError, RuntimeError, OverflowError, KeyError, IndexError,
+            secrets.SecretError, proxytool.WorkbenchError):
+        raise ProfileError('unavailable') from None
+
+
 class _Parser(argparse.ArgumentParser):
     def error(self, message):
         raise ProfileError('invalid_arguments')
@@ -212,21 +349,33 @@ class _Parser(argparse.ArgumentParser):
 
 def _parser() -> argparse.ArgumentParser:
     parser = _Parser(prog='proxy-workbench telegram-profile', description=__doc__, allow_abbrev=False)
-    parser.add_argument('--file', required=True, action='append', metavar='PATH', help='Fresh JSON file')
-    parser.add_argument('--output', required=True, action='append', metavar='PATH', help='New private .html file')
+    source = parser.add_mutually_exclusive_group(required=True)
+    source.add_argument('--file', action='append', metavar='PATH', help='Fresh JSON file without credentials')
+    source.add_argument('--data', action='append', metavar='DIR',
+                        help='Preview eligible personal.pwv entries in a stopped Workbench folder')
+    parser.add_argument('--select', nargs='+', action='extend', default=[], metavar='TOKEN',
+                        help=f'Export 1–{MAX_BATCH} preview tokens from --data by latency')
+    parser.add_argument('--passphrase-stdin', action='store_true', help='Read vault passphrase from a pipe')
+    parser.add_argument('--confirm-credentials', action='store_true',
+                        help='Allow plaintext usernames and passwords in selected links and QR codes')
+    parser.add_argument('--output', action='append', metavar='PATH', help='New private .html file')
     parser.add_argument('--batch', action='store_true',
                         help=f'Export up to {MAX_BATCH} distinct results in ascending latency order')
     parser.add_argument('--confirm', action='store_true',
-                        help='Confirm export of your own addresses that require no credentials')
+                        help='Confirm ownership of selected addresses (no credentials for --file)')
     return parser
 
 
 def main(argv=None):
     try:
         args = _parser().parse_args(argv)
-        if len(args.file) != 1 or len(args.output) != 1:
-            raise ProfileError('invalid_arguments')
-        result = export(args.file[0], args.output[0], confirmed=args.confirm, batch=args.batch)
+        if args.data:
+            result = _vault_command(args)
+        else:
+            if (len(args.file) != 1 or len(args.output or ()) != 1 or args.select
+                    or args.passphrase_stdin or args.confirm_credentials):
+                raise ProfileError('invalid_arguments')
+            result = export(args.file[0], args.output[0], confirmed=args.confirm, batch=args.batch)
     except ProfileError as error:
         print(json.dumps(dict(error=str(error))), file=sys.stderr)
         return 2

@@ -57,7 +57,10 @@ class TieredSessions(desktop.DesktopRoutes):
             self.assertEqual((action, body), ('listener-status', {}))
             return {'listener': {'id': access, 'url': f'http://127.0.0.1:{port}', 'device_metered': True}}
 
-        server.app = SimpleNamespace(token=letter * 43, port=port, personal=SimpleNamespace(handle=personal))
+        data = self.desktop.app.data / letter
+        data.mkdir(mode=0o700)
+        server.app = SimpleNamespace(token=letter * 43, port=port, data=data,
+                                     personal=SimpleNamespace(handle=personal))
         return {'api_port': server.server_port, 'api_token': server.app.token, 'access_id': access, 'port': port}
 
     def select(self, app, *, allow_public):

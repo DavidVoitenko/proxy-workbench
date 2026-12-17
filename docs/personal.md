@@ -25,6 +25,10 @@ Each selected access gets a GET request. The checker allows eight concurrent che
 
 When checking several providers manually, the desk alternates between them if one provider could occupy every slot. As long as another provider can start, it gets a turn before the first fills the last slot. Checks keep their selection order within each provider. Results appear in their original rows as they finish. [Provider limits](provider-limits.md) still apply.
 
+### When one IP family is unreachable
+
+For a personal check or a connection through the personal port, Workbench can use the first IPv4 and IPv6 addresses from one lookup of your proxy host. If the first family is unavailable or has no route **before TCP connects**, the other can be tried once within the same time limit. A blocked first address stops the attempt. A blocked alternative is never used. A timeout, connection refusal, TLS error or failed login does not switch families. Explicitly pinned addresses keep their original selection.
+
 ## Manage a list together
 
 Open **Sources → My proxies**. The counters above the table cover all

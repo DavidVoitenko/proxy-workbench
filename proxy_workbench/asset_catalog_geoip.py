@@ -1,7 +1,7 @@
 """Install authenticated DB-IP data offline. Retain the signed version floor on recovery."""
 from __future__ import annotations
 
-from contextlib import contextmanager, suppress
+from contextlib import contextmanager, nullcontext, suppress
 import json
 import os
 import re
@@ -55,10 +55,14 @@ def _latest(history, public):
     return highest, doc
 
 
+def _stamps(target):
+    return dict(data=str(target.parent.parent), identity=_stamp(target.parent.parent, folder=True),
+                database=_stamp(target), metadata=_stamp(geo.meta_path(target)))
+
+
 def _snapshot(target):
     meta = geo.meta_path(target)
-    state = dict(data=str(target.parent.parent), identity=_stamp(target.parent.parent, folder=True),
-                 database=_stamp(target), metadata=_stamp(meta))
+    state = _stamps(target)
     raw = _read_bounded(target, geoip.MAX_DOWNLOAD_BYTES, 'geoip_too_large') if state['database'] else None
     status = _read_bounded(meta, 4096, 'invalid_geoip_metadata') if state['metadata'] else b'{}'
     state.update(sha256=_sha(raw) if raw is not None else None, meta_sha256=_sha(status))
@@ -143,7 +147,18 @@ def _mark_applied(folder):
         files.publish_private_file(marker, b'1')
 
 
-def install(args, public, doc, signature, raw, unchanged):
+def _installed_status(status, version):
+    try:
+        record = json.loads(status.decode('ascii'), object_pairs_hook=dist._unique)
+        return (type(record) is dict and record.keys() == {'kind', 'version', 'installed_at'}
+                and record['kind'] == geo.COUNTRY_DATABASE and record['version'] == f'catalog-v{version}'
+                and type(record['installed_at']) in (int, float) and record['installed_at'] > 0
+                and _json(record) == status)
+    except (ValueError, RecursionError):
+        return False
+
+
+def install(args, public, doc, signature, raw, unchanged, *, allow_current=False, writer=None):
     target, history = _paths(args.data)
     root = dist._local(args.directory)
     _require(not target.is_relative_to(root) and not root.is_relative_to(target.parent), 'unsafe_path')
@@ -159,6 +174,14 @@ def install(args, public, doc, signature, raw, unchanged):
         # bytes are already live. Only allow the original metadata to be finished.
         _require(doc == latest and not _stamp(folder / 'restored'), 'version_not_newer')
         original = _receipt(folder)
+        # A combined update can be interrupted after GeoIP but before the
+        # bundle switch. Authenticate the live database and its status in place.
+        if (allow_current and _stamp(folder / 'applied') and state['sha256'] == doc['assets']['geoip']['sha256']
+                and _installed_status(status, args.version)):
+            unchanged()
+            _check(target, state)
+            return dict(code='geoip_current', applied=False, highest_version=highest,
+                        previous_sha256=original['sha256'], state_sha256=_sha(_json(state)))
         finish_status = (state['sha256'] == doc['assets']['geoip']['sha256']
                          and state['meta_sha256'] == original['meta_sha256'])
         _require(finish_status or (not _stamp(folder / 'applied') and before == original),
@@ -195,7 +218,7 @@ def install(args, public, doc, signature, raw, unchanged):
                  and not _stamp(folder / 'applied'), 'changed_file')
         unchanged()
 
-    with _writer(target, state) as writer:
+    with (_writer(target, state) if writer is None else nullcontext(writer)) as writer:
         check_previous()
         if not resume:
             _reserve(history, folder, doc, signature, before, previous, status, check_previous)

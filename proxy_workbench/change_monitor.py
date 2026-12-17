@@ -84,14 +84,20 @@ class _Route:
     def __init__(self, port, confirmed, desktop, owner):
         if confirmed is not True:
             raise MonitorError('personal_confirmation_required')
+        self.meter = None
         self.desktop = desktop
         self.owner = owner
         if desktop is not None:
-            from .change_monitor_desktop import DesktopSession
+            from .change_monitor_desktop import AssignedMeter, DesktopSession, TrustedSession
             if port is not None or not isinstance(desktop, DesktopSession):
                 raise MonitorError('invalid_arguments')
             port, self.limits = desktop.approved_route(owner)
             self.binding = ['desktop', desktop.access_id, port, self.limits]
+            if isinstance(desktop, TrustedSession):
+                self.meter = AssignedMeter(desktop, owner, f'http://{_HOST}:{port}', self.limits['device_budget'])
+                # Between commands the grant and balance may change. The
+                # owner's approved assignment and port must stay the same.
+                self.binding = ['trusted-port', port, desktop.assignment, self.meter.mapping]
         else:
             if type(port) is not int or not 1024 <= port <= 65535:
                 raise MonitorError('invalid_port')
@@ -102,6 +108,11 @@ class _Route:
     def verify(self):
         if self.desktop is not None and self.desktop.approved_route(self.owner) != (self.port, self.limits):
             raise MonitorError('personal_route_changed')
+        if self.meter:
+            self.meter.verify()
+
+    def report(self):
+        return self.meter.report() if self.meter else {}
 
     def ready(self):
         _check(self.port)
@@ -197,6 +208,7 @@ def prepare(port: int | None = None, *, confirmed=False, output=None, reuse_seco
                 result.update(checks=checks, changes=changes, paused=True)
         if output is not None and not periodic:
             route.verify()
+        result.update(route.report())
         return result
     except MonitorError:
         raise
@@ -310,6 +322,8 @@ def _parser():
     source.add_argument('--personal-port', type=int, action=_Once, help='Current port from My proxies')
     source.add_argument('--desktop-stdin', action='store_true',
                         help='Read trusted Desktop session JSON from a private pipe. Requires --confirm-owner')
+    parser.add_argument('--trusted-port', action='store_true',
+                        help='Pin a reviewed two-exit Desktop assignment. Include port and assignment on stdin')
     parser.add_argument('--confirm-personal', required=True, action='store_true',
                         help='I approve using my selected dedicated personal gateway')
     destination = parser.add_mutually_exclusive_group()
@@ -347,9 +361,11 @@ def main(argv=None):
     args = _parser().parse_args(argv)
     try:
         desktop = None
+        if args.trusted_port and not args.desktop_stdin:
+            raise MonitorError('invalid_arguments')
         if args.desktop_stdin:
-            from .change_monitor_desktop import DesktopSession
-            desktop = DesktopSession.from_stdin()
+            from .change_monitor_desktop import DesktopSession, TrustedSession
+            desktop = (TrustedSession if args.trusted_port else DesktopSession).from_stdin()
         if args.changedetection is None and (args.checks is not None or args.confirm_periodic):
             raise MonitorError('invalid_arguments')
         if args.changedetection is not None:
@@ -370,7 +386,8 @@ def main(argv=None):
             route.ready()
             settings = ({'PROXY_SERVER': route.url} if args.client_settings == 'firecrawl'
                         else {'proxy_config': {'server': route.url}})
-            result = dict(ok=True, identity_verified=True, client=args.client_settings, settings=settings)
+            result = dict(ok=True, identity_verified=True, client=args.client_settings, settings=settings,
+                          **route.report())
         elif args.crawl4ai is not None or args.firecrawl is not None:
             from .change_monitor_crawl4ai import monitor
             if args.reuse_seconds is not None:

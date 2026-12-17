@@ -31,7 +31,7 @@ class MixedProviders(unittest.TestCase):
         self.sent = []
         self.snapshot = None
 
-        async def resolve(endpoint):
+        async def resolve(endpoint, *, dual=False):
             if endpoint.host.startswith('slow-'):
                 await asyncio.wait_for(gate.wait(), 4)
             return '192.0.2.1'
