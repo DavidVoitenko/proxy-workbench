@@ -125,6 +125,36 @@ The Desktop history and both `service-evidence --data` modes automatically
 use a matching direct control saved in the job database. No extra file
 is required. Old jobs without a recorded control remain unconfirmed.
 
+#### Check your own endpoint once in Desktop
+
+1. Open **Results → Local check failures** immediately after a public check.
+   Choose the job, then **Check recovery** on the failed row. Reading this
+   history and choosing **Preview a direct check** use only local data.
+2. Check the first target's exact URL and the profile revision. Continue only
+   for a target you own and are authorized to test. **The check uses network
+   traffic outside the proxy and exposes your direct IP.** It resolves the
+   target and `example.com`, opens TCP to `1.1.1.1:443` and sends one direct
+   HTTPS GET to the target. It follows no redirects and makes no retries.
+3. Tick the ownership confirmation and choose **Check directly once**.
+   A preview lasts at most 30 seconds. The check must **finish** within 60
+   seconds of the original measurement and before its expiry. Closing the
+   view after sending does not cancel the request.
+4. Read the updated selected window. Desktop reports the direct HTTP status
+   if available. A saved result is shared by eligible observations of that
+   job and appears in `service-evidence`. Insufficient or conflicting evidence
+   leaves the cause unknown. A second Desktop check for that job is refused.
+
+Desktop requires a complete series with a failure for the profile's first
+target, a unique GET without custom headers, a public HTTPS domain on port
+443 and a simple path without credentials, query or fragment. IP literals,
+internal names, suspicious paths and ambiguous destinations are refused.
+DNS runs only after consent. It must return one distinct public address.
+The connection uses that address and verifies TLS for the approved host.
+If the selection, measurement or profile changes, open a fresh preview.
+Desktop cannot take a replacement URL from the browser.
+
+#### Record a control from the CLI
+
 **Only if you want to send direct requests**, run the existing
 `diagnose control` command just after a completed public check. It resolves
 `example.com`, opens TCP to `1.1.1.1:443` and sends a direct GET to the first

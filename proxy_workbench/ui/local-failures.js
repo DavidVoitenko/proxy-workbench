@@ -135,6 +135,58 @@
     return node('section', '', node('div', 'button-row', node('label', '', local('engine'), backend), modelField),
       note, ask, output);
   }
+  const controlLabel = (key, values) => uiLabel('directControl.' + key, values);
+  function directCheck(selection, current, refresh) {
+    const route = '/api/results/direct-control';
+    const panel = node('section');
+    const status = node('div');
+    status.setAttribute('role', 'status');
+    function failed(error) {
+      if (!current()) return;
+      const code = error?.code;
+      const known = ['control_preview','control_changed','control_unavailable','control_busy','control_exists',
+        'control_first','control_expired','control_target','control_dns','control_address','control_unsaved'];
+      status.replaceChildren(controlLabel(known.includes(code) ? code : 'unknown'));
+      preview.disabled = false;
+    }
+    const preview = button(controlLabel('preview'), async () => {
+      if (!current() || preview.disabled) return;
+      preview.disabled = true;
+      status.textContent = uiLabel('provider.loading');
+      try {
+        const start = performance.now();
+        const data = await api(route, {...selection, action:'preview'});
+        if (!current()) return;
+        const remaining = data.expires_ms - (performance.now() - start);
+        if (!(remaining > 0 && remaining <= 30000)) return failed({code:'control_preview'});
+        const owner = node('input');
+        owner.type = 'checkbox';
+        owner.autocomplete = 'off';
+        const run = button(controlLabel('run'), async () => {
+          if (!current() || !owner.checked || run.disabled) return;
+          run.disabled = true;
+          clearTimeout(timer);
+          status.textContent = controlLabel('wait');
+          try {
+            const result = await api(route, {...selection, action:'run', preview_token:data.preview_token,
+              owner:owner.checked, confirm:true});
+            if (!current()) return;
+            if (result.saved !== true) throw new Error();
+            await refresh(result);
+          } catch (error) { failed(error); }
+        });
+        run.disabled = true;
+        owner.addEventListener('change', () => { run.disabled = !owner.checked; });
+        const timer = setTimeout(() => failed({code:'control_preview'}), remaining);
+        const info = controlLabel('target', {revision:fmt(data.revision), seconds:fmt(Math.ceil(remaining / 1000))});
+        status.replaceChildren(node('p', '', info), node('code', '', data.target),
+          node('p', '', controlLabel('warning')),
+          node('div', 'button-row', node('label', '', owner, controlLabel('owner')), run));
+      } catch (error) { failed(error); }
+    });
+    panel.append(preview, status);
+    return panel;
+  }
   async function show(initial = '') {
     const id = ++revision;
     const title = node('h2', '', text('title'));
@@ -145,7 +197,7 @@
     status.setAttribute('role', 'status');
     status.textContent = uiLabel('provider.loading');
     jobs.disabled = true;
-    dialog.replaceChildren(node('div', 'dialog-heading', title, close), node('p', 'hint', text('hint')),
+    dialog.replaceChildren(node('div', 'dialog-heading', title, close), node('p', 'hint', controlLabel('hint')),
       node('div', 'button-row', node('label', '', text('job'), jobs), button(t('common.refresh'), () => show(initial))),
       controls, status, results, pager);
     if (!dialog.open) dialog.showModal();
@@ -185,42 +237,51 @@
         detail.replaceChildren(node('div', 'dialog-heading', title, dismiss), content);
         detail.hidden = false;
         detail.focus();
-        try {
-          const report = await api(path, {job_id, item:row.item, recovery:true});
-          if (!current()) return;
-          content.replaceChildren(node('p', 'hint', text('scope')),
-            node('p', '', label('historyCount', {used:fmt(report.used), total:fmt(report.total)})));
-          for (const target of report.targets) {
-            const heading = label('historyTarget', {n:fmt(target.target), incidents:fmt(target.incidents),
-              recoveries:fmt(target.recoveries), recurrences:fmt(target.recurrences)});
-            const list = node('ol');
-            let episode = 0;
-            for (const win of target.windows) {
-              const fields = [label('atOffset', {seconds:fmt(win.offset)})];
-              if (win.selected) fields.push(text('anchor'));
-              if (win.event === 'recovery') {
-                const delay = target.episodes[episode++]?.time_to_recovery_s;
-                fields.push(delay == null ? text('recovery') : label('recoveredAfter', {seconds:fmt(delay)}));
-              } else {
-                if (win.event) fields.push(text(win.event));
-                const name = {repeated_interruption:'interruption', rate_limit:'pause'}[win.finding] || win.finding;
-                fields.push(/^http_50[234]$/.test(name) ? 'HTTP ' + name.slice(5) : text(name));
-              }
-              const cause = {target:'pairedTarget', path:'pairedConnection', device_network:'pairedDevice'}[win.cause];
-              if (win.direct === 'passed') {
-                fields.push(text(win.service_event === 'recovery' ? 'pairedRecovery' : 'pairedPass'));
-              } else if (cause) {
-                fields.push(text(cause));
-              } else if (win.finding !== 'passed') {
-                fields.push(text(win.missing ? 'pairedMissing' : 'pairedUnknown'));
-              }
-              list.append(node('li', '', fields.join(' · ')));
+        async function refresh(direct) {
+          try {
+            const report = await api(path, {job_id, item:row.item, recovery:true});
+            if (!current()) return;
+            content.replaceChildren(node('p', 'hint', text('scope')),
+              node('p', '', label('historyCount', {used:fmt(report.used), total:fmt(report.total)})));
+            if (direct) {
+              const result = direct.status == null ? controlLabel('noStatus') : 'HTTP ' + direct.status;
+              content.append(node('p', '', result + ' · ' + controlLabel('saved')));
+            } else {
+              content.append(directCheck({job_id, item:row.item}, current, refresh));
             }
-            content.append(node('h4', '', heading), list);
+            for (const target of report.targets) {
+              const heading = label('historyTarget', {n:fmt(target.target), incidents:fmt(target.incidents),
+                recoveries:fmt(target.recoveries), recurrences:fmt(target.recurrences)});
+              const list = node('ol');
+              let episode = 0;
+              for (const win of target.windows) {
+                const fields = [label('atOffset', {seconds:fmt(win.offset)})];
+                if (win.selected) fields.push(text('anchor'));
+                if (win.event === 'recovery') {
+                  const delay = target.episodes[episode++]?.time_to_recovery_s;
+                  fields.push(delay == null ? text('recovery') : label('recoveredAfter', {seconds:fmt(delay)}));
+                } else {
+                  if (win.event) fields.push(text(win.event));
+                  const name = {repeated_interruption:'interruption', rate_limit:'pause'}[win.finding] || win.finding;
+                  fields.push(/^http_50[234]$/.test(name) ? 'HTTP ' + name.slice(5) : text(name));
+                }
+                const cause = {target:'pairedTarget', path:'pairedConnection', device_network:'pairedDevice'}[win.cause];
+                if (win.direct === 'passed') {
+                  fields.push(text(win.service_event === 'recovery' ? 'pairedRecovery' : 'pairedPass'));
+                } else if (cause) {
+                  fields.push(text(cause));
+                } else if (win.finding !== 'passed') {
+                  fields.push(text(win.missing ? 'pairedMissing' : 'pairedUnknown'));
+                }
+                list.append(node('li', '', fields.join(' · ')));
+              }
+              content.append(node('h4', '', heading), list);
+            }
+          } catch {
+            if (current()) content.textContent = text('historyGone');
           }
-        } catch {
-          if (current()) content.textContent = text('historyGone');
         }
+        await refresh();
       });
       show.setAttribute('aria-controls', detail.id);
       show.dataset.recovery = String(row.item);
