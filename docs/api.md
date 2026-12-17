@@ -679,6 +679,10 @@ The local HTTP server can reuse one idle read-only SQLite connection for
 job events and results. Each results batch reads a fresh committed snapshot
 and releases it before sending frames or waiting. Reconnecting with a
 cursor checks your current access and collection membership again.
+When replaying a saved job, the server skips the event scan for an
+archived or empty collection. For a partially cleared collection, only
+remaining members count toward the page limit. Resume with the last
+event ID. This stream does not use HTTP ETags.
 
 The server retains a bounded history shared by streams. Replaying a
 result refreshes its cursor without consuming another slot. A cursor

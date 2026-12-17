@@ -1924,15 +1924,19 @@ class JobStore:
 
     def result_events(self, job: Job, *, after_seq: int, limit: int):
         """Only committed observations still belonging to this job's live collection."""
+        # LIMIT 1 keeps SQLite from flattening EXISTS into a late join.
+        # Check the live, nonempty collection once before the ordered
+        # event scan. Skip removed items before fetching observations.
         return self._conn.execute(
             "SELECT v.seq,v.at,i.item_id,i.state,e.canonical,o.job_id,o.verdict "
-            "FROM job_event v CROSS JOIN job_item i ON i.job_id=v.job_id "
-            "AND i.item_id=json_extract(v.data_json,'$.item_id') "
+            "FROM collections c CROSS JOIN job_event v "
+            "CROSS JOIN job_item i ON i.job_id=v.job_id AND i.item_id=json_extract(v.data_json,'$.item_id') "
+            "CROSS JOIN membership m ON m.collection_id=c.id AND m.endpoint_id=i.endpoint_id "
             "CROSS JOIN observations o ON o.id=i.observation_id AND o.endpoint_id=i.endpoint_id "
             "CROSS JOIN endpoints e ON e.id=i.endpoint_id "
-            "CROSS JOIN membership m ON m.endpoint_id=e.id AND m.collection_id=? "
-            "CROSS JOIN collections c ON c.id=m.collection_id AND c.archived_at IS NULL "
-            "WHERE v.job_id=? AND v.seq>? AND v.type='item.verdict' "
+            "WHERE c.id=? AND c.archived_at IS NULL "
+            "AND EXISTS (SELECT 1 FROM membership WHERE collection_id=c.id LIMIT 1) "
+            "AND v.job_id=? AND v.seq>? AND v.type='item.verdict' "
             "AND i.state IN ('done','unreachable') AND o.profile_id=? AND o.profile_revision=? "
             "ORDER BY v.seq LIMIT ?",
             (job.collection_id, job.id, after_seq, job.scope.profile_id, job.scope.profile_revision, limit)
