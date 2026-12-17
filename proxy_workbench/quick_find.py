@@ -186,7 +186,7 @@ def _policy(wb, config, minimum):
     return policy, denylist
 
 
-def _matches(wb, identity, selected, policy, denylist, minimum, now, window, job_id=None):
+def _matches(wb, identity, selected, policy, denylist, minimum, now, window, job_id=None, *, poll=None):
     if not selected:
         return
     rows = engine._scoped_measurements(wb.conn, identity.profile_id, identity, engine.PUBLIC_ACCESS, policy,
@@ -195,6 +195,9 @@ def _matches(wb, identity, selected, policy, denylist, minimum, now, window, job
         if row.get('endpoint_id', endpoint) != endpoint:
             continue
         verdict = core.admit(row, identity, engine.PUBLIC_ACCESS, policy, now)
+        if poll is not None and verdict.time_state == core.TIME_FUTURE:
+            # This observation can become admissible without a database write.
+            poll.stable = False
         if not verdict.admitted or not engine.result_allowed(row, minimum, denylist=denylist, strict=policy.strict):
             continue
         yield dict(proxy=address, country=selected[address], checked_at=verdict.checked_at,
@@ -242,7 +245,7 @@ def _cached_candidates(conn, args, countries, geo, cap):
     return ids, selected
 
 
-def cached(wb, args, countries, *, cap, min_valid_seconds=0, timeout=15):
+def cached(wb, args, countries, *, cap, min_valid_seconds=0, timeout=15, poll=None):
     """Read one private snapshot. No run, source fetch, measurement or cache write."""
     started = time.monotonic()
     if not 1 <= args.want <= min(cap, 1000) or not cap <= 5000 or not 0 <= min_valid_seconds <= 86400:
@@ -253,6 +256,10 @@ def cached(wb, args, countries, *, cap, min_valid_seconds=0, timeout=15):
         identity = core.Scope(args.collection, args.profile, args.profile_revision, engine.snapshot_network(config))
         policy, denylist = _policy(wb, config, minimum)
         geo = geoip.CountryDB.load_optional(geoip.default_path(wb.data)) if countries else None
+        if poll is not None and poll.unchanged(wb, identity, policy, minimum, geo, denylist, min_valid_seconds):
+            if time.monotonic() - started >= timeout:
+                raise Refusal('deadline')
+            return None
         candidates, selected = _cached_candidates(wb.conn, args, countries, geo, cap)
         now = wb.clock()
 
@@ -263,7 +270,7 @@ def cached(wb, args, countries, *, cap, min_valid_seconds=0, timeout=15):
                     raise Refusal('deadline')
                 ids = candidates[start:start + 400]
                 window = (','.join('?' for _ in ids), ids)
-                yield from _matches(wb, identity, selected, policy, denylist, minimum, now, window)
+                yield from _matches(wb, identity, selected, policy, denylist, minimum, now, window, poll=poll)
 
         # A later cutoff can only remove a suffix of the longest-lived matches.
         best = heapq.nsmallest(args.want, matches(), key=lambda row: (-row['valid_until'], row['proxy']))

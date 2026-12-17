@@ -1571,6 +1571,7 @@ class WorkbenchService(apiv1.Service):
         self._lock = threading.RLock()
         self.started = self.clock()
         self._private_find_plans = {}
+        self._match_tags = {}
         self._progress_version = api_job_reads.ProgressVersion()
         self._reuse_stream_reader = False
         self._idle_stream_reader = None

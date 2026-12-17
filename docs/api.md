@@ -127,6 +127,17 @@ seconds left at `as_of`. Results use decreasing expiry, then address order.
 A 200 response with `missing > 0` is a short list. Use the explicit run below
 if you want to measure more endpoints. No job is scheduled by this read.
 
+For repeated reads, keep the weak `ETag` when supplied and send it unchanged
+in `If-None-Match` on the same request. A bodyless `304` confirms that the
+selection still meets the requested remaining lifetime. Keep the previous
+`as_of` and `elapsed_s` as the original sample times. Omit the header for a
+new timestamp. Always check `valid_until` before using an address.
+
+The server checks access, the active profile and database changes on each
+poll. It can return a full `200` even for identical items, for example after
+another write or a restart. It skips conditional reuse for future-dated
+observations, a local denylist file, or a country filter using a GeoIP file.
+
 ### Find matches in an approved private collection
 
 Use the helper shown above and set `COLLECTION_ID`, `PROFILE_ID` and

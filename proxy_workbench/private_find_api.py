@@ -4,10 +4,11 @@ from __future__ import annotations
 from contextlib import closing
 import hashlib
 import json
+import secrets
 import sqlite3
 import time
 
-from . import apiv1, collection_find, geoip, jobrunner, jobs, quick_find
+from . import apiv1, collection_find, db, geoip, jobrunner, jobs, quick_find
 from . import proxytool as engine
 from .source_assessment import Refusal
 
@@ -132,6 +133,64 @@ def matches(service, store, job):
         raise apiv1.ApiError('E_CONFLICT_REVISION', status=409) from None
 
 
+class _MatchPoll:
+    """Keep only an opaque validator, the selection digest and its time bounds."""
+
+    def __init__(self, service, call):
+        self.service = service
+        self.call = call
+        # Sample before opening the snapshot. A racing commit invalidates
+        # this stamp even when the initial response still sees the old rows.
+        self.version = service._progress_version.sample(service.db_path)
+        self.stable = False
+
+    def unchanged(self, wb, identity, policy, minimum, geo, denylist, min_valid_seconds):
+        # A local rule file or GeoIP can change independently of SQLite. With
+        # the old job-specific key, an expired row can reveal an older verdict.
+        if (self.version is None or geo is not None or (denylist is not None and denylist.rules)
+                or tuple(db.primary_key(wb.conn, 'results')) != db.RESULTS_KEY):
+            return False
+        try:
+            (wb.data / 'denylist.txt').stat()
+        except FileNotFoundError:
+            pass
+        except OSError:
+            return False
+        else:
+            return False
+        p = self.call.principal
+        self.key = apiv1.digest_of((self.call.params, self.call.query, p.key_id, p.kind,
+                                    p.collections, p.pools, sorted(p.permissions), p.expires_at,
+                                    p.revoked_at, identity.network_id, policy.strict, minimum))
+        self.stable = True
+        with self.service._lock:
+            previous = self.service._match_tags.get(self.call.offered)
+        if previous is None:
+            return False
+        version, key, at, until = previous
+        if (version != self.version or key != self.key
+                or self.service._progress_version.sample(wb.db_path) != version):
+            return False
+        now = wb.clock()
+        return at <= now and now + min_valid_seconds < until
+
+    def response(self, result):
+        if result is None:
+            return apiv1.MatchRead(None, self.call.offered)
+        if not self.stable:
+            return result
+        # Expiration removes a suffix in descending deadline order. Without a
+        # future observation, nothing can enter the selection as time advances.
+        until = min((item['valid_until'] for item in result['items']), default=float('inf'))
+        tag = 'W/"' + secrets.token_hex(16) + '"'
+        with self.service._lock:
+            tags = self.service._match_tags
+            tags[tag] = self.version, self.key, result['as_of'], until
+            if len(tags) > 32:
+                tags.pop(next(iter(tags)))
+        return apiv1.MatchRead(result, tag)
+
+
 def cached(service, call):
     """Only an authorized API key may receive saved, credential-free private results."""
     collection = call.params['id']
@@ -154,6 +213,7 @@ def cached(service, call):
         raise apiv1.field_error(field, 'invalid private search filters') from None
     if cap < args.want:
         raise apiv1.field_error('max_items', 'must be at least want')
+    poll = _MatchPoll(service, call) if type(call) is apiv1._MatchCall else None
     conn = service.connection()
     if conn is None:
         raise apiv1.ApiError('E_STATE_SNAPSHOT_STATIC', status=503)
@@ -161,7 +221,7 @@ def cached(service, call):
         with closing(conn):
             wb = engine.Workbench(service.data, db_path=service.db_path, clock=service.clock, conn=conn)
             result = quick_find.cached(wb, args, args.countries, cap=cap,
-                                       min_valid_seconds=minimum, timeout=call.deadline_s or 15)
+                                       min_valid_seconds=minimum, timeout=call.deadline_s or 15, poll=poll)
     except Refusal as exc:
         if str(exc) == 'unknown_collection':
             raise apiv1.ApiError('E_STATE_NOT_FOUND', status=404) from None
@@ -173,4 +233,4 @@ def cached(service, call):
     except (OSError, sqlite3.Error, engine.WorkbenchError):
         raise apiv1.ApiError('E_STATE_SNAPSHOT_STATIC', status=503) from None
     authorize()
-    return result
+    return poll.response(result) if poll is not None else result
