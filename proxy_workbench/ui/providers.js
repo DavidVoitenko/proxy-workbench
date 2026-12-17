@@ -1178,6 +1178,109 @@
     }
     await update({});
   }
+  function homeIP() {
+    const current = ++turn;
+    discard();
+    const text = (key, values) => uiLabel('bindIP.' + key, values);
+    const bar = el('div'), area = el('div'), message = hint('');
+    bar.className = 'card-title';
+    bar.append(el('h2', text('title')), button(uiLabel('traffic.refresh'), homeIP),
+      button(uiLabel('personal.close'), open));
+    message.setAttribute('role', 'status');
+    root.replaceChildren(bar, hint(text('setup')), message, area);
+    function reason(code, seconds) {
+      if (['revoked','move_limit','stale_snapshot','paused'].includes(code)) return text(code);
+      if (code === 'rate_limited') return text(code, {seconds});
+      if (code === 'account_unavailable' || code === 'vault_unavailable') return text('account');
+      if (code === 'sync_already_claimed' || code === 'invalid_home_state') return text('unknown');
+      if (code === 'busy') return uiLabel('provider.waitForTheCurrentOperationTo');
+      return text('review') + ' (' + code + ')';
+    }
+    async function request(payload, done) {
+      if (current !== turn || area.inert) return;
+      area.inert = true;
+      message.textContent = uiLabel('provider.loading');
+      try {
+        const data = await post('allowlist', payload);
+        if (current !== turn) return;
+        message.textContent = '';
+        if (!data.scope && data.error) {
+          message.textContent = payload.action === 'status' ? text('missing') : reason(data.error, data.wait_seconds);
+        } else done(data);
+      } catch {
+        if (current === turn) message.textContent = text('failure');
+      } finally {
+        area.inert = false;
+      }
+    }
+    function render(data) {
+      const {scope} = data;
+      area.replaceChildren(hint(text('plan', data)), hint(data.ips.join(' · ')));
+      if (data.record) area.append(hint(text('record', data)));
+      if (['add_unconfirmed','added_no_delete','removal_unconfirmed'].includes(data.state)) {
+        area.append(hint(text(data.state)), hint(text('unknown')));
+      } else if (data.state === 'verified') area.append(hint(text('verified')));
+      if (data.running) {
+        area.append(hint(data.stopping ? t('phase.stopping') : text('running', data)));
+        if (data.state === 'pending') area.append(hint(text('pending')));
+        if (!data.stopping) area.append(button(text('pause'), () => {
+          request({action:'pause', scope, confirm:true}, render);
+        }));
+        setTimeout(() => {
+          if (current === turn && !area.inert) request({action:'status'}, render);
+        }, 3000);
+      } else {
+        const error = data.blocked || data.error;
+        if (error) area.append(hint(reason(error, data.wait_seconds)));
+        if (!data.blocked) review(scope);
+      }
+      if (!data.stopping && data.blocked !== 'revoked') {
+        area.append(button(text('revoke'), () => {
+          if (confirm(text('confirmRevoke', data))) request({action:'revoke', scope, confirm:true}, render);
+        }));
+      }
+    }
+    function review(scope) {
+      const interval = el('input'), box = el('div');
+      interval.type = 'number';
+      interval.min = '60';
+      interval.max = '86400';
+      interval.value = '300';
+      interval.required = true;
+      interval.addEventListener('input', () => box.replaceChildren());
+      area.append(label(text('interval'), interval), hint(text('previewHint')),
+        button(text('preview'), () => {
+          box.replaceChildren();
+          if (!interval.reportValidity()) return;
+          const seconds = interval.valueAsNumber;
+          request({action:'preview', scope, interval:seconds, confirm:true}, data => {
+            box.append(hint(text('match', data)), hint(text('risk', {interval:seconds})), hint(text('type')));
+            const inputs = data.phrases.map(phrase => {
+              const input = el('input'), title = el('label');
+              input.autocomplete = 'off';
+              input.spellcheck = false;
+              input.required = true;
+              input.maxLength = 255;
+              title.append(el('code', phrase), input);
+              box.append(title);
+              return input;
+            });
+            const start = button(text('apply'), () => {
+              if (interval.valueAsNumber !== seconds || inputs.some((n,i) => n.value !== data.phrases[i])) return;
+              const [ips, maintain] = inputs.map(n => n.value);
+              box.replaceChildren();
+              request({action:'apply', ticket:data.ticket, ips, maintain, confirm:true}, homeIP);
+            });
+            start.disabled = true;
+            for (const input of inputs) input.addEventListener('input', () => {
+              start.disabled = inputs.some((n,i) => n.value !== data.phrases[i]);
+            });
+            box.append(start);
+          });
+        }), box);
+    }
+    request({action:'status'}, render);
+  }
   function open() {
     const current = ++turn, source = selected;
     discard();
@@ -1237,6 +1340,7 @@
     bar.append(label(uiLabel('personal.provider'), picker), label(uiLabel('provider.storage'), select),
                button(uiLabel('personal.close'), reset));
     status.setAttribute('role', 'status');
+    if (source === 'webshare') bar.append(button(uiLabel('bindIP.title'), homeIP));
     root.replaceChildren(bar, status, progressArea, area);
     select.addEventListener('change', () => { storage = select.value; open(); });
     const guard = uiLabel('provider.syncReplacesOrRemovesProviderManaged');

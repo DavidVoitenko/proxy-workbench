@@ -1,5 +1,6 @@
 # Monitor or move one Webshare IP authorization
 
+Desktop can [run an approved home plan](#run-a-home-plan-in-desktop).
 Use `provider-allowlist` in a private terminal to monitor **your own public
 IPv4 address** or review a one-time move. You can apply the move immediately
 or [schedule one approved move](#schedule-one-approved-move). For a finite
@@ -272,6 +273,41 @@ approval. Replace all example values, including the reserved addresses.
   }
 }
 ```
+
+### Run a home plan in Desktop
+
+1. Keep the original plan at `~/.proxy-workbench-webshare/home.json` in
+   your home folder. On POSIX, use mode `0700` for the folder and `0600`
+   for the file. Start with this location if you also use the CLI. Keep
+   all state and markers there. Never copy an enrolled plan to a fresh folder.
+2. Connect your own Webshare account through **Sources → Providers** using
+   the **system password store**. The home plan always uses this connection.
+   The panel never asks for a key or accepts a path. You can inspect and
+   revoke a local approval without unlocking the store.
+3. Select **Webshare → Webshare home IP authorization**. Keep the screen
+   private. Opening this panel only reads local state. Check the addresses,
+   price, plan, expiry and moves left. Choose the interval and select
+   **Check with Webshare** for a direct, read-only check.
+4. Verify the current authorization and observed address. Type both displayed
+   phrases within two minutes, then select **Start approved moves**. First
+   enrollment must finish within ten minutes of `approved_at`. Desktop checks
+   the connected account and the live preview again. Only observations after
+   you start count toward a move. The first possible move takes at least one
+   interval.
+5. The panel updates local status every three seconds while running.
+   Leaving the page keeps the run active. **Pause moves** or quit Desktop
+   to stop. A restart needs a fresh review and both confirmations. **Revoke
+   this plan** permanently blocks the approval locally, including for the CLI
+   using this folder. Neither action can cancel a request already sent.
+   If a write is uncertain, [check the dashboard](#if-interrupted).
+
+Desktop never creates the approval file, adds new addresses to the plan
+or starts on its own. If a check fails, verify the plan file, system account
+and provider state before trying again. A changed or disconnected account
+stops further moves. The rules for limits, delays and markers below apply
+to both interfaces.
+
+### Run a home plan in a terminal
 
 Preview first. Complete initial approval within ten minutes of
 `approved_at`. Keep the second command running in a private terminal.

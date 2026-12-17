@@ -1,6 +1,6 @@
 # Interpret saved service attempts
 
-Service diagnostics read the attempts already recorded for a profile. No diagnostic described here contacts a target, starts a control check, changes a request limit or affects admission.
+Results and `service-evidence` read saved attempts offline. Neither starts a check, changes a request limit or affects admission. Only the separate, explicit [direct control](#pair-a-saved-direct-control) contacts the network.
 
 ## Results view
 
@@ -37,7 +37,12 @@ downtime. These observations cannot by themselves establish a service outage.
 The same authenticated route accepts `{"job_id":"job-0123456789abcdef","item":1,"recovery":true}`.
 Use the original row number in the selected job. The response has counts,
 time offsets and fixed findings only. It excludes addresses, credentials and
-raw responses. For paired direct controls, see [the CLI](#follow-one-address-through-earlier-jobs).
+raw responses. A window also shows whether a saved direct check found the
+same refusal, reached the service while this path failed, or recorded a
+device network failure. Missing and conflicting controls leave the cause
+unknown. A success on this path may appear before recovery is confirmed on
+both paths. See [the CLI](#follow-one-address-through-earlier-jobs) for the
+two timelines.
 
 In **Results → Local check failures**, select a finished job and a reason.
 Use the page controls for additional rows. Refresh the list if a newer
@@ -116,9 +121,44 @@ job identifier, profile name, response text or absolute time is printed.
 
 ### Pair a saved direct control
 
-A job does not store a separately timed direct check. If you already have
-the JSON output of a direct control for this measurement and know its
-original Unix time in seconds, supply both with an explicit job and item.
+The Desktop history and both `service-evidence --data` modes automatically
+use a matching direct control saved in the job database. No extra file
+is required. Old jobs without a recorded control remain unconfirmed.
+
+**Only if you want to send direct requests**, run the existing
+`diagnose control` command just after a completed public check. It resolves
+`example.com`, opens TCP to `1.1.1.1:443` and sends a direct GET to the first
+URL you supply, without redirects. Use the same `--url` or `--config` and
+the same check options as the original job. For example, for a job using
+two attempts with early stopping disabled, substitute your own configuration
+in the following command.
+
+```sh
+python -m proxy_workbench diagnose control --data ./data --config ./targets.json --attempts 2 --no-fail-fast
+```
+
+The local record belongs to the most recent matching job among the 20
+eligible jobs. If several recent profiles have identical settings, use
+`--profile-id` to identify one. Use `--profile-revision` for revisions other
+than 1. The first URL
+must be unique in the profile and use GET without custom headers. A
+device-only control cannot be matched. Repeating a control for the same
+job makes the pairing ambiguous. A control must finish within 60 seconds
+of the measurement, before its recorded expiry. A check with a different
+mode, request profile or saved network ID cannot use the record. The
+Workbench network ID identifies the request profile. It cannot detect a
+change of Wi-Fi or prove that a physical route stayed the same.
+
+The local checkpoint stores the original control times, outcomes, status
+and fixed error codes with a digest tying them to the job and profile. It
+adds no IP addresses, URLs, credentials, response bodies or raw errors.
+The normal `diagnose control --json` output still names the probes. Keep
+that output private.
+
+If you already have the JSON output of a direct control for this measurement
+and know its original Unix time in seconds, you can supply both with an
+explicit job and item. A supplied pair overrides the automatic record for
+that job alone.
 
 ```sh
 python -m proxy_workbench service-evidence --data ./data --job-id job-0123456789abcdef --item 4 --control ./control.json --control-at 1765800000
@@ -174,6 +214,15 @@ For each target, read the two timelines separately.
   a successful check can close an observed episode while service recovery
   stays unconfirmed. A connection or device failure cannot start a service
   incident. One address cannot establish the scope of an outage.
+
+Each `service.windows` entry includes a `cause`. A `target` finding requires
+the same repeated refusal on the measured path and a matching direct reply.
+A `path` finding means the direct request passed while connection attempts
+through that address failed. A `device_network` finding requires a failed
+device check with no contradictory HTTP reply. These observations cannot
+identify a faulty component or prove a filtering policy. All other windows,
+including successful checks, have `cause: unknown`. Read `finding` and
+`reasons` alongside it.
 
 An `incident` opens an episode. Further failure windows count as
 `repeated` until a later `recovery`. A new episode then counts as a

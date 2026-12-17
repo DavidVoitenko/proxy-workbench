@@ -206,6 +206,14 @@
                 const name = {repeated_interruption:'interruption', rate_limit:'pause'}[win.finding] || win.finding;
                 fields.push(/^http_50[234]$/.test(name) ? 'HTTP ' + name.slice(5) : text(name));
               }
+              const cause = {target:'pairedTarget', path:'pairedConnection', device_network:'pairedDevice'}[win.cause];
+              if (win.direct === 'passed') {
+                fields.push(text(win.service_event === 'recovery' ? 'pairedRecovery' : 'pairedPass'));
+              } else if (cause) {
+                fields.push(text(cause));
+              } else if (win.finding !== 'passed') {
+                fields.push(text(win.missing ? 'pairedMissing' : 'pairedUnknown'));
+              }
               list.append(node('li', '', fields.join(' · ')));
             }
             content.append(node('h4', '', heading), list);
