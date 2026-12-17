@@ -6,6 +6,11 @@ The format follows Keep a Changelog and semantic versioning.
 
 ### Integrated source changes awaiting acceptance
 
+- Continue a short private search through Desktop or the API while retaining the original allowance. Refuse an inconsistent cost record before probing.
+- Check interrupted downloads by byte range, correlate optional receipt tags and run a private CONNECT port subject to an employer-approved PAC file.
+- Pause the personal gateway on selected home networks. Add Windows RAS controls to Desktop, a single local UDP input for measured devices, opt-in DIRECT names for local subscriptions and invitation delivery status.
+- Export a Podkop outbound. Install and recover a signed GeoIP database. Stage a verified mirror package on Desktop shutdown. Windows desktop builds now use Python 3.13.
+
 - Continue a bounded private search after a shortfall. Balance manual checks across providers and share overlapping progress reads under the same access conditions.
 - Compare a whole saved job, reconcile a replacement and verify interrupted Webshare moves from Desktop. Require protocol evidence in the ProxyBroker adapter.
 - Export a reviewed two-proxy HTTPS route for one service, explain VPN trust decisions and prepare both local DNS clients from a signed regional choice.

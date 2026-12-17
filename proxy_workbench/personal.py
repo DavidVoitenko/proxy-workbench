@@ -1314,13 +1314,17 @@ class PersonalDesk:
                 record(network.release())
 
     def _open_listener(self, items, body, *, port=0, upstream_dns=None, network_handoff=None,
-                       udp_associate=None):
+                       udp_associate=None, pac_guard=None):
         from . import personal_blocklist, personal_usage, provider_budget
         from .personal_gateway import MediaFilter, PersonalListener, asset_cache_from_request
         if self.listener or len(items) != 1 or body.get('confirm') is not True:
             raise PersonalError('confirmation_required')
         if self._listener_usage is not None:
             raise PersonalError('device_usage_unavailable')
+        if pac_guard is not None and ('device_id' in body or 'asset_cache_origins' in body
+                                      or udp_associate is not None or upstream_dns is not None
+                                      or network_handoff is not None):
+            raise PersonalError('invalid_request')
         if {'blocklist', 'blocklist_path', 'path', 'file'} & body.keys():
             raise PersonalError('invalid_request')
         try:
@@ -1382,7 +1386,8 @@ class PersonalDesk:
                     self._listener_usage = listener_usage.start(self.path.parent, pinned)
                 self.listener = PersonalListener(self.path.parent, endpoint, access, store.vault, item['expires'], port=port,
                                                  device_limit=self._listener_usage.limit if self._listener_usage else None,
-                                                 grant_guard=self._listener_usage.guard if self._listener_usage else None,
+                                                 grant_guard=(self._listener_usage.guard if self._listener_usage
+                                                              else pac_guard),
                                                  traffic_budget=budget, provider_budget=reservation, provider_key=provider_key,
                                                  provider_limit=provider_limit, media_filter=media_filter,
                                                  domain_blocklist=domain_blocklist, asset_cache=asset_cache,
@@ -1774,7 +1779,8 @@ class PersonalDesk:
             raise PersonalError('mixed_storage')
         if action == 'connect':
             if ({'confirm_udp', 'confirm_dns', 'binding_sha256', 'ca_file', 'upstream_dns'} & body.keys()
-                    or any(key.startswith(('udp_', 'dns_')) for key in body)):
+                    or {'pac', 'confirm_sha256', 'approved_proxy', 'confirm_owned_host', 'preview_pac'} & body.keys()
+                    or any(key.startswith(('udp_', 'dns_', 'pac_')) for key in body)):
                 raise PersonalError('invalid_request')
             return self._open_listener(items, body)
         if (self.listener and action in ('rotate', 'update', 'delete', 'check')

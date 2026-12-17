@@ -324,9 +324,14 @@ def udp_policy():
 
 
 def render_udp_selection(exits, kind, *, destination_policy=None, include_credentials=False, confirm=False,
-                         service=None):
+                         service=None, local_port=None, confirm_local=False):
     """Separate, one-shot export. Do not register this as a subscription renderer."""
     _check_consent(include_credentials, confirm)
+    if confirm_local is not (local_port is not None):
+        raise VpnError('confirmation_required')
+    if local_port is not None and (service is None or type(local_port) is not int
+                                   or not 49152 <= local_port <= 65535):
+        raise VpnError('invalid_target')
     pool = _approved(exits)
     if any(item.udp is not True or item.entry.endpoint.scheme not in ('socks5', 'socks5h') for item in pool):
         raise VpnError('udp_unavailable')
@@ -349,7 +354,7 @@ def render_udp_selection(exits, kind, *, destination_policy=None, include_creden
         if not any(action == 'allow' for _, action in destinations):
             raise VpnError('invalid_policy')
     # Scope the one opt-in UDP profile to exact destinations. No selector
-    # default for other traffic, TCP fallback, listeners or direct routes.
+    # default for other traffic, TCP fallback or direct routes.
     members = vpn_core._proxies(pool, include_credentials=include_credentials)
     for member in members:
         member['udp'] = True
@@ -365,8 +370,19 @@ def render_udp_selection(exits, kind, *, destination_policy=None, include_creden
             rules.append(f'DOMAIN,{name},REJECT')
     rules.append('MATCH,REJECT')
     group = dict(name=_GROUP, type='select', proxies=[row['name'] for row in members])
-    return vpn_core._encode({'mode':'rule', 'allow-lan':False, 'ipv6':False, 'proxies':members,
-                             'proxy-groups':[group], 'rules':rules})
+    document = {'mode': 'rule', 'allow-lan': False, 'ipv6': False, 'proxies': members,
+                'proxy-groups': [group], 'rules': rules}
+    if local_port is not None:
+        from .browser_origin import public_ipv4
+        try:
+            address = public_ipv4(service[0])
+        except ValueError:
+            raise VpnError('invalid_target') from None
+        # No client-supplied forwarding target. The same service bound to
+        # the owner's live UDP measurement and destination rule is used.
+        document['listeners'] = [dict(name='wb-service', type='tunnel', listen='127.0.0.1',
+                                      port=local_port, network=['udp'], target=f'{address}:{service[1]}')]
+    return vpn_core._encode(document)
 
 
 def _transport(pool, formats):

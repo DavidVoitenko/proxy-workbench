@@ -67,7 +67,7 @@
       hideTimer = setTimeout(hideAddresses, 60000);
     }
     const host = document.getElementById('host-vpn');
-    const select = host?.querySelector('select');
+    const select = host?.dataset.hostVpnPlatform === 'win32' ? null : host?.querySelector('select');
     const home = node('span');
     home.hidden = true;
     let mode, instructions, independent, disclosure, delayed;

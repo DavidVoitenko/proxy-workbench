@@ -280,6 +280,11 @@ job_id=$(workbench_api "$base/checks/run" -H 'Content-Type: application/json' \
 workbench_api "$base/jobs/${job_id:?}?progress=true&matches=true" | jq .matches
 ```
 
+Before dispatch the worker checks the inherited allowance again. A lost
+or reduced cost record, a broken link between queues or a newly restricted
+account stops the job before new probes. Review the saved job instead of
+submitting the same continuation again.
+
 Progress refers to the new queue. With `read.results.detail`, `matches`
 includes current results from this job and all its predecessors. Their
 original expiry times still apply. The previous job can have only one

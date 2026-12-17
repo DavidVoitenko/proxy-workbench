@@ -145,6 +145,43 @@ class SignedGeoTests(unittest.TestCase):
         self.assertEqual(failed['code'], 'geoip_backup_mismatch')
         self.assertEqual(self.path.read_bytes(), country('DE'))
 
+    def test_finish_only_metadata_after_crash_and_preserve_original_backup(self):
+        self.install(1, country('IT'))
+        self.create(2, country('NL'))
+        pin = self.action(2, '--preview')['install_sha256']
+        replace = asset_catalog_geoip._replace
+
+        def fail_status(writer, target, *args):
+            if target == geo.meta_path(self.path):
+                raise OSError('simulated metadata interruption')
+            replace(writer, target, *args)
+
+        with patch.object(asset_catalog_geoip, '_replace', side_effect=fail_status):
+            self.assertFalse(self.action(2, '--install-geoip', pin)['ok'])
+        self.assertEqual(geo.database_status(self.path).version, 'catalog-v1')
+        old_stamp = self.path.stat().st_ino, self.path.stat().st_mtime_ns
+        retry = self.action(2, '--preview')
+        self.assertTrue(retry['metadata_only'])
+        self.assertEqual(self.action(2, '--install-geoip', pin)['code'], 'install_plan_mismatch')
+        self.assertTrue(self.action(2, '--install-geoip', retry['install_sha256'])['ok'])
+        self.assertEqual(geo.database_status(self.path).version, 'catalog-v2')
+        self.assertEqual((self.path.stat().st_ino, self.path.stat().st_mtime_ns), old_stamp)
+        self.assertEqual(self.action(2, '--preview')['code'], 'version_not_newer')
+        plan = self.action(2, '--preview', restore=True)
+        self.assertTrue(self.action(2, '--restore-sha256', plan['restore_sha256'], restore=True)['ok'])
+        self.assertEqual(geo.database_status(self.path).version, 'catalog-v1')
+        self.assertEqual(self.action(2, '--preview')['code'], 'version_not_newer')
+
+    def test_crash_before_applied_marker_cannot_replace_unrelated_metadata(self):
+        self.create(1, country('IT'))
+        plan = self.action(1, '--preview')
+        with patch.object(asset_catalog_geoip, '_mark_applied', side_effect=OSError):
+            self.assertFalse(self.action(1, '--install-geoip', plan['install_sha256'])['ok'])
+        self.assertTrue(self.action(1, '--preview')['metadata_only'])
+        geo.write_meta(self.path, geo.COUNTRY_DATABASE, 'foreign')
+        self.assertEqual(self.action(1, '--preview')['code'], 'version_not_newer')
+        self.assertEqual(geo.database_status(self.path).version, 'foreign')
+
     def test_bad_rows_crc_trailing_member_and_size(self):
         valid = country('DE')
         rows = [b'192.0.2.2,192.0.2.1,DE', b'192.0.2.0,::1,DE', b'::1,::1,ZZ',

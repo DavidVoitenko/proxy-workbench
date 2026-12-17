@@ -729,7 +729,7 @@
       const active = data.served.filter(item => item.grant.state === 'active');
       if (!active.length) devices.append(hint(title('noDevices')));
       if (active.length) devices.append(hint(title('nameHint')));
-      for (const {grant, kind, device_name, invitation, needs_attention} of active) {
+      for (const {grant, kind, device_name, invitation, delivery, needs_attention} of active) {
         const expires = new Date(grant.expires_at * 1000).toLocaleString(lang);
         const cut = grant.id.slice(-8);
         const ttl = node('input');
@@ -756,6 +756,9 @@
           ...(directField ? [node('label', '', title('directRenew') + ' · ' + cut, directField)] : []),
           button(title('renew') + ' · ' + cut, () => renew(grant, ttl, directField)),
           button(title('revoke') + ' · ' + cut, () => revoke(grant.id))));
+        if (invitation === 'claimed' && window.pwbInviteDelivery) {
+          devices.append(hint(cut + ' · ' + window.pwbInviteDelivery(delivery)));
+        }
       }
       if (data.listening) devices.append(button(title('revokeAll'), () => revoke(null)));
       devices.append(activityPanel(current));
@@ -1049,13 +1052,17 @@
     Object.assign(udpTarget, {type:'text', maxLength:21, autocomplete:'off', spellcheck:false});
     const udpService = button(title('udpServiceSave'), () => udpAction('udp-export', 'service'));
     udpTarget.addEventListener('input', update);
+    const udpLocal = node('input');
+    Object.assign(udpLocal, {type:'number', min:'49152', max:'65535', step:'1', autocomplete:'off'});
+    udpLocal.addEventListener('input', update);
     const udpPasswords = checkbox(uiLabel('personal.includePasswords'));
     const udpPanel = node('details', 'advanced-accordion',
       node('summary', '', title('udpImportTitle')), hint(title('udpImportHint')),
       node('div', 'button-row', udpTemplate, node('label', '', title('udpFile'), udpFile), udpImport),
       hint(title('udpFields')), udpProbe, udpRows, hint(title('udpOnly')), udpPasswords.label,
       node('div', 'button-row', udpSave, udpClash),
-      node('label', '', title('udpServiceAddress'), udpTarget), udpService);
+      node('label', '', title('udpServiceAddress'), udpTarget), hint(title('udpLocalHint')),
+      node('label', '', title('udpLocalPort'), udpLocal), udpService);
     udpPanel.id = 'vpn-udp-measurements';
     udpPanel.insertBefore(node('code', '', 'python -m proxy_workbench.vpn_udp --serve-once'), udpProbe);
     if (!status.udp_probe_ready) udpPanel.insertBefore(hint(title('udpSetup')), udpProbe);
@@ -1109,7 +1116,17 @@
             message.textContent = title('udpServiceError');
             return;
           }
+          if (!udpLocal.reportValidity() || (udpLocal.value && !/^[0-9]{5}$/.test(udpLocal.value))) {
+            message.textContent = title('udpLocalError');
+            return;
+          }
           if (!confirm(address + '\n\n' + title('udpServiceConfirm'))) return;
+          if (udpLocal.value) {
+            const route = '127.0.0.1:' + udpLocal.value + ' → ' + address;
+            if (!confirm(route + '\n\n' + title('udpLocalConfirm'))) return;
+            body.udp_local_port = udpLocal.valueAsNumber;
+            body.confirm_local = true;
+          }
           body.udp_target = address;
           body.confirm_service = true;
           kind = 'clash';
@@ -1147,6 +1164,14 @@
           row[live ? 'udp_measured' : 'udp_manual'] = result;
           showTransport(null);
         } else {
+          if (body.udp_target) {
+            const doc = JSON.parse(result.content);
+            const listener = doc.listeners?.[0];
+            if (body.confirm_local ? (doc.listeners?.length !== 1 || listener?.type !== 'tunnel' ||
+                listener.listen !== '127.0.0.1' || listener.port !== body.udp_local_port ||
+                listener.target !== body.udp_target || JSON.stringify(listener.network) !== '["udp"]' ||
+                doc['allow-lan'] !== false) : 'listeners' in doc) throw new Error();
+          }
           await saveAsFallback(new Blob([result.content], {type:'application/octet-stream'}), result.filename);
         }
         message.textContent = '';

@@ -8697,7 +8697,7 @@ class Handler(BaseHTTPRequestHandler):
                 and not panel.host._quitting and not panel.closed)
 
     def _host_vpn_enabled(self):
-        return (sys.platform in ('darwin', 'linux') and os.environ.get('PROXY_WORKBENCH_HOST_VPN') == '1'
+        return (sys.platform in ('darwin', 'linux', 'win32') and os.environ.get('PROXY_WORKBENCH_HOST_VPN') == '1'
                 and self.server.server_address[0] == '127.0.0.1')
 
     def _owner_panel(self, path, payload):
@@ -8738,7 +8738,7 @@ class Handler(BaseHTTPRequestHandler):
                     and self.server.server_address[0] != '127.0.0.1'):
                 return self.respond(404, dict(code='disabled'))
             if (isinstance(payload, dict) and payload.get('action') in ('pair-review', 'pair-before', 'pair-ready', 'pair-after')
-                    and not self._host_vpn_enabled()):
+                    and (sys.platform == 'win32' or not self._host_vpn_enabled())):
                 return self.respond(404, dict(code='disabled'))
             from .observe_panel import handler
         elif path == '/api/device-replacement':

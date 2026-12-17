@@ -936,6 +936,12 @@ def _parser() -> argparse.ArgumentParser:
                        help='Serve UDP ASSOCIATE only, to one application on your UDP echo host')
     serve.add_argument('--confirm-udp', action='store_true',
                        help='Approve the live authenticated UDP check and this exact destination')
+    serve.add_argument('--pac', action='append', metavar='FILE', help='Use one local host-only corporate PAC')
+    serve.add_argument('--confirm-sha256', action='append', metavar='HASH', help='Approved SHA-256 of that PAC')
+    serve.add_argument('--approved-proxy', action='append', metavar='URI', help='One matching employer proxy URI')
+    serve.add_argument('--confirm-owned-host', action='append', metavar='NAME',
+                       help='Allow CONNECT to this exact owned name on port 443 if the PAC agrees (repeatable)')
+    serve.add_argument('--preview-pac', action='store_true', help='Verify PAC and selected account without listening')
     serve.add_argument('--passphrase-stdin', action='store_true', help='Read one line from a private pipe')
     serve.add_argument('--json', action='store_true', help='Emit the local address as JSON')
     for name in ('find', 'grab'):

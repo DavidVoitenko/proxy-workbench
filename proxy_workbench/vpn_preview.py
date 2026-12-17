@@ -167,6 +167,8 @@ class Preview:
                 invitation = self.share.describe(key)
                 if invitation:
                     item['invitation'] = invitation
+                    if invitation == 'claimed':
+                        item['delivery'] = self.share.delivery(key)
                 if key in quiet:
                     item['needs_attention'] = True
         return status
@@ -231,6 +233,10 @@ class Preview:
                 raise VpnError('invalid_kind')
             if body['format'] == 'clash' and 'udp_target' in body:
                 fields.update(('udp_target', 'confirm_service'))
+                if 'udp_local_port' in body:
+                    fields.update(('udp_local_port', 'confirm_local'))
+                    if body.get('confirm_local') is not True or body['udp_local_port'] is None:
+                        raise VpnError('confirmation_required')
                 if body.get('confirm_service') is not True:
                     raise VpnError('confirmation_required')
             elif body['format'] == 'clash':
@@ -261,7 +267,8 @@ class Preview:
                         service = self._udp.service(pool, body['udp_target'], exits)
                     profile = vpn_devices.render_udp_selection(
                         exits, kind, destination_policy=document, include_credentials=body['include_credentials'],
-                        confirm=body['confirm_credentials'], service=service)
+                        confirm=body['confirm_credentials'], service=service, local_port=body.get('udp_local_port'),
+                        confirm_local=body.get('confirm_local', False))
                     if tuple(self._udp.resolve(pool, pin=True)) != exits:
                         raise VpnError('approval_expired')
                     if service:

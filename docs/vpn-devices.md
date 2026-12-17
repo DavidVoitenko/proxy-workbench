@@ -328,7 +328,8 @@ a different port in the range 1024–65535. You must own both services.
    to include plaintext credentials. Store the file privately.
 3. Load `udp-service.yaml` in your own compatible client. It contains one
    measured proxy and permits only UDP to the reviewed IPv4 and port. The
-   client supplies its own local ingress. TCP, IPv6 and unmatched traffic
+   client supplies its own local ingress unless you explicitly add the
+   loopback input described below. TCP, IPv6 and unmatched traffic
    are rejected. Saving checks the measurement and local denylist again
    without sending a packet to the application. Test the application before use.
 
@@ -339,6 +340,38 @@ RTP packets and received all 50 replies. The service saw the UDP socket
 owned by the approved relay and received nothing at the adjacent test port.
 The prior TCP check was seeded. A live call in a messaging app remains
 unverified.
+
+### Send UDP from an application without SOCKS support
+
+For one application with a configurable peer, use the same measured
+service as above. Enter an unused local port between 49152 and 65535
+in **Optional local UDP port** before saving. Check the displayed
+loopback address and destination, then approve the additional listener.
+Leaving the field blank keeps the previous profile without a listener.
+
+- Use this only on a trusted single-user computer. While Mihomo has the
+  profile loaded, any local application can send packets to this port
+  without a password. UDP itself does not encrypt media or authenticate
+  the sender. Protect any credentials in the profile.
+- Load the saved file in Mihomo in rule mode. Confirm that the
+  [UDP listener](https://wiki.metacubex.one/en/config/inbound/listeners/tunnel/)
+  opened on `127.0.0.1` at the selected port and belongs to your client.
+  If the port is occupied, stop and choose another one. Set the application's
+  UDP destination to that loopback address and port. The remote service is
+  fixed by the export. Do not send a SOCKS handshake to the UDP input.
+- This setting carries one UDP stream to one service. It does not configure
+  signaling, discovery, a second media port or a system VPN. Unload the
+  profile to close the listener. Closing Workbench cannot recall an export.
+
+In an isolated ARM64 Linux guest without a network adapter, the client
+loaded the unmodified Desktop export. A signed echo through an
+authenticated SOCKS5 relay preceded the download. Baresip 1.1.0 made a
+two-second SIP call to a local test peer. Signaling stayed on loopback.
+The media went through Mihomo 1.19.35 and the approved relay to the
+service. Baresip sent and received 90 PCMU packets with zero reported
+errors. After relay shutdown, a further packet did not reach the service.
+The check used generated audio and a seeded TCP result. No messaging
+account, microphone or hardware phone was involved.
 
 ### Use two personal HTTPS proxies in order
 

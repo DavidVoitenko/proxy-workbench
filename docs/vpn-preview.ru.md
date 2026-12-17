@@ -7,7 +7,7 @@
 ## Существующие системные профили
 
 В локальной ветке есть [команды host-vpn](host-vpn.md) для профилей,
-которые уже настроены в macOS, Linux или [Windows](host-vpn.md#windows-cli). В Windows доступна только командная строка. Для личного WireGuard в Linux
+которые уже настроены в macOS, Linux или [Windows](host-vpn.md#windows-cli). В Windows доступны командная строка и [панель Desktop](host-vpn.md#windows-desktop). Для личного WireGuard в Linux
 можно отдельно [запросить временную регистрацию](wireguard-profile.md#временный-профиль-networkmanager-в-linux).
 Для использования домашнего выхода Tailscale предусмотрен [tailnet-exit](tailnet-exit.md).
 Эти действия не направляют весь компьютер через выбранный в Workbench
@@ -15,9 +15,12 @@
 
 ## Что можно сделать в Desktop
 
-- [Управлять настроенным профилем macOS](host-vpn.md#macos-desktop) или [Linux](host-vpn.md#use-the-linux-desktop-panel) при отдельном включении системной панели.
+- Управлять настроенным профилем [Windows](host-vpn.md#windows-desktop), [macOS](host-vpn.md#macos-desktop) или [Linux](host-vpn.md#use-the-linux-desktop-panel) при отдельном включении системной панели.
 - [Записать наблюдения до и после подключения](vpn-leaks.md#capture-both-phases-in-desktop) с собственным HTTPS-измерителем. Без подтверждений отдельные каналы останутся неизвестными.
 - [Заменить устройство](device-replacement.md) с отзывом старого доступа, [распечатать приглашение](device-invite.md) или [подготовить узлы для роутера](router-profile.md#import-personal-nodes-into-homeproxy).
+
+- При настройке [порта одного UDP-сервиса](vpn-devices.md#send-udp-from-an-application-without-socks-support) для программы без SOCKS можно указать свободный локальный порт от 49152 до 65535. Сначала подтвердите доверие выходу и выполните проверку UDP. Снова подтвердите доверие, укажите IPv4 сервера проверки и отдельный удалённый порт приложения. Проверьте адреса перед сохранением. Откройте файл в Mihomo и убедитесь, что выбранный порт на `127.0.0.1` занял именно ваш клиент. Пока профиль загружен, отправлять пакеты через этот порт может любая местная программа без пароля.
+- Для [локальной подписки с DIRECT](vpn-subscription.md#allow-exact-direct-exceptions-on-a-local-subscription) требуется отдельное согласие. Выбранные домены и их DNS-запросы могут идти через местную сеть. Приглашения это исключение не наследуют.
 
 ## Проверка TUN в гостевой Linux
 

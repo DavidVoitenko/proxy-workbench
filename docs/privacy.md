@@ -34,6 +34,12 @@ outside the proxy. This exposes your direct address. Preview is local.
 A temporary CONNECT router accepts connections from local processes.
 Direct routes contact only the address and port you approved.
 
+With `PROXY_WORKBENCH_FETCH_EXIT_TAG=1` and signed GET feedback enabled,
+a receipt request can include a two-minute tag derived from the IP reported
+by your service. It can link responses from the same listener and shared
+IP during that window. It does not independently verify the address or
+identify a unique proxy. No tag is sent to the service.
+
 The optional signed GET feedback mode keeps up to 32 receipt hashes for two minutes in memory. An accepted report stores only the service pause deadline under the existing origin hash. It does not send the report to the site.
 
 An explicit Webshare replacement preview contacts the selected plan through the connected account. The provider receives the selected address and a dry-run request. No replacement is submitted. The ordinary local review stays offline.

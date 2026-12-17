@@ -87,10 +87,11 @@ def check_desktop_queue(conn, job):
             or not conn.execute("SELECT 1 FROM collections WHERE id=? AND kind='private' AND archived_at IS NULL",
                                 (job.collection_id,)).fetchone()):
         raise jobs.Validation('private search scope changed')
-    if conn.execute("""
+    from . import quick_find
+    if conn.execute(f"""
             SELECT 1 FROM job_item j WHERE j.job_id=? AND NOT EXISTS (
                 SELECT 1 FROM membership m WHERE m.collection_id=? AND m.endpoint_id=j.endpoint_id
-                AND m.origin IN ('manual','import')) LIMIT 1""", (job.id, job.collection_id)).fetchone():
+                AND {quick_find._owned_member_sql(conn)}) LIMIT 1""", (job.id, job.collection_id)).fetchone():
         raise jobs.Validation('private search membership changed')
 
 
@@ -880,6 +881,13 @@ class JobRunner:
                     _check_sample_queue(workbench.conn, job)
                 if private_find:
                     check_desktop_queue(workbench.conn, job)
+                    if filters.get('find_parent') is not None:
+                        from .private_find_advance import require_handoff
+                        require_handoff(store, job, previous_cost)
+                    if filters.get("desktop_queue") is True:
+                        from .collection_find import dispatch_goal
+                        filters["want"] = dispatch_goal(workbench, job)
+                        limits["workers"] = min(limits["workers"], filters["want"])
                     frozen = (store.checkpoint(job.id, 'collection') or {}).get('state') or {}
                     if job.kind == 'run' and frozen.get('queue_ready') is not True:
                         raise jobs.Validation('private search queue unavailable')

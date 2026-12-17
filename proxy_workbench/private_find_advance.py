@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import heapq
+import math
 import time
 
 from . import apiv1, collection_find, jobs
@@ -83,6 +84,32 @@ def _cost(store, job, limits):
     return spent
 
 
+def require_handoff(store, job, saved):
+    """Reject a missing or rolled-back shared allowance before any further work."""
+    previous_id = job.scope.filters.get('find_parent')
+    if previous_id is None:
+        return
+    marker = _marker(store, job.id)
+    if (marker.get('previous') != previous_id or marker.get('queue') != job.input_digest
+            or not marker.get('binding')):
+        raise jobs.Validation('private search plan changed')
+    try:
+        parent = store.job(previous_id)
+        prior = _marker(store, previous_id)
+        if (parent.state != 'succeeded' or parent.collection_id != job.collection_id
+                or prior.get('next') != job.id or prior.get('binding') != marker['binding']
+                or prior.get('queue') != parent.input_digest):
+            raise jobs.Validation('private search predecessor changed')
+        minimum = _cost(store, parent, job.scope.budgets)
+    except (jobs.JobNotFound, apiv1.ApiError):
+        raise jobs.Validation('private search cost unavailable') from None
+    for name, lower_bound in minimum.items():
+        value = saved.get(name)
+        if (type(value) is not int and not (name == 'seconds' and type(value) is float and math.isfinite(value))
+                or value < lower_bound):
+            raise jobs.Validation('private search allowance changed')
+
+
 def previous(wb, key, args, binding, limits, now, deadline):
     """Verify every full queue before skipping its prefix of the approved collection."""
     store = wb.jobs()
@@ -95,6 +122,7 @@ def previous(wb, key, args, binding, limits, now, deadline):
             raise conflict()
         history = []
         spent = _cost(store, job, limits)
+        require_handoff(store, job, store.checkpoint(job.id, 'execution')['state'])
         for queue in _chain(store, job, marker):
             if time.monotonic() >= deadline:
                 raise apiv1.ApiError('E_SERVICE_UNAVAILABLE', status=503)

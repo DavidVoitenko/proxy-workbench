@@ -142,6 +142,36 @@ class PrivateAdvance(unittest.TestCase):
         self.approve(retry, 'tail', 409)
         self.post('plan', 409, advance_from=root)
 
+    def assert_dispatch_refused(self, job):
+        def scan(*args, **kwargs):
+            self.seen.append('unexpected scan')
+            raise AssertionError
+        previous = len(self.seen)
+        result, = jobrunner.JobRunner(self.work.data, scan=scan).run_pending()
+        self.assertEqual((result['job_id'], result['state']), (job, 'failed'))
+        self.assertEqual(len(self.seen), previous)
+
+    def test_missing_inherited_cost_cannot_reset_api_budget(self):
+        plan = self.post('plan', 200, advance_from=self.first())
+        key = self.approve(plan, 'next')['job_id']
+        self.store.drop_checkpoint(key, 'execution')
+        self.assert_dispatch_refused(key)
+
+    def test_rolled_back_cost_refuses_before_work(self):
+        plan = self.post('plan', 200, advance_from=self.first())
+        key = self.approve(plan, 'next')['job_id']
+        state = self.store.checkpoint(key, 'execution')['state']
+        self.store.save_checkpoint(key, 'execution', dict(state, bytes=state['bytes'] - 1), emit=False)
+        self.assert_dispatch_refused(key)
+
+    def test_new_restricted_access_stops_pending_successor(self):
+        plan = self.post('plan', 200, advance_from=self.first())
+        key = self.approve(plan, 'next')['job_id']
+        self.conn.execute("""INSERT INTO accesses(id,endpoint_id,mode,access_revision)
+                             SELECT 'private',endpoint_id,'none',2 FROM job_item WHERE job_id=? LIMIT 1""", (key,))
+        self.conn.commit()
+        self.assert_dispatch_refused(key)
+
     def test_running_exhausted_or_deferred_jobs_never_advance(self):
         root = self.approve(self.post('plan', 200), 'first')['job_id']
         self.post('plan', 409, advance_from=root)

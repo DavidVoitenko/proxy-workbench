@@ -153,10 +153,16 @@ def install(args, public, doc, signature, raw, unchanged):
     folder = history / f'v{args.version}'
     before = dict(sha256=state['sha256'], meta_sha256=state['meta_sha256'])
     resume = highest == args.version
+    finish_status = False
     if resume:
-        # A stopped writer can leave a reservation, but never reuse an applied release.
-        _require(doc == latest and not _stamp(folder / 'applied') and before == _receipt(folder)
-                 and state['sha256'] != doc['assets']['geoip']['sha256'], 'version_not_newer')
+        # If publication was interrupted between the two renames, the signed
+        # bytes are already live. Only allow the original metadata to be finished.
+        _require(doc == latest and not _stamp(folder / 'restored'), 'version_not_newer')
+        original = _receipt(folder)
+        finish_status = (state['sha256'] == doc['assets']['geoip']['sha256']
+                         and state['meta_sha256'] == original['meta_sha256'])
+        _require(finish_status or (not _stamp(folder / 'applied') and before == original),
+                 'version_not_newer')
     else:
         _require(args.version > highest, 'version_not_newer')
     if latest:
@@ -168,9 +174,10 @@ def install(args, public, doc, signature, raw, unchanged):
     if previous is not None:
         catalog._validate('geoip', previous)
     pin = _sha(_json(dict(action='install-geoip-v1', catalog=args.confirm_sha256, state=state,
-                          highest=highest, resume=resume)))
+                          highest=highest, resume=resume, finish_status=finish_status)))
     result = dict(code='geoip_planned', applied=False, install_sha256=pin,
-                  previous_sha256=state['sha256'], highest_version=highest, resume=resume)
+                  previous_sha256=original['sha256'] if finish_status else state['sha256'],
+                  highest_version=highest, resume=resume, metadata_only=finish_status)
     unchanged()
     _check(target, state)
     if args.preview:
@@ -192,11 +199,24 @@ def install(args, public, doc, signature, raw, unchanged):
         check_previous()
         if not resume:
             _reserve(history, folder, doc, signature, before, previous, status, check_previous)
-        _replace(writer, target, raw, state['database'], check_reserved)
+        if not finish_status:
+            _replace(writer, target, raw, state['database'], check_reserved)
+        stamp = _stamp(target)
+        _require(stamp and (not finish_status or stamp == state['database'])
+                 and _sha(_read_bounded(target, geoip.MAX_DOWNLOAD_BYTES, 'changed_file')) ==
+                 doc['assets']['geoip']['sha256'], 'changed_file')
+
+        def check_live():
+            _require(_stamp(target) == stamp and not _stamp(folder / 'restored')
+                     and _latest(history, public) == (args.version, doc)
+                     and _receipt(folder) == (original if finish_status else before), 'changed_file')
+
+        check_live()
         _mark_applied(folder)
+        # A repair must not make an older install look fresh.
         metadata = _json(dict(kind=geo.COUNTRY_DATABASE, version=f'catalog-v{args.version}',
-                              installed_at=time.time()))
-        _replace(writer, geo.meta_path(target), metadata, state['metadata'], lambda: None)
+                              installed_at=min(time.time(), stamp[3] / 1e9) if finish_status else time.time()))
+        _replace(writer, geo.meta_path(target), metadata, state['metadata'], check_live)
     return dict(result, code='geoip_installed', applied=True, highest_version=args.version)
 
 

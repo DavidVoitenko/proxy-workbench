@@ -234,10 +234,14 @@ can defeat rollback protection. An unexpected database change or a
 different publisher can prevent further signed updates.
 
 If interrupted, verify the live file's SHA-256 against the saved report.
-The database and its status metadata are replaced separately, so status
-can lag after interruption. If the old file remains, run the preview again.
+The database and its status metadata are replaced separately. Run the
+preview again. If the new file is live and the previous status file is
+unchanged, `metadata_only: true` offers to finish just the status update.
+Use the new confirmation digest. The database and its backup stay in place,
+and the repair preserves the database age. If the old file remains, repeat
+the installation with the new preview digest.
 `resume: true` permits a fresh confirmation for that exact unfinished release.
-If the new digest is already active, use a newer release or recover the
+If the latest release is fully applied, use a newer release or recover the
 previous database. A stale plan requires a fresh preview.
 
 ### Restore the previous country database

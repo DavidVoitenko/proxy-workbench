@@ -52,6 +52,11 @@ The guides cover the current checkout. The downloadable 3.1.0 builds predate pri
 
 ## New in this checkout
 
+- [Continue a short search in Desktop](quick-find.md#продолжить-со-следующего-адреса-в-desktop) or [through the API](api.md#continue-a-private-search-after-a-short-queue). [Compare interrupted downloads](target-health.md#compare-interrupted-downloads) and [compare receipt tags](owner-fetch.md#match-an-exit-to-a-receipt).
+- [Use a local UDP port](vpn-devices.md#send-udp-from-an-application-without-socks-support), [pause at home](trusted-networks.md#pause-at-home-and-resume-away), [control a Windows VPN](host-vpn.md#windows-desktop) or [run a PAC-bound port](corporate-pac.md#personal-pac-port).
+- [Approve local DIRECT exceptions](vpn-subscription.md#allow-exact-direct-exceptions-on-a-local-subscription), [read invitation delivery status](device-invite.md#как-читать-проверку-подключения) or [export to Podkop](router-profile.md#prepare-a-podkop-outbound-from-the-cli).
+- [Review a signed mirror cache](update-mirrors.md#check-the-cache-in-desktop) · [Install and recover a signed country database](asset-catalog.md#install-or-update-the-offline-country-database).
+
 - [Continue a short search](quick-find.md#продолжить-после-недобора), [require verified protocols](proxybroker.md#require-verified-protocols), [poll several jobs](api.md#poll-several-jobs-in-one-snapshot) or [compare the whole saved job in Desktop](target-health.md#compare-the-whole-saved-job).
 - [Check accounts across providers](provider-limits.md#remember-a-limit), [confirm a replacement match](provider-replacement.md#match-a-completed-replacement-in-desktop) or [verify an interrupted Webshare move](provider-allowlist.md#verify-an-interrupted-home-move).
 - [Use two personal HTTPS proxies](vpn-devices.md#use-two-personal-https-proxies-in-order), [explain the trust rules](vpn-policy.md#compare-the-three-trust-classes), [save a signed regional DNS choice](dns-lab.md#save-a-regional-choice-for-desktop-and-mihomo) or [manage a saved Windows VPN](host-vpn.md#windows-cli).

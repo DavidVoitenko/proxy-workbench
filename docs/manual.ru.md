@@ -28,6 +28,8 @@ proxy-workbench
 
 Это способ установки для [задачи №3](https://github.com/DavidVoitenko/proxy-workbench/issues/3). Если команда недоступна после установки, выполните `pipx ensurepath` и откройте новый терминал. В папке с исходниками используйте `Start.bat`, `Start.command` или `./run.sh`.
 
+**Рабочая ветка.** Перед подготовкой обновления [проверьте кеш зеркал в Desktop](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/update-mirrors.md#check-the-cache-in-desktop). Через CLI можно [установить и восстановить подписанную базу стран](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/asset-catalog.md#install-or-update-the-offline-country-database).
+
 **Рабочая ветка.** После проверенной загрузки с зеркала закройте приложение и [подготовьте пакет для Desktop](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/update-mirrors.md#stage-the-release-for-desktop). При обрыве повторите ту же команду. Перед установкой проверьте локальный пакет.
 
 **Рабочая ветка.** После возврата к подтверждённой предыдущей версии [восстановите копию в отдельную закрытую папку](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/update-preflight.md#restore-a-separate-copy-in-desktop). Текущие данные останутся на месте.
@@ -51,6 +53,8 @@ proxy-workbench
 <a id="check"></a>
 
 ## Первая проверка
+
+**Рабочая ветка.** Если ограниченная очередь не дала нужного числа адресов, [продолжите со следующего адреса](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/quick-find.md#продолжить-со-следующего-адреса-в-desktop). Лимиты остаются общими. При неполных ответах [сопоставьте объёмы загрузки до обрыва](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/target-health.md#compare-interrupted-downloads).
 
 **Рабочая ветка.** Если найдено меньше нужного, [продолжите ограниченный план](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/quick-find.md#продолжить-после-недобора) с `--advance JOB_ID`. [Ручная проверка](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/provider-limits.md#remember-a-limit) распределяет места между провайдерами. В Desktop можно [сравнить всё задание](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/target-health.md#compare-the-whole-saved-job), [сопоставить замену с заявкой](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/provider-replacement.md#match-a-completed-replacement-in-desktop) и [сверить прерванный перенос домашнего адреса](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/provider-allowlist.md#verify-an-interrupted-home-move).
 
@@ -133,6 +137,8 @@ proxy-workbench run --no-sources --input ./my-proxies.txt --url https://example.
 
 Откройте свою страницу из подключённой программы. Если браузер не подключается, убедитесь, что шлюз запущен и есть хотя бы один свежий адрес. При остановке верните прежние настройки браузера. Для конфиденциальных данных используйте только доверенные выходы.
 
+**Рабочая ветка.** Включите [паузу для домашней сети](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/trusted-networks.md#pause-at-home-and-resume-away), [управляйте VPN Windows](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/host-vpn.md#windows-desktop) или [ограничьте личный порт корпоративным PAC](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/corporate-pac.md#personal-pac-port). Для приложения без SOCKS можно [добавить локальный UDP-порт](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/vpn-devices.md#send-udp-from-an-application-without-socks-support) в проверенный профиль.
+
 **Рабочая ветка.** В командной строке можно [подключить сохранённый личный VPN в Windows](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/host-vpn.md#windows-cli), [сравнить правила для трёх классов доверия](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/vpn-policy.md#compare-the-three-trust-classes) и [подготовить DNS для двух клиентов](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/dns-lab.md#save-a-regional-choice-for-desktop-and-mihomo) после нового замера. Для личного шлюза проверьте [условия возврата после сна](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/vpn-wake.md#events-and-limits).
 
 **Рабочая ветка.** [Профиль UDP](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/vpn-devices.md#limit-a-udp-profile-to-one-application-port) можно ограничить одним портом своего сервера после замера. В Windows доступна [локальная проверка владельца портов ядра](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/vpn-port-windows.md). [Помощник](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/vpn-helper.md#use-a-reviewed-local-profile) проверяет содержимое файла профиля по утверждённому отпечатку.
@@ -202,6 +208,8 @@ printf 'Authorization: Bearer %s\n' "${PROXY_WORKBENCH_KEY:?}" |
 
 При HTTP 403 проверьте права ключа и выбранную коллекцию. Если потерялся ответ на запуск задания, повторите тот же запрос с исходным ключом идемпотентности. [Описание API и примеры](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/api.md)
 
+**Рабочая ветка.** [Подготовьте следующую очередь](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/api.md#continue-a-private-search-after-a-short-queue) с помощью `advance_from`. При подписанном GET [временная метка в квитанции](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/owner-fetch.md#match-an-exit-to-a-receipt) позволяет сопоставить адреса, о которых сообщил ваш сервис.
+
 **Рабочая ветка.** [Запросите счётчики нескольких заданий](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/api.md#poll-several-jobs-in-one-snapshot) одним обращением. В ProxyBroker для личной коллекции используйте `--strict`, чтобы [потребовать подтверждение всех выбранных протоколов](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/proxybroker.md#require-verified-protocols).
 
 **Рабочая ветка.** [Передайте работающий личный порт старому скрипту](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/proxybroker.md#serve-an-existing-personal-port) или [повторно используйте сеанс Crawlee](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/crawlee.md#reuse-one-desktop-session). Перед сборкой проверьте [манифест OCI](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/oci-cache.md#check-one-approved-manifest-from-the-runner). В [Home Assistant](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/home-assistant.md#проверка-установки) ошибки настройки показаны отдельно от сбоев API.
@@ -249,6 +257,8 @@ printf 'Authorization: Bearer %s\n' "${PROXY_WORKBENCH_KEY:?}" |
 ```sh
 proxy-workbench export --data ./my-run --top 20 --sort quality
 ```
+
+**Рабочая ветка.** Отдельно [подтвердите имена DIRECT для локальной подписки](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/vpn-subscription.md#allow-exact-direct-exceptions-on-a-local-subscription). После активации [проверьте выдачу профиля](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/device-invite.md#как-читать-проверку-подключения). Для роутера можно [подготовить один выход Podkop](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/router-profile.md#prepare-a-podkop-outbound-from-the-cli).
 
 **Рабочая ветка.** В настройках VPN [укажите два личных HTTPS-прокси в нужном порядке](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/vpn-devices.md#use-two-personal-https-proxies-in-order). Профиль Mihomo разрешает только один проверенный домен на порту TCP 443. Храните файл в закрытой папке.
 

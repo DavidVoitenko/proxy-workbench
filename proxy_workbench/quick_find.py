@@ -142,7 +142,7 @@ def _search_limits(args, max_items):
 
 
 def _queue(wb, args, countries, geo, started, *, desktop=False, planned=False,
-           api_request=None, idempotency_key=None, max_items=None, prepared=None):
+           api_request=None, idempotency_key=None, max_items=None, prepared=None, find_parent=None):
     if max_items is None:
         max_items = getattr(args, 'max_items', None)
     store = wb.jobs()
@@ -162,6 +162,10 @@ def _queue(wb, args, countries, geo, started, *, desktop=False, planned=False,
                        countries=countries, want=args.want, count_what='endpoint', cancel_on_goal=True)
         if api_request:
             filters['find_request'] = api_request
+            if find_parent is not None:
+                # The queue digest must still identify a successor if its
+                # execution or plan checkpoint is lost during recovery.
+                filters['find_parent'] = find_parent
         if desktop:
             filters['desktop_find'] = True
             if max_items is not None:

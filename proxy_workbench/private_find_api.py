@@ -113,7 +113,8 @@ def submit(workbench, call, *, service=None):
                 prepared, lease, marker, spent = private_find_plan.consume(service, workbench, call, args, cap, body)
             job, selected, _, _ = quick_find._queue(
                 workbench, args, args.countries, geo, started, api_request=request_hash,
-                idempotency_key=durable_key, max_items=cap, prepared=prepared)
+                idempotency_key=durable_key, max_items=cap, prepared=prepared,
+                find_parent=body.get('advance_from'))
             if confirmed:
                 private_find_advance.attach(store, job, marker, spent)
                 private_find_plan.before_commit(call, workbench, lease)
