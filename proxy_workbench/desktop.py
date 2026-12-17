@@ -2099,12 +2099,16 @@ class PlatformObserver:
                 self.on_wake(slept_s=gap, source='clock')
             self._check_network()
 
-    def _check_network(self, *, path_changed=False):
+    @staticmethod
+    def _sample_routes():
         try:
-            current = network_fingerprint()
+            return network_fingerprint()
         except (OSError, ValueError):
             # A failed sample must not swallow a native path interruption.
-            current = ()
+            return ()
+
+    def _check_network(self, *, path_changed=False):
+        current = self._sample_routes()
         if current != self._network:
             previous, self._network = self._network, current
             self.on_network(previous=previous, current=current, source='address')
@@ -2120,13 +2124,24 @@ class PlatformObserver:
                 # change need not involve an address change.
                 self._check_network(path_changed=True)
                 return
+            if name == 'network' and body.get('status') in ('satisfied', 'internet_access'):
+                # The last five-second route sample can predate sign-in.
+                # Publish both signals together, without a transient release.
+                previous, self._network = self._network, self._sample_routes()
+                self.on_network(previous=previous, current=self._network,
+                                status=body['status'], source='system')
+                return
+            if name == 'wake':
+                try:
+                    # Refresh while a paired sleep still blocks admission.
+                    self._check_network()
+                finally:
+                    self._native_sleeping = False
+                    self.native_event(name, body)
+                return
             if name == 'sleep':
                 self._native_sleeping = True
-            try:
-                self.native_event(name, body)
-            finally:
-                if name == 'wake':
-                    self._native_sleeping = False
+            self.native_event(name, body)
 
     def native_event(self, name, body=None):
         """A report from the native observer or menu bar helper."""
@@ -3748,11 +3763,12 @@ class DesktopHost:
         if status:
             self.platform_state['network_state'] = str(status)
         network_state = str(status) if status and source == 'system' else None
-        if initial and network_state:
+        if initial and network_state and not changed:
             preview = getattr(self.app, 'vpn_preview', None)
             if preview is not None:
-                preview.delivery.set_network_state(network_state=network_state)
-        if not initial and (changed or source == 'path' or (status and source == 'system')):
+                preview.delivery.set_network_state(network_state=network_state,
+                                                   route_available=bool(current) if current is not None else None)
+        if changed or source == 'path' or (not initial and status and source == 'system'):
             from .vpn_wake import interrupt
             try:
                 interrupt(self.app, 'network', network_state=network_state,
@@ -3762,8 +3778,10 @@ class DesktopHost:
                 self.platform_state['network_changed_at'] = time.time()
                 with contextlib.suppress(ValueError, OSError):
                     recover_current(self.app, listener, getattr(self.app, 'gateway_network_changed', None))
+        # Native hints need the local route in memory only.
         journal(self.layout, 'platform.network', source=source, status=status, initial=initial,
-                previous=list(previous or ()), current=list(current or ()))
+                previous=list(previous or ()) if source == 'address' else [],
+                current=list(current or ()) if source == 'address' else [])
         return self.platform_state
 
     # -- startup -----------------------------------------------------------

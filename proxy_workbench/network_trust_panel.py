@@ -202,7 +202,14 @@ class _PortLimit(_NetworkLimit):
                     if not self.listener.loop.is_closed():
                         raise
 
-    def permits(self, *, resume=False):
+    def resume_observation(self):
+        # Capture before the off-loop grant and policy reads. Every accepted
+        # snapshot is a new tuple, even after returning to the same network.
+        with self.panel.guard._lock:
+            if self.paused and self.auto:
+                return self.panel.observation
+
+    def permits(self, *, resume=None):
         # The listener loop must never take a desk or panel lock, or read
         # files. The watcher invalidates bad readings, including policy loss.
         panel = self.panel
@@ -216,7 +223,7 @@ class _PortLimit(_NetworkLimit):
                 valid = False
             if not valid:
                 self.pause()
-            elif resume and self._matches(identity):
+            elif resume is not None and resume is panel.observation and self._matches(identity):
                 self.paused = False
             return not self.paused
 

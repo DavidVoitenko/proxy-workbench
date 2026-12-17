@@ -86,8 +86,10 @@ def _invoke(command, directory, *, version):
                           stderr=subprocess.DEVNULL, close_fds=True, start_new_session=True, umask=0o077) as child:
         try:
             output = _banner(child.stdout, deadline) if version else None
-            if child.wait(timeout=max(0, deadline - time.monotonic())):
-                raise VpnError('check_unavailable' if version else 'invalid_config')
+            status = child.wait(timeout=max(0, deadline - time.monotonic()))
+            if status:
+                # A crash or launch failure is not a rejection of the profile.
+                raise VpnError('invalid_config' if not version and status == 1 else 'check_unavailable')
             return output
         finally:
             if child.poll() is None:
@@ -176,7 +178,8 @@ def profile_limits(kind, *, typed_dns=False):
 def check(kind, requested, pin, data, *, approved=None, server=None, previous=None, typed_dns=False):
     minimum = max(_profile_minimum(kind, typed_dns), approved or (), server or (), previous or ())
     report = dict(profile_limits(kind, typed_dns=typed_dns), minimum_version='.'.join(map(str, minimum)),
-                  versioned_fields=list(_FIELDS[kind]), installed_version=None, status='not_run')
+                  versioned_fields=list(_FIELDS[kind]), installed_version=None, status='not_run',
+                  compatibility='unverified')
     if kind == 'sing-box' and typed_dns:
         report['versioned_fields'].extend(['dns.servers[].type', 'route.default_domain_resolver'])
     if approved is not None:
@@ -190,8 +193,11 @@ def check(kind, requested, pin, data, *, approved=None, server=None, previous=No
     try:
         _check(kind, requested, pin, data, report, minimum, recheck=previous is not None)
         report['status'] = 'passed'
+        report['compatibility'] = 'compatible'
     except VpnError as exc:
         report['status'] = exc.code
+        if exc.code in ('version_too_old', 'invalid_config'):
+            report['compatibility'] = 'incompatible'
     except subprocess.TimeoutExpired:
         report['status'] = 'timeout'
     except (OSError, ValueError, subprocess.SubprocessError, NotImplementedError):

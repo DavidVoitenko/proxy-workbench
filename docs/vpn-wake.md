@@ -12,7 +12,15 @@ Even a short sleep pauses the restricted port. This permission lasts only
 for the approved session and networks. It cannot issue replacement links,
 start a system tunnel or clear a Wi-Fi sign-in requirement.
 
-To resume, wait for wake, unlock the vault if needed and open **Sources →
+On Linux, leave Desktop and the NetworkManager watcher running. You can
+close the browser. After completing Wi-Fi sign-in, wait for full access
+and a local route. Desktop checks the current connection against your
+approved return networks. An unfamiliar access point keeps the port paused.
+When the approved connection returns, applications can reconnect to the
+same port with the remaining allowance. If the network changes during
+a grant check, Desktop discards that approval and checks again.
+
+To replace a subscription, wait for wake, unlock the vault if needed and open **Sources →
 VPN setup**. Leave the panel visible. It checks Desktop's local network
 state every 2.5 seconds and checks sooner when the browser reports a change
 or the tab becomes visible again. After network recovery or Wi-Fi sign-in,
@@ -117,21 +125,22 @@ browser. It uses whichever services are already running and starts neither.
   shorter than the polling interval. The screen turning off alone has no
   effect.
 - NetworkManager supplies its current primary connection and cached
-  connectivity. A new primary connection, a device change on that connection
-  or a connectivity change interrupts delivery even if the addresses stay
-  the same. During bursts Desktop normally groups changes and reports them
-  at most four times per second. Entering a sign-in or limited-access
-  pause interrupts delivery immediately, including on the first report.
-  A brief loss followed by a return to the same connection still ends the
-  old link.
+  connectivity. A change to the primary connection, its devices, state,
+  default routes or IP configuration interrupts delivery even if the local
+  addresses stay the same. Switching Wi-Fi access points also interrupts
+  delivery, including on a secondary wireless adapter. Desktop groups
+  recovery reports during bursts but pauses immediately on another change.
+  It checks the current local route on wake and on a positive system report.
   Desktop does not request a connectivity check or save device identifiers.
 - After a portal or limited-access report, Desktop blocks new and replacement
   links, invitations and renewals until it receives full connectivity on a
   valid primary connection. An unknown result, a local address, waking up
   or a browser online event cannot end the pause. A system with connectivity
-  checks disabled can still issue links if it has never reported a portal
-  or limited access during this run. Full access clears only the network
-  pause. It never restores an old link or supplies consent.
+  checks disabled from startup can still issue links if it has never
+  reported a portal or limited access during this run. Once NetworkManager
+  has reported full access, an unknown result or disabled checks pause
+  delivery until the next valid full reading. Full access never restores
+  an old link or supplies consent.
 - If Desktop loses contact with a service it was monitoring, including
   through a bus disconnect, it immediately revokes current links and blocks
   recovery with `network_offline` (or `network_unsettled` if waiting for

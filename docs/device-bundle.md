@@ -67,12 +67,15 @@ only and cannot take a checker.
 | `clash` | Mihomo 1.19.35 | `mihomo -v` must meet the project baseline in the [core manifest](../proxy_workbench/vpn-cores.json). Then `mihomo -t -d . -f config.yaml` must succeed. |
 
 Each structured row includes `client_check` with `program`,
-`minimum_version`, `installed_version` and `status`. Only `passed` allows
-that file to be written. `not_run` means the structural check refused it
-first. Check the digest for `wrong_hash`, compare versions for
-`version_too_old` or `version_mismatch`, and review the profile locally
-for `invalid_config`. A timeout, unreadable version or unavailable
-isolation also prevents that file from being written.
+`minimum_version`, `installed_version`, `status` and `compatibility`.
+Only `passed` allows that file to be written. Preview can succeed even
+when some or all files are blocked. Check each row before confirming.
+
+| Compatibility | What the local check established |
+| --- | --- |
+| `compatible` | The pinned version met the requirements and accepted the exact configuration (`passed`). |
+| `incompatible` | The release is below a required minimum (`version_too_old`) or the local configuration check rejected the file (`invalid_config`). |
+| `unverified` | The requested check could not establish compatibility. Check the digest for `wrong_hash`, the target for `version_mismatch`, and structural rejection reasons for `not_run`. Timeouts, an unavailable sandbox and unreadable versions also prevent validation. |
 
 The checker runs a verified private copy with a clean environment and
 network access blocked by macOS `/usr/bin/sandbox-exec` or Linux
@@ -229,7 +232,13 @@ encoding. Missing credentials cannot be reconstructed.
 ## Recheck a saved bundle
 
 Before the first export, add `--with-manifest` to both the preview and
-the confirmed write with [the installed server core](#create-a-snapshot-from-the-installed-server-core).
+the confirmed write. Choose [the installed server core](#create-a-snapshot-from-the-installed-server-core)
+or [a reviewed server snapshot](#use-a-saved-snapshot-offline).
+With `--server-requirements` alone, this option saves an exact private
+copy of the supplied file as `server.json`. The manifest records that
+the requirements came from a snapshot. Older Workbench versions may
+reject these manifests. Existing installed-core manifests still work.
+
 Keep the preview's `manifest_sha256` separately in a trusted place.
 Use `confirmation` for the write. It covers the manifest too. Only
 successful structured profiles appear in the private `bundle.json`, with
@@ -258,24 +267,50 @@ with the current server policy once for all sing-box profiles. Add
 `--confirm-credentials` if the saved profiles contain logins. The
 checker receives a private copy of the exact profile, including any
 credentials. The command needs no source export and writes nothing to
-the bundle. Keep the saved snapshot in place. The command verifies
-the current server installation and builds a fresh snapshot in memory.
-An optional `--server-requirements` file must match this **current** snapshot.
+the bundle. Keep the saved snapshot in place. With `--server-data`, the
+command verifies the current server installation and builds a fresh
+snapshot in memory. An optional `--server-requirements` file must match
+this **current** snapshot. A failed installation check stops the command.
+
+### Check several saved profiles with a server snapshot
+
+When the server is elsewhere, obtain a current private snapshot from
+its owner. To check both profiles from the earlier two-client example
+in one run, use the following command. The original bundle must have
+been saved with `--with-manifest`.
+
+```sh
+python -m proxy_workbench device-bundle \
+  --recheck ./checked-devices --manifest-sha256 "$MANIFEST_SHA256" \
+  --server-requirements ./current-server.json \
+  --minimum-client clash 1.19.35 --minimum-client sing-box@1.14.0 1.14.0 \
+  --check-client clash /opt/clients/mihomo "$MIHOMO_SHA256" \
+  --check-client sing-box@1.14.0 /opt/clients/sing-box "$SING_BOX_SHA256" \
+  --confirm-client-check --confirm-owner --table
+```
+
+The report shows `previous_server_source` and `server_source`. The value
+`installed_core` means Workbench verified the local server executable.
+With `snapshot`, Workbench checked the supplied policy only. The command
+cannot establish the snapshot's origin, freshness or the installed
+server release. Using the bundle's own `server.json` as the requirements
+file only tests the clients against the original policy.
 
 Exit status 0 means every check passed. Exit status 2 means the bundle
-could not be verified. Use `--table` or read `clients[].client_check.status`
-in JSON. The report compares previous and current releases. Rechecks
-require at least the original client release as well as today's project,
-owner and server minima. The usual exact sing-box version requirement
-still applies when creating a bundle.
+could not be verified. Use `--table` or read `clients[].client_check.compatibility`
+and `clients[].client_check.status` in JSON. The report compares previous
+and current releases. Rechecks require at least the original client
+release as well as today's project, owner and server minima. The usual
+exact sing-box version requirement still applies when creating a bundle.
 
 | Code | What to check |
 | --- | --- |
 | `missing_manifest`, `manifest_mismatch`, `invalid_manifest` | Check the original approved digest and recover the original manifest from trusted storage. |
 | `missing_file`, `unexpected_file`, `profile_mismatch`, `snapshot_mismatch` | Restore the exact approved directory, including its original snapshot. |
 | `changed_file`, `plan_changed` | Stop concurrent edits or updates before checking again. |
-| `server_downgrade` | The verified server release predates the saved release. |
-| `client_incompatible` | Inspect each client status. `version_too_old` and `version_unverified` block the profile before the configuration check. The latter means sing-box exceeds the verified ceiling. |
+| `server_downgrade` | The supplied or locally verified server release predates the saved release. |
+| `client_incompatible` | At least one client is below a required minimum or rejected the configuration. Other rows may still be unverified. |
+| `client_unverified` | At least one client could not be checked and no client was found incompatible. This includes `version_unverified` when sing-box exceeds the verified ceiling. |
 
 This is an offline compatibility check. It cannot confirm device import,
 live access, DNS behavior or permission to continue using a profile.

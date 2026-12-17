@@ -1,4 +1,4 @@
-"""Offline robots.txt check for one operator-approved, stored-only run."""
+"""Offline robots.txt approval for a fixed run or a private search export."""
 import hashlib
 import json
 import os
@@ -183,3 +183,34 @@ def require(data, collection, profile_id, revision, config):
     except (OSError, ValueError, TypeError, RecursionError, httpx.InvalidURL):
         raise apiv1.ApiError('E_VALIDATION_FIELD', status=412,
                              details={'field': 'require_robots', 'reason': 'robots_refused'}) from None
+
+
+def permits_export(data, snapshot):
+    """Check current explicit allows against the same saved profile as the authorized API read."""
+    from contextlib import closing
+    import sqlite3
+    from . import db, jobrunner, jobs, proxytool
+
+    try:
+        path = local_path(data / db.DB_FILENAME)
+        info = path.lstat()
+        if not stat.S_ISREG(info.st_mode) or getattr(info, 'st_file_attributes', 0) & stat.FILE_ATTRIBUTE_REPARSE_POINT:
+            return False
+        # The public profile endpoint omits targets. Never open a writable Workbench
+        # or use the database to retrieve addresses in place of an authorized API read.
+        with closing(db.connect(path, read_only=True)) as conn:
+            conn.execute('BEGIN')
+            wb = proxytool.Workbench(data, conn=conn)
+            job = wb.jobs().job(snapshot['id'])
+            if (job.profile_id in ('', 'unprofiled') or job.state != 'succeeded'
+                    or any(snapshot.get(k) != v for k, v in job.to_json().items())):
+                return False
+            profile, revision, config = jobrunner.resolve_profile(wb, job.profile_id, job.profile_revision, active=True)
+            if ((profile, revision) != (job.profile_id, job.profile_revision)
+                    or jobrunner._sample_profile_digest(config) != job.scope.profile_digest):
+                return False
+        # Only the multi-origin format requires an explicit Allow for every path.
+        return require(data, job.collection_id, profile, revision, config) is not None
+    except (OSError, sqlite3.Error, db.DbError, jobs.JobError, apiv1.ApiError,
+            ValueError, TypeError, RecursionError, AttributeError, KeyError, OverflowError):
+        return False

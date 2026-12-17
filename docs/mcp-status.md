@@ -173,6 +173,53 @@ These limits cover local API reads. They do not meter subsequent browser
 traffic or enforce robots.txt. Only enable address access for trusted clients
 that respect site restrictions and stop on blocks.
 
+### Export an exact count without showing addresses to the client
+
+Use `export_private_matches` when the agent should save a selection for
+the owner. Start with one successful private search and the same three
+read permissions as above. Choose a new file in an existing private
+directory outside the gateway publication directory. Put the current
+[`mcp-robots.json` rules](#require-the-owners-local-robotstxt-rules) in
+the API data directory. Use the `origins` format even for one site.
+
+```sh
+python -m proxy_workbench.mcp_status --api-port 8765 \
+  --match-job "$CHECK_JOB_ID" --match-collection "$COLLECTION_ID" \
+  --match-countries DE,NL --match-robots-data "$API_DATA_DIR" \
+  --match-export-file "$HOME/private/selected.json" \
+  --per-minute 10 --max-bytes 1000000
+```
+
+Both paths must be absolute. Omit `--allow-matches` here. The server
+refuses to combine the two modes. A client with separate access to the
+filesystem could still read the file. Keep its file permissions limited.
+
+Call `export_private_matches(country="DE", limit=5)`. The client can select
+only the endpoint country and an integer from 1 to 20, default 1. Each
+valid request uses one metered API read. The server checks the successful
+job, current private matches and expiry times as above. It also opens
+`proxies.sqlite3` in the specified API directory read-only to verify the
+same job and exact profile revision and digest. The local rules must
+explicitly allow every saved target. Missing or stale rules, a blocked
+path or a local job or profile mismatch returns `robots_refused`.
+Use an initial search job for this workflow. A follow-up job can return
+more combined matches than its own queue goal and fail validation.
+
+* With five matches the client receives `records` and `bytes` only. The
+  private JSON file contains `found`, `shortfall` and the five `items`
+  with the same four fields as `private_matches`. The file is limited to
+  16 KiB, created with mode 0600 on POSIX and never overwritten.
+* With three matches the reply is
+  `{"records":0,"found":3,"shortfall":2}`. No file is written. A stopped
+  or unsuccessful job cannot supply a partial export.
+
+This approval applies at export time only. Measurements must pass the
+saved profile. If you need a second check, enable confirmation in the
+profile before the search. The tool makes no requests
+through proxies and starts no checks. It cannot verify past compliance
+or enforce site rules on subsequent traffic. Recheck `valid_until`
+before use and stop on a site refusal.
+
 ## Connect a local AI browser to one metered personal port
 
 Open **Gateway → Developer tools** and choose **Playwright MCP** or
@@ -752,4 +799,4 @@ Names, network destinations, tokens, rules, identifiers and exact timestamps
 are excluded. Stable pseudonyms still let the client correlate groups
 over time. Keep the local server and MCP client under your control.
 
-Only the optional `private_matches` tool returns proxy addresses directly. No tool returns credentials, changes a route or modifies settings. Job submission is disabled unless the operator enables the fixed run described above. To stop the service, close the stdio connection. For the SDK integration test use `PWB_TEST_MCP=1 python -m unittest tests.test_mcp_status tests.test_mcp_jobs tests.test_mcp_group_dashboard tests.test_mcp_budget156 tests.test_mcp_usage167` in the environment with the optional extra installed.
+Only the optional `private_matches` tool returns proxy addresses directly. No tool returns credentials, changes a route or modifies settings. Job submission is disabled unless the operator enables the fixed run described above. To stop the service, close the stdio connection. For the SDK integration test use `PWB_TEST_MCP=1 python -m unittest tests.test_mcp_status tests.test_mcp_jobs tests.test_mcp_group_dashboard tests.test_mcp_budget156 tests.test_mcp_usage167 tests.test_mcp_matches192` in the environment with the optional extra installed.

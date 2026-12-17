@@ -345,12 +345,12 @@ class _PrivateGateway(gateway.Gateway):
             if self.shutting_down:
                 return
             limit = self.network_limit
-            resume = limit and not limit.permits() and limit.auto and not self._phone_paused
+            resume = limit.resume_observation() if limit and not limit.permits() and not self._phone_paused else None
             if not await self._check_grant(fresh=bool(resume)):
                 return
             if (resume and self._idle_device() and await asyncio.to_thread(limit.allowed)
                     and self._idle_device() and not self._phone_paused and limit is self.network_limit):
-                limit.permits(resume=True)
+                limit.permits(resume=resume)
 
     def can_admit_device(self):
         guard = self._grant_guard
