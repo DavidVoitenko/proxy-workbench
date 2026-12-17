@@ -17,6 +17,7 @@ from .i18n import tr, utf8_output
 REPOSITORY = PROJECT_URL.removeprefix('https://github.com/')
 WORKFLOW = f'{REPOSITORY}/.github/workflows/release.yml'
 INDEX = 'SHA256SUMS'
+CATALOG = 'updates.json'
 TAG = re.compile(r'v[0-9]{1,9}(?:\.[0-9]{1,9}){2}(?:(?:a|b|rc)[0-9]{1,9})?')
 COMMIT = re.compile('[0-9a-f]{40}')
 MESSAGES = {
@@ -120,13 +121,18 @@ def checksum_bytes(digests):
 
 
 def release_info(tag, commit=None, *, preparing=False):
-    expected = asset_names(tag)
-    if commit is not None and not COMMIT.fullmatch(commit):
+    if not TAG.fullmatch(tag) or commit is not None and not COMMIT.fullmatch(commit):
         raise VerificationError('invalid_target')
     resolved = _tag_commit(tag)
     if commit is not None and commit != resolved:
         raise VerificationError('wrong_commit')
     release = _api(f'releases/tags/{tag}')
+    digests, _ = _release_digests(tag, release, preparing=preparing)
+    return resolved, digests
+
+
+def _release_digests(tag, release, *, preparing=False):
+    expected = asset_names(tag)
     assets = release.get('assets')
     if (release.get('tag_name') != tag or release.get('draft') is not False
             or not isinstance(assets, list)):
@@ -137,7 +143,7 @@ def release_info(tag, commit=None, *, preparing=False):
             raise VerificationError('incomplete')
         name = asset.get('name')
         digest = asset.get('digest')
-        if (not isinstance(name, str) or name not in expected | {INDEX} or name in digests
+        if (not isinstance(name, str) or name not in expected | {INDEX, CATALOG} or name in digests
                 or asset.get('state') != 'uploaded' or not isinstance(digest, str)
                 or not re.fullmatch('sha256:[0-9a-f]{64}', digest)):
             raise VerificationError('incomplete')
@@ -145,6 +151,12 @@ def release_info(tag, commit=None, *, preparing=False):
         if not isinstance(uploader, dict) or uploader.get('login') != 'github-actions[bot]':
             raise VerificationError('uploader', name)
         digests[name] = digest[7:]
+    # The optional signed catalog is produced after the attested index.
+    # It cannot contribute to that index or be selected as a build output.
+    catalog = digests.pop(CATALOG, None)
+    if catalog and (not files.VERSION.fullmatch(tag[1:]) or release.get('prerelease') is not False
+                    or not release.get('published_at')):
+        raise VerificationError('incomplete')
     if preparing:
         digests.pop(INDEX, None)  # Previous run's index is replaced only after verification.
     else:
@@ -153,7 +165,7 @@ def release_info(tag, commit=None, *, preparing=False):
         raise VerificationError('incomplete')
     if not preparing and hashlib.sha256(checksum_bytes(digests)).hexdigest() != digests[INDEX]:
         raise VerificationError('mismatch', INDEX)
-    return resolved, digests
+    return digests, catalog
 
 
 def verify_files(directory, names, digests, commit):

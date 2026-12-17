@@ -7,17 +7,22 @@ globalThis.pwbDesktopUpdates = ({data, settings, header, button, node, busy, upd
     settings.append(title, node('p', label('closing'), 'hint'));
     return;
   }
-  const consent = node('label', '', 'check-label');
-  const box = node('input');
-  box.type = 'checkbox';
-  box.checked = data.enabled;
-  box.disabled = busy;
-  box.addEventListener('change', () => update({action: 'catalog-configure', enabled: box.checked}));
-  consent.append(box, node('span', label('daily')));
+  const daily = (key, action, checked) => {
+    const consent = node('label', '', 'check-label');
+    const box = node('input');
+    box.type = 'checkbox';
+    box.checked = checked;
+    box.disabled = busy;
+    box.addEventListener('change', () => update({action, enabled: box.checked}));
+    consent.append(box, node('span', label(key)));
+    return consent;
+  };
   const row = node('div', '', 'button-row');
-  const check = button(label('check'), () => update({action: 'catalog-check'}));
-  check.disabled = busy || data.checking;
-  row.append(check);
+  if (!data.remote || data.cached) {
+    const check = button(label('check'), () => update({action: 'catalog-check'}));
+    check.disabled = busy || data.checking;
+    row.append(check);
+  }
   const status = node('p', '', 'hint');
   status.setAttribute('role', 'status');
   let message = '';
@@ -102,12 +107,15 @@ globalThis.pwbDesktopUpdates = ({data, settings, header, button, node, busy, upd
       row.append(preview);
     }
   } else if (data.code && data.code !== 'unchecked') {
-    message = label('failed') + ' · ' + data.code;
+    message = data.remote && data.code === 'check_required' ? label('wait') :
+      label(data.remote && !data.cached ? 'remoteFailed' : 'failed') + ' · ' + data.code;
   }
   if (data.checked_at != null) message += ' · ' + new Date(data.checked_at * 1000).toLocaleString();
   if (data.save_failed) message += ' · ' + uiLabel('notice.couldNotCompleteTheRequestTry');
   status.textContent = message;
-  settings.append(title, node('p', label('setup'), 'hint'), consent, row, status);
+  settings.append(title, node('p', label('setup'), 'hint'),
+    daily('daily', 'catalog-configure', data.enabled && !data.remote),
+    daily('remote', 'catalog-remote', data.remote), row, status);
   if (data.publisher_verified && data.available) {
     const details = node('p', data.artifact + ' · ' + label('size', {size: data.size}) +
       ' · SHA-256 ' + data.sha256 + ' · Ed25519 ID ' + data.key_id, 'hint');

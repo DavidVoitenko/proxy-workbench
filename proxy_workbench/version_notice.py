@@ -30,7 +30,7 @@ def _notes(body):
     return text if len(text) <= MAX_NOTES else text[:MAX_NOTES - 1] + '…'
 
 
-def _latest(transport):
+def _latest_release(transport):
     """Read only the fixed GitHub metadata resource, never URLs from its body."""
     headers = {'User-Agent': PRODUCT_ID, 'Accept': 'application/json', 'Accept-Encoding': 'identity'}
     deadline = time.monotonic() + 12
@@ -46,14 +46,22 @@ def _latest(transport):
                 if len(raw) + len(chunk) > MAX_RESPONSE or time.monotonic() > deadline:
                     raise ValueError('release limit exceeded')
                 raw.extend(chunk)
-    release = json.loads(raw.decode('utf-8'))
+    try:
+        release = json.loads(raw.decode('utf-8'), object_pairs_hook=desktop._update_fields)
+    except desktop.UpdateError:
+        raise ValueError('duplicate release field') from None
     if (not isinstance(release, dict) or release.get('draft') is not False
             or release.get('prerelease') is not False):
         raise ValueError('expected a published stable release')
     tag = release.get('tag_name')
     if not isinstance(tag, str) or not tag.startswith('v') or not _VERSION.fullmatch(tag[1:]):
         raise ValueError('unexpected release tag')
-    return tag[1:], _notes(release.get('body'))
+    return release
+
+
+def _latest(transport):
+    release = _latest_release(transport)
+    return release['tag_name'][1:], _notes(release.get('body'))
 
 
 def _load(path):
