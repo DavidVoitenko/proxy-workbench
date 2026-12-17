@@ -7,6 +7,8 @@ import time
 
 from .host_vpn_linux import _ACTIVE, _NM, _ROOT, _SESSION
 
+_WIRELESS = _NM + '.Device.Wireless'
+_PRIMARY_PROPERTIES = frozenset({'Devices', 'Default', 'Default6', 'Ip4Config', 'Ip6Config', 'State'})
 _LOGIN = 'org.freedesktop.login1'
 _MANAGER = _LOGIN + '.Manager'
 _LOGIN_PATH = '/org/freedesktop/login1'
@@ -42,6 +44,8 @@ class LinuxEvents:
         self._pending = False
         self._baseline = False
         self._awaiting_full = False
+        self._seen_full = False
+        self._reported_online = False
         self._next_report = 0.
         self._sleeping = False
 
@@ -64,7 +68,12 @@ class LinuxEvents:
 
     def _network(self, *, urgent=False):
         self._pending = True
-        self._flush(urgent=urgent)
+        self._flush(urgent=urgent or (self._reported_online and self._status != 'satisfied'))
+        if self._pending and self._reported_online:
+            # Even a second change inside the rate limit invalidates the
+            # first reading. Coalesce the recovery, never a new pause.
+            self._reported_online = False
+            self._emit('network', status='network_unsettled')
 
     def _flush(self, *, urgent=False):
         if not self._pending:
@@ -88,6 +97,7 @@ class LinuxEvents:
                     self._awaiting_full = False
                 elif status not in _PORTAL.values():
                     status = 'network_unsettled'
+            self._reported_online = status == 'satisfied'
             self._emit('network', status=status)
 
     def _lost_owner(self, service):
@@ -135,7 +145,14 @@ class LinuxEvents:
         # exactly the previous address. Never forward the D-Bus path.
         primary = _property(proxy, 'PrimaryConnection', 'o')
         connectivity = _property(proxy, 'Connectivity', 'u')
-        entering_hold = connectivity in _PORTAL and not self._awaiting_full
+        if connectivity == 4 and _property(proxy, 'ConnectivityCheckEnabled', 'b') is False:
+            # An old FULL result cannot clear a portal while checks are off.
+            connectivity = 0
+        entering_hold = connectivity in _PORTAL and self._status not in _PORTAL.values()
+        if self._seen_full and connectivity == 0:
+            # Disabled checks at startup are supported, but a downgrade
+            # from a working connectivity source cannot authorize a return.
+            self._awaiting_full = True
         if connectivity in _PORTAL:
             self._awaiting_full = True
             status = _PORTAL[connectivity]
@@ -145,6 +162,8 @@ class LinuxEvents:
             status = 'requires_connection'
         else:
             status = 'satisfied'
+            if connectivity == 4:
+                self._seen_full = True
         path = (primary, connectivity)
         if force or path != self._path:
             self._path, self._status = path, status
@@ -156,18 +175,24 @@ class LinuxEvents:
             self._read_path(proxy)
 
     def _devices(self, bus, sender, path, interface, name, params, *_):
-        # A primary activation can keep its own path while switching devices.
-        if (self._path and path == self._path[0] and sender and sender == self._owners.get(_NM)
-                and params.get_type_string() == '(sa{sv}as)'):
-            active, changes, invalidated = params.unpack()
-            if active == _ACTIVE and ('Devices' in changes or 'Devices' in invalidated):
-                self._network()
+        if (not self._path or not sender or sender != self._owners.get(_NM)
+                or params.get_type_string() != '(sa{sv}as)'):
+            return
+        kind, changes, invalidated = params.unpack()
+        keys = changes.keys() | set(invalidated)
+        # Roaming can keep the primary activation, interface and addresses.
+        # Treat any radio's association change as an interruption. Only the
+        # opt-in watcher determines the actual primary network afterwards.
+        if ((kind == _ACTIVE and path == self._path[0] and keys & _PRIMARY_PROPERTIES)
+                or (kind == _WIRELESS and path.startswith(_ROOT + '/Devices/') and 'ActiveAccessPoint' in keys)):
+            self._network()
 
     def _observe(self, Gio, context, bus):
         with contextlib.ExitStack() as stack:
-            watch = bus.signal_subscribe(_NM, 'org.freedesktop.DBus.Properties', 'PropertiesChanged',
-                                         None, _ACTIVE, Gio.DBusSignalFlags.NONE, self._devices)
-            stack.callback(bus.signal_unsubscribe, watch)
+            for kind in (_WIRELESS, _ACTIVE):
+                watch = bus.signal_subscribe(_NM, 'org.freedesktop.DBus.Properties', 'PropertiesChanged',
+                                             None, kind, Gio.DBusSignalFlags.NONE, self._devices)
+                stack.callback(bus.signal_unsubscribe, watch)
             for service, path, interface, signal, callback in (
                 (_LOGIN, _LOGIN_PATH, _MANAGER, 'g-signal', self._signal),
                 (_NM, _ROOT, _NM, 'g-properties-changed', self._properties),
