@@ -205,7 +205,7 @@ Every GET to an external service uses HTTPS with certificate verification
 and a fresh transport. By default, reads are anonymous and a challenge
 ends the pull. Each object requires a single Content-Length and an
 identity-encoded body. The client ignores environment proxy settings,
-cookies and alternate URLs. It refuses redirects, including those to storage services.
+cookies and alternate URLs. It refuses redirects by default. The separate [Docker storage option](#approve-docker-hub-blob-storage) permits one specific transfer.
 An HTTP 429 or 503 ends the pull with `registry_paused`. Respect the
 provider's waiting period. The command never retries those responses.
 
@@ -262,9 +262,25 @@ Allow **three GETs per challenged object** in `--max-requests`. Both
 the 401 body and token JSON count toward `--max-bytes` and
 `downloaded_bytes`. Each has a separate 64 KiB cap and accepts a single
 Content-Length or chunked transfer encoding. All requests share the same
-deadline and private gateway checks. If a registry redirects a layer GET
+deadline and private gateway checks. By default, if a registry redirects a layer GET
 to storage, the pull stops with `redirect_refused`. Use a reviewed
 [local layout](#admit-an-image) for those images.
+
+### Approve Docker Hub blob storage
+
+Some Docker Hub blobs are served by [Docker’s storage
+service](https://docs.docker.com/desktop/setup/allow-list/). For a public
+OCI image add `--docker-storage` to the previous `--public-bearer` command.
+Allow up to four GETs per challenged blob. The private gateway, shared
+deadline, body budget, descriptor size and SHA-256 checks still apply.
+
+Only a registry HTTP 307 on a pinned blob can authorize one GET on
+`production.cloudfront.docker.com` over HTTPS. The path must name the
+exact requested SHA-256. Storage gets no registry credentials, cookies
+or referrer. Redirects from the issuer, manifests, GHCR, private pulls
+or the storage service itself are refused. If the registry uses a different
+storage host, use a verified local OCI layout. The option never applies
+to a background pull-through listener.
 
 ### Pull from your private registry
 

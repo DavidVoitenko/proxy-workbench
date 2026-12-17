@@ -592,7 +592,7 @@ class _Pull:
     """Serial transfers for one repository with a shared deadline and body budget."""
 
     def __init__(self, registry, name, port, max_requests, max_bytes, timeout, *,
-                 bearer_input=None, public_bearer=False):
+                 bearer_input=None, public_bearer=False, docker_storage=False):
         from . import browser_check
 
         match = re.fullmatch(r'https://([a-z0-9.-]{1,253})', registry)
@@ -613,6 +613,10 @@ class _Pull:
                 raise VpnError('invalid_public_registry')
             if os.environ.get('SSLKEYLOGFILE'):
                 raise VpnError('tls_key_logging_enabled')
+        if type(docker_storage) is not bool or (docker_storage and (
+                not public_bearer or registry != 'https://registry-1.docker.io')):
+            raise VpnError('invalid_storage_mode')
+        self.docker_storage = docker_storage
         self.public_registry = registry if public_bearer else None
         self.name = name
         self._bearer = None if bearer_input is None else _read_bearer(bearer_input, registry, name)
@@ -685,6 +689,27 @@ class _Pull:
             raise VpnError('size_mismatch')
         return body
 
+    async def _object(self, response, path, digest, size, media, is_document):
+        # Only a descriptor-pinned blob may leave the registry. Never
+        # forward Authorization, cookies or an arbitrary Location.
+        if not self.docker_storage or is_document or response.status_code != 307:
+            return await self._receive(response, path, digest, size, media, is_document)
+        locations = response.headers.get_list('location')
+        checksum = digest[7:]
+        target = ('https://production.cloudfront.docker.com/registry-v2/docker/registry/v2/blobs/'
+                  f'sha256/{checksum[:2]}/{checksum}/data')
+        if (len(locations) != 1 or size is None or not DIGEST.fullmatch(digest)
+                or locations[0].partition('?')[0] != target):
+            raise VpnError('redirect_refused')
+        query = locations[0].partition('?')[2]
+        if not re.fullmatch(r"[a-zA-Z0-9._~%&=+,-]{1,4096}", query):
+            raise VpnError('redirect_refused')
+        await self._auth_body(response)
+        if size > self.max_bytes - self.received:
+            raise VpnError('byte_limit')
+        async with self._get(target + '?' + query, 'application/octet-stream') as stored:
+            return await self._receive(stored, path, digest, size, media, False)
+
     async def download(self, path, digest, size=None, media=None):
         import httpx
 
@@ -700,7 +725,7 @@ class _Pull:
             async with asyncio.timeout(self.remaining()):
                 async with self._get(target, accept, self._bearer) as response:
                     if not self.public_registry or response.status_code != 401:
-                        return await self._receive(response, path, digest, size, media, is_document)
+                        return await self._object(response, path, digest, size, media, is_document)
                     issuer = _issuer_url(response.headers, self.public_registry, self.name)
                     await self._auth_body(response)
                 # Only request a token if we can afford the exact same object GET.
@@ -717,7 +742,7 @@ class _Pull:
                 if minimum > self.max_bytes - self.received:
                     raise VpnError('byte_limit')
                 async with self._get(target, accept, token) as response:
-                    return await self._receive(response, path, digest, size, media, is_document)
+                    return await self._object(response, path, digest, size, media, is_document)
         except (TimeoutError, httpx.TimeoutException):
             raise VpnError('pull_timeout') from None
         except (OSError, httpx.HTTPError, httpx.InvalidURL):
@@ -773,11 +798,11 @@ class _Pull:
 
 
 def pull(cache, registry, name, digest, gateway_port, *, max_requests=32, max_bytes=256 << 20,
-         timeout=120, bearer_input=None, public_bearer=False):
+         timeout=120, bearer_input=None, public_bearer=False, docker_storage=False):
     """Materialize exactly one operator-approved graph."""
     _validate(name, digest)
     job = _Pull(registry, name, gateway_port, max_requests, max_bytes, timeout,
-                bearer_input=bearer_input, public_bearer=public_bearer)
+                bearer_input=bearer_input, public_bearer=public_bearer, docker_storage=docker_storage)
     folder = _cache(cache, True)
     with ExitStack() as stack:
         if bearer_input is not None or public_bearer:
@@ -1142,6 +1167,8 @@ def _parser() -> argparse.ArgumentParser:
                               help='prompt privately for a short-lived pull-only token for this origin and repository')
             auth.add_argument('--bearer-stdin', action='store_const', dest='bearer_input', const='stdin',
                               help='read one short-lived pull-only token from a dedicated stdin pipe')
+            sub.add_argument('--docker-storage', action='store_true',
+                             help='allow one Docker Hub storage hop per pinned blob with --public-bearer')
             auth.add_argument('--public-bearer', action='store_true',
                               help='allow anonymous pull-only challenges on registry-1.docker.io or ghcr.io')
             sub.add_argument('--gateway-port', type=int, required=True, action=_Once,
@@ -1189,7 +1216,7 @@ def main(argv=None):
                           max_requests=32 if args.max_requests is None else args.max_requests,
                           max_bytes=256 << 20 if args.max_bytes is None else args.max_bytes,
                           timeout=120 if args.timeout is None else args.timeout, bearer_input=args.bearer_input,
-                          public_bearer=args.public_bearer)
+                          public_bearer=args.public_bearer, docker_storage=args.docker_storage)
         elif args.command == 'verify':
             selected = routes(args.cache, args.allow)
             unique = {path: size for path, size, _ in selected.values()}

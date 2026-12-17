@@ -227,3 +227,44 @@ class PublicRegistry(LayoutFixture):
         self.send.side_effect = [self.denied(), issued(), reply(200, b'{}', {'content-type': oci.MANIFEST})]
         self.assertEqual(self.pull()['code'], 'digest_mismatch')
         self.assertFalse(list(self.cache.iterdir()))
+
+    def test_storage_opt_in_is_bound_to_the_actual_blob_and_never_reuses_headers(self):
+        self.add(self.one, self.name)
+        missing = self.cache / self.layer['digest'][7:]
+        missing.unlink()
+        _, (_, body) = list(self.objects.items())[-1]
+        key = self.layer['digest'][7:]
+        target = ('https://production.cloudfront.docker.com/registry-v2/docker/registry/v2/blobs/sha256/'
+                  f'{key[:2]}/{key}/data?Signature=SYNTHETIC_ABC&Expires=12345')
+        token = reply(200, b'{"token":"test-only"}', {'content-type':'application/json'})
+        self.send.side_effect = [self.denied(), token, reply(307, headers={'location':target}), reply(200,body)]
+        result = self.pull('--docker-storage', ok=True)
+        self.assertEqual(result['registry_requests'], 4)
+        self.assertEqual(missing.read_bytes(), body)
+        outbound = self.send.await_args_list[-1].args[0]
+        self.assertEqual(str(outbound.url), target)
+        for key in ('cookie','authorization','proxy-authorization','referer'):
+            self.assertNotIn(key, outbound.headers)
+        self.assertNotIn('SYNTHETIC', json.dumps(result))
+        self.assertEqual(self.pull('--docker-storage',ok=True)['registry_requests'],0)
+
+    def test_storage_never_follows_arbitrary_hosts_paths_or_chains(self):
+        self.add(self.one, self.name)
+        missing = self.cache / self.layer['digest'][7:]
+        missing.unlink()
+        key = self.layer['digest'][7:]
+        url = ('https://production.cloudfront.docker.com/registry-v2/docker/registry/v2/blobs/sha256/'
+               f'{key[:2]}/{key}/data?Expires=12345')
+        for where in (url.replace(key, '0'*64), url.replace('https:', 'http:'),
+                      url.replace('.com/', '.com.invalid/'), url+'#frag', url.split('?')[0],
+                      url.replace('production.', 'user@production.'), url.replace('/data?', '/data/../data?')):
+            self.send.side_effect = [reply(307, headers={'location':where})]
+            self.assertEqual(self.pull('--docker-storage')['code'], 'redirect_refused')
+            self.assertFalse(missing.exists())
+        self.send.side_effect = [reply(307,headers={'location':url}), reply(307, headers={'location':url})]
+        self.assertEqual(self.pull('--docker-storage')['code'], 'redirect_refused')
+        self.send.side_effect = [reply(307,headers={'location':url})]
+        self.assertEqual(self.pull('--docker-storage','--max-requests','1')['code'], 'request_limit')
+        self.assertFalse(missing.exists())
+        self.select(GHCR)
+        self.assertEqual(self.pull('--docker-storage')['code'], 'invalid_storage_mode')
