@@ -8,8 +8,8 @@
 
 ### Перенос локального списка в Desktop
 
-1. В Scrapoxy выгрузите **только свои доступы**. Сохраните локальный файл
-   UTF-8 размером до 2 МиБ и до 1000 записей. Подойдут строки URI, CSV
+1. Сохраните **только свои доступы** в локальном файле UTF-8 размером
+   до 2 МиБ и до 1000 записей. Подойдут [Scrapoxy Proxy List](#scrapoxy-proxy-list), строки URI, CSV
    или TSV с заголовками, массив JSON либо объект JSON с единственным
    полем `proxies`, содержащим массив. Примеры ниже. Не переносите базу,
    проект, сеансы, служебные ключи или настройки коннекторов.
@@ -35,6 +35,30 @@
    Для обновления его пароля используйте «Изменить пароль». Новые записи
    получают метку Scrapoxy и статус «Не проверено». Приложение не начинает
    проверку, не открывает шлюз и не добавляет записи в публичную коллекцию.
+
+### Scrapoxy Proxy List
+
+Если у вас сохранился ответ `sourcesfreeproxies` из собственного
+коннектора **Proxy List**, выберите файл JSON с телом ответа без HTTP-заголовков.
+Проверьте, что `sources` пуст и все записи `freeproxies` принадлежат вам.
+Если в коннекторе есть внешние источники, Desktop отклонит файл. Сохраните
+отдельным массивом JSON только те элементы `freeproxies`, которые вы
+добавляли сами. Не переносите публичные списки, URL подписок или ключи.
+Подходит и массив записей, сохранённый при добавлении своих адресов.
+
+Сверьте [пример](#examples). Desktop читает протокол `type`, адрес
+`address.hostname`, порт `address.port` и пару `auth.username` и
+`auth.password` либо `auth: null`. Указывайте пароль буквально.
+Сохраните исходное поле `key`. В версиях 4.6.2 и 4.17.4 оно выглядит
+по-разному. Для сверки доступов оно не используется. Идентификаторы,
+таймауты, результаты проверок и выходной IP из `fingerprint` не переносятся.
+При ошибке исправьте указанный элемент массива, нумерация начинается с 1.
+
+Для исходного текстового списка используйте по одной записи на строку.
+`host:port` и `host:port:username:password` означают HTTP, пароль во
+втором варианте читается буквально. Указывайте IP или полное имя хоста.
+`socks://` означает SOCKS5. Запись SOCKS4 блокирует перенос, её нужно
+отложить отдельно. Приложение не подменяет протокол.
 
 ### Проверка новых записей
 
@@ -104,6 +128,36 @@
 
 ## Examples
 
+Сохранённый ответ Proxy List с вымышленным адресом.
+Saved Proxy List response with a fictional address.
+
+```json
+{
+  "sources": [],
+  "freeproxies": [
+    {
+      "type": "http",
+      "key": "edge.invalid#8080",
+      "address": {"hostname": "edge.invalid", "port": 8080},
+      "auth": null,
+      "id": "demo:edge.invalid#8080",
+      "connectorId": "demo",
+      "projectId": "example",
+      "timeoutDisconnected": 5000,
+      "timeoutUnreachable": null,
+      "fingerprint": null,
+      "fingerprintError": null,
+      "disconnectedTs": null
+    }
+  ]
+}
+```
+
+Форматы Scrapoxy / Scrapoxy formats · [4.17.4 response](https://raw.githubusercontent.com/scrapoxy/scrapoxy/090f24c7d6c87770d589e120aae53caee33f6f83/packages/common/src/freeproxies/source.interface.ts) ·
+[4.17.4 fields](https://raw.githubusercontent.com/scrapoxy/scrapoxy/090f24c7d6c87770d589e120aae53caee33f6f83/packages/common/src/freeproxies/freeproxy.interface.ts) ·
+[4.17.4 key](https://raw.githubusercontent.com/scrapoxy/scrapoxy/090f24c7d6c87770d589e120aae53caee33f6f83/packages/common/src/freeproxies/freeproxy.helpers.ts) ·
+[4.6.2 key](https://raw.githubusercontent.com/scrapoxy/scrapoxy/a339ba48bd19cef32d570107bea07956ee01e5ab/packages/common/src/freeproxies/freeproxy.helpers.ts)
+
 Пример локального JSON. Две записи используют разные формы полей.
 Укажите протокол явно. Поддерживаются HTTP, HTTPS, SOCKS5 и SOCKS5h.
 
@@ -166,7 +220,7 @@ https,edge.invalid,8443,demo-b,sample@two
 ### Import a local list in Desktop
 
 1. Export only the private accounts you control. Choose a UTF-8 list of
-   up to 1,000 records and 2 MiB. Use URI lines, a labeled CSV or TSV
+   up to 1,000 records and 2 MiB. Use [Scrapoxy Proxy List](#scrapoxy-proxy-list-1), URI lines, a labeled CSV or TSV
    table, a JSON array, or a JSON object containing only a `proxies` array.
    Do not select a database, session, project or connector configuration.
 2. Open **Sources → Move from Scrapoxy → Import my exported list**.
@@ -188,6 +242,31 @@ https,edge.invalid,8443,demo-b,sample@two
    endpoint in that store keep their passwords. Use **Change password**
    separately. New records are labeled Scrapoxy and start unchecked.
    Import starts no connection tests or gateways and changes no public pool.
+
+### Scrapoxy Proxy List
+
+If you saved a `sourcesfreeproxies` response from your own **Proxy List**
+connector, choose the JSON response body without HTTP headers. Check that
+`sources` is empty and you own every entry in `freeproxies`. Desktop
+rejects responses with external sources. In that case, save only the
+entries you added yourself from `freeproxies` as a separate JSON array.
+Keep public lists, subscription URLs and API keys out of the file.
+An array saved when adding your own addresses also works.
+
+Compare your file with the [example](#examples). Desktop reads `type`,
+`address.hostname`, `address.port` and either `auth.username` and
+`auth.password` or `auth: null`. Use literal passwords. Keep the original
+`key`. Its format varies between 4.6.2 and 4.17.4. Desktop ignores it
+when matching accounts. IDs, timeouts, test results and exit IPs from
+`fingerprint` stay out of the private store. For rejected records,
+count array items starting at 1.
+
+For the original text list, use one entry per line. Both `host:port` and
+`host:port:username:password` imply HTTP, with a literal password in
+the second form. Use an IP address or fully qualified hostname.
+`socks://` means SOCKS5. Set SOCKS4 entries aside before importing.
+Desktop rejects these entries and blocks the import without changing
+the protocol.
 
 ### Check the newly added accounts
 
