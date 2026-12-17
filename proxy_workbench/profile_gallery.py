@@ -42,7 +42,7 @@ Integration interface (stable)
 ``apply_install(db_path, source, *, confirm_sha256, on_conflict) -> dict``
                                          one locked transaction, rolled back on any error.
 ``write_new_file(path, payload) -> Path`` exclusive create, never overwrites.
-CLI: ``python -m proxy_workbench.profile_gallery check|build|export|install|sync ...``.
+CLI: ``python -m proxy_workbench.profile_gallery check|build|export|propose|install|sync ...``.
 Errors are :class:`GalleryError` with a ``code`` (``E_GALLERY_*``).
 """
 from __future__ import annotations
@@ -62,7 +62,7 @@ import sys
 import tempfile
 import time
 import unicodedata
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from pathlib import Path
 from typing import Any, Iterable, Mapping
 from urllib.parse import parse_qsl, urlsplit
@@ -826,14 +826,36 @@ def apply_install(db_path: Any, source: InstallSource, *, confirm_sha256: str,
     return plan
 
 
+@dataclass
+class _SyncUpdate:
+    previous: GalleryEntry
+    expected: str
+    keep_local_as: str | None
+    reviewed: profiles.ProfileRecord | None = None
+    saved: profiles.ProfileRef | None = None
+
+
 def _sync_decision(store, entry, update):
     if update is None:
         return _install_decision(store, entry, 'fail')
-    previous, expected = update
+    previous = update.previous
     if previous.name != entry.name or previous.entry_class != entry.entry_class:
         raise _fail(E_GALLERY_SHADOW, 'изменилось имя или класс записи галереи')
+    if update.keep_local_as is not None:
+        existing = store.find(previous.name)
+        if (existing is None or existing.row_id != update.expected
+                or existing.digest in (previous.digest, entry.digest)
+                or previous.digest == entry.digest):
+            raise _fail(E_GALLERY_SHADOW, 'нужны текущая ревизия с локальными правками и обновление галереи')
+        if not any(row.name == previous.name and row.spec == previous.spec
+                   for row in store.history(existing.profile_id)):
+            raise _fail(E_GALLERY_SHADOW, 'в истории этого профиля нет указанной исходной версии')
+        # Apply the same archive and normalized-name checks as a fresh install.
+        _install_decision(store, replace(previous, spec=existing.spec), 'reuse')
+        _install_decision(store, replace(previous, name=update.keep_local_as), 'fail')
+        return 'copy_and_update', existing
     _, existing = _install_decision(store, previous, 'reuse')
-    if (existing is None or existing.row_id != expected
+    if (existing is None or existing.row_id != update.expected
             or existing.spec.as_dict() != previous.spec.as_dict()):
         raise _fail(E_GALLERY_SHADOW, 'профиль или его ревизия не совпадают с прежней записью')
     return ('reuse' if existing.digest == entry.digest else 'update'), existing
@@ -849,6 +871,16 @@ def _write_install(conn, entry, on_conflict, catalog=None, *, before_commit=None
             ref = install(store, entry, on_conflict=on_conflict, catalog=catalog)
         else:
             action, existing = _sync_decision(store, entry, update)
+            if existing != update.reviewed:
+                raise _fail(E_GALLERY_CONFIRM, 'профиль изменился после проверки плана')
+            if update.keep_local_as is not None:
+                saved = store.copy(existing.profile_id, revision=existing.revision, new_name=update.keep_local_as)
+                copy = store.get(saved.profile_id, saved.revision)
+                if (copy.name != update.keep_local_as or copy.spec != existing.spec
+                        or copy.digest != existing.digest
+                        or copy.parent_id != existing.row_id or copy.archived or copy.is_default):
+                    raise _fail(E_GALLERY_ROUNDTRIP, 'ошибка проверки локальной копии, запись отменена')
+                update.saved = saved
             ref = store.update(existing.profile_id, entry.spec, base_revision=existing.revision)
         record = store.get(ref.profile_id, ref.revision)
         if (record.name != entry.name or record.digest != entry.digest
@@ -870,6 +902,10 @@ def _sync(args) -> dict[str, Any]:
 
     if (args.update is None) != (args.from_commit is None):
         raise _fail(E_GALLERY_SCHEMA, 'для обновления нужны вместе --update и --from-commit')
+    if args.keep_local_as is not None:
+        if args.update is None:
+            raise _fail(E_GALLERY_SCHEMA, '--keep-local-as требует --update и --from-commit')
+        args.keep_local_as = profiles.clean_name(args.keep_local_as)
     try:
         repo = LocalGallery(args.repository, args.approved_commit)
         raw, old = repo.read(args.entry, args.from_commit)
@@ -885,7 +921,7 @@ def _sync(args) -> dict[str, Any]:
         return entry
 
     source = InstallSource(path, hashlib.sha256(raw).hexdigest(), parse(raw))
-    update = (parse(old), args.update) if old is not None else None
+    update = _SyncUpdate(parse(old), args.update, args.keep_local_as) if old is not None else None
     database = _workbench_db(args.db).resolve()
     plan = _plan_dict(source, database, 'fail' if update is None else 'update')
     plan.update(approved_commit=args.approved_commit, from_commit=args.from_commit)
@@ -895,6 +931,11 @@ def _sync(args) -> dict[str, Any]:
     if existing is not None:
         plan['existing'] = {**existing.ref.as_dict(), 'digest': existing.digest,
                             'is_default': existing.is_default}
+    if update is not None:
+        update.reviewed = existing
+        if update.keep_local_as is not None:
+            plan['local_copy'] = {'name': update.keep_local_as, 'digest': existing.digest,
+                                  'source': existing.row_id, 'result': None}
     plan['profile']['config'] = source.entry.spec.as_dict()
     plan['confirm_sha256'] = hashlib.sha256(_dumps(plan).encode()).hexdigest()
     if args.confirm is None:
@@ -908,6 +949,8 @@ def _sync(args) -> dict[str, Any]:
                 conn, source.entry, 'fail', update=update, before_commit=repo.check_main)
     except RepositoryError as exc:
         raise _fail('E_GALLERY_REPOSITORY', str(exc)) from exc
+    if update is not None and update.saved is not None:
+        plan['local_copy']['result'] = update.saved.as_dict()
     plan.update(applied=action != 'reuse', action=action,
                 result={**ref.as_dict(), 'name': record.name, 'digest': record.digest})
     return plan
@@ -1122,6 +1165,10 @@ def write_new_file(path: Any, payload: Any) -> Path:
     text = _dumps(payload)
     if len(text.encode('utf-8')) > MAX_FILE_BYTES:
         raise _fail(E_GALLERY_IO, f'результат больше {MAX_FILE_BYTES} байт', path.name)
+    return _write_new_text(path, text)
+
+
+def _write_new_text(path: Path, text: str) -> Path:
     flags = os.O_WRONLY | os.O_CREAT | os.O_EXCL | getattr(os, 'O_NOFOLLOW', 0)
     try:
         fd = os.open(path, flags, 0o644)
@@ -1140,6 +1187,29 @@ def write_new_file(path: Any, payload: Any) -> Path:
             pass
         raise
     return path
+
+
+def _propose(args) -> dict[str, Any]:
+    from .gallery_git import LocalGallery, RepositoryConflict, RepositoryError
+
+    entry, out = Path(args.entry), Path(args.out)
+    if out.suffix != '.patch':
+        raise _fail(E_GALLERY_SCHEMA, 'для --out укажите новый файл с расширением .patch')
+    raw = _read_entry_bytes(entry)
+    try:
+        repo = LocalGallery(args.repository, args.approved_commit)
+        patch = repo.propose(entry.name, raw, args.from_commit, replace=args.replace)
+    except RepositoryConflict as exc:
+        raise _fail(E_GALLERY_SHADOW, str(exc)) from exc
+    except (OSError, RepositoryError) as exc:
+        raise _fail('E_GALLERY_REPOSITORY', str(exc)) from exc
+    _write_new_text(out, patch)
+    return {
+        'action': 'modified' if args.replace else 'added', 'file': entry.name,
+        'sha256': hashlib.sha256(raw).hexdigest(), 'from_commit': args.from_commit,
+        'approved_commit': args.approved_commit, 'patch': str(out),
+        'patch_sha256': hashlib.sha256(patch.encode()).hexdigest(),
+    }
 
 
 def _read_export_from_db(db_path: Any, name: str) -> dict[str, Any]:
@@ -1186,6 +1256,16 @@ def _parser() -> argparse.ArgumentParser:
                         help='каталог галереи с описаниями демо-целей')
     export.add_argument('--out', required=True, help='новый файл <id>.json')
 
+    propose = sub.add_parser('propose', help='проверить заявку и создать локальный патч без публикации',
+                             allow_abbrev=False)
+    propose.add_argument('entry', help='новый или исправленный файл <id>.json')
+    propose.add_argument('--repository', required=True, help='локальный клон галереи')
+    propose.add_argument('--from-commit', required=True, help='полный SHA на момент начала правок')
+    propose.add_argument('--approved-commit', required=True, help='полный SHA одобренной main сейчас')
+    propose.add_argument('--replace', action='store_true', help='предложить изменение существующей записи')
+    propose.add_argument('--out', required=True, help='новый файл .patch для модератора')
+    propose.add_argument('--json', action='store_true', help='машиночитаемая сводка')
+
     setup = sub.add_parser('install', help='запись галереи -> профиль в указанной базе; '
                            'без --confirm-sha256 только план')
     setup.add_argument('entry', help='файл записи или id записи штатной галереи')
@@ -1203,6 +1283,8 @@ def _parser() -> argparse.ArgumentParser:
     sync.add_argument('--db', required=True, help='существующая база или папка данных Workbench')
     sync.add_argument('--update', metavar='ID@REV', help='ID и ревизия ранее установленного профиля')
     sync.add_argument('--from-commit', help='полный SHA ранее установленного коммита')
+    sync.add_argument('--keep-local-as', metavar='NAME',
+                      help='сохранить текущие локальные правки в новом профиле перед обновлением')
     sync.add_argument('--confirm-sha256', dest='confirm', help='для записи укажите confirm_sha256 из плана')
     sync.add_argument('--json', action='store_true', help='машиночитаемый план или итог')
     return parser
@@ -1245,6 +1327,15 @@ def main(argv: list[str] | None = None) -> int:
             written = write_new_file(args.out, entry.as_dict())
             print(f'записан {written} [{entry.entry_class}] {entry.digest[:12]}')
             return 0
+        if args.command == 'propose':
+            report = _propose(args)
+            if args.json:
+                print(_dumps(report), end='')
+            else:
+                print(f"{report['action']} {report['file']} — SHA-256 {report['sha256']}")
+                print(f"База заявки {report['approved_commit']}")
+                print(f"Патч {report['patch']} — SHA-256 {report['patch_sha256']}")
+            return 0
         if args.command == 'sync':
             plan = _sync(args)
             if args.json:
@@ -1252,6 +1343,11 @@ def main(argv: list[str] | None = None) -> int:
             else:
                 print(f"{plan['action']} {plan['profile']['name']!r} — {plan['db']}")
                 print(f"main {plan['approved_commit']}, SHA-256 файла {plan['entry']['sha256']}")
+                if 'local_copy' in plan:
+                    saved = plan['local_copy']
+                    print(f"Локальная копия {saved['source']} → {saved['name']!r}, digest {saved['digest']}")
+                    if saved['result']:
+                        print(f"ID копии {saved['result']['profile_id']}@{saved['result']['profile_revision']}")
                 if plan['result']:
                     ref = plan['result']
                     print(f"Профиль {ref['profile_id']}@{ref['profile_revision']}")

@@ -598,7 +598,7 @@ def _submission(conn, source, code):
     return decision, context
 
 
-def _candidate(conn, source, entry, decision, context, now, *, change=None, matched=False):
+def _synced_account(conn, source, decision, context, now, *, matched=False):
     account = provider_sync._account(conn, source)
     _require(account and not account['failure'] and not provider_sync._awaiting_review(conn, account),
              'account_unavailable')
@@ -608,6 +608,11 @@ def _candidate(conn, source, entry, decision, context, now, *, change=None, matc
     _require(synced and synced <= now and (matched or now - _FRESH <= synced)
              and provider_sync._timestamp(context['last_sync'])
              and context['last_sync'] <= decision['recorded_at'] < synced, 'sync_required')
+    return account
+
+
+def _candidate(conn, source, entry, decision, context, now, *, change=None, matched=False):
+    synced = _synced_account(conn, source, decision, context, now, matched=matched)['last_sync']
     matches, complete = _inventory(conn, source)
     _require(complete, 'incomplete_inventory')
     old = decision['address_key']
@@ -861,6 +866,8 @@ def _parser():
                       help='irreversibly replace one failed IP using one included slot with this exact approval')
     mode.add_argument('--webshare-status', action='append', metavar='CODE',
                       help='check a recorded Webshare submission by local code without resubmitting')
+    mode.add_argument('--webshare-recover', action='append', nargs=2, metavar=('CODE', 'JOB_ID'),
+                      help='verify a lost queue reply against Webshare history and a freshly synced list (GET only)')
     parser.add_argument('--plan-id', action='append', help='Webshare plan number for preview, preparation or submission')
     parser.add_argument('--webshare-queue', action='append', metavar='ITEMS',
                         help='ordered proposal numbers, e.g. 3,1. Keep the original --revision for every step')
@@ -878,7 +885,7 @@ def main(argv=None):
         args = _parser().parse_args(argv)
         for name in ('data', 'policy', 'record', 'item', 'revision', 'webshare_preview', 'plan_id',
                      'webshare_prepare', 'webshare_submit', 'webshare_status', 'webshare_queue', 'confirm_zero_cost',
-                     'archive', 'reconcile', 'confirm_replacement'):
+                     'webshare_recover', 'archive', 'reconcile', 'confirm_replacement'):
             values = getattr(args, name)
             if values is not None:
                 _require(len(values) == 1, 'invalid_arguments')
@@ -886,7 +893,8 @@ def main(argv=None):
         online = bool(args.webshare_preview or args.webshare_prepare or args.webshare_submit is not None)
         queued = args.webshare_queue is not None
         _require(not queued or online or not (args.record or args.follow_up or args.archive or args.reconcile
-                                              or args.list_periods or args.webshare_status), 'invalid_arguments')
+                                              or args.list_periods or args.webshare_status or args.webshare_recover),
+                 'invalid_arguments')
         _require(bool(args.confirm_zero_cost) == bool(queued and args.webshare_submit is not None), 'invalid_arguments')
         selection = bool(args.record or online)
         _require(selection == (args.item is not None) and (not args.confirm_replacement or args.reconcile)
@@ -896,7 +904,8 @@ def main(argv=None):
                  and (args.webshare_status is None or re.fullmatch('[a-f0-9]{12}', args.webshare_status))
                  and (online or queued) == (args.plan_id is not None), 'invalid_arguments')
         history_mode = bool(args.list_periods or args.archive)
-        _require(bool(history_mode or args.reconcile or args.webshare_status) == (args.policy is None), 'invalid_arguments')
+        standalone = history_mode or args.reconcile or args.webshare_status or args.webshare_recover
+        _require(bool(standalone) == (args.policy is None), 'invalid_arguments')
         if args.reconcile:
             result = _reconcile(args.data, _private_json(args.reconcile), args.revision)
         elif history_mode:
@@ -904,6 +913,11 @@ def main(argv=None):
                 source, start, end = args.archive
                 _require(source in provider_sync.LABELS and _valid_period(start, end), 'invalid_arguments')
             result = _archive(args.data, tuple(args.archive) if args.archive else None)
+        elif args.webshare_recover:
+            from . import provider_replacement_webshare
+            code, job_id = args.webshare_recover
+            _require(re.fullmatch('[a-f0-9]{12}', code), 'invalid_arguments')
+            result = provider_replacement_webshare.recover(args.data, code, _plan_id(job_id, 'invalid_arguments'))
         elif args.webshare_status:
             from . import provider_replacement_webshare
             result = provider_replacement_webshare.status(args.data, args.webshare_status)

@@ -158,6 +158,87 @@ force-updates the branch. Preserve a damaged receiver and choose a new
 path. The working archive and inbox can be ahead if delivery failed.
 Stop the watcher with Ctrl+C. Both histories remain on disk.
 
+## Schedule a private GitHub snapshot
+
+Use this source-checkout feature for **your own** numeric HTTP and SOCKS5
+endpoints that have no credentials. It is separate from the local report
+and group-port commands. Preview and generation are offline. Delivery
+requires a deliberate workflow installation. Only use a dedicated private
+repository on GitHub.com and a trusted, isolated, self-hosted Linux runner.
+Anyone able to change a workflow on that runner could read local files.
+Restrict write access and never run untrusted pull requests there. See
+[GitHub’s runner guide](https://docs.github.com/en/actions/concepts/runners/self-hosted-runners).
+
+1. On the runner, use an ordinary, dedicated account with the current
+   Workbench installed. Run checks separately in an active private
+   collection. Save the exact approved URIs in a private file, one per line.
+   Use 1–64 unique canonical entries such as `http://192.0.2.2:8111`
+   and `socks5://192.0.2.3:9222`. The examples are documentation addresses.
+   Use `chmod 600 own.txt`. Leave out passwords, comments, blank lines,
+   hostnames and ports belonging to other people.
+2. Use a new folder under the runner account’s home directory. Record the
+   repository’s exact name and numeric ID. Choose a deadline more than
+   two minutes and at most seven days away. Preview the export.
+
+```bash
+until_time=$(( $(date +%s) + 86400 ))
+options=(--data ./data --archive "$HOME/.proxy-workbench-publish"
+  --collection "$COLLECTION_ID" --profile "$PROFILE_ID" --profile-revision 1
+  --allow ./own.txt --repository owner/private --repository-id 501
+  --until "$until_time")
+proxy-workbench export-events github-workflow "${options[@]}"
+```
+
+3. Check every entry, repository, branch and Unix deadline. If they match,
+   use the returned `confirmation` in place of `DIGEST`. This creates
+   `approval.json` and `workbench-private.yml`. It sends nothing.
+
+```bash
+proxy-workbench export-events github-workflow "${options[@]}" --confirm DIGEST --confirm-owned
+```
+
+4. Keep `approval.json` in that folder with mode 0600. It contains local
+   paths and the approved addresses. Install the same Workbench build and its
+   dependencies in `$HOME/.proxy-workbench-publish/venv`. Keep the data and
+   selection file at their approved locations. Use runner labels `linux` and
+   `workbench-private`. Leave access to the runner restricted to this repository.
+5. To enable delivery, place **only** `workbench-private.yml` in
+   `.github/workflows/` on the private repository’s default branch `main`.
+   The [workflow](https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax)
+   requests write access to contents with the job token. It needs no personal
+   token. Use **Run workflow** on `main` for the first delivery. Scheduled
+   starts are requested at minutes 7, 22, 37 and 52 of each hour UTC.
+   A scheduled run may start late.
+
+The runner verifies the job context, repository ID, name and private
+visibility. Forks are rejected. The workflow sends only the intersection
+of the reviewed file and the [read-only match query](quick-find.md#получить-только-готовые-результаты)
+for the approved profile revision. At preview all selected addresses must
+be present in the first 1,000 fresh matches among up to 5,000 members.
+Allow more than 60 seconds of validity at each reading. Later runs drop
+stale and restricted entries, even if this produces empty lists.
+The job neither checks proxies nor imports new addresses.
+
+The separate `pwb-snapshot-…` branch contains `all.txt`, `http.txt`,
+`socks5.txt`, `proxies.json` and `README.md`. Read the metadata before using
+a list. Discard a list by `expires_at` and each address by `valid_until`.
+Timing values use Unix seconds. A new approved snapshot is a separate
+Git commit. An unchanged tree produces no new commit. The job updates
+the branch without force and stops on a conflicting commit. If a reply
+is lost, check the branch before retrying. A previous upload can already
+be visible even if the run reported `unconfirmed`.
+
+Disable the workflow and move the local approval aside to stop future
+runs. Changes to the selection file require new approval. A running
+upload may already have sent the files. **History, old branches and
+copies remain after expiry.** Keep the repository private. Changing its
+visibility can disclose old data. For renewal use a new preview and
+replace the installed configuration after stopping the old job.
+
+[Offline tests](../tests/test_publish211.py) exercise the real CLI and
+SQLite with a simulated GitHub API, including expiry, revocation and
+a lost success reply. Live GitHub Actions delivery has not been tested.
+
 ## Private archive of local group ports
 
 Use this one-shot mode to keep a private copy of the client addresses for

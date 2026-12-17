@@ -10,6 +10,7 @@ import re
 import sqlite3
 import time
 from contextlib import contextmanager
+from datetime import datetime
 from urllib.parse import urlsplit
 
 import httpx
@@ -18,9 +19,11 @@ from . import personal, personal_recovery, provider_lists, provider_sync
 from . import secrets as vaults
 from .provider_replacement import (
     _address_key,
+    _candidate,
     _digest,
     _has_ledger,
     _index,
+    _inventory,
     _paused_origins,
     _plan,
     _plan_id,
@@ -31,6 +34,7 @@ from .provider_replacement import (
     _request_code,
     _require,
     _submission,
+    _synced_account,
     _validate as _validate_policy,
     _valid_entry,
     _webshare_job,
@@ -312,7 +316,7 @@ def _validated_preview(conn, address, binding, revision):
     return saved['request_id']
 
 
-def _included(plan):
+def _included(plan, *, allow_exhausted=False):
     _no_extra_charge(plan, plan=True)
     # Webshare's Manual Proxy Replacement terms include ten individual
     # replacements per paid plan. Reject enlarged or inconsistent balances.
@@ -322,8 +326,9 @@ def _included(plan):
     price = plan.get('monthly_price')
     _require(plan.get('proxy_type') in ('shared', 'semidedicated', 'dedicated')
              and type(price) in (float, int) and math.isfinite(price) and price > 0
-             and _positive(total) and total == 10 and type(used) is int and 0 <= used < total
-             and _positive(available) and available == total - used, 'included_quota_unverified')
+             and _positive(total) and total == 10 and type(used) is int and 0 <= used <= total
+             and type(available) is int and available == total - used
+             and (allow_exhausted or available > 0), 'included_quota_unverified')
     return available
 
 
@@ -569,6 +574,92 @@ def _terms(plan, token):
     stable = {k: v for k, v in plan.items() if k not in
               ('proxy_replacements_used', 'proxy_replacements_available', 'updated_at')}
     return hmac.new(token.encode(), _digest(stable).encode(), 'sha256').hexdigest()
+
+
+def _recovery_snapshot(conn, code, request_id):
+    decision, context = _submission(conn, 'webshare', code)
+    job = _webshare_job(conn, decision['review'])
+    _require(job and job['state'] == 'unknown' and job['request_id'] is None
+             and _has_ledger(conn, 'provider_webshare_queue'), 'queue_conflict')
+    _require(not conn.execute('SELECT 1 FROM provider_webshare_job WHERE request_id=? OR preview_id=?',
+                              (request_id, request_id)).fetchone(), 'submission_conflict')
+    history = conn.execute("""SELECT q.position,q.review,q.terms,j.state,j.new_endpoint,d.address_key
+        FROM provider_webshare_queue q JOIN provider_webshare_job j USING(review)
+        JOIN provider_replacement d USING(review)
+        WHERE q.queue_key=(SELECT queue_key FROM provider_webshare_queue WHERE review=?)
+        ORDER BY q.position""", (job['review'],)).fetchall()
+    _require(history and history[-1]['review'] == job['review']
+             and all(r['position'] == i and r['terms'] == history[-1]['terms']
+                     for i, r in enumerate(history))
+             and all(r['state'] == 'completed' for r in history[:-1]), 'queue_conflict')
+    now = time.time()
+    account = _synced_account(conn, 'webshare', decision, context, now)
+    matches, complete = _inventory(conn, 'webshare')
+    before = json.loads(context['inventory'])
+    _require(complete and isinstance(before, dict) and len(before) == len(set(before.values()))
+             and len(matches) == len(before) and all(len(group) == 1 for group in matches.values()),
+             'incomplete_inventory')
+    _require(decision['address_key'] not in matches, 'original_present')
+    # One refresh can apply several queue steps at once. Account for all
+    # earlier verified pairs before isolating the last unmatched endpoint.
+    old = set(before.values())
+    _require(old - matches.keys() == {r['address_key'] for r in history}, 'inventory_conflict')
+    added = {}
+    for address in matches.keys() - old:
+        access, revision, *_ = matches[address][0]
+        proxy = next(personal._records(conn, access_ids=[access]))['proxy']
+        added[_digest([address, urlsplit(proxy).port])] = dict(id=access, revision=revision)
+    for row in history[:-1]:
+        _require(added.pop(row['new_endpoint'], None), 'inventory_conflict')
+    _require(len(added) == 1, 'inventory_conflict')
+    endpoint, entry = added.popitem()
+    _, _, inventory = _candidate(conn, 'webshare', entry, decision, context, now)
+    return decision, context, job, history, account, endpoint, inventory
+
+
+def _job_time(value):
+    try:
+        stamp = datetime.fromisoformat(value)
+        if stamp.tzinfo is not None:
+            return stamp.timestamp()
+    except (TypeError, ValueError, OverflowError, OSError):
+        pass
+    raise _Refused('submission_mismatch')
+
+
+def recover(data, code, request_id):
+    """Verify an operator-supplied job ID without trusting or staging it for polling."""
+    with _online(data) as conn:
+        snapshot = _recovery_snapshot(conn, code, request_id)
+        decision, _, job, history, account, endpoint, _ = snapshot
+        _allowed(conn)
+        conn.commit()
+        token = _token(account['ref'])[1]
+        deadline = time.monotonic() + 30
+        plan_id = job['plan_id']
+        with _client(token) as client:
+            plan = _request(conn, client, deadline, f'v2/subscription/plan/{plan_id}/')
+            _require(_terms(plan, token) == history[-1]['terms']
+                     and _included(plan, allow_exhausted=True) == job['available'] - 1, 'queue_plan_changed')
+            candidate = dict(job, request_id=request_id)
+            reply = _request(conn, client, deadline, f'{_REPLACE}{request_id}/', params={'plan_id': plan_id})
+            _, state = _progress(reply, candidate)
+            _require(state == 'verifying', 'replacement_unverified')
+            # Exclude an old job for a reissued IP or a later independent
+            # replacement. The original submit had a 30-second budget.
+            created = _job_time(reply.get('created_at'))
+            completed = _job_time(reply.get('completed_at'))
+            _require(decision['recorded_at'] <= created <= decision['recorded_at'] + 30
+                     and created <= completed <= account['last_sync'], 'submission_mismatch')
+            pair = _replacement(conn, client, deadline, candidate, decision['address_key'])
+            _require(pair == endpoint, 'replacement_unverified')
+        conn.execute('BEGIN IMMEDIATE')
+        _require(snapshot == _recovery_snapshot(conn, code, request_id)
+                 and token == _token(account['ref'])[1], 'submission_conflict')
+        updated = conn.execute("""UPDATE provider_webshare_job SET request_id=?,state='completed',new_endpoint=?
+            WHERE review=? AND state='unknown' AND request_id IS NULL""", (request_id, pair, job['review']))
+        _require(updated.rowcount == 1, 'submission_conflict')
+        return _summary(_webshare_job(conn, job['review']))
 
 
 def _queue_binding(step, binding, plan, row, token):

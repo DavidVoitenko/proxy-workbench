@@ -55,7 +55,7 @@ _TOOLS = {
     'vpn-grants/revoke-batch': '--id= --expires-within-hours= --reason= --confirm=',
     'vpn-grants/shorten': '--id= --until= --reason= --confirm=',
     'home-metrics': '--data= --min= --max-age= --label= --format= --write=',
-    'vpn-policy/admission': '--file= --app= --blocklist= --transport= --reference= --measurements=',
+    'vpn-policy/admission': '--file= --app= --blocklist= --transport= --reference= --measurements= --history=',
     'vpn-policy/explain': '--file= --blocklist= --transport=',
     'vpn-policy/linux-status': '--verify-firewall --home',
     'ipv6-pair/serve-echo': '--ipv4= --ipv6= --confirm-owned= --port= --seconds= --cert= --key=',
@@ -69,7 +69,7 @@ _TOOLS = {
     'vpn-policy/macos-status/installed/pf-status': '--team-id=',
     'vpn-policy/macos-status/installed/pf-release': '--team-id= --accept-direct',
     'vpn-policy/macos-service': '--profile= --output= --data= --confirm-owner --confirm=',
-    'vpn-policy/linux-guard': '--profile= --output= --core-uid= --systemd= --always-on --confirm-network-loss --resume-on-network-change --confirm-resume --confirm-home-resume --home-link= --home-address= --home-client= --confirm-home --confirm-owner --confirm=',
+    'vpn-policy/linux-guard': '--profile= --output= --core-uid= --systemd= --always-on --confirm-network-loss --resume-on-network-change --pause-on-portal --confirm-resume --confirm-home-resume --home-link= --home-address= --home-client= --confirm-home --confirm-owner --confirm=',
     'vpn-policy/validate': '--blocklist=',
     'vpn-policy/dry-run': '--file= --app= --exit-id= --answer= --blocklist=',
     'vpn-conflicts': '--local --format= --json --data-dir= --lang= --guidance',
@@ -162,6 +162,8 @@ def _grammar(names):
     flags(mcp_status._parser(), 'mcp-status')
     flags(redirect_report._parser(), 'redirect-report')
     flags(export_events._parser(), 'export-events')
+    from . import export_events_github
+    flags(export_events_github._parser('github-workflow'), 'export-events/github-workflow')
     flags(integrity._parser(), 'integrity')
     flags(integrity_batch._parser(), 'integrity-batch')
     flags(integrity_pair._parser(), 'integrity-pair')
@@ -286,7 +288,7 @@ def _grammar(names):
     table['value/explain-check/--lang'] = ('en', 'ru')
     table['value/evidence-self-check/--lang'] = ('en', 'ru')
     table['value/source-assessment/--source-format'] = table['value/--source-format']
-    for path in ('source-assessment', 'source-sample', 'proxy-pool', 'quick-find'):
+    for path in ('source-assessment', 'source-sample', 'proxy-pool', 'quick-find', 'export-events/github-workflow'):
         table[f'value/{path}/--collection'] = names.get('collections', ())
         table[f'value/{path}/--profile'] = names.get('profiles', ())
     table['value/quick-find/--profile-id'] = names.get('profiles', ())

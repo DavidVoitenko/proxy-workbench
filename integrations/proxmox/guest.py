@@ -8,6 +8,7 @@ from pathlib import Path
 import platform
 import pwd
 import re
+import secrets
 import shutil
 import stat
 import subprocess
@@ -305,7 +306,7 @@ def sync_base():
 def read_record(path):
     info = path.lstat()
     if (not stat.S_ISREG(info.st_mode) or info.st_uid != os.geteuid()
-            or info.st_mode & 0o022 or info.st_size > 160):
+            or info.st_mode & 0o022 or info.st_size > 192):
         raise ValueError('unsafe deployment record')
     return path.read_bytes().decode('ascii')
 
@@ -321,23 +322,43 @@ def clear_candidate(candidate, digest):
 
 
 def deployment_record(journal):
-    record = re.fullmatch(r'(-|[0-9a-f]{64}) ([0-9a-f]{64}) ([01]) ([01])\n', read_record(journal))
+    # Older guests wrote just the first four fields.
+    record = re.fullmatch(r'(-|[0-9a-f]{64}) ([0-9a-f]{64}) ([01]) ([01])(?: ([0-9a-f]{32}))?\n',
+                          read_record(journal))
     if not record:
         raise ValueError('invalid deployment record')
     return record
 
 
-def restore(unit, journal, candidate, failure, expected=None):
+def restore(unit, journal, candidate, failure, expected=None, recovery_id=None):
     """Replay the same compensation after either an ordinary error or a killed helper."""
-    record = deployment_record(journal)
+    receipt = BASE / '.deploy.recovered'
+    replay = recovery_id is not None and not os.path.lexists(journal)
+    record = deployment_record(receipt if replay else journal)
     if expected is not None and record[2] != expected:
         raise ValueError('unexpected recovery candidate')
+    if recovery_id is not None and record[5] != recovery_id:
+        raise ValueError('different deployment attempt')
     previous = None if record[1] == '-' else record[1]
     # A recovery-only request can carry an entirely different bundle.
     recovery = dict(previous=previous, candidate=record[2], failure=failure)
+    if recovery_id is not None:
+        recovery.update(recovery_id=recovery_id, replayed=replay)
     running, enabled = record[3] == '1', record[4] == '1'
     if current_digest() not in (previous, record[2]) or (running and not previous):
         raise ValueError('release changed during recovery')
+
+    def verified():
+        state, autostart, pid = service_info(unit)
+        if (os.path.lexists(candidate) or current_digest() != previous or autostart != enabled
+                or (running and (state != 'active' or not ready(previous, pid)))
+                or (not running and state not in ('inactive', 'failed'))):
+            raise ValueError('restoration incomplete')
+        return dict(status='restored', current=previous, enabled=enabled, ready=running, **recovery)
+
+    if replay:
+        # A lost acknowledgement permits observation only, never another switch.
+        return verified()
     state, autostart, pid = service_info(unit)
     try:
         if previous:
@@ -358,21 +379,20 @@ def restore(unit, journal, candidate, failure, expected=None):
             if not already_running:
                 control('start', UNIT)
             wait_ready(unit, previous)
-        state, autostart, pid = service_info(unit)
-        if (current_digest() != previous or autostart != enabled
-                or (running and (state != 'active' or not ready(previous, pid)))
-                or (not running and state not in ('inactive', 'failed'))):
-            raise ValueError('restoration incomplete')
+        result = verified()
         sync_base()
-        journal.unlink()
+        if recovery_id is not None:
+            os.replace(journal, receipt)
+        else:
+            journal.unlink()
     except (OSError, ValueError, subprocess.SubprocessError):
         return dict(status='recovery_failed', current=current_digest(), enabled=autostart,
                     ready=False, recovery_pending=True, **recovery)
     sync_base()
-    return dict(status='restored', current=previous, enabled=enabled, ready=running, **recovery)
+    return result
 
 
-def managed(action, digest, expected=None):
+def managed(action, digest, expected=None, *, recovery_id=None):
     previous = current_digest()
     rollback = action == 'rollback-managed'
     if rollback:
@@ -396,7 +416,7 @@ def managed(action, digest, expected=None):
         control('daemon-reload')
     candidate = runtime / 'proxy-workbench.candidate'
     if action == 'recover':
-        return restore(unit, journal, candidate, 'pending', expected=digest)
+        return restore(unit, journal, candidate, 'pending', expected=digest, recovery_id=recovery_id)
     if action == 'deploy' and pending:
         return restore(unit, journal, candidate, 'pending')
     state, enabled, pid = service_info(unit)
@@ -416,6 +436,8 @@ def managed(action, digest, expected=None):
             record = deployment_record(journal if pending else BASE / '.deploy.last')
             if pending:
                 result['candidate'] = record[2]
+                if record[5]:
+                    result['recovery_id'] = record[5]
             if (pending or record[2] == result['current']) and record[1] != '-':
                 result['previous'] = record[1]
         except (OSError, ValueError):
@@ -447,7 +469,7 @@ def managed(action, digest, expected=None):
     if os.path.lexists(candidate) or (state == 'active' and not previous):
         raise ValueError('unexpected service state')
     target_enabled = enabled if rollback else True
-    write_once(journal, f"{previous or '-'} {digest} {int(state == 'active')} {int(enabled)}\n")
+    write_once(journal, f"{previous or '-'} {digest} {int(state == 'active')} {int(enabled)} {secrets.token_hex(16)}\n")
     sync_base()
     failure = 'start'
     try:
@@ -525,6 +547,8 @@ def dispatch(action, digest, source):
     flags = os.O_CREAT | os.O_RDWR | os.O_NOFOLLOW
     with os.fdopen(os.open(BASE / '.management.lock', flags, 0o600), 'r+b') as handle:
         fcntl.flock(handle, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        if action == 'recover-bound':
+            return managed('recover', digest, recovery_id=str(source))
         if os.path.lexists(BASE / '.deploy.pending'):
             if action == 'recover':
                 return managed(action, digest)
@@ -534,6 +558,8 @@ def dispatch(action, digest, source):
             raise ValueError('deployment recovery required')
         if action == 'recover':
             raise ValueError('no pending deployment')
+        # Never acknowledge an older recovery after another management operation.
+        (BASE / '.deploy.recovered').unlink(missing_ok=True)
         if action == 'rollback-managed':
             return managed(action, digest, expected=str(source))
         if action == 'stage':

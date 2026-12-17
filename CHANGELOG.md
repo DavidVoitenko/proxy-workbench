@@ -6,6 +6,10 @@ The format follows Keep a Changelog and semantic versioning.
 
 ### Integrated source changes awaiting acceptance
 
+- Prepare a time-limited GitHub Actions workflow for approved, checked personal HTTP and SOCKS5 addresses in a dedicated private repository. Delivery requires a separate installation. The local generator never uploads files.
+- Recover a Webshare queue after a lost response and retry interrupted verification reads. Preserve service cooldowns after storage faults and make repeated Proxmox recovery requests identifiable.
+- Pause Linux VPN recovery at a captive portal, recover a lost subscription response once and stop waiting for stalled device activation.
+- Restore a portable AppImage and profile into a separate directory, recover signed asset history and keep local profile edits during gallery synchronization.
 - Stop pending personal DNS and TCP setup on a service pause, preserve completed replies and defer country lookups on broad match requests. Select accounts by exit history and compare the two proxy IP families in saved checks.
 - Offer an HTTPS check on SSH connect. Wait for stable network readings before resuming a trusted Wi-Fi exit. Identify local clients on macOS, diagnose Windows application rules and include previous measurements in an offline VPN review.
 - Keep shared local ProxyBroker arguments and transfer a private group snapshot as a standalone Git bundle.

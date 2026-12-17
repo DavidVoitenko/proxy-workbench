@@ -28,6 +28,10 @@ proxy-workbench
 
 This is the pinned install path for [issue 3](https://github.com/DavidVoitenko/proxy-workbench/issues/3). If the executable is missing after installation, run `pipx ensurepath`, then open a new terminal. In an existing source checkout use `Start.bat`, `Start.command` or `./run.sh`.
 
+**Source checkout.** Before updating a portable Linux copy, [back up the AppImage and profile](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/portable.md#recover-a-linux-appimage-after-a-failed-upgrade) and keep the backup ID separately. For [interrupted Proxmox recovery](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/proxmox.md#если-обновление-прервалось), retry with the same candidate hash and recovery ID.
+
+**Source checkout.** To [recover a lost signed bundle choice](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/asset-catalog.md#recover-lost-bundle-history), use the original set hash with a new preview. For [gallery updates](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/profile-gallery.md#local-sync), `--keep-local-as` saves your edited profile under a separate name.
+
 **Source checkout.** On Windows x64, keep both signed ZIPs when you [upgrade a portable copy](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/portable.md#upgrade-a-signed-windows-kit-and-keep-the-previous-copy). For an installed copy, [confirm the restart](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/update-preflight.md#what-permits-the-restart) only after setup and verification succeed. The unsigned 3.1.0 downloads cannot use either path.
 
 **Source checkout.** To [update sources, checks and GeoIP](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/asset-catalog.md#update-sources-checks-and-geoip-together) from approved mirrors, preview the set and review both selections before applying it. Repeat the preview if interrupted.
@@ -79,6 +83,8 @@ This is the pinned install path for [issue 3](https://github.com/DavidVoitenko/p
 <a id="check"></a>
 
 ## First check
+
+**Source checkout.** If a Webshare replacement reply is lost, [look up the job](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/provider-replacement.md#recover-a-lost-queue-reply) after refreshing the same account. For an interrupted home address check, [retry only the reads](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/provider-allowlist.md#retry-verification-on-an-unstable-connection).
 
 **Source checkout.** If a service requests a pause, [continue unfinished checks](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/personal-check-performance.md) later. Pending DNS and TCP waits stop. The system resolver itself may still be busy. To [select by exit history](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/personal-history.md#select-rows-by-exit-history-for-another-check), choose a profile and time range in **My proxies** and review the selection before starting.
 
@@ -205,6 +211,10 @@ Open **Gateway**, start the local listener and copy its displayed address. Enter
 
 Test your own page from that application. If a browser cannot connect, check that the gateway has at least one current match and is still running. Restore the browser's previous proxy setting when you stop the listener. Route sensitive traffic only through trusted endpoints.
 
+**Source checkout.** On a Linux host without home sharing, [pause the tunnel when a sign-in page is detected](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/vpn-linux-tun.md#pause-on-a-captive-portal). This relies on NetworkManager and does not sign you in.
+
+**Source checkout.** If activation stalls, [stop waiting and retry in the same tab](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/device-invite.md#если-связь-прервалась-во-время-активации). An integrated client can [recover a lost subscription response](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/vpn-subscription.md#retry-a-lost-https-refresh) once within 30 seconds.
+
 **Source checkout.** In [SSH profiles](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/ssh-port.md#desktop-gateway), select the optional HTTPS check before confirming a connection. After a network change on [Linux with NetworkManager](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/trusted-networks.md#returning-after-sleep-or-a-lost-route), the watcher waits for two matching readings before returning to a trusted Wi-Fi exit.
 
 **Source checkout.** Test a local application rule on [Mac](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/app-routes.md#автоматический-выбор-на-mac) or [Windows](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/app-routes-windows.md). These diagnostics do not enable system routing.
@@ -324,6 +334,8 @@ printf 'Authorization: Bearer %s\n' "${PROXY_WORKBENCH_KEY:?}" |
 
 For HTTP 403, check the key's permissions and collection. For a lost response to a job submission, repeat the same request with its original idempotency key. [API guide and examples](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/api.md)
 
+**Source checkout.** A [storage failure during a signed request](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/owner-fetch.md#recover-from-a-storage-error) can leave a pending pause even after restart. Observe `Retry-After`. If the time is unknown, check with the service owner before continuing.
+
 **Source checkout.** To reuse an existing ProxyBroker script, [keep shared arguments before find or grab](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/proxybroker.md#keep-a-shared-command-prefix). Use only local input files and allowed results.
 
 **Source checkout.** A local page monitor can [keep one port across two trusted networks](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/change-monitor.md#keep-one-port-across-two-trusted-networks). Change networks between commands and use the new access ID with the existing state directory.
@@ -413,6 +425,8 @@ To export existing measurements again without a new check, use the same director
 ```sh
 proxy-workbench export --data ./my-run --top 20 --sort quality
 ```
+
+**Source checkout.** To [schedule private GitHub snapshots](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/export-events.md#schedule-a-private-github-snapshot), use `export-events github-workflow` with a list of your own approved addresses. Generating the workflow is offline. Only install it on a trusted runner for a private repository. Its commits retain addresses even after expiry.
 
 **Source checkout.** For a one-time transfer, [create a private Git bundle](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/export-events.md#transfer-one-private-snapshot-offline) with the selected local group ports. Keep the unencrypted file private and check its expiry.
 

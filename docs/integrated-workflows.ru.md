@@ -6,6 +6,10 @@
 
 ## Новые команды и действия
 
+- Для [выгрузки проверенных личных адресов в закрытый GitHub](export-events.md#schedule-a-private-github-snapshot) доступны локальный предпросмотр, подтверждение и создание задания. Установка задания и доступ к репозиторию требуются отдельно.
+- После потери ответа можно [сверить замену Webshare](provider-replacement.md#recover-a-lost-queue-reply), [повторить чтение списка](provider-allowlist.md#retry-verification-on-an-unstable-connection) и [подтвердить восстановление LXC](proxmox.md#если-обновление-прервалось). [Пауза собственного сервиса](owner-fetch.md#recover-from-a-storage-error) выдерживается при сбое записи.
+- [Linux VPN](vpn-linux-tun.md#pause-on-a-captive-portal) умеет приостановить работу при обнаружении страницы входа в сеть. Для [активации](device-invite.md#если-связь-прервалась-во-время-активации) можно остановить ожидание, для [обновления подписки](vpn-subscription.md#retry-a-lost-https-refresh) повторить запрос с тем же кодом.
+- [Резервная копия AppImage](portable.md#recover-a-linux-appimage-after-a-failed-upgrade) включает профиль. Для [подписанных источников и проверок](asset-catalog.md#recover-lost-bundle-history) добавлено восстановление после потери истории выбора. [Галерея](profile-gallery.md#local-proposal) обрабатывает предложения двух авторов и сохраняет локальные настройки при обновлении.
 - При паузе сервиса [проверка перестаёт ждать открытия соединений](personal-check-performance.md). В истории доступны [выбор выходов IPv6](personal-history.md#select-rows-by-exit-history-for-another-check) и [сравнение семейств адресов прокси](target-health.md#compare-ipv4-and-ipv6-proxy-paths).
 - Перед подключением по [SSH](ssh-port.md#desktop-gateway) можно выбрать одно обращение к своему сервису. [Возврат к доверенной сети](trusted-networks.md#returning-after-sleep-or-a-lost-route) на Linux учитывает нестабильный Wi-Fi.
 - [Правила для приложений](app-routes.md#автоматический-выбор-на-mac) на Mac проверяют владельца локального соединения. Для Windows подготовлена [отдельная проверка](app-routes-windows.md).

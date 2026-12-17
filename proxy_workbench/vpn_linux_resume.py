@@ -6,7 +6,7 @@ import hashlib
 from . import vpn_linux_firewall
 
 
-def render(rules, *, home=None):
+def render(rules, *, home=None, pause_on_portal=False):
     table, lines = vpn_linux_firewall._approved_rules(
         rules['enable.nft'].decode('ascii'), rules['remove.nft'].decode('ascii'))
     expected = hashlib.sha256('\n'.join(lines).encode('ascii')).hexdigest()
@@ -14,7 +14,11 @@ def render(rules, *, home=None):
     if home is not None:
         from . import vpn_linux_home_resume
         extra = vpn_linux_home_resume.render(home)
-    return (f'TABLE = {table!r}\nEXPECTED = {expected!r}\n' + _PROGRAM + extra + _MAIN).encode('ascii')
+    if pause_on_portal:
+        from . import vpn_linux_portal
+        extra = vpn_linux_portal.PROGRAM
+    header = f'TABLE = {table!r}\nEXPECTED = {expected!r}\nPORTAL = {pause_on_portal!r}\n'
+    return (header + _PROGRAM + extra + _MAIN).encode('ascii')
 
 
 # Installed without Workbench. Runs in the core's unit, UID, capabilities and
@@ -145,6 +149,8 @@ def stop(child):
 
 def network():
     wan = uplink()
+    if PORTAL and wan:
+        return managed_network(wan)
     return home_network(wan) if HOME and wan else wan
 
 
@@ -153,7 +159,13 @@ def supervise():
     check(session, initial=True)
     previous = network()
     if not previous:
+        if PORTAL:
+            raise SystemExit('TUN start blocked. Check the uplink and NetworkManager connectivity locally.')
         raise ValueError
+    if PORTAL:
+        # Sampling the bus can take seconds. Never rely on an invocation
+        # and guard checked only before that observation.
+        check(session, initial=True)
     sharing = None
     child = subprocess.Popen(START)
     if HOME:
@@ -176,7 +188,14 @@ def supervise():
                 not HOME or tun_routes()):
             healthy = now()
             continue
-        if HOME and sharing is None:
+        # Fence the old core on the first observation. Waiting for the
+        # new route to settle first could leave it running on a portal.
+        if not HOME:
+            running = child.poll() is None
+            stop(child)
+            if PORTAL and running and current is None:
+                print('TUN paused. Waiting for full NetworkManager connectivity.', flush=True)
+        elif sharing is None:
             sharing = pause_home(child)
         if HOME and current is not None and current != previous:
             raise ValueError
@@ -184,20 +203,20 @@ def supervise():
             raise SystemExit('TUN recovery expired or exhausted. Review and start locally.')
         # Never replace the core on a single observation.
         if current is None:
-            if disconnected:
-                # The guard stays active. Do not leave stale TUN routes
-                # advertising readiness through a sustained outage.
-                stop(child)
             disconnected, pending = True, None
             continue
         if pending != current:
             pending = current
             continue
-        if not HOME:
-            check(session)
-            stop(child)
         check(session)
-        if network() != current or now() - healthy > 120 or (NET / 'pwbtun0').exists():
+        if network() != current:
+            if HOME:
+                raise ValueError
+            disconnected, pending = True, None
+            continue
+        if PORTAL:
+            check(session)
+        if now() - healthy > 120 or (NET / 'pwbtun0').exists():
             raise ValueError
         attempts += 1
         child = subprocess.Popen(START)

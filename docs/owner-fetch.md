@@ -69,7 +69,7 @@ versioned results API are separate. A script token is accepted only for
 this POST, without a browser Origin, desktop token or session header.
 
 ~~~sh
-curl -q --noproxy '*' --header "@$HOME/wba-private/fetch.header" \
+curl -q --include --noproxy '*' --header "@$HOME/wba-private/fetch.header" \
   --header 'Content-Type: application/json' \
   --data '{"url":"https://owner.example.test/status","group":"0123456789abcdef","country":"DE","retries":0}' \
   http://127.0.0.1:8765/api/fetch
@@ -773,12 +773,32 @@ a hash of the origin as the filename and an absolute expiry time as its
 contents. It stores no URL, exit IP, credentials or response headers.
 Keep the system clock accurate across restarts.
 
-If the desktop cannot read or save the pause safely, it returns HTTP 503
-with `{"code":"pause_unavailable"}`. Check free space and owner-only
-permissions on the directory and files. A write failure can occur after
-the site has received the GET. In that case, follow the returned
-`Retry-After` even if you restart. The running desktop still enforces the
-wait in memory, but a failed save cannot guarantee it after a restart.
+Before sending a GET or accepting a report, Desktop reserves a private
+file named with the same hash and a `.pending` suffix. A busy reservation
+returns HTTP 409. Wait for the first operation to finish and follow its
+`Retry-After`. Desktop saves a new deadline in the reservation before
+updating the main file. If that update fails, the next request, even
+after restart, recovers the later of the two deadlines.
+
+### Recover from a storage error
+
+HTTP 503 with `{"code":"pause_unavailable"}` means the pause could not
+be read or saved safely. A failed reservation prevents contact. A later
+failure can happen **after** the site received the GET.
+
+1. Stop requests. Honor any `Retry-After` in full, even after restart.
+   For example, if it is `195`, wait at least 195 seconds before manually
+   requesting the page again. A new HTTP 429 gives the remaining wait.
+2. Check free space and owner-only permissions (0700 for `.owner-fetch`,
+   0600 for its files). Use the same data folder. Leave a complete
+   deadline in place for automatic recovery.
+3. If Desktop stopped during the request or even the reservation could
+   not store a deadline, the file can contain only `?` or incomplete
+   data. Desktop blocks requests with HTTP 503. A missing `Retry-After`
+   gives no safe restart time. Confirm the full wait with the service
+   owner and wait for it to expire. Only then, with Desktop stopped,
+   move the incomplete `.pending` file for that origin aside and restart.
+   Keep the main deadline file. If unsure, leave the block in place.
 
 | Desktop response | Meaning |
 | --- | --- |

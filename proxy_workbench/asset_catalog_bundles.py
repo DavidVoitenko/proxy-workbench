@@ -52,7 +52,10 @@ def _read(path, public):
     if not _stamp(path):
         return None
     dist._safe(path.lstat())
-    raw = _read_bounded(path, 2048, _BAD)
+    return _parse_selection(_read_bounded(path, 2048, _BAD), public)
+
+
+def _parse_selection(raw, public):
     try:
         state = json.loads(raw.decode('ascii'), object_pairs_hook=dist._unique)
         _require(type(state) is dict and state.keys() == {'format', 'publisher', 'highest', 'active', 'previous'}
@@ -73,6 +76,10 @@ def update(args):
     """Fetch only for preview. Confirm the exact local pair or full set offline."""
     full = args.command == 'update-set'
     approval = args.apply_set if full else args.select_bundles
+    recovery = args.recover_set if full else None
+    if recovery is not None:
+        _require(_digest(recovery), 'invalid_digest')
+        _require(not args.mirror and not args.resume, 'recovery_offline_only')
     required = (*_KINDS, 'geoip') if full else _KINDS
     _require(args.confirm_sha256 is not None, 'catalog_pin_required')
     if args.resume:
@@ -97,7 +104,7 @@ def update(args):
     dist._safe(cache.lstat(), directory=True)
     dist._safe(dist._local(root).lstat(), directory=True)
     verify = SimpleNamespace(command='update-set' if full else 'verify', directory=root,
-                             bundles=target.parent, pair=True, preview=args.preview,
+                             bundles=target.parent, pair=True, preview=args.preview, recover_set=recovery,
                              select_bundles=None if full else approval, apply_set=approval if full else None,
                              data=target.parent if full else None, db=None, country=None, target=None, **pins)
     result = catalog._verify(root, public, verify)
@@ -119,47 +126,103 @@ def _changes(cache, public, active, doc):
                        after=doc['assets'][kind]['sha256']) for kind in _KINDS}
 
 
+def _set_selection(path, public, folder, args):
+    """Only the independently saved original approval authenticates lost local history."""
+    checkpoint = folder / 'set-plan.json'
+    if args.recover_set is None:
+        state = _read(path, public)
+        _require(state is not None or not _stamp(checkpoint), 'bundle_history_missing')
+        return state
+    _require(_stamp(checkpoint) and not _stamp(folder / 'set-applied')
+             and not _stamp(folder / 'restored'), 'set_recovery_unavailable')
+    dist._safe(checkpoint.lstat())
+    raw = _read_bounded(checkpoint, 8192, 'invalid_set_history')
+    _require(_sha(raw) == args.recover_set, 'set_history_mismatch')
+    try:
+        plan = json.loads(raw.decode('ascii'), object_pairs_hook=dist._unique)
+        _require(type(plan) is dict and _json(plan) == raw and plan.get('action') == 'update-set-v2'
+                 and plan.get('catalog') == args.confirm_sha256 and plan.get('publisher') == _sha(public)
+                 and plan.get('workspace') == list(_stamp(path.parent, folder=True)), 'set_history_mismatch')
+        saved = _parse_selection(_json(plan.get('before')), public)
+    except VpnError:
+        raise
+    except (ValueError, RecursionError):
+        raise VpnError('invalid_set_history') from None
+    try:
+        live = _read(path, public)
+    except VpnError as exc:
+        if exc.code != _BAD:
+            raise
+    else:
+        _require(live is None, 'bundle_selection_present')
+    return saved
+
+
 def update_set(args, public, doc, signature, raw, unchanged):
     """Bind one approval to both local plans. Keep both writer locks through the switch."""
     cache, _, selection = _locations(args.data)
-    target, _ = country_db._paths(args.data)
+    target, history = country_db._paths(args.data)
+    folder = history / f'v{args.version}'
     review = SimpleNamespace(**dict(vars(args), preview=True))
+
+    def load(path, key):
+        return _set_selection(path, key, folder, args)
+
     with (nullcontext() if args.preview else dist._writer(cache)):
-        pair = select(review, public, doc, unchanged)
         geo = country_db.install(review, public, doc, signature, raw, unchanged, allow_current=True)
+        if args.recover_set is not None:
+            _require(geo['code'] == 'geoip_current' or geo.get('metadata_only'), 'set_recovery_unavailable')
+        pair = select(review, public, doc, unchanged, load=load)
         pair_pin = pair.pop('select_sha256', None)
         geo_pin = geo.pop('install_sha256', None)
         report = dict(code='set_planned', applied=False, bundles=pair, geoip=geo)
         if pair_pin is None and geo_pin is None:
             _require(args.preview, 'version_not_newer')
             return dict(report, code='set_current')
-        pin = _sha(_json(dict(action='update-set-v1', catalog=args.confirm_sha256, publisher=_sha(public),
-                              selection=_stamp(selection), pair=pair, pair_pin=pair_pin,
-                              geoip=geo, geoip_pin=geo_pin)))
+        before = load(selection, public)
+        plan = _json(dict(action='update-set-v2', catalog=args.confirm_sha256, publisher=_sha(public),
+                          workspace=_stamp(selection.parent, folder=True), recovery=args.recover_set,
+                          selection=_stamp(selection), before=before, pair=pair, pair_pin=pair_pin,
+                          geoip=geo, geoip_pin=geo_pin))
+        pin = _sha(plan)
+        if args.recover_set is not None:
+            report['recovered_from'] = args.recover_set
         if args.preview:
             return dict(report, set_sha256=pin)
         _require(pin == args.apply_set, 'install_plan_mismatch')
 
-        # Use the normal GeoIP receipt and version floor. After a crash the
-        # next review can finish metadata or just the remaining pair switch.
+        # Reserve the reviewed selection with the GeoIP receipt before the first
+        # rename. A retry never overwrites that original checkpoint.
         with country_db._writer(target, country_db._stamps(target)) as writer:
             if geo_pin is None:
                 current = country_db.install(review, public, doc, signature, raw, unchanged, allow_current=True)
                 _require(current == geo, 'changed_file')
             else:
                 args.install_geoip = geo_pin
-                geo = country_db.install(args, public, doc, signature, raw, unchanged, writer=writer)
+                checkpoint = plan if before is not None and pair_pin is not None else None
+                geo = country_db.install(args, public, doc, signature, raw, unchanged, writer=writer,
+                                         set_plan=checkpoint)
                 geo.pop('install_sha256')
+            installed = country_db._stamps(target)
+
+            def still_installed():
+                country_db._check(target, installed)
+                _require(_stamp(folder / 'applied') and not _stamp(folder / 'restored')
+                         and country_db._latest(history, public) == (args.version, doc), 'changed_file')
+                unchanged()
+
             if pair_pin is not None:
                 args.select_bundles = pair_pin
-                pair = select(args, public, doc, unchanged, cache_locked=True)
+                pair = select(args, public, doc, still_installed, cache_locked=True, load=load)
                 pair.pop('select_sha256')
             else:
-                _require(select(review, public, doc, unchanged) == pair, 'changed_file')
-        return dict(code='set_applied', applied=True, bundles=pair, geoip=geo, set_sha256=pin)
+                _require(select(review, public, doc, still_installed, load=load) == pair, 'changed_file')
+            if _stamp(folder / 'set-plan.json') and not _stamp(folder / 'set-applied'):
+                files.publish_private_file(folder / 'set-applied', b'1')
+        return dict(report, code='set_applied', applied=True, bundles=pair, geoip=geo, set_sha256=pin)
 
 
-def select(args, public, doc, unchanged, *, cache_locked=False):
+def select(args, public, doc, unchanged, *, cache_locked=False, load=_read):
     cache, key, target = _locations(args.bundles)
     root = cache / f'v{args.version}'
     _require(dist._local(args.directory) == root and dist._local(args.public_key_file) == key,
@@ -173,7 +236,7 @@ def select(args, public, doc, unchanged, *, cache_locked=False):
         _require(any(kind in doc['assets'] for kind in _KINDS), 'bundles_unavailable')
     identity = _stamp(target.parent, folder=True)
     before = _stamp(target)
-    state = _read(target, public)
+    state = load(target, public)
     active = state['active'] if state else None
     high = state['highest'] if state else 0
     candidate = dict(version=args.version, catalog_sha256=args.confirm_sha256)
@@ -181,7 +244,7 @@ def select(args, public, doc, unchanged, *, cache_locked=False):
     def recheck():
         _require((cache, key, target) == _locations(target.parent)
                  and _stamp(target.parent, folder=True) == identity and before == _stamp(target)
-                 and state == _read(target, public), 'changed_file')
+                 and state == load(target, public), 'changed_file')
         dist._safe(dist._local(root).lstat(), directory=True)
         unchanged()
 

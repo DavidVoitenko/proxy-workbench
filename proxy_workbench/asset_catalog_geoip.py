@@ -128,10 +128,12 @@ def _receipt(folder):
         raise VpnError('invalid_geoip_history') from None
 
 
-def _reserve(history, folder, doc, signature, before, previous, status, recheck):
+def _reserve(history, folder, doc, signature, before, previous, status, recheck, set_plan=None):
     history.mkdir(mode=0o700, exist_ok=True)
     dist._safe(dist._local(history).lstat(), directory=True)
     content = {'catalog.json': _json(doc), 'catalog.sig': signature, 'before.json': _json(before)}
+    if set_plan is not None:
+        content['set-plan.json'] = set_plan
     if previous is not None:
         content.update({'previous.gz': previous, 'previous.meta.json': status})
     with kit._staged_folder(folder, history.lstat(), 'changed_file') as (root, stage):
@@ -158,7 +160,8 @@ def _installed_status(status, version):
         return False
 
 
-def install(args, public, doc, signature, raw, unchanged, *, allow_current=False, writer=None):
+def install(args, public, doc, signature, raw, unchanged, *, allow_current=False, writer=None,
+            set_plan=None):
     target, history = _paths(args.data)
     root = dist._local(args.directory)
     _require(not target.is_relative_to(root) and not root.is_relative_to(target.parent), 'unsafe_path')
@@ -221,7 +224,7 @@ def install(args, public, doc, signature, raw, unchanged, *, allow_current=False
     with (_writer(target, state) if writer is None else nullcontext(writer)) as writer:
         check_previous()
         if not resume:
-            _reserve(history, folder, doc, signature, before, previous, status, check_previous)
+            _reserve(history, folder, doc, signature, before, previous, status, check_previous, set_plan)
         if not finish_status:
             _replace(writer, target, raw, state['database'], check_reserved)
         stamp = _stamp(target)

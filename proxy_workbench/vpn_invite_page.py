@@ -81,6 +81,7 @@ _PAGE = """<!doctype html>
   </details>
   <button id="claim" type="button" class="primary" data-text="activate" disabled></button>
 </section>
+<button id="stopWait" type="button" data-text="stopWait" hidden></button>
 <p id="status" role="status" aria-live="polite"></p>
 <section id="actions" hidden>
   <p id="format"></p>
@@ -174,10 +175,13 @@ _SCRIPT = r"""(() => {
       android: 'On Android, use a compatible client from its official publisher.',
       ios: 'On iPhone or iPad, use a compatible client from the App Store.',
       activate: 'Activate invitation', activating: 'Activating…',
-      retry: 'Retry activation',
+      retry: 'Retry activation', stopWait: 'Stop waiting',
+      stopped: 'Stopped waiting. Activation may already have succeeded. Retry once in this tab on the same network within 30 seconds of the first tap.',
+      checkStopped: 'Check stopped. Check the subscription again before importing.',
+      fileStopped: 'Download stopped. Tap Download again to start over.',
       interrupted: 'Connection interrupted. Stay on this network and retry once here within 30 seconds of the first tap. Do not reload.',
       invalid: 'Open the full invitation link sent by the owner.',
-      failed: 'Activation failed. Ask the owner for a new invitation.',
+      failed: 'Activation failed. Ask the owner to check and revoke the previous access before issuing a new invitation.',
       ready: 'Subscription ready.', format: 'Profile format', links: 'Proxy links', base64: 'Base64 links',
       verify: 'Check the subscription to enable copying and import.',
       install: 'The app registered on this device will receive your private subscription URL. Continue only if you trust that app.',
@@ -236,10 +240,13 @@ _SCRIPT = r"""(() => {
       android: 'На Android установите совместимое приложение из официального источника разработчика.',
       ios: 'На iPhone или iPad установите совместимое приложение из App Store.',
       activate: 'Активировать приглашение', activating: 'Активация…',
-      retry: 'Повторить активацию',
+      retry: 'Повторить активацию', stopWait: 'Остановить ожидание',
+      stopped: 'Ожидание остановлено. Сервер уже мог принять приглашение. В этой вкладке в той же сети можно повторить попытку один раз в течение 30 секунд с первого нажатия.',
+      checkStopped: 'Проверка остановлена. Перед импортом снова проверьте подписку.',
+      fileStopped: 'Загрузка остановлена. Нажмите кнопку скачивания ещё раз, чтобы загрузить файл заново.',
       interrupted: 'Связь прервалась. В той же сети можно повторить попытку один раз в течение 30 секунд с первого нажатия. Не обновляйте страницу.',
       invalid: 'Откройте полную ссылку на приглашение от владельца.',
-      failed: 'Не удалось активировать приглашение. Попросите владельца прислать новое.',
+      failed: 'Не удалось активировать приглашение. Попросите владельца проверить и отозвать прежний доступ перед выдачей нового приглашения.',
       ready: 'Подписка готова.', format: 'Формат профиля', links: 'Ссылки на прокси', base64: 'Ссылки в Base64',
       verify: 'Для копирования и импорта сначала нажмите «Проверить подписку».',
       install: 'Приложение на этом устройстве получит личную ссылку на подписку. Продолжайте, только если доверяете ему.',
@@ -312,6 +319,22 @@ _SCRIPT = r"""(() => {
   const controller = new AbortController();
   const options = {mode:'same-origin', credentials:'omit', cache:'no-store', redirect:'error',
                    signal:controller.signal};
+  // Claim, profile check and file download are mutually exclusive. Stopping
+  // one must leave the page expiry, receipt and delivery requests intact.
+  let waiting = null;
+  function startWait(after) {
+    waiting = new AbortController();
+    const button = id('stopWait');
+    if (button) {
+      id(after).after(button);
+      button.hidden = false;
+    }
+    return waiting.signal;
+  }
+  function finishWait() {
+    waiting = null;
+    if (id('stopWait')) id('stopWait').hidden = true;
+  }
   function show(key) {
     status = key;
     id('status').textContent = key ? messages[id('language').value][key] : '';
@@ -346,13 +369,15 @@ _SCRIPT = r"""(() => {
     const text = messages[id('language').value];
     if (!window.confirm(text.startupRisk + '\n\n' + text.confirmFile) || !active()) return;
     button.disabled = id('check').disabled = true;
+    const signal = startWait('startup');
     fileStatus = 'downloading';
     updateDownload();
     try {
-      const reply = await request(url, {method:'GET', referrerPolicy:'no-referrer',
+      const reply = await request(url, {signal, method:'GET', referrerPolicy:'no-referrer',
         headers:{'X-PWB-Invite-Check':'1', 'X-PWB-Mihomo-Profile':'1'}});
       const file = await verifyProfile(reply, true);
       const profile = JSON.parse(await file.text());
+      if (signal.aborted) throw new Error();
       const provider = profile['proxy-providers']?.Approved;
       if ('proxies' in profile || provider?.type !== 'http' ||
           !accept({url:provider.url, kind}) || new URL(provider.url).href !== url) throw new Error();
@@ -366,8 +391,9 @@ _SCRIPT = r"""(() => {
       fileStatus = 'fileReady';
     } catch {
       releaseFile();
-      fileStatus = 'fileFailed';
+      fileStatus = signal.aborted ? 'fileStopped' : 'fileFailed';
     } finally {
+      finishWait();
       button.disabled = id('check').disabled = false;
       if (fileStatus === 'downloading') fileStatus = '';
       updateDownload();
@@ -379,7 +405,7 @@ _SCRIPT = r"""(() => {
     document.documentElement.lang = lang;
     document.title = text.title + ' · Proxy Workbench';
     for (const element of document.querySelectorAll('[data-text]')) element.textContent = text[element.dataset.text];
-    if (status === 'interrupted') id('claim').textContent = text.retry;
+    if (status === 'interrupted' || status === 'stopped') id('claim').textContent = text.retry;
     const platform = id('platform').value;
     const selected = id('client').value;
     const suggested = kind || (selected === 'auto' ? '' : selected);
@@ -451,6 +477,8 @@ _SCRIPT = r"""(() => {
     id('open').disabled = true;
     clearTimeout(timer);
     controller.abort();
+    waiting?.abort();
+    finishWait();
     delivery = null;
     if (profileResult === 'checking') profileResult = 'unchecked';
     reviewStatus();
@@ -542,19 +570,23 @@ _SCRIPT = r"""(() => {
     const inTime = () => pending && Date.now() >= pending.started && Date.now() - pending.started < 30000;
     if (!inTime()) return failClaim();
     show('activating');
+    const signal = !retry && pending.keyed ? startWait('claim') : controller.signal;
     let result;
     try {
-      const reply = await fetch('/claim', {...options, method:'POST', headers:{'Content-Type':'application/json'},
+      const reply = await fetch('/claim', {...options, signal, method:'POST', headers:{'Content-Type':'application/json'},
                                            referrerPolicy:'same-origin', body:pending.body});
       if (controller.signal.aborted) return;
       if (reply.status !== 200 || reply.redirected) return failClaim();
       result = await reply.json();
+      if (signal.aborted) throw new Error();
     } catch {
       if (controller.signal.aborted) return;
       if (retry || !inTime() || !pending.keyed) return failClaim();
       button.disabled = false;
-      status = 'interrupted';
+      status = signal.aborted ? 'stopped' : 'interrupted';
       return update();
+    } finally {
+      finishWait();
     }
     if (controller.signal.aborted) return;
     try {
@@ -592,6 +624,7 @@ _SCRIPT = r"""(() => {
     update();
     id('claim').disabled = !ticket;
     id('claim').addEventListener('click', activate);
+    id('stopWait')?.addEventListener('click', () => waiting?.abort());
     id('clear').addEventListener('click', clear);
     id('download')?.addEventListener('click', download);
     id('review')?.addEventListener('click', async () => {
@@ -659,10 +692,12 @@ _SCRIPT = r"""(() => {
       checked = false;
       update();
       show('checking');
+      const signal = startWait('check');
       try {
-        const response = await request(url, {method:'GET', headers:{'X-PWB-Invite-Check':'1'},
+        const response = await request(url, {signal, method:'GET', headers:{'X-PWB-Invite-Check':'1'},
                                              referrerPolicy:'no-referrer'});
         await verifyProfile(response);
+        if (signal.aborted) throw new Error();
         if (!active()) return;
         checked = true;
         profileResult = 'available';
@@ -670,11 +705,12 @@ _SCRIPT = r"""(() => {
         show(profileResult);
       } catch {
         if (active()) {
-          profileResult = 'unavailable';
+          profileResult = signal.aborted ? 'checkStopped' : 'unavailable';
           reviewStatus();
           show(profileResult);
         }
       } finally {
+        finishWait();
         id('check').disabled = false;
       }
     });
@@ -715,7 +751,7 @@ button:disabled { opacity: .58; cursor: default }
 #transfer summary, #startup summary { cursor: pointer; font-weight: 600 }
 #code svg { display: block; width: min(100%, 352px); height: auto; margin: auto }
 @media print {
-  #transfer button, #claim, #actions, #connection, header select { display: none !important }
+  #transfer button, #claim, #stopWait, #actions, #connection, header select { display: none !important }
   #transfer { break-inside: avoid }
 }
 """

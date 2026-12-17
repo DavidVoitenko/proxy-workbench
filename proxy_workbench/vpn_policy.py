@@ -516,6 +516,9 @@ def main(argv=None):
     guard.add_argument('--resume-on-network-change', action='store_true',
                        help='Prepare recovery of the running Linux TUN after an uplink change. '
                             'Requires --systemd and --confirm-resume. Home sharing also requires --confirm-home-resume')
+    guard.add_argument('--pause-on-portal', action='store_true',
+                       help='Require full cached NetworkManager connectivity for host recovery. '
+                            'Requires --resume-on-network-change. Keeps the firewall closed')
     guard.add_argument('--confirm-resume', action='store_true',
                        help='I allow this running tunnel to reconnect on another uplink with the same active guard')
     guard.add_argument('--confirm-home-resume', action='store_true',
@@ -576,6 +579,7 @@ def main(argv=None):
                                         home_link=args.home_link, home_address=args.home_address,
                                         home_clients=args.home_client, confirm_home=args.confirm_home,
                                         resume_on_network_change=args.resume_on_network_change,
+                                        pause_on_portal=args.pause_on_portal,
                                         confirm_resume=args.confirm_resume, confirm_home_resume=args.confirm_home_resume)
             print(json.dumps(plan))
             return 0

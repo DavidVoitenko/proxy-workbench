@@ -31,7 +31,8 @@ Rules:
   stale revision, locked vault, missing or unchecked access, store failure)
   the grant is revoked and forgotten; the owner must issue a new one. A closed
   desk stops the whole service.
-- Every GET re-runs GrantStore.authorize() (revocation, expiry, revision) and
+- Each new GET calls GrantStore.authorize(). One explicit HTTPS retry
+  rechecks the live grant without another use. Both paths re-run
   PersonalPool.approve()/resolve() on a private pool. Reading a subscription
   never runs a check, provider sync or any outbound connection.
 - HTTP: GET /sub/<token> only, exact Host 127.0.0.1:<port>, no Origin, no
@@ -70,6 +71,8 @@ UPDATE_INTERVAL_HOURS = 1
 REFRESH_KINDS = ('sing-box', 'clash', 'base64')
 
 _MIHOMO_HEADER = 'X-PWB-Mihomo-Profile'
+_REFRESH_REQUEST = re.compile(r'(start|retry) ([0-9a-f]{32})')
+_RETRY_SECONDS = 30
 _PATH = re.compile(r'/sub/(pwg_[A-Za-z0-9_-]{43})')
 _TYPES = {'links': 'text/plain; charset=utf-8', 'sing-box': 'application/json',
           'clash':'application/yaml', 'base64':'text/plain; charset=us-ascii'}
@@ -314,13 +317,28 @@ def _direct_options(kind, credentials, country_plan):
     return dict(direct_proof=hashlib.sha256(scope + b'\0' + country_plan.proof_bytes()).digest())
 
 
+@dataclass(frozen=True, slots=True)
+class _RefreshReceipt:
+    """One HTTPS write attempt. No token, request ID, peer address or profile."""
+    request: bytes
+    profile: bytes
+    revision: int
+    wall: float
+    monotonic: float
+
+    def current(self, owner, refresh):
+        return (refresh.revision == self.revision
+                and 0 <= owner._monotonic() - self.monotonic < _RETRY_SECONDS
+                and 0 <= owner._clock() - self.wall < _RETRY_SECONDS)
+
+
 class _Served:
     __slots__ = ('grant_id', 'kind', 'credentials', 'identities', 'policy_digest', 'country_plan', 'sealed',
                  'refresh', '_client', 'binding', 'last_result', 'last_sent_at', 'last_checked_at',
-                 'last_revision', 'last_members')
+                 'last_revision', 'last_members', 'receipt')
 
     def __init__(self, grant, kind, credentials, available, policy, country_plan):
-        self.sealed = None
+        self.sealed = self.receipt = None
         self.country_plan = country_plan
         self.policy_digest = _policy_digest(policy)
         self.grant_id = grant['id']
@@ -765,12 +783,23 @@ class Subscriptions:
         finally:
             self._pool.revoke()
 
-    def _profile(self, token, served, refresh, client):
-        # Retain this exact authorization until rendering finishes. A second
-        # authorize() would charge two uses for a single device request.
+    def _resume_grant(self, token, served):
+        # _check_shared rechecks the active row, rules, full selection and
+        # current identities before resolving any passwords. Rebuild only
+        # from this live row, never from a saved policy or an old profile.
+        row = self._check_shared(served)
+        if not hmac.compare_digest(row['verifier'][-32:], vpn_grants._verifier(token)):
+            raise VpnError('denied')
+        policy = row['destination_policy'] if served.policy_digest is not None else None
+        return vpn_grants.Authorization(row['id'], int(row['expires_at']), vpn_grants._keys(row['selection']), policy)
+
+    def _profile(self, token, served, refresh, client, retry=False):
         with self._desk.lock:
-            available = self._pool.candidates()
-            grant = self._store.authorize(token, available=available, **served.direct_options())
+            if retry:
+                grant = self._resume_grant(token, served)
+            else:
+                available = self._pool.candidates()
+                grant = self._store.authorize(token, available=available, **served.direct_options())
             if grant.grant_id != served.grant_id:
                 raise VpnError('denied')
             served.check_members(grant._keys)
@@ -951,6 +980,29 @@ class Subscriptions:
             else:
                 self._store._record_exchange(served.grant_id, event)
 
+    def _refresh_request(self, handler, served, share, startup):
+        # Both listeners serialize reads. Only a matching retry can spend
+        # the receipt, and it does so before rendering, even on failure.
+        values = handler.headers.get_all('X-PWB-Refresh')
+        if values is None:
+            served.receipt = None
+            return None, None
+        match = _REFRESH_REQUEST.fullmatch(values[0]) if len(values) == 1 else None
+        if not match or share is None or 'X-PWB-Invite-Check' in handler.headers:
+            raise VpnError('denied')
+        scope = json.dumps([served.grant_id, match[2], handler.client_address[0], bool(startup),
+                            handler.headers.get_all('If-None-Match')]).encode('ascii')
+        request = hmac.digest(self._approval_key, b'refresh\0' + scope, 'sha256')
+        receipt = served.receipt
+        if match[1] == 'start':
+            served.receipt = None
+            return request, None
+        if (receipt is None or not hmac.compare_digest(request, receipt.request)
+                or not receipt.current(self, served.refresh)):
+            raise VpnError('denied')
+        served.receipt = None
+        return request, receipt
+
     def _request(self, handler, *, share=None):
         """Serialize grant removal with delivery, without locking the desk during I/O."""
         with self._lock:
@@ -1000,9 +1052,14 @@ class Subscriptions:
             if limited:
                 observe(429, 'limited')
                 return handler._reply(429)
+            try:
+                request, receipt = self._refresh_request(handler, served, share, startup)
+            except VpnError:
+                self._fail()
+                return handler._reply(404)
 
         try:
-            grant, body, rows, pending = self._profile(match.group(1), served, refresh, client)
+            grant, body, rows, pending = self._profile(match.group(1), served, refresh, client, receipt is not None)
             if body is not None and startup:
                 body = _mihomo_profile(body, share.settings.origin, match.group(1), refresh.hours)
             tag = None if body is None else _entity_tag(match.group(1), served.kind, body)
@@ -1041,6 +1098,16 @@ class Subscriptions:
                 observe(503, pending or 'selection_conflict')
                 self._record(served, 'refresh_pending')
                 return False
+            if request is not None:
+                proof = self._profile_proof(rows, body)
+                if receipt is None:
+                    # Arm before writing. A successful socket write alone
+                    # cannot tell us whether the client got the response.
+                    served.receipt = _RefreshReceipt(request, proof, refresh.revision,
+                                                     self._clock(), self._monotonic())
+                elif not receipt.current(self, refresh) or not hmac.compare_digest(proof, receipt.profile):
+                    self._fail()
+                    return handler._reply(404)
             sent = handler._reply(304 if unchanged else 200, b'' if unchanged else body, _TYPES[served.kind],
                                   metadata=metadata, traffic=traffic, tag=tag, hours=refresh.hours,
                                   exits=len(rows))

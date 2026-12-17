@@ -4,6 +4,8 @@
 
 **Proxy Workbench sends no usage analytics or automatic crash reports to the project.** You do not need a project account. Network checks still contact other people’s servers. Their operators may keep logs.
 
+[Scheduled private GitHub export](export-events.md) is optional. Its local preview and workflow generator send nothing. A separately installed job sends selected, checked HTTP and SOCKS5 addresses, ports and measurement times to `api.github.com` with the job token. Anyone with repository read access can copy them. Expiration and revocation stop new uploads. History and copies remain. Never put `approval.json`, the selection file or Workbench data in the repository.
+
 [Telegram export](telegram-profile.md) can write usernames and passwords from your encrypted file into unencrypted HTML, links and QR codes. The [personal node TUN file](personal-nodes.md) can also contain secrets. Choose a private download location, avoid shared screenshots and delete copies when finished.
 
 The [home gateway files](vpn-linux-tun.md)

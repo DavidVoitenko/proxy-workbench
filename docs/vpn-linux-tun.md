@@ -76,7 +76,9 @@ proxy-workbench "$@"
 
 For optional [recovery after a network change](#recover-after-a-network-change),
 read the conditions below and add both recovery flags before reviewing
-the final preview. This is separate from boot protection.
+the final preview. For a NetworkManager host you can also
+[pause on a captive portal](#pause-on-a-captive-portal).
+This is separate from boot protection.
 
 Check the displayed UID, architecture, table, hashes and scope. For boot
 protection also check `always_on`, `network_managers` and the warning.
@@ -119,7 +121,9 @@ and replace the pair with a reviewed version generated without both flags.
   interface index or gateway, including a replacement link with the same
   name. The supervisor compares the boot and awake clocks to notice
   suspension of at least one second even if the device and gateway stay
-  the same. A sustained loss stops the old core while the guard stays active.
+  the same. On the first observed loss or change the supervisor stops
+  the old core while the guard stays active. It waits for the new route
+  to settle before starting another core.
 - After two matching uplink observations the service checks the same
   systemd invocations, installed files, checksums and live numeric nftables
   rules. It starts a fresh core under the same service UID, then checks
@@ -139,6 +143,42 @@ and replace the pair with a reviewed version generated without both flags.
   option does not sign in to Wi-Fi portals, configure addressing, detect
   every VPN or add firewall exceptions. A brief interruption between
   observations on an otherwise unchanged link may go undetected.
+
+### Pause on a captive portal
+
+On a host with NetworkManager, add the following **after** the two recovery
+flags above and before confirming the plan. This mode requires
+`/usr/bin/busctl`, enabled connectivity checks and one active Ethernet or
+Wi-Fi device on the primary connection. It is unavailable with home sharing.
+
+```sh
+set -- "$@" --pause-on-portal
+proxy-workbench "$@"
+```
+
+Check `pause_on_portal`, `portal_source`, `portal_direct_access: false`
+and `portal_warning`. Use the new confirmation to write and install the
+complete set. Without this option, route recovery alone cannot detect
+a portal on an unchanged uplink.
+
+The supervisor reads cached NetworkManager status over the system bus.
+A manual start requires full connectivity globally and on the main IPv4
+device, including IPv6 if the connection carries its default route.
+A portal, limited access, disabled checks, missing data or a mismatched
+device stops the running core at the first such observation. Look for
+`TUN paused` in the tunnel journal. A new connection activation also
+invalidates the old core even if the gateway and interface are unchanged.
+
+Recovery requires two matching full observations on the same activation
+and device, the usual service and guard checks and another connectivity
+check before and after the replacement starts. The same three-attempt
+and 120-second limits apply. The supervisor never visits a login page,
+triggers a connectivity probe, submits credentials or opens a direct
+firewall path. **The guard can block NetworkManager's own checks and
+portal access.** If the cache cannot return to full, the service stays
+blocked and recovery expires. Use a known working network, verify local
+status and start manually after review. Cached status can lag changes
+and does not prove that the exit is reachable.
 
 ## Use a dedicated home gateway
 
@@ -457,6 +497,10 @@ and its generated supervisor with synthetic links, unit states, rule
 counters, file metadata and route-check results. They exercise replacement,
 rejection of stale sessions, operator stops and bounded retries. These
 tests do not change host routes or exercise a physical network.
+[Portal recovery tests](../tests/test_vpsroute211.py) exercise the
+generated supervisor with simulated system bus replies, including a
+portal that returns during recovery. They do not run NetworkManager or
+sign in to a portal.
 
 The manual service pair ran on Debian ARM64 with systemd 257 in a disposable
 Linux guest without an external network adapter. A veth link connected

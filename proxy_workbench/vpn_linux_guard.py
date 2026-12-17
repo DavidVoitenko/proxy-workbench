@@ -21,7 +21,7 @@ def _endpoint(raw):
 _MANAGERS = 'systemd-networkd.service NetworkManager.service networking.service'
 
 
-def _service_files(arch, uid, profile, rules, *, always_on, home=None, resume=False):
+def _service_files(arch, uid, profile, rules, *, always_on, home=None, resume=False, pause_on_portal=False):
     if arch not in ('arm64', 'amd64'):
         raise VpnError('invalid_target')
     core = next(iter(vpn_distribution._pins('linux-' + arch).values()))
@@ -136,7 +136,7 @@ raise SystemExit('TUN routes unavailable')
 
     if resume:
         from . import vpn_linux_resume
-        files['resume.py'] = vpn_linux_resume.render(rules, home=home)
+        files['resume.py'] = vpn_linux_resume.render(rules, home=home, pause_on_portal=pause_on_portal)
         for name in ('ready.py', 'resume.py'):
             digest = hashlib.sha256(files[name]).hexdigest()
             files['core.sha256'] += f"{digest}  {base}/{name}\n".encode('ascii')
@@ -245,7 +245,8 @@ except BaseException:
 def plan(profile, output, uid, *, confirm_owner, confirm=None, systemd=None,
          always_on=False, confirm_network_loss=False, home_link=None,
          home_address=None, home_clients=None, confirm_home=False,
-         resume_on_network_change=False, confirm_resume=False, confirm_home_resume=False):
+         resume_on_network_change=False, confirm_resume=False, confirm_home_resume=False,
+         pause_on_portal=False):
     if confirm_owner is not True:
         raise VpnError('confirmation_required')
     if type(always_on) is not bool or (always_on and systemd is None):
@@ -266,6 +267,8 @@ def plan(profile, output, uid, *, confirm_owner, confirm=None, systemd=None,
         except (ValueError, TypeError):
             raise VpnError('invalid_home_selection') from None
     if type(resume_on_network_change) is not bool or type(confirm_resume) is not bool:
+        raise VpnError('invalid_arguments')
+    if type(pause_on_portal) is not bool or (pause_on_portal and (not resume_on_network_change or home)):
         raise VpnError('invalid_arguments')
     if resume_on_network_change and not confirm_resume:
         raise VpnError('resume_confirmation_required')
@@ -300,7 +303,7 @@ def plan(profile, output, uid, *, confirm_owner, confirm=None, systemd=None,
     files = {'enable.nft': rules, 'remove.nft': f'delete table inet {table}\n'.encode('ascii')}
     if systemd is not None:
         files.update(_service_files(systemd, uid, raw, files, always_on=always_on, home=home,
-                                    resume=resume_on_network_change))
+                                    resume=resume_on_network_change, pause_on_portal=pause_on_portal))
     hashes = {k: hashlib.sha256(v).hexdigest() for k, v in files.items()}
     review = dict(ok=True, scope='linux_local_output_all_users', applied=False, core_uid=uid,
                   table=table, sha256=hashes, blocks_other_uplinks=True, requires_local_console=True)
@@ -317,6 +320,10 @@ def plan(profile, output, uid, *, confirm_owner, confirm=None, systemd=None,
         review.update(resume_on_network_change=True, core_autostart=False, recovery_attempts=3,
                       recovery_window_seconds=120,
                       recovery_warning='Allow the running service to reconnect after sleep or an uplink change under the same guard.')
+    if pause_on_portal:
+        review.update(pause_on_portal=True, portal_source='NetworkManager', portal_direct_access=False,
+                      portal_warning='The firewall can block connectivity checks. Without a full cached result '
+                                     'the tunnel will stay closed and recovery can expire.')
     if confirm_home_resume:
         review.update(home_resume=True, same_uplink_only=True,
                       recovery_warning='Allow the running service to restore active sharing on the same LAN and uplink only.')

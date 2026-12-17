@@ -137,9 +137,14 @@ def _post(port, token, body):
             reason = {
                 400: 'check the request settings', 403: 'check the capability, scope, preset and HAR permission',
                 404: 'signed fetch is disabled', 409: 'check the running group, filter and pending requests',
-                429: 'service paused, wait before another request', 502: 'check the transfer and HAR storage',
-                503: 'check the signing key and pause storage', 504: 'transfer timed out',
+                429: 'service paused, wait for the full Retry-After before a new manual request',
+                502: 'check the transfer and HAR storage',
+                503: 'stop requests and check the signing key and pause storage before resuming',
+                504: 'transfer timed out',
             }.get(response.status_code, 'unexpected Desktop response')
+            if response.status_code == 503 and delay:
+                reason = ('pause storage error, the request may have reached the service. '
+                          'Check disk space and permissions and wait the full Retry-After even after restart')
             if response.status_code == 502 and 'fixture_sha256' in body:
                 reason = 'check transfer, fixture consent, headers, body and SHA-256'
             if response.status_code == 403 and ('client_session' in body or 'save_session' in body):

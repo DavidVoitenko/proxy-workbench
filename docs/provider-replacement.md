@@ -131,8 +131,10 @@ For a pending request, choose **Check status with Webshare** and confirm the
 code. This uses GET requests only. You can also check it in **Request
 history** if the selection changed or the review expired. An unknown
 outcome means there is no trusted job ID. **Never send the request again.**
-Verify the result and balance directly with Webshare. A new review cannot
-bypass an unresolved request on the same plan. A failed job stops its queue.
+Verify the result and balance directly with Webshare. If you have the exact
+completed job ID, use [CLI recovery](#recover-a-lost-queue-reply) in the
+same directory, then open the queue again. A new review cannot bypass an
+unresolved request on the same plan. A failed job stops its queue.
 
 The private index saves the last selection, including policy IDs and
 revisions, plan ID, order and review digest. It does not save credentials
@@ -403,7 +405,8 @@ After an interruption run `review_queue` without any action first. For
 [`--webshare-status`](#check-the-recorded-webshare-job). Only a confirmed
 pair unlocks the next item. A lost POST reply without a saved job ID
 leaves `unknown`. Never resend it. Verify the outcome directly with
-Webshare. An unresolved job on this plan blocks a new queue with
+Webshare. If the ID is available, [recover the lost reply](#recover-a-lost-queue-reply).
+An unresolved job on this plan blocks a new queue with
 `queue_pending`. A failed job also stops its queue and keeps its reservation.
 
 The local index stores the queue digest, position, plan fingerprint and
@@ -412,6 +415,44 @@ or synced entries can invalidate the queue. An unexpected balance, changed
 plan terms or an unverified fee also stops progress. Recheck the archive and
 provider balance before starting another review. No item is skipped, added
 or retried automatically.
+
+### Recover a lost queue reply
+
+Use this only for the last submitted step of a Desktop or CLI queue when
+`--webshare-status` reports `submission_unknown`. **Never submit it again.**
+Get the local 12-character `CODE` from the saved queue or archive. Check
+the original IP, plan, time and balance directly with Webshare. Set `JOB_ID`
+to the decimal ID of the completed replacement in Webshare's records.
+If you cannot identify that exact job, leave the queue stopped.
+
+Refresh the same system-store connection in **Sources → Providers**, finish
+any pending review and run this within 15 minutes of the successful refresh.
+
+```sh
+python -m proxy_workbench provider-replacement --data ./data --webshare-recover "$CODE" "$JOB_ID"
+```
+
+Workbench uses GET requests only. It checks the original plan and account,
+one fewer included slot (including a final balance of zero), the exact
+approved request and a single manual replacement pair with both ports.
+The job must have been created during the original 30-second submission
+window and completed by the refresh. Missing or inconsistent timestamps
+prevent recovery. The synced list must account for the entire queue so far,
+including previously verified pairs. A missing IP or a successful service
+check alone cannot confirm a replacement.
+
+Only `completed` with `provider_confirmed=true` saves the verified job ID
+and pair in the existing reservation. The reported `provider_changes=1`
+refers to the earlier job. No additional slot is spent. On a lost recovery
+reply, check `--webshare-status` first. On `sync_required`, refresh again.
+If the connection, plan, list or job evidence disagrees, the original
+reservation remains and the next step stays blocked. Check with Webshare
+before proceeding.
+
+[Check and match the issued entry](#match-a-completed-replacement-in-the-cli)
+separately. If the queue had more items, the refresh invalidates the old
+review. Review the current entries again and approve each remaining
+replacement separately.
 
 ## Check one address with Webshare
 
@@ -559,7 +600,8 @@ python -m proxy_workbench provider-replacement --data ./data --webshare-status "
 - `failed` records a failed job. `unknown` means no trustworthy job ID
   was saved. Even a crash before transmission can leave this marker.
   Workbench never sends the request again and blocks matching. Verify
-  the result and actual balance directly with Webshare.
+  the result and actual balance directly with Webshare. For a queued request
+  with a known completed job ID, see [CLI recovery](#recover-a-lost-queue-reply).
 
 In submission and status output, `provider_changes` describes the recorded
 job. It remains null until the pair is confirmed. Status never submits a

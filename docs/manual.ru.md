@@ -28,6 +28,10 @@ proxy-workbench
 
 Это способ установки для [задачи №3](https://github.com/DavidVoitenko/proxy-workbench/issues/3). Если команда недоступна после установки, выполните `pipx ensurepath` и откройте новый терминал. В папке с исходниками используйте `Start.bat`, `Start.command` или `./run.sh`.
 
+**Рабочая ветка.** Перед обновлением переносимой версии Linux [сохраните AppImage и профиль](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/portable.md#recover-a-linux-appimage-after-a-failed-upgrade), а идентификатор копии держите отдельно. При [потере ответа Proxmox](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/proxmox.md#если-обновление-прервалось) повторите восстановление с прежними хешем и идентификатором.
+
+**Рабочая ветка.** Чтобы [восстановить выбор подписанных наборов](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/asset-catalog.md#recover-lost-bundle-history), укажите исходный хеш при новом предпросмотре. При [обновлении из галереи](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/profile-gallery.md#local-sync) параметр `--keep-local-as` сохраняет изменённый профиль под отдельным именем.
+
 **Рабочая ветка.** В Windows x64 для [обновления переносимой копии](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/portable.md#upgrade-a-signed-windows-kit-and-keep-the-previous-copy) сохраните оба подписанных ZIP. Для установленной копии [подтвердите перезапуск](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/update-preflight.md#what-permits-the-restart) после успешной установки и сверки. Оба способа требуют подписи, которой у загрузок 3.1.0 нет.
 
 **Рабочая ветка.** Чтобы [обновить источники, проверки и GeoIP](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/asset-catalog.md#update-sources-checks-and-geoip-together) с одобренных зеркал, сверьте оба выбора перед применением. После обрыва повторите предпросмотр.
@@ -79,6 +83,8 @@ proxy-workbench
 <a id="check"></a>
 
 ## Первая проверка
+
+**Рабочая ветка.** Если ответ о замене Webshare потерян, обновите список того же аккаунта и [сверьте задание](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/provider-replacement.md#recover-a-lost-queue-reply). При обрыве сверки домашнего адреса можно [повторить только чтение](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/provider-allowlist.md#retry-verification-on-an-unstable-connection).
 
 **Рабочая ветка.** Если сервис запросил паузу, позже [продолжите незавершённые проверки](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/personal-check-performance.md). Программа перестаёт ждать DNS и TCP. Системный запрос DNS может ещё выполняться. В **Моих прокси** [выберите строки по истории выходов](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/personal-history.md#select-rows-by-exit-history-for-another-check) для нужного профиля и периода. Проверьте выделение перед запуском.
 
@@ -205,6 +211,10 @@ proxy-workbench run --no-sources --input ./my-proxies.txt --url https://example.
 
 Откройте свою страницу из подключённой программы. Если браузер не подключается, убедитесь, что шлюз запущен и есть хотя бы один свежий адрес. При остановке верните прежние настройки браузера. Для конфиденциальных данных используйте только доверенные выходы.
 
+**Рабочая ветка.** Для Linux без домашней раздачи можно [приостановить туннель при обнаружении страницы входа в сеть](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/vpn-linux-tun.md#pause-on-a-captive-portal). Требуется NetworkManager. Автоматического входа нет.
+
+**Рабочая ветка.** Если активация зависла, [остановите ожидание и повторите в той же вкладке](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/device-invite.md#если-связь-прервалась-во-время-активации). Клиент с поддержкой повтора может один раз [восстановить потерянный ответ подписки](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/vpn-subscription.md#retry-a-lost-https-refresh) в течение 30 секунд.
+
 **Рабочая ветка.** В [профиле SSH](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/ssh-port.md#desktop-gateway) можно выбрать проверку HTTPS до подтверждения подключения. В [Linux с NetworkManager](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/trusted-networks.md#returning-after-sleep-or-a-lost-route) после смены сети программа ждёт двух совпадающих показаний для возврата к доверенному выходу Wi-Fi.
 
 **Рабочая ветка.** Проверьте правило для своего локального приложения на [Mac](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/app-routes.md#автоматический-выбор-на-mac) или в [Windows](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/app-routes-windows.md). Эти проверки не включают системную маршрутизацию.
@@ -324,6 +334,8 @@ printf 'Authorization: Bearer %s\n' "${PROXY_WORKBENCH_KEY:?}" |
 
 При HTTP 403 проверьте права ключа и выбранную коллекцию. Если потерялся ответ на запуск задания, повторите тот же запрос с исходным ключом идемпотентности. [Описание API и примеры](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/api.md)
 
+**Рабочая ветка.** После [сбоя записи во время подписанного запроса](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/owner-fetch.md#recover-from-a-storage-error) пауза может сохраниться при перезапуске. Соблюдайте `Retry-After`. Если срок потерян, уточните его у владельца сервиса до продолжения.
+
 **Рабочая ветка.** При переносе скрипта ProxyBroker [сохраните общие параметры перед find или grab](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/proxybroker.md#keep-a-shared-command-prefix). Используйте локальные файлы и разрешённые результаты.
 
 **Рабочая ветка.** Для наблюдения за страницей можно [сохранить один порт в двух доверенных сетях](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/change-monitor.md#keep-one-port-across-two-trusted-networks). Меняйте сеть между командами и передавайте новый идентификатор доступа с прежней папкой состояния.
@@ -413,6 +425,8 @@ printf 'Authorization: Bearer %s\n' "${PROXY_WORKBENCH_KEY:?}" |
 ```sh
 proxy-workbench export --data ./my-run --top 20 --sort quality
 ```
+
+**Рабочая ветка.** Для [выгрузки в закрытый GitHub по расписанию](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/export-events.md#schedule-a-private-github-snapshot) укажите в `export-events github-workflow` список своих разрешённых адресов. Создание задания работает офлайн. Для запуска нужна отдельная установка на доверенном исполнителе закрытого репозитория. Адреса останутся в истории после истечения срока.
 
 **Рабочая ветка.** Для разовой передачи [сохраните файл Git bundle](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/export-events.md#transfer-one-private-snapshot-offline) с выбранными локальными портами групп. Файл не зашифрован. Храните его в закрытой папке и сверяйте срок действия.
 

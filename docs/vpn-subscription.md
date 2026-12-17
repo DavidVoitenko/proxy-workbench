@@ -273,8 +273,8 @@ The opaque tag is specific to the device and profile bytes. Authorization,
 eligibility, selection, rendering and the final handoff checks still run.
 A matching request receives a bodyless `304`, otherwise the server writes
 the current profile with `200`. Both include the latest refresh suggestion,
-approved exit count in `announce` and available usage headers. A `304`
-counts as an authorization and a completed check. Only a complete `200`
+approved exit count in `announce` and available usage headers. An ordinary
+`304` counts as an authorization and a completed check. Only a complete `200`
 write counts as a file delivery. Clients without conditional requests can
 continue using ordinary GET. Responses retain `Cache-Control: no-store`.
 
@@ -288,6 +288,57 @@ After a change to the profile bytes, a GET with the previous tag receives
 current tags receive an empty `404` while the HTTPS listener remains open.
 The listener can close when the last device is revoked. See device
 activity in VPN setup for retained delivery and refusal events.
+
+## Retry a lost HTTPS refresh
+
+A client that controls its request headers can recover one interrupted
+download from an **activated HTTPS URL**. This applies after the
+[invitation has been claimed](device-invite.md#claim-retry). A normal
+GET continues to count as a new use. Stock clients need no changes.
+
+1. For a new refresh generate a private random ID of 16 bytes encoded as
+   32 lowercase hexadecimal digits. Send one `X-PWB-Refresh: start <id>`
+   header on the GET. Disable automatic transport retries. Every `start`
+   requests a new authorization, even if the ID repeats.
+2. If the connection breaks or the response is lost, immediately repeat
+   the GET once with `X-PWB-Refresh: retry <id>` from the same IP address.
+   Keep the same URL, `If-None-Match` fields and Mihomo startup option.
+   Finish within **30 seconds** of the first write attempt. Use the same
+   trusted HTTPS connection settings. Keep the ID and URL out of logs.
+3. Accept a complete `200` or reuse the local profile for a matching
+   `304`. Discard partial files. A missing, spent or expired retry, a
+   changed composition or an ended grant can return an empty `404`.
+   Check the link with the owner before starting a fresh update. An
+   expired or revoked link needs a new invitation. Respect `Retry-After`
+   on `429` or `503`.
+
+For example, with a private activated URL in memory and the owner's CA
+already trusted by `tls_context`, an HTTPX client can use the following
+pattern. Use it with a Workbench version that supports this header.
+Older servers may ignore it and count the retry as another use.
+
+```python
+import secrets
+import httpx
+
+request_id = secrets.token_hex(16)
+with httpx.Client(verify=tls_context, trust_env=False, timeout=5) as client:
+    try:
+        reply = client.get(url, headers={"X-PWB-Refresh": "start " + request_id})
+    except (httpx.ReadError, httpx.ReadTimeout, httpx.RemoteProtocolError):
+        reply = client.get(url, headers={"X-PWB-Refresh": "retry " + request_id})
+# For this unconditional GET, only install a complete, validated 200 response.
+```
+
+Only the most recent download per link is eligible. A new GET supersedes
+it. A matching retry spends the opportunity before rendering. The server
+rechecks the live grant, credentials, selection, client requirements and
+exact profile. It recalculates usage headers. A retry never adds a second
+`uses` entry. Each successful full write still counts as a delivery, so
+two successful writes can correspond to one authorization. This does
+not refund network traffic. Recovery never extends the grant or restores
+a revoked link. Loopback HTTP and the invitation page check refuse this
+header.
 
 ## Verify HTTPS refresh with Mihomo offline
 

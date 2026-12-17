@@ -1,4 +1,4 @@
-"""Check an AppDir or prepare a verified side-by-side AppImage upgrade."""
+"""Check an AppDir or upgrade, back up or restore an AppImage offline."""
 import argparse
 import hashlib
 import json
@@ -122,29 +122,44 @@ if __name__ == '__main__':
     mode.add_argument('--appdir', type=Path)
     mode.add_argument('--gnome-appdir', type=Path, help='trusted extracted GNOME AppDir')
     mode.add_argument('--upgrade-appimage', type=Path, metavar='CURRENT', help='stopped AppImage to copy forward')
-    parser.add_argument('--current-sha256', help='trusted digest of CURRENT')
+    mode.add_argument('--backup-appimage', type=Path, metavar='CURRENT', help='save a stopped image and profile')
+    mode.add_argument('--restore-appimage', type=Path, metavar='BACKUP', help='recover the saved image and profile')
+    parser.add_argument('--backup-id', help='trusted backup ID from the completed backup')
+    parser.add_argument('--current-sha256', help='trusted digest of the original image')
     parser.add_argument('--image', type=Path, help='local replacement AppImage')
     parser.add_argument('--sha256', help='trusted digest of the replacement')
     parser.add_argument('--into', type=Path, help='new directory for the image and profile')
-    parser.add_argument('--confirm', help='apply the reviewed upgrade plan ID')
+    parser.add_argument('--confirm', help='apply the reviewed plan ID')
     args = parser.parse_args()
     inputs = (args.current_sha256, args.image, args.sha256, args.into)
-    if args.upgrade_appimage:
-        if not all(inputs):
-            parser.error('upgrade requires --current-sha256, --image, --sha256 and --into')
+    if args.upgrade_appimage or args.backup_appimage or args.restore_appimage:
+        if args.upgrade_appimage:
+            if not all(inputs) or args.backup_id is not None:
+                parser.error('upgrade requires --current-sha256, --image, --sha256 and --into only')
+        else:
+            if not args.current_sha256 or not args.into or args.image is not None or args.sha256 is not None:
+                parser.error('backup and restore require --current-sha256 and --into without replacement options')
+            if (args.restore_appimage and not args.backup_id) or (args.backup_appimage and args.backup_id is not None):
+                parser.error('--backup-id is required only for restore')
         import sqlite3
         sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
         from proxy_workbench import portable_upgrade as upgrade
         try:
             os.umask(0o077)
-            print(json.dumps(upgrade.upgrade(args.upgrade_appimage, args.image, args.into,
-                                             args.current_sha256.lower(), args.sha256.lower(), args.confirm)))
+            if args.upgrade_appimage:
+                report = upgrade.upgrade(args.upgrade_appimage, args.image, args.into,
+                                         args.current_sha256.lower(), args.sha256.lower(), args.confirm)
+            else:
+                from portable_appimage_recovery import recover
+                report = recover(args.backup_appimage or args.restore_appimage, args.into,
+                                 args.current_sha256.lower(), args.backup_id, args.confirm)
+            print(json.dumps(report))
         except (upgrade.Refusal, upgrade.check.Refusal) as exc:
             parser.error(str(exc))
         except (OSError, sqlite3.Error, ValueError, RecursionError):
-            parser.error('portable_upgrade_failed')
-    elif any(value is not None for value in (*inputs, args.confirm)):
-        parser.error('upgrade options require --upgrade-appimage')
+            parser.error('portable_upgrade_failed' if args.upgrade_appimage else 'portable_recovery_failed')
+    elif any(value is not None for value in (*inputs, args.confirm, args.backup_id)):
+        parser.error('image options require an AppImage operation')
     elif args.gnome_appdir:
         try:
             print(json.dumps(verify_gnome(args.gnome_appdir.resolve())))

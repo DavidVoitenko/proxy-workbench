@@ -668,7 +668,8 @@ def _archive_once(args, inbox):
 
 
 def _parser():
-    parser = _Parser(prog='proxy-workbench export-events', description=__doc__, allow_abbrev=False)
+    parser = _Parser(prog='proxy-workbench export-events', description=__doc__, allow_abbrev=False,
+                     epilog='Use export-events github-workflow --help to prepare a private, scheduled GitHub export.')
     parser.add_argument('--data', type=Path, required=True, help='existing Workbench data directory')
     parser.add_argument('--once', action='store_true', help='inspect the current publication once and exit')
     mode = parser.add_mutually_exclusive_group()
@@ -706,6 +707,10 @@ def _parser():
 
 
 def main(argv=None):
+    argv = list(sys.argv[1:] if argv is None else argv)
+    if argv[:1] in (['github-workflow'], ['publish-github']):
+        from . import export_events_github
+        return export_events_github.main(argv)
     parser = _parser()
     args = parser.parse_args(argv)
     if args.publish_local is not None and (not args.publish_local.strip() or not args.confirm_commit):

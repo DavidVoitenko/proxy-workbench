@@ -74,7 +74,7 @@ class WheelResources(unittest.TestCase):
                        'gui_views', 'host_vpn_panel', 'wireguard_panel',
                        'vpn_windows_profile_status', 'dns_gateway_region', 'scrapoxy_inventory', 'owner_fetch_receipts',
                        'vpn_linux_home_resume', 'dns_lab_windows', 'export_events_repo',
-                       'export_events_bundle', 'mcp_playwright_windows',
+                       'export_events_bundle', 'export_events_github', 'vpn_linux_portal', 'mcp_playwright_windows',
                        'change_monitor_snapshot', 'exit_screen', 'ipv6_pair_export', 'portable_upgrade',
                        'desktop_updates_restart', 'device_bundle_linux', 'personal_dial', 'scrapoxy_port',
                        'group_network_lab', 'network_lab', 'network_recovery', 'proposal_sample', 'source_sample',

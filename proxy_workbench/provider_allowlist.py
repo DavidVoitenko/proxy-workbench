@@ -175,13 +175,20 @@ class _Webshare:
         _time(plan.get('updated_at'))
         return plan
 
-    def inspect(self):
+    def plan_revision(self):
         plan = self.active_plan()
         _require(plan['monthly_price'] == self.snapshot['monthly_price_usd'], 'cost_unconfirmed')
+        return plan['proxy_type'], plan['updated_at']
+
+    def inspect(self):
+        revision = self.plan_revision()
         records, observed = self.authorizations()
-        return (plan['proxy_type'], plan['updated_at']), records, observed
+        return revision, records, observed
 
     def authorizations(self):
+        return self.authorization_list(), self.public_ip()
+
+    def authorization_list(self):
         listing = self._request('GET', _AUTH, query={'plan_id': self.plan, 'page': 1, 'page_size': 100})
         rows = listing.get('results')
         _require(type(rows) is list and type(listing.get('count')) is int
@@ -195,9 +202,12 @@ class _Webshare:
             _require(item['id'] not in records and item['ip_address'] not in addresses, 'ambiguous_list')
             records[item['id']] = item
             addresses.add(item['ip_address'])
+        return records
+
+    def public_ip(self):
         observed = self._request('GET', _AUTH + 'whatsmyip/')
         _require(_ip(observed.get('ip_address')), 'invalid_response')
-        return records, observed['ip_address']
+        return observed['ip_address']
 
     def state(self):
         plan, records, current = self.inspect()
@@ -920,10 +930,25 @@ class _HomePlan:
         self.check_claim()
         self.finish(added, final, progress)
 
-    def reconcile(self, api, progress):
+    def reconcile(self, api, progress, *, retry_reads=0, interval=None):
         progress.update(state='removal_unconfirmed', remaining=self.remaining)
-        reader = _Webshare(api.wire, api.key, self.doc, before_request=self.check_claim)
-        added, records = self.verify_removal(reader)
+        for attempt in range(retry_reads + 1):
+            if retry_reads:
+                progress['read_attempts'] = attempt + 1
+            reader = _Webshare(api.wire, api.key, self.doc, before_request=self.check_claim)
+            try:
+                added, records = self.verify_removal(reader)
+                break
+            except (httpx.NetworkError, httpx.TimeoutException, httpx.RemoteProtocolError):
+                if attempt == retry_reads:
+                    raise
+                self.check_claim()
+                _require(time.monotonic() + interval < self.deadline and time.time() + interval < self.expires,
+                         'stale_snapshot')
+                print(f'Connection interrupted. Restarting read-only verification in {interval}s.', file=sys.stderr)
+                time.sleep(interval)
+                self.check_claim()
+        # Local publication is never retried, even if the last read succeeded.
         self.check_claim()
         self.finish(added, records, progress)
         if self.verify_on_poll:
@@ -933,17 +958,22 @@ class _HomePlan:
         # This API retains the home schema. Even an accidental write is refused.
         self.check()
         api.deadline = min(api.deadline, self.deadline)
-        plan, records, current = api.inspect()
-        _require(plan == (self.doc['proxy_type'], self.doc['plan_updated_at']), 'plan_changed')
+        # Reject drift as soon as it is visible. A later transport failure
+        # must not turn a known mismatch into a new verification attempt.
+        revision = self.doc['proxy_type'], self.doc['plan_updated_at']
+        _require(api.plan_revision() == revision, 'plan_changed')
+        records = api.authorization_list()
         added = records.get(self.pending['id'])
-        _require(added and current == added['ip_address'] and current in self.doc['exclusive_ips'],
+        _require(added and added['ip_address'] in self.doc['exclusive_ips'],
                  'authorization_changed')
         _require(len(records) < 100 and self.ids[-1] not in records
                  and all(r['ip_address'] not in self.doc['exclusive_ips'] for i, r in records.items()
                          if i != added['id'])
                  and _exact_list(records) == self.pending['final'], 'state_changed')
+        _require(api.public_ip() == added['ip_address'], 'authorization_changed')
         api.check_owned(added)
-        _require(api.inspect() == (plan, records, current), 'state_changed')
+        _require(api.plan_revision() == revision and api.authorization_list() == records
+                 and api.public_ip() == added['ip_address'], 'state_changed')
         return added, records
 
     def finish(self, added, final, progress):
@@ -973,7 +1003,7 @@ def _maintain(args, progress):
         api = _Webshare(wire, key, home.doc)
         try:
             if args.reconcile_ip:
-                return home.reconcile(api, progress)
+                return home.reconcile(api, progress, retry_reads=args.retry_reads or 0, interval=args.interval)
             if args.recover_add_ip:
                 return home.recover_add(api, progress, args.apply)
             previous = None
@@ -1039,12 +1069,14 @@ def _parser():
                         help='with --maintain-ip --apply, verify saved removals by GET on restart or next poll')
     parser.add_argument('--reconcile-ip', action='count', default=0,
                         help='verify a pending home removal using GET only and update the local move count')
+    parser.add_argument('--retry-reads', action='append', type=int, metavar='N',
+                        help='with --reconcile-ip, allow 1–9 extra full checks after a connection loss')
     parser.add_argument('--recover-add-ip', action='count', default=0,
                         help='inspect an interrupted home addition, or with --apply finish a proven creation')
     parser.add_argument('--revoke-ip', action='count', default=0,
                         help='locally stop and revoke the specified home plan')
     parser.add_argument('--interval', action='append', type=int, metavar='SECONDS',
-                        help='watch or maintain 60–86400 (default 300), sync 60–300 (default 60)')
+                        help='watch, maintain or retry reads 60–86400 (default 300), sync 60–300 (default 60)')
     parser.add_argument('--checks', action='append', type=int, metavar='N',
                         help='limit watch or maintenance polls, sync checks 2–10 (default 3)')
     parser.add_argument('--draft', action='append', metavar='FILE', help='keep an unapproved private draft')
@@ -1061,13 +1093,15 @@ def main(argv=None):
         _require(args.verify_on_poll <= args.maintain_ip and args.verify_on_poll <= args.apply,
                  'invalid_arguments')
         args.snapshot = args.snapshot[0]
-        for name in ('interval', 'checks', 'stable_polls'):
+        for name in ('interval', 'checks', 'stable_polls', 'retry_reads'):
             values = getattr(args, name)
             if values is not None:
                 _require(len(values) == 1, 'invalid_arguments')
                 setattr(args, name, values[0])
         if args.stable_polls is not None:
             _require(args.maintain_ip and 3 <= args.stable_polls <= 10, 'invalid_arguments')
+        if args.retry_reads is not None:
+            _require(args.reconcile_ip and 1 <= args.retry_reads <= 9, 'invalid_arguments')
         for name in ('draft', 'watch_state'):
             values = getattr(args, name)
             if values is not None:
@@ -1077,7 +1111,8 @@ def main(argv=None):
         if home_modes:
             _require(home_modes == 1 and not args.watch_ip and not args.sync_ip
                      and (args.maintain_ip or args.recover_add_ip or not args.apply)
-                     and (args.maintain_ip and args.apply or args.interval is None and args.checks is None),
+                     and (args.maintain_ip and args.apply
+                          or args.checks is None and (args.interval is None or args.retry_reads)),
                      'invalid_arguments')
             args.interval = 300 if args.interval is None else args.interval
             _require(60 <= args.interval <= 86400 and (args.checks is None or args.checks > 0),

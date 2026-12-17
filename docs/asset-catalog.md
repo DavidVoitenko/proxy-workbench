@@ -392,7 +392,9 @@ verified and cached. The command leaves profiles and domain filters alone.
 2. Expect `set_planned`. Review the publisher, expiry, addresses and check
    rules, `bundles.current`, `bundles.bundle_changes`, `geoip.previous_sha256`
    and `preview.geoip` range counts. Keep the report outside the cache.
-   Copy `set_sha256` into `SET_SHA256`. Confirm once, offline.
+   Copy `set_sha256` into `SET_SHA256`. Save this **original** digest
+   separately for [selection recovery](#recover-lost-bundle-history).
+   Confirm once, offline.
 
    ```sh
    proxy-workbench asset-catalog update-set --data "$DATA" --version 8 \
@@ -418,6 +420,51 @@ means all three are in place and no confirmation is needed.
 Both version histories remain in force. Recovery to earlier releases
 uses the separate [bundle rollback](#roll-back-a-bundle-selection)
 and [GeoIP restore](#restore-the-previous-country-database) procedures.
+
+### Recover lost bundle history
+
+If the selection file is intact, use the normal offline preview above.
+Use `--recover-set` only if an update replacing a previous pair stopped
+after publishing the new GeoIP database and `signed-bundles.json` is
+missing (`bundle_history_missing`) or damaged (`invalid_bundle_selection`).
+Keep checks and other updates paused. Keep the original data directory,
+key, both cached releases and `geoip/.signed-country` intact.
+
+1. Set `ORIGINAL_SHA256` to the **first** `set_sha256` saved independently
+   before applying this release. Never derive it from a local recovery file.
+   Use the same version and catalog digest. Recovery works offline only.
+
+   ```sh
+   proxy-workbench asset-catalog update-set --data "$DATA" --version 8 \
+     --confirm-sha256 "$CATALOG_SHA256" --recover-set "$ORIGINAL_SHA256" --preview
+   ```
+
+2. Check `set_planned`, `recovered_from`, the **saved** previous selection
+   in `bundles.current`, `bundles.highest_version` and the file changes.
+   The database must already match the release. A pending status repair
+   appears as `geoip.metadata_only`. Preview leaves the selection untouched.
+   Copy the **new** `set_sha256` into `RECOVERY_SHA256`.
+
+   ```sh
+   proxy-workbench asset-catalog update-set --data "$DATA" --version 8 \
+     --confirm-sha256 "$CATALOG_SHA256" --recover-set "$ORIGINAL_SHA256" \
+     --apply-set "$RECOVERY_SHA256"
+   ```
+
+3. Expect `set_applied`. Check `bundles.current` and `bundles.previous`.
+   One rename publishes the selected pair with its rollback history.
+   The GeoIP data file stays in place. If interrupted again, first try the
+   normal offline preview. If the selection is still lost, repeat recovery
+   with the same original digest and review a fresh plan.
+
+The original approval authenticates `set-plan.json` saved with the GeoIP
+backup before activation. Recovery rechecks the signed release, previous
+manifest, local GeoIP history and live files. It refuses to overwrite a
+valid selection, follow links, or reuse a completed recovery. A first
+installation has no previous pair to recover. If the update predates
+these records, the original digest is lost or verification fails, stop
+and recover from a trusted independent backup. Never delete the selection
+or alter history to force recovery.
 
 ### Roll back a bundle selection
 

@@ -450,7 +450,8 @@ Any further move needs a fresh series of matching polls.
 Verification consumes one poll from `--checks`. A lost creation reply,
 a mismatch, a failed verification, HTTP 429 or exhaustion of the checks
 ends the run. No write is retried. Respect any `wait_seconds` and check
-the dashboard. A pending removal can still be checked manually.
+the dashboard. For a pending removal on an unstable connection, use
+[bounded read-only retries](#retry-verification-on-an-unstable-connection).
 
 After a restart, the CLI command above first checks any saved removal.
 You can limit that run to one poll with `--checks 1`. If more polls and
@@ -538,6 +539,32 @@ revoked, or any row changed, verification cannot settle the move.
 applies to lost creation replies, earlier versions without the fingerprint
 and moves already counted. Keep the files and review the dashboard. Never
 repeat a write to find out whether it succeeded.
+
+### Retry verification on an unstable connection
+
+If the connection drops again while checking a saved removal, you can
+allow a limited number of extra checks in the terminal. Use the original
+home plan, including after a restart. This example allows three attempts
+in total, with a minute between a lost connection and the next attempt.
+
+```sh
+python -m proxy_workbench provider-allowlist --snapshot home.json --reconcile-ip --retry-reads 2 --interval 60
+```
+
+`--retry-reads` accepts 1–9 additional attempts. The interval defaults to
+300 seconds and accepts 60–86400. Without this option, verification runs
+once. Each retry starts the entire GET sequence again. No partial reading
+carries over. The result includes `read_attempts` once checks begin. The
+first full match counts the move once and ends the command. No attempt
+can create or remove an authorization or start maintenance.
+
+Only a transport failure such as a timeout or interrupted response can
+trigger another attempt. A mismatch, invalid response, HTTP error, changed
+local files or a failed local save stops the run. A retry must fit before
+plan expiry. Revocation during the wait blocks the next request. HTTP 429
+preserves the provider delay across restarts. Respect `wait_seconds` before
+trying again. If attempts run out, the saved removal remains available
+for verification. The retry count applies only to this invocation.
 
 ## If interrupted
 

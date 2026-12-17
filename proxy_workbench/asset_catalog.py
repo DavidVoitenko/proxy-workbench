@@ -586,6 +586,9 @@ def _parser():
             choice = cmd.add_mutually_exclusive_group(required=True)
             choice.add_argument('--preview', action='store_true', help='review the update with --confirm-sha256')
             if action == 'update-set':
+                cmd.add_argument('--recover-set', metavar='ORIGINAL_SHA256',
+                                 help='offline only, recover lost bundle history from an interrupted set with '
+                                      'the original set_sha256, then approve the new plan')
                 choice.add_argument('--apply-set', metavar='SHA256',
                                     help='select sources and checks and install GeoIP offline with set_sha256')
             else:

@@ -155,7 +155,8 @@ a new directory and leaves the original image and profile together for rollback.
    The utility checks bytes and container headers. It cannot authenticate the
    publisher, compare versions or predict the next build's schema support.
 2. Run `"$HOME/Current/Workbench.AppImage" --quit` if Desktop is open.
-   Stop all workers and close every writer. Keep a separate backup. Use
+   Stop all workers and close every writer. Make a
+   [separate backup](#recover-a-linux-appimage-after-a-failed-upgrade). Use
    private local directories owned by your normal account and an unused
    destination name. Allow space for both the new image and a full copy of
    the profile, including caches, logs, vaults and credentials.
@@ -194,6 +195,59 @@ On exit 2, leave both profiles intact. Close writers cleanly and preview
 again after resolving the refusal. If free space runs out during extraction
 on first launch, check the temporary filesystem as well. Never run from a
 partial staging directory.
+
+## Recover a Linux AppImage after a failed upgrade
+
+If the original still works, reopen it as described above. For recovery
+when the original drive is also unavailable, **back up the working pair
+before updating**. Use the same checkout, stopped-profile checks and
+independently verified original image digest as for an upgrade. The
+database must exist, pass verification and have owner write permission.
+Choose a private location on a separate disk. The backup includes
+credentials and logs in their existing form, with no added encryption.
+
+1. With the working copy closed, preview a backup into an unused directory.
+
+   ```sh
+   python3 -B packaging/verify_portable_linux.py \
+     --backup-appimage "$HOME/Current/Workbench.AppImage" \
+     --current-sha256 OLD_HASH --into "$HOME/Safe/Before"
+   ```
+
+   Review `action`, `image`, `destination`, `schema` and `profile_bytes`.
+   Repeat with `--confirm PLAN_ID` using this preview's `plan_id`. Wait for
+   `status` to be `ready`. **Save the returned `backup_id` and OLD_HASH
+   separately** in a trusted place. The ID covers the image name and digest,
+   profile paths, file contents and owner permissions on files. It survives
+   moving the pair together. Leave the backup image non-executable and
+   the profile untouched. Safely eject removable media before disconnecting.
+
+2. If the upgrade fails, stop its workers. Leave that profile separate.
+   Point the recovery command at the backed-up image and choose a new,
+   unused directory on working storage. Only the backup pair is needed.
+
+   ```sh
+   python3 -B packaging/verify_portable_linux.py \
+     --restore-appimage "$HOME/Safe/Before/Workbench.AppImage" \
+     --current-sha256 OLD_HASH --backup-id BACKUP_ID --into "$HOME/Recovered"
+   ```
+
+   Check that `action` is `restore` and review the destination. Repeat with
+   `--confirm PLAN_ID` from **this** preview. After `ready`, check the
+   recovered data path and saved profiles before normal use.
+
+   ```sh
+   "$HOME/Recovered/Workbench.AppImage" --print-paths
+   "$HOME/Recovered/Workbench.AppImage" profile list --json
+   ```
+
+Both operations verify a staged copy and publish the pair together without
+overwriting a directory. Only the restored image gets execute permission.
+Later edits in other profiles stay there. On `backup_id_mismatch`, check
+the recorded ID and locate the intact matching backup. A new backup of
+suspect files cannot verify their history. After a storage error or
+interruption, keep the backup, check available space and preview again
+with an unused destination. Never launch from `.pwb-recovery-*`.
 
 ## Transfer settings between Windows and Linux
 
@@ -702,6 +756,13 @@ the gallery profile ID and contents in the new directory, left the original
 files unchanged and reopened the same profile with the original image.
 The upgrade utility ran from source with Python available. FUSE and desktop
 launch during this upgrade need separate checks.
+
+The offline test `tests.test_portablelinux211` exercises backup, upgrade,
+a first launch refused on a read-only database and recovery after moving
+the original out of reach. It checks the saved profile through the Python
+launcher using synthetic type-2 images and a simulated mount. It also
+injects a full-disk error before publication and checks a successful retry.
+Native AppImage recovery and physical device loss need separate checks.
 
 Both desktop checks used a program that recorded the browser URL. Rendering
 in a desktop browser, physical media and other Linux architectures need

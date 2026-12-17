@@ -4,6 +4,7 @@ from __future__ import annotations
 import asyncio
 import base64
 from collections import deque
+from contextlib import contextmanager
 from functools import partial
 import hashlib
 import hmac
@@ -378,13 +379,18 @@ class OwnerFetch:
         digest = hashlib.sha256(value.encode('ascii')).hexdigest()
         return hmac.compare_digest(self._token_hash, digest)
 
-    def _deadline(self, origin, *, extend_to=0.0):
+    @contextmanager
+    def _reserve(self, origin):
         if self._data is None:
-            return extend_to
-        if os.name != 'posix' or not hasattr(os, 'O_NOFOLLOW'):
-            raise OwnerFetchError('signer_unavailable')
+            yield lambda until: until
+            return
         try:
-            return owner_fetch_pause.deadline(self._data, origin, extend_to=extend_to)
+            with owner_fetch_pause.reserve(self._data, origin) as save:
+                yield save
+        except OwnerFetchError:
+            raise
+        except owner_fetch_pause.Busy:
+            raise OwnerFetchError('busy') from None
         except (OSError, ValueError):
             raise OwnerFetchError('pause_unavailable') from None
 
@@ -416,8 +422,19 @@ class OwnerFetch:
             raise OwnerFetchError('scope_refused')
         return pending.nonce
 
-    def _check_pause(self, origin, groups):
-        until = self._deadline(origin)
+    def _check_pause(self, origin, groups, *, reserved=False):
+        until = 0.0
+        if self._data is not None:
+            if os.name != 'posix' or not hasattr(os, 'O_NOFOLLOW'):
+                raise OwnerFetchError('signer_unavailable')
+            try:
+                until = owner_fetch_pause.deadline(self._data, origin, recover=not reserved)
+            except owner_fetch_pause.Busy:
+                raise OwnerFetchError('busy') from None
+            except (OSError, ValueError):
+                remaining = self._retry_at - time.monotonic()
+                raise OwnerFetchError('pause_unavailable',
+                                      retry_after=math.ceil(remaining) if remaining > 0 else None) from None
         tick = time.monotonic()
         remaining = max(self._retry_at - tick, until - time.time())
         if self._listener_pauses:
@@ -435,7 +452,7 @@ class OwnerFetch:
                 remaining = max(remaining, self._listener_pauses.get(_route(origin, bound), 0) - tick)
             raise OwnerFetchError('service_pause', retry_after=math.ceil(remaining))
 
-    def _pause(self, origin, headers):
+    def _pause(self, save, headers):
         self._pending_pair = None
         now = time.time()
         until = sourcedesk.retry_after_from_response(headers, now=now)
@@ -443,11 +460,11 @@ class OwnerFetch:
         # Keep the in-process guard even if the durable write fails.
         tick = time.monotonic()
         try:
-            until = self._deadline(origin, extend_to=until)
+            until = save(until)
             return math.ceil(max(self._retry_at - tick, until - now))
-        except OwnerFetchError as exc:
-            exc.retry_after = math.ceil(max(self._retry_at - tick, until - now))
-            raise
+        except (OSError, ValueError):
+            delay = math.ceil(max(self._retry_at - tick, until - now))
+            raise OwnerFetchError('pause_unavailable', retry_after=delay) from None
         finally:
             self._retry_at = max(self._retry_at, tick + (until - now))
 
@@ -532,13 +549,14 @@ class OwnerFetch:
             _, item = self._live(token, now, session=session, identifier=body.get('delivery_id'))
             if lookup:
                 return self._card(token, item, now), None
-            self._receipts.clear()
-            summary, listener_delay = self._diagnose(item, body['feedback'], now)
-            try:
-                delay = max(listener_delay, self._pause(_target(self._url), {'Retry-After': '300'}))
-            except OwnerFetchError as exc:
-                exc.retry_after = max(listener_delay, exc.retry_after or 0)
-                raise
+            with self._reserve(_target(self._url)) as save:
+                self._receipts.clear()
+                summary, listener_delay = self._diagnose(item, body['feedback'], now)
+                try:
+                    delay = max(listener_delay, self._pause(save, {'Retry-After': '300'}))
+                except OwnerFetchError as exc:
+                    exc.retry_after = max(listener_delay, exc.retry_after or 0)
+                    raise
             reply = dict(paused=True, retry_after=delay)
             if body.get('diagnostics'):
                 if item.exit_tag is not None:
@@ -642,10 +660,10 @@ class OwnerFetch:
 
             def pause(headers):
                 nonlocal retry_after
-                retry_after = self._pause(origin, headers)
+                retry_after = self._pause(save, headers)
 
             def reauthorize():
-                self._check_pause(origin, groups)
+                self._check_pause(origin, groups, reserved=True)
                 if (retries > self._max_retries or (include_exit_ip and not self._allow_exit_ip)
                         or (self._url, self._group, self._agent, self._key) != (target, group, agent, key)
                         or self._presets.get(preset_name) != preset or self._token_hash != token_hash):
@@ -689,14 +707,17 @@ class OwnerFetch:
             # connection attempt, even if it fails or the listener changes.
             self._pending_pair = None
             try:
-                result = fetch(target, port=bound.port, signer=signer, binding=current, on_pause=pause,
-                               include_exit_ip=include_exit_ip, retries=retries, reauthorize=reauthorize,
-                               _capture=capture, _preset=preset, _tag_exit=tag_exit)
+                with self._reserve(origin) as save:
+                    # Recheck after acquisition in case another desktop just finished.
+                    self._check_pause(origin, groups, reserved=True)
+                    result = fetch(target, port=bound.port, signer=signer, binding=current, on_pause=pause,
+                                   include_exit_ip=include_exit_ip, retries=retries, reauthorize=reauthorize,
+                                   _capture=capture, _preset=preset, _tag_exit=tag_exit)
             except OwnerFetchError as exc:
+                exc.retry_after = retry_after or exc.retry_after
                 if receipt and route is not None and exc.interrupted and current():
                     self._interruptions.append((time.monotonic(), route))
                 if fixture_sha256 is not None:
-                    exc.retry_after = retry_after or exc.retry_after
                     raise
                 # A failed transfer can be reported only after the signed GET
                 # was sent and the group still matches. Never invent an entry.
@@ -706,7 +727,7 @@ class OwnerFetch:
                 capture.finish()
                 return capture.document(exc.code), retry_after
             if not current():
-                raise OwnerFetchError('group_changed', attempts=result.get('attempts'))
+                raise OwnerFetchError('group_changed', attempts=result.get('attempts'), retry_after=retry_after)
             if receipt and retry_after is None:
                 token = self._receipt(target, group, route, result['status'], result.get('exit_tag'))
                 result = dict(result, receipt=token)

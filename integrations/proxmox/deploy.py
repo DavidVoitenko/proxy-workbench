@@ -14,6 +14,7 @@ import zipfile
 
 APP = re.compile(r'proxy_workbench-[0-9][A-Za-z0-9.]{0,40}-py3-none-any\.whl')
 HASH = re.compile('[a-f0-9]{64}')
+RECOVERY_ID = re.compile('[a-f0-9]{32}')
 MAX = 330 << 20
 USER = 'proxy-workbench'
 BASE = '/var/lib/proxy-workbench'
@@ -101,6 +102,9 @@ def pct(*args, foreground=False):
 
 def deploy(args):
     rollback = args.action == 'rollback' and args.from_sha256 is not None
+    recovery_id = args.recovery_id if args.action == 'recover' else None
+    if recovery_id is not None and not RECOVERY_ID.fullmatch(recovery_id):
+        raise ValueError('invalid recovery ID')
     if rollback and not HASH.fullmatch(args.from_sha256):
         raise ValueError('invalid current release')
     if not re.fullmatch('[1-9][0-9]{2,8}', args.ctid) or (
@@ -114,6 +118,8 @@ def deploy(args):
             plan['create_user'] = USER
         if rollback:
             plan['from_sha256'] = args.from_sha256
+        if recovery_id is not None:
+            plan['recovery_id'] = recovery_id
         return plan
     ct = args.ctid
     config = pct('config', ct, '--current', '1').splitlines()
@@ -152,6 +158,9 @@ def deploy(args):
                 raise ValueError('release not staged')
         elif rollback:
             result = json.loads(pct(*guest, 'rollback-managed', args.sha256, args.from_sha256))
+        elif recovery_id is not None:
+            # Older helpers ignore the last argument to recover. Fail closed on a mixed pair.
+            result = json.loads(pct(*guest, 'recover-bound', args.sha256, recovery_id))
         else:
             result = json.loads(pct(*guest, args.action, args.sha256 or '-', '-'))
         if (not isinstance(result, dict)
@@ -169,6 +178,10 @@ def deploy(args):
                 if not HASH.fullmatch(result['candidate']):
                     raise ValueError('invalid pending candidate')
                 report['candidate'] = result['candidate']
+                if 'recovery_id' in result:
+                    if not RECOVERY_ID.fullmatch(result['recovery_id']):
+                        raise ValueError('invalid recovery ID')
+                    report['recovery_id'] = result['recovery_id']
         if args.action in ('deploy', 'recover') or rollback:
             # A ready service can belong to a different release after rollback.
             report['requested'] = args.sha256
@@ -182,6 +195,10 @@ def deploy(args):
             if rollback:
                 report['rolled_back'] = selected and report['previous'] in (args.from_sha256, args.sha256)
             elif args.action == 'recover':
+                if recovery_id is not None:
+                    if result.get('recovery_id') != recovery_id or type(result.get('replayed')) is not bool:
+                        raise ValueError('unconfirmed recovery ID')
+                    report.update(recovery_id=recovery_id, replayed=result['replayed'])
                 report['recovered'] = (report['status'] == 'restored' and report['current'] == report['previous']
                                        and report.get('candidate') == args.sha256 and report.get('failure') == 'pending'
                                        and not report.get('recovery_pending'))
@@ -222,6 +239,8 @@ def main(argv=None):
                                  help='first install only: create a dedicated account in the guest')
         if action == 'rollback':
             command.add_argument('--from-sha256', help='roll back the running service from this release')
+        if action == 'recover':
+            command.add_argument('--recovery-id', help='bind to the attempt from status and allow confirmation retries')
         if action in ('install', 'deploy'):
             command.add_argument('--bundle', required=True, type=Path)
     args = parser.parse_args(argv)
