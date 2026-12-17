@@ -160,10 +160,26 @@ function listening(port) {
     });
 }
 
-export async function withTieredDesktopSession({ tiers, ownerHost, maxChecks }, use) {
+async function approvedTier({ tiers, ownerHost, maxChecks, paidLimitBytes }, use) {
     validateSession(ownerHost, maxChecks, use);
-    if (!Array.isArray(tiers) || tiers.length < 1 || tiers.length > 3) {
-        throw new Error('Specify 1 to 3 approved Desktop tiers');
+    let labels;
+    if (Array.isArray(tiers)) {
+        if (tiers.length < 1 || tiers.length > 3) throw new Error('Specify 1 to 3 approved Desktop tiers');
+        labels = Array.from({ length: tiers.length }, (_, i) => i + 1);
+    } else {
+        if (!tiers || ![Object.prototype, null].includes(Object.getPrototypeOf(tiers))) {
+            throw new Error('Invalid Desktop tier');
+        }
+        labels = ['free', 'owned', 'paid'].filter(label => Object.hasOwn(tiers, label));
+        if (!labels.length || labels.length !== Reflect.ownKeys(tiers).length) throw new Error('Invalid Desktop tier');
+        tiers = labels.map(label => tiers[label]);
+    }
+    if (labels.includes('paid')) {
+        if (!Number.isSafeInteger(paidLimitBytes) || paidLimitBytes < 1) {
+            throw new Error('Specify the maximum approved paid device allowance in bytes');
+        }
+    } else if (paidLimitBytes !== undefined) {
+        throw new Error('The paid limit requires a named paid tier');
     }
     const ports = new Set();
     const routes = Array.from(tiers, tier => {
@@ -184,10 +200,67 @@ export async function withTieredDesktopSession({ tiers, ownerHost, maxChecks }, 
     for (const [index, { port, route }] of routes.entries()) {
         const initial = await route();
         if (initial.port !== port) throw new Error('Gateway changed');
+        if (labels[index] === 'paid' && (!Object.hasOwn(initial.limits, 'device_budget') ||
+                initial.limits.device_budget > paidLimitBytes)) {
+            throw new Error('Paid device allowance unavailable or above the approved limit');
+        }
         if (!await listening(port)) continue;
-        return pinnedSession(route, initial, ownerHost, maxChecks, check => use(check, index + 1));
+        return {route, initial, label: labels[index]};
     }
     throw new Error('No approved listener available');
+}
+
+export async function withTieredDesktopSession({ tiers, ownerHost, maxChecks, paidLimitBytes }, use) {
+    const {route, initial, label} = await approvedTier({tiers, ownerHost, maxChecks, paidLimitBytes}, use);
+    return pinnedSession(route, initial, ownerHost, maxChecks, check => use(check, label));
+}
+
+export async function withDesktopProxyConfiguration({tiers, ownerHost, maxRoutes, paidLimitBytes}, use) {
+    const {route, initial, label} = await approvedTier(
+        {tiers, ownerHost, maxChecks: maxRoutes, paidLimitBytes}, use);
+    const gateway = `http://127.0.0.1:${initial.port}`;
+    let active = true;
+    let busy = false;
+    let remaining = maxRoutes;
+    async function verify() {
+        const current = await route();
+        if (!active || current.port !== initial.port || JSON.stringify(current.limits) !== JSON.stringify(initial.limits)) {
+            throw new Error('Gateway changed');
+        }
+    }
+    class Configuration extends ProxyConfiguration {
+        async newProxyInfo(previous) {
+            // Crawlee can otherwise reuse cached proxy information without calling newUrlFunction.
+            if (previous != null && previous.url !== gateway && previous.url !== gateway + '/') {
+                active = false;
+                throw new Error('Gateway changed');
+            }
+            return super.newProxyInfo();
+        }
+    }
+    const configuration = new Configuration({newUrlFunction: async () => {
+        if (!active || busy || !remaining) throw new Error('Session closed or busy');
+        busy = true;
+        try {
+            await verify();
+            const status = await localJson(initial.port, '/status');
+            if (status.available !== 1) throw new Error('Private gateway unavailable');
+            await verify();
+            if (!active) throw new Error('Session ended');
+            remaining--;
+            return gateway;
+        } catch (error) {
+            active = false;
+            throw error;
+        } finally {
+            busy = false;
+        }
+    }});
+    try {
+        return await use(configuration, label);
+    } finally {
+        active = false;
+    }
 }
 
 export async function monitorFromDesktop(options) {

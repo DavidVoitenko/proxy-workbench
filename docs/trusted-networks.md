@@ -63,8 +63,10 @@ device checks. The loopback socket remains reserved during a network pause.
 
 Each selection fixes the exact association and route when available.
 Adding a trusted rule never expands either selection. Automatic return
-requires a fresh match for a selected return connection. On Mac and Windows you may need
-to confirm connectivity again. The gateway rechecks the grant and keeps
+requires a fresh match for a selected return connection. Windows can
+[resume only the existing port](vpn-wake.md#events-and-limits) after fresh,
+consistent full-access signals. An observed portal or changed access point
+requires manual review. On Mac a path signal alone cannot prove full access. The gateway rechecks the grant and keeps
 the same port, traffic counters, filters and deadlines. A phone pause or
 stop remains in effect. Forgetting any selected rule, withdrawing consent or the
 hour ending permanently pauses admission for this session. Closing the
@@ -249,7 +251,11 @@ The first accepted source stays selected until restart.
 The connectivity confirmation lasts up to five minutes. Automatic readings
 cannot extend it. A changed access point or route, failed reading, gap over
 30 seconds, sleep, wake or changed delivery revision requires fresh review.
-Network or classification changes can interrupt local subscriptions.
+For an approved return on Windows, the same port may instead receive
+temporary `port.native_return` permission after a second full-access signal
+and a matching association. This does not renew general confirmation or
+authorize subscriptions and schedules. A reported sign-in page still
+requires a new confirmation after sign-in.
 
 ### Current Wi-Fi on macOS
 

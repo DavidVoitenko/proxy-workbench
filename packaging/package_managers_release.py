@@ -102,7 +102,7 @@ def stage_catalogs(out, directory, review, pin, files, report):
             print('tap_sha256=' + digest, file=output)
 
 
-def windows(directory, stage, out, catalogs=None, scoop_input=None):
+def windows(directory, stage, out, catalogs=None, scoop_input=None, winget_input=None):
     required = {'tag', 'commit', 'index_sha256'}
     if not isinstance(stage, dict) or set(stage) not in (required | {'images'}, required | {'skipped'}):
         raise pm.PackageManagerError('Expected the complete macOS verification report')
@@ -136,17 +136,20 @@ def windows(directory, stage, out, catalogs=None, scoop_input=None):
     report['release'] = dict(repository=origin.REPOSITORY, workflow=origin.WORKFLOW,
                              tag=tag, commit=commit, index_sha256=digests[origin.INDEX])
     pm.confirm_unchanged(directory, inputs)
+    if winget_input is not None:
+        # Pin the installed executables independently of the setup that will unpack them.
+        report['targets']['winget']['payload'] = {name: inputs[name] for name in (pm.GUI_EXE, pm.CLI_EXE)}
     summary, pin = catalog.write_bundle(out, files, report)
     if catalogs is not None:
         stage_catalogs(catalogs, directory, out, pin, files, report)
-    if scoop_input is not None:
-        # Keep release binaries outside both text bundles. The Windows validator
-        # receives only this verified ZIP, with a separate artifact ID.
-        scoop_input.mkdir()
-        target = report['targets']['scoop']
-        name = target['artifact']
-        shutil.copyfile(directory / name, scoop_input / name)
-        pm.confirm_unchanged(scoop_input, {name: target['sha256']})
+    # Keep both release binaries out of the review and catalog bundles.
+    for folder, manager in ((scoop_input, 'scoop'), (winget_input, 'winget')):
+        if folder is not None:
+            folder.mkdir()
+            target = report['targets'][manager]
+            name = target['artifact']
+            shutil.copyfile(directory / name, folder / name)
+            pm.confirm_unchanged(folder, {name: target['sha256']})
     # Pin the report independently of the files in the downloadable bundle.
     print('Review report SHA-256:', pin, file=sys.stderr)
     return summary
@@ -157,9 +160,11 @@ def main():
     parser.add_argument('--out', type=Path, help='Windows only: new or empty output directory')
     parser.add_argument('--catalogs', type=Path, help='Windows only: new directory beside --out for catalog kits')
     parser.add_argument('--scoop-input', type=Path, help='New directory for the verified portable ZIP')
+    parser.add_argument('--winget-input', type=Path, help='New directory for the verified Inno setup')
     args = parser.parse_args()
-    if args.scoop_input and (not args.catalogs or args.scoop_input.parent.resolve() != args.catalogs.parent.resolve()):
-        parser.error('--scoop-input requires a directory beside --catalogs')
+    for folder in (args.scoop_input, args.winget_input):
+        if folder and (not args.catalogs or folder.parent.resolve() != args.catalogs.parent.resolve()):
+            parser.error('Windows inputs require a directory beside --catalogs')
     if args.catalogs and not args.out:
         parser.error('--catalogs requires --out')
     if os.environ['GITHUB_REPOSITORY'].casefold() != origin.REPOSITORY.casefold():
@@ -170,7 +175,7 @@ def main():
                 if sys.platform != 'win32':
                     parser.error('Final assembly requires Windows')
                 stage = json.loads(os.environ['MACOS_REPORT'], object_pairs_hook=local._unique)
-                result = windows(Path(temporary), stage, args.out, args.catalogs, args.scoop_input)
+                result = windows(Path(temporary), stage, args.out, args.catalogs, args.scoop_input, args.winget_input)
                 print(json.dumps(result, indent=2))
                 return 0
             if sys.platform != 'darwin':

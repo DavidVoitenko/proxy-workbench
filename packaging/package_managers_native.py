@@ -1,4 +1,4 @@
-"""Validate the exact catalog kits on Windows and macOS, including a disposable Scoop install."""
+"""Validate the exact catalog kits on Windows and macOS, including disposable Windows installs."""
 from __future__ import annotations
 
 import argparse
@@ -11,6 +11,7 @@ import sys
 import package_managers as pm
 import package_managers_catalog as catalog
 import package_managers_scoop as scoop
+import package_managers_winget_install as winget
 from proxy_workbench import release_provenance as origin
 from proxy_workbench import update_preflight as local
 
@@ -43,16 +44,20 @@ def checked_catalogs(root):
     return win, tap, expected
 
 
-def run_tool(name, *args, data=b''):
+def run_tool(name, *args, data=b'', cwd=None, env=None):
     # Do not let a downloaded file or a relative PATH entry supply a validator.
-    exe = next((Path(p) / name for p in os.get_exec_path()
-                if Path(p).is_absolute() and (Path(p) / name).is_file()), None)
+    exe = Path(name)
+    if not exe.is_absolute():
+        exe = next((Path(p) / name for p in os.get_exec_path()
+                    if Path(p).is_absolute() and (Path(p) / name).is_file()), None)
     if exe is None:
         raise pm.PackageManagerError(f'{name} not checked: required validator unavailable')
-    env = dict(os.environ, HOMEBREW_NO_AUTO_UPDATE='1', HOMEBREW_NO_ANALYTICS='1',
-               HOMEBREW_NO_ENV_HINTS='1', HOMEBREW_DEVELOPER='1')
+    if env is None:
+        env = dict(os.environ, HOMEBREW_NO_AUTO_UPDATE='1', HOMEBREW_NO_ANALYTICS='1',
+                   HOMEBREW_NO_ENV_HINTS='1', HOMEBREW_DEVELOPER='1')
     try:
-        result = subprocess.run([exe, *args], input=data, capture_output=True, timeout=120, env=env)
+        result = subprocess.run([exe, *args], input=data, capture_output=True, check=False,
+                                timeout=120, env=env, cwd=cwd)
     except (OSError, subprocess.TimeoutExpired) as error:
         raise pm.PackageManagerError(f'{name} not checked: {error}') from error
     if result.returncode:
@@ -93,25 +98,41 @@ def homebrew(win, tap, expected):
     return dict(status='passed', check='Homebrew CaskLoader', architectures=list(pm.MAC_ARCHES))
 
 
-def validate(root, platform):
+def validate(root, platform, *, winget_install=False):
     win, tap, expected = checked_catalogs(root)
     pin = catalog.sha(origin.checksum_bytes(expected))
     manifest, receipt = scoop.plan(win, tap, expected)
     receipt_pin = catalog.sha(pm.report_bytes(receipt))
+    if winget_install:
+        plan = winget.plan(win)
     if platform == 'win32':
         windows(root, win)
+        if winget_install:
+            installation = winget.check(win, plan, run_tool)
         scoop.check(manifest, receipt)
         catalog.validate_tree(root, expected)
         with open(os.environ['GITHUB_OUTPUT'], 'a', encoding='utf-8') as output:
             print(f'validated_sha256={pin}', file=output)
             print('scoop_sha256=' + receipt_pin, file=output)
-        print('WinGet passed. Scoop:', receipt)
+            if winget_install:
+                print('winget_install_sha256=' + catalog.sha(pm.report_bytes(installation)), file=output)
+        print('WinGet manifest validation passed. Scoop:', receipt)
         return
     if platform != 'darwin' or os.environ['VALIDATED_SHA256'] != pin:
         raise pm.PackageManagerError('Expected Windows validation for this exact catalog')
     if os.environ['SCOOP_SHA256'] != receipt_pin:
         raise pm.PackageManagerError('Expected the Scoop install and removal result for this release')
-    checks = dict(winget=WINGET, scoop=receipt, homebrew=homebrew(win, tap, expected))
+    checks = {'winget': WINGET, 'scoop': receipt}
+    if winget_install:
+        _, passed, skipped = plan
+        digest = os.environ.get('WINGET_INSTALL_SHA256')
+        for result in (passed, skipped):
+            if catalog.sha(pm.report_bytes(result)) == digest:
+                checks['winget_install'] = result
+                break
+        else:
+            raise pm.PackageManagerError('Expected the WinGet install result for this release')
+    checks['homebrew'] = homebrew(win, tap, expected)
     catalog.validate_tree(root, expected)
     report = dict(release=win['release'], review_sha256=win['review_sha256'], submitted=False,
                   files=expected.copy(), checks=checks)
@@ -131,9 +152,10 @@ def validate(root, platform):
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('catalogs', type=Path)
+    parser.add_argument('--winget-install', action='store_true', help='Require hosted WinGet installation evidence')
     args = parser.parse_args(argv)
     try:
-        validate(args.catalogs, sys.platform)
+        validate(args.catalogs, sys.platform, winget_install=args.winget_install)
     except (pm.PackageManagerError, local.Refusal, OSError, ValueError, KeyError) as error:
         print(f'Catalog validation stopped: {error}', file=sys.stderr)
         return 1

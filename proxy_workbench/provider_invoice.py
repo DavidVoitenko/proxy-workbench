@@ -1,8 +1,13 @@
-"""Reconcile selected local CSV columns against settled private gateway usage."""
+"""Compare an invoice CSV or two saved Decodo readings with settled private gateway usage."""
 from __future__ import annotations
 
+import argparse
 from contextlib import ExitStack, closing
 from datetime import datetime
+from decimal import Decimal
+import hashlib
+import json
+from pathlib import Path
 import re
 import sqlite3
 import time
@@ -205,3 +210,145 @@ def handler(app, payload):
         return dict(ok=False, code='invalid_request')
     except (personal.PersonalError, sqlite3.Error, ValueError, TypeError, OverflowError, OSError):
         return dict(ok=False, code='unavailable')
+
+
+# A baseline belongs to the provider connection, not to the display name.
+# The same FK policy as provider_usage_snapshot removes it on disconnect.
+_BASELINE = """CREATE TABLE IF NOT EXISTS provider_usage_baseline(
+    source TEXT PRIMARY KEY REFERENCES provider_account(source) ON DELETE CASCADE,
+    binding BLOB NOT NULL, synced REAL NOT NULL, reading INTEGER NOT NULL,
+    used_gb REAL NOT NULL, limit_gb REAL, lifetime INTEGER NOT NULL)"""
+
+
+def _reading(used, limit):
+    if (type(used) not in (int, float) or not 0 <= used <= 10**12
+            or limit is not None and (type(limit) not in (int, float) or not used < limit <= 10**12)):
+        raise _Invalid('invalid_reading')
+    # SQLite stores a REAL. Convert each displayed value separately to avoid
+    # binary floating-point subtraction or silently rounding fractional bytes.
+    size = Decimal(str(used)) * 10**9
+    if size != int(size) or size > _MAX:
+        raise _Invalid('inexact_reading')
+    return int(size)
+
+
+def _local(conn, login, owner, start, end, now):
+    code = login['account_id']
+    digest = personal._limit_digest(login['label'].casefold())
+    groups, origins, _ = ledger._events(conn, digest, start, end)
+    unknown = ledger._usage(groups.get(None, []), 'system', start, end, now=now)
+    if unknown['state'] != 'no_data':
+        raise _Invalid('unassigned')
+    if origins[code] - {('decodo', owner)}:
+        raise _Invalid('login_changed')
+    if ledger._exists(conn, 'private_gateway_session_account') and conn.execute("""
+            SELECT 1 FROM private_gateway_usage u JOIN private_gateway_session_account a USING(seq)
+            WHERE (a.account_id=? OR a.source_account_id=?) AND u.started<? AND (u.ended IS NULL OR u.ended>?)
+            AND (a.revision!=? OR u.provider!=? OR a.account_id!=?) LIMIT 1""",
+            (code, owner, end, start, login['revision'], digest, code)).fetchone():
+        raise _Invalid('login_changed')
+    return ledger._usage(groups.get(code, []), 'system', start, end, now=now)
+
+
+def _decodo(conn, action):
+    now = time.time()
+    account = provider_sync._account(conn, 'decodo')
+    if not account or account['failure'] or not ledger._exists(conn, 'provider_usage_snapshot'):
+        raise _Invalid('sync_required')
+    owner = provider_sync._account_id('system', 'decodo', account['ref'])
+    synced = provider_sync._timestamp(account['last_sync'])
+    reading = conn.execute("SELECT rowid,used_gb,limit_gb FROM provider_usage_snapshot WHERE source='decodo'").fetchone()
+    if not owner or not synced or synced > now or not reading:
+        raise _Invalid('sync_required')
+    number, used, limit = reading
+    size = _reading(used, limit)
+    links = provider_sync._links(conn, 'decodo')
+    if len(links) != 1:
+        raise _Invalid('login_unavailable')
+    identity, (entry, _) = next(iter(links.items()))
+    login = next((r for r in ledger._logins(conn, 'system') if r['entry'] == entry), None)
+    if not login or not re.fullmatch('[a-f0-9]{64}', identity):
+        raise _Invalid('login_unavailable')
+    binding = hashlib.sha256(repr((owner, identity, entry, login['account_id'],
+                                   login['revision'], login['label'])).encode()).digest()
+    traffic = ledger._exists(conn, 'private_traffic') and conn.execute(
+        'SELECT bytes FROM private_traffic WHERE id=?', (entry,)).fetchone()
+    lifetime = traffic[0] if traffic else 0
+    if type(lifetime) is not int or not 0 <= lifetime <= _MAX:
+        raise _Invalid('invalid_history')
+    # Requiring an idle meter since sync pins the settled lifetime counter
+    # to the same instant, even for an account with no prior sessions.
+    if _local(conn, login, owner, synced, int(now) + 1, int(now))['state'] != 'no_data':
+        raise _Invalid('gateway_not_idle_at_sync')
+    if action == 'start':
+        conn.execute(_BASELINE)
+        conn.execute("INSERT OR REPLACE INTO provider_usage_baseline VALUES('decodo',?,?,?,?,?,?)",
+                     (binding, synced, number, used, limit, lifetime))
+        return dict(state='started', start=synced, provider_start_gb=used)
+    previous = ledger._exists(conn, 'provider_usage_baseline') and conn.execute("""
+        SELECT binding,synced,reading,used_gb,limit_gb,lifetime
+        FROM provider_usage_baseline WHERE source='decodo'""").fetchone()
+    if not previous:
+        raise _Invalid('start_required')
+    key, start, serial, before, previous_limit, initial = previous
+    if key != binding:
+        raise _Invalid('login_changed')
+    if not provider_sync._timestamp(start) or start >= synced:
+        raise _Invalid('new_sync_required')
+    # INSERT OR REPLACE allocates a fresh rowid per successful refresh.
+    # Refuse skipped observations: an intervening decrease could be hidden.
+    if type(serial) is not int or number != serial + 1:
+        raise _Invalid('reading_gap')
+    delta = size - _reading(before, previous_limit)
+    if delta < 0 or previous_limit != limit:
+        raise _Invalid('counter_reset_or_limit_changed')
+    local = _local(conn, login, owner, start, synced, int(now))
+    for reason in local['reasons']:
+        if reason not in ('history_start', 'no_sessions'):
+            raise _Invalid(reason)
+    if not local['sessions']:
+        raise _Invalid('no_sessions')
+    # A recorded baseline proves coverage before the first session only
+    # when all bytes are accounted for by fully verified whole sessions.
+    if type(initial) is not int or initial < 0 or not traffic or lifetime - initial != local['gateway_bytes']:
+        raise _Invalid('history_gap')
+    return dict(state='compared', start=start, end=synced, provider_start_gb=before, provider_end_gb=used,
+                provider_change_bytes=delta, gateway_bytes=local['gateway_bytes'], sessions=local['sessions'],
+                failed_bytes=local['failed_bytes'], provider_minus_gateway_bytes=delta - local['gateway_bytes'])
+
+
+class _Parser(argparse.ArgumentParser):
+    def error(self, message):
+        raise _Invalid('invalid_arguments')
+
+
+def _parser():
+    parser = _Parser(prog='python -m proxy_workbench provider-invoice', allow_abbrev=False,
+                     description='Compare two saved Decodo System readings with local gateway usage offline.')
+    parser.add_argument('action', choices=('start', 'compare'),
+                        help='start replaces the private baseline, compare reads it after one refresh')
+    parser.add_argument('--data-dir', '--data', type=Path, action='append', required=True,
+                        help='existing personal data directory containing personal.sqlite3')
+    return parser
+
+
+def main(argv=None):
+    from . import provider_replacement
+
+    try:
+        args = _parser().parse_args(argv)
+        if len(args.data_dir) != 1:
+            raise _Invalid('invalid_arguments')
+        with provider_replacement._index(args.data_dir[0], write=args.action == 'start') as conn:
+            result = _decodo(conn, args.action)
+    except _Invalid as exc:
+        result = dict(error=exc.code)
+    except (OSError, sqlite3.Error, ValueError, TypeError, ArithmeticError, personal.PersonalError):
+        result = dict(error='unavailable')
+    print(json.dumps(dict(schema='decodo-readings/1', storage='system', invoice=False,
+                          billing_period_verified=False, **result), sort_keys=True))
+    return 2 if 'error' in result else 0
+
+
+if __name__ == '__main__':
+    raise SystemExit(main())

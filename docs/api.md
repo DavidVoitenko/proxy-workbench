@@ -906,6 +906,16 @@ limits, the server can prepare timestamps and measurements in one pass.
 It can also sort numeric columns for selections of 128 to 131,072 rows.
 Larger sorts and unsupported data use the original ordering function.
 Sorting columns are temporary. They do not cache filtered responses.
+
+For more than 131,072 fresh rows, an age or minimum throughput filter
+can still narrow the first sort. This also applies when that many rows
+remain after filtering by protocol or a single country. For example, a request with
+`sort=speed&max_age_seconds=600&min_mbps=35&max_latency_ms=150`
+can sort just the matches if at most one eighth of the candidates pass.
+The server first checks that the published sort fields allow this.
+It applies the caller's access and filters again on each page. Broader
+queries build a shared order that later pages can reuse.
+
 For a single page the server can collect matching positions in a
 request-local array and read just the rows at the requested positions.
 Reusing the same cursor still rechecks the caller and the current time.

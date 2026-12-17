@@ -35,6 +35,8 @@
   const medium = value => value === 'wifi' ? 'Wi-Fi' : 'Ethernet';
   const rule = value => text(value === 'optional' ? 'Optional' : 'Blocked');
   function describe(state) {
+    if (state.port?.native_return && Number.isInteger(state.port.number))
+      return text('Trusted') + ' · 127.0.0.1:' + state.port.number;
     if (['macos', 'windows'].includes(state.live_platform) && state.observer !== 'file' &&
         (state.live_problem || state.reason === 'captive_unknown')) {
       return state.live_platform === 'windows' ? windows('unknown') : mac('unknown');

@@ -5,7 +5,7 @@ from __future__ import annotations
 import argparse
 import asyncio
 import contextlib
-from contextlib import asynccontextmanager, contextmanager
+from contextlib import asynccontextmanager
 import csv
 import errno
 from functools import lru_cache
@@ -19,10 +19,10 @@ import os
 from pathlib import Path
 import random
 import re
-import shutil  # Re-exported for callers patching proxytool.shutil.copyfile.
+import shutil as shutil  # Re-exported for callers patching proxytool.shutil.copyfile.
 import socket
 import sqlite3
-import ssl
+import ssl as ssl  # Backward-compatible module attribute.
 import stat
 import statistics
 import sys
@@ -43,8 +43,9 @@ from . import db as schema
 from . import diagnostics
 from . import export_files
 # Preserve the original import paths for CLI, API and desktop readers.
-from .export_files import (EXPORT_GENERATION_RETENTION, _restore_bytes, current_generation_name,
-                           export_file, export_manifest, prune_export_generations)
+from .export_files import EXPORT_GENERATION_RETENTION, export_file, export_manifest
+from .export_files import (_restore_bytes as _restore_bytes, current_generation_name as current_generation_name,
+                           prune_export_generations as prune_export_generations)
 from . import geoip
 from . import http_outcomes
 from . import socks4
@@ -1560,7 +1561,6 @@ def adopt_legacy_membership(db, plan):
     the hash run left pointing at itself.  Running it twice, or on a database
     that never had a flat run, changes nothing.
     """
-    from . import source_catalog
     legacy_specs = getattr(plan, 'legacy_specs', None) or ()
     if not legacy_specs:
         return 0
@@ -3115,20 +3115,20 @@ async def collect(db, urls, inputs, timeout=60, on_progress=None, denylist=None,
                     candidates = [page_url]
                     if page == 1 and plan.fallbacks:
                         candidates.append(plan.fallbacks[0])
-                    for candidate in candidates:
-                        if candidate is not candidates[0]:
+                    # One baseline per page, shared by retries and the optional mirror.
+                    checkpoint = attempt_checkpoint()
+                    for mirror, candidate in enumerate(candidates):
+                        if mirror:
                             fallback_used = True
                             final_url = candidate
                         for retry in range(2):
-                            if retry or candidate is not candidates[0]:
+                            if retry or mirror:
                                 # A new attempt reads the page from its first
                                 # byte: the bytes and candidates the failed one
                                 # counted are not this source's, and keeping
                                 # them made a large list fail its own size
                                 # limit on the retry.
                                 restore_attempt(checkpoint)
-                            else:
-                                checkpoint = attempt_checkpoint()
                             try:
                                 page_result = unread
                                 seen['defer'] = kind not in CATALOG_ADAPTER_KINDS and kind != 'geonode'
@@ -7153,7 +7153,6 @@ def run_pool_recheck(workbench, pool_id, *, job_id, protocol='all', max_seconds=
     :meth:`pools.PoolSpec.find_request` -- the unit is the pool's own, not a
     hard-coded one, so a pool capped per exit-IP is measured in exits.
     """
-    from . import jobs
     store = workbench.jobs()
     spec = workbench.pools().require(pool_id)
     collection = str(spec.collection_id)
@@ -8524,7 +8523,6 @@ class Workbench:
             return None
 
     def key_actor(self, secret):
-        from . import apikeys
         return self.keys().authenticate(secret)
 
     # -- backups and layout (desktop) --------------------------------------
@@ -8624,6 +8622,8 @@ Additional commands (use COMMAND --help)
   service-evidence, vpn-platform-evidence        diagnose saved service and platform checks
   integrity, network-lab                         check saved responses and reproduce local faults
   integrity-pair                                compare your site's saved text and JavaScript samples
+  ipv6-pair                                     check your HTTPS site over IPv4 and IPv6 together
+  provider-invoice                              compare saved provider traffic with local usage
   asset-catalog                                 sign, verify or fetch data files without activating them
   update-preflight                              check a signed update and manage recovery files
   mcp-status                                    run an MCP monitor or create a shared budget
@@ -8689,6 +8689,8 @@ EPILOG_RU = """примеры:
   service-evidence, vpn-platform-evidence        разбор сохранённых проверок сервисов и ОС
   integrity, network-lab                         целостность ответов и локальная имитация сбоев
   integrity-pair                                сверка текста и JavaScript своего сайта
+  ipv6-pair                                     парная проверка своего HTTPS-сайта по IPv4 и IPv6
+  provider-invoice                              сверка показаний провайдера с локальным расходом
   asset-catalog                                 подпись, проверка и загрузка данных без активации
   update-preflight                              проверка обновления и работа с резервными копиями
   mcp-status                                    запуск MCP и общий лимит для процессов агента
@@ -10128,7 +10130,6 @@ def _source_command(workbench, args, action):
         from . import source_management as sm
         snapshot = sm.runtime_snapshot(workbench.conn, now=workbench.clock())
         try:
-            from . import proxytool as self_module
             sm.attach_contributions(snapshot, workbench.conn,
                                     [key for key in snapshot if key])
         except Exception:  # noqa: BLE001 - contributions are a nicety, not the state
@@ -10526,7 +10527,6 @@ def existing_admin_keys(workbench):
     so it has to be able to see whether one already exists -- otherwise every
     invocation would mint another administrator.
     """
-    from . import apikeys
     found = []
     for row in workbench.conn.execute(
             'SELECT id, name, permissions_json, revoked_at, disabled_at, expires_at FROM api_keys').fetchall():
@@ -10723,7 +10723,6 @@ def _cmd_pool(workbench, args, action):
                        f'({report.state}); the watch is started with the pool in a long-running '
                        f'process (the interface or the API) and stopped with it'))
     if action == 'recheck':
-        from . import jobs as jobs_module
         spec = store.require(pool_id)
         job_id = submit_scan_job(
             workbench, workbench.conn, 'pool_recheck', profile=spec.profile_id,

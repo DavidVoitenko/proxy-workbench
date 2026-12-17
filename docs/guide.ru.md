@@ -4,6 +4,10 @@
 
 ## Новые возможности рабочей ветки
 
+- [Сравните IPv4 и IPv6 одной командой](personal-history.md#run-both-checks-now-from-the-cli),
+  [подключите файл IPRoyal](iproyal.md) или [сверьте расход Decodo](provider-invoice.md#compare-two-saved-decodo-readings).
+- Для своего сайта доступны [конвертеры Compose](change-monitor.md#run-the-converters-with-docker-compose)
+  и [конфигурация Crawlee](crawlee.md#use-a-native-crawlee-configuration).
 - В Windows настройте [запуск при входе](windows-login.md) и проверьте
   [маршруты личного туннеля](vpn-preview.ru.md#профиль-для-windows).
   После смены Wi-Fi [подтвердите подключение](vpn-wake.md#events-and-limits)

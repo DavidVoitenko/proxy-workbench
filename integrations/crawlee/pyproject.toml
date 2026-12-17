@@ -1,0 +1,19 @@
+[build-system]
+requires = ["setuptools>=69"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "proxy-workbench-crawlee"
+version = "0.1.0"
+description = "Crawlee health checks through an approved personal Proxy Workbench listener"
+requires-python = ">=3.11"
+dependencies = [
+  "crawlee==1.11.7",
+  "proxy-workbench>=3.2.0b6,<4",
+  "httpx>=0.28,<1",
+]
+
+[tool.setuptools]
+include-package-data = false
+packages = ["proxy_workbench_crawlee"]
+package-dir = { proxy_workbench_crawlee = "." }

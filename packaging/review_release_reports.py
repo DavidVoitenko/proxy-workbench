@@ -5,22 +5,45 @@ import argparse
 import http.client
 import json
 import os
-from pathlib import Path
 import re
 import ssl
 import stat
 import sys
 import time
+from collections import Counter
+from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from proxy_workbench import update_preflight as files
+import check_download
 
+from proxy_workbench import corporate_bundle
+from proxy_workbench import release_provenance as origin
+from proxy_workbench import update_preflight as files
 
 _HOST = 'www.virustotal.com'
 _MAX = 4 * 1024 * 1024
 _MAX_AGE = 7 * 86400
 _COUNTS = ('malicious', 'suspicious', 'harmless', 'undetected')
 _TYPES = ('.exe', '.zip', '.dmg', '.whl', '.tar.gz', '.AppImage', '.pkg', '.msi')
+_CHANNELS = {
+    'Microsoft': 'https://www.microsoft.com/en-us/wdsi/filesubmission',
+    'Avast': 'https://www.avast.com/report-false-positive',
+    'AVG': 'https://www.avg.com/en-ww/report-false-positive',
+    'ESET-NOD32': ('https://support.eset.com/en/'
+                   'kb141-submit-a-virus-website-or-potential-false-positive-sample-to-the-eset-lab'),
+}
+# Even a printable identifier could be a credential. Never echo arbitrary report fields.
+_ENGINES = _CHANNELS.keys() | {
+    'Acronis', 'Ad-Aware', 'AhnLab-V3', 'Alibaba', 'ALYac', 'Antiy-AVL', 'Arcabit', 'Avast-Mobile', 'Avira',
+    'Baidu', 'BitDefender', 'BitDefenderTheta', 'Bkav', 'CAT-QuickHeal', 'ClamAV', 'CMC', 'CrowdStrike',
+    'Cylance', 'Cynet', 'DeepInstinct', 'DrWeb', 'Elastic', 'Emsisoft', 'eScan', 'F-Secure', 'FireEye', 'Fortinet',
+    'GData', 'Google', 'Gridinsoft', 'Ikarus', 'Jiangmin', 'K7AntiVirus', 'K7GW', 'Kaspersky', 'Kingsoft',
+    'Lionic', 'Malwarebytes', 'MAX', 'MaxSecure', 'McAfee', 'McAfeeD', 'MobileIron', 'NANO-Antivirus',
+    'Panda', 'QuickHeal', 'Rising', 'Sangfor', 'SecureAge', 'SentinelOne', 'Sophos', 'SUPERAntiSpyware',
+    'Symantec', 'SymantecMobileInsight', 'TACHYON', 'Tencent', 'Trapmine', 'TrendMicro',
+    'TrendMicro-HouseCall', 'TrellixENS', 'Trustlook', 'VBA32', 'VIPRE', 'VirIT', 'ViRobot', 'Webroot',
+    'WithSecure', 'Xcitium', 'Yandex', 'Zillya', 'ZoneAlarm', 'Zoner',
+}
 
 
 class Refused(Exception):
@@ -55,9 +78,29 @@ def _load(directory, digest):
         return stream.read(_MAX + 1)
 
 
-def _classify(raw, digest, size, now):
+def _alerts(results, counts):
+    """Reconcile the vendor rows with the summary before attributing any detection."""
+    if not isinstance(results, dict):
+        raise Refused('engine_results_required')
+    totals = Counter()
+    alerts = []
+    for engine, row in sorted(results.items()):
+        if (not engine or not isinstance(row, dict) or row.get('engine_name', engine) != engine
+                or not isinstance(row.get('category'), str) or row['category'] not in counts):
+            raise Refused('invalid_engine_results')
+        category = row['category']
+        totals[category] += 1
+        if category in ('malicious', 'suspicious'):
+            alerts.append({'engine': engine if engine in _ENGINES else None,
+                           'category': category, 'vendor_url': _CHANNELS.get(engine)})
+    if totals != Counter(counts):
+        raise Refused('inconsistent_engine_counts')
+    return alerts
+
+
+def _classify(raw, digest, size, now, *, packet=False):
     if raw is None:
-        return dict(status='no_report')
+        return {'status': 'no_report'}
     if not 0 < len(raw) <= _MAX:
         raise Refused('invalid_report')
     try:
@@ -82,14 +125,76 @@ def _classify(raw, digest, size, now):
         status = 'inconclusive'
     else:
         status = 'no_alert_reported'
-    return dict(status=status, last_analysis_date=when,
-                counts={field: counts[field] for field in _COUNTS})
+    summary = {'status': status, 'last_analysis_date': when,
+               'counts': {field: counts[field] for field in _COUNTS}}
+    if packet:
+        summary.update(alerts=_alerts(attrs.get('last_analysis_results'), counts),
+                       stale=now - when > _MAX_AGE)
+    return summary
 
 
-def review(paths, *, reports=None, lookup=False):
+def _check_windows_release(identities, tag, commit, checksums):
+    if not origin.TAG.fullmatch(tag or '') or not origin.COMMIT.fullmatch(commit or ''):
+        raise Refused('release_tag_and_commit_required')
+    allowed = {name for name in origin.asset_names(tag)
+               if name.endswith(('.exe', '-windows-x64-portable.zip'))}
+    allowed.add(f'proxy-workbench-{tag[1:]}-windows-x64-embedded.zip')
+    listings = {}
+    for path, (_, digest) in identities.items():
+        if path.name not in allowed:
+            raise Refused('unexpected_windows_artifact')
+        listing = checksums or path.with_name(path.name + '.sha256')
+        if listing not in listings:
+            stamp = files._stamp(listing)
+            with files._checked_open(listing, stamp) as stream:
+                error, entries = check_download._entries(stream.read(check_download.MAX_LIST_BYTES + 1))
+            if error:
+                raise Refused('invalid_checksums')
+            listings[listing] = stamp, entries
+        if listings[listing][1].get(path.name) != digest:
+            raise Refused('checksum_mismatch')
+    return listings
+
+
+def _write_packet(target, tag, commit, identities, by_hash):
+    flagged = []
+    for path, (stamp, digest) in identities.items():
+        report = by_hash[digest]
+        if report['status'] == 'review_required':
+            flagged.append(dict(name=path.name, size=stamp[2], sha256=digest, **report))
+    if not flagged:
+        return False
+    packet = {
+        'format': 'proxy-workbench-windows-review-v1', 'files': flagged,
+        'status': 'review_required', 'safety_guaranteed': False, 'files_uploaded': False,
+        'declared_origin': {
+            'repository': origin.REPOSITORY, 'tag': tag, 'commit': commit,
+            'release_url': f'{origin.PROJECT_URL}/releases/tag/{tag}',
+            'commit_url': f'{origin.PROJECT_URL}/commit/{commit}',
+            'checksums_matched': True, 'attestation_verified': False, 'publisher_verified': False,
+        },
+        'source': 'VirusTotal v3 local reports',
+        'vendor_guidance': 'https://docs.virustotal.com/docs/false-positive',
+        'next_step': 'Hold the release. Check origin and investigate each alert before any vendor contact.',
+    }
+    corporate_bundle.publish_private_file(target, (json.dumps(packet, indent=2, sort_keys=True) + '\n').encode())
+    return True
+
+
+def review(paths, *, reports=None, lookup=False, packet=None, tag=None, commit=None, checksums=None):
     """Check all files before any network access. Recheck changes before returning."""
     if bool(lookup) == (reports is not None) or not 1 <= len(paths) <= 32:
         raise Refused('invalid_selection')
+    if packet is not None:
+        if lookup or packet.suffix != '.json' or ':' in packet.name:
+            raise Refused('offline_json_packet_required')
+        packet = corporate_bundle.local_path(packet)
+        paths = [corporate_bundle.local_path(path) for path in paths]
+        reports = corporate_bundle.local_path(reports)
+        if checksums is not None:
+            checksums = corporate_bundle.local_path(checksums)
+    elif any(value is not None for value in (tag, commit, checksums)):
+        raise Refused('review_packet_required')
     key = None
     if lookup:
         key = os.environ.get('PWB_VT_API_KEY', '')
@@ -108,19 +213,27 @@ def review(paths, *, reports=None, lookup=False):
         with files._checked_open(path, stamp) as stream:
             digest = files._digest(stream, stamp[2])
         identities[path] = stamp, digest
+    listings = _check_windows_release(identities, tag, commit, checksums) if packet is not None else {}
     results = []
     by_hash = {}
     for index, (path, (stamp, digest)) in enumerate(identities.items(), start=1):
         files._require_unchanged(path, stamp)
         if digest not in by_hash:
             raw = _lookup(digest, key) if lookup else _load(reports, digest)
-            by_hash[digest] = _classify(raw, digest, stamp[2], int(time.time()))
-        results.append(dict(item=index, sha256=digest, **by_hash[digest]))
+            by_hash[digest] = _classify(raw, digest, stamp[2], int(time.time()), packet=packet is not None)
+        report = by_hash[digest]
+        results.append(dict(item=index, sha256=digest,
+                            **{k: report[k] for k in ('status', 'last_analysis_date', 'counts') if k in report}))
+    for listing, (stamp, _) in listings.items():
+        files._require_unchanged(listing, stamp)
     for path, (stamp, _) in identities.items():
         files._require_unchanged(path, stamp)
-    return dict(accepted=all(x['status'] == 'no_alert_reported' for x in results),
-                mode='lookup' if lookup else 'offline', files=results,
-                files_uploaded=False, new_scan=False, safety_guaranteed=False)
+    outcome = {'accepted': all(x['status'] == 'no_alert_reported' for x in results),
+               'mode': 'lookup' if lookup else 'offline', 'files': results,
+               'files_uploaded': False, 'new_scan': False, 'safety_guaranteed': False}
+    if packet is not None:
+        outcome['packet_written'] = _write_packet(packet, tag, commit, identities, by_hash)
+    return outcome
 
 
 def main(argv=None):
@@ -129,14 +242,20 @@ def main(argv=None):
     source.add_argument('--reports', type=Path, help='Local directory containing SHA256.json reports')
     source.add_argument('--lookup-hashes', action='store_true',
                         help='Send SHA-256 only, with a permitted account and PWB_VT_API_KEY')
+    parser.add_argument('--review-packet', type=Path, metavar='NEW.json',
+                        help='With --reports, save Windows alerts privately for manual review')
+    parser.add_argument('--tag', help='Declared release tag for the packet, e.g. v3.1.0')
+    parser.add_argument('--commit', help='Declared source commit for the packet (40 lowercase hex digits)')
+    parser.add_argument('--checksums', type=Path, help='Release checksum list for the packet (default: .sha256 sidecars)')
     parser.add_argument('artifacts', nargs='+', type=Path)
     args = parser.parse_args(argv)
     try:
-        outcome = review(args.artifacts, reports=args.reports, lookup=args.lookup_hashes)
+        outcome = review(args.artifacts, reports=args.reports, lookup=args.lookup_hashes,
+                         packet=args.review_packet, tag=args.tag, commit=args.commit, checksums=args.checksums)
     except Refused as exc:
-        outcome = dict(accepted=False, code=str(exc))
-    except (OSError, ValueError, files.Refusal, http.client.HTTPException):
-        outcome = dict(accepted=False, code='file_or_transport_error')
+        outcome = {'accepted': False, 'code': str(exc)}
+    except (OSError, ValueError, NotImplementedError, files.Refusal, http.client.HTTPException):
+        outcome = {'accepted': False, 'code': 'file_or_transport_error'}
     print(json.dumps(outcome, sort_keys=True))
     return 0 if outcome['accepted'] else (1 if 'files' in outcome else 2)
 

@@ -74,7 +74,7 @@ class _NetworkLimit:
                     return False
                 panel._policy(self.tracker)
                 state = self.tracker.status()
-                return self._matches(panel._network_identity(self.tracker, state))
+                return self._matches(panel._network_identity(self.tracker, state, port=self))
         except (OSError, ValueError, RuntimeError):
             return False
 
@@ -111,6 +111,8 @@ class _PortLimit(_NetworkLimit):
         self.revocation = secrets.token_hex(16)
         self.routes = {}
         self.active_network = identity
+        self.native_return = None
+        self.native_review = None
         self.switching = False
         self.deadline = None
 
@@ -227,7 +229,7 @@ class _PortLimit(_NetworkLimit):
         panel = self.panel
         with panel.guard._lock, self.tracker._lock:
             try:
-                identity = panel._network_identity(self.tracker, self.tracker.status(), verify_file=False)
+                identity = panel._network_identity(self.tracker, self.tracker.status(), verify_file=False, port=self)
                 valid = (self.remaining() and panel.guard._tracker is self.tracker
                          and _current_port(panel.desk) is self.listener and identity in self.networks
                          and self._right_exit(identity))
@@ -284,6 +286,9 @@ class _Panel:
             self.observation = None
             if limit:
                 limit.pause()
+                limit.native_return = None
+                if self.observer == 'windows' and self.guard._network_state in ('captive_portal', 'requires_connection'):
+                    limit.native_review = 'captive_portal'
             # Native Wi-Fi can report a roam with no other path change. Invalidate
             # even a manual reading before the next review, including a read
             # already between its revision check and tracker.observe().
@@ -325,13 +330,35 @@ class _Panel:
             raise VpnError('policy_changed')
         return policy
 
+    def _windows_events(self):
+        host = getattr(self.app, '_desktop_host', None)
+        return getattr(getattr(host, 'observer', None), '_windows_events', None)
+
     def _watch_roaming(self, enabled):
         # Windows can restrict roaming notifications to location-authorized
         # apps. Subscribe only for the opted-in live watcher.
-        host = getattr(self.app, '_desktop_host', None)
-        events = getattr(getattr(host, 'observer', None), '_windows_events', None)
+        events = self._windows_events()
         if events is not None:
             events.watch_roaming(enabled)
+
+    def _return_hint(self, tracker, snapshot, path):
+        # NCSI is aggregate. Require the exact single-interface route and
+        # association already reviewed for this listener. Never turn a full
+        # hint into a statement on behalf of the operator or the tracker.
+        with self.guard._lock:
+            limit = self._port_limit()
+            if not limit or not limit.auto or not self.watching or limit.tracker is not tracker:
+                return None
+            if (limit.native_review or not (limit.paused or limit.native_return)
+                    or self.guard._network_state != 'internet_access' or self.guard._connectivity_locked()[0] is not True
+                    or limit.active_network not in limit.returns
+                    or limit.active_network[2:] != (self._association(tracker, snapshot), path)):
+                return None
+            events = self._windows_events()
+        if events:
+            token = events.confirm_internet()
+            if token is not None:
+                return limit, token
 
     def _wifi_read(self, seq, tracker, delivery, statement):
         """Combine passive association data with a short-lived, explicit owner statement."""
@@ -344,7 +371,9 @@ class _Panel:
         if (snapshot.medium != 'wifi' or not snapshot.name or len(snapshot.anchors) != 1
                 or snapshot.type != 'snapshot' or snapshot.seq != seq or not path):
             raise VpnError('network_ambiguous')
-        # A host offline signal takes priority over an operator statement.
+        # A host restriction takes priority over an operator statement.
+        if snapshot.captive == 'yes' or delivery['network_state'] == 'captive_portal':
+            return dict(raw, online=False, captive='yes'), path, None
         if delivery['network_online'] is False:
             return dict(raw, online=False, captive='no'), path, None
         evidence = None
@@ -371,7 +400,7 @@ class _Panel:
         with self.guard._lock:
             interruption = self.port_interruption
         tracker = self._tracker()
-        path = evidence = None
+        path = evidence = hint = None
         if live:
             delivery = self.guard.state()
             if delivery['sleeping']:
@@ -402,6 +431,11 @@ class _Panel:
             return
         if self.stop.is_set():
             raise VpnError('unavailable')
+        if (live and self.observer == 'windows' and not evidence and statement is None
+                and snapshot.captive == 'unknown'):
+            hint = self._return_hint(tracker, snapshot, path)
+            if hint and not self.guard.matches_revision(delivery['revision']):
+                raise VpnError('stale_review')
         if tracker is None:
             if self.guard.state()['sleeping']:
                 raise VpnError('asleep')
@@ -433,6 +467,17 @@ class _Panel:
                     # delivery revision untouched between two panel requests.
                     self.review = None
                 self.observation = (tracker, result.seq, self.observed_revision, association, path)
+                limit = self._port_limit()
+                if limit and self.observer == 'windows':
+                    limit.native_return = None
+                    if snapshot.captive == 'yes':
+                        limit.native_review = 'captive_portal'
+                    elif limit.active_network[2:] != (association, path):
+                        limit.native_review = limit.native_review or 'network_changed'
+                    elif statement == 'online' and evidence:
+                        limit.native_review = None
+                    elif hint and hint[0] is limit:
+                        limit.native_return = hint[1]
             self._notify_limits()
             return snapshot
         elif live or result.reason != 'stale_event':
@@ -544,16 +589,28 @@ class _Panel:
         name, anchors = tracker.policy._keys(snapshot)
         return snapshot.medium, name, frozenset(anchors)
 
-    def _network_identity(self, tracker, state, *, verify_file=True):
+    def _network_identity(self, tracker, state, *, verify_file=True, port=None):
         """Require the entire association reviewed by the owner, including the route when available."""
         if (not self.watching or self.stop.is_set() or self.preview.closed or self.failed or self.problem
-                or state['state'] != 'trusted' or tracker.mode != 'operator' or not self.observation
+                or tracker.mode != 'operator' or not self.observation
                 or self.guard._sleeping or self.guard._stopping or self.guard._failed
                 or self.guard._connectivity_locked()[0] is False or tracker._last_observed is None
                 or not -tn.MAX_FUTURE_SKEW <= tracker._now()[0] - tracker._last_observed <= tn.MAX_EVENT_AGE):
             return None
         observed, seq, revision, association, path = self.observation
         if observed is not tracker or seq != tracker._last_seq or revision != self.guard._revision:
+            return None
+        if state['state'] != 'trusted':
+            # Recheck the callback token at admission as well as after the
+            # grant read. An OS restriction can be queued before Desktop's
+            # interrupt has run. Schedules never use the port exception.
+            if (isinstance(port, _PortLimit) and port.auto and not port.native_review and port.native_return
+                    and state['reason'] == 'captive_unknown' and self.observer == 'windows'
+                    and self.guard._network_state == 'internet_access'
+                    and self.guard._connectivity_locked()[0] is True
+                    and port.active_network in port.returns and port.active_network[2:] == (association, path)
+                    and port.native_return is getattr(self._windows_events(), 'internet_token', None)):
+                return port.active_network
             return None
         if verify_file and self.observer == 'file':
             # After a changed or lost file even a verbatim replay needs a
@@ -763,7 +820,14 @@ class _Panel:
                 listener = _current_port(self.desk)
                 if identity is None and tracker and state['state'] == 'trusted':
                     identity = self._network_identity(tracker, state)
+                limit = listener.gateway.network_limit if listener else None
+                if identity is None and limit and limit.native_return and tracker is limit.tracker:
+                    identity = self._network_identity(tracker, state, port=limit)
                 port, port_stamp = self._port_row(listener, identity, rules)
+                if limit and self.observer == 'windows':
+                    port['native_return'] = bool(limit.native_return and identity)
+                    if limit.paused and not identity and limit.native_review == 'captive_portal':
+                        state = dict(state='paused', reason='captive_portal', label=None)
                 stamp = (policy.dumps() if policy else None, tracker, self.observer, binding, self.live_path,
                          self.guard._revision, state['state'], state['reason'], can_trust, plan_stamp, port_stamp, identity)
                 now = tracker._now()[1] if identity else None
@@ -878,6 +942,16 @@ class _Panel:
                 if (self.observer != platform or not previous['can_confirm_network']
                         or previous['revision'] != payload['revision']):
                     raise VpnError('stale_review')
+                if self.observer == 'windows' and payload['state'] == 'portal':
+                    # A concurrent wake or failed re-read must not lose a
+                    # reported portal while verifying the owner's statement.
+                    with self.guard._lock:
+                        limit = self._port_limit()
+                        if limit:
+                            self.observation = None
+                            limit.native_review = 'captive_portal'
+                            limit.native_return = None
+                            limit.pause()
                 live_snapshot = self._live(False, statement=payload['state'])
                 if live_snapshot is None or self.wifi_evidence is None:
                     raise VpnError('stale_review')

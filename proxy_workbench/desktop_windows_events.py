@@ -137,6 +137,7 @@ class WindowsEvents:
         self._awaiting_hint = False
         self._read = None
         self._reported = None
+        self.internet_token = None
         self._restriction = None
         self._next_hint = 0.
         self._thread = threading.Thread(target=self._run, name='desktop-windows-events', daemon=True)
@@ -151,9 +152,35 @@ class WindowsEvents:
     def stop(self):
         with self._changed:
             self._stopped = True
+            self.internet_token = None
             self._changed.notify()
         if self._thread is not threading.current_thread():
             self._thread.join(timeout=2)
+
+    def _invalidate(self):
+        invalidate_reading()
+        self.internet_token = None
+
+    def confirm_internet(self):
+        """Re-read NCSI for one live port, outside the delivery and listener locks."""
+        token = self.internet_token
+        if token is None:
+            return None
+        status = self._sample()
+        with self._changed:
+            if self._stopped:
+                return None
+            if status == 'internet_access':
+                return token if token is self.internet_token else None
+            # A restriction found here must reach the normal Desktop worker
+            # even if the notification API missed it.
+            self._restrict(status)
+
+    def _restrict(self, status):
+        self._invalidate()
+        if self._restriction != 'captive_portal':
+            self._restriction = status
+        self._changed.notify()
 
     def _power(self, context, kind, setting):
         with self._changed:
@@ -170,7 +197,7 @@ class WindowsEvents:
                 self._power_events.append(('wake', {'slept_s': max(0., elapsed)}))
             else:
                 return 0
-            invalidate_reading()
+            self._invalidate()
             self._changed.notify()
         return 0
 
@@ -189,7 +216,7 @@ class WindowsEvents:
                 return
             if ((header.source == _ACM and header.code in _ACM_CHANGES)
                     or (self._roaming and header.source == _MSM and header.code in _MSM_ROAM)):
-                invalidate_reading()
+                self._invalidate()
                 self._wifi_pending = True
                 self._changed.notify()
 
@@ -199,7 +226,7 @@ class WindowsEvents:
         if kind in (0, 1, 2):
             with self._changed:
                 if not self._stopped:
-                    invalidate_reading()
+                    self._invalidate()
                     if not self._path_pending:
                         self._path_pending = True
                         self._changed.notify()
@@ -211,21 +238,25 @@ class WindowsEvents:
             # A brief restriction must survive a burst. Full access is only
             # a prompt to re-read the current aggregate on the worker.
             if hint.ConnectivityLevel != 3:
-                invalidate_reading()
-                if self._restriction != 'captive_portal':
-                    self._restriction = _LEVELS.get(hint.ConnectivityLevel, 'network_unsettled')
+                self._restrict(_LEVELS.get(hint.ConnectivityLevel, 'network_unsettled'))
             else:
                 self._next_hint = 0.
-            self._changed.notify()
+                self._changed.notify()
 
     def _report(self, status):
         with self._changed:
-            if self._stopped or status == self._reported:
+            if self._stopped:
                 return
             # A newer callback takes priority over an in-flight full read.
             if status == 'internet_access' and (self._restriction is not None or self._awaiting_hint
                                                 or self._wifi_pending or self._path_pending
                                                 or self._asleep_at is not None or self._power_events):
+                return
+            if status != 'internet_access':
+                self.internet_token = None
+            elif self.internet_token is None:
+                self.internet_token = object()
+            if status == self._reported:
                 return
         if self._reported is None and status != 'internet_access':
             # The first system report is a baseline. Install the hold even

@@ -1,7 +1,7 @@
 # Check your own HTTPS service with Crawlee
 
-These adapters run health checks through an existing **private**
-Proxy Workbench gateway. They use Crawlee's basic crawler, one proxy URL,
+These adapters provide a [native SDK proxy configuration](#use-a-native-crawlee-configuration)
+or run health checks through an existing **private** Proxy Workbench gateway. They use Crawlee's basic crawler, one proxy URL,
 an in-memory request queue and a single operator-supplied DNS name. Each
 check makes one local `GET /status` and, when ready, one HTTPS
 `HEAD /health` on port 443. Only the HTTP status is returned.
@@ -12,40 +12,75 @@ information, path or query. Use a host whose name can appear in Crawlee
 logs. Leave `PROXY_WORKBENCH_GATEWAY_TOKEN` unset. Keep the listener open
 for the entire check.
 
+## Install the local packages
+
+Both adapters ship in `integrations/crawlee` in the source checkout. Their
+public entry points require an authenticated Desktop session, an explicitly
+selected personal listener port and the exact approved host. Installation
+does not start a listener or contact Desktop. Neither package needs to be
+published. Use the absolute path to your checkout in place of
+`/path/to/proxy-workbench`.
+
+### Python package
+
+Use a Python 3.11+ virtual environment with Proxy Workbench from this
+checkout, Crawlee 1.11.7, pip, setuptools 69+ and wheel already installed.
+Install the local package without consulting an index.
+
+```sh
+python -m pip install --no-index --no-build-isolation /path/to/proxy-workbench/integrations/crawlee
+python -c 'from proxy_workbench_crawlee import desktop_session, monitor_from_desktop, tiered_desktop_session'
+```
+
+### JavaScript package
+
+Use Node.js 24.5+ and an application with `@crawlee/basic@4.0.1` installed
+as a dependency. Run these commands in the application directory. The
+adapter uses that existing peer. Check its version before installing.
+The `--install-links` option installs the local package as a copy so the
+application can run without the checkout.
+
+```sh
+npm ls @crawlee/basic@4.0.1
+npm install --offline --ignore-scripts --no-audit --install-links /path/to/proxy-workbench/integrations/crawlee
+node --input-type=module -e "import { withDesktopSession, monitorFromDesktop, withTieredDesktopSession } from 'proxy-workbench-crawlee'"
+```
+
 ## Read the approved port from Desktop
 
-In a source checkout, use this mode from a trusted integration that already
-owns an authenticated Desktop session. Install the [Python](#python) or
-[JavaScript](#javascript) dependency below.
+Use the [local packages](#install-the-local-packages) from a trusted
+integration with an authenticated Desktop session.
 
 1. Choose one checked access in **My proxies**. Issue a [metered grant for
    this access](listener-usage.md) with a destination policy allowing just
    the exact hostname of your service. Confirm the traffic allowance and
    any provider charges before starting the private gateway for the grant.
-2. Keep the selected access ID (`acc_…`) from the owner's selection. Use the
-   Desktop server's verified loopback port and current owner token from
-   your host application. The token grants broad local control. Keep it in
-   memory and out of environment variables, logs, CLI arguments and Crawlee
-   settings. Desktop does not display this token. The separate `/v1` key
+2. Keep the access ID (`acc_…`) and personal listener port selected by
+   the owner. Pass that listener port as `port`. The Desktop API runs on
+   a separate verified loopback port (`api_port` or `apiPort`). Get that
+   port and the current owner token from your host application. The token
+   grants broad local control. Keep it in memory and out of environment
+   variables, logs, CLI arguments and Crawlee settings.
+   Desktop does not display this token. The separate `/v1` key
    and browser tab credentials cannot be used here.
 3. Call one of the following functions in your async integration. Pass the
    approved DNS name in `host`. Each call below opens a session for one check.
 
 ```python
-from integrations.crawlee.monitor import monitor_from_desktop
+from proxy_workbench_crawlee import monitor_from_desktop
 
 status = await monitor_from_desktop(
     api_port=desktop_port, api_token=owner_token,
-    access_id=selected_access_id, owner_host=host,
+    access_id=selected_access_id, port=selected_port, owner_host=host,
 )
 ```
 
 ```js
-import { monitorFromDesktop } from './integrations/crawlee/monitor.mjs';
+import { monitorFromDesktop } from 'proxy-workbench-crawlee';
 
 const status = await monitorFromDesktop({
     apiPort: desktopPort, apiToken: ownerToken,
-    accessId: selectedAccessId, ownerHost: host,
+    accessId: selectedAccessId, port: selectedPort, ownerHost: host,
 });
 ```
 
@@ -55,9 +90,13 @@ The adapter sends `X-Workbench-Token` only to the supplied Desktop port on
 and exact approved host. This reuses the [Desktop export](mcp-status.md#connect-a-local-ai-browser-to-one-metered-personal-port)
 without launching a browser or executing exported commands. It checks
 `POST /api/personal/listener-status` with `{}` for the same loopback URL,
-selected access ID and metered state. The adapter repeats both checks
-after gateway readiness and before CONNECT. A changed port, access,
-host list or lost approval stops the check. A failure never switches
+selected access ID and metered state. A port mismatch stops the call
+before the adapter probes the listener. Once Desktop confirms the route,
+the adapter opens and closes one TCP connection to the selected port
+without sending data, as in [tier selection](#choose-an-approved-tier-before-a-session).
+The adapter repeats both API checks after gateway readiness and before
+CONNECT. A changed port, access, host list or lost approval stops the
+check. A failure never switches
 to the manual mode, another access or a public pool.
 
 ## Reuse one Desktop session
@@ -67,11 +106,11 @@ default session usage limit. Each `await check()` requests one new observation.
 Call it only when the next check is due. There is no timer or automatic loop.
 
 ```python
-from integrations.crawlee.monitor import desktop_session
+from proxy_workbench_crawlee import desktop_session
 
 async with desktop_session(
     api_port=desktop_port, api_token=owner_token,
-    access_id=selected_access_id, owner_host=host, max_checks=2,
+    access_id=selected_access_id, port=selected_port, owner_host=host, max_checks=2,
 ) as check:
     first = await check()
     if 200 <= first < 300:
@@ -79,11 +118,11 @@ async with desktop_session(
 ```
 
 ```js
-import { withDesktopSession } from './integrations/crawlee/monitor.mjs';
+import { withDesktopSession } from 'proxy-workbench-crawlee';
 
 const statuses = await withDesktopSession({
     apiPort: desktopPort, apiToken: ownerToken,
-    accessId: selectedAccessId, ownerHost: host, maxChecks: 2,
+    accessId: selectedAccessId, port: selectedPort, ownerHost: host, maxChecks: 2,
 }, async check => {
     const first = await check();
     return first >= 200 && first < 300 ? [first, await check()] : [first];
@@ -109,6 +148,60 @@ listener restarts, even on the same port. A HEAD response reports only
 status and cannot distinguish a challenge page returning 200. No challenge
 is solved or retried.
 
+## Use a native Crawlee configuration
+
+The installed packages expose an SDK `ProxyConfiguration` for one authorized
+Desktop session. Use one instance per session. The named tiers are optional.
+Provide at least one of `free`, `owned` and `paid`. Each is the same
+four-field Desktop connection defined [below](#choose-an-approved-tier-before-a-session).
+The selection order is always free, owned, paid, regardless of key order.
+The operator assigns the categories. For example, `free` can be your own
+free-tier account. Workbench does not discover prices or admit public
+lists. All tiers must already be approved for the exact same host.
+
+A named paid tier requires a positive integer byte ceiling. The Desktop
+device budget must exist and its **total limit** must fit this ceiling
+before the first connection. The adapter does not buy access or change
+the gateway's budget. Do not enable a paid tier without agreeing to the
+provider's terms. The gateway counts bytes, not currency. Omit both the
+paid tier and its ceiling if paid access is not intended.
+
+```python
+from proxy_workbench_crawlee import desktop_proxy_configuration
+
+async with desktop_proxy_configuration(
+    tiers={"free": free_route, "owned": office_route, "paid": approved_route},
+    paid_limit_bytes=1_000_000, owner_host=host, max_routes=3,
+) as (configuration, selected):
+    url = await configuration.new_url(session_id="my-check")
+```
+
+```js
+import { withDesktopProxyConfiguration } from 'proxy-workbench-crawlee';
+
+await withDesktopProxyConfiguration({
+    tiers: { free: freeRoute, owned: officeRoute, paid: approvedRoute },
+    paidLimitBytes: 1_000_000, ownerHost: host, maxRoutes: 3,
+}, async (configuration, selected) => {
+    const info = await configuration.newProxyInfo();
+});
+```
+
+Pass the configuration to your own Crawlee client inside the scope. Python
+pins the first session ID. JavaScript revalidates even a previously supplied
+proxy info object. The SDK may cache a URL, so keep the gateway grant limited
+to the one approved host, stop the client before leaving the scope and never
+reuse the URL elsewhere. Each route lookup rechecks Desktop and the listener.
+Use 1–50 sequential lookups. A lookup cap is not a request cap. Configure
+your client to stop on refusals and disable retries and direct fallback.
+For an enforced limit on individual checks use the built-in monitor.
+
+The same named inputs work with `tiered_desktop_session` and
+`withTieredDesktopSession`, using `max_checks` or `maxChecks`. The chosen
+tier is returned as a name. The original positional list still returns
+a one-based number. Only a refused local TCP connection during selection
+can advance to another approved tier. A refusal from the service never does.
+
 ## Choose an approved tier before a session
 
 Use this optional mode when your integration already has **one to three
@@ -131,7 +224,7 @@ in order for each candidate and requires the returned port to match.
 Never pass tokens through Crawlee settings, the command line or logs.
 
 ```python
-from integrations.crawlee.monitor import tiered_desktop_session
+from proxy_workbench_crawlee import tiered_desktop_session
 
 tiers = [
     dict(api_port=first_api, api_token=first_token, access_id=first_id, port=first_port),
@@ -142,7 +235,7 @@ async with tiered_desktop_session(tiers=tiers, owner_host=host, max_checks=2) as
 ```
 
 ```js
-import { withTieredDesktopSession } from './integrations/crawlee/monitor.mjs';
+import { withTieredDesktopSession } from 'proxy-workbench-crawlee';
 
 const tiers = [
     { apiPort: firstApi, apiToken: firstToken, accessId: firstId, port: firstPort },
@@ -169,6 +262,8 @@ Do not start a new session to retry a refusal or challenge.
 
 ## Use a port from the interface
 
+The two original source files still support a manual check from the
+checkout root. This mode is separate from the installed package API.
 Without an embedded Desktop session, start the [private gateway](clients.md)
 for your selected access. Export `PRIVATE_PORT` as its temporary port and
 `MY_TEST_HOST` as the approved DNS name. This manual mode needs no API token.
@@ -177,9 +272,7 @@ permission yourself because the count cannot authenticate the listener.
 
 ## Python
 
-Use Python 3.11 or later. In the virtual environment where you installed
-Proxy Workbench, install the tested SDK with
-`python -m pip install crawlee==1.11.7`. Run from the checkout root.
+Use the environment from [Python package](#python-package).
 
 ```sh
 python - <<'PY'
@@ -202,15 +295,8 @@ the same URL to run once.
 
 ## JavaScript
 
-Use Node.js 24.5 or later. Install Crawlee's basic package in the directory
-containing `monitor.mjs`. For a disposable checkout, run this once from its
-root. The adapter does not need the optional browser or HTTP clients.
-
-```sh
-npm install --prefix integrations/crawlee --no-save --no-package-lock --ignore-scripts --omit=optional @crawlee/basic@4.0.1
-```
-
-Run the check from the checkout root.
+Use Node.js 24.5+ with `@crawlee/basic@4.0.1` available in
+`integrations/crawlee/node_modules`. Run from the checkout root.
 
 ```sh
 node --input-type=module <<'JS'
@@ -237,15 +323,19 @@ link discovery or change of gateway. Stop the private listener when finished.
 
 ## Offline verification
 
-Run `python -m unittest tests.test_crawlee138` from the checkout root.
+Run `python -m unittest tests.test_crawlee138 tests.test_crawlee197.LocalPackages`
+from the checkout root. The packaging tests use local build tools to
+install both packages in temporary directories without a registry.
 The tests substitute Crawlee's documented interfaces. They also exercise
 HTTPX and the Node HTTPS agent with connection attempts intercepted
 before any network access. The Node test needs Node.js 24.5 or later.
 
-With both SDKs installed as above, run the integration tests separately.
+For the integration tests, use the [Python environment](#python-package)
+and make the JavaScript SDK available under
+`integrations/crawlee/node_modules` as for the manual check.
 
 ```sh
-PROXY_WORKBENCH_TEST_CRAWLEE=1 python -m unittest -v tests.test_crawlee164 tests.test_crawlee182 tests.test_crawlee184 tests.test_crawlee193
+PROXY_WORKBENCH_TEST_CRAWLEE=1 python -m unittest -v tests.test_crawlee164 tests.test_crawlee182 tests.test_crawlee184 tests.test_crawlee193 tests.test_crawlee197 tests.test_crawlee_cost197
 ```
 
 A single loopback listener serves the gateway status, accepts CONNECT and
@@ -266,3 +356,6 @@ then exercise call limits, closure, changed approval and depleted budgets.
 The tier tests use a closed loopback port and two live listeners to verify
 ordered selection, session identity and isolation, and a silent standby
 after API errors, revocation, gateway authentication failure or HTTP refusal.
+The installed-package tests import both adapters by package name. They
+verify the supplied hostname and port, the exact number of CONNECT and
+HEAD requests, closure after 429 and rejection of a changed access ID.

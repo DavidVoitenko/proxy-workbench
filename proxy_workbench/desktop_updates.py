@@ -15,6 +15,7 @@ STATE_NAME = 'desktop-updates.json'
 PUBLIC_KEY = 'update-publisher.pub'
 DIRECTORY = 'updates'
 CATALOG = 'updates.json'
+_DOWNLOAD_ACTIONS = {'catalog-download-macos': '.dmg', 'catalog-download-windows': '-windows-x64-setup.exe'}
 _NATIVE_ACTIONS = {'catalog-verify-macos': '.dmg', 'catalog-verify-windows': '-windows-x64-setup.exe'}
 
 
@@ -78,6 +79,34 @@ def _read_catalog(path, remote):
     return stamp, payload
 
 
+def _verify_native(package, candidate, original, recheck, publication=None):
+    # System tools reopen by path. Detect swaps even if the original file is put back.
+    directory = package.parent.lstat()
+
+    def unchanged():
+        recheck()
+        current_dir = package.parent.lstat()
+        if (not os.path.samestat(directory, current_dir)
+                or current_dir.st_ctime_ns != directory.st_ctime_ns
+                or current_dir.st_mtime_ns != directory.st_mtime_ns):
+            raise check.Refusal('changed_during_check')
+        check._require_unchanged(package, original)
+
+    try:
+        if package.suffix == '.exe':
+            certificate, pin = desktop_updates_windows.verify_setup(package, candidate, unchanged)
+            # Windows ctime can reflect creation time even after a write.
+            check._artifact_digest(package, original, candidate.sha256)
+            details = dict(windows_verified=True, certificate_sha256=certificate, code='windows_signature_verified')
+        else:
+            team = desktop_updates_macos.verify_image(package, candidate, unchanged)
+            pin = publication(unchanged) if publication else None
+            details = dict(macos_verified=True, developer_team=team, code='macos_installer_required')
+    finally:
+        unchanged()
+    return details, pin
+
+
 def _inspect(data, current, *, cached=None, expected=None, download=None, native_active=None,
              remote=False, fetch=None, highest='', verify_publication=None):
     """Authenticate all pointers before deriving a filename. Only explicit actions access package bytes."""
@@ -117,52 +146,48 @@ def _inspect(data, current, *, cached=None, expected=None, download=None, native
         # user's data was verified. The stopped-data CLI still gates that step.
         check._check_schema(candidate, db.SCHEMA_VERSION)
         package = folder / name
+        platform = 'windows' if package.suffix == '.exe' else 'macos'
+        signature = None
         if download:
+            # Keep installer bytes in staging through both checks. A failed
+            # platform check must never leave a published package or an install token.
+            def verify_staged(path, original, ready):
+                return _verify_native(path, candidate, original, ready)
+
             try:
-                download(package, candidate, recheck)
+                original, signature = download(package, candidate, recheck, verify_staged if native_active else None)
                 result.update(package_verified=True, code='downloaded')
             except check.Refusal as exc:
                 result.update(download_failed=True, code=str(exc))
+                if native_active and str(exc).startswith(platform + '_'):
+                    result[platform + '_verified'] = False
         else:
             original = check._verify_package(package, candidate)
             result.update(package_verified=True, code='package_verified')
             if native_active:
-                # The native tools reopen by path. Detect temporary swaps of the
-                # directory entry, even when the previous file is put back.
-                directory = folder.lstat()
-
-                def unchanged():
+                def active():
                     native_active()
                     recheck()
-                    current_dir = folder.lstat()
-                    if (not os.path.samestat(directory, current_dir)
-                            or current_dir.st_ctime_ns != directory.st_ctime_ns
-                            or current_dir.st_mtime_ns != directory.st_mtime_ns):
-                        raise check.Refusal('changed_during_check')
-                    check._require_unchanged(package, original)
 
-                platform = 'windows' if package.suffix == '.exe' else 'macos'
+                def publication(unchanged):
+                    if not remote and verify_publication:
+                        return verify_publication(catalog, unchanged)
+
                 try:
-                    if platform == 'windows':
-                        certificate, app = desktop_updates_windows.verify_setup(package, candidate, unchanged)
-                        result['_pins'] = (app, key_stamp, stamp, original)
-                        # Windows ctime can reflect creation time even after a write.
-                        check._artifact_digest(package, original, candidate.sha256)
-                        result.update(windows_verified=True, certificate_sha256=certificate,
-                                      code='windows_signature_verified')
-                    else:
-                        team = desktop_updates_macos.verify_image(package, candidate, unchanged)
-                        pin = verify_publication(catalog, unchanged) if not remote and verify_publication else None
-                        if remote or pin:
-                            result['_pins'] = (pin, key_stamp, stamp, original)
-                        result.update(macos_verified=True, developer_team=team, code='macos_installer_required')
+                    signature = _verify_native(package, candidate, original, active, publication)
                 except check.Refusal as exc:
                     if not str(exc).startswith(platform + '_'):
                         raise
                     result[platform + '_verified'] = False
                     result['code'] = str(exc)
-                unchanged()
             check._require_unchanged(package, original)
+        if signature:
+            details, pin = signature
+            result.update(details)
+            if download:
+                result['downloaded'] = True
+            if remote or pin:
+                result['_pins'] = (pin, key_stamp, stamp, original)
     recheck()
     return result, catalog
 
@@ -299,10 +324,13 @@ class _Catalog(version_notice.VersionNotice):
 
         return installer.finish(*request['install'], stopped)
 
-    def _can_use_mirror(self):
-        return (self._host is not None and not self._host._quitting and self._current == PRODUCT_VERSION
+    def _desktop_ready(self):
+        return (self._host is not None and not getattr(self._host, '_quitting', True) and self._current == PRODUCT_VERSION
                 and self._host.server.server_address[0] == '127.0.0.1'
-                and self._host.app.version_notice.catalog is self and not self._state['remote'])
+                and self._host.app.version_notice.catalog is self)
+
+    def _can_use_mirror(self):
+        return self._desktop_ready() and not self._state['remote']
 
     def _check_mirror(self, generation):
         from . import update_preflight_mirrors as mirrors
@@ -395,6 +423,8 @@ class _Catalog(version_notice.VersionNotice):
                     state.update(code='expired')
             if self._host is not None:
                 state['mirror_supported'] = True
+                if state['available'] and not state['package_verified'] and self._desktop_ready():
+                    state['signature_download'] = True
                 if self._mirror and not self._checking:
                     if ('stage_token' in self._mirror
                             and not 0 <= self._clock() - self._mirror['checked_at'] < version_notice.DAY):
@@ -460,14 +490,18 @@ class _Catalog(version_notice.VersionNotice):
             with self._condition:
                 if self._closed or generation != self._generation:
                     raise check.Refusal('download_cancelled')
+                if downloading and native and not self._desktop_ready():
+                    raise check.Refusal('download_cancelled')
+                if downloading and not 0 <= self._clock() - self._state['checked_at'] < version_notice.DAY:
+                    raise check.Refusal('check_required')
 
         def publish(source, destination):
             with self._condition:
                 active()
                 os.link(source, destination)
 
-        def download(package, candidate, recheck):
-            desktop_updates_download.download(package, candidate, recheck, active, publish)
+        def download(package, candidate, recheck, verify):
+            return desktop_updates_download.download(package, candidate, recheck, active, publish, verify)
 
         with self._condition:
             remote = self._state['remote']
@@ -518,7 +552,7 @@ class _Catalog(version_notice.VersionNotice):
             # Package actions never extend remote freshness or replace the pinned state file.
             if lookup and catalog:
                 self._state.update(highest=result['version'], catalog=catalog)
-            elif not remote and cached is None:
+            elif not remote and cached is None and not downloading:
                 # A repeat signature check must not renew a one-shot publication.
                 matched = result.get('macos_verified') and self._pins
                 self._state.update(checked_at=self._state['remote_at'] if matched else int(self._clock()),
@@ -567,8 +601,9 @@ class _Catalog(version_notice.VersionNotice):
                 self._schedule()
                 return
             expected = cached = None
-            downloading = payload.get('action') == 'catalog-download'
-            native = _NATIVE_ACTIONS.get(payload.get('action'))
+            combined = _DOWNLOAD_ACTIONS.get(payload.get('action'))
+            downloading = bool(combined) or payload.get('action') == 'catalog-download'
+            native = combined or _NATIVE_ACTIONS.get(payload.get('action'))
             if downloading or native or payload.get('action') == 'catalog-preview':
                 fields = {'version', 'sha256'}
                 if downloading or native:
@@ -577,8 +612,13 @@ class _Catalog(version_notice.VersionNotice):
                         raise ValueError('confirmation required')
                 keys = fields | ({'action', 'confirm'} if downloading or native else {'action'})
                 status = self.status()
+                if combined:
+                    keys.add('confirm_signature')
+                    if not status.get('signature_download') or payload.get('confirm_signature') is not True:
+                        raise ValueError('signature confirmation required')
                 if (set(payload) != keys or not status['available']
-                        or (native and (not status['package_verified'] or not status['artifact'].endswith(native)))
+                        or (native and not status['artifact'].endswith(native))
+                        or (native and not combined and not status['package_verified'])
                         or any(payload[key] != self._result[key] for key in fields)):
                     raise ValueError('invalid catalog selection')
                 expected = self._state['catalog'], status['artifact']
@@ -627,7 +667,7 @@ class DesktopUpdates(version_notice.VersionNotice):
             return self.status()
         if isinstance(payload, dict) and payload.get('action') in (
                 'catalog-configure', 'catalog-remote', 'catalog-check', 'catalog-preview', 'catalog-download',
-                *_NATIVE_ACTIONS):
+                *_NATIVE_ACTIONS, *_DOWNLOAD_ACTIONS):
             self.catalog.action(payload)
             return self.status()
         return super().action(payload)

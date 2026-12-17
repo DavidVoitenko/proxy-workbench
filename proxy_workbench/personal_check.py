@@ -186,7 +186,7 @@ def private_client(endpoint, address, auth, config, *, target_context=None, targ
     # HTTPX does not expose a resolver parameter. A transport version
     # without this hook must fail closed instead of resolving again.
     targets = config.get('targets') or []
-    if any('ipv6_pin' in target for target in targets):
+    if any('ipv6_pin' in target or '_ipv4_pin' in target for target in targets):
         from . import personal_check_ipv6
         if len(targets) != 1 or (target_url is not None and target_url != targets[0]['url']):
             raise ValueError('unexpected_target')

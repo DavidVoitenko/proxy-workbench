@@ -6,6 +6,60 @@ This comparison reads the saved [account ledger](provider-budget.md).
 It does not contact the provider, open a payment page, change a quota or
 edit a session.
 
+## Compare two saved Decodo readings
+
+Use this source-checkout command for the single [Decodo Residential
+sub-user](provider-adapters.md#decodo-residential) connected in **System**
+storage. The provider can count other clients using that login. This
+comparison measures the change in its reported counter between two local
+sync times. It cannot verify a billing period, payment or invoice.
+
+1. With the personal gateway stopped, use the saved reading from a
+   successful Decodo connection or refresh. In the commands below, replace
+   `DIR` with the existing data directory containing `personal.sqlite3`.
+   Save the starting reading **before** using the gateway.
+
+   ```sh
+   python -m proxy_workbench provider-invoice start --data-dir DIR
+   ```
+
+2. Use the managed entry through the personal gateway. Start in a later
+   second than the first sync. Stop the gateway, let the last second of
+   the session finish, then use **Refresh Decodo** once in **Sources**.
+   A scheduled refresh also counts. Keep the gateway stopped until the
+   comparison finishes.
+
+   ```sh
+   python -m proxy_workbench provider-invoice compare --data-dir DIR
+   ```
+
+Both commands work offline. The separate Desktop refresh contacts
+Decodo. Neither command resolves credentials. Each `start` replaces
+one private baseline with the sync time, counter, limit, local lifetime
+bytes and an opaque binding to the connection and entry. Disconnecting
+Decodo removes the baseline. `compare` is read-only and can be repeated.
+The JSON contains no account names or IDs. Treat its timestamps and
+traffic data as private.
+
+The interval uses the two saved sync times in UTC Unix seconds, including
+`start` and excluding `end`. The time a provider processes traffic can
+differ. For example, a rise from 1.13 to 1.130000117 GB gives
+`provider_change_bytes` of 117 at 1,000,000,000 bytes per GB. If
+`gateway_bytes` is 100, `provider_minus_gateway_bytes` is 17.
+Local bytes include both directions and already include `failed_bytes`.
+Rounding, reporting delays and other clients can affect the difference.
+Even a rising counter can conceal a reset between readings. The saved
+data lacks a provider period ID, so `billing_period_verified` is always
+false. Use a provider export below for a known billing period.
+
+On error the CLI exits with status 2 and omits the difference. For
+`new_sync_required`, obtain the next successful reading. For a missed
+refresh (`reading_gap`), falling counter, changed limit or login, start
+a new interval. The same applies if a session straddles either boundary,
+the meter ran after sync, or there are missing, unfinished, unverified
+or unattributed sessions. Only whole sessions for the exact entry count.
+Their sum must match the change in its settled lifetime counter.
+
 ## Prepare the CSV
 
 Use an invoice export for one provider, one storage location, one currency

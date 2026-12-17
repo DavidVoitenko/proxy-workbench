@@ -2,6 +2,10 @@
 
 Under **Sources → Providers**, pick a provider and storage mode first. Each storage mode can hold one account each for Webshare, Proxy-Cheap, Proxy-Seller and Decodo Residential. A single import or refresh runs at a time. Activating a second provider leaves the first provider’s key, rows and schedule in place.
 
+The [IPRoyal Datacenter adapter](iproyal.md#connect-a-local-export) reads a
+private file you maintain. It has its own schedule and confirmation. It
+does not send an API key, contact the dashboard or count as a remote sync.
+
 | Provider | How to connect | Supported input |
 | --- | --- | --- |
 | [Webshare](https://apidocs.webshare.io/proxy-list/list) | API key | Direct list on the default plan. Every page must arrive with a consistent count. |

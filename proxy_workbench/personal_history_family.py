@@ -1,4 +1,4 @@
-"""Offline comparison of two saved HTTPS checks for each selected private access."""
+"""Compare live or saved family checks for each selected private access."""
 from __future__ import annotations
 
 from collections import Counter
@@ -53,7 +53,10 @@ def _attempt(summary, key, family, since, now):
     if ((trimmed is not None and at <= trimmed)
             or (site['target_family'] or site.get('attempted_family')) != family):
         return dict(result='ambiguous', checked_at=at, exit_family=None)
-    status = site['status']
+    return outcome(site['status'], at, site['exit_family'])
+
+
+def outcome(status, at, exit_family=None):
     if status == 'passed':
         result = 'passed'
     elif status in history.PROXY_FAILURES:
@@ -62,10 +65,10 @@ def _attempt(summary, key, family, since, now):
         result = 'site_failure'
     else:
         result = 'inconclusive'
-    return dict(result=result, checked_at=at, exit_family=site['exit_family'], status=status)
+    return dict(result=result, checked_at=at, exit_family=exit_family, status=status)
 
 
-def _verdict(v4, v6):
+def verdict(v4, v6):
     left, right = v4['result'], v6['result']
     if left == right == 'missing':
         return 'no_checks'
@@ -100,7 +103,7 @@ def report(connections, items, body):
             raise PersonalError('check_selection_changed')
         v4, v6 = (_attempt(summary, key, family, since, now) for key, family in zip(keys, (4, 6)))
         cut = summary['trimmed_at']
-        rows.append(dict(position=position, ipv4=v4, ipv6=v6, verdict=_verdict(v4, v6),
+        rows.append(dict(position=position, ipv4=v4, ipv6=v6, verdict=verdict(v4, v6),
                          truncated=cut is not None and cut >= since))
     return dict(as_of=now, window=body['window'], max_gap_s=_MAX_GAP,
                 counts=dict(Counter(row['verdict'] for row in rows)), rows=rows)

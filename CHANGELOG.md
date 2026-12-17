@@ -6,6 +6,10 @@ The format follows Keep a Changelog and semantic versioning.
 
 ### Integrated source changes awaiting acceptance
 
+- Speed up first searches in large personal collections and filtered API pages. Compare the same HTTPS site over pinned IPv4 and IPv6 addresses. Follow a private IPRoyal export and compare saved Decodo readings.
+- Provide local Crawlee packages with a session-bound proxy configuration and a checked limit for paid routes. Run the Crawl4AI or Firecrawl converter in offline Docker Compose workers.
+- Add an optional Linux startup guard, restrict removal while other services depend on it and resume a previously approved Windows port after fresh network checks. Verify OS signatures before saving a Desktop download and prepare private alert review packets.
+
 - Serve an approved OpenClash, HomeProxy, Passwall2 or Podkop selection to one router over temporary private HTTPS. Recheck measurements and consent before each response. Add Windows support for owner-only TLS files.
 
 - Reuse verified search queues and in-flight history reads, keep recovery state through source report replacement, distinguish local socket pressure and compare failures across independently measured paths.

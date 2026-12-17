@@ -112,6 +112,80 @@ counters, so the result reports `identity_verified: false`. Any process in the
 same network namespace can use the listener while it is running. Stop the
 monitor before closing or restarting the listener.
 
+## Pass one approved port to a local application
+
+Use the [authenticated Desktop helper](#select-the-approved-port-through-desktop)
+with one personal gateway whose metered grant allows only your exact HTTPS
+host. Keep the application and listener in the same network namespace.
+A container with its own loopback cannot reach this address.
+
+```python
+reply = run_monitor("--client-settings", "crawl4ai")
+reply.check_returncode()
+from crawl4ai import CrawlerRunConfig
+config = CrawlerRunConfig(**json.loads(reply.stdout)["settings"])
+```
+
+For [Crawl4AI](https://docs.crawl4ai.com/advanced/proxy-security/), this
+sets `proxy_config.server` on your run configuration. For a trusted local
+[Firecrawl installation](https://docs.firecrawl.dev/contributing/self-host),
+use `run_monitor("--client-settings", "firecrawl")`. Check its return code
+and add the returned `settings` mapping to the service's launch environment.
+It contains only `PROXY_SERVER`, with the loopback address and port.
+Clear any old proxy credentials and prevent direct egress in the application
+environment. Keep private destinations blocked at the gateway. Never
+expose an unrestricted scraping service or the Desktop API to other users.
+
+The command verifies the Desktop access, service name and limits again
+after the readiness probe. It does not configure or start a third-party
+service. Treat the returned setting as valid for this run only. External
+software must stop on refusal or loss of the approved route. Workbench
+cannot control requests an independent application sends outside its proxy.
+
+## Run the converters with Docker Compose
+
+This opt-in path uses the same [owner marker and HTTPS limits](#compare-one-page)
+as the Podman path. Only Workbench contacts your personal listener. The
+worker receives checked HTML over stdin and emits one SHA-256 digest.
+It has no network interface for external traffic, host mounts or Desktop
+credentials. The converter works on a static page, without launching a
+browser or a Firecrawl API server.
+
+On a trusted Linux machine with local Docker Engine and Compose, use a
+regular account already authorized for `/var/run/docker.sock`. Docker access
+is powerful. Do not grant it to untrusted users. Review the
+[Compose build file](../integrations/compose.monitors.yaml) and the two
+Containerfiles first. Building fetches dependencies. Monitoring uses only
+a matching local image and never downloads a replacement.
+
+```sh
+docker compose -f integrations/compose.monitors.yaml build crawl4ai firecrawl
+crawl_id="$(docker image inspect --format '{{.Id}}' localhost/workbench-crawl4ai:0.9.0)"
+fire_id="$(docker image inspect --format '{{.Id}}' localhost/workbench-firecrawl:1af9901a5d61)"
+```
+
+Review the two image IDs. Store approved values with your private job
+settings. Do not rediscover a mutable image tag on each scheduled check.
+Use the port, page, owner and public marker from the [page check](#compare-one-page).
+
+```sh
+proxy-workbench change-monitor --personal-port "$personal_port" --confirm-personal \
+  --crawl4ai "$page" --confirm-owner "$owner" --owner-meta "$marker" \
+  --compose-worker "$crawl_id"
+proxy-workbench change-monitor --personal-port "$personal_port" --confirm-personal \
+  --firecrawl "$page" --confirm-owner "$owner" --owner-meta "$marker" \
+  --compose-worker "$fire_id"
+```
+
+Both commands also accept `--desktop-stdin` instead of `--personal-port`.
+Use a separate [state directory](#compare-with-the-last-successful-check)
+for each image and set of pages. Replacing the converter requires reviewing
+the new image ID and starting a new history. The previous history remains
+intact. `compose_image_mismatch` means the tag does not match your supplied
+ID or the image declares a volume. `compose_unavailable` means the local
+CLI, daemon, Compose validation or isolated run failed. A failed preflight
+stops before the HTTPS request. There is no fallback to another route.
+
 ## Run locally with Compose
 
 Use **native Docker Engine on Linux** on a trusted machine. The
@@ -139,7 +213,7 @@ free of symlinks, apostrophes and backslashes. The separate
 `proxies.json`, an empty writable `datastore/` and private `monitor.env` with
 a unique project name, file locations, owner IDs and a temporary UI port.
 Keep the directory private, especially after the monitor creates access
-tokens and page history in the datastore. The command never starts Docker.
+tokens and page history in the datastore. Preparing the files never starts Docker.
 
 ```sh
 stack=integrations/changedetection/compose.yaml
@@ -435,6 +509,16 @@ and conversion, private exports and preservation of the last good digest.
 Page-set tests use the loopback HTTPS fixture with a substitute worker,
 clock delay and Desktop approval. They check request order, independent
 comparisons, changed ports, early refusal and atomic state updates.
+
+In an isolated Linux ARM64 guest with Docker 28.5.2 and Compose 2.40.3,
+[the CLI](../tests/test_monitor_compose197.py) checked a synthetic HTTPS
+service, connected a real personal listener and compared two different
+versions of the page through that port. The installed Crawl4AI 0.9.0
+converter and the compiled Firecrawl Go converter each detected the change.
+Stopping the listener prevented a third read and kept the prior digest.
+The test used temporary client credentials and a non-forwarding loopback
+endpoint. The images were assembled from local inputs. External page access,
+the online image builds and a complete Firecrawl server were not tested.
 
 A separate ARM64 Linux guest with only loopback ran Compose 2.40.3 and
 changedetection.io 0.71.3. After `up --wait`, the monitor API confirmed the

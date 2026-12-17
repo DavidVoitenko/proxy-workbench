@@ -63,7 +63,20 @@ set -- vpn-policy linux-guard --profile ./personal-default-tun.yaml \
 proxy-workbench "$@"
 ```
 
-Check the displayed UID, architecture, table, hashes and scope. Supply
+By default both units start manually. For an **always-on guard**, read
+[the boot requirements](#enable-the-guard-at-boot) first. If you have local
+console access and accept losing network access for all users on every boot,
+add both options to the preview and write commands. In the shell above run
+the following before copying any confirmation.
+
+```sh
+set -- "$@" --always-on --confirm-network-loss
+proxy-workbench "$@"
+```
+
+Check the displayed UID, architecture, table, hashes and scope. For boot
+protection also check `always_on`, `network_managers` and the warning.
+Switching modes invalidates the previous confirmation. Supply
 the exact confirmation from this preview to write the files.
 
 ```sh
@@ -126,6 +139,56 @@ This is not a forwarded-traffic policy. The rules have no generic exception
 for established connections. Another firewall can still block these paths.
 If the table already exists, creation fails instead of replacing it.
 
+## Enable the guard at boot
+
+**This can leave the computer offline after every restart.** Use the
+`--always-on` pair only on a machine with local storage and a local
+administrator console. Verify that the uplink can work with the strict
+output rules, for example with static addressing. A DHCP lease may fail
+to renew. Keep the [recovery steps](#local-recovery) available offline.
+
+Check which service configures each uplink. Use this mode only with
+`systemd-networkd.service`, `NetworkManager.service` or `networking.service`.
+The guard runs before [network-pre.target](https://man7.org/linux/man-pages/man7/systemd.special.7.html)
+and those services. Enabling it adds [required dependencies](https://man7.org/linux/man-pages/man5/systemd.unit.5.html)
+to all three, even on a system with just one installed. If the hash check
+or rule load fails at startup, systemd blocks the listed managers from
+starting. A manual start on an already connected system cannot undo earlier
+traffic. This mode cannot cover networking in the initramfs, independent
+interface scripts, a different manager or a later firewall reset.
+
+First test the installed pair locally as above. Set `REVIEWED_TABLE`
+to the exact table name from the preview. From the administrator console,
+stop only the tunnel and compare the remaining rules with `enable.nft`.
+Continue only if they match. Enable **only the guard** for future boots.
+
+```sh
+systemctl stop proxy-workbench-tun.service
+systemctl is-active proxy-workbench-guard.service
+nft -n list table inet "${REVIEWED_TABLE:?}"
+```
+
+```sh
+systemctl enable proxy-workbench-guard.service
+systemctl is-enabled proxy-workbench-guard.service
+```
+
+Check that the actual manager lists `proxy-workbench-guard.service` in
+both `Requires` and `After` with `systemctl show -p Requires -p After`
+followed by its service name. Stop and investigate any missing dependency.
+On the next local boot check the unit and the exact table name recorded
+in the preview before starting the tunnel.
+
+```sh
+systemctl is-active proxy-workbench-guard.service
+nft -n list table inet "${REVIEWED_TABLE:?}"
+systemctl start proxy-workbench-tun.service
+```
+
+The tunnel still starts manually. Output stays restricted while the
+tunnel is stopped, if its startup fails or if the core exhausts its retries.
+Enabling the guard does not continuously monitor or repair the table.
+
 ## Operate the installed services
 
 Run [the status command](vpn-linux-status.md) as an ordinary user.
@@ -140,7 +203,8 @@ with `PROXY_WORKBENCH_HOST_VPN=1`. Open **Sources → VPN setup → Installed
 Linux tunnel**. If the panel is hidden, enable VPN setup for the session
 first. The administrator must have authorized this user to control the two
 specific units. The app does not change policy or request elevation.
-Leave management to the local administrator if that permission is absent.
+With boot protection enabled, reserve guard stop permission for the local
+administrator. Leave any action without permission to that administrator.
 Desktop uses the installed profile, independent of the current selection
 in the export form. Review each action and refresh stale status before retrying.
 
@@ -149,7 +213,11 @@ in the export form. Review each action and refresh stale status before retrying.
 - **Stop tunnel and keep protection** leaves the guard in place, blocking
   ordinary traffic. Closing Desktop does not stop these system services.
 - **Remove traffic block** is a separate confirmation available once the
-  tunnel is down. It permits ordinary routing again.
+  tunnel is down. With manual units this permits ordinary routing again.
+  **With boot protection enabled, use local recovery instead.** Desktop
+  withholds the removal action if startup is enabled, another service
+  depends on the guard or systemd cannot confirm the dependency state.
+  A previous confirmation expires when these dependencies change.
 
 [Restart delays](https://man7.org/linux/man-pages/man5/systemd.service.5.html)
 start at one second, then two, four and eight seconds. The unit limits
@@ -166,6 +234,20 @@ systemctl stop proxy-workbench-tun.service
 systemctl status proxy-workbench-tun.service
 ```
 
+If you enabled boot protection, disable it **before** stopping the
+guard. This removes the boot and manager dependencies while the current
+rules stay in place. Skip this step for the default manual pair.
+
+```sh
+systemctl disable proxy-workbench-guard.service
+systemctl is-enabled proxy-workbench-guard.service
+```
+
+Expect `disabled` and a nonzero exit from the last command. Confirm that
+the manager no longer requires the guard. If the manager is down after
+a failed boot, start that machine's usual manager from the local console
+once the guard has been released.
+
 ```sh
 systemctl stop proxy-workbench-guard.service
 ```
@@ -174,13 +256,14 @@ If the guard remains after a failed stop, inspect the exact table from
 the preview and verify the removal file against the original hash.
 Only for that same table, use `nft -f /etc/proxy-workbench/remove.nft`.
 Do not flush unrelated rules. Inspect routes and the firewall again.
-These units do not enable startup on boot. A reboot or externally removed
-table can permit direct traffic. The guard does not protect against a
-privileged local process or a compromised service account.
+After disabling startup, the pair can be used manually. A reboot without
+the enabled guard or an externally removed table can permit direct traffic.
+The guard does not protect against a privileged local process or a
+compromised service account.
 
 ## Verification scope
 
-The real service pair ran on Debian ARM64 with systemd 257 in a disposable
+The manual service pair ran on Debian ARM64 with systemd 257 in a disposable
 Linux guest without an external network adapter. A veth link connected
 two isolated namespaces. The test used a dedicated UID for the core and
 a separate, authorized operator for the three actions. The Desktop control
@@ -195,7 +278,20 @@ remained and systemd restarted the core. A fresh request then succeeded.
 The virtual uplink capture found no application traffic outside the
 selected exit. The two stop actions restored both routes and removed
 the dedicated table. The test checked one crash and recovery in a running
-session. It did not cover physical network changes or reboot persistence.
+session. It did not cover physical network changes.
+
+A separate cold boot into `multi-user.target` on Debian ARM64 with systemd
+257 loaded the opt-in guard before `network-pre.target` and before any
+virtual uplink existed. The core stayed off until manually started. Five
+blocked probes were counted during a forced outage. After the tunnel stopped,
+Desktop withheld release until startup was disabled. The guard remained
+active through disablement. Stopping it separately restored both routes.
+In a second disposable guest, a deliberately changed rules file failed
+verification and prevented a dependent test `networking.service` from
+starting. This used systemd with a stand-in service and no physical NIC.
+Real network managers, early network boot and other firewalls still need
+host-specific review. [Offline tests](../tests/test_guard197.py) also
+check consent and confirmation binding.
 
 [Browser tests](../tests/test_linux_controls193.py) used a substitute
 service manager for the buttons. The [profile export](../tests/test_default_tun193.py)

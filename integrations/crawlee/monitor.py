@@ -120,12 +120,22 @@ def _listening(port):
     return True
 
 
-@asynccontextmanager
-async def tiered_desktop_session(*, tiers, owner_host: str, max_checks: int):
-    """Yield (check, one-based tier) after selecting one approved personal listener."""
+async def _approved_tier(*, tiers, owner_host, max_checks, paid_limit_bytes):
     _validate_session(owner_host, max_checks)
-    if type(tiers) not in (list, tuple) or not 1 <= len(tiers) <= 3:
+    if type(tiers) not in (dict, list, tuple) or not 1 <= len(tiers) <= 3:
         raise ValueError('Specify 1 to 3 approved Desktop tiers')
+    if type(tiers) is dict:
+        labels = [label for label in ('free', 'owned', 'paid') if label in tiers]
+        if len(labels) != len(tiers):
+            raise ValueError('Invalid Desktop tier')
+        tiers = [tiers[label] for label in labels]
+    else:
+        labels = list(range(1, len(tiers) + 1))
+    if 'paid' in labels:
+        if type(paid_limit_bytes) is not int or not 1 <= paid_limit_bytes <= 2**53 - 1:
+            raise ValueError('Specify the maximum approved paid device allowance in bytes')
+    elif paid_limit_bytes is not None:
+        raise ValueError('The paid limit requires a named paid tier')
     routes = []
     ports = set()
     for tier in tiers:
@@ -139,16 +149,76 @@ async def tiered_desktop_session(*, tiers, owner_host: str, max_checks: int):
         ports.update((port, api_port))
         routes.append((port, route))
 
-    for index, (port, route) in enumerate(routes, 1):
+    for label, (port, route) in zip(labels, routes):
         initial = await asyncio.to_thread(route)
         if initial[0] != port:
             raise RuntimeError('Gateway changed')
+        # A local declaration cannot impose a billing cap. Check the actual
+        # Desktop-enforced session limit before opening even the probe.
+        if label == 'paid' and ('device_budget' not in initial[1]
+                                or initial[1]['device_budget'] > paid_limit_bytes):
+            raise RuntimeError('Paid device allowance unavailable or above the approved limit')
         if not await asyncio.to_thread(_listening, port):
             continue
-        async with _pinned_session(route, initial, owner_host, max_checks) as check:
-            yield check, index
-        return
+        return route, initial, label
     raise RuntimeError('No approved listener available')
+
+
+@asynccontextmanager
+async def tiered_desktop_session(*, tiers, owner_host: str, max_checks: int, paid_limit_bytes=None):
+    """Select one approved listener. Named tiers use free, owned, paid order."""
+    route, initial, label = await _approved_tier(
+        tiers=tiers, owner_host=owner_host, max_checks=max_checks, paid_limit_bytes=paid_limit_bytes)
+    async with _pinned_session(route, initial, owner_host, max_checks) as check:
+        yield check, label
+
+
+@asynccontextmanager
+async def desktop_proxy_configuration(*, tiers, owner_host: str, max_routes: int, paid_limit_bytes=None):
+    """Provide one bounded SDK proxy configuration. The gateway enforces the approved host."""
+    from urllib.parse import urlsplit
+
+    route, initial, label = await _approved_tier(
+        tiers=tiers, owner_host=owner_host, max_checks=max_routes, paid_limit_bytes=paid_limit_bytes)
+    port = initial[0]
+    remaining = max_routes
+    open_session, busy = True, False
+    first = object()
+    pinned = first
+
+    async def resolve(session_id=None, request=None):
+        nonlocal open_session, busy, remaining, pinned
+        if not open_session or busy or not remaining:
+            raise RuntimeError('Session closed or busy')
+        busy = True
+        try:
+            if session_id is not None and type(session_id) is not str:
+                raise ValueError('Unexpected session')
+            if pinned is first:
+                pinned = session_id
+            elif session_id != pinned:
+                raise RuntimeError('Session changed')
+            if request is not None:
+                url = urlsplit(str(request.url))
+                if (url.scheme != 'https' or url.netloc not in (owner_host, owner_host + ':443')
+                        or request.method not in ('HEAD', 'GET')):
+                    raise ValueError('Unexpected request')
+            if (await asyncio.to_thread(route) != initial
+                    or await asyncio.to_thread(check_gateway, port=port) != 1
+                    or await asyncio.to_thread(route) != initial or not open_session):
+                raise RuntimeError('Gateway changed')
+            remaining -= 1
+            return f'http://127.0.0.1:{port}'
+        except BaseException:
+            open_session = False
+            raise
+        finally:
+            busy = False
+
+    try:
+        yield ProxyConfiguration(new_url_function=resolve), label
+    finally:
+        open_session = False
 
 
 async def monitor_from_desktop(*, api_port: int, api_token: str, access_id: str, owner_host: str) -> int:

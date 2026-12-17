@@ -486,7 +486,12 @@ def main(argv=None):
                        help='I control this profile and exit. Installing these rules affects every local user')
     guard.add_argument('--systemd', choices=('arm64', 'amd64'),
                        help='Also prepare systemd units for a dedicated Linux UID and GID with the same number')
-    guard.add_argument('--confirm', help='Write only the reviewed pair. Does not change network settings')
+    guard.add_argument('--always-on', action='store_true',
+                       help='Prepare the guard for startup before network setup. Requires --systemd and '
+                            '--confirm-network-loss. The tunnel still starts manually')
+    guard.add_argument('--confirm-network-loss', action='store_true',
+                       help='I have local console access and accept losing network access for all users on every boot')
+    guard.add_argument('--confirm', help='Write only the reviewed files. Does not change network settings')
     validate = commands.add_parser('validate', allow_abbrev=False)
     validate.add_argument('file', type=Path, help='Local JSON file or - for stdin')
     explain = commands.add_parser('explain', allow_abbrev=False,
@@ -514,7 +519,8 @@ def main(argv=None):
         if args.command == 'linux-guard':
             from . import vpn_linux_guard
             plan = vpn_linux_guard.plan(args.profile, args.output, args.core_uid,
-                                        confirm_owner=args.confirm_owner, confirm=args.confirm, systemd=args.systemd)
+                                        confirm_owner=args.confirm_owner, confirm=args.confirm, systemd=args.systemd,
+                                        always_on=args.always_on, confirm_network_loss=args.confirm_network_loss)
             print(json.dumps(plan))
             return 0
         if args.blocklist and len(args.blocklist) != 1:

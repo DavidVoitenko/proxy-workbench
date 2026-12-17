@@ -260,10 +260,14 @@ def _parser():
     destination.add_argument('--output', type=Path, help='New proxies.json. Omit all destinations to check only.')
     destination.add_argument('--compose-dir', type=Path,
                              help='Prepare the Linux Compose example in an empty private directory')
+    destination.add_argument('--client-settings', action=_Once, choices=('crawl4ai', 'firecrawl'),
+                             help='Return the confirmed loopback proxy setting for a local client. Requires Desktop')
     destination.add_argument('--crawl4ai', action=_Once, metavar='HTTPS_URL',
                              help='Check one owned page with a local offline Crawl4AI worker on Linux')
     destination.add_argument('--firecrawl', action=_Once, metavar='HTTPS_URL',
                              help='Check one owned page with the offline Firecrawl Markdown converter on Linux')
+    parser.add_argument('--compose-worker', action=_Once, metavar='IMAGE_ID',
+                        help='Use local Docker Compose instead of Podman, with a reviewed sha256: image ID')
     parser.add_argument('--also-page', action='append', metavar='HTTPS_URL',
                         help='Check another page on the same host in sequence (up to 4 more, requires --state-dir)')
     parser.add_argument('--confirm-owner', action=_Once, metavar='HOST', help='Repeat the hostname you operate')
@@ -284,16 +288,27 @@ def main(argv=None):
         if args.desktop_stdin:
             from .change_monitor_desktop import DesktopSession
             desktop = DesktopSession.from_stdin()
-        if args.crawl4ai is not None or args.firecrawl is not None:
+        if args.client_settings is not None:
+            if (desktop is None or any(value is not None for value in (
+                    args.reuse_seconds, args.owner_meta, args.also_page, args.compose_worker, args.baseline, args.state_dir))):
+                raise MonitorError('invalid_arguments')
+            route = _Route(None, args.confirm_personal, desktop, args.confirm_owner)
+            route.ready()
+            settings = ({'PROXY_SERVER': route.url} if args.client_settings == 'firecrawl'
+                        else {'proxy_config': {'server': route.url}})
+            result = dict(ok=True, identity_verified=True, client=args.client_settings, settings=settings)
+        elif args.crawl4ai is not None or args.firecrawl is not None:
             from .change_monitor_crawl4ai import monitor
             if args.reuse_seconds is not None:
                 raise MonitorError('invalid_arguments')
             engine, url = ('firecrawl', args.firecrawl) if args.firecrawl is not None else ('crawl4ai', args.crawl4ai)
             result = monitor(url, engine=engine, port=args.personal_port, confirmed=args.confirm_personal,
                              owner=args.confirm_owner, marker=args.owner_meta, baseline=args.baseline,
-                             state_dir=args.state_dir, desktop=desktop, also_pages=args.also_page or ())
+                             state_dir=args.state_dir, desktop=desktop, also_pages=args.also_page or (),
+                             compose_worker=args.compose_worker)
         else:
-            if any(value is not None for value in (args.owner_meta, args.baseline, args.state_dir, args.also_page)):
+            if any(value is not None for value in (args.owner_meta, args.baseline, args.state_dir, args.also_page,
+                                                   args.compose_worker)):
                 raise MonitorError('invalid_arguments')
             result = prepare(args.personal_port, confirmed=args.confirm_personal, output=args.output,
                              reuse_seconds=300 if args.reuse_seconds is None else args.reuse_seconds,

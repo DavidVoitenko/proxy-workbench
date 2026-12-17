@@ -13,7 +13,7 @@ from tests import test_personal_browser as browser
 class Setup:
     def mock_services(self):
         self.panel = controls.Panel()
-        self.stamps = self.enterContext(patch.object(controls, '_units', return_value=['initial']))
+        self.stamps = self.enterContext(patch.object(controls, '_units', return_value=(['initial'], True)))
         self.conflict = self.enterContext(patch.object(controls, '_conflict', return_value=False))
         self.state = dict(ready=False, core='stopped', guard_unit='stopped', interface='missing',
                           ipv4='other', ipv6='other', firewall_verified=False)
@@ -51,6 +51,27 @@ class Decisions(Setup, unittest.TestCase):
         self.assertIn(action, reply['actions'])
         return dict(action=action, confirm=True, token=reply['token'])
 
+    def test_preexisting_release_token_does_not_override_new_boot_settings(self):
+        self.state['guard_unit'] = 'active'
+        previous = self.plan('release')
+        self.stamps.return_value = (['initial'], False)
+        with self.assertRaisesRegex(VpnError, 'preview_expired'):
+            self.send(**previous)
+        view = self.send(action='status')
+        self.assertEqual(view['actions'], ['start'])
+        self.assertTrue(view['release_managed'])
+        self.assertFalse(self.commands)
+
+    def test_guard_release_requires_known_dependency_state(self):
+        manual = dict(UnitFileState='static', RequiredBy=controls.status._CORE, BoundBy='')
+        self.assertTrue(controls._manual_release(manual))
+        self.assertTrue(controls._manual_release(dict(manual, UnitFileState='disabled')))
+        for changed in (dict(UnitFileState='enabled'), dict(UnitFileState='enabled-runtime'),
+                        dict(RequiredBy='NetworkManager.service'), dict(BoundBy='networking.service')):
+            self.assertFalse(controls._manual_release(manual | changed))
+        for field in manual:
+            self.assertFalse(controls._manual_release({k:v for k,v in manual.items() if k != field}))
+
     def test_explicit_decisions_are_distinct_and_one_use(self):
         start = self.plan('start')
         self.send(**start)
@@ -68,7 +89,7 @@ class Decisions(Setup, unittest.TestCase):
 
     def test_stale_review_and_holds_never_change_service_state(self):
         start = self.plan('start')
-        self.stamps.return_value = ['replaced']
+        self.stamps.return_value = (['replaced'], True)
         with self.assertRaises(VpnError):
             self.send(**start)
         start = self.plan('start')

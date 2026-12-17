@@ -65,7 +65,7 @@ def _published(tag, candidate, name):
     return commit, digests
 
 
-def download(destination, candidate, recheck, active, publish):
+def download(destination, candidate, recheck, active, publish, verify_signature=None):
     """The worker alone owns staging. Publish with an exclusive hard link."""
     try:
         folder = https._local(destination.parent)
@@ -111,9 +111,16 @@ def download(destination, candidate, recheck, active, publish):
             origin.verify_files(staging, [origin.INDEX, name], digests, commit)
             ready()
             check._require_unchanged(staged, stamp)
+            signature = verify_signature(staged, stamp, ready) if verify_signature else None
+            ready()
+            check._require_unchanged(staged, stamp)
             publish(staged, destination)
-        if check._stamp(destination)[:4] != stamp[:4]:  # link count changes ctime
+        published = check._stamp(destination)
+        if published[:4] != stamp[:4]:  # link count changes ctime
             raise check.Refusal('changed_during_check')
+        if verify_signature:
+            check._artifact_digest(destination, published, candidate.sha256)
+        return published, signature
     except origin.VerificationError as exc:
         raise check.Refusal(exc.code) from None
     except FileExistsError:

@@ -124,3 +124,35 @@ Exit 0 means no alerts in the matching reports from the last seven days. It does
 To query existing reports, replace `--reports ./reports` with `--lookup-hashes` and provide `PWB_VT_API_KEY` through a secret manager. Check the [API terms and limits](https://docs.virustotal.com/reference/public-vs-premium-api) for your use first. The tool sends only a digest and authentication header to VirusTotal. A lookup reveals the caller's IP and interest in the file. The tool never uploads samples, requests rescans or contacts vendors.
 
 The release workflow opts in with the repository variable `PWB_VT_REVIEW=enabled` and secret `PWB_VT_API_KEY`. For each job, the gate checks that job's packages before attaching them. Missing reports, including those for never-seen binaries, stop the job. A failure cannot retract attachments already uploaded by another job.
+
+### Приватный пакет для разбора предупреждения Windows
+
+Для сопровождающего выпуска. Сохраните полные отчёты VirusTotal v3 с таблицей `last_analysis_results`. Подготовьте закрытую локальную папку `private` вне каталога выпуска и синхронизируемых папок. На Windows проверьте, кому разрешён доступ к этой папке. Замените `vVERSION` тегом выпуска, `COMMIT` полным хешем исходного коммита (40 строчных шестнадцатеричных символов). Сверьте их по независимому источнику. Укажите точное имя сборки.
+
+```sh
+python packaging/review_release_reports.py --reports ./reports --review-packet ./private/review.json --tag vVERSION --commit COMMIT --checksums ./dist/SHA256SUMS ./dist/proxy-workbench-VERSION-windows-x64-setup.exe
+```
+
+Можно перечислить несколько файлов Windows x64, включая CLI, GUI, установщик и архивы portable или embedded. До публикации общего списка опустите `--checksums ./dist/SHA256SUMS`, если рядом с каждым файлом есть его `.sha256`. Команда сверяет имена и SHA-256 с указанными суммами. Тег, коммит и ссылки описывают заявленное происхождение. Команда не проверяет публикацию, аттестацию или подпись. [Проверьте происхождение отдельно](#проверка-выпуска-через-github).
+
+- При отметках `suspicious` или `malicious` команда сохраняет новый JSON только по отмеченным файлам, выводит `packet_written: true` и возвращает **1**. Выпуск остаётся на паузе. Признак `stale` указывает на анализ старше семи дней.
+- Без таких отметок пакет не создаётся. Смотрите код выхода и статус каждого файла, включая `no_report`. Ошибка сумм, неполная таблица движков или попытка перезаписать пакет дают код **2**.
+- В JSON входят имена сборок, размеры, хеши, время анализа, счётчики, известные движки и категории. Неизвестное имя или отсутствующая ссылка обозначены `null`. В этом случае сверьтесь с исходным отчётом и [рекомендациями VirusTotal](https://docs.virustotal.com/docs/false-positive). Образцы, пути, ключи и произвольный текст отчёта в пакет не входят. Пакет совместим только с локальным режимом `--reports`.
+
+Уточните причину со специалистом. Только после проверки и решения владельца выберите канал сработавшего производителя. Формы [Microsoft для разработчиков](https://www.microsoft.com/en-us/wdsi/filesubmission), [Avast](https://www.avast.com/report-false-positive), [AVG](https://www.avg.com/en-ww/report-false-positive) и [инструкция ESET](https://support.eset.com/en/kb141-submit-a-virus-website-or-potential-false-positive-sample-to-the-eset-lab) могут требовать отдельных данных. Пакет остаётся у вас. Команда ничего не отправляет.
+
+### Private Windows alert review packet
+
+For release maintainers. Save full VirusTotal v3 file reports with `last_analysis_results`. Use a private local folder called `private` outside release and synced folders. On Windows check who can access that folder. Replace `vVERSION` with the release tag and `COMMIT` with the full source commit (40 lowercase hexadecimal digits). Check both independently. Supply the exact package name.
+
+```sh
+python packaging/review_release_reports.py --reports ./reports --review-packet ./private/review.json --tag vVERSION --commit COMMIT --checksums ./dist/SHA256SUMS ./dist/proxy-workbench-VERSION-windows-x64-setup.exe
+```
+
+You can list several Windows x64 files, including the CLI, GUI, installer, portable ZIP and embedded ZIP. Before the common index is available, omit `--checksums ./dist/SHA256SUMS` to use each file's adjacent `.sha256`. The command matches names and SHA-256 against those checksums. The tag, commit and links describe the declared origin. Publication, attestations and signatures remain unverified. [Check origin separately](#check-a-release-through-github).
+
+- With any `suspicious` or `malicious` alerts the command creates a new JSON file covering only flagged packages, prints `packet_written: true` and exits **1**. Keep the release on hold. The `stale` flag marks analysis older than seven days.
+- Without alerts no packet is written. Check the exit code and each file's status, including `no_report`. Checksum errors, incomplete engine results or attempts to overwrite a packet exit **2**.
+- The packet lists release filenames, sizes, digests, analysis timestamps, counts, recognized engines and categories. A `null` engine or link means the name is unrecognized or the channel is unavailable. Consult the original report and [VirusTotal guidance](https://docs.virustotal.com/docs/false-positive). Samples, local paths, keys and free text from reports are excluded. Packets require offline mode (`--reports`).
+
+Investigate with your security team. Only after review and owner approval, choose the channel for the detecting vendor. [Microsoft's software developer form](https://www.microsoft.com/en-us/wdsi/filesubmission), [Avast](https://www.avast.com/report-false-positive), [AVG](https://www.avg.com/en-ww/report-false-positive) and [ESET guidance](https://support.eset.com/en/kb141-submit-a-virus-website-or-potential-false-positive-sample-to-the-eset-lab) have their own requirements. Keep this packet private. The command sends nothing.

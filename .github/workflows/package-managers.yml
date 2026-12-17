@@ -86,7 +86,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           MACOS_REPORT: ${{ needs.macos.outputs.report }}
-        run: python packaging/package_managers_release.py --out review --catalogs catalogs --scoop-input portable
+        run: python packaging/package_managers_release.py --out review --catalogs catalogs --scoop-input portable --winget-input setup
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
         with:
           name: package-managers-${{ needs.macos.outputs.tag }}-attempt-${{ github.run_attempt }}
@@ -104,7 +104,9 @@ jobs:
         id: portable
         with:
           name: package-portable-${{ needs.macos.outputs.tag }}-attempt-${{ github.run_attempt }}
-          path: portable/
+          path: |
+            portable/
+            setup/
           compression-level: 0
           if-no-files-found: error
           retention-days: 1
@@ -118,6 +120,7 @@ jobs:
     outputs:
       validated: ${{ steps.native.outputs.validated_sha256 }}
       scoop: ${{ steps.native.outputs.scoop_sha256 }}
+      install: ${{ steps.native.outputs.winget_install_sha256 }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -143,14 +146,15 @@ jobs:
         with:
           artifact-ids: ${{ needs.prepare.outputs.portable }}
           merge-multiple: true
-          path: portable
-      - name: Validate WinGet and test Scoop install, CLI and uninstall
+          path: windows-inputs
+      - name: Validate WinGet and test Windows installs, CLI and removal
         id: native
         env:
           WINGET_SHA256: ${{ needs.prepare.outputs.winget }}
           TAP_SHA256: ${{ needs.prepare.outputs.tap }}
-          SCOOP_INPUT: portable
-        run: python packaging/package_managers_native.py catalogs
+          SCOOP_INPUT: windows-inputs/portable
+          WINGET_INPUT: windows-inputs/setup
+        run: python packaging/package_managers_native.py catalogs --winget-install
 
   # Only this job produces a catalog bundle with native validation evidence.
   validated:
@@ -178,7 +182,8 @@ jobs:
           TAP_SHA256: ${{ needs.prepare.outputs.tap }}
           VALIDATED_SHA256: ${{ needs.validate-windows.outputs.validated }}
           SCOOP_SHA256: ${{ needs.validate-windows.outputs.scoop }}
-        run: python packaging/package_managers_native.py catalogs
+          WINGET_INSTALL_SHA256: ${{ needs.validate-windows.outputs.install }}
+        run: python packaging/package_managers_native.py catalogs --winget-install
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
         with:
           name: package-validated-${{ needs.macos.outputs.tag }}-attempt-${{ github.run_attempt }}

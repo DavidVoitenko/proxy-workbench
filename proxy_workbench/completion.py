@@ -60,7 +60,7 @@ _TOOLS = {
     'vpn-policy/windows-status': '--split-stdin',
     'vpn-policy/macos-status': '',
     'vpn-policy/macos-service': '--profile= --output= --data= --confirm-owner --confirm=',
-    'vpn-policy/linux-guard': '--profile= --output= --core-uid= --systemd= --confirm-owner --confirm=',
+    'vpn-policy/linux-guard': '--profile= --output= --core-uid= --systemd= --always-on --confirm-network-loss --confirm-owner --confirm=',
     'vpn-policy/validate': '--blocklist=',
     'vpn-policy/dry-run': '--file= --app= --exit-id= --answer= --blocklist=',
     'vpn-conflicts': '--local --format= --json --data-dir= --lang= --guidance',
@@ -156,6 +156,10 @@ def _grammar(names):
     flags(integrity._parser(), 'integrity')
     flags(integrity_batch._parser(), 'integrity-batch')
     flags(integrity_pair._parser(), 'integrity-pair')
+    from . import ipv6_pair
+    flags(ipv6_pair._parser(), 'ipv6-pair')
+    from . import provider_invoice
+    flags(provider_invoice._parser(), 'provider-invoice')
     flags(asset_catalog._parser(), 'asset-catalog')
     table['value/asset-catalog/create/--asset'] = tuple(asset_catalog._LIMITS)
     flags(update_preflight._parser(), 'update-preflight')

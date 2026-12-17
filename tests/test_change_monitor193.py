@@ -87,6 +87,20 @@ class DesktopTests(LocalPage, unittest.TestCase):
             self.assertNotIn(value, report)
         return json.loads(report)
 
+    def test_client_settings_only_after_authentication_and_second_check(self):
+        port = f'http://127.0.0.1:{self.server.server_port}'
+        for client, settings in [('firecrawl', {'PROXY_SERVER':port}), ('crawl4ai', {'proxy_config':{'server':port}})]:
+            args = ['--client-settings', client, *OWNER]
+            self.assertEqual(self.invoke(args), dict(ok=True, identity_verified=True, client=client, settings=settings))
+            self.assertEqual(self.reads, 2)
+            self.changes[2] = 'revoked'
+            self.assertEqual(self.invoke(args, 1)['code'], 'personal_route_unavailable')
+            self.changes.clear()
+            self.assertEqual(self.invoke([*args, '--also-page', ARGS[1]], 1)['code'], 'invalid_arguments')
+            self.assertEqual(self.reads, 0)
+        self.assertFalse(self.server.tunnels)
+        self.run_worker.assert_not_called()
+
     def test_one_owned_page_with_each_engine_and_no_leaks(self):
         for engine in ('--firecrawl', '--crawl4ai'):
             result = self.invoke([engine, *ARGS[1:], '--baseline', DIGEST])

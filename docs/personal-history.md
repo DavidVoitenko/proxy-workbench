@@ -269,6 +269,61 @@ The local `POST /api/personal/family-report` accepts `ids`, matching
 order. Each `position` starts at one. The desktop adds `list_row` to
 the download. Times are Unix seconds.
 
+### Run both checks now from the CLI
+
+Use `ipv6-pair` for one HTTPS endpoint you operate. Choose a small page
+that serves an uncompressed HTTP 200 on both addresses. Put 1–20 trusted
+accesses in a local UTF-8 file, one private proxy URL per line. HTTP, HTTPS,
+SOCKS5 and SOCKS5h are supported. Keep credentials in that file and restrict
+its permissions. The same endpoint may occur with different logins. Duplicate
+endpoint and login pairs are rejected.
+
+Replace the example URL and both documentation addresses below **in both
+places**. Only public IPv4 and global unicast IPv6 addresses are accepted.
+Use an ASCII domain and a path without a query, fragment or secrets.
+
+```sh
+proxy-workbench ipv6-pair --data ./workbench-data --input ./private.txt \
+  --target https://status.example.org/health --ipv4 192.0.2.10 --ipv6 2001:db8::10 \
+  --confirm-owned https://status.example.org/health 192.0.2.10 2001:db8::10 \
+  --trust-proxies
+```
+
+`--confirm-owned` repeats the exact URL, IPv4 and IPv6 values you control.
+`--trust-proxies` confirms you trust every listed access and have permission
+to make two requests through each. Use the existing data directory containing
+your optional `denylist.txt`. A malformed list stops the run. The command keeps
+the accesses in memory and leaves desktop profiles and history untouched.
+
+The two GETs for one line can overlap. They share the login and proxy
+lookup. Each tunnel uses the specified numeric destination. The original
+domain supplies Host, SNI and certificate verification. There is no target
+DNS lookup, direct fallback, redirect, retry or exit-address lookup.
+`both_passed` means the same endpoint answered the check through both
+tunnels. It establishes neither identical response content nor the proxy's
+exit family.
+
+* Lines run in order, at most four request starts per second and two GETs
+  per line. The run has a 120-second deadline. Each request allows eight
+  seconds, with a four-second connect timeout.
+* Each GET allows 64 KiB of body and 128 KiB of HTTP response including
+  headers and framing inside the tunnel. These limits exclude proxy and TLS
+  negotiation and network overhead. Compressed or oversized replies cannot
+  establish a pass.
+* A rate limit, service pause or local network outage stops new requests.
+  Press Ctrl+C once to interrupt the run and print partial JSON.
+
+Read `rows` by input `line`. Each `ipv4` and `ipv6` column gives an independent
+result. Check `status` for the cause, `ms` for measured time and `body_bytes`
+for bytes counted by the reader when available. `missing` means no result was
+obtained for that side. An interrupted request stays inconclusive. The
+`verdict` and `counts` follow the saved comparison above. The report omits
+addresses, credentials and response bodies.
+
+The exit code is 0 for all pairs passed, 1 for a complete run with definite
+failures, 2 for invalid input or setup, 3 for incomplete or uncertain results,
+and 130 for Ctrl+C.
+
 ## Local labels for the last measured exit
 
 Enable exit lookup on an authorized HTTPS target that returns one public

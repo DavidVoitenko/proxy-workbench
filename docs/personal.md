@@ -68,6 +68,11 @@ The file contains the private index, notes, credentials and any linked provider 
 
 ## Import a provider list
 
+For [IPRoyal Datacenter](iproyal.md#connect-a-local-export), select the
+local export and its protocol under **Providers**. Keep the plaintext
+export private. Changing the file invalidates an outstanding approval.
+For the four remote providers, use the following steps.
+
 1. Open **Sources → Providers**. Select Webshare, Proxy-Cheap, Proxy-Seller or Decodo Residential and choose where to store the account. Enter the API key. Proxy-Cheap also requires the API secret. **Preview list** retrieves the list without checking individual proxies.
 2. Review the counts and select **Connect and import** within two minutes. Existing logins from other providers and manual entries are protected.
 3. Refresh manually or enable hourly sync. Each provider has its own setting. A reduction in list size needs manual approval. Proxy-Cheap and Proxy-Seller also require approval if an ID disappears and a different ID replaces it. The previous list stays available on a provider failure. Stop the private gateway before replacing its login.

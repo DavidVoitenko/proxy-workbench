@@ -686,6 +686,7 @@
         const idle = state.core === 'stopped' && state.guard_unit === 'stopped';
         message.textContent = label(state.ready ? 'active' : state.guard_unit === 'active' ? 'held' :
           idle ? 'idle' : 'missing');
+        if (state.release_managed === true) message.textContent += ' ' + label('managed');
         if (action && (!complete(action, state) || state.core === 'failed')) {
           message.textContent += ' ' + label('failed');
         }

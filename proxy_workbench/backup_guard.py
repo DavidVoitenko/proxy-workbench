@@ -17,9 +17,9 @@ from .probes import SAFE_HEADERS
 # Match values, not field names in schema documentation, access references,
 # verifier hashes, labels, or the public prefix of an issued workbench key.
 _CREDENTIAL = re.compile(
-    r'(?:^pass|password|passwd|pwd|token|secret|apikey|providerkey|websharekey|proxycheapkey|proxysellerkey|decodokey|'
+    r'(?:^pass|password|passwd|pwd|token|secret|apikey|providerkey|websharekey|proxycheapkey|proxysellerkey|decodokey|iproyalkey|'
     r'privatekey|presharedkey|authorization|cookie|signature|^auth|^credential[s]?)$')
-_PROVIDERS = {'webshare', 'proxycheap', 'proxyseller', 'decodo'}
+_PROVIDERS = {'webshare', 'proxycheap', 'proxyseller', 'decodo', 'iproyal'}
 _REFERENCE = re.compile(r'(?:sec_[0-9a-f]{32}|(?:ref|href|url|auth)-[0-9a-f]{16})\Z')
 _IN_TEXT = re.compile(
     r'://[^/@\s"<>]+@'
@@ -35,7 +35,7 @@ _IN_TEXT = re.compile(
     r'|https?://(?:hooks\.[^/\s"]+/|[^/\s"]+/(?:[^/\s"]+/)*(?:web)?hooks?/)[^\s"<>]+',
     re.IGNORECASE | re.MULTILINE)
 _ASSIGNMENT = re.compile(
-    r'\b(?:(?:webshare|decodo|proxy[-_]?(?:cheap|seller)|provider)[-_ ]?key|api[-_ ]?(?:key|secret)|'
+    r'\b(?:(?:webshare|decodo|iproyal|proxy[-_]?(?:cheap|seller)|provider)[-_ ]?key|api[-_ ]?(?:key|secret)|'
     r'(?:private|pre[-_ ]?shared)[-_ ]?key|authorization|password|passwd|token|secret|cookie)\s*[:=]\s*(\S+)',
     re.IGNORECASE)
 # A nested URL can introduce another query without an intervening ampersand.

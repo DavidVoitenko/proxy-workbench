@@ -21,6 +21,14 @@ _COMMANDS = {'start': ('start', status._CORE), 'stop': ('stop', status._CORE), '
 _ROOT = Path('/etc/systemd/system')
 
 
+def _manual_release(unit):
+    # Stopping a required systemd unit also stops the services that depend
+    # on it. Do not remove the guard if it protects boot or another service.
+    return (unit.get('UnitFileState') in ('static', 'disabled')
+            and 'RequiredBy' in unit and set(unit['RequiredBy'].split()) <= {status._CORE}
+            and unit.get('BoundBy') == '')
+
+
 def _units():
     """Reject redirected units, pending reloads and unreviewed overrides."""
     stamps = []
@@ -47,7 +55,8 @@ def _units():
         if not stat.S_ISREG(info.st_mode) or info.st_uid != 0 or info.st_mode & 0o022:
             raise VpnError('unavailable')
         proc = status._read('systemctl', '--system', '--no-pager', '--no-ask-password', 'show', '--all',
-                            '--property=FragmentPath,DropInPaths,NeedDaemonReload,MainPID,InvocationID', name)
+                            '--property=FragmentPath,DropInPaths,NeedDaemonReload,MainPID,InvocationID,'
+                            'UnitFileState,RequiredBy,BoundBy', name)
         if proc is None or proc.returncode:
             raise VpnError('unavailable')
         result = unique_fields(line.split('=', 1) for line in proc.stdout.decode('ascii').splitlines())
@@ -56,7 +65,10 @@ def _units():
                 or 'InvocationID' not in result):
             raise VpnError('unavailable')
         stamps.append((info.st_dev, info.st_ino, info.st_ctime_ns, result['MainPID'], result['InvocationID']))
-    return stamps
+        if name == status._GUARD:
+            release = _manual_release(result)
+            stamps.append((result.get('UnitFileState'), result.get('RequiredBy'), result.get('BoundBy')))
+    return stamps, release
 
 
 def _conflict():
@@ -109,8 +121,11 @@ class Panel:
         state = preview.delivery.state()
         report = status._snapshot()
         try:
-            installed = _units()
+            installed, release = _units()
             actions = _choices(report, state)
+            if 'release' in actions and not release:
+                actions.remove('release')
+                report['release_managed'] = True
         except (OSError, ValueError):
             if reading:
                 return dict(report, actions=[])

@@ -46,6 +46,20 @@ def check_local(*values):
             raise ValueError
 
 
+def current_user_sid(kernel, security):
+    token, size = w.HANDLE(), w.DWORD()
+    _check(security.OpenProcessToken(w.HANDLE(-1), 8, c.byref(token)))  # TOKEN_QUERY
+    try:
+        user, sid = c.create_string_buffer(1024), w.LPWSTR()
+        _check(security.GetTokenInformation(token, 1, user, len(user), c.byref(size)))
+        _check(security.ConvertSidToStringSidW(w.LPVOID.from_buffer(user), c.byref(sid)))
+        try:
+            return sid.value
+        finally:
+            kernel.LocalFree(sid)
+    finally:
+        kernel.CloseHandle(token)
+
 class WindowsFiles:
     def __init__(self):
         self.kernel = _kernel()
@@ -53,22 +67,8 @@ class WindowsFiles:
         self.kernel.CreateFileW.argtypes = [w.LPCWSTR, w.DWORD, w.DWORD, w.LPVOID,
                                             w.DWORD, w.DWORD, w.HANDLE]
         self.kernel.CreateFileW.restype = w.HANDLE
-        sid = self._user()
+        sid = current_user_sid(self.kernel, self.security)
         self.descriptor = f'O:{sid}D:P(A;;FA;;;{sid})'
-
-    def _user(self):
-        token, size = w.HANDLE(), w.DWORD()
-        _check(self.security.OpenProcessToken(w.HANDLE(-1), 8, c.byref(token)))  # TOKEN_QUERY
-        try:
-            user, sid = c.create_string_buffer(1024), w.LPWSTR()
-            _check(self.security.GetTokenInformation(token, 1, user, len(user), c.byref(size)))
-            _check(self.security.ConvertSidToStringSidW(w.LPVOID.from_buffer(user), c.byref(sid)))
-            try:
-                return sid.value
-            finally:
-                self.kernel.LocalFree(sid)
-        finally:
-            self.kernel.CloseHandle(token)
 
     def _security(self, handle):
         # Check both owner and protected DACL on the opened file, including

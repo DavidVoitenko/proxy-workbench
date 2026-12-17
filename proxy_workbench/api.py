@@ -44,7 +44,7 @@ from pathlib import Path
 from urllib.parse import parse_qs, urlsplit
 
 from . import anonymity
-from .local_network import LocalHTTPServer
+from .local_network import LocalHTTPServer as LocalHTTPServer
 from . import api_job_reads
 from . import apikeys
 from . import apiv1
@@ -55,9 +55,11 @@ from . import geoip
 from .branding import PRODUCT_NAME, PRODUCT_VERSION
 from .i18n import tr
 from . import proxytool
-from .proxytool import (PROTOCOLS, SORTS, export_file as proxytool_export_file,
+from .proxytool import (PROTOCOLS, SORTS,
                         export_manifest as proxytool_export_manifest, proxy_protocol,
                         reputation_status, row_history, PUBLIC_ACCESS)
+
+proxytool_export_file = proxytool.export_file  # Backward-compatible import path.
 
 DEFAULT_PORT = 8765
 V1_DEFAULT_PORT = 8766
@@ -729,6 +731,9 @@ class _ExportView:
         if sort not in _SORT_KEYS or len(self.fresh) <= _MAX_COUNTRY_UNION_ROWS:
             # These orders already filtered before sorting.
             return True
+        return self.finite_sort(sort)
+
+    def finite_sort(self, sort):
         with self._lock:
             if sort in self._subset_sorts:
                 return self._subset_sorts[sort]
@@ -740,6 +745,22 @@ class _ExportView:
         with self._lock:
             self._subset_sorts[sort] = valid
         return valid
+
+    def large_candidates(self, sort, protocol, country, query):
+        """Cold orders too large to index by age or throughput."""
+        if (sort not in _SORT_KEYS or _SORT_KEYS[sort] is not _DEFAULT_SORT_KEYS.get(sort)
+                or self.status.get('reader_state') != 'ok'):
+            return None
+        cap = min(_MAX_MEASUREMENT_ROWS if query.get('min_mbps') else math.inf,
+                  _MAX_CHECKED_AT_ROWS if query.get('max_age_seconds') is not None else math.inf)
+        if len(self.fresh) <= cap:
+            return None
+        key = (sort, protocol, country) if country else (sort, protocol) if protocol else sort
+        with self._lock:
+            if key in self._orders or sort in self._orders:
+                return None
+        candidates = self.selection(None, protocol, country)
+        return candidates if len(candidates) > cap else None
 
     def country_union(self, sort, protocol, countries):
         """One shared order for a cursor walk, local to this exact freshness window."""
@@ -2130,7 +2151,20 @@ class WorkbenchService(apiv1.Service):
             if len(countries) > 1:
                 rows = view.country_union(query.get('sort'), indexed, countries)
             else:
-                rows = view.selection(query.get('sort'), indexed, country)
+                sort = query.get('sort')
+                candidates = view.large_candidates(sort, indexed, country, query)
+                if candidates is not None:
+                    # For a selective query, sort only the matches. A broad
+                    # query still builds the reusable order for later pages.
+                    filters = dict(query, country=None, max_age_seconds=None)
+                    age = query.get('max_age_seconds')
+                    selected = self._filter_rows(candidates, filters, now=clock,
+                                                 fresh_age=None if age is None else float(age),
+                                                 allowed_collections=None if in_scope else allowed,
+                                                 max_matches=len(candidates) // 8)
+                    if selected is not None and view.finite_sort(sort):
+                        return sort_rows(selected, sort), view, now
+                rows = view.selection(sort, indexed, country)
             if indexed:
                 query = dict(query, protocol=None)
             combined = (len(rows) >= _MIN_RANK_ROWS and status.get('reader_state') == 'ok'
@@ -2431,7 +2465,8 @@ class WorkbenchService(apiv1.Service):
     def _matches(self, row, query):
         return bool(self._filter_rows([row], query))
 
-    def _filter_rows(self, rows, query, *, now=None, fresh_age=None, allowed_collections=None):
+    def _filter_rows(self, rows, query, *, now=None, fresh_age=None, allowed_collections=None,
+                     max_matches=None):
         """The rows a results query keeps, every declared filter applied.
 
         The country part is the one criterion ``select`` and the export use.
@@ -2506,6 +2541,10 @@ class WorkbenchService(apiv1.Service):
                     continue
             if allowed_collections is not None and row.get('collection_id') not in allowed_collections:
                 continue
+            # A large, cold numeric selection can abandon this attempt in
+            # favour of the shared order. Never return a truncated result.
+            if max_matches is not None and len(kept) >= max_matches:
+                return None
             kept.append(row)
         if query.get('country') and kept:
             criterion = {'countries': geoip.parse_countries(str(query['country']))}
@@ -4089,7 +4128,6 @@ class WorkbenchService(apiv1.Service):
         §7.13 "Maintained N is restored from the reserve/sources").
         """
         def action(workbench):
-            from . import pools as pools_module
             status = workbench.pool_refill(
                 str(call.params.get('id')),
                 pool_candidate_source(workbench.conn))
@@ -4780,7 +4818,7 @@ class WorkbenchService(apiv1.Service):
     def _compare_suppliers(self, workbench, call):
         body = call.body or {}
         left, right = str(body.get('left') or ''), str(body.get('right') or '')
-        sources = _compare_source_ids(call) or [left, right]
+        _compare_source_ids(call)  # Validate the shared request fields before using the supplier pair.
         cohort = self._comparison_cohort(workbench, call, (left, right), default_label='suppliers')
         report = workbench.source_supplier_comparison(
             left, right, cohort=cohort, **self._comparison_criterion(call))
@@ -5435,7 +5473,6 @@ def pool_candidate_source(conn, *, min_success=1.0):
     Nothing is dialled: a candidate is a stored row, and the measurement that
     turns `sources` into `known` is the `pool_recheck` job.
     """
-    from . import db as schema
     from . import pools as pools_module
     from .reputation import result_allowed
 

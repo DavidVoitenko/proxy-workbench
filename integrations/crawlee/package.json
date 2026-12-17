@@ -1,0 +1,12 @@
+{
+  "name": "proxy-workbench-crawlee",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Crawlee health checks through an approved personal Proxy Workbench listener",
+  "license": "MIT",
+  "type": "module",
+  "exports": "./index.mjs",
+  "files": ["index.mjs", "monitor.mjs"],
+  "engines": { "node": ">=24.5.0" },
+  "peerDependencies": { "@crawlee/basic": "4.0.1" }
+}

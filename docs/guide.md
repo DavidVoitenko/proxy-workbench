@@ -4,6 +4,12 @@
 
 ## New in the development checkout
 
+You can [compare IPv4 and IPv6 in one command](personal-history.md#run-both-checks-now-from-the-cli),
+[follow a local IPRoyal export](iproyal.md) or
+[compare saved Decodo counters](provider-invoice.md#compare-two-saved-decodo-readings).
+For an authorized site, use [local Compose workers](change-monitor.md#run-the-converters-with-docker-compose)
+or [Crawlee's native configuration](crawlee.md#use-a-native-crawlee-configuration).
+
 On Windows, [set up quiet sign-in](windows-login.md) and
 [check the routes selected for your personal tunnel](vpn-windows-status.md#read-routes-in-desktop).
 After a Wi-Fi change, [confirm the connection again](vpn-wake.md#events-and-limits)

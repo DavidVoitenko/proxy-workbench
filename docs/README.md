@@ -10,6 +10,9 @@ The guides cover the current checkout. The downloadable 3.1.0 builds predate pri
 | --- | --- |
 | Install the desktop app and verify a download | [Quick start](guide.md#-quick-start) · [Signatures and checksums](signing.md) |
 | Import your own proxies and connect Webshare, Proxy-Cheap, Proxy-Seller or Decodo Residential | [Private accounts](personal.md) · [Свои прокси](personal.ru.md) |
+| Follow an owner export or compare usage | [IPRoyal Datacenter](iproyal.md#connect-a-local-export) · [Decodo readings](provider-invoice.md#compare-two-saved-decodo-readings) · [Paired HTTPS checks](personal-history.md#run-both-checks-now-from-the-cli) |
+| Use an approved gateway with a client | [Crawlee packages](crawlee.md#use-a-native-crawlee-configuration) · [Compose converters](change-monitor.md#run-the-converters-with-docker-compose) · [Native client settings](change-monitor.md#pass-one-approved-port-to-a-local-application) |
+| Prepare for a restart | [Linux startup guard](vpn-linux-tun.md#enable-the-guard-at-boot) · [Wi-Fi return](vpn-wake.md#events-and-limits) · [Check a download signature](update-preflight.md#check-the-platform-signature-before-saving-a-download) |
 | Update a provider account | [Decodo Residential](provider-adapters.md#decodo-residential) · [Batch changes from Scrapoxy](migration-from-scrapoxy.md#compare-and-reimport-a-fresh-list) |
 | Resume checks after a local failure | [Device limits](personal-history.md#when-a-manual-check-stops-on-this-device) · [Compare direct controls](target-health.md#check-for-a-shared-internet-connection-failure) · [Restore CLI results](run-stream-recovery.md#очередь-cli-и-повторный-запуск-pipeline) |
 | Repeat an authorized check | [One recorded GET](owner-fetch.md#repeat-one-recorded-get) · [Several pages on the same host](change-monitor.md#check-several-pages-on-one-host) |

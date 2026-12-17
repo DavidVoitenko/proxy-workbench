@@ -28,6 +28,8 @@ proxy-workbench
 
 Это способ установки для [задачи №3](https://github.com/DavidVoitenko/proxy-workbench/issues/3). Если команда недоступна после установки, выполните `pipx ensurepath` и откройте новый терминал. В папке с исходниками используйте `Start.bat`, `Start.command` или `./run.sh`.
 
+**Рабочая ветка.** В [уведомлениях о версии](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/update-preflight.md#check-the-platform-signature-before-saving-a-download) можно подтвердить загрузку с проверкой системной подписи. Открытие установщика требует отдельного разрешения.
+
 **Рабочая ветка.** Для [совместного обновления источников и проверок](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/asset-catalog.md#update-both-bundles-together) изучите состав подписанной пары и подтвердите её отпечаток без повторной загрузки.
 
 **Рабочая ветка.** В Windows в разделе «Помощь» можно одновременно настроить [фоновый запуск при входе и значок в трее](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/windows-login.md). Desktop откроет выбранный профиль. Перед установкой проверьте [совместимость с x64 и ARM64](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/portable.md#windows-architecture-and-core-selection). Если обновление прервалось, [возобновите восстановление](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/update-preflight.md#retry-a-windows-desktop-restore-after-a-forced-exit).
@@ -63,6 +65,8 @@ proxy-workbench
 <a id="check"></a>
 
 ## Первая проверка
+
+**Рабочая ветка.** [Обновляйте записи из файла IPRoyal](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/personal.ru.md) или [сравнивайте показания Decodo](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/provider-invoice.md#compare-two-saved-decodo-readings). Команда [ipv6-pair](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/personal-history.md#run-both-checks-now-from-the-cli) проверяет один HTTPS-сайт по двум принадлежащим вам адресам IPv4 и IPv6.
 
 **Рабочая ветка.** В «Источниках» [подключите Decodo Residential](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/provider-adapters.md#decodo-residential) или [замените выбранные пароли из списка Scrapoxy](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/migration-from-scrapoxy.md#сверка-и-повторный-перенос). При [нехватке ресурсов устройства](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/personal-history.md#when-a-manual-check-stops-on-this-device) незавершённые проверки останутся в очереди. Если прервалась [потоковая проверка из CLI](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/run-stream-recovery.md#очередь-cli-и-повторный-запуск-pipeline), повторите прежнюю команду.
 
@@ -157,6 +161,8 @@ proxy-workbench run --no-sources --input ./my-proxies.txt --url https://example.
 
 Откройте свою страницу из подключённой программы. Если браузер не подключается, убедитесь, что шлюз запущен и есть хотя бы один свежий адрес. При остановке верните прежние настройки браузера. Для конфиденциальных данных используйте только доверенные выходы.
 
+**Рабочая ветка.** После сна [Windows может возобновить работу того же порта](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/vpn-wake.md#events-and-limits) в согласованной сети. При обнаружении страницы входа нужно подтверждение. В Linux [защита при загрузке](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/vpn-linux-tun.md#enable-the-guard-at-boot) может отключить сеть у всех пользователей. Включайте её только при доступе к локальной консоли.
+
 **Рабочая ветка.** Для [личного порта с PAC](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/corporate-pac.md#personal-pac-direct) подтвердите каждое прямое назначение отдельно. При прямом подключении локальный DNS видит имя, а сервис видит ваш исходящий IP. [OpenClash](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/router-profile.md#follow-personal-checks-with-openclash) может обновлять согласованный профиль по свежим личным проверкам.
 
 **Рабочая ветка.** Для [личного туннеля Windows](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/vpn-preview.ru.md#профиль-для-windows) выберите Windows в настройках VPN. Сохраните профиль для маршрута по умолчанию или списка адресов. Запустите совместимый клиент отдельно и [проверьте маршруты](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/vpn-windows-status.md#check-selected-ipv4-routes). Для одного разрешённого TCP-сервиса есть команды [WireGuard](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/wireguard-port.md#open-one-port-on-windows) и [OpenSSH](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/ssh-port.md#windows-command-line).
@@ -241,6 +247,8 @@ printf 'Authorization: Bearer %s\n' "${PROXY_WORKBENCH_KEY:?}" |
 ```
 
 При HTTP 403 проверьте права ключа и выбранную коллекцию. Если потерялся ответ на запуск задания, повторите тот же запрос с исходным ключом идемпотентности. [Описание API и примеры](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/api.md)
+
+**Рабочая ветка.** [Установите пакеты Crawlee для Python и JavaScript](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/crawlee.md#install-the-local-packages). Для [выбора бесплатного, собственного или платного подключения](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/crawlee.md#use-a-native-crawlee-configuration) подтвердите каждый порт и задайте верхнюю границу платного лимита в байтах. Для наблюдения за своим сайтом доступен [Docker Compose](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/change-monitor.md#run-the-converters-with-docker-compose).
 
 **Рабочая ветка.** [Продолжайте поиск в своей коллекции](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/api.md#continue-a-private-search-after-a-short-queue) с остатком исходного лимита. Можно [повторить один разрешённый GET](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/owner-fetch.md#repeat-one-recorded-get), [сравнить несколько страниц одного сайта](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/change-monitor.md#check-several-pages-on-one-host) или [посмотреть статистику локальной выборки ProxyBroker](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/proxybroker.md#inspect-a-local-selection).
 
@@ -385,6 +393,8 @@ proxy-workbench export --data ./my-run --top 20 --sort quality
 <a id="help"></a>
 
 ## Решение проблем
+
+**Рабочая ветка.** Перед выпуском можно [составить приватный отчёт о предупреждении Windows](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/download-warnings.md#приватный-пакет-для-разбора-предупреждения-windows) и [проверить результат установки через WinGet](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/package-managers.md#check-the-catalog-trees-from-actions). Файлы вендорам не отправляются.
 
 **Рабочая ветка.** Если несколько сервисов отказали одновременно, [сопоставьте прямые проверки и восстановление связи](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/target-health.md#check-for-a-shared-internet-connection-failure) перед удалением прокси.
 

@@ -6,6 +6,9 @@
 
 ## Новые команды и действия
 
+- В **Источниках** доступны [обновление IPRoyal по файлу](iproyal.md) и [сравнение показаний Decodo](provider-invoice.md#compare-two-saved-decodo-readings). Команда [ipv6-pair](personal-history.md#run-both-checks-now-from-the-cli) проверяет один домен по обоим адресам.
+- [Crawlee](crawlee.md#use-a-native-crawlee-configuration) получает готовый объект настройки прокси от Desktop. [Два конвертера](change-monitor.md#run-the-converters-with-docker-compose) получают страницу от Workbench через стандартный ввод. Проверяется исходный порт.
+- [Автоматическая защита Linux](vpn-linux-tun.md#enable-the-guard-at-boot) требует отдельного согласия. [Windows](vpn-wake.md#events-and-limits) может возвращать тот же личный порт после сна при подтверждённой связности.
 - Для одного роутера есть [временная подписка HTTPS](router-profile.md#serve-one-router-over-https) на OpenClash, HomeProxy, Passwall2 или Podkop. Перед каждой выдачей сервер проверяет разрешение и свежие замеры. На Windows добавлена [загрузка сертификата и ключа](vpn-share-tls.md#windows-setup) с проверкой прав.
 - В **Источниках** можно [подключить Decodo Residential](provider-adapters.md#decodo-residential) и сверять расход по выбранному логину. Для списка Scrapoxy доступна [замена выбранных паролей одной операцией](migration-from-scrapoxy.md#сверка-и-повторный-перенос).
 - [Восстановление CLI](run-stream-recovery.md#очередь-cli-и-повторный-запуск-pipeline) сохраняет журнал до записи отчёта. В «Моих прокси» [сбой устройства](personal-history.md#when-a-manual-check-stops-on-this-device) не приводит к карантину. [Сравнение путей](target-health.md#check-for-a-shared-internet-connection-failure) отличает общий сбой от единичного по сохранённым проверкам.

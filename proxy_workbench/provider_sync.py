@@ -1,6 +1,7 @@
 """One opt-in account per provider and storage mode. All SQL runs under the desk lock."""
 from __future__ import annotations
 
+from collections.abc import Callable
 from dataclasses import dataclass, field
 import hashlib
 import hmac
@@ -10,12 +11,13 @@ import sqlite3
 import threading
 import time
 
-from . import db, personal, provider_decodo, provider_lists, provider_sync_pages, providers, secrets as vaults
+from . import db, personal, provider_decodo, provider_iproyal, provider_lists, provider_sync_pages, providers
+from . import secrets as vaults
 
 
 SOURCE = 'webshare'
 LABELS = {'webshare': 'Webshare', 'proxycheap': 'Proxy-Cheap', 'proxyseller': 'Proxy-Seller',
-          'decodo': 'Decodo'}
+          'decodo': 'Decodo', 'iproyal': 'IPRoyal Datacenter'}
 INTERVAL = 3600
 DEFAULT_MINUTES = INTERVAL // 60
 MIN_MINUTES = 15
@@ -190,6 +192,7 @@ class _Plan:
     skipped: int = 0
     replacement_review: str | None = None
     usage_gb: tuple[float, float | None] | None = None
+    require_current: Callable[[], None] | None = None
 
     def summary(self):
         replaced = sum(bool(old) for _, old in self.create)
@@ -222,11 +225,11 @@ def _meter_snapshot(conn, plan):
     if not replaced:
         return []
     saved = []
-    for table, field in (('private_traffic', 'bytes'), ('private_holds', 'ceiling'),
+    for table, column in (('private_traffic', 'bytes'), ('private_holds', 'ceiling'),
                          ('private_login_identity', 'account_id')):
         if conn.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name=?", (table,)).fetchone():
-            saved.append((table, field, {key: value for key, value in conn.execute(
-                f'SELECT id,{field} FROM {table}') if key in replaced}))
+            saved.append((table, column, {key: value for key, value in conn.execute(
+                f'SELECT id,{column} FROM {table}') if key in replaced}))
     return saved
 
 
@@ -368,6 +371,8 @@ def _apply(store, plan, *, stamp, token=None, automatic=False, credential=None, 
             if plan.countries:
                 conn.executemany('UPDATE provider_link SET provider_country=? WHERE row_key=?', plan.countries)
             if not plan.create and not plan.remove:
+                if plan.require_current:
+                    plan.require_current()
                 return
             pending = vaults.AccessStore(conn, vault, commit=False, ref_factory=iter(refs).__next__)
             meters = _meter_snapshot(conn, plan)
@@ -393,6 +398,8 @@ def _apply(store, plan, *, stamp, token=None, automatic=False, credential=None, 
                 if plan.replacement_review:
                     from . import provider_replacement
                     provider_replacement.observe_change(conn, plan.replacement_review, record, access, now)
+            if plan.require_current:
+                plan.require_current()
             pending.finish_pending()
             conn.executemany('DELETE FROM provider_cleanup WHERE ref=?', ((ref,) for ref in refs))
             conn.execute('DELETE FROM endpoints WHERE NOT EXISTS (SELECT 1 FROM accesses WHERE endpoint_id=endpoints.id)')
@@ -610,11 +617,16 @@ class Sync:
         if _exists(conn):
             status['pending_cleanup'] = conn.execute('SELECT COUNT(*) FROM provider_cleanup').fetchone()[0]
         if account:
+            links = _links(conn, source)
+            if source == 'iproyal':
+                protocol = next(iter(links), '').partition('.')[0]
+                if protocol in provider_iproyal.PROTOCOLS:
+                    status['protocol'] = protocol
             status.update(automatic=bool(account['automatic']), last_sync=account['last_sync'],
                           interval_minutes=_minutes(account['interval_minutes']),
                           next_sync=_scheduled_at(account) if account['automatic'] else None,
                           error=account['failure'] if account['failure'] in _FETCH_CODES else '',
-                          count=len(_links(conn, source)))
+                          count=len(links))
             if status['error'] == 'provider_rate':
                 until = _rate_deadline(account, time.time())
                 if until is None:
@@ -911,7 +923,8 @@ class Sync:
                               or not eligible(account, storage, time.time())):
                     return
                 stamp = _stamp(conn)
-                adapter = providers.ADAPTERS[source]
+                # Only network adapters receive the HTTP transport.
+                adapter = provider_iproyal.iproyal if source == 'iproyal' else providers.ADAPTERS[source]
                 if progress_id is not None and _account(conn, source) != account:
                     raise personal.PersonalError('preview_expired')
                 if source == SOURCE and account and adapter is providers.webshare:
@@ -919,9 +932,9 @@ class Sync:
                         self._discard_pages(storage)
                     pages = self._begin_pages(storage, store, account, payload, pause_key[1])
             # Do not keep the GUI lock while waiting for an external service.
-            options = {'transport': self.transport}
+            options = {'data': self.desk.path.parent} if source == 'iproyal' else {'transport': self.transport}
             if adapter in (providers.webshare, provider_lists.proxycheap, provider_lists.proxyseller,
-                           provider_decodo.decodo):
+                           provider_decodo.decodo, provider_iproyal.iproyal):
                 options['cancelled'] = lambda: (self.desk.closed or (batch is not None and batch.cancel.is_set())
                                                 or (pages is not None and pages.cancel.is_set()))
             if pages:
@@ -955,7 +968,11 @@ class Sync:
                 if pages and storage == 'file':
                     provider_sync_pages.clear(conn)
                     stamp = _stamp(conn)
+                require_current = None
+                if source == 'iproyal':
+                    rows, require_current = rows
                 plan = _plan(store, rows, source)
+                plan.require_current = require_current
                 self._ready(plan)
                 # Only a complete, validated direct list can link a submission
                 # to a single change. Never use a prefix or skipped records.
@@ -975,7 +992,7 @@ class Sync:
                 review = account and summary['removed'] > 0 and (
                     batch is not None or _awaiting_review(conn, account)
                     or (pages and pages.public()['pages'] > 1)
-                    or source in ('proxycheap', 'proxyseller') or summary['removed'] > summary['added'])
+                    or source in ('proxycheap', 'proxyseller', 'iproyal') or summary['removed'] > summary['added'])
                 if review and scheduled:
                     raise personal.PersonalError('provider_reduced')
                 if review and not _awaiting_review(conn, account):
@@ -1146,6 +1163,10 @@ class Sync:
                 if self.busy:
                     raise personal.PersonalError('busy')
                 self._forget()
+            if source == 'iproyal':
+                if set(body) != {'storage', 'source', 'protocol'}:
+                    raise personal.PersonalError('invalid_request')
+                return self._fetch(storage, provider_iproyal.binding(body['protocol']), source=source)
             if not isinstance(body.get('key'), str):
                 raise personal.PersonalError('provider_key')
             key = body['key']
@@ -1160,7 +1181,9 @@ class Sync:
             elif 'secret' in body:
                 raise personal.PersonalError('invalid_request')
             return self._fetch(storage, key, source=source)
-        if 'key' in body or 'secret' in body or 'username' in body:
+        if ('key' in body or 'secret' in body or 'username' in body or 'protocol' in body
+                or (source == 'iproyal' and set(body) - {
+                    'source', 'storage', 'confirm', 'ticket', 'automatic', 'interval_minutes'})):
             # Confirmation consumes exactly the key bound to its ticket.
             if action in ('provider-connect', 'provider-apply'):
                 with self.desk.lock:
@@ -1202,6 +1225,8 @@ class Sync:
                         or bool(_account(store.conn, source)) != updating):
                     raise personal.PersonalError('preview_expired')
                 self._ready(pending.plan)
+                if pending.plan.require_current:
+                    pending.plan.require_current()
                 try:
                     _apply(store, pending.plan, stamp=pending.stamp, token=pending.token, automatic=automatic,
                            source=source, credential=pending.credential,

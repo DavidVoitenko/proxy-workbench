@@ -106,9 +106,13 @@ def _selection(conn, collection, protocol, countries, geo, *, owned_only=False, 
     """Freeze local eligibility before starting any probes. Never infer an exit country."""
     items, selected = [], {}
     size = 0
-    query = ('SELECT m.endpoint_id,e.canonical,c.country FROM membership m '
-             'JOIN endpoints e ON e.id=m.endpoint_id LEFT JOIN candidate_meta c ON c.proxy=e.canonical '
-             'WHERE m.collection_id=?')
+    # A dense collection can stream the canonical index and stop at the
+    # approved prefix. A sparse collection or finished job should sort
+    # just its own members. Keep all protocols in the checkpoint count.
+    by_address = finished_job is None and engine._prefer_protocol_index(conn, collection, ['*'])
+    source = ('endpoints e CROSS JOIN membership m' if by_address else 'membership m JOIN endpoints e')
+    query = (f'SELECT m.endpoint_id,e.canonical,c.country FROM {source} ON e.id=m.endpoint_id '
+             'LEFT JOIN candidate_meta c ON c.proxy=e.canonical WHERE m.collection_id=?')
     params = (collection,)
     if owned_only:
         query += f" AND {_owned_member_sql(conn)}"
@@ -121,8 +125,13 @@ def _selection(conn, collection, protocol, countries, geo, *, owned_only=False, 
             WHERE j.job_id=? AND j.state IN ('done','partial')
             AND r.profile_id=? AND r.profile_revision=? AND r.access_id=? AND r.access_revision=1)"""
         params += (finished_job.id, finished_job.profile_id, finished_job.profile_revision, engine.PUBLIC_ACCESS_ID)
+    countries = frozenset(countries)
     for endpoint, address, declared in conn.execute(query + ' ORDER BY e.canonical', params):
         size += 1
+        # Count even a mismatch, but avoid parsing and hashing its address.
+        # Missing metadata still needs the offline GeoIP fallback if available.
+        if countries and (declared or not geo) and _member_country(declared) not in countries:
+            continue
         eligible, country = _eligible_member(endpoint, address, declared, protocol, countries, geo)
         if not eligible:
             continue

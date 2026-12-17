@@ -191,6 +191,9 @@ def main(argv=None):
     if argv[:1] == ['integrity-pair']:
         from . import integrity_pair
         return integrity_pair.main(argv[1:])
+    if argv[:1] == ['ipv6-pair']:
+        from . import ipv6_pair
+        return ipv6_pair.main(argv[1:])
     if argv[:1] == ['integrity-batch']:
         from . import integrity_batch
         return integrity_batch.main(argv[1:])
@@ -425,6 +428,9 @@ def main(argv=None):
     if argv[:1] == ['team-access']:
         from . import team_access
         return team_access.main(argv[1:])
+    if argv[:1] == ['provider-invoice']:
+        from . import provider_invoice
+        return provider_invoice.main(argv[1:])
     if argv[:1] == ['provider-audit']:
         from . import provider_audit
         return provider_audit.main(argv[1:])

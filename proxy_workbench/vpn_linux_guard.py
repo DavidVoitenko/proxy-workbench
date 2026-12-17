@@ -16,7 +16,12 @@ def _endpoint(raw):
     return access.entry.endpoint
 
 
-def _service_files(arch, uid, profile, rules):
+# Ordering alone lets a network manager start after a failed firewall job.
+# Enabling the guard also makes these managers require its successful start.
+_MANAGERS = 'systemd-networkd.service NetworkManager.service networking.service'
+
+
+def _service_files(arch, uid, profile, rules, *, always_on):
     if arch not in ('arm64', 'amd64'):
         raise VpnError('invalid_target')
     core = next(iter(vpn_distribution._pins('linux-' + arch).values()))
@@ -27,10 +32,16 @@ def _service_files(arch, uid, profile, rules):
     pins = f"{core.sha256}  {binary}\n{hashlib.sha256(profile).hexdigest()}  {base}/personal-default-tun.yaml\n"
     guard_pins = ''.join(f"{hashlib.sha256(data).hexdigest()}  {base}/{name}\n"
                          for name, data in rules.items())
+    early = f"""DefaultDependencies=no
+After=local-fs.target systemd-modules-load.service nftables.service
+Wants=network-pre.target
+Before=network-pre.target
+Before={_MANAGERS}
+""" if always_on else ''
     guard = f"""[Unit]
 Description=Proxy Workbench local output guard
 Before=proxy-workbench-tun.service
-
+{early}
 [Service]
 Type=oneshot
 RemainAfterExit=yes
@@ -44,6 +55,12 @@ ExecStartPre=/usr/bin/sha256sum --strict --status -c {base}/guard.sha256
 ExecStart=/usr/sbin/nft -n -f {base}/enable.nft
 ExecStop=/usr/bin/sha256sum --strict --status -c {base}/guard.sha256
 ExecStop=/usr/sbin/nft -n -f {base}/remove.nft
+"""
+    if always_on:
+        guard += f"""
+[Install]
+WantedBy=multi-user.target
+RequiredBy={_MANAGERS}
 """
     service = f"""[Unit]
 Description=Proxy Workbench personal TUN
@@ -111,9 +128,16 @@ raise SystemExit('TUN routes unavailable')
             'ready.py': ready}
 
 
-def plan(profile, output, uid, *, confirm_owner, confirm=None, systemd=None):
+def plan(profile, output, uid, *, confirm_owner, confirm=None, systemd=None,
+         always_on=False, confirm_network_loss=False):
     if confirm_owner is not True:
         raise VpnError('confirmation_required')
+    if type(always_on) is not bool or (always_on and systemd is None):
+        raise VpnError('invalid_arguments')
+    if always_on and confirm_network_loss is not True:
+        raise VpnError('network_loss_confirmation_required')
+    if not always_on and confirm_network_loss is not False:
+        raise VpnError('invalid_arguments')
     if type(uid) is not int or not 1 <= uid < 2**32 - 1 or uid == 65534:
         raise VpnError('invalid_core_uid')
     source = corporate_bundle.local_path(profile)
@@ -139,12 +163,15 @@ def plan(profile, output, uid, *, confirm_owner, confirm=None, systemd=None):
     ).encode('ascii')
     files = {'enable.nft': rules, 'remove.nft': f'delete table inet {table}\n'.encode('ascii')}
     if systemd is not None:
-        files.update(_service_files(systemd, uid, raw, files))
+        files.update(_service_files(systemd, uid, raw, files, always_on=always_on))
     hashes = {k: hashlib.sha256(v).hexdigest() for k, v in files.items()}
     review = dict(ok=True, scope='linux_local_output_all_users', applied=False, core_uid=uid,
                   table=table, sha256=hashes, blocks_other_uplinks=True, requires_local_console=True)
     if systemd is not None:
         review['systemd'] = systemd
+    if always_on:
+        review.update(always_on=True, core_autostart=False, network_managers=_MANAGERS.split(),
+                      warning='Enabling this guard can disconnect all users and block network access on every boot.')
     digest = hashlib.sha256(b'pwb-linux-guard-v1')
     for data in (os.fsencode(source), os.fsencode(directory), raw, *files.values()):
         digest.update(hashlib.sha256(data).digest())

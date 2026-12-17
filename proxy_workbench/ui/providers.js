@@ -17,10 +17,16 @@
     disconnect_first: 'provider.stopThePrivateGatewayBeforeUpdating',
     preview_expired: 'provider.theListChangedOrThePreview',
   };
-  const names = {webshare:'Webshare', proxycheap:'Proxy-Cheap', proxyseller:'Proxy-Seller', decodo:'Decodo'};
+  const names = {webshare:'Webshare', proxycheap:'Proxy-Cheap', proxyseller:'Proxy-Seller', decodo:'Decodo',
+    iproyal:'IPRoyal Datacenter'};
   const providerText = (key, source) => uiLabel(key).replace('Webshare', names[source]);
   const validDeadline = at => Number.isFinite(at) && at > 0 && at <= 253402300799;
   function errorText(code, source, retryAt) {
+    if (source === 'iproyal') {
+      if (code === 'provider_unavailable') return uiLabel('provider.iproyalMissing');
+      if (code === 'provider_format') return uiLabel('provider.iproyalFormat');
+      if (code === 'provider_reduced') return uiLabel('provider.iproyalReview');
+    }
     if (code === 'provider_rate' && validDeadline(retryAt)) {
       return uiLabel('attempt.kind.rate_limit') + ' · ' + uiLabel('pause.earliest') + ' ' +
         new Date(retryAt * 1000).toLocaleString(lang);
@@ -94,7 +100,7 @@
   function reset() {
     turn++;
     discard();
-    root.replaceChildren(button(uiLabel('provider.providersWebshare') + ' · Proxy-Cheap · Proxy-Seller · Decodo', () => open()),
+    root.replaceChildren(button(uiLabel('provider.providersWebshare') + ' · Proxy-Cheap · Proxy-Seller · Decodo · IPRoyal Datacenter', () => open()),
       button(uiLabel('provider.calendar'), calendar), button(uiLabel('provider.limits'), limits),
       button(uiLabel('allowance.title'), allowance), button(uiLabel('ledger.title'), ledger),
       button(uiLabel('invoice.title'), () => invoice()), button(uiLabel('quotaWatch.title'), () => quotaWatch()));
@@ -1466,7 +1472,9 @@
     if (source === 'webshare') bar.append(button(uiLabel('bindIP.title'), homeIP));
     root.replaceChildren(bar, status, progressArea, area);
     select.addEventListener('change', () => { storage = select.value; open(); });
-    const guard = uiLabel('provider.syncReplacesOrRemovesProviderManaged');
+    const local = source === 'iproyal';
+    const guard = uiLabel(local ? 'provider.iproyalGuard' : 'provider.syncReplacesOrRemovesProviderManaged');
+    const exportFile = protocol => 'private-imports/iproyal-' + protocol + '.txt';
     function counts(plan) {
       return (uiLabel('provider.new') + ' ') + plan.added + (' ' + uiLabel('provider.changed') + ' ') + plan.changed +
         (' ' + uiLabel('provider.unchanged') + ' ') + plan.unchanged + (' ' + uiLabel('provider.removed') + ' ') + plan.removed +
@@ -1553,6 +1561,9 @@
       if (data.connected) {
         area.append(hint((uiLabel('provider.managedEntries') + ' ') + data.count +
           (' ' + uiLabel('provider.lastSuccessfulSync') + ' ') + new Date(data.last_sync * 1000).toLocaleString(lang)));
+        if (local && ['http', 'socks5'].includes(data.protocol)) {
+          area.append(el('code', exportFile(data.protocol)));
+        }
         if (source === 'decodo' && data.usage_gb) {
           const {used, limit} = data.usage_gb;
           if (Number.isFinite(used) && (limit === null || Number.isFinite(limit))) {
@@ -1579,7 +1590,7 @@
             if (!result.review) return changed(result);
             pending = {ticket:result.ticket, storage, source};
             const details = counts(result);
-            review.append(hint(uiLabel('provider.fewer')), hint(details),
+            review.append(hint(errorText('provider_reduced', source)), hint(details),
               button(uiLabel('provider.apply'), () => {
                 if (confirm(names[source] + '\n' + details + '\n' + guard)) {
                   run('apply', {ticket:result.ticket, confirm:true}, changed);
@@ -1599,22 +1610,28 @@
         }
         area.append(hint(guard), schedule, save, review, refreshButton,
           button(uiLabel('provider.disconnectAccount'), () => {
-            if (confirm(uiLabel('provider.removeTheApiKeyAndKeep'))) run('disconnect', {confirm:true}, changed);
+            if (confirm(uiLabel(local ? 'provider.iproyalDisconnect' : 'provider.removeTheApiKeyAndKeep'))) run('disconnect', {confirm:true}, changed);
           }));
         return;
       }
-      const input = el('input'), preview = el('div');
-      input.type = 'password';
-      input.autocomplete = 'off';
-      input.maxLength = 1024;
+      const input = el(local ? 'select' : 'input'), preview = el('div');
       input.required = true;
-      input.spellcheck = false;
-      const title = el('label', providerText('provider.webshareApiKey', source));
+      if (local) {
+        for (const protocol of ['http', 'socks5']) {
+          input.append(new Option(protocol.toUpperCase() + ' · ' + exportFile(protocol), protocol));
+        }
+      } else {
+        input.type = 'password';
+        input.autocomplete = 'off';
+        input.maxLength = 1024;
+        input.spellcheck = false;
+      }
+      const title = el('label', local ? uiLabel('provider.iproyalProtocol') : providerText('provider.webshareApiKey', source));
       title.append(input);
       const login = source === 'decodo' ? input.cloneNode() : null;
       const secret = (source === 'proxycheap' || login) ? input.cloneNode() : null;
       const notice = {proxycheap:'provider.cheapHint', proxyseller:'provider.sellerHint',
-        decodo:'provider.decodoHint', webshare:'provider.readTheDirectProxyListFrom'};
+        decodo:'provider.decodoHint', iproyal:'provider.iproyalHint', webshare:'provider.readTheDirectProxyListFrom'};
       area.append(hint(uiLabel(notice[source])), title);
       if (login) {
         login.maxLength = 255;
@@ -1632,13 +1649,13 @@
         preview.replaceChildren();
         discard();
       }
-      input.addEventListener('input', invalidate);
+      input.addEventListener(local ? 'change' : 'input', invalidate);
       login?.addEventListener('input', invalidate);
       secret?.addEventListener('input', invalidate);
       area.append(button(uiLabel('provider.previewList'), () => {
           if (!input.reportValidity() || (login && !login.reportValidity()) ||
               (secret && !secret.reportValidity())) return;
-          const fields = {key:input.value.trim()};
+          const fields = local ? {protocol:input.value} : {key:input.value.trim()};
           if (login) {
             fields.username = login.value.trim();
             login.value = '';
@@ -1647,7 +1664,7 @@
             fields.secret = login ? secret.value : secret.value.trim();
             secret.value = '';
           }
-          input.value = '';
+          if (!local) input.value = '';
           invalidate();
           run('preview', fields, result => {
             pending = {ticket:result.ticket, storage, source};

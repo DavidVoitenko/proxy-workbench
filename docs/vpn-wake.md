@@ -22,13 +22,22 @@ use the [snapshot watcher](trusted-networks.md#optional-snapshot-watcher)
 instead, it can supply the fresh confirmation without a tab. It needs a
 higher sequence number and a new observation taken after the interruption.
 
-On Windows, enable **Watch Wi-Fi on Windows** in **Trusted networks** to
-recheck the current access point after a network change or wake, even
-with the browser closed. Complete any sign-in, wait for Windows to report
-full access and confirm **I am online without a sign-in page** again.
-The original port can resume only with prior permission for that connection.
-A familiar network name at a different access point cannot authorize a
-return. **Stop observing** ends automatic readings and roaming monitoring.
+On Windows, enable **Watch Wi-Fi on Windows** in **Trusted networks**.
+After you separately allow automatic return, you can close the browser.
+Desktop waits for Windows to report full internet access and an available
+route. It rereads both the current Wi-Fi connection and the system
+connectivity hint before allowing the same port to resume. The selected
+network, access point, interface and gateways must still match. Desktop
+checks the original grant and remaining allowance again. **Stop observing**
+ends automatic readings and roaming monitoring.
+
+If you or Windows reported a sign-in page, the port stays paused even
+after a full-access report or another sleep. Complete sign-in, wait for
+full access and confirm **I am online without a sign-in page** on the
+approved connection. Also confirm again after observing an unexpected
+access point or route. An unknown or missing hint cannot authorize
+automatic return. The Windows hint applies only to the existing port.
+It cannot confirm connectivity for a schedule, subscription or new port.
 
 On Linux, leave Desktop and the NetworkManager watcher running. You can
 close the browser. After completing Wi-Fi sign-in, wait for full access
@@ -158,6 +167,12 @@ names. Windows can perform its own connectivity checks independently.
   previous connection. Desktop keeps the pause in place until it reads
   full access again after another connectivity notification or the next
   five-second check. A route change alone cannot shorten this wait.
+- A new restriction, Wi-Fi change, power event or route notification
+  invalidates the port's previous connectivity check as soon as the
+  callback arrives. An unfinished grant check cannot reuse that reading.
+  The network trust API reports `port.native_return` when Windows supplies
+  a current check for this port. The separate network tracker can still
+  report `captive_unknown` until you confirm access yourself.
 - New and replacement links, invitations and renewals require a fresh
   full-access reading and an available local route. A wake or browser
   event alone cannot lift a pause. Review and consent are still required.

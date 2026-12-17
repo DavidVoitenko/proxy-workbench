@@ -36,19 +36,29 @@ globalThis.pwbDesktopUpdates = ({data, settings, header, button, node, busy, upd
         showTab('help');
         settings.scrollIntoView({block: 'center'});
       }));
-      const confirmedAction = (title, prompt, action) => {
-        const control = button(label(title), () => {
+      const confirmedAction = (title, prompt, action, combined = false) => {
+        const caption = combined ? label('download') + ' + ' + label(title) : label(title);
+        const control = button(caption, () => {
           const {version, size, artifact, sha256, key_id} = data;
-          if (!window.confirm(label(prompt, {version, size}) + '\n' + artifact + '\nSHA-256 ' + sha256)) return;
-          update({action, confirm: true, version, size, artifact, sha256, key_id});
+          const confirm = key => window.confirm(label(key, {version, size}) +
+            '\n' + artifact + '\nSHA-256 ' + sha256 + '\nEd25519 ID ' + key_id);
+          if (combined && !confirm('confirmDownload')) return;
+          if (!confirm(prompt)) return;
+          const request = {action, confirm: true, version, size, artifact, sha256, key_id};
+          if (combined) request.confirm_signature = true;
+          update(request);
         });
         control.disabled = busy;
         row.append(control);
       };
-      if (!data.package_verified) confirmedAction('download', 'confirmDownload', 'catalog-download');
-      else if (data.artifact.endsWith('.dmg')) confirmedAction('verifyMac', 'confirmMac', 'catalog-verify-macos');
-      else if (data.artifact.endsWith('-windows-x64-setup.exe')) {
-        confirmedAction('verifyWindows', 'confirmWindows', 'catalog-verify-windows');
+      const combined = !data.package_verified;
+      if (combined) confirmedAction('download', 'confirmDownload', 'catalog-download');
+      if (!combined || data.signature_download) {
+        if (data.artifact.endsWith('.dmg')) {
+          confirmedAction('verifyMac', 'confirmMac', combined ? 'catalog-download-macos' : 'catalog-verify-macos', combined);
+        } else if (data.artifact.endsWith('-windows-x64-setup.exe')) {
+          confirmedAction('verifyWindows', 'confirmWindows', combined ? 'catalog-download-windows' : 'catalog-verify-windows', combined);
+        }
       }
       const mac = data.macos_verified && data.artifact.endsWith('.dmg');
       if ((mac || data.windows_verified) && data.install_token) {
@@ -99,7 +109,7 @@ globalThis.pwbDesktopUpdates = ({data, settings, header, button, node, busy, upd
         install.disabled = busy || data.installation?.restore_state === 'working';
         row.append(install);
       }
-      if (data.code === 'downloaded') message += ' · ' + label('downloaded');
+      if (data.code === 'downloaded' || data.downloaded) message += ' · ' + label('downloaded');
       if (data.download_failed) {
         message += ' · ' + (data.code === 'output_exists' ? label('exists') : label('downloadFailed') + ' · ' + data.code);
       }
