@@ -969,12 +969,23 @@ def _parser():
                                   help='run cases using a saved local DoT or DoH selection')
     profile.add_argument('--profile', nargs=2, required=True, metavar=('INPUT', 'SELECTION'),
                          help='original reviewed Workbench Clash export and private DNS Lab selection')
-    profile.add_argument('--ca-file', required=True, help='same local PEM file used during selection')
+    region = commands.add_parser('run-region', allow_abbrev=False,
+                                 help='use a signed country reference to an approved local DoT or DoH selection')
+    region.add_argument('--data', required=True, help='local Workbench data directory')
+    region.add_argument('--region-preset', required=True, metavar='COUNTRY')
+    region.add_argument('--region-key', required=True, metavar='HEX', help='trusted Ed25519 public key')
+    region.add_argument('--region-revision', required=True, type=int, help='reviewed installed revision')
+    region.add_argument('--confirm-region', action='store_true', help='approve the regional DNS reference for this run')
+    region.add_argument('--local-profile', nargs=4, action='append', required=True,
+                        metavar=('ID', 'INPUT', 'SELECTION', 'BINDING_SHA256'),
+                        help='approved name, export, saved selection and independently retained binding (repeatable)')
+    for command in (profile, region):
+        command.add_argument('--ca-file', required=True, help='same local PEM file used during selection')
     for command in (run, compare):
         command.add_argument('--server', required=True, help='UDP/TCP server, exactly 127.0.0.1:PORT')
     servers.add_argument('--server', action='append', required=True, metavar='127.0.0.1:PORT',
                          help='repeat for 2 to 8 distinct loopback ports')
-    for command in (run, compare, servers, profile):
+    for command in (run, compare, servers, profile, region):
         command.add_argument('--cases', required=True, help='v1 JSON cases file, or - for stdin')
         command.add_argument('--rounds', type=int, default=1)
         command.add_argument('--timeout', type=float, default=1.0)
@@ -998,12 +1009,12 @@ def _parser():
                          help='save one measured DoT/DoH selection for both Mihomo and a personal gateway')
     servers.add_argument('--save-lab-profile', nargs=2, action='append', metavar=('INPUT', 'SELECTION'),
                          help='save a private DoT or DoH choice for DNS Lab only, bound to a reviewed export')
-    for command in (servers, profile):
+    for command in (servers, profile, region):
         command.add_argument('--confirm-owner', action='store_true',
                              help='I own and approve the input exits, local DNS servers and any supplied CA')
         command.add_argument('--confirm-credentials', action='store_true',
                              help='I approve a credentialed input and plaintext copying for --apply-to-clash or --save-client-pair')
-    for command in (compare, servers, profile):
+    for command in (compare, servers, profile, region):
         command.add_argument('--output', metavar='FILE',
                              help='write the JSON report to a new local file instead of stdout')
     check = commands.add_parser('self-test', help='run against the built-in loopback fixture')
@@ -1022,12 +1033,12 @@ def main(argv=None):
         try:
             if args.command == 'servers':
                 validate_servers(args.server)
-            elif args.command != 'run-profile':
+            elif args.command in ('compare', 'run'):
                 parse_server(args.server)
             if args.command == 'compare':
                 parse_server(args.dot)
                 parse_server(args.doh)
-            if args.command in ('compare', 'servers', 'run-profile'):
+            if args.command in ('compare', 'servers', 'run-profile', 'run-region'):
                 if args.cases.startswith(('//', '\\\\')):
                     raise LabInputError('cases_unreadable')
                 if args.output is not None:
@@ -1054,7 +1065,7 @@ def main(argv=None):
                         recommend=args.recommend, baseline=args.baseline,
                         include_conditions=args.output is not None, **options,
                     )
-                elif args.command == 'run-profile':
+                elif args.command in ('run-profile', 'run-region'):
                     from .dns_lab_profile import run_profile
                     report = run_profile(args, cases, **options)
                 elif args.command == 'servers' and (

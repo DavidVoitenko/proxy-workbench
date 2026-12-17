@@ -31,6 +31,7 @@ _MAX_REVISION = 2**53 - 1
 _LIMITS = {'timeout': (1, 60), 'rate': (1, 100), 'workers': (1, 128), 'max_bytes': (1024, 1048576)}
 _FIELDS = {'schema', 'revision', 'issued_at', 'expires_at', 'countries'}
 _LANGUAGES = ('en', 'ru')
+DNS_PROFILE_ID = re.compile(r'[a-z][a-z0-9-]{0,31}')
 
 
 class PresetError(ValueError):
@@ -76,8 +77,14 @@ def _validate(payload):
     if type(countries) is not dict or not countries or countries.keys() - _countries():
         raise PresetError('invalid_country')
     for item in countries.values():
-        if type(item) is not dict or item.keys() != {'warning', 'options'}:
+        if type(item) is not dict or item.keys() - {'dns_lab'} != {'warning', 'options'}:
             raise PresetError('invalid_preset')
+        if 'dns_lab' in item:
+            ref = item['dns_lab']
+            if (type(ref) is not dict or ref.keys() != {'profile', 'transport'}
+                    or type(ref['profile']) is not str or not DNS_PROFILE_ID.fullmatch(ref['profile'])
+                    or ref['transport'] not in ('dot', 'doh')):
+                raise PresetError('invalid_dns_reference')
         warning = item['warning']
         if (type(warning) is not dict or warning.keys() != set(_LANGUAGES)
                 or any(type(text) is not str or not 1 <= len(text) <= 400 or not text.isprintable()
@@ -426,12 +433,15 @@ def show(data, country, public_key, *, language='en', now=None):
     if code not in payload['countries']:
         raise PresetError('country_unavailable')
     item = payload['countries'][code]
-    return dict(country=code, revision=payload['revision'], expires_at=payload['expires_at'],
-                warning=item['warning'][language], options=item['options'])
+    result = dict(country=code, revision=payload['revision'], expires_at=payload['expires_at'],
+                  warning=item['warning'][language], options=item['options'])
+    if 'dns_lab' in item:
+        result['dns_lab'] = item['dns_lab']
+    return result
 
 
 def select(data, country, public_key, *, confirmed=False, language='en', now=None):
-    """Return check-only options after explicit approval and fresh verification."""
+    """Return reviewed settings after explicit approval and fresh verification."""
     if confirmed is not True:
         raise PresetError('confirmation_required')
     return show(data, country, public_key, language=language, now=now)

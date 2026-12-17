@@ -4,8 +4,9 @@ An operator can distribute new check limits as a signed file locally or
 through approved HTTPS mirrors. Only `update --mirror` with explicit download
 and installation consent contacts a mirror. The recipient selects a country
 explicitly. Preset commands never look up your location or start a check.
-A preset cannot set a target, proxy, DNS resolver, tunnel, route, header or
-command.
+A preset cannot supply a target, proxy, resolver address, tunnel, route,
+header or command. An optional [DNS Lab reference](#dns-lab-reference)
+can name a locally approved DoT or DoH selection for a separate lab run.
 
 ## Review and install
 
@@ -52,7 +53,9 @@ python -m proxy_workbench.region_presets select --data ./data --public-key "$PUB
 `select` verifies the installed release again and returns the same JSON
 shape as `show`. It never persists an active country. The caller should compare
 the revision with the one reviewed, stop on a change and apply only the five
-values under `options`. The warning is plain display text. Never evaluate it
+values under `options` to a scan. If present, `dns_lab` appears alongside
+`options`. Only [DNS Lab](dns-lab.md#run-a-regional-dns-selection) uses that
+reference, with its own approval. The warning is plain display text. Never evaluate it
 as code or pass it to a shell. The command writes one JSON object to stdout.
 Exit 0 means success. Exit 2 returns a fixed error such as
 `{"error":"revision_not_newer"}`.
@@ -272,6 +275,27 @@ allow_nan=False)`. Add the resulting 64-byte signature as a top-level
 | `workers` | 1–128 concurrent checks |
 | `max_bytes` | 1,024–1,048,576 bytes per response |
 | `request_profile` | Existing built-in ID, currently `workbench`, `standard` or `minimal` |
+
+### DNS Lab reference
+
+Before signing, you can add the optional field
+`"dns_lab": {"profile": "office", "transport": "dot"}` alongside `warning`
+and `options` inside a country entry.
+
+Agree on the profile name with the recipient. Use 1–32 lowercase ASCII
+letters, digits or hyphens, beginning with a letter. The transport must
+be `dot` or `doh`. Extra fields, paths and URLs invalidate the release.
+Keep individual endpoints, files and fingerprints on the recipient’s machine.
+Older Workbench versions that require exactly two country fields will reject
+releases containing this extension. Omit it for those clients.
+
+An update verifies and stores the signed reference without opening any local
+profile. It grants no DNS permissions. After reviewing `region-presets show`,
+the owner can [run the named selection](dns-lab.md#run-a-regional-dns-selection)
+with the exact revision and an independently retained binding. A profile
+missing from the owner's list cannot run. A new release without the reference
+disables this choice for subsequent regional runs. Desktop and scan commands
+continue to use only the five check options.
 
 ## Rollback protection
 
