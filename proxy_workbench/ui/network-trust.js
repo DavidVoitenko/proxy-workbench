@@ -74,23 +74,59 @@
       return;
     }
     const parts = ['127.0.0.1:' + port.number];
-    if (port.rule !== null) parts.push(text('Rules') + ' #' + (port.rule + 1));
+    const list = (key, indices) => portText(key) + ' ' + indices.map(i => '#' + (i + 1)).join(', ');
+    if (port.rule !== null) parts.push(text('Current') + ' #' + (port.rule + 1));
     if (port.phone) parts.push(portText('phone'));
     if (port.remaining !== null) {
+      if (port.networks?.length) parts.push(list('available', port.networks));
+      if (port.returns?.length) parts.push(list('returns', port.returns));
       parts.push(port.paused || port.phone ? t('sched.paused') : t('sched.enabled'));
       parts.push(portText(port.auto ? 'auto' : 'manual'));
       if (port.remaining > 0) parts.push(t('duration.minutes', {count: Math.ceil(port.remaining / 60)}));
     }
     const description = parts.join(' · ');
     const row = node('div', 'button-row', hint(description));
+    const choices = port.can_limit ? port.choices : port.can_resume ? port.networks : [];
+    const boxes = [];
+    if (choices?.length > 1) {
+      const group = node('fieldset', '', node('legend', '', portText(port.can_limit ? 'choose' : 'chooseReturn')));
+      for (const index of choices) {
+        const item = state.rules[index];
+        const box = node('input');
+        box.type = 'checkbox';
+        box.autocomplete = 'off';
+        box.checked = box.disabled = port.can_limit && index === port.rule;
+        const label = ['#' + (index + 1), medium(item.medium), rule(item.vpn)];
+        if (item.current) label.push(text('Current'));
+        group.append(node('label', '', box, ' ' + label.join(' · ')));
+        boxes.push(box);
+      }
+      content.append(group);
+    } else if (port.can_limit && state.rules.filter(item => !item.pinned).length > 1) {
+      content.append(hint(portText('choose')));
+    }
     const action = key => button(portText(key), () => {
-      if (window.confirm(portText(key + 'Confirm') + '\n' + description)) {
-        const review = key === 'revoke' ? {revocation:port.revocation} : {revision:state.revision};
+      const review = key === 'revoke' ? {revocation:port.revocation} : {revision:state.revision};
+      let confirmation = portText(key + 'Confirm') + '\n' + description;
+      if (key !== 'revoke' && boxes.length) {
+        review.rules = choices.filter((_, i) => boxes[i].checked);
+        if (!review.rules.length) return;
+        review.port = port.number;
+        confirmation = [portText(key + 'SetConfirm'), description,
+          list(port.can_limit ? 'available' : 'returns', review.rules)].join('\n');
+      }
+      if (window.confirm(confirmation)) {
         request({action:key + '-port', confirm:true, ...review});
       }
     });
     if (port.can_limit) row.append(action('limit'));
-    if (port.can_resume) row.append(action('resume'));
+    if (port.can_resume) {
+      const resume = action('resume');
+      const update = () => { resume.disabled = boxes.length > 0 && !boxes.some(box => box.checked); };
+      for (const box of boxes) box.addEventListener('change', update);
+      update();
+      row.append(resume);
+    }
     if (port.revocation) row.append(action('revoke'));
     content.append(row);
     if (port.remaining === 0) content.append(hint(portText('ended')));
