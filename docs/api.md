@@ -814,15 +814,20 @@ An expired tail can produce an empty page.
 
 When you combine `max_latency_ms`, a positive `min_mbps` and
 `max_age_seconds` on 4,096 to 131,072 fresh candidates, the second
-request in the same order can take longer. It builds an index for each
-measurement. Later pages use binary search and update only the positions
-that crossed a limit. The server combines the three sets of positions
-with the current access checks, counts all matches and skips blocks of
-1,024 positions on the way to a deep page.
+request in the same order sorts only the timestamps. Later pages use
+binary search to update just the positions that crossed the age limit.
+For latency and throughput, the server keeps one bitmap per measurement.
+Changing a limit past a measured value requires a scan of that numeric
+column. Limits that select the same measured values reuse the bitmap.
+The server combines the three sets of positions with the current access
+checks, counts all matches and skips blocks of 1,024 positions on the
+way to a deep page.
 
 The index covers one order and hosting mode per freshness window. It uses
-three 32-bit position arrays and three bitmaps. For restricted reads,
-it can also group rows by collection, profile, revision and anonymity
+one 32-bit position array and three bitmaps. For restricted reads,
+the server can group rows by collection, profile, revision and anonymity
+during the first measurement scan. This can add work to the first page
+when few rows meet the limits. The groups share the same row order,
 using up to 64 disjoint bitmaps. Each bitmap needs at most 16 KiB of bits.
 The server checks each group's access on every request and discards the
 combined selection after use. More groups or unsupported fields fall back
