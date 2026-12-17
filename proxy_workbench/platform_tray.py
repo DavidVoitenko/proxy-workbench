@@ -248,7 +248,9 @@ class PystrayBackend:
         self.environ = os.environ if environ is None else environ
         self._pystray = None
         self._icon = None
-        self.registered = None  # Only native Wayland requires a StatusNotifier watcher.
+        self.registered = None  # Set by the Windows shell or native Wayland watcher.
+        self._windows = None
+        self._stopping = threading.Event()
         self._images = {}
         self._indicator = 'idle'
         self._items = []
@@ -380,26 +382,39 @@ class PystrayBackend:
 
         report = dict(status_item=True, backend=self.name,
                       backend_module=type(icon).__module__, items=len(items))
-        if self.registered is not None:
-            # pystray 0.19.5 schedules visibility asynchronously. On Wayland
-            # only the indicator's watcher can acknowledge registration.
-            announced = False
+        announced = False
 
-            def connection_changed(indicator, connected):
-                nonlocal announced
-                self.registered = bool(connected)
-                if connected and not announced:
-                    announced = True
-                    ready(report)
-
-            icon._appindicator.connect('connection-changed', connection_changed)
-
-        def setup(created):
-            created.visible = True
-            if self.registered is None:
+        def connection_changed(connected):
+            nonlocal announced
+            self.registered = bool(connected)
+            if connected and not announced and not self._stopping.is_set():
+                announced = True
                 ready(report)
 
-        icon.run(setup=setup)
+        if self.platform == 'win32' and type(icon).__module__ == 'pystray._win32':
+            from .tray_windows import WindowsRegistration
+            self.registered = False
+            self._windows = WindowsRegistration(icon)
+        elif self.registered is not None:
+            # Wayland visibility is asynchronous. Wait for the watcher.
+            icon._appindicator.connect('connection-changed',
+                                       lambda indicator, connected: connection_changed(connected))
+
+        def setup(created):
+            if self._stopping.is_set():
+                created.stop()
+                return
+            created.visible = True
+            if self._windows is not None:
+                self._windows.observe(connection_changed)
+            elif self.registered is None:
+                ready(report)
+
+        try:
+            icon.run(setup=setup)
+        finally:
+            if self._windows is not None:
+                self._windows.close()
 
     def update(self, title, items):
         with self._lock:
@@ -411,6 +426,9 @@ class PystrayBackend:
         icon.update_menu()
 
     def stop(self):
+        self._stopping.set()
+        if self._windows is not None:
+            self._windows.close()
         icon = self._icon
         if icon is not None:
             icon.stop()
@@ -624,9 +642,9 @@ class PlatformTray:
                 self.backend.update(*current[:2])
 
     def _poll(self):
-        if not self._ready.wait(self.ready_timeout) and not self._stopped.is_set():
-            # A late Wayland watcher can connect at any time. Its current
-            # registration state supplies a reversible diagnostic in status().
+        if not self._settled.wait(self.ready_timeout) and not self._stopped.is_set():
+            # The panel may connect later. Its current registration state
+            # supplies a reversible diagnostic in status().
             if getattr(self.backend, 'registered', None) is None:
                 with self._lock:
                     late = tr('трей не подтвердил значок за отведённое время',
@@ -668,8 +686,12 @@ class PlatformTray:
             if self._settled.is_set():
                 ready['status_item'] = False
                 issue = 'backend'
-                reason = tr('панель Wayland не подтвердила значок StatusNotifier',
-                            'the Wayland panel has not acknowledged the StatusNotifier item')
+                if self.platform == 'win32':
+                    reason = tr('Проводник Windows не подтвердил значок в трее',
+                                'Windows Explorer has not acknowledged the tray icon')
+                else:
+                    reason = tr('панель Wayland не подтвердила значок StatusNotifier',
+                                'the Wayland panel has not acknowledged the StatusNotifier item')
         return dict(supported=self._usable, running=running, pid=0, path=str(self.path) if self.path else None,
                     starting=bool(self._running and not running and not reason),
                     issue=issue, indicator=self.indicator,

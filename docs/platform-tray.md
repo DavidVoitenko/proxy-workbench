@@ -61,6 +61,17 @@ acknowledgement. Desktop can reconnect when the panel starts or restarts.
 Registration confirms the connection to the watcher. The panel controls
 whether the icon is visible, including any rules for hiding icons.
 
+## Windows Explorer restarts
+
+Desktop keeps the same tray menu and restores the current icon, tooltip and
+click actions when Windows Explorer recreates the taskbar. If the taskbar is
+unavailable at login or during a restart, Desktop retries after delays of
+0.5, 1, 2, 4 and 6 seconds. If these attempts fail, the application stays open.
+Check `--status` for the Explorer diagnostic. Desktop can still recover on a
+later taskbar notification. You can also click **Apply** in **Help → The
+background layer** to try again. Turning off the tray or quitting cancels
+pending retries. Windows may put the restored icon under **Show hidden icons**.
+
 ## The icon
 
 The first file that exists is used:
@@ -113,6 +124,10 @@ The Windows GUI build includes the optional backend. For a Python installation o
 ## Tests
 
 `tests/test_platform_tray.py` runs offline with a fake backend and fake `pystray` and `PIL` modules. The instance is a real `ControlServer`, or a real `DesktopHost`, on a temporary local socket. No tray is drawn, no login item is touched, and nothing goes past `127.0.0.1`.
+
+`tests/test_tray172.py` simulates the Windows backend and shell DLL. It
+checks late login, taskbar recreation, updated menu actions and cancellation.
+It does not restart Explorer or verify the Windows notification area visually.
 
 ### Linux graphical acceptance
 
