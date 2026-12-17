@@ -358,13 +358,32 @@ does not fetch the rules or verify when you obtained the copy.
   lookups are unavailable in this mode.
 * Supported directives are `User-agent`, `Allow` and `Disallow`, with
   `#` comments. Groups for `ProxyWorkbench` combine case-insensitively.
-  The `*` groups apply only when the product has no group. The longest
-  matching literal path prefix wins, with `Allow` winning ties.
+  The `*` groups apply only when the product has no group.
   Within an applicable group, unmatched paths are allowed.
-* Use literal paths beginning with `/` and containing only ASCII
-  letters, digits, `/`, `.`, `_`, `~` and `-`. Queries, encoded paths,
-  patterns such as `*` or `$`, and other directives such as `Crawl-delay`
-  prevent approval. Keep the complete rules intact.
+* Saved URLs must have literal paths beginning with `/` and containing only
+  ASCII letters, digits, `/`, `.`, `_`, `~` and `-`. Queries and encoded
+  paths prevent approval.
+* In `Allow` and `Disallow`, paths match case-sensitive prefixes. A `*`
+  matches zero or more characters, including `/`. A final `$` requires the
+  path to end there. Adjacent stars, a misplaced or repeated `$`, malformed
+  rules or unsupported directives such as `Crawl-delay` invalidate the whole
+  file, even in a different group. Keep the complete rules intact.
+
+For example, the following rules in `robots_txt` allow a saved target at
+`/releases/stable/status.json` and refuse both `/releases/stable/status.json.bak`
+and `/releases/internal/status.json`.
+
+```text
+User-agent: *
+Disallow: /
+Allow: /releases/*/status.json$
+Disallow: /releases/internal/status.json$
+```
+
+The longest matching rule wins. Workbench compares lengths both with and
+without `*` and `$` and requires both comparisons to permit the path. On a
+tie, `Allow` wins for identical literal prefixes. Conflicting top rules
+involving a pattern block approval.
 
 A missing, invalid, stale or mismatched policy, no applicable group,
 or one forbidden target returns `robots_refused` at submission. The
