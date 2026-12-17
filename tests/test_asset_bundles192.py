@@ -108,7 +108,8 @@ class SignedBundles(unittest.TestCase):
             checked.append(str(request.url))
             return httpx.Response(200, json={'ok': True})
 
-        with patch.object(proxytool, 'normalize', proxytool.normalize_custom), \
+        with patch.dict(os.environ, PROXY_WORKBENCH_DATA=str(self.home / 'elsewhere')), \
+                patch.object(proxytool, 'normalize', proxytool.normalize_custom), \
                 patch.object(proxytool, '_source_stream', respond), checks._fake_http(evaluate):
             status, text = self.invoke('run', '--data', self.data, '--source-bundle', '@signed',
                                        '--check-bundle', '@signed', '--attempts', '1', '--workers', '1',
