@@ -776,7 +776,8 @@ class _Parser:
         raise self._error('unsupported_pac_syntax', tok)
 
 
-def _validate_program(program: _Program, pac_sha256: str, *, only_proxy: str | None = None) -> None:
+def _validate_program(program: _Program, pac_sha256: str, *, only_proxy: str | None = None,
+                      host_only: bool = False) -> None:
     consts = program.consts
     params = frozenset(program.params)
 
@@ -786,6 +787,10 @@ def _validate_program(program: _Program, pac_sha256: str, *, only_proxy: str | N
         return consts.get(node.name)
 
     def check_str_atom(node: _StrLiteral | _Ident) -> None:
+        # CONNECT exposes no path. Reject even an unreachable test of the URL,
+        # regardless of the name used for the first parameter.
+        if host_only and isinstance(node, _Ident) and program.params and node.name == program.params[0]:
+            raise CorporatePACError('pac_url_condition_forbidden', rule_line=node.line, pac_sha256=pac_sha256)
         if isinstance(node, _Ident) and node.name not in consts and node.name not in params:
             raise CorporatePACError('unknown_identifier', rule_line=node.line, pac_sha256=pac_sha256)
 
@@ -1058,7 +1063,7 @@ def _load_program(path: object, confirm_sha256: object = None, *, require_pin: b
 
 
 def _program_bytes(raw: bytes, confirm_sha256: object, *, require_pin: bool,
-                   only_proxy: str | None) -> tuple[_Program, str]:
+                   only_proxy: str | None, host_only: bool = False) -> tuple[_Program, str]:
     pac_sha256 = hashlib.sha256(raw).hexdigest()
     if require_pin or confirm_sha256 is not None:
         _verify_sha256_pin(confirm_sha256, pac_sha256)
@@ -1066,7 +1071,7 @@ def _program_bytes(raw: bytes, confirm_sha256: object, *, require_pin: bool,
     source = _decode_pac(raw, pac_sha256)
     tokens = _tokenize(source, pac_sha256)
     program = _Parser(tokens, pac_sha256).parse()
-    _validate_program(program, pac_sha256, only_proxy=only_proxy)
+    _validate_program(program, pac_sha256, only_proxy=only_proxy, host_only=host_only)
     return program, pac_sha256
 
 

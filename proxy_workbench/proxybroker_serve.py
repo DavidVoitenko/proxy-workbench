@@ -26,6 +26,13 @@ class ServeError(ValueError):
 def _validate(args):
     if args.host != '127.0.0.1':
         raise ServeError('invalid_arguments')
+    if args.pac or args.confirm_sha256 or args.approved_proxy or args.confirm_owned_host or args.preview_pac:
+        hosts = args.confirm_owned_host or ()
+        if (args.list_accounts or args.udp_target or args.confirm_udp or args.dns_profile or args.ca_file
+                or args.confirm_dns or args.confirm_credentials
+                or any(len(values or ()) != 1 for values in (args.pac, args.confirm_sha256, args.approved_proxy))
+                or not 1 <= len(hosts) <= 64 or len(set(hosts)) != len(hosts)):
+            raise ServeError('invalid_arguments')
     if args.udp_target or args.confirm_udp:
         if args.list_accounts or args.dns_profile or len(args.udp_target or ()) != 1:
             raise ServeError('invalid_arguments')
@@ -111,6 +118,20 @@ def _serve(desk, args, stop):
         vault.require_current(unlock)
         if stop.is_set() or not alive():
             return
+        guard = None
+        if args.pac:
+            from . import corporate_pac, corporate_pac_gateway, proxytool
+            try:
+                guard = corporate_pac_gateway.PACGrant(args, item, vault, stop)
+            except corporate_pac.CorporatePACError as exc:
+                raise ServeError(exc.code) from None
+            rules = proxytool.load_local_denylist(desk.path.parent)
+            if rules.error or rules.invalid or rules.match(guard.proxy):
+                raise ServeError('blocked')
+            if args.preview_pac:
+                print(json.dumps(dict(applied=False, pac_sha256=guard.digest, upstream_pinned=True,
+                                      transport='connect', port=443, rows=guard.rows)))
+                return
         upstream_dns = _upstream_dns(desk, args, item) if args.dns_profile else None
         udp = None
         if args.udp_target:
@@ -120,7 +141,8 @@ def _serve(desk, args, stop):
             except ValueError:
                 raise ServeError('udp_unavailable') from None
         try:
-            desk._open_listener([item], request, port=args.port, upstream_dns=upstream_dns, udp_associate=udp)
+            desk._open_listener([item], request, port=args.port, upstream_dns=upstream_dns,
+                                udp_associate=udp, pac_guard=guard)
         except OSError:
             raise ServeError('listener_unavailable') from None
     try:
@@ -133,12 +155,19 @@ def _serve(desk, args, stop):
                 udp.measure(desk.listener.gateway, args.seconds)
             except ValueError:
                 raise ServeError('udp_unavailable') from None
-        deadline = time.monotonic() + args.seconds
-        wall = time.time() + args.seconds
+        deadline = guard.deadline if guard else time.monotonic() + args.seconds
+        wall = guard.wall if guard else time.time() + args.seconds
         announced = False
         while not stop.is_set() and alive():
             vault.require_current(unlock)
-            binding.probe(binding.port)
+            try:
+                binding.probe(binding.port)
+            except system_proxy.ProxyError:
+                if guard and guard.changed:
+                    raise ServeError('pac_changed') from None
+                if guard and (guard.time_remaining() <= 0 or stop.is_set()):
+                    break
+                raise
             remaining = min(deadline - time.monotonic(), wall - time.time())
             if remaining <= 0 or stop.is_set() or not alive():
                 break
@@ -148,6 +177,13 @@ def _serve(desk, args, stop):
                 except ValueError:
                     raise ServeError('udp_unavailable') from None
             if not announced:
+                if guard:
+                    # Even a client guessing the fixed port must wait for the full readiness probe.
+                    service = desk.listener.gateway
+                    if (service._grant_guard is not guard or service.pool.route_policy is not guard
+                            or service.endpoint.canonical != guard.proxy or guard.revoked):
+                        raise ServeError('gateway_unavailable')
+                    guard.active = True
                 scheme = 'socks5' if udp is not None else 'http'
                 address = f'{scheme}://127.0.0.1:{binding.port}'
                 print(json.dumps(dict(address=address, seconds=args.seconds)) if args.json else address, flush=True)
