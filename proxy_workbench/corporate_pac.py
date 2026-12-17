@@ -1049,16 +1049,17 @@ def _verify_sha256_pin(confirm_sha256: object, actual_sha256: str) -> None:
         raise CorporatePACError('pac_pin_mismatch', pac_sha256=actual_sha256)
 
 
+def _download(remote: tuple[str, str]) -> bytes:
+    from .corporate_pac_fetch import DownloadError, download
+    try:
+        return download(*remote, limit=MAX_PAC_BYTES)
+    except DownloadError as exc:
+        raise CorporatePACError(str(exc)) from None
+
+
 def _load_program(path: object, confirm_sha256: object = None, *, require_pin: bool = False,
                   only_proxy: str | None = None, remote: tuple[str, str] | None = None) -> tuple[_Program, str]:
-    if remote is None:
-        raw = _read_local_bytes(path, 'pac')
-    else:
-        from .corporate_pac_fetch import DownloadError, download
-        try:
-            raw = download(*remote, limit=MAX_PAC_BYTES)
-        except DownloadError as exc:
-            raise CorporatePACError(str(exc)) from None
+    raw = _read_local_bytes(path, 'pac') if remote is None else _download(remote)
     return _program_bytes(raw, confirm_sha256, require_pin=remote is not None or require_pin, only_proxy=only_proxy)
 
 
@@ -1337,6 +1338,22 @@ def _parser() -> argparse.ArgumentParser:
         '--urls-file', action=_SingleValue,
         help=f'absolute local UTF-8 file with up to {MAX_BATCH_URLS} owned service URLs, one per line (no target requests)',
     )
+    targets.add_argument(
+        '--personal-pac', action=_SingleValue, metavar='DATA',
+        help='review a pinned HTTPS update to an existing DATA/corporate-pac/proxy.pac for personal CONNECT',
+    )
+    parser.add_argument(
+        '--expect-pac-sha256', action=_SingleValue, metavar='SHA256',
+        help='confirmed SHA-256 of the installed personal PAC before updating',
+    )
+    parser.add_argument(
+        '--confirm-owned-host', action='append', metavar='NAME',
+        help='one of 1–64 exact service names for the personal PAC update (repeatable)',
+    )
+    parser.add_argument(
+        '--confirm-update-sha256', action=_SingleValue, metavar='SHA256',
+        help='repeat update_sha256 from personal PAC review to replace the file while the gateway is stopped',
+    )
     parser.add_argument(
         '--previous-pac', action=_SingleValue,
         help='compare --urls-file decisions against this previous local PAC file',
@@ -1446,9 +1463,19 @@ def main(argv=None) -> int:
         parser.error('comparison requires a URL file')
     if args.urls_file is not None and (args.check_status or args.reveal_proxy):
         parser.error('batch previews are redacted and cannot check status')
+    if args.personal_pac is not None:
+        hosts = args.confirm_owned_host or ()
+        if (args.pac_url is None or args.check_status or args.reveal_proxy or args.expect_pac_sha256 is None
+                or len(args.approved_proxy or ()) != 1 or not 1 <= len(hosts) <= 64 or len(set(hosts)) != len(hosts)):
+            parser.error('personal PAC update requires one HTTPS source, old pin, one proxy and distinct names')
+    elif any(value is not None for value in (args.confirm_owned_host, args.expect_pac_sha256, args.confirm_update_sha256)):
+        parser.error('personal PAC update options without a profile')
     try:
         remote = _remote_source(args)
-        if args.urls_file is not None:
+        if args.personal_pac is not None:
+            from .corporate_pac_update import update
+            result = update(args, remote)
+        elif args.urls_file is not None:
             result = _batch_preview(args, remote)
         else:
             result = _single_review(args, remote)
@@ -1459,4 +1486,6 @@ def main(argv=None) -> int:
 
 
 if __name__ == '__main__':
-    raise SystemExit(main())
+    # Use the same error class as the gateway and the update helper.
+    from .corporate_pac import main as cli
+    raise SystemExit(cli())
