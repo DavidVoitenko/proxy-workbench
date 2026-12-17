@@ -248,6 +248,9 @@ def main(argv=None):
     if argv[:1] == ['omega-profile']:
         from . import omega_profile
         return omega_profile.main(argv[1:])
+    if argv[:1] == ['whatsapp-proxy']:
+        from . import whatsapp_proxy
+        return whatsapp_proxy.main(argv[1:])
     if argv[:1] == ['telegram-profile']:
         from . import telegram_profile
         return telegram_profile.main(argv[1:])

@@ -56,11 +56,9 @@ def _measurement(source):
         raise ProfileError('invalid_result') from None
 
 
-def _page(endpoint):
-    link = 'tg://socks?' + urlencode(dict(server=endpoint.host, port=endpoint.port))
-    # Workbench makeQR uses byte mode, level M, up to version 10 (213 bytes).
-    if len(link.encode('ascii')) > 213:
-        raise ProfileError('qr_too_long')
+def qr_script(anchor):
+    if anchor not in ('telegram', 'whatsapp'):
+        raise ProfileError('invalid_target')
     try:
         app = files('proxy_workbench').joinpath('ui', 'app.js').read_text(encoding='utf-8')
         start = app.index('function makeQR(')
@@ -70,11 +68,20 @@ def _page(endpoint):
     # The script is identical for every profile. Only the escaped anchor
     # contains input data. Opening the page never launches Telegram.
     script = encoder + """
-const link = document.getElementById('telegram').getAttribute('href');
+const link = document.getElementById('pwb-target').getAttribute('href');
 const svg = makeQR(link);
 if (svg) document.getElementById('qr').innerHTML = svg;
-"""
+""".replace("pwb-target", anchor)
     digest = base64.b64encode(hashlib.sha256(script.encode('utf-8')).digest()).decode('ascii')
+    return script, digest
+
+
+def _page(endpoint):
+    link = 'tg://socks?' + urlencode(dict(server=endpoint.host, port=endpoint.port))
+    # Workbench makeQR uses byte mode, level M, up to version 10 (213 bytes).
+    if len(link.encode('ascii')) > 213:
+        raise ProfileError('qr_too_long')
+    script, digest = qr_script('telegram')
     return f"""<!doctype html>
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">

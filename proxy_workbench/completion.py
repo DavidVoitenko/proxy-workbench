@@ -200,6 +200,8 @@ def _grammar(names):
     flags(reference_store._parser(), 'reference-store')
     from . import omega_profile, telegram_profile, provider_allowlist, source_sample
     flags(omega_profile._parser(), 'omega-profile')
+    from . import whatsapp_proxy
+    flags(whatsapp_proxy._parser(), 'whatsapp-proxy')
     flags(telegram_profile._parser(), 'telegram-profile')
     flags(provider_allowlist._parser(), 'provider-allowlist')
     flags(source_sample._parser(), 'source-sample')

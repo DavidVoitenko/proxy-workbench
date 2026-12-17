@@ -8566,6 +8566,7 @@ Additional commands (use COMMAND --help)
   update-preflight                              check a signed update and manage recovery files
   mcp-status                                    run an MCP monitor or create a shared budget
   redirect-report, har-export, har-compare      inspect, export and compare HAR files offline
+  whatsapp-proxy                               manage an official chat proxy on a private Linux host
   proxybroker                                  read saved results or serve one private account
   source-sample                                resume a saved sample
   provider-allowlist                            monitor your own provider plan
@@ -8626,6 +8627,7 @@ EPILOG_RU = """примеры:
   update-preflight                              проверка обновления и работа с резервными копиями
   mcp-status                                    запуск MCP и общий лимит для процессов агента
   redirect-report, har-export, har-compare      анализ, экспорт и сравнение локальных файлов HAR
+  whatsapp-proxy                               официальный прокси WhatsApp на своём сервере Linux
   proxybroker                                  сохранённые результаты или порт личной записи
   source-sample                                продолжение сохранённой выборки
   provider-allowlist                            наблюдение за своим планом провайдера
