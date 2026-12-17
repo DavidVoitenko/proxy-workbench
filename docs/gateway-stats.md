@@ -188,7 +188,13 @@ The counts stay in memory and do not change saved traffic budgets or exports.
 
 `quality.last_5m` and `quality.last_60m` count the requests that finished in
 the last 5 and 60 minutes, to 10-second resolution. Memory is a fixed ring of
-360 buckets. Each window has these counts.
+360 buckets. The table describes the shared pool. The
+[private TCP listener](personal-history.md#private-gateway) uses the same
+fields but counts only confirmed proxy refusals in `connection` and only
+those during setup in `failed_attempts`. A lost route or a silent tunnel
+with outgoing data goes into `unknown`. A client leaving the queue goes
+into `stopped`. A 407 received through an established SOCKS5 tunnel or a
+SOCKS5 destination connection refusal goes into `destination`.
 
 | Field | Meaning |
 | --- | --- |

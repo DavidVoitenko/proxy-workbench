@@ -114,6 +114,14 @@ class UpstreamError(Exception):
     pass
 
 
+class ProxyRejected(UpstreamError):
+    """Explicit refusal at the proxy TCP or authentication stage."""
+
+
+class TargetRefused(UpstreamError):
+    """The proxy reported connection refused for the requested destination."""
+
+
 class DestinationDenied(UpstreamError):
     """A destination policy rejected this request before an upstream was selected."""
 
@@ -1047,6 +1055,12 @@ def http_status(head):
         return None
 
 
+def _auth_challenge(head):
+    # A truncated reply or a loosely parsed numeric token cannot establish
+    # a login refusal. The generic HTTP status parser is more permissive.
+    return head.endswith(b'\r\n\r\n') and re.match(rb'HTTP/1\.[01] 407(?: |\r\n)', head) is not None
+
+
 def authorization_header(credentials):
     """The ``Proxy-Authorization`` line for a resolved access, or ``''``.
 
@@ -1070,9 +1084,9 @@ async def open_tunnel(proxy, host, port, forward=False, ssl_context=None, creden
     built by :class:`AccessCredentials` from the row this proxy was picked
     from.  It is used for the proxy's own handshake only - never for the
     target - and the caller drops it as soon as those bytes are on the wire.
-    Every refusal here looks the same to the pool: a proxy that wants a
-    credential we do not have, a proxy that rejects the one we sent and a proxy
-    that is not an HTTP proxy at all are one verdict, ``UNUSABLE``.
+    The shared pool treats each handshake refusal as ``UNUSABLE``. A private
+    listener supplies ``connect_address`` and can distinguish an explicit
+    refusal from a lost route or a destination error without exposing details.
     """
     scheme, _, address = proxy.partition('://')
     if scheme not in SUPPORTED:
@@ -1084,12 +1098,15 @@ async def open_tunnel(proxy, host, port, forward=False, ssl_context=None, creden
     # A caller that checked DNS pins the vetted IP. Preserve the hostname
     # for the upstream TLS certificate, including when using an IPv6 address.
     connect_host = proxy_host if connect_address is None else str(ipaddress.ip_address(connect_address))
-    if scheme == 'https':
-        context = ssl_context or tls.default_context()
-        reader, writer = await asyncio.open_connection(connect_host, int(proxy_port), limit=MAX_HEAD,
-                                                       ssl=context, server_hostname=proxy_host)
-    else:
-        reader, writer = await asyncio.open_connection(connect_host, int(proxy_port), limit=MAX_HEAD)
+    options = dict(ssl=ssl_context or tls.default_context(), server_hostname=proxy_host) if scheme == 'https' else {}
+    try:
+        reader, writer = await asyncio.open_connection(connect_host, int(proxy_port), limit=MAX_HEAD, **options)
+    except ConnectionRefusedError:
+        # Only the private listener pins an already vetted proxy address.
+        # Refusals during DNS or the later target handshake are ambiguous.
+        if connect_address is None:
+            raise
+        raise ProxyRejected('TCP_REFUSED') from None
     try:
         if scheme in ('http', 'https') and forward:
             pass
@@ -1102,9 +1119,12 @@ async def open_tunnel(proxy, host, port, forward=False, ssl_context=None, creden
                 lines.append(header)
             writer.write(('\r\n'.join(lines) + '\r\n\r\n').encode())
             await writer.drain()
-            status = http_status(await read_head(reader))
+            head = await read_head(reader)
+            status = http_status(head)
             if status != 200:
-                raise UpstreamError('CONNECT_REFUSED' if status is not None else 'CONNECT_REFUSED')
+                if status == 407 and connect_address is not None and _auth_challenge(head):
+                    raise ProxyRejected('CONNECT_REFUSED')
+                raise UpstreamError('CONNECT_REFUSED')
         elif scheme in ('socks4', 'socks4a'):
             # SOCKS4 has no credential sub-negotiation, and F04 refuses to
             # invent one: a row whose access is not a SOCKS4 identity simply
@@ -1133,6 +1153,8 @@ async def open_tunnel(proxy, host, port, forward=False, ssl_context=None, creden
             writer.write(greeting)
             await writer.drain()
             answer = await read_exactly(reader, 2)
+            if connect_address is not None and answer == b'\x05\xff':
+                raise ProxyRejected('SOCKS5_AUTH')
             if answer[0] != 5 or answer[1] not in (0, 2) or answer[1] not in greeting[2:]:
                 raise UpstreamError('SOCKS5_AUTH')
             if answer[1] == 2:
@@ -1143,7 +1165,10 @@ async def open_tunnel(proxy, host, port, forward=False, ssl_context=None, creden
                     raise UpstreamError('SOCKS5_AUTH')
                 writer.write(auth)
                 await writer.drain()
-                if await read_exactly(reader, 2) != b'\x01\x00':
+                result = await read_exactly(reader, 2)
+                if connect_address is not None and result[0] == 1 and result[1] != 0:
+                    raise ProxyRejected('SOCKS5_AUTH')
+                if result != b'\x01\x00':
                     raise UpstreamError('SOCKS5_AUTH')
             if scheme == 'socks5':
                 # socks5 resolves locally, socks5h lets the proxy do it.
@@ -1159,6 +1184,8 @@ async def open_tunnel(proxy, host, port, forward=False, ssl_context=None, creden
             reply = await read_exactly(reader, 4)
             if reply[0] != 5 or reply[2] != 0 or reply[3] not in (1, 3, 4):
                 raise UpstreamError('SOCKS5_BAD_REPLY')
+            if connect_address is not None and reply[1] == 5:
+                raise TargetRefused('SOCKS5_REJECTED_5')
             if reply[1] != 0:
                 raise UpstreamError(f'SOCKS5_REJECTED_{reply[1]}')
             skip = {1: 4, 4: 16}.get(reply[3])
@@ -1553,11 +1580,11 @@ class Gateway:
         except TrafficLimit:
             exchange.finish('stopped')
             raise
-        except (OSError, UpstreamError, ValueError, asyncio.CancelledError):
+        except (OSError, UpstreamError, ValueError, asyncio.CancelledError) as exc:
             if transfer and transfer.stopped:
                 exchange.finish('stopped')
                 raise TrafficLimit from None
-            exchange.finish('error')
+            self._finish_setup_error(exchange, exc)
             raise
         finally:
             if transfer:
@@ -1565,6 +1592,12 @@ class Gateway:
         exchange.select(lease.proxy)
         lease.exchange = exchange
         return lease, stream
+
+    def _finish_setup_error(self, exchange, exc):
+        exchange.finish('error')
+
+    def _handshake_failed(self, proxy, error):
+        self._failed_attempt(proxy, 'handshake_failed', UNUSABLE)
 
     def _failed_attempt(self, proxy, kind, detail):
         self.pool.outcome(proxy, kind, detail=detail)
@@ -1623,6 +1656,10 @@ class Gateway:
                     # missed the policy deadline.  Comparing clocks again in
                     # cleanup can lose a few milliseconds on Windows.
                     staggered.update(pending)
+                # A child (e.g. a cancelled DNS lookup) can itself raise
+                # CancelledError. Keep all leases in pending for cleanup.
+                if any(task.cancelled() for task in done):
+                    raise asyncio.CancelledError
                 winner = None
                 for task in list(pending):
                     if task not in done:
@@ -1630,9 +1667,9 @@ class Gateway:
                     lease, started = pending.pop(task)
                     try:
                         stream, credentials = task.result()
-                    except (OSError, UpstreamError, ValueError, UnicodeError):
+                    except (OSError, UpstreamError, ValueError, UnicodeError) as exc:
                         lease.release()
-                        self._failed_attempt(lease.proxy, 'handshake_failed', UNUSABLE)
+                        self._handshake_failed(lease.proxy, exc)
                         failures += 1
                         continue
                     if winner is None:
@@ -1679,9 +1716,9 @@ class Gateway:
                     continue
                 try:
                     stream = task.result()[0]
-                except (OSError, UpstreamError, ValueError, UnicodeError):
+                except (OSError, UpstreamError, ValueError, UnicodeError) as exc:
                     if won:
-                        self._failed_attempt(lease.proxy, 'handshake_failed', UNUSABLE)
+                        self._handshake_failed(lease.proxy, exc)
                 except BaseException:
                     pass
                 else:
@@ -1737,6 +1774,9 @@ class Gateway:
             lease.exchange.finish('error')
         lease.release()
 
+    def _relay_health(self, exchange, proxy, kind, status):
+        self.pool.outcome(proxy, kind)
+
     async def relay(self, client_reader, client_writer, lease, upstream, first=b'', kind='tunnel', body_size=0,
                     destination=None, cache_capture=None, cache_stamp=None):
         """Carry one client exchange over one upstream, and report what it proved.
@@ -1760,7 +1800,7 @@ class Gateway:
         if task is not None:
             self.streams[task] = lease
 
-        def score(kind):
+        def score(kind, status=None):
             nonlocal outcome
             # One relayed exchange is scored once: the response head is the
             # verdict, and bytes that arrive later confirm it rather than
@@ -1769,7 +1809,7 @@ class Gateway:
                 return
             state['scored'] = True
             outcome = 'ok' if kind in HEALTH_GOOD else 'error'
-            self.pool.outcome(proxy, kind)
+            self._relay_health(exchange, proxy, kind, status)
 
         def saw_bytes(total):
             if not received:
@@ -1836,14 +1876,14 @@ class Gateway:
                     # simply not reachable, and that is a property of the
                     # upstream address itself, which any observer could establish
                     # without asking this listener.
-                    score('upstream_refused')
+                    score('upstream_refused', status if _auth_challenge(head) else None)
                 elif status >= 500:
                     # The upstream answered and the target did not.  Resting the
                     # proxy would punish it for somebody else's outage.
-                    score('upstream_unavailable')
+                    score('upstream_unavailable', status)
                     self.pool.stats['upstream_5xx'] += 1
                 else:
-                    score('response')
+                    score('response', status)
                 if head and status is not None:
                     if status >= 400:
                         outcome = 'error'

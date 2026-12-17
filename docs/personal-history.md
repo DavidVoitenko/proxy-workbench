@@ -41,7 +41,31 @@ You can retry a selected access manually. If you have already included it in a [
 
 The private gateway requires one authenticated access with a passed check and no quarantine. After a successful recovery you can confirm a new connection, even if the score is still too low for **Stable only**. Stop the gateway before checking that access again.
 
-A running private gateway tracks connection faults separately. After three upstream faults it withholds that access from new requests for 30 seconds. A refusal by the destination does not count as an upstream fault. The gateway has no alternate access. When the pause ends, the next request can use the same access again. These connection outcomes do not replace saved checks.
+A running private gateway tracks TCP connection faults separately from
+saved checks. Three confirmed proxy faults pause new requests for 30 seconds.
+The next request after the pause can use the same access. There is no
+alternate access or automatic retry.
+
+In [Gateway traffic](gateway-stats.md#recent-quality), the private listener
+reports each request once, even when several handshakes finish together.
+
+| What the private listener observed | Quality counter | Effect on the pause |
+| --- | --- | --- |
+| TCP connection refused at the proxy, HTTP 407 from the proxy on CONNECT or plain HTTP, or explicit SOCKS5 authentication rejection | `connection` | Adds one fault |
+| SOCKS5 reports that the destination refused the connection, or a forwarded HTTP request returns a site error, including a 407 after SOCKS5 authentication | `destination` | Keeps the prior streak |
+| A CONNECT refusal other than 407, DNS or route loss, an ambiguous timeout, or a tunnel that sent data and received nothing | `unknown` | Keeps the prior streak |
+| Client leaves the queue, local admission fails or the listener cancels setup | `stopped` | Keeps the prior streak |
+| Successful HTTP response or data received through a tunnel | `ok` | Clears the streak |
+
+A successful handshake alone does not clear a streak. An empty tunnel
+adds no fault. For example, two rejected logins followed by a CONNECT 503
+leave two faults. A third rejected login then starts the pause.
+
+The `failed_attempts` counter covers confirmed proxy faults during setup.
+A plain HTTP 407 arrives after setup, so it increases `connection` only.
+A failed transfer still counts toward the byte limit. A request that leaves
+the queue before connecting transfers no bytes. These outcomes never edit
+the saved score, failure streak or quarantine of the access.
 
 ## Check frequency and failure periods
 
