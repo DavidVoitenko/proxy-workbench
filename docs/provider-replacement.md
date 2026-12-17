@@ -333,3 +333,82 @@ No state confirms a replacement, a charge or a refund. Verify these with
 the provider separately. Repeating the report never changes the log, frees
 a slot or makes an address eligible again. The reported `used` and
 `remaining` apply to the selected period only.
+
+## Match a completed replacement in the CLI
+
+Use this offline step after you have independently verified which address
+the provider issued for a specific request. Workbench never chooses a
+successor, contacts a provider or spends another slot during reconciliation.
+A match records your decision locally. It cannot verify the provider's
+actions or billing.
+
+1. Find the original `submitted` request's `source` and `code` in
+   [the archive](#follow-up-on-submitted-requests). The period may have ended.
+2. Refresh the same connection in **Sources → Providers**. Within 15 minutes
+   of this sync, check the exact new entry on **every** owned profile that
+   failed in the original series. Complete the next steps within the same
+   15 minutes. A pass must be strictly later than the sync and any conflicting
+   result. If you refresh again, repeat the checks.
+3. In **My proxies**, identify the new entry. Copy its system-store `id` and
+   integer `revision` as described in [the policy guide](#prepare-a-private-policy).
+   Save a private UTF-8 file named `match.json`. Replace the example values.
+   Leave out addresses, credentials and notes.
+
+```json
+{
+  "schema": "provider-replacement-match/1",
+  "source": "webshare",
+  "code": "0123456789ab",
+  "replacement": {"id": "acc_444444444444444444444444", "revision": 1}
+}
+```
+
+Preview the pair without changing the log.
+
+```sh
+python -m proxy_workbench provider-replacement --data ./data --reconcile match.json
+```
+
+The original IP must have disappeared. The new IP must be unique in the
+current managed list and absent from the list saved at submission.
+`identity=retained` means the provider kept the original row identifier.
+`identity=new` means the old identifier disappeared and the selected one
+is new. Inspect `added_addresses` and `removed_addresses` for other changes.
+If several rows changed, verify your exact pair against the provider's
+records before proceeding. Stop if the mapping is unclear.
+
+- `checks_required` means the selected revision lacks fresh passes. Check
+  the required profiles again. No confirmation digest is issued.
+- `sync_required` means the refresh is missing, too old, in the future or
+  no later than the submission. `account_changed` prevents attribution
+  after reconnecting.
+- `ambiguous_address`, `identity_conflict` or `address_not_new` blocks the
+  match. Check for duplicate IPs, swapped rows or an existing address.
+  A changed login cannot establish a replacement.
+- `missing_context` leaves older submissions and submissions without a
+  complete initial inventory available only for follow-up. Workbench
+  cannot reconstruct that inventory after the fact.
+
+Only when `state=confirmation_required` and `replacement=fresh_pass`, set
+`REVISION` to the preview's exact 64-character digest. To save this pair
+permanently, run
+
+```sh
+python -m proxy_workbench provider-replacement --data ./data --reconcile match.json \
+  --confirm-replacement --revision "$REVISION"
+```
+
+The write rechecks the pair, inventory and evidence in one transaction.
+After a conflict, review the current entries and preview again. On a lost
+reply or `already_matched`, consult `--archive` or `--follow-up`. Each
+submission and replacement IP can be matched only once for this source.
+The original state and allowance keep their existing meanings. The
+additional `receipt` shows `operator_matched`, `provider_confirmed=false`,
+the match and sync times and the check result **at the time of matching**.
+It makes no claim about current health.
+
+Keep the data directory private. New submissions save digests of the
+managed IPs, provider row identifiers and original access in the existing
+local index. A receipt adds digests for the selected IP, entry revision
+and approval plus the two timestamps. The report omits those private
+identifiers and addresses.
