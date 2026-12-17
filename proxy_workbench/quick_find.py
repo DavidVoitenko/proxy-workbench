@@ -3,6 +3,7 @@ from __future__ import annotations
 
 from contextlib import closing
 import heapq
+from itertools import chain
 import json
 import math
 from os.path import commonprefix
@@ -186,16 +187,52 @@ def _policy(wb, config, minimum):
     return policy, denylist
 
 
-def _matches(wb, identity, selected, policy, denylist, minimum, now, window, job_id=None, *, poll=None):
+def _cached_measurements(conn, identity, members, window, now):
+    """The current result key has at most one row per selected endpoint."""
+    marks, ids = window
+    # The same read transaction already bound each ID to its canonical
+    # address and checked membership, origin and access in _cached_candidates.
+    sql = f"""SELECT r.proxy, CAST(r.payload AS BLOB), r.endpoint_id, {engine._MEASUREMENT_SUMMARY}
+              FROM results r WHERE r.profile=? AND r.profile_id=? AND r.profile_revision=?
+              AND r.access_id=? AND r.access_revision=? AND r.endpoint_id IN ({marks})
+              {engine._KEEP_POSSIBLY_FRESH}"""
+    params = (identity.profile_id, identity.profile_id, identity.profile_revision,
+              engine.PUBLIC_ACCESS.access_id, engine.PUBLIC_ACCESS.access_revision, *ids, now - 1)
+    long_digits = engine._long_integer_pattern()
+    for address, raw, endpoint, short in conn.execute(sql, params):
+        if raw is None or members.get(endpoint) != address:
+            continue
+        try:
+            row, _ = engine._decode_measurement(raw, short, long_digits)
+        except (TypeError, ValueError, RecursionError):
+            continue
+        if isinstance(row, dict) and row.get('proxy') == address:
+            yield address, row, endpoint, None
+
+
+def _matches(wb, identity, selected, policy, denylist, minimum, now, window, job_id=None, *,
+             poll=None, members=None, cutoff=None):
     if not selected:
         return
-    rows = engine._scoped_measurements(wb.conn, identity.profile_id, identity, engine.PUBLIC_ACCESS, policy,
-                                       frozen=selected, compact=True, window=window, fresh_at=now)
+    if members is not None:
+        rows = _cached_measurements(wb.conn, identity, members, window, now)
+    else:
+        rows = engine._scoped_measurements(wb.conn, identity.profile_id, identity, engine.PUBLIC_ACCESS, policy,
+                                           frozen=selected, compact=True, window=window, fresh_at=now)
     for address, row, endpoint, _ in rows:
         if row.get('endpoint_id', endpoint) != endpoint:
             continue
+        if cutoff is not None:
+            # Only earlier address windows set this bound, so they win
+            # ties too. Keep unknown lifetimes and future observations for
+            # the normal TTL and validator decisions below.
+            until = core._number(row.get('valid_until'))
+            if (until is not None and until <= cutoff
+                    and (poll is None or (core._number(row.get('checked_at')) or 0) <= now)):
+                continue
         verdict = core.admit(row, identity, engine.PUBLIC_ACCESS, policy, now)
-        if poll is not None and verdict.time_state == core.TIME_FUTURE:
+        if (poll is not None and verdict.time_state == core.TIME_FUTURE
+                and core._identity_reason(row, identity, engine.PUBLIC_ACCESS, policy) is None):
             # This observation can become admissible without a database write.
             poll.stable = False
         if not verdict.admitted or not engine.result_allowed(row, minimum, denylist=denylist, strict=policy.strict):
@@ -234,15 +271,15 @@ def _cached_candidates(conn, args, countries, geo, cap):
         fallback = ' OR c.country IS NULL' if geo else ''
         query += f" AND (c.country NOT GLOB '[A-Z][A-Z]' OR c.country IN ({marks}){fallback})"
         params.extend(countries)
-    ids, selected = [], {}
+    members, selected = {}, {}
     for endpoint, address, declared in conn.execute(query + ' ORDER BY e.canonical', params):
         eligible, country = _eligible_member(endpoint, address, declared, args.protocol, countries, geo)
         if eligible:
             selected[address] = country
-            ids.append(endpoint)
-            if len(ids) == cap:
+            members[endpoint] = address
+            if len(members) == cap:
                 break
-    return ids, selected
+    return members, selected
 
 
 def cached(wb, args, countries, *, cap, min_valid_seconds=0, timeout=15, poll=None):
@@ -260,20 +297,22 @@ def cached(wb, args, countries, *, cap, min_valid_seconds=0, timeout=15, poll=No
             if time.monotonic() - started >= timeout:
                 raise Refusal('deadline')
             return None
-        candidates, selected = _cached_candidates(wb.conn, args, countries, geo, cap)
+        members, selected = _cached_candidates(wb.conn, args, countries, geo, cap)
+        candidates = list(members)
         now = wb.clock()
-
-        def matches():
-            # Bound each SQL window to stay below even older SQLite parameter limits.
-            for start in range(0, len(candidates), 400):
-                if time.monotonic() - started >= timeout:
-                    raise Refusal('deadline')
-                ids = candidates[start:start + 400]
-                window = (','.join('?' for _ in ids), ids)
-                yield from _matches(wb, identity, selected, policy, denylist, minimum, now, window, poll=poll)
-
-        # A later cutoff can only remove a suffix of the longest-lived matches.
-        best = heapq.nsmallest(args.want, matches(), key=lambda row: (-row['valid_until'], row['proxy']))
+        # Older keys can have several jobs per endpoint. Let the shared
+        # reader resolve their recency before comparing any deadlines.
+        unique = tuple(db.primary_key(wb.conn, 'results')) == db.RESULTS_KEY
+        best = []
+        for start in range(0, len(candidates), 400):
+            if time.monotonic() - started >= timeout:
+                raise Refusal('deadline')
+            ids = candidates[start:start + 400]
+            window = (','.join('?' for _ in ids), ids)
+            cutoff = best[-1]['valid_until'] if len(best) == args.want else None
+            rows = _matches(wb, identity, selected, policy, denylist, minimum, now, window, poll=poll,
+                            members=members if unique else None, cutoff=cutoff)
+            best = heapq.nsmallest(args.want, chain(best, rows), key=lambda row: (-row['valid_until'], row['proxy']))
         # A long read must not return an address already expired at delivery.
         at = wb.clock()
         if at < now or time.monotonic() - started >= timeout:
